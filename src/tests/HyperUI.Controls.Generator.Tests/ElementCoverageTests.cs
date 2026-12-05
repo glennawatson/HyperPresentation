@@ -1,0 +1,74 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+namespace HyperUI.Controls.Generator.Tests;
+
+/// <summary>Checks that every element and every kind of value a layout can hold turns into C# that compiles.</summary>
+public sealed class ElementCoverageTests
+{
+    /// <summary>A layout that uses every element with literal values of every shape: enums, dates, colours, lists, nested lists and tree items.</summary>
+    private const string EveryElement = """
+        {
+          "type": "Column",
+          "children": [
+            { "type": "ToolBar", "children": [ { "type": "ToolButton", "glyph": "plus", "toolTip": "Add", "isToggle": true } ] },
+            { "type": "InfoBar", "kind": "warning", "title": "Offline", "message": "Changes sync later.", "isClosable": false },
+            { "type": "Switch", "text": "Dark", "isOn": true },
+            { "type": "Link", "text": "Help", "target": "https://example.org" },
+            { "type": "BusyIndicator", "text": "Loading", "isActive": true },
+            { "type": "TextField", "kind": "password", "placeholder": "Secret" },
+            { "type": "TextField", "kind": "multiLine", "rows": 3, "columns": 30 },
+            { "type": "NumberBox", "value": 12, "minimum": 8, "maximum": 28, "step": 2, "decimals": 0 },
+            { "type": "SegmentedControl", "items": [ "Day", "Week" ], "selectedIndex": 1 },
+            {
+              "type": "Expander", "header": "More", "isExpanded": true,
+              "children": [ { "type": "Grid", "columns": 2, "children": [ { "type": "Label", "text": "Name" }, { "type": "TextField" } ] } ]
+            },
+            {
+              "type": "SplitView", "position": 0.3, "isStacked": false, "grow": 1,
+              "children": [
+                { "type": "TreeView", "roots": [ "Leaf", { "text": "Folder", "children": [ "Inner", { "text": "Deeper", "children": [ "Leaf" ] } ] } ] },
+                { "type": "Table", "columns": [ "Name", "Pages" ], "rows": [ [ "Guide", "12" ], [ "Notes", "3" ] ], "sortColumn": 0, "sortDescending": true }
+              ]
+            },
+            { "type": "CalendarView", "selectedDate": "2026-03-15", "month": "2026-03-01" },
+            { "type": "DatePicker", "date": "2026-03-15", "placeholder": "Pick a day" },
+            { "type": "ColorPicker", "colors": [ "#3D6FB6", "#FF2F8C8C", 4278190080 ], "colorNames": [ "Blue", "Teal", "Black" ], "selectedColor": "#3D6FB6", "columns": 3 },
+            { "type": "ImageView", "description": "A logo" },
+            { "type": "Spacer" },
+            { "type": "StatusBar", "children": [ { "type": "Label", "text": "Ready" } ] }
+          ]
+        }
+        """;
+
+    /// <summary>Verifies that a layout of every element compiles with no problems.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task EveryElement_Compiles()
+    {
+        var outcome = GeneratorRun.Run(GeneratorRun.Layout(EveryElement), GeneratorRun.Model);
+
+        await Assert.That(outcome.Ids).IsEmpty();
+        await Assert.That(outcome.Errors).IsEmpty();
+        await Assert.That(outcome.Generated).Contains("new global::System.DateOnly(2026, 3, 15)");
+        await Assert.That(outcome.Generated).Contains("0xFF3D6FB6u");
+    }
+
+    /// <summary>Verifies that a value that cannot be a date, a colour or a tree item is reported where it is.</summary>
+    /// <param name="root">The root element.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("""{ "type": "DatePicker", "date": "15/03/2026" }""")]
+    [Arguments("""{ "type": "DatePicker", "date": "2026-02-30" }""")]
+    [Arguments("""{ "type": "ColorPicker", "selectedColor": "blue" }""")]
+    [Arguments("""{ "type": "ColorPicker", "selectedColor": "#12345" }""")]
+    [Arguments("""{ "type": "TreeView", "roots": [ { "children": [] } ] }""")]
+    [Arguments("""{ "type": "Table", "rows": [ "not a row" ] }""")]
+    public async Task BadValue_IsReported(string root)
+    {
+        var outcome = GeneratorRun.Run(GeneratorRun.Layout(root), GeneratorRun.Model);
+
+        await Assert.That(outcome.Ids).Contains("HUI005");
+    }
+}
