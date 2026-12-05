@@ -165,7 +165,7 @@ public static class ElementInput
         }
 
         var hit = HitTest(host.Look, host.InputRoot, x, y);
-        var lit = (hit is ListView list && ElementScrolling.Hover(host, list, y)) || (hit is TabView tabs && HoverTab(host, tabs, x)) || (hit is not null && ElementKinds.Hover(hit, x));
+        var lit = (hit is ListView list && ElementScrolling.Hover(host, list, y)) || (hit is TabView tabs && HoverTab(host, tabs, x)) || (hit is not null && ElementKinds.Hover(host, hit, x, y));
         if (hit == host.Hovered)
         {
             return lit;
@@ -291,6 +291,10 @@ public static class ElementInput
         else if (hit is TabView tabs)
         {
             tabs.Choose(TabStrip.TabAt(host.Look, tabs, x));
+        }
+        else if (hit is RowView rows)
+        {
+            ElementRows.Press(host, rows, x, y);
         }
     }
 

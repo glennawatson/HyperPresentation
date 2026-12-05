@@ -39,18 +39,19 @@ internal static class ElementKinds
         NumberBox number => new ControlSize(TextFieldPainter.Measure(look, number.Columns).Width + StepperPainter.Width(look), look.Metrics.ControlHeight),
         SegmentedControl segments => SegmentPainter.Measure(look, segments.Items),
         ToolButton tool => ToolButtonPainter.Measure(look, tool.Text, tool.Glyph != Shapes.GlyphKind.None),
+        RowView view => ElementRows.Measure(look, view),
         _ => null,
     };
 
     /// <summary>Gets whether an element of a kind kept here stretches across a column.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool Stretches(Element element) => element is InfoBar;
+    internal static bool Stretches(Element element) => element is InfoBar or RowView;
 
     /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool TakesKeyboard(Element element) => element is Switch or Link or NumberBox or SegmentedControl or ToolButton or Expander or SplitView;
+    internal static bool TakesKeyboard(Element element) => element is Switch or Link or NumberBox or SegmentedControl or ToolButton or Expander or SplitView or RowView;
 
     /// <summary>Draws an element of a kind kept here.</summary>
     /// <param name="pass">The frame.</param>
@@ -126,6 +127,12 @@ internal static class ElementKinds
             case ToolButton tool:
             {
                 ToolButtonPainter.Draw(pass, look, bounds, tool.Glyph, tool.Text, tool.IsChecked ? state | ControlState.Checked : state);
+                break;
+            }
+
+            case RowView view:
+            {
+                ElementRowPainter.Draw(pass, host, view, state);
                 break;
             }
 
@@ -211,6 +218,7 @@ internal static class ElementKinds
         NumberBox number => NumberKey(host, number, key, held),
         SegmentedControl segments => SegmentKey(segments, key),
         Expander or SplitView => ElementPanels.Key(element, key),
+        RowView view => ElementRows.Key(host, view, key),
         _ => false,
     };
 
@@ -231,11 +239,18 @@ internal static class ElementKinds
     }
 
     /// <summary>Lights the part of an element of a kind kept here under the pointer.</summary>
+    /// <param name="host">The host.</param>
     /// <param name="element">The element.</param>
     /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
     /// <returns><see langword="true"/> when the lit part changed.</returns>
-    internal static bool Hover(Element element, double x)
+    internal static bool Hover(ElementHost host, Element element, double x, double y)
     {
+        if (element is RowView view)
+        {
+            return ElementRows.Hover(host, view, x, y);
+        }
+
         if (element is not SegmentedControl segments)
         {
             return false;
@@ -260,6 +275,10 @@ internal static class ElementKinds
         {
             segments.HoverSegment = -1;
         }
+        else if (element is RowView view)
+        {
+            ElementRows.Leave(view);
+        }
     }
 
     /// <summary>Gets the role of an element of a kind kept here.</summary>
@@ -277,6 +296,8 @@ internal static class ElementKinds
         BusyIndicator => AccessibleRole.ProgressBar,
         Spacer or Grid => AccessibleRole.Panel,
         Expander => AccessibleRole.Group,
+        TreeView => AccessibleRole.Tree,
+        Table => AccessibleRole.Table,
         SplitView => AccessibleRole.SplitPane,
         _ => null,
     };
@@ -293,6 +314,8 @@ internal static class ElementKinds
         SegmentedControl segments => segments.SelectedIndex < segments.Items.Count ? segments.Items[segments.SelectedIndex] : segments.Name,
         ToolButton tool => string.IsNullOrEmpty(tool.Text) ? tool.ToolTip : tool.Text,
         Expander expander => expander.Header,
+        TreeView tree => tree.SelectedNode?.Text ?? tree.Name,
+        Table { SelectedIndex: >= 0 } table => string.Join(", ", table.Rows[table.SelectedIndex]),
         _ => null,
     };
 
@@ -305,6 +328,7 @@ internal static class ElementKinds
         NumberBox number => number.Value,
         SegmentedControl segments => segments.SelectedIndex,
         SplitView split => split.Position,
+        Table table => table.SelectedIndex,
         _ => null,
     };
 

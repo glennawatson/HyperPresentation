@@ -22,6 +22,9 @@ internal static class ElementsGallery
     /// <summary>The number box's largest value.</summary>
     private const double LargestSize = 28;
 
+    /// <summary>The name of the comfort section.</summary>
+    private const string Comfort = "Comfort";
+
     /// <summary>The share of the split view its list takes.</summary>
     private const double SplitShare = 0.3;
 
@@ -76,10 +79,10 @@ internal static class ElementsGallery
     {
         var sections = new Column { Padding = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 };
         sections.Add(new Label { Text = "Sections", Kind = LabelKind.Heading });
-        sections.Add(new ListView { Items = ["Reading", "Comfort", "Sounds", "Shortcuts"], SelectedIndex = 1, Grow = 1 });
+        sections.Add(new ListView { Items = ["Reading", Comfort, "Sounds", "Shortcuts"], SelectedIndex = 1, Grow = 1 });
         var form = new Grid();
         form.Add(new Label { Text = "Name" });
-        form.Add(new TextField { Text = "Comfort" });
+        form.Add(new TextField { Text = Comfort });
         form.Add(new Label { Text = "Text size" });
         form.Add(new NumberBox { Value = FontSize, Minimum = SmallestSize, Maximum = LargestSize });
         form.Add(new Label { Text = "Line spacing" });
@@ -98,6 +101,43 @@ internal static class ElementsGallery
         var split = new SplitView { Grow = 1, Position = SplitShare };
         split.Add(sections);
         split.Add(details);
+        var window = new Column();
+        window.Add(split);
+        return window;
+    }
+
+    /// <summary>Builds a window of the data views: a tree of chapters beside a table of documents.</summary>
+    /// <returns>The window's tree.</returns>
+    internal static Column BuildData()
+    {
+        var tree = new TreeView
+        {
+            Roots =
+            [
+                new("Reading", [new("Chapter one"), new("Chapter two", [new("Notes"), new("Figures")])]),
+                new(Comfort, [new("Colours"), new("Spacing")]),
+                new("Shortcuts"),
+            ],
+        };
+        tree.Expand(tree.Roots[0], true);
+        tree.Expand(tree.Roots[0].Children[1], true);
+        tree.SelectedNode = tree.Roots[0].Children[1].Children[0];
+        var table = new Table
+        {
+            Columns = ["Name", "Pages", "Changed"],
+            Rows =
+            [
+                ["Reading guide", "24", "Today"],
+                ["Comfort settings", "6", "Yesterday"],
+                ["Keyboard shortcuts", "3", "Monday"],
+                ["Release notes for the spring update", "12", "March"],
+            ],
+            SelectedIndex = 1,
+            SortColumn = 0,
+        };
+        var split = new SplitView { Grow = 1, Position = SplitShare, Padding = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 };
+        split.Add(tree);
+        split.Add(table);
         var window = new Column();
         window.Add(split);
         return window;
