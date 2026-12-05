@@ -107,6 +107,13 @@ internal static class ElementRows
             return widths;
         }
 
+        if (table.UserSized && widths.Count == natural.Count && widths.Count > 0)
+        {
+            Scale(widths, room / Math.Max(1, Sum(widths)));
+            table.FittedTo = room;
+            return widths;
+        }
+
         table.FittedTo = room;
         widths.Clear();
         widths.AddRange(natural);
@@ -122,12 +129,81 @@ internal static class ElementRows
             return widths;
         }
 
-        for (var i = 0; i < widths.Count; i++)
+        Scale(widths, room / total);
+        return widths;
+    }
+
+    /// <summary>Starts resizing a table's column when a press is on the edge between two headings.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="table">The table.</param>
+    /// <param name="x">The press's x.</param>
+    /// <param name="y">The press's y.</param>
+    /// <returns><see langword="true"/> when the press is on an edge.</returns>
+    internal static bool StartResize(ControlLook look, Table table, double x, double y)
+    {
+        var edge = EdgeAt(look, table, x, y);
+        if (edge < 0)
         {
-            widths[i] *= room / total;
+            return false;
         }
 
-        return widths;
+        var widths = Widths(look, table);
+        table.Resizing = edge;
+        table.ResizeFrom = x;
+        table.ResizeLeft = widths[edge];
+        table.ResizeRight = widths[edge + 1];
+        return true;
+    }
+
+    /// <summary>Follows a column resize: the column grows or shrinks and the one after it gives or takes the room, neither narrower than a button's half.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="table">The table.</param>
+    /// <param name="x">The pointer's x.</param>
+    internal static void Resize(ControlLook look, Table table, double x)
+    {
+        var widths = Widths(look, table);
+        var column = table.Resizing;
+        if (column < 0 || column + 1 >= widths.Count)
+        {
+            return;
+        }
+
+        var least = look.Metrics.ButtonMinWidth >> 1;
+        var both = table.ResizeLeft + table.ResizeRight;
+        var left = Math.Clamp(table.ResizeLeft + (x - table.ResizeFrom), least, Math.Max(least, both - least));
+        widths[column] = left;
+        widths[column + 1] = both - left;
+        table.UserSized = true;
+        table.Invalidate(false);
+    }
+
+    /// <summary>Gets the column whose right edge, between two headings, is under a point.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="table">The table.</param>
+    /// <param name="x">The point's x.</param>
+    /// <param name="y">The point's y.</param>
+    /// <returns>The column, or -1.</returns>
+    internal static int EdgeAt(ControlLook look, Table table, double x, double y)
+    {
+        var header = HeaderBounds(look, table);
+        if (!header.Contains(x, y))
+        {
+            return -1;
+        }
+
+        var widths = Widths(look, table);
+        var grip = (look.Metrics.Spacing >> 1) + look.Metrics.Line;
+        var at = header.X;
+        for (var i = 0; i + 1 < widths.Count; i++)
+        {
+            at += widths[i];
+            if (Math.Abs(x - at) <= grip)
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     /// <summary>Gets the row under a point, or -1.</summary>
@@ -181,6 +257,11 @@ internal static class ElementRows
 
         var row = RowAt(host.Look, view, y);
         var column = view is Table table && HeaderBounds(host.Look, table).Contains(x, y) ? ColumnAt(host.Look, table, x) : -1;
+        if (view is Table edged)
+        {
+            edged.HoverEdge = EdgeAt(host.Look, edged, x, y);
+        }
+
         var changed = row != view.HoverRow || (view is Table { HoverColumn: var lit } && lit != column);
         if (!changed)
         {
@@ -223,7 +304,11 @@ internal static class ElementRows
         var look = host.Look;
         if (view is Table table && HeaderBounds(look, table).Contains(x, y))
         {
-            table.SortBy(ColumnAt(look, table, x));
+            if (!StartResize(look, table, x, y))
+            {
+                table.SortBy(ColumnAt(look, table, x));
+            }
+
             return;
         }
 
@@ -474,6 +559,17 @@ internal static class ElementRows
         }
 
         return natural;
+    }
+
+    /// <summary>Scales widths by a factor.</summary>
+    /// <param name="widths">The widths.</param>
+    /// <param name="factor">The factor.</param>
+    private static void Scale(List<double> widths, double factor)
+    {
+        for (var i = 0; i < widths.Count; i++)
+        {
+            widths[i] *= factor;
+        }
     }
 
     /// <summary>Adds up widths.</summary>

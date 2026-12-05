@@ -103,6 +103,24 @@ public sealed class Table : RowView
     /// <summary>Gets or sets the heading under the pointer, or -1.</summary>
     internal int HoverColumn { get; set; } = -1;
 
+    /// <summary>Gets or sets the column whose right edge is under the pointer, which a drag resizes, or -1.</summary>
+    internal int HoverEdge { get; set; } = -1;
+
+    /// <summary>Gets or sets the column being resized, or -1.</summary>
+    internal int Resizing { get; set; } = -1;
+
+    /// <summary>Gets or sets where the resize started.</summary>
+    internal double ResizeFrom { get; set; }
+
+    /// <summary>Gets or sets the width of the column being resized when the drag started.</summary>
+    internal double ResizeLeft { get; set; }
+
+    /// <summary>Gets or sets the width of the column after it when the drag started.</summary>
+    internal double ResizeRight { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the user has sized the columns, so a new width scales their sizes rather than fitting the text again.</summary>
+    internal bool UserSized { get; set; }
+
     /// <summary>Makes a row current as the user would, and signals.</summary>
     /// <param name="index">The row.</param>
     public void Choose(int index)

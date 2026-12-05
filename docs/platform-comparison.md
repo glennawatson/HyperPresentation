@@ -34,6 +34,15 @@ tables only draw what shows, and drawn text and shapes are cached on the GPU or 
 | Date | `NSDatePicker` | `CalendarDatePicker` / `DATETIMEPICK` | `QDateEdit` / `GtkCalendar` | `DatePicker`, or `CalendarView` inline |
 | Colour | `NSColorWell` | `ColorPicker`: a set of named swatches, not a free picker | `QColorDialog` / `GtkColorButton` | `ColorPicker` |
 | Image | `NSImageView` | `Image` | `QLabel` pixmap / `GtkPicture` | `ImageView` |
+| Breadcrumb | `NSPathControl` | `BreadcrumbBar` | `KUrlNavigator` / path bar | `Breadcrumb` |
+| Card | (custom `NSBox`) | `Expander`-less card styles | `QFrame` / `AdwPreferencesGroup` | `Card` |
+| Accordion | (stacked `NSDisclosure`) | `Expander` set | `QToolBox` / `GtkExpander` set | `Accordion` |
+| Badge | dock / `NSButton` badge | `InfoBadge` | (none) / `AdwBadge`-style labels | `Badge` |
+| Determinate ring | `NSProgressIndicator` (circular) | `ProgressRing` | `KBusyIndicator` / `GtkSpinner` | `ProgressRing`; `BusyIndicator` when unknown |
+| Level | `NSLevelIndicator` | (none) | `QProgressBar` styled / `GtkLevelBar` | `Meter` |
+| Toast | (notifications) | `TeachingTip` / app notifications | `KNotification` / `AdwToast` | `host.ShowToast` |
+| Popover | `NSPopover` | `Flyout` | `QMenu` widget / `GtkPopover` | `Popover` with `host.ShowPopover` |
+| Empty view | (custom) | (custom) | `KPlaceholderWidget`-style / `AdwStatusPage` | `EmptyState` |
 | Pages, zoomable | `PDFView` / `NSScrollView` with magnification | `ScrollViewer` with `ZoomMode` | `QPdfView` / `QGraphicsView`; `GtkScrolledWindow` around a drawing area | `SheetView`: tiled, threaded, any app source |
 | Tool tip | `toolTip` | `ToolTip` | `QToolTip` / tooltip | `toolTip` on every element |
 | Notice | (none; sheets) | `InfoBar` | `KMessageWidget` / `AdwBanner` | `InfoBar` |

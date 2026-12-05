@@ -11,6 +11,9 @@ namespace HyperUI.Controls.Painting;
 /// <summary>Draws plain text on the window colours.</summary>
 public static class LabelPainter
 {
+    /// <summary>How much larger a title is than the interface text.</summary>
+    private const double TitleGrowth = 1.4;
+
     /// <summary>Measures a label.</summary>
     /// <param name="look">The look.</param>
     /// <param name="text">The text.</param>
@@ -34,7 +37,13 @@ public static class LabelPainter
     {
         ArgumentNullException.ThrowIfNull(look);
         var window = look.Palette.Window;
-        var ink = kind == LabelKind.Hint || Shades.Has(state, ControlState.Disabled) ? window.InactiveForeground : window.Foreground;
+        var ink = kind switch
+        {
+            _ when Shades.Has(state, ControlState.Disabled) => window.InactiveForeground,
+            LabelKind.Hint => window.InactiveForeground,
+            LabelKind.Error => window.NegativeForeground,
+            _ => window.Foreground,
+        };
         Labels.Leading(pass, look, bounds, text, ink, StyleOf(look, kind));
     }
 
@@ -42,5 +51,10 @@ public static class LabelPainter
     /// <param name="look">The look.</param>
     /// <param name="kind">The kind.</param>
     /// <returns>The style.</returns>
-    private static TextStyle StyleOf(ControlLook look, LabelKind kind) => kind == LabelKind.Heading ? look.Strong : look.Body;
+    private static TextStyle StyleOf(ControlLook look, LabelKind kind) => kind switch
+    {
+        LabelKind.Heading => look.Strong,
+        LabelKind.Title => look.Strong with { Size = (int)Math.Round(look.Strong.Size * TitleGrowth) },
+        _ => look.Body,
+    };
 }

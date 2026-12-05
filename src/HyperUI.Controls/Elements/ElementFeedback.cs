@@ -21,6 +21,7 @@ internal static class ElementFeedback
         Meter => FeedbackPainter.MeasureMeter(look),
         Badge badge => FeedbackPainter.MeasureBadge(look, badge.Text),
         EmptyState empty => FeedbackPainter.MeasureEmpty(look, empty.Title, empty.Message),
+        Icon icon => new ControlSize(SideOf(look, icon), SideOf(look, icon)),
         _ => null,
     };
 
@@ -59,6 +60,12 @@ internal static class ElementFeedback
                 return true;
             }
 
+            case Icon icon:
+            {
+                DrawIcon(pass, look, icon, state);
+                return true;
+            }
+
             default:
             {
                 return false;
@@ -73,6 +80,7 @@ internal static class ElementFeedback
     {
         ProgressRing or Meter => AccessibleRole.ProgressBar,
         Badge or EmptyState => AccessibleRole.Label,
+        Icon => AccessibleRole.Image,
         _ => null,
     };
 
@@ -84,6 +92,7 @@ internal static class ElementFeedback
         ProgressRing ring => ring.Text,
         Meter meter => meter.Text,
         Badge badge => badge.Text,
+        Icon icon => icon.Description,
         EmptyState empty => string.IsNullOrEmpty(empty.Message) ? empty.Title : $"{empty.Title}. {empty.Message}",
         _ => null,
     };
@@ -109,5 +118,30 @@ internal static class ElementFeedback
         }
 
         return meter.Value >= meter.Warning ? InfoKind.Warning : InfoKind.Success;
+    }
+
+    /// <summary>Gets an icon's side: the interface's icon size, or twice it.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="icon">The icon.</param>
+    /// <returns>The side.</returns>
+    private static int SideOf(ControlLook look, Icon icon) => icon.IsLarge ? look.Metrics.IconSize << 1 : look.Metrics.IconSize;
+
+    /// <summary>Draws an icon's glyph centred in its box, in the text's colour.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="icon">The icon.</param>
+    /// <param name="state">Its state.</param>
+    private static void DrawIcon(IFramePass pass, ControlLook look, Icon icon, ControlState state)
+    {
+        if (icon.Glyph == Shapes.GlyphKind.None)
+        {
+            return;
+        }
+
+        var side = SideOf(look, icon);
+        var bounds = icon.Bounds;
+        var window = look.Palette.Window;
+        var square = new Core.Layout.LayoutRect(Math.Round(bounds.X + ((bounds.Width - side) * Ink.Half)), Math.Round(bounds.Y + ((bounds.Height - side) * Ink.Half)), side, side);
+        Shapes.ShapePainter.Glyph(pass, look.Shapes, icon.Glyph, square, Shades.Has(state, ControlState.Disabled) ? window.InactiveForeground : window.Foreground);
     }
 }

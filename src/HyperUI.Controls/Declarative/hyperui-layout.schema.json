@@ -236,6 +236,50 @@
         }
       ]
     },
+    "Accordion": {
+      "description": "A column of Expander sections of which only one is open at a time: opening one closes the one that was open, so the column stays short.",
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "The elements inside, in order."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "padding": {
+          "$ref": "#/$defs/number",
+          "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
+        },
+        "spacing": {
+          "$ref": "#/$defs/number",
+          "description": "The space between children in device pixels, or NaN for the look's spacing."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
     "Badge": {
       "description": "A small rounded mark with a count or a word, such as \"3\" unread or \"New\", in the colour of its kind.",
       "properties": {
@@ -570,6 +614,50 @@
             }
           ],
           "description": "What screen readers take the canvas to be."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
+    "Card": {
+      "description": "A raised box that holds one thing's details together, such as a recent document's name and date, on the view's own background.",
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "The elements inside, in order."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "padding": {
+          "$ref": "#/$defs/number",
+          "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
+        },
+        "spacing": {
+          "$ref": "#/$defs/number",
+          "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -1123,6 +1211,66 @@
         }
       }
     },
+    "Icon": {
+      "description": "A glyph on its own, such as beside a heading, at the size of the interface text's icons or twice that.",
+      "properties": {
+        "description": {
+          "$ref": "#/$defs/text",
+          "description": "What the icon means, for screen readers; an icon without one is passed over as decoration."
+        },
+        "glyph": {
+          "oneOf": [
+            {
+              "enum": [
+                "check",
+                "dash",
+                "chevronDown",
+                "chevronUp",
+                "chevronLeft",
+                "chevronRight",
+                "close",
+                "dot",
+                "plus",
+                "minus",
+                "none"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The glyph."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isLarge": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the icon is twice the usual size."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
     "ImageView": {
       "description": "A picture, fitted inside its box without stretching and never drawn larger than its pixels, so it stays sharp. Its pixels go to the render backend once, and again only when the picture or the backend changes.",
       "properties": {
@@ -1246,7 +1394,9 @@
               "enum": [
                 "body",
                 "heading",
-                "hint"
+                "hint",
+                "title",
+                "error"
               ]
             },
             {
@@ -3044,12 +3194,14 @@
           "anyOf": [
             {
               "enum": [
+                "Accordion",
                 "Badge",
                 "Breadcrumb",
                 "BusyIndicator",
                 "Button",
                 "CalendarView",
                 "Canvas",
+                "Card",
                 "CheckBox",
                 "ColorPicker",
                 "Column",
@@ -3061,6 +3213,7 @@
                 "Expander",
                 "Grid",
                 "Group",
+                "Icon",
                 "ImageView",
                 "InfoBar",
                 "Label",
@@ -3110,6 +3263,18 @@
         }
       },
       "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Accordion"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Accordion"
+          }
+        },
         {
           "if": {
             "properties": {
@@ -3180,6 +3345,18 @@
           },
           "then": {
             "$ref": "#/$defs/Canvas"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Card"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Card"
           }
         },
         {
@@ -3312,6 +3489,18 @@
           },
           "then": {
             "$ref": "#/$defs/Group"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Icon"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Icon"
           }
         },
         {

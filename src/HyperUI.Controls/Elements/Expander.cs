@@ -55,6 +55,10 @@ public sealed class Expander : Panel
 
         IsExpanded = expanded;
         _expandedChanged.OnNext(expanded);
+        if (expanded && Parent is Accordion accordion)
+        {
+            accordion.CloseOthers(this);
+        }
     }
 
     /// <inheritdoc/>

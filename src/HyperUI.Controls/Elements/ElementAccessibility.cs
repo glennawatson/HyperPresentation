@@ -177,7 +177,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         TabPage => AccessibleRole.TabItem,
         Group => AccessibleRole.Group,
         Panel => AccessibleRole.Panel,
-        Label { Kind: Painting.LabelKind.Heading } => AccessibleRole.Heading,
+        Label { Kind: Painting.LabelKind.Heading or Painting.LabelKind.Title } => AccessibleRole.Heading,
         Label => AccessibleRole.Label,
         Button => AccessibleRole.Button,
         CheckBox => AccessibleRole.CheckBox,
@@ -189,6 +189,16 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <param name="message">The words.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal void Announce(string message) => _changes.OnNext(new(AccessibleChangeKind.Announcement, RootId, null, null) { Message = message });
+
+    /// <summary>Gets an element's heading level: one for a title, two for a heading, none for anything else.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The level, or 0.</returns>
+    private static int HeadingLevel(Element element) => element switch
+    {
+        Label { Kind: Painting.LabelKind.Title } => 1,
+        Label { Kind: Painting.LabelKind.Heading } => SectionLevel,
+        _ => 0,
+    };
 
     /// <summary>Gets the role of a field, slider, bar, combo box or separator.</summary>
     /// <param name="element">The element.</param>
@@ -353,7 +363,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             StatesOf(element),
             new((int)Math.Round(bounds.X), (int)Math.Round(bounds.Y), (int)Math.Round(bounds.Width), (int)Math.Round(bounds.Height)),
             ChildrenOf(element),
-            element is Label { Kind: Painting.LabelKind.Heading } ? SectionLevel : 0,
+            HeadingLevel(element),
             set.Position,
             set.Size,
             string.Empty,

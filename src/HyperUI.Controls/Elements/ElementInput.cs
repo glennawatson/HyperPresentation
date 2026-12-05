@@ -139,6 +139,12 @@ public static class ElementInput
                 return true;
             }
 
+            case Table { Resizing: >= 0 } table:
+            {
+                ElementRows.Resize(host.Look, table, x);
+                return true;
+            }
+
             case Slider slider:
             {
                 slider.Change(slider.Minimum + (SliderPainter.FractionAt(host.Look, slider.Bounds, x, y, slider.IsVertical) * (slider.Maximum - slider.Minimum)));
@@ -338,6 +344,12 @@ public static class ElementInput
         }
 
         host.Pressed = null;
+        if (pressed is Table { Resizing: >= 0 } resized)
+        {
+            resized.Resizing = -1;
+            return true;
+        }
+
         if (HitTest(host.Look, host.InputRoot, x, y) == pressed)
         {
             Activate(host, pressed, x, y);

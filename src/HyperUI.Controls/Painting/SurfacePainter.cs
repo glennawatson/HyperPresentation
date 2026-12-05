@@ -46,6 +46,18 @@ public static class SurfacePainter
         ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, fill, Shades.Separator(window), look.Metrics.Line);
     }
 
+    /// <summary>Draws a card: a box on the view's background with a fine edge and a soft shadow under it.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The card.</param>
+    public static void Card(IFramePass pass, ControlLook look, in LayoutRect bounds)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        var radius = look.Metrics.Radius;
+        ShapePainter.Shadow(pass, look.Shapes, bounds, radius, look.Metrics.Spacing, Shades.Shadow(look.Palette));
+        ShapePainter.Box(pass, look.Shapes, bounds, radius, look.Palette.View.Background, Shades.Separator(look.Palette.Window), look.Metrics.Line);
+    }
+
     /// <summary>Draws a separator line along the middle of an area: across when the area is wider than tall, else down.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>

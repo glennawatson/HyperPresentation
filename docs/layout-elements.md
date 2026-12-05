@@ -2,6 +2,23 @@
 
 Every element a `*.ui.json` layout can name, with the members it can set, bind or wire. A test writes this page from the element types, so it always matches them; see [layouts](layouts.md) for how values, bindings and signals are written.
 
+## Accordion
+
+A column of Expander sections of which only one is open at a time: opening one closes the one that was open, so the column stays short.
+
+`children`: The elements inside, in order.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
 ## Badge
 
 A small rounded mark with a count or a word, such as "3" unread or "New", in the colour of its kind.
@@ -95,6 +112,23 @@ A box an app draws in itself, such as a document viewer's pages, placed in a lay
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `label` | text | What screen readers call the canvas, such as the open document's title. |
 | `role` | `unknown`, `application`, `window`, `dialog`, `panel`, `group`, `button`, `checkBox`, `radioButton`, `toggleButton`, `edit`, `label`, `list`, `listItem`, `menu`, `menuBar`, `menuItem`, `scrollBar`, `slider`, `spinButton`, `tabList`, `tabItem`, `tree`, `treeItem`, `table`, `tableRow`, `tableCell`, `columnHeader`, `heading`, `paragraph`, `document`, `image`, `link`, `separator`, `toolBar`, `statusBar`, `progressBar`, `comboBox`, `landmark`, `toolTip`, `scrollPane`, `section`, `splitPane`, `calendar` | What screen readers take the canvas to be. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Card
+
+A raised box that holds one thing's details together, such as a recent document's name and date, on the view's own background.
+
+`children`: The elements inside, in order.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -291,6 +325,22 @@ A framed group of controls under a heading, laid out top to bottom, as a KDE gro
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
+## Icon
+
+A glyph on its own, such as beside a heading, at the size of the interface text's icons or twice that.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `description` | text | What the icon means, for screen readers; an icon without one is passed over as decoration. |
+| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `none` | The glyph. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isLarge` | true or false | Whether the icon is twice the usual size. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
 ## ImageView
 
 A picture, fitted inside its box without stretching and never drawn larger than its pixels, so it stays sharp. Its pixels go to the render backend once, and again only when the picture or the backend changes.
@@ -334,7 +384,7 @@ Plain text.
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
-| `kind` | `body`, `heading`, `hint` | The kind of text: body, heading or hint. |
+| `kind` | `body`, `heading`, `hint`, `title`, `error` | The kind of text: body, heading or hint. |
 | `text` | text | The text. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |

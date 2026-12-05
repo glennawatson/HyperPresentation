@@ -211,7 +211,7 @@ public sealed class UiWindow : IDisposable
         Canvas canvas => canvas.Cursor,
         SheetView { Dragging: SheetDrag.Sheets } => PointerCursor.Move,
         SplitView { IsStacked: true } => PointerCursor.ResizeDown,
-        SplitView => PointerCursor.ResizeAcross,
+        SplitView or Table { Resizing: >= 0 } or Table { HoverEdge: >= 0 } => PointerCursor.ResizeAcross,
         _ => PointerCursor.Arrow,
     };
 

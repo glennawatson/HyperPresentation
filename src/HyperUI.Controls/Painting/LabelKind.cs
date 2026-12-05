@@ -15,4 +15,10 @@ public enum LabelKind
 
     /// <summary>A hint or secondary detail, in the inactive text colour.</summary>
     Hint = 2,
+
+    /// <summary>The title of a page or window, larger than a heading.</summary>
+    Title = 3,
+
+    /// <summary>A problem to put right, such as beside a field, in the colour of errors.</summary>
+    Error = 4,
 }

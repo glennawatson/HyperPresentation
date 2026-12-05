@@ -69,6 +69,9 @@ public class ElementsBenchmarks
     /// <summary>The look of the controls.</summary>
     private ControlLook _look = null!;
 
+    /// <summary>The host of the cards, icons, titles and accordion.</summary>
+    private ElementHost _display = null!;
+
     /// <summary>The host of the feedback parts, with a toast shown and a popover open.</summary>
     private ElementHost _feedback = null!;
 
@@ -109,6 +112,7 @@ public class ElementsBenchmarks
         _notes = Host(Notes());
         _navigation = Host(Navigation());
         _feedback = Host(Feedback());
+        _display = Host(Display());
         _feedback.ShowToast("Saved to Documents", Controls.Elements.InfoKind.Success, TimeSpan.FromDays(1));
         var zoom = new Popover();
         zoom.Add(new Slider { Value = Sections });
@@ -129,6 +133,7 @@ public class ElementsBenchmarks
             NotesFrame();
             NavigationFrame();
             FeedbackFrame();
+            DisplayFrame();
             _ = TreeDownAndUp();
         }
     }
@@ -137,7 +142,7 @@ public class ElementsBenchmarks
     [GlobalCleanup]
     public void Cleanup()
     {
-        foreach (var host in (ElementHost[])[_panels, _data, _dates, _pictures, _notes, _navigation, _feedback])
+        foreach (var host in (ElementHost[])[_panels, _data, _dates, _pictures, _notes, _navigation, _feedback, _display])
         {
             host.Content.Dispose();
             host.Dispose();
@@ -175,6 +180,10 @@ public class ElementsBenchmarks
     [Benchmark]
     public void FeedbackFrame() => Paint(_feedback);
 
+    /// <summary>Draws a title over cards with icons beside an accordion of settings.</summary>
+    [Benchmark]
+    public void DisplayFrame() => Paint(_display);
+
     /// <summary>Moves the keyboard down the large tree and back.</summary>
     /// <returns>Whether the tree used both keys.</returns>
     [Benchmark]
@@ -183,6 +192,37 @@ public class ElementsBenchmarks
         var down = ElementInput.Handle(_data, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
         var up = ElementInput.Handle(_data, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Up, 0));
         return down && up;
+    }
+
+    /// <summary>Builds the display window.</summary>
+    /// <returns>The window's tree.</returns>
+    private static Column Display()
+    {
+        var cards = new Row();
+        foreach (var name in (string[])["Handbook", "Journal", "Letters"])
+        {
+            var card = new Card();
+            card.Add(new Icon { Glyph = GlyphKind.Check, IsLarge = true });
+            card.Add(new Label { Text = name, Kind = LabelKind.Heading });
+            card.Add(new Label { Text = "Opened today", Kind = LabelKind.Hint });
+            cards.Add(card);
+        }
+
+        var accordion = new Accordion();
+        var first = true;
+        foreach (var header in (string[])["Pages", "Sounds", "Colours"])
+        {
+            var section = new Expander { Header = header, IsExpanded = first };
+            first = false;
+            section.Add(new Switch { Text = "Calm motion", IsOn = true });
+            accordion.Add(section);
+        }
+
+        var column = new Column();
+        column.Add(new Label { Text = "Recent", Kind = LabelKind.Title });
+        column.Add(cards);
+        column.Add(accordion);
+        return column;
     }
 
     /// <summary>Builds the feedback window.</summary>

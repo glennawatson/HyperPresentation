@@ -114,6 +114,10 @@ public static class ElementPainter
         {
             DrawGroup(pass, host, group);
         }
+        else if (panel is Card card)
+        {
+            SurfacePainter.Card(pass, host.Look, card.Bounds);
+        }
 
         var children = panel.Children;
         for (var i = 0; i < children.Count; i++)
