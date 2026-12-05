@@ -40,6 +40,9 @@ internal sealed class WaylandGlobals
     /// <summary>Gets the global that lets the compositor draw the window's title bar and frame, empty when the compositor has none.</summary>
     internal WaylandGlobal Decoration { get; private set; }
 
+    /// <summary>Gets the global that sets pointer shapes by name, empty when the compositor has none.</summary>
+    internal WaylandGlobal CursorShapes { get; private set; }
+
     /// <summary>Keeps a global when it is one the platform layer uses.</summary>
     /// <param name="interfaceName">The interface name.</param>
     /// <param name="global">The advertised global.</param>
@@ -119,6 +122,12 @@ internal sealed class WaylandGlobals
             case WaylandProtocol.DecorationManagerInterface:
                 {
                     Decoration = global;
+                    break;
+                }
+
+            case WaylandCursorShapes.ManagerInterface:
+                {
+                    CursorShapes = global;
                     break;
                 }
 

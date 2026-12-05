@@ -108,6 +108,12 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <summary>The serial of the last key or button event, which the compositor asks for when the clipboard is set.</summary>
     private uint _serial;
 
+    /// <summary>The serial of the pointer's last entry into the window, which a shape request must carry; 0 while it is outside.</summary>
+    private uint _enterSerial;
+
+    /// <summary>The pointer shape the app asked for.</summary>
+    private PointerCursor _cursor;
+
     /// <summary>The pointer buttons held.</summary>
     private PointerButtons _held;
 
@@ -277,8 +283,13 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <inheritdoc/>
     public void SetCursor(PointerCursor cursor)
     {
-        // Cursor shapes need the cursor theme and a pointer enter serial; the compositor's default arrow stays until the input work adds them.
-        _ = cursor;
+        if (cursor == _cursor)
+        {
+            return;
+        }
+
+        _cursor = cursor;
+        ShowCursor();
     }
 
     /// <inheritdoc/>
@@ -424,10 +435,55 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         _connection.Writer.End();
         AskForDecorations(registry);
         ExportForDialogs(registry);
+        BindCursorShapes(registry);
         _connection.Writer.Begin(_objects.Surface, WaylandProtocol.SurfaceCommit);
         _connection.Writer.End();
         _connection.Flush();
         WaitUntil(() => _configured);
+    }
+
+    /// <summary>Binds the cursor shape manager when the compositor offers it; without it the compositor's own arrow stays.</summary>
+    /// <param name="registry">The registry object.</param>
+    private void BindCursorShapes(uint registry)
+    {
+        if (_globals.CursorShapes.Name == 0)
+        {
+            return;
+        }
+
+        _objects.CursorShapes = Bind(registry, WaylandCursorShapes.ManagerInterface, _globals.CursorShapes, 1);
+        AskForCursorDevice();
+    }
+
+    /// <summary>Gets the pointer's shape device, once there are both a pointer and a manager.</summary>
+    private void AskForCursorDevice()
+    {
+        if (_objects.CursorShapes == 0 || _objects.Pointer == 0 || _objects.CursorDevice != 0)
+        {
+            return;
+        }
+
+        _objects.CursorDevice = _connection.NewId();
+        _connection.Writer.Begin(_objects.CursorShapes, WaylandCursorShapes.ManagerGetPointer);
+        _connection.Writer.WriteUInt(_objects.CursorDevice);
+        _connection.Writer.WriteUInt(_objects.Pointer);
+        _connection.Writer.End();
+        _connection.Flush();
+    }
+
+    /// <summary>Shows the asked-for pointer shape while the pointer is in the window. The compositor forgets it when the pointer leaves.</summary>
+    private void ShowCursor()
+    {
+        if (_objects.CursorDevice == 0 || _enterSerial == 0)
+        {
+            return;
+        }
+
+        _connection.Writer.Begin(_objects.CursorDevice, WaylandCursorShapes.DeviceSetShape);
+        _connection.Writer.WriteUInt(_enterSerial);
+        _connection.Writer.WriteUInt(WaylandCursorShapes.ShapeOf(_cursor));
+        _connection.Writer.End();
+        _connection.Flush();
     }
 
     /// <summary>Exports the toplevel so the desktop can keep its file chooser above this window.</summary>
@@ -860,6 +916,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         {
             _objects.Pointer = _connection.NewId();
             Send(_objects.Seat, WaylandProtocol.SeatGetPointer, _objects.Pointer);
+            AskForCursorDevice();
         }
 
         if ((capabilities & KeyboardCapability) == 0 || _objects.Keyboard != 0)
@@ -880,9 +937,10 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         {
             case WaylandProtocol.PointerEnter:
                 {
-                    _ = reader.ReadUInt();
+                    _enterSerial = reader.ReadUInt();
                     _ = reader.ReadUInt();
                     MovePointer(ref reader);
+                    ShowCursor();
                     break;
                 }
 
@@ -895,6 +953,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
 
             case WaylandProtocol.PointerLeave:
                 {
+                    _enterSerial = 0;
                     Emit(new(WindowEventKind.PointerLeft, 0, 0, 0, 0));
                     break;
                 }

@@ -40,6 +40,12 @@ internal sealed class WaylandObjects
     /// <summary>Gets or sets the wl_pointer id.</summary>
     internal uint Pointer { get; set; }
 
+    /// <summary>Gets or sets the wp_cursor_shape_manager_v1 id, 0 when the compositor cannot set pointer shapes by name.</summary>
+    internal uint CursorShapes { get; set; }
+
+    /// <summary>Gets or sets the wp_cursor_shape_device_v1 id of the pointer, 0 until there is a pointer and a manager.</summary>
+    internal uint CursorDevice { get; set; }
+
     /// <summary>Gets or sets the wl_keyboard id.</summary>
     internal uint Keyboard { get; set; }
 
