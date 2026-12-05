@@ -41,8 +41,8 @@ internal sealed class ElementPlan
     /// <summary>Gets or sets a value indicating whether bindings reach it, so the class keeps it in a field.</summary>
     internal bool Bound { get; set; }
 
-    /// <summary>Gets the field the class keeps it in.</summary>
-    internal string Field => Property.Length > 0 ? $"_{char.ToLowerInvariant(Property[0])}{Property.Substring(1)}" : $"_{Variable}";
+    /// <summary>Gets the field the class keeps it in, by its place alone, so a binding read before the element's name reaches the same field.</summary>
+    internal string Field => $"_{Variable}";
 
     /// <summary>Gets the property assignments of its object initializer, as C#.</summary>
     internal List<string> Initializers { get; } = [];

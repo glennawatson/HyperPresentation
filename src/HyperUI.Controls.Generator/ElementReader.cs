@@ -4,6 +4,7 @@
 
 using HyperUI.Controls.Generator.Json;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Text;
 
 namespace HyperUI.Controls.Generator;
 
@@ -19,66 +20,88 @@ internal static class ElementReader
     /// <summary>The element member that holds a panel's children.</summary>
     private const string ChildrenKey = "children";
 
-    /// <summary>Reads an element into the plan.</summary>
+    /// <summary>
+    /// Reads an element into the plan forward, as it streams. Its type is found first, which is one member ahead when the element
+    /// begins with it, then its members are read in order and its children are read as they come, each before the next.
+    /// </summary>
     /// <param name="context">The reading.</param>
     /// <param name="plan">The plan.</param>
-    /// <param name="node">The element object.</param>
+    /// <param name="json">The reader, before the element.</param>
     /// <param name="parent">The place of the panel that holds it, or -1 for the root.</param>
-    internal static void Read(LayoutContext context, ViewPlan plan, JsonNode node, int parent)
+    internal static void Read(LayoutContext context, ViewPlan plan, JsonParser json, int parent)
     {
-        if (node.Kind != JsonKind.Object)
+        if (json.PeekValue() != '{')
         {
-            context.Report(Diagnostics.WrongValue, node.Span, "An element is a JSON object with a \"type\"");
+            context.Report(Diagnostics.WrongValue, json.ReadValue().Span, "An element is a JSON object with a \"type\"");
             return;
         }
 
-        var type = TypeOf(context, node);
+        var start = json.Position;
+        var type = TypeOf(context, json);
+        json.Position = start;
         if (type is null)
         {
+            json.SkipValue();
             return;
         }
 
         var element = new ElementPlan(plan.Elements.Count, type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), parent);
         plan.Elements.Add(element);
-        foreach (var member in node.Members)
+        _ = json.StartObject();
+        for (var first = true; json.NextMember(first, out var name, out var nameSpan); first = false)
         {
-            switch (member.Name)
+            ReadMember(context, plan, json, element, type, name, nameSpan);
+        }
+    }
+
+    /// <summary>Reads one member of an element.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="plan">The plan.</param>
+    /// <param name="json">The reader, before the member's value.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="type">The element's type.</param>
+    /// <param name="name">The member's name.</param>
+    /// <param name="nameSpan">Where the name is.</param>
+    private static void ReadMember(LayoutContext context, ViewPlan plan, JsonParser json, ElementPlan element, INamedTypeSymbol type, string name, TextSpan nameSpan)
+    {
+        switch (name)
+        {
+            case TypeKey:
             {
-                case TypeKey:
-                {
-                    break;
-                }
+                json.SkipValue();
+                break;
+            }
 
-                case NameKey:
-                {
-                    ReadName(context, element, member);
-                    break;
-                }
+            case NameKey:
+            {
+                ReadName(context, element, new(name, nameSpan, json.ReadValue()));
+                break;
+            }
 
-                case ChildrenKey:
-                {
-                    ReadChildren(context, plan, element, type, member);
-                    break;
-                }
+            case ChildrenKey:
+            {
+                ReadChildren(context, plan, json, element, type, nameSpan);
+                break;
+            }
 
-                default:
-                {
-                    MemberReader.Read(context, plan, element, type, member);
-                    break;
-                }
+            default:
+            {
+                MemberReader.Read(context, plan, element, type, new(name, nameSpan, json.ReadValue()));
+                break;
             }
         }
     }
 
-    /// <summary>Resolves an element's type and checks it can be built.</summary>
+    /// <summary>Resolves an element's type and checks it can be built, reading only as far as its "type" member.</summary>
     /// <param name="context">The reading.</param>
-    /// <param name="node">The element object.</param>
+    /// <param name="json">The reader, before the element; left wherever the type was found.</param>
     /// <returns>The type, or <see langword="null"/> when it is unknown or cannot be built.</returns>
-    private static INamedTypeSymbol? TypeOf(LayoutContext context, JsonNode node)
+    private static INamedTypeSymbol? TypeOf(LayoutContext context, JsonParser json)
     {
-        var member = node.Member(TypeKey);
-        var name = member?.Value.Kind == JsonKind.String ? member.Value.Text : string.Empty;
-        var span = member?.Value.Span ?? new(node.Span.Start, 1);
+        var start = json.StartObject();
+        var value = FindType(json);
+        var name = value?.Kind == JsonKind.String ? value.Text : string.Empty;
+        var span = value?.Span ?? new(start, 1);
         var type = Resolve(context, name);
         if (type is null || !KnownSymbols.DerivesFrom(type, context.Symbols.Element))
         {
@@ -93,6 +116,24 @@ internal static class ElementReader
         }
 
         return type;
+    }
+
+    /// <summary>Reads an element's members up to its "type", passing over the others.</summary>
+    /// <param name="json">The reader, inside the element.</param>
+    /// <returns>The type's value, or <see langword="null"/> when the element has none.</returns>
+    private static JsonNode? FindType(JsonParser json)
+    {
+        for (var first = true; json.NextMember(first, out var key, out _); first = false)
+        {
+            if (key == TypeKey)
+            {
+                return json.ReadValue();
+            }
+
+            json.SkipValue();
+        }
+
+        return null;
     }
 
     /// <summary>Looks up an element type: a bare name in HyperUI.Controls.Elements, a dotted name as written.</summary>
@@ -150,29 +191,32 @@ internal static class ElementReader
         element.Initializers.Add($"Name = {Names.Literal(name)}");
     }
 
-    /// <summary>Reads a panel's children.</summary>
+    /// <summary>Reads a panel's children as they stream, each child whole before the next.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="plan">The plan.</param>
+    /// <param name="json">The reader, before the children's array.</param>
     /// <param name="element">The panel.</param>
     /// <param name="type">The panel's type.</param>
-    /// <param name="member">The children member.</param>
-    private static void ReadChildren(LayoutContext context, ViewPlan plan, ElementPlan element, INamedTypeSymbol type, JsonMember member)
+    /// <param name="nameSpan">Where the children member's name is.</param>
+    private static void ReadChildren(LayoutContext context, ViewPlan plan, JsonParser json, ElementPlan element, INamedTypeSymbol type, TextSpan nameSpan)
     {
         if (!KnownSymbols.DerivesFrom(type, context.Symbols.Panel))
         {
-            context.Report(Diagnostics.ChildrenNotAllowed, member.NameSpan, type.ToDisplayString());
+            context.Report(Diagnostics.ChildrenNotAllowed, nameSpan, type.ToDisplayString());
+            json.SkipValue();
             return;
         }
 
-        if (member.Value.Kind != JsonKind.Array)
+        if (json.PeekValue() != '[')
         {
-            context.Report(Diagnostics.WrongValue, member.Value.Span, "\"children\" is an array of elements");
+            context.Report(Diagnostics.WrongValue, json.ReadValue().Span, "\"children\" is an array of elements");
             return;
         }
 
-        foreach (var child in member.Value.Items)
+        json.StartArray();
+        for (var first = true; json.NextItem(first); first = false)
         {
-            Read(context, plan, child, element.Index);
+            Read(context, plan, json, element.Index);
         }
     }
 }

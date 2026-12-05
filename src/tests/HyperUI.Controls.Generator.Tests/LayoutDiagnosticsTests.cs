@@ -138,6 +138,34 @@ public sealed class LayoutDiagnosticsTests
         await Assert.That(outcome.Errors).IsEmpty();
     }
 
+    /// <summary>Verifies that a layout streams in any member order: the root before the class and view model, and an element's type after its other members.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MembersInAnyOrder_AreRead()
+    {
+        const string layout = """
+            {
+              "root": {
+                "name": "body",
+                "children": [
+                  { "text": { "bind": "Title", "mode": "oneTime" }, "type": "Label" },
+                  { "clicked": "Save", "name": "save", "type": "Button" }
+                ],
+                "type": "Column"
+              },
+              "viewModel": "Sample.Model",
+              "class": "Sample.View"
+            }
+            """;
+
+        var outcome = GeneratorRun.Run(layout, GeneratorRun.Model);
+
+        await Assert.That(outcome.Ids).IsEmpty();
+        await Assert.That(outcome.Errors).IsEmpty();
+        await Assert.That(outcome.Generated).Contains("public global::HyperUI.Controls.Elements.Column Body");
+        await Assert.That(outcome.Generated).Contains("public global::HyperUI.Controls.Elements.Button Save");
+    }
+
     /// <summary>Verifies that the hooks a hand-written half implements are declared with its modifier and called.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

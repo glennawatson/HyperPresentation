@@ -28,41 +28,152 @@ internal sealed class JsonParser
     /// <param name="text">The text.</param>
     private JsonParser(string text) => _text = text;
 
-    /// <summary>Reads a file.</summary>
-    /// <param name="text">The text.</param>
-    /// <param name="root">The value the file holds, when it is JSON.</param>
-    /// <param name="problem">Why it is not, when it is not.</param>
-    /// <returns><see langword="true"/> when the file is JSON.</returns>
-    internal static bool TryParse(string text, out JsonNode? root, out JsonProblem? problem)
+    /// <summary>Gets or sets the place the reader is at, so a look-ahead can return to where it started.</summary>
+    internal int Position
     {
-        var parser = new JsonParser(text);
-        root = null;
-        try
+        get => _at;
+        set => _at = value;
+    }
+
+    /// <summary>Opens a reader over a layout's text, to read it forward one part at a time.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The reader.</returns>
+    internal static JsonParser Open(string text) => new(text);
+
+    /// <summary>Gets the first character of the next value, after space and comments, without reading it.</summary>
+    /// <returns>The character, or '\0' at the end.</returns>
+    internal char PeekValue()
+    {
+        SkipSpace();
+        return Peek();
+    }
+
+    /// <summary>Reads the opening of an object.</summary>
+    /// <returns>Where the object starts.</returns>
+    internal int StartObject()
+    {
+        SkipSpace();
+        var start = _at;
+        Expect('{');
+        return start;
+    }
+
+    /// <summary>Reads up to the next member's value, or the end of the object.</summary>
+    /// <param name="first">Whether no member has been read yet, so no comma comes first.</param>
+    /// <param name="name">The member's name.</param>
+    /// <param name="nameSpan">Where the name is.</param>
+    /// <returns><see langword="true"/> before a member's value; <see langword="false"/> after the object's closing brace.</returns>
+    internal bool NextMember(bool first, out string name, out TextSpan nameSpan)
+    {
+        name = string.Empty;
+        nameSpan = default;
+        if (!Continues(first, '}'))
         {
-            root = parser.Root();
-            problem = null;
-            return true;
-        }
-        catch (FormatException failure)
-        {
-            problem = new(failure.Message, Math.Min(parser._at, text.Length));
             return false;
+        }
+
+        SkipSpace();
+        var start = _at;
+        var key = StringValue();
+        name = key.Text;
+        nameSpan = TextSpan.FromBounds(start, key.Span.End);
+        SkipSpace();
+        Expect(':');
+        return true;
+    }
+
+    /// <summary>Reads the opening of an array.</summary>
+    internal void StartArray()
+    {
+        SkipSpace();
+        Expect('[');
+    }
+
+    /// <summary>Reads up to the next item, or the end of the array.</summary>
+    /// <param name="first">Whether no item has been read yet, so no comma comes first.</param>
+    /// <returns><see langword="true"/> before an item; <see langword="false"/> after the array's closing bracket.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal bool NextItem(bool first) => Continues(first, ']');
+
+    /// <summary>Reads one value whole. Used only for a member's own value, such as a literal or a binding, never for elements.</summary>
+    /// <returns>The value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal JsonNode ReadValue() => Value();
+
+    /// <summary>Passes over a value without building anything from it.</summary>
+    /// <exception cref="FormatException">The value is not JSON.</exception>
+    internal void SkipValue()
+    {
+        var c = PeekValue();
+        if (c is not ('{' or '['))
+        {
+            _ = Value();
+            return;
+        }
+
+        var depth = 0;
+        do
+        {
+            depth += SkipPart();
+        }
+        while (depth > 0 && _at < _text.Length);
+
+        if (depth > 0)
+        {
+            throw new FormatException("The file ends before its value does.");
         }
     }
 
-    /// <summary>Reads the file's one value, with nothing after it.</summary>
-    /// <returns>The value.</returns>
-    /// <exception cref="FormatException">The text is not JSON here.</exception>
-    private JsonNode Root()
+    /// <summary>Checks that nothing but space and comments follows the layout.</summary>
+    /// <exception cref="FormatException">Something follows.</exception>
+    internal void End()
     {
-        var value = Value();
         SkipSpace();
         if (_at < _text.Length)
         {
             throw new FormatException("Nothing may follow the layout's object.");
         }
+    }
 
-        return value;
+    /// <summary>Passes over one part of an object or array being skipped: a string whole, or one character.</summary>
+    /// <returns>How the nesting changes: 1 into an object or array, -1 out of one, 0 otherwise.</returns>
+    private int SkipPart()
+    {
+        SkipSpace();
+        var c = Peek();
+        if (c == '"')
+        {
+            _ = StringValue();
+            return 0;
+        }
+
+        _at++;
+        if (c is '{' or '[')
+        {
+            return 1;
+        }
+
+        return c is '}' or ']' ? -1 : 0;
+    }
+
+    /// <summary>Moves past the comma before the next part of an object or array, or past its close.</summary>
+    /// <param name="first">Whether no part has been read yet.</param>
+    /// <param name="close">The closing character.</param>
+    /// <returns><see langword="true"/> when another part follows.</returns>
+    private bool Continues(bool first, char close)
+    {
+        SkipSpace();
+        if (TryTake(close))
+        {
+            return false;
+        }
+
+        if (!first)
+        {
+            Expect(',');
+        }
+
+        return true;
     }
 
     /// <summary>Reads a value.</summary>
