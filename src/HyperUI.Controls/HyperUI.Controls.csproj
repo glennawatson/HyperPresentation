@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Toolkit-free controls for HyperUI in the KDE Breeze style: colour schemes read from KDE, anti-aliased shapes cached per render backend, control painters, an element tree with observable bindings, and a source generator that turns JSON layouts into C#.</Description>
+    <RootNamespace>HyperUI.Controls</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperUI.Windowing\HyperUI.Windowing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperUI.Controls.Tests" />
+  </ItemGroup>
+</Project>
