@@ -1,0 +1,31 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperUI.App;
+using HyperUI.Controls.Theming;
+using HyperUI.Core.Diagnostics;
+using HyperUI.Example;
+using ReactiveUI.Primitives;
+
+// The window's size in device pixels, room for the form without crowding it.
+const int Width = 560;
+
+const int Height = 520;
+
+using var model = new SettingsViewModel();
+
+using var view = new SettingsView();
+
+using var window = UiApp.Open("hyperui-example", view.Content, new("Reading comfort", Width, Height));
+
+using var bindings = view.Bind(model);
+
+// The view model's choices restyle the window as they change: its colours and its text size.
+using var colours = model.DarkMode.SubscribeSafe(dark => window.Restyle(window.Options with { Palette = SoftPalettes.For(dark) }), UiLog.Error);
+
+using var sizes = model.TextSize.SubscribeSafe(points => window.Restyle(window.Options with { TextPoints = points }), UiLog.Error);
+
+using var closing = model.Closing.SubscribeSafe(_ => window.Close(), UiLog.Error);
+
+window.Run();

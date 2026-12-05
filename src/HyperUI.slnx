@@ -9,6 +9,7 @@
     <Project Path="HyperUI.Text/HyperUI.Text.csproj" />
     <Project Path="HyperUI.Controls/HyperUI.Controls.csproj" />
     <Project Path="HyperUI.Controls.Generator/HyperUI.Controls.Generator.csproj" />
+    <Project Path="HyperUI.App/HyperUI.App.csproj" />
     <Project Path="HyperUI.Rendering.Cpu/HyperUI.Rendering.Cpu.csproj" />
     <Project Path="HyperUI.Rendering.Vulkan/HyperUI.Rendering.Vulkan.csproj" />
     <Project Path="HyperUI.Rendering.Direct3D/HyperUI.Rendering.Direct3D.csproj" />
@@ -25,5 +26,8 @@
     <Project Path="tests/HyperUI.Controls.Tests/HyperUI.Controls.Tests.csproj" />
     <Project Path="tests/HyperUI.Controls.Generator.Tests/HyperUI.Controls.Generator.Tests.csproj" />
     <Project Path="tests/HyperUI.CocoaWindowRun/HyperUI.CocoaWindowRun.csproj" />
+  </Folder>
+  <Folder Name="/examples/">
+    <Project Path="examples/HyperUI.Example/HyperUI.Example.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,28 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Diagnostics;
+using HyperUI.Controls.Theming;
+
+namespace HyperUI.Controls.Hosting;
+
+/// <summary>How a window of controls opens and looks.</summary>
+/// <param name="Title">The window's title.</param>
+/// <param name="Width">The width it opens at, in device pixels, or 0 to let the system choose.</param>
+/// <param name="Height">The height it opens at, in device pixels, or 0 to let the system choose.</param>
+[DebuggerDisplay("UiWindowOptions: {Title}")]
+public sealed record UiWindowOptions(string Title, int Width, int Height)
+{
+    /// <summary>The interface text size in points when none is asked for.</summary>
+    private const double DefaultTextPoints = 10;
+
+    /// <summary>Gets the colours; the calm light scheme unless asked.</summary>
+    public ControlPalette Palette { get; init; } = SoftPalettes.Light;
+
+    /// <summary>Gets the interface text size in points, which sizes every control with it.</summary>
+    public double TextPoints { get; init; } = DefaultTextPoints;
+
+    /// <summary>Gets how long the pointer rests on a control before its tool tip shows, in milliseconds.</summary>
+    public int ToolTipDelay { get; init; } = 700;
+}

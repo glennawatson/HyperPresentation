@@ -22,6 +22,7 @@ It is the layer underneath an app, not a wrapped toolkit: there is no XAML and n
 | `HyperUI.Core` | Shared building blocks: the accessibility tree, pixel surfaces, layout rectangles, key and pointer types, native library loading. |
 | `HyperUI.Windowing` | The contracts every platform implements: `IPlatformWindow`, `IRenderBackend`, `IFramePass`, `IAccessibilityBridge`, `AccessibleWindow` and backend selection. |
 | `HyperUI.Text` | Text with no native font library: TrueType and OpenType reading, anti-aliased glyph rasterising, bundled Arimo, Tinos and Cousine faces, fallback to script and system fonts, and drawn runs kept as cached surfaces. |
+| `HyperUI.App` | Runs an element tree or JSON layout as a native app window on any platform with one call: `UiApp.Run`. |
 | `HyperUI.Controls` | Optional controls in a calm, soft style, an element tree with observable bindings, and the source generator that turns `*.ui.json` layouts into C#. |
 | `HyperUI.Platform.Linux` | Wayland and X11 windows, with an AT-SPI accessibility server. Open a window with `LinuxPlatform.Open`. |
 | `HyperUI.Platform.Windows` | Win32 windows, with a UI Automation provider. Open a window with `WindowsPlatform.Open`. |
@@ -210,6 +211,20 @@ opened.Accessibility.Attach(readers);
 ```
 
 Each element is published with its role, name, states and actions: headings with their level, radio buttons as "2 of 3", text fields with their text and caret. Readers can press buttons, toggle check boxes, move the keyboard and place the caret.
+
+### Run an app
+
+`HyperUI.App` opens the right native window for the platform and runs a tree in it, redrawing only when something changed, routing input, showing tool tips after the pointer rests, and publishing the tree to screen readers:
+
+```csharp
+using var model = new SettingsViewModel();
+using var view = new SettingsView();             // generated from SettingsView.ui.json
+using var window = UiApp.Open("my-app", view.Content, new("Settings", 560, 520));
+using var bindings = view.Bind(model);
+window.Run();
+```
+
+`window.Restyle(window.Options with { Palette = SoftPalettes.Dark, TextPoints = 12 })` changes colours or text size while the app runs, and `window.Close()` ends `Run`. `UiWindow.Attach` runs a tree in any `IPlatformWindow` you opened yourself. [`src/examples/HyperUI.Example`](src/examples/HyperUI.Example) is a complete settings window built this way.
 
 ### Declare views in JSON
 

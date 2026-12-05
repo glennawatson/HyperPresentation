@@ -1,0 +1,132 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Diagnostics;
+using HyperUI.Core.Accessibility;
+using HyperUI.Core.Input;
+using HyperUI.Rendering.Cpu;
+using HyperUI.Windowing.Accessibility;
+using HyperUI.Windowing.Rendering;
+using HyperUI.Windowing.Windows;
+using ReactiveUI.Primitives.Signals;
+
+namespace HyperUI.Controls.Tests;
+
+/// <summary>A platform window that draws on the CPU backend and takes its events from the test.</summary>
+[DebuggerDisplay("FakeWindow: {Title}")]
+internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
+{
+    /// <summary>The events the test raises.</summary>
+    private readonly Signal<WindowEvent> _events = new();
+
+    /// <summary>The backend.</summary>
+    private readonly CpuRenderBackend _backend = new(static (_, _, _) => { });
+
+    /// <summary>Initializes a new instance of the <see cref="FakeWindow"/> class.</summary>
+    /// <param name="width">The client width.</param>
+    /// <param name="height">The client height.</param>
+    internal FakeWindow(int width, int height)
+    {
+        ClientSize = new(width, height);
+        _backend.Resize(ClientSize);
+    }
+
+    /// <inheritdoc/>
+    public SurfaceSize ClientSize { get; }
+
+    /// <inheritdoc/>
+    public ScreenPoint ScreenOrigin => default;
+
+    /// <inheritdoc/>
+    public long NativeHandle => 0;
+
+    /// <inheritdoc/>
+    public double Scale => 1;
+
+    /// <inheritdoc/>
+    public IRenderBackend Backend => _backend;
+
+    /// <inheritdoc/>
+    public IAccessibilityBridge Accessibility => this;
+
+    /// <inheritdoc/>
+    public IObservable<WindowEvent> Events => _events;
+
+    /// <inheritdoc/>
+    public bool IsAssistiveTechnologyActive => true;
+
+    /// <summary>Gets the CPU backend, to read the frame.</summary>
+    internal CpuRenderBackend Cpu => _backend;
+
+    /// <summary>Gets the title last set.</summary>
+    internal string Title { get; private set; } = string.Empty;
+
+    /// <summary>Gets the cursor last set.</summary>
+    internal PointerCursor Cursor { get; private set; }
+
+    /// <summary>Gets the number of frames asked for.</summary>
+    internal int FramesAsked { get; private set; }
+
+    /// <summary>Gets a value indicating whether the window was shown.</summary>
+    internal bool Shown { get; private set; }
+
+    /// <summary>Gets the tree attached for screen readers.</summary>
+    internal IAccessibleTree? Tree { get; private set; }
+
+    /// <inheritdoc/>
+    public void SetTitle(string title) => Title = title;
+
+    /// <inheritdoc/>
+    public void SetFullScreen(bool on)
+    {
+        // The test window has no screen.
+    }
+
+    /// <inheritdoc/>
+    public void SetCursor(PointerCursor cursor) => Cursor = cursor;
+
+    /// <inheritdoc/>
+    public void SetClipboardText(string text)
+    {
+        // The test window has no clipboard.
+    }
+
+    /// <inheritdoc/>
+    public string? GetClipboardText() => null;
+
+    /// <inheritdoc/>
+    public void RequestFrame() => FramesAsked++;
+
+    /// <inheritdoc/>
+    public void Wake()
+    {
+        // The test drives the window directly.
+    }
+
+    /// <inheritdoc/>
+    public void PumpEvents(int timeoutMilliseconds)
+    {
+        // The test raises events directly.
+    }
+
+    /// <inheritdoc/>
+    public void Show() => Shown = true;
+
+    /// <inheritdoc/>
+    public void Close() => Raise(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+
+    /// <inheritdoc/>
+    public void Attach(IAccessibleTree tree) => Tree = tree;
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        _events.Dispose();
+        _backend.Dispose();
+    }
+
+    /// <summary>Raises an event.</summary>
+    /// <param name="windowEvent">The event.</param>
+    internal void Raise(WindowEvent windowEvent) => _events.OnNext(windowEvent);
+}

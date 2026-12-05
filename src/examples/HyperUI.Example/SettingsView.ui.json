@@ -1,0 +1,32 @@
+{
+  "$schema": "../../HyperUI.Controls/Declarative/hyperui-layout.schema.json",
+  "class": "HyperUI.Example.SettingsView",
+  "viewModel": "HyperUI.Example.SettingsViewModel",
+  "root": {
+    "type": "Column",
+    "padding": 16,
+    "spacing": 10,
+    "children": [
+      { "type": "Label", "kind": "heading", "text": "Reading comfort" },
+      { "type": "Label", "kind": "hint", "text": "Changes show straight away and can be undone with Cancel." },
+      {
+        "type": "Group",
+        "title": "Appearance",
+        "children": [
+          { "type": "CheckBox", "name": "darkMode", "text": "Dark colours", "isChecked": { "bind": "DarkMode", "mode": "twoWay" } },
+          { "type": "CheckBox", "text": "Reduce motion", "isChecked": { "bind": "ReduceMotion", "mode": "twoWay" } },
+          { "type": "Label", "text": "Text size" },
+          { "type": "Slider", "minimum": 8, "maximum": 20, "value": { "bind": "TextSize", "mode": "twoWay" } }
+        ]
+      },
+      { "type": "TextField", "placeholder": "Your name", "textChanged": "NameChanged" },
+      {
+        "type": "Row",
+        "children": [
+          { "type": "Button", "text": "Save", "isDefault": true, "clicked": "Save", "isEnabled": { "bind": "HasChanges" } },
+          { "type": "Button", "text": "Cancel", "clicked": "Cancel", "toolTip": "Close without saving" }
+        ]
+      }
+    ]
+  }
+}

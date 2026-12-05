@@ -25,18 +25,30 @@ public sealed class Slider : Element
     /// <summary>The value.</summary>
     private double _value;
 
-    /// <summary>Gets or sets the least value.</summary>
+    /// <summary>Gets or sets the least value; the value is kept within the new range.</summary>
     public double Minimum
     {
         get;
-        set => SetPaint(ref field, value);
+        set
+        {
+            if (SetPaint(ref field, value))
+            {
+                _value = Clamp(_value);
+            }
+        }
     }
 
-    /// <summary>Gets or sets the most value.</summary>
+    /// <summary>Gets or sets the most value; the value is kept within the new range.</summary>
     public double Maximum
     {
         get;
-        set => SetPaint(ref field, value);
+        set
+        {
+            if (SetPaint(ref field, value))
+            {
+                _value = Clamp(_value);
+            }
+        }
     } = DefaultMaximum;
 
     /// <summary>Gets or sets the step the arrow keys move by, and that the value snaps to; 0 or less for none.</summary>
