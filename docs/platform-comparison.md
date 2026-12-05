@@ -69,6 +69,8 @@ tables only draw what shows, and drawn text and shapes are cached on the GPU or 
 | Menu bar | one global bar | in the window | in the window | in the window; the app can also feed the native global menu through `INativeMenuBar` |
 | Moving by word | Option+arrows | Control+arrows | Control+arrows | Option on macOS, Control elsewhere, from `ElementHost.Conventions` |
 | Scrolling | natural, overlay scroll bars | wheel, solid scroll bars | wheel, slim bars | slim rounded bars that light when pointed at |
+| Screen reader | VoiceOver through NSAccessibility | Narrator and NVDA through UI Automation | Orca through AT-SPI | the element tree with every role named on all three, a test checking each on its platform |
+| Pointer shapes | NSCursor | system cursors | X11 cursor font; Wayland cursor shape protocol | text beam over fields, two-headed arrows over dividers, drawn from the desktop's theme |
 | Tool tips | after a rest | after a rest | after a rest | after 700 ms of rest |
 | Switch vs check box | switches for settings | toggle switches for settings | check boxes (KDE), switches (GNOME) | both; switches for settings that apply at once |
 
