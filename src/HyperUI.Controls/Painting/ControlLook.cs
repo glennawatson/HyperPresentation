@@ -4,8 +4,8 @@
 
 using System.Diagnostics;
 using HyperUI.Controls.Shapes;
-using HyperUI.Controls.Text;
 using HyperUI.Controls.Theming;
+using HyperUI.Text;
 
 namespace HyperUI.Controls.Painting;
 

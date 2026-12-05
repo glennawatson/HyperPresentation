@@ -2,7 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-namespace HyperUI.Controls.Text;
+namespace HyperUI.Text;
 
 /// <summary>How heavy text is drawn.</summary>
 public enum TextWeight

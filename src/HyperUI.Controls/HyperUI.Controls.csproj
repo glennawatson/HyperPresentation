@@ -5,7 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\HyperUI.Windowing\HyperUI.Windowing.csproj" />
+    <ProjectReference Include="..\HyperUI.Text\HyperUI.Text.csproj" />
     <!-- Built first so the package can carry it; nothing here references its types. -->
     <ProjectReference Include="..\HyperUI.Controls.Generator\HyperUI.Controls.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>

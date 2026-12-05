@@ -4,7 +4,7 @@
 
 using HyperUI.Windowing.Rendering;
 
-namespace HyperUI.Controls.Text;
+namespace HyperUI.Text;
 
 /// <summary>
 /// Measures and draws interface text. HyperUI carries no font engine: the app passes in its own, which usually keeps each

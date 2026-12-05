@@ -6,6 +6,7 @@ using HyperUI.Controls.Painting;
 using HyperUI.Controls.Shapes;
 using HyperUI.Controls.Theming;
 using HyperUI.Core.Layout;
+using HyperUI.Text;
 using HyperUI.Windowing.Rendering;
 
 namespace HyperUI.Controls.Tests;
@@ -41,7 +42,8 @@ public sealed class GalleryTests
     {
         using var frame = new CpuFrame(FrameWidth, FrameHeight);
         var palette = breeze ? BreezePalettes.For(dark) : SoftPalettes.For(dark);
-        var look = new ControlLook(palette, ControlMetrics.For(Scale), frame.Shapes, new BlockTextPainter());
+        using var text = new FontTextPainter(frame.Backend.Surfaces);
+        var look = new ControlLook(palette, ControlMetrics.For(Scale), frame.Shapes, text);
         using (var pass = frame.Backend.BeginFrame())
         {
             Draw(pass, look);
