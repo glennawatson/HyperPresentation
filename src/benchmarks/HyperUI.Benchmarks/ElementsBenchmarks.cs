@@ -48,6 +48,18 @@ public class ElementsBenchmarks
     /// <summary>The month the dates are in.</summary>
     private const int Month = 3;
 
+    /// <summary>The progress ring's progress.</summary>
+    private const double Ring = 0.4;
+
+    /// <summary>The meter's level.</summary>
+    private const double Level = 0.8;
+
+    /// <summary>The meter's warning mark.</summary>
+    private const double WarningLevel = 0.7;
+
+    /// <summary>The meter's critical mark.</summary>
+    private const double CriticalLevel = 0.9;
+
     /// <summary>The CPU backend.</summary>
     private CpuRenderBackend _cpu = null!;
 
@@ -56,6 +68,9 @@ public class ElementsBenchmarks
 
     /// <summary>The look of the controls.</summary>
     private ControlLook _look = null!;
+
+    /// <summary>The host of the feedback parts, with a toast shown and a popover open.</summary>
+    private ElementHost _feedback = null!;
 
     /// <summary>The host of the closable tabs and the breadcrumb trail.</summary>
     private ElementHost _navigation = null!;
@@ -93,6 +108,11 @@ public class ElementsBenchmarks
         _pictures = Host(Pictures());
         _notes = Host(Notes());
         _navigation = Host(Navigation());
+        _feedback = Host(Feedback());
+        _feedback.ShowToast("Saved to Documents", Controls.Elements.InfoKind.Success, TimeSpan.FromDays(1));
+        var zoom = new Popover();
+        zoom.Add(new Slider { Value = Sections });
+        _feedback.ShowPopover(zoom, ((Column)_feedback.Content).Children[0]);
         _ = ElementLayout.Update(_dates);
         var picker = ((Row)_dates.Content).Children[1].Bounds;
         var x = (int)(picker.X + (picker.Width / (1 + 1)));
@@ -108,6 +128,7 @@ public class ElementsBenchmarks
             PicturesFrame();
             NotesFrame();
             NavigationFrame();
+            FeedbackFrame();
             _ = TreeDownAndUp();
         }
     }
@@ -116,7 +137,7 @@ public class ElementsBenchmarks
     [GlobalCleanup]
     public void Cleanup()
     {
-        foreach (var host in (ElementHost[])[_panels, _data, _dates, _pictures, _notes, _navigation])
+        foreach (var host in (ElementHost[])[_panels, _data, _dates, _pictures, _notes, _navigation, _feedback])
         {
             host.Content.Dispose();
             host.Dispose();
@@ -150,6 +171,10 @@ public class ElementsBenchmarks
     [Benchmark]
     public void NavigationFrame() => Paint(_navigation);
 
+    /// <summary>Draws a ring, a meter, badges, unknown progress and an empty view, under a popover and over a toast.</summary>
+    [Benchmark]
+    public void FeedbackFrame() => Paint(_feedback);
+
     /// <summary>Moves the keyboard down the large tree and back.</summary>
     /// <returns>Whether the tree used both keys.</returns>
     [Benchmark]
@@ -158,6 +183,23 @@ public class ElementsBenchmarks
         var down = ElementInput.Handle(_data, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
         var up = ElementInput.Handle(_data, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Up, 0));
         return down && up;
+    }
+
+    /// <summary>Builds the feedback window.</summary>
+    /// <returns>The window's tree.</returns>
+    private static Column Feedback()
+    {
+        var badges = new Row();
+        badges.Add(new Badge { Text = "3" });
+        badges.Add(new Badge { Text = "New", Kind = Controls.Elements.InfoKind.Success });
+        badges.Add(new ProgressRing { Value = Ring });
+        var column = new Column();
+        column.Add(new Button { Text = "Zoom" });
+        column.Add(badges);
+        column.Add(new Meter { Value = Level, Warning = WarningLevel, Critical = CriticalLevel });
+        column.Add(new ProgressBar { IsIndeterminate = true });
+        column.Add(new EmptyState { Glyph = GlyphKind.Plus, Title = "No documents open", Message = "Drop a file here to read it", Grow = 1 });
+        return column;
     }
 
     /// <summary>Builds the navigation window: a breadcrumb trail over closable tabs.</summary>

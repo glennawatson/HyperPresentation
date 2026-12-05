@@ -35,7 +35,7 @@ internal static class ElementKinds
         Breadcrumb crumbs => BreadcrumbPainter.Measure(look, crumbs.Items),
         InfoBar info => InfoBarPainter.Measure(look, info.Title, info.Message, info.IsClosable),
         BusyIndicator => BusyPainter.Measure(look),
-        _ => MeasureInputs(look, element),
+        _ => ElementFeedback.Measure(look, element) ?? MeasureInputs(look, element),
     };
 
     /// <summary>Measures the input kinds kept here.</summary>
@@ -61,7 +61,7 @@ internal static class ElementKinds
     /// <summary>Gets whether an element of a kind kept here stretches across a column.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool Stretches(Element element) => element is InfoBar or RowView or Canvas or SheetView;
+    internal static bool Stretches(Element element) => element is InfoBar or RowView or Canvas or SheetView or Meter or EmptyState;
 
     /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
     /// <param name="element">The element.</param>
@@ -119,7 +119,11 @@ internal static class ElementKinds
 
             default:
             {
-                DrawInput(pass, host, element, state);
+                if (!ElementFeedback.Draw(pass, look, element, state))
+                {
+                    DrawInput(pass, host, element, state);
+                }
+
                 break;
             }
         }
@@ -396,7 +400,7 @@ internal static class ElementKinds
         SplitView => AccessibleRole.SplitPane,
         Canvas canvas => canvas.Role,
         SheetView => AccessibleRole.Document,
-        _ => null,
+        _ => ElementFeedback.RoleOf(element),
     };
 
     /// <summary>Gets the name a reader speaks for an element of a kind kept here.</summary>
@@ -422,7 +426,7 @@ internal static class ElementKinds
         ImageView image => image.Description,
         Canvas canvas => canvas.Label,
         SheetView sheets => sheets.Label,
-        _ => null,
+        _ => ElementFeedback.NameOf(element),
     };
 
     /// <summary>Gets the value a reader follows for an element of a kind kept here.</summary>
@@ -439,7 +443,7 @@ internal static class ElementKinds
         TimePicker time => time.Shown,
         CalendarView calendar => calendar.Current.ToString("D", calendar.Culture),
         ColorPicker colors => ElementColors.Hex(colors.SelectedColor),
-        _ => null,
+        _ => ElementFeedback.ValueOf(element),
     };
 
     /// <summary>Gets the states of an element of a kind kept here.</summary>

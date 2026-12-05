@@ -236,6 +236,55 @@
         }
       ]
     },
+    "Badge": {
+      "description": "A small rounded mark with a count or a word, such as \"3\" unread or \"New\", in the colour of its kind.",
+      "properties": {
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "kind": {
+          "oneOf": [
+            {
+              "enum": [
+                "information",
+                "success",
+                "warning",
+                "error"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The kind, which gives the colour: the accent for information."
+        },
+        "text": {
+          "$ref": "#/$defs/text",
+          "description": "The count or word."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
     "Breadcrumb": {
       "description": "The trail of places above the one the user is in, outermost first, such as folders or chapters: each earlier place is a link back, a chevron parts them, and the place the user is in ends the trail in strong text. Left and Right move between the places, Enter goes to one.",
       "properties": {
@@ -851,6 +900,66 @@
         "spacing": {
           "$ref": "#/$defs/number",
           "description": "The space between children in device pixels, or NaN for the look's spacing."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
+    "EmptyState": {
+      "description": "What a view shows when it has nothing yet, such as no documents open: a large glyph, a title and a line of help, centred in the space, so the empty space reads as calm and intended rather than broken.",
+      "properties": {
+        "glyph": {
+          "oneOf": [
+            {
+              "enum": [
+                "check",
+                "dash",
+                "chevronDown",
+                "chevronUp",
+                "chevronLeft",
+                "chevronRight",
+                "close",
+                "dot",
+                "plus",
+                "minus",
+                "none"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The glyph over the title, or None."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "message": {
+          "$ref": "#/$defs/text",
+          "description": "The line of help under the title, such as \"Drop a file here or press Ctrl+O\"."
+        },
+        "title": {
+          "$ref": "#/$defs/text",
+          "description": "The title, such as \"No documents open\"."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -1610,6 +1719,55 @@
         }
       }
     },
+    "Meter": {
+      "description": "A level within a range, such as storage used or reading time left, as a thick bar that is green, then amber from Warning, then red from Critical. Unlike a progress bar it measures a quantity, not work.",
+      "properties": {
+        "critical": {
+          "$ref": "#/$defs/number",
+          "description": "The level from which the meter shows red, or NaN for never."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "maximum": {
+          "$ref": "#/$defs/number",
+          "description": "The most the level reaches."
+        },
+        "text": {
+          "$ref": "#/$defs/text",
+          "description": "What the meter measures, for screen readers, such as \"Storage used\"."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "value": {
+          "$ref": "#/$defs/number",
+          "description": "The level, kept between 0 and the most."
+        },
+        "warning": {
+          "$ref": "#/$defs/number",
+          "description": "The level from which the meter shows amber, or NaN for never."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
     "NumberBox": {
       "description": "A number typed or stepped: a field with arrows at its end. The arrow keys, the page keys and the arrows step it; typed text that reads as a number in range sets it as it is typed, and Enter tidies the text.",
       "properties": {
@@ -1667,8 +1825,93 @@
         }
       }
     },
+    "Popover": {
+      "description": "A small raised panel of controls opened under the element it belongs to, such as a zoom field under a toolbar button, with Element). It takes the keyboard while open; a press outside it or Escape closes it, and the keyboard goes back where it was. It is not placed in a layout's tree itself.",
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "The elements inside, in order."
+        },
+        "closed": {
+          "$ref": "#/$defs/signal",
+          "description": "The times the popover closes, by the user or from code."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "padding": {
+          "$ref": "#/$defs/number",
+          "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
+        },
+        "spacing": {
+          "$ref": "#/$defs/number",
+          "description": "The space between children in device pixels, or NaN for the look's spacing."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
     "ProgressBar": {
       "description": "How far some work has gone.",
+      "properties": {
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isIndeterminate": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether how far the work has gone is not known, so a segment slides along the bar instead, or rests in its middle with motion reduced."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "value": {
+          "$ref": "#/$defs/number",
+          "description": "How far the work has gone, from 0 to 1."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
+    "ProgressRing": {
+      "description": "How far work has gone, as a ring of dots that fill clockwise, for a small space such as beside a file's name.",
       "properties": {
         "grow": {
           "$ref": "#/$defs/number",
@@ -1685,6 +1928,10 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "text": {
+          "$ref": "#/$defs/text",
+          "description": "What the work is, for screen readers, such as \"Saving\"."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -2797,6 +3044,7 @@
           "anyOf": [
             {
               "enum": [
+                "Badge",
                 "Breadcrumb",
                 "BusyIndicator",
                 "Button",
@@ -2809,6 +3057,7 @@
                 "DatePicker",
                 "Dialog",
                 "DialogButtons",
+                "EmptyState",
                 "Expander",
                 "Grid",
                 "Group",
@@ -2821,8 +3070,11 @@
                 "MenuBar",
                 "MenuButton",
                 "MenuItem",
+                "Meter",
                 "NumberBox",
+                "Popover",
                 "ProgressBar",
+                "ProgressRing",
                 "RadioButton",
                 "RadioGroup",
                 "Row",
@@ -2858,6 +3110,18 @@
         }
       },
       "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Badge"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Badge"
+          }
+        },
         {
           "if": {
             "properties": {
@@ -3000,6 +3264,18 @@
           },
           "then": {
             "$ref": "#/$defs/DialogButtons"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "EmptyState"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/EmptyState"
           }
         },
         {
@@ -3150,6 +3426,18 @@
           "if": {
             "properties": {
               "type": {
+                "const": "Meter"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Meter"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "NumberBox"
               }
             }
@@ -3162,12 +3450,36 @@
           "if": {
             "properties": {
               "type": {
+                "const": "Popover"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Popover"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "ProgressBar"
               }
             }
           },
           "then": {
             "$ref": "#/$defs/ProgressBar"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ProgressRing"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/ProgressRing"
           }
         },
         {

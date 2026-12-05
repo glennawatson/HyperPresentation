@@ -185,6 +185,11 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         _ => FieldRoleOf(element),
     };
 
+    /// <summary>Has screen readers speak words that appear without the keyboard moving, such as a toast.</summary>
+    /// <param name="message">The words.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal void Announce(string message) => _changes.OnNext(new(AccessibleChangeKind.Announcement, RootId, null, null) { Message = message });
+
     /// <summary>Gets the role of a field, slider, bar, combo box or separator.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The role.</returns>

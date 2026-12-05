@@ -17,6 +17,13 @@ public sealed class ProgressBar : Element
         set => SetPaint(ref field, Math.Clamp(double.IsFinite(value) ? value : 0, 0, 1));
     }
 
+    /// <summary>Gets or sets a value indicating whether how far the work has gone is not known, so a segment slides along the bar instead, or rests in its middle with motion reduced.</summary>
+    public bool IsIndeterminate
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {

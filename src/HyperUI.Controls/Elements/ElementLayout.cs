@@ -487,7 +487,7 @@ public static class ElementLayout
     private static double DefaultPadding(ControlLook look, Panel panel) => panel switch
     {
         Dialog => look.Metrics.Margin + look.Metrics.Spacing,
-        Group => look.Metrics.Margin,
+        Group or Popover => look.Metrics.Margin,
         ToolBar or StatusBar => look.Metrics.Spacing >> 1,
         _ => 0,
     };

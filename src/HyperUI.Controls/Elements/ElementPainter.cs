@@ -46,6 +46,12 @@ public static class ElementPainter
             DrawList(pass, host, combo);
         }
 
+        _ = host.ExpireToast();
+        if (host.Toast is { } toast)
+        {
+            ToastPainter.Draw(pass, host.Look, ToastPainter.Bounds(host.Look, host.Viewport, toast.Text), toast.Text, (int)toast.Kind);
+        }
+
         if (host.ToolTipShown && host.Hovered is { ToolTip.Length: > 0 } tipped)
         {
             DrawToolTip(pass, host, tipped);
@@ -365,6 +371,13 @@ public static class ElementPainter
             case Slider slider:
             {
                 SliderPainter.Draw(pass, look, bounds, slider.Fraction, state, slider.IsVertical, slider.ShowTicks ? slider.Steps : 0);
+                break;
+            }
+
+            case ProgressBar { IsIndeterminate: true }:
+            {
+                ProgressPainter.DrawRunning(pass, look, bounds, host.Clock, state);
+                host.IsAnimating |= !look.ReduceMotion;
                 break;
             }
 

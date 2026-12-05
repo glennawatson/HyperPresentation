@@ -2,6 +2,21 @@
 
 Every element a `*.ui.json` layout can name, with the members it can set, bind or wire. A test writes this page from the element types, so it always matches them; see [layouts](layouts.md) for how values, bindings and signals are written.
 
+## Badge
+
+A small rounded mark with a count or a word, such as "3" unread or "New", in the colour of its kind.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `kind` | `information`, `success`, `warning`, `error` | The kind, which gives the colour: the accent for information. |
+| `text` | text | The count or word. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
 ## Breadcrumb
 
 The trail of places above the one the user is in, outermost first, such as folders or chapters: each earlier place is a link back, a chevron parts them, and the place the user is in ends the trail in strong text. Left and Right move between the places, Enter goes to one.
@@ -201,6 +216,22 @@ A dialog's buttons, at the right of their row and all as wide as the widest. The
 | `order` | `affirmativeFirst`, `affirmativeLast` | Where the default button goes. |
 | `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## EmptyState
+
+What a view shows when it has nothing yet, such as no documents open: a large glyph, a title and a line of help, centred in the space, so the empty space reads as calm and intended rather than broken.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `none` | The glyph over the title, or None. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `message` | text | The line of help under the title, such as "Drop a file here or press Ctrl+O". |
+| `title` | text | The title, such as "No documents open". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -428,6 +459,24 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
+## Meter
+
+A level within a range, such as storage used or reading time left, as a thick bar that is green, then amber from Warning, then red from Critical. Unlike a progress bar it measures a quantity, not work.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `critical` | number | The level from which the meter shows red, or NaN for never. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `maximum` | number | The most the level reaches. |
+| `text` | text | What the meter measures, for screen readers, such as "Storage used". |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `value` | number | The level, kept between 0 and the most. |
+| `warning` | number | The level from which the meter shows amber, or NaN for never. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
 ## NumberBox
 
 A number typed or stepped: a field with arrows at its end. The arrow keys, the page keys and the arrows step it; typed text that reads as a number in range sets it as it is typed, and Enter tidies the text.
@@ -448,6 +497,24 @@ A number typed or stepped: a field with arrows at its end. The arrow keys, the p
 | `valueChanged` | signal of double | The changes the user makes, with the new value. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
+## Popover
+
+A small raised panel of controls opened under the element it belongs to, such as a zoom field under a toolbar button, with Element). It takes the keyboard while open; a press outside it or Escape closes it, and the keyboard goes back where it was. It is not placed in a layout's tree itself.
+
+`children`: The elements inside, in order.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `closed` | signal of RxVoid | The times the popover closes, by the user or from code. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
 ## ProgressBar
 
 How far some work has gone.
@@ -457,7 +524,23 @@ How far some work has gone.
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isIndeterminate` | true or false | Whether how far the work has gone is not known, so a segment slides along the bar instead, or rests in its middle with motion reduced. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `value` | number | How far the work has gone, from 0 to 1. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## ProgressRing
+
+How far work has gone, as a ring of dots that fill clockwise, for a small space such as beside a file's name.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `text` | text | What the work is, for screen readers, such as "Saving". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number | How far the work has gone, from 0 to 1. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |

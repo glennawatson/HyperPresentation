@@ -156,6 +156,7 @@ public sealed class UiWindow : IDisposable
     public void Pump(int timeoutMilliseconds)
     {
         _window.PumpEvents(timeoutMilliseconds);
+        _ = Host.ExpireToast();
         if (!Host.ToolTipShown && Host.Hovered is { ToolTip.Length: > 0 } && _rest.ElapsedMilliseconds >= Options.ToolTipDelay)
         {
             Host.ToolTipShown = true;

@@ -19,6 +19,15 @@ namespace HyperUI.Controls.Elements;
 [DebuggerDisplay("ElementHost: {Viewport}")]
 public sealed class ElementHost : IDisposable
 {
+    /// <summary>The least a toast stays, in milliseconds.</summary>
+    private const int ToastShortest = 4000;
+
+    /// <summary>The most a toast stays, in milliseconds.</summary>
+    private const int ToastLongest = 12_000;
+
+    /// <summary>The milliseconds a toast stays longer for each character.</summary>
+    private const int ToastPerCharacter = 60;
+
     /// <summary>Signals that the tree needs a new frame.</summary>
     private readonly Signal<RxVoid> _invalidated = new();
 
@@ -45,6 +54,9 @@ public sealed class ElementHost : IDisposable
 
     /// <summary>Gets the top element.</summary>
     public Element Content { get; }
+
+    /// <summary>Gets the toast shown over the bottom of the window, or <see langword="null"/>.</summary>
+    public ToastNote? Toast { get; private set; }
 
     /// <summary>Gets or sets what the tree is drawn with; a new look, as after a scale or scheme change, lays the tree out again.</summary>
     public ControlLook Look
@@ -257,6 +269,64 @@ public sealed class ElementHost : IDisposable
         _invalidated.Dispose();
     }
 
+    /// <summary>Shows a short notice over the bottom of the window for as long as it takes to read, and has screen readers speak it. A toast already shown is replaced.</summary>
+    /// <param name="text">What it says, such as "Saved".</param>
+    /// <param name="kind">Its kind.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public void ShowToast(string text, InfoKind kind) => ShowToast(text, kind, ReadingTime(text));
+
+    /// <summary>Shows a short notice over the bottom of the window for a while, and has screen readers speak it. A toast already shown is replaced.</summary>
+    /// <param name="text">What it says.</param>
+    /// <param name="kind">Its kind.</param>
+    /// <param name="duration">How long it stays.</param>
+    public void ShowToast(string text, InfoKind kind, TimeSpan duration)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(text);
+        Toast = new(text, kind, Time.GetTimestamp(), duration);
+        Reader?.Announce(text);
+        Invalidate(false);
+    }
+
+    /// <summary>Opens a popover under an element, or above it when there is no room below, and gives it the keyboard. A popup already open closes first.</summary>
+    /// <param name="popover">The popover.</param>
+    /// <param name="anchor">The element it belongs to, such as the button that opens it.</param>
+    public void ShowPopover(Popover popover, Element anchor)
+    {
+        ArgumentNullException.ThrowIfNull(popover);
+        ArgumentNullException.ThrowIfNull(anchor);
+        popover.Parent = anchor;
+        OpenPopup(popover, true);
+    }
+
+    /// <summary>Closes the popover or other popup that is open.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void ClosePopover() => ClosePopup();
+
+    /// <summary>Takes the toast down before its time.</summary>
+    public void DismissToast()
+    {
+        if (Toast is null)
+        {
+            return;
+        }
+
+        Toast = null;
+        Invalidate(false);
+    }
+
+    /// <summary>Takes the toast down once its time is up, asking for the frame that clears it.</summary>
+    /// <returns><see langword="true"/> when it was taken down.</returns>
+    public bool ExpireToast()
+    {
+        if (Toast is not { } toast || Time.GetElapsedTime(toast.Shown) < toast.Duration)
+        {
+            return false;
+        }
+
+        DismissToast();
+        return true;
+    }
+
     /// <summary>Asks for a new frame, and new layout when <paramref name="layout"/> is set; signals only the first ask before a frame.</summary>
     /// <param name="layout">Whether elements can have moved.</param>
     internal void Invalidate(bool layout)
@@ -300,12 +370,14 @@ public sealed class ElementHost : IDisposable
             return;
         }
 
+        var closed = Popup;
         Popup = null;
         Hovered = null;
         Pressed = null;
         Focused = _popupReturn;
         _popupReturn = null;
         Invalidate(true);
+        (closed as Popover)?.SignalClosed();
     }
 
     /// <summary>Takes the dialog down and gives the keyboard back to the control it was on before.</summary>
@@ -332,4 +404,11 @@ public sealed class ElementHost : IDisposable
     /// <summary>Records that a frame was drawn, so the next change signals again.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void Painted() => Volatile.Write(ref _pending, 0);
+
+    /// <summary>Gets how long a toast stays: four seconds and a little more for each character, so a long one can be read, up to twelve.</summary>
+    /// <param name="text">What it says.</param>
+    /// <returns>The time.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static TimeSpan ReadingTime(string text) =>
+        TimeSpan.FromMilliseconds(Math.Min(ToastLongest, ToastShortest + (text.Length * ToastPerCharacter)));
 }
