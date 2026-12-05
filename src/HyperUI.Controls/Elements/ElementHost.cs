@@ -95,6 +95,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets the signal that the tree needs a new frame. It fires once until the frame is drawn.</summary>
     public IObservable<RxVoid> Invalidated => _invalidated;
 
+    /// <summary>Gets the walk focus moves reuse.</summary>
+    internal FocusWalk Walk { get; } = new();
+
     /// <summary>Makes a host for a tree of elements.</summary>
     /// <param name="content">The top element, which must not be in a panel or another host.</param>
     /// <param name="look">What the tree is drawn with.</param>

@@ -28,6 +28,7 @@ public sealed class LayoutBindingTests
         await Assert.That(view.Save.IsDefault).IsTrue();
         await Assert.That(view.Scheme.SelectedText).IsEqualTo("Breeze Light");
         await Assert.That(view.Cancel.ToolTip).IsEqualTo("Close without saving");
+        await Assert.That(view.DarkMode.ToolTip).IsEqualTo("Follows the desktop");
     }
 
     /// <summary>Verifies that observables reach the elements, inverted where asked, and plain members are read once.</summary>

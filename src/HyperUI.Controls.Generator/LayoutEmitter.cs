@@ -129,7 +129,9 @@ internal static class LayoutEmitter
 
         if (plan.BuiltHook.Length > 0)
         {
-            _ = code.Append("        OnBuilt(").Append(root.Variable).AppendLine(");");
+            // The tree is kept before the hook runs, so the hook can reach named elements without building the tree again.
+            _ = code.Append("        _content = ").Append(root.Variable).AppendLine(";")
+                .Append("        OnBuilt(").Append(root.Variable).AppendLine(");");
         }
 
         _ = code.Append("        return ").Append(root.Variable).AppendLine(";")

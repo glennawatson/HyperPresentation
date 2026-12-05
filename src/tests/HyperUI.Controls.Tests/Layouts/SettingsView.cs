@@ -15,7 +15,11 @@ public sealed partial class SettingsView : IDisposable
     /// <inheritdoc/>
     public void Dispose() => Content.Dispose();
 
-    /// <summary>Counts builds, to show the tree is built once.</summary>
+    /// <summary>Counts builds, to show the tree is built once, and finishes a named element in code.</summary>
     /// <param name="content">The top element.</param>
-    private partial void OnBuilt(Column content) => Builds++;
+    private partial void OnBuilt(Column content)
+    {
+        Builds++;
+        DarkMode.ToolTip = "Follows the desktop";
+    }
 }

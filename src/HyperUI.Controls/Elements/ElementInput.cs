@@ -82,7 +82,7 @@ public static class ElementInput
     public static bool MoveFocus(ElementHost host, bool backwards)
     {
         ArgumentNullException.ThrowIfNull(host);
-        var walk = new FocusWalk(host.Focused);
+        var walk = host.Walk.Start(host.Focused);
         Walk(host.Content, walk);
         var next = backwards ? walk.Before ?? walk.Last : walk.After ?? walk.First;
         host.Focus(next);

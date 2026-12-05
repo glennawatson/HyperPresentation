@@ -4,15 +4,14 @@
 
 namespace HyperUI.Controls.Elements;
 
-/// <summary>What a walk of the tree in keyboard order found around the element the keyboard is on.</summary>
+/// <summary>
+/// What a walk of the tree in keyboard order found around the element the keyboard is on. The host keeps one and starts it
+/// afresh for each walk, so moving the keyboard allocates nothing.
+/// </summary>
 internal sealed class FocusWalk
 {
-    /// <summary>Initializes a new instance of the <see cref="FocusWalk"/> class.</summary>
-    /// <param name="current">The element the keyboard is on, or <see langword="null"/>.</param>
-    internal FocusWalk(Element? current) => Current = current;
-
     /// <summary>Gets the element the keyboard is on.</summary>
-    internal Element? Current { get; }
+    internal Element? Current { get; private set; }
 
     /// <summary>Gets or sets a value indicating whether the walk has passed the current element.</summary>
     internal bool Passed { get; set; }
@@ -28,4 +27,18 @@ internal sealed class FocusWalk
 
     /// <summary>Gets or sets the first element that takes the keyboard after the current one.</summary>
     internal Element? After { get; set; }
+
+    /// <summary>Starts a new walk.</summary>
+    /// <param name="current">The element the keyboard is on, or <see langword="null"/>.</param>
+    /// <returns>This walk, emptied.</returns>
+    internal FocusWalk Start(Element? current)
+    {
+        Current = current;
+        Passed = false;
+        First = null;
+        Last = null;
+        Before = null;
+        After = null;
+        return this;
+    }
 }

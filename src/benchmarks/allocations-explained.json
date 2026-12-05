@@ -208,5 +208,15 @@
     "type": "\u003C\u003Ec__DisplayClass23_0",
     "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
     "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "HyperUI.Controls.Theming.ControlPalette",
+    "frame": "HyperUI.Controls.Theming.KdeColorScheme.Read",
+    "reason": "The palette is the result: reading a KDE colour scheme happens once when the app starts or the user changes scheme, and the palette is kept for every frame after."
+  },
+  {
+    "type": "System.String",
+    "frame": "HyperUI.Controls.Theming.KdeColorScheme.Read",
+    "reason": "The scheme's display name, decoded from the file's UTF-8 bytes into the palette that is the result. A scheme is read once when the app starts or the scheme changes."
   }
 ]

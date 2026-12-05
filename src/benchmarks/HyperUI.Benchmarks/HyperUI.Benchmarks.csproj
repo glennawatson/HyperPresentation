@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\HyperUI.Windowing\HyperUI.Windowing.csproj" />
+    <ProjectReference Include="..\..\HyperUI.Controls\HyperUI.Controls.csproj" />
     <ProjectReference Include="..\..\HyperUI.Rendering.Cpu\HyperUI.Rendering.Cpu.csproj" />
     <ProjectReference Include="..\..\HyperUI.Rendering.Vulkan\HyperUI.Rendering.Vulkan.csproj" />
     <ProjectReference Include="..\..\HyperUI.Rendering.Direct3D\HyperUI.Rendering.Direct3D.csproj" />
@@ -17,5 +18,10 @@
 
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" />
+  </ItemGroup>
+
+  <!-- The stand-in font the control tests draw with, so the benchmarks measure the controls and not a font engine. -->
+  <ItemGroup>
+    <Compile Include="..\..\tests\HyperUI.Controls.Tests\BlockTextPainter.cs" Link="Controls\BlockTextPainter.cs" />
   </ItemGroup>
 </Project>
