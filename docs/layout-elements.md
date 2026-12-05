@@ -1,0 +1,697 @@
+# Layout elements
+
+Every element a `*.ui.json` layout can name, with the members it can set, bind or wire. A test writes this page from the element types, so it always matches them; see [layouts](layouts.md) for how values, bindings and signals are written.
+
+## BusyIndicator
+
+Shows that work is under way with no known end: a ring of dots that turns while the window draws frames for it, or holds still when the look asks for reduced motion.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isActive` | true or false | Whether work is under way; an idle indicator draws nothing and asks for no frames. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `text` | text | What the work is, for screen readers, such as "Loading pages". |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Button
+
+A push button.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `clicked` | signal of RxVoid | The presses, by pointer, Space or Enter. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDefault` | true or false | Whether Enter presses this button wherever the keyboard is in the window. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `text` | text | The label. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## CalendarView
+
+A month of days to choose a date from, its weeks starting on the culture's first day. The arrows move a day or a week, Page Up and Page Down a month, and Enter or Space chooses; the buttons either side of the month's name turn the page.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `dateChanged` | signal of DateOnly | The dates the user chooses. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `month` | ISO date | The month shown; any day in it will do. |
+| `selectedDate` | ISO date | The chosen date, or null. Setting it from code signals nothing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## CheckBox
+
+An option that is on or off.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `checkedChanged` | signal of bool | The changes the user makes, with the new value. Changes made from code are not signalled, so a binding never echoes. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isChecked` | true or false | Whether the option is on. Setting it from code signals nothing. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `text` | text | The label. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## ColorPicker
+
+A set of named colour swatches to choose one from, as a radio set: a click or the arrow keys choose at once. The default set is twelve muted colours that sit well together; an app gives its own with Colors and ColorNames.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `colorChanged` | signal of uint | The colours the user chooses. |
+| `colorNames` | list of text | The colours' names, which screen readers speak, in the same order. |
+| `colors` | list of colours | The colours offered, as ARGB. |
+| `columns` | whole number | The number of swatches in a row. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `selectedColor` | colour | The chosen colour, as ARGB; zero for none. Setting it from code signals nothing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Column
+
+A panel that lays its children out top to bottom.
+
+`children`: The elements inside, in order.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## ComboBox
+
+A choice of one item from a list that opens below the box.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `items` | list of text | The items. |
+| `selectedIndex` | whole number | The chosen item, or -1 for none. Setting it from code signals nothing. |
+| `selectionChanged` | signal of int | The choices the user makes, with the chosen item. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## DatePicker
+
+A date shown in the culture's short form, which opens a calendar under itself on a click, Space, Enter or Alt+Down. Choosing a day closes the calendar; Escape or a click elsewhere closes it unchanged.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `date` | ISO date | The date, or null for none. Setting it from code signals nothing. |
+| `dateChanged` | signal of DateOnly | The dates the user chooses. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `placeholder` | text | The text shown when there is no date. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Dialog
+
+A modal dialog: a framed column of controls under a heading, shown over the window with Dialog). While it is open the window behind is dimmed and takes no input, the keyboard moves only among the dialog's controls, Enter presses its default button and Escape closes it.
+
+`children`: The elements inside, in order.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `closed` | signal of RxVoid | The signal that the dialog closed, by Escape, a button that closes it, or code. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `title` | text | The heading. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## DialogButtons
+
+A dialog's buttons, at the right of their row and all as wide as the widest. The default button goes where the platform puts it: first on Windows and KDE, last on macOS and GNOME, so an app lists its buttons once and each platform reads them as its own.
+
+`children`: The elements inside, in order.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `order` | `affirmativeFirst`, `affirmativeLast` | Where the default button goes. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Expander
+
+A heading that shows or hides the controls under it, as a disclosure group does on macOS and an expander does on Windows and KDE.
+
+`children`: The controls the expander shows when open.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `expandedChanged` | signal of bool | The changes the user makes, with the new value. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `header` | text | The heading the user clicks. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isExpanded` | true or false | Whether the controls under the heading show. Setting it from code signals nothing. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Grid
+
+Children in rows of a fixed number of columns, filled across then down, as a settings form lays out labels and fields. Each column is as wide as its widest child and the last column takes the room left, so fields line up without any sizing.
+
+`children`: The cells, filled across each row then down.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `columns` | whole number | The number of columns, from one to sixteen. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Group
+
+A framed group of controls under a heading, laid out top to bottom, as a KDE group box.
+
+`children`: The elements inside, in order.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `title` | text | The heading over the frame; empty for none. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## ImageView
+
+A picture, fitted inside its box without stretching and never drawn larger than its pixels, so it stays sharp. Its pixels go to the render backend once, and again only when the picture or the backend changes.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `description` | text | What the picture shows, which screen readers speak; empty marks a picture as decoration. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `image` | binding to ImagePixels | The picture, or null for none. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## InfoBar
+
+A notice across a window or form, such as "The file was saved" or "No connection", tinted by its kind with a stripe along its start, so its tone does not rest on colour alone, and with a close button when the user may dismiss it.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `closed` | signal of RxVoid | The signal that the user closed the notice; it hides itself as it closes. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isClosable` | true or false | Whether the notice has a close button. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `kind` | `information`, `success`, `warning`, `error` | The kind of notice. |
+| `message` | text | The message. |
+| `title` | text | The heading, in strong text; empty for none. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Label
+
+Plain text.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `kind` | `body`, `heading`, `hint` | The kind of text: body, heading or hint. |
+| `text` | text | The text. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Link
+
+Text that acts when chosen, drawn in the link colour and underlined, as for "Learn more" or a web address.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `clicked` | signal of RxVoid | The times the link is followed, by pointer, Space or Enter. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `target` | text | The address the link stands for, which the app opens; HyperUI only passes it on. |
+| `text` | text | The text. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## ListView
+
+A list of text rows of which one can be chosen. Only the rows in view are measured and drawn, so a list of a hundred thousand items costs a frame no more than a list of ten.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `activated` | signal of int | The rows the user opens with Enter. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `items` | list of text | The items. |
+| `selectedIndex` | whole number | The chosen row, or -1 for none. Setting it from code signals nothing and scrolls nothing. |
+| `selectionChanged` | signal of int | The choices the user makes, with the chosen row. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `visibleRows` | whole number | The rows shown when the list is measured. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Menu
+
+A menu of items and separators shown where it is asked for, such as under the pointer for a right click, with Double).
+
+`children`: The menu's items and separators.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## MenuBar
+
+A row of menu titles across the top of a window, each a MenuItem whose children are its menu. Alt or F10 opens the first menu from the keyboard, and the shortcut keys of its items work from anywhere in the window.
+
+`children`: The menu bar's titles, each a MenuItem whose children are its menu.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## MenuItem
+
+One row of a menu, or a title of a MenuBar. Its children, more items and separators, are the menu it opens; an item with none is an action, or an option when it is checkable.
+
+`children`: The menu's items and separators.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `checkedChanged` | signal of bool | The changes the user makes to a checkable item. |
+| `clicked` | signal of RxVoid | The times the item is chosen. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isCheckable` | true or false | Whether the item is an option that is on or off, which shows a tick when on. |
+| `isChecked` | true or false | Whether a checkable item is on. Setting it from code signals nothing. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `shortcut` | text | The keys shown against the row's end, such as "Ctrl+S"; empty to write them from ShortcutKey the platform's way. |
+| `shortcutKey` | `other`, `left`, `right`, `up`, `down`, `pageUp`, `pageDown`, `home`, `end`, `enter`, `escape`, `delete`, `back`, `tab`, `space`, `f2`, `plus`, `minus`, `a`, `c`, `f`, `o`, `s`, `w`, `v`, `b`, `e`, `g`, `i`, `n`, `p`, `t`, `y`, `z`, `comma`, `period`, `digit0`, `digit1`, `digit2`, `digit4`, `f3`, `f4`, `f6`, `f7`, `f9`, `f10`, `menu`, `h`, `m`, `f5`, `f11`, `d`, `x` | The key that chooses the item from anywhere in the window, with ShortcutModifiers; Other for none. |
+| `shortcutModifiers` | `none`, `shift`, `control`, `alt`, `meta` | The modifiers held with ShortcutKey. Control is Command on macOS. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `text` | text | The label. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## NumberBox
+
+A number typed or stepped: a field with arrows at its end. The arrow keys, the page keys and the arrows step it; typed text that reads as a number in range sets it as it is typed, and Enter tidies the text.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `columns` | whole number | The width of the box in digits. |
+| `decimals` | whole number | The digits after the decimal point the value shows with. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `maximum` | number | The most value. |
+| `minimum` | number | The least value. |
+| `step` | number | The step of the arrows and arrow keys, and the step a value snaps to; 0 or less for none. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `value` | number | The value, kept within the range. Setting it from code signals nothing. |
+| `valueChanged` | signal of double | The changes the user makes, with the new value. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## ProgressBar
+
+How far some work has gone.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `value` | number | How far the work has gone, from 0 to 1. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## RadioButton
+
+One of a set of options of which one is chosen: the radio buttons of the same panel and group name.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `checkedChanged` | signal of bool | The changes the user makes, with the new value; an option the user's choice turns off signals false. |
+| `groupName` | text | The name of the set the option belongs to among the radio buttons of its panel; empty is a set too. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isChecked` | true or false | Whether the option is chosen. Setting it from code signals nothing. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `text` | text | The label. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Row
+
+A panel that lays its children out start to end.
+
+`children`: The elements inside, in order.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## ScrollView
+
+A column of controls taller than the room it is given, scrolled with the wheel, the scroll bar or by moving the keyboard to a control out of view. Give it a height, or a grow share in a column, so it has less room than its content.
+
+`children`: The elements inside, in order.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## SegmentedControl
+
+A choice of one from a few, shown as a row of joined buttons, the chosen one filled.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `items` | list of text | The segments' text. |
+| `selectedIndex` | whole number | The chosen segment. Setting it from code signals nothing. |
+| `selectionChanged` | signal of int | The choices the user makes. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Separator
+
+A thin line that parts groups of controls, across a column or down a row.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Slider
+
+A level chosen along a groove, between a least and a most value, in steps.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `maximum` | number | The most value; the value is kept within the new range. |
+| `minimum` | number | The least value; the value is kept within the new range. |
+| `step` | number | The step the arrow keys move by, and that the value snaps to; 0 or less for none. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `value` | number | The value, kept between the least and the most. Setting it from code signals nothing. |
+| `valueChanged` | signal of double | The changes the user makes, with the new value. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Spacer
+
+Empty room that takes a share of a panel's spare space, to push what follows it to the far end.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## SplitView
+
+Two panes, its first two shown children, with a divider between them the user drags or moves with the arrow keys. The panes sit side by side, or one above the other when IsStacked is set.
+
+`children`: The two panes, the first before the divider.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isStacked` | true or false | Whether the panes sit one above the other rather than side by side. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `position` | number | Where the divider is, as the share of the room the first pane takes, from 0 to 1. Setting it from code signals nothing. |
+| `positionChanged` | signal of double | The moves the user makes, with the new position. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## StatusBar
+
+A row of short facts along the foot of a window, such as the page shown or the zoom, on the header colours.
+
+`children`: The elements inside, in order.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Switch
+
+An on or off setting that applies at once, drawn as a sliding switch with its label after it.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isOn` | true or false | Whether the setting is on. Setting it from code signals nothing. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `text` | text | The label. |
+| `toggled` | signal of bool | The changes the user makes, with the new value. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## TabPage
+
+One page of a TabView: a column of controls under a tab with its header.
+
+`children`: The elements inside, in order.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `header` | text | The text of the page's tab. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## TabView
+
+Pages of controls of which one shows at a time, chosen from a strip of tabs. Add TabPage children; other children are ignored. Every page is measured, so the view keeps one size whichever page is open, but only the open page is laid out and drawn.
+
+`children`: The tab view's pages, each a TabPage.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `selectedIndex` | whole number | The open page. Setting it from code signals nothing. |
+| `selectionChanged` | signal of int | The pages the user opens, by their place. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Table
+
+Rows of text under column headings. Columns are as wide as their text needs, sampled from the first rows, and the last takes the room left. Clicking a heading asks for that order through Sorted; the app sorts its rows and gives them back, so the table never holds a second copy of the data.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `activated` | signal of int | The rows the user opens with Enter. |
+| `columns` | list of text | The column headings. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `rows` | rows of text | The rows, each a list of its cells' text in column order. |
+| `selectedIndex` | whole number | The current row, or -1. Setting it from code signals nothing. |
+| `selectionChanged` | signal of int | The rows the user makes current. |
+| `sortColumn` | whole number | The column the rows are ordered by, shown with an arrow on its heading, or -1. |
+| `sortDescending` | true or false | Whether the order runs from the largest down. |
+| `sorted` | signal of TableSort | The orders the user asks for by clicking a heading: the same heading again turns the order round. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `visibleRows` | whole number | The number of rows the view asks room for. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## TextField
+
+A one-line text field.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `columns` | whole number | The width of the field in average characters, used when it is measured. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `kind` | `text`, `password`, `search`, `multiLine` | What the field holds: plain text, a password, or a search. |
+| `placeholder` | text | The hint shown while the field is empty. |
+| `rows` | whole number | The number of lines a multi-line field shows before it scrolls. |
+| `text` | text | The text. Setting it from code signals nothing and puts the caret at the end. |
+| `textChanged` | signal of string | The edits the user makes, with the new text. Text set from code is not signalled, so a binding never echoes. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## ToolBar
+
+A row of tool buttons and other controls across a window, on the header colours.
+
+`children`: The elements inside, in order.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## ToolButton
+
+A flat button of a tool bar, with a glyph, a label or both; it can stay pressed as an option that is on or off.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `checkedChanged` | signal of bool | The changes the user makes to a toggle. |
+| `clicked` | signal of RxVoid | The presses. |
+| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `none` | The glyph, or None. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isChecked` | true or false | Whether a toggle is on. Setting it from code signals nothing. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isToggle` | true or false | Whether the button stays pressed while on, as an option. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `text` | text | The label; empty for a glyph alone, which then needs a tool tip. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## TreeView
+
+Nested items that open and close, such as folders or chapters. The arrows move through the shown items, Right opens one or steps into it, Left closes one or steps out to its parent, and Enter opens the item as the app sees fit.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `activated` | signal of TreeNode | The items the user opens with Enter. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `roots` | tree items | The items at the top of the tree. |
+| `selectedNode` | binding to TreeNode | The current item, or null. Setting it from code signals nothing. |
+| `selectionChanged` | signal of TreeNode | The items the user makes current. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `visibleRows` | whole number | The number of rows the view asks room for. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |

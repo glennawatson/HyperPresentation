@@ -414,10 +414,10 @@ internal static class ElementKinds
     /// <returns>The actions, or <see langword="null"/>.</returns>
     internal static string[]? Actions(Element element) => element switch
     {
-        Switch => [AccessibleActions.Toggle],
-        Link or ToolButton => [AccessibleActions.Click],
-        Expander { IsExpanded: true } => [AccessibleActions.Collapse],
-        Expander => [AccessibleActions.Expand],
+        Switch => ActionSets.Toggle,
+        Link or ToolButton => ActionSets.Click,
+        Expander { IsExpanded: true } => ActionSets.Collapse,
+        Expander => ActionSets.Expand,
         _ => null,
     };
 

@@ -30,6 +30,26 @@ public sealed class LayoutSchemaTests
         await Assert.That(kept).IsEqualTo(built);
     }
 
+    /// <summary>
+    /// Verifies that the checked-in element reference is the one the element types make. Set HYPERUI_WRITE_SCHEMA to 1 to write it
+    /// again after changing an element.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Reference_MatchesElements()
+    {
+        var path = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(FindSchema()))))!, "docs", "layout-elements.md");
+        var built = LayoutSchema.BuildReference();
+        if (Environment.GetEnvironmentVariable("HYPERUI_WRITE_SCHEMA") == "1")
+        {
+            await File.WriteAllTextAsync(path, built);
+        }
+
+        var kept = File.Exists(path) ? (await File.ReadAllTextAsync(path)).ReplaceLineEndings("\n") : string.Empty;
+
+        await Assert.That(kept).IsEqualTo(built);
+    }
+
     /// <summary>Verifies that every element the schema lists has a definition with a description.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

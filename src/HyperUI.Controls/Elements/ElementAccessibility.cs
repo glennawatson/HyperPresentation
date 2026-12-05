@@ -238,10 +238,10 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <returns>The actions' names.</returns>
     private static string[] ActionsOf(Element element) => element switch
     {
-        Button or MenuItem { HasSubmenu: false } => [AccessibleActions.Click],
-        CheckBox => [AccessibleActions.Toggle],
-        RadioButton => [AccessibleActions.Select],
-        _ => ElementKinds.Actions(element) ?? [],
+        Button or MenuItem { HasSubmenu: false } => ActionSets.Click,
+        CheckBox => ActionSets.Toggle,
+        RadioButton => ActionSets.Select,
+        _ => ElementKinds.Actions(element) ?? ActionSets.None,
     };
 
     /// <summary>Runs an action.</summary>

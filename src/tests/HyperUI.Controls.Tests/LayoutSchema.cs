@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Reflection;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -142,6 +143,34 @@ internal static partial class LayoutSchema
         return $"{schema.ToJsonString(Writing).ReplaceLineEndings("\n")}\n";
     }
 
+    /// <summary>Builds the element reference: each element with its description, children and members, and what each member takes.</summary>
+    /// <returns>The reference as Markdown, with a final line break.</returns>
+    internal static string BuildReference()
+    {
+        var docs = Docs.Load(typeof(Element).Assembly);
+        var text = new StringBuilder();
+        _ = text.Append("# Layout elements\n\n")
+            .Append("Every element a `*.ui.json` layout can name, with the members it can set, bind or wire. ")
+            .Append("A test writes this page from the element types, so it always matches them; see [layouts](layouts.md) for how values, bindings and signals are written.\n");
+        foreach (var type in ElementTypes())
+        {
+            _ = text.Append("\n## ").Append(type.Name).Append("\n\n").Append(docs.Type(type)).Append('\n');
+            if (type.IsSubclassOf(typeof(Panel)))
+            {
+                _ = text.Append("\n`children`: ").Append(ChildrenOf(type)).Append('\n');
+            }
+
+            _ = text.Append("\n| Member | Takes | Description |\n| --- | --- | --- |\n");
+            foreach (var member in MembersOf(type))
+            {
+                _ = text.Append("| `").Append(member.Key).Append("` | ").Append(Takes(member.Value.PropertyType)).Append(" | ")
+                    .Append(docs.Property(member.Value).Replace("|", "\\|", StringComparison.Ordinal)).Append(" |\n");
+            }
+        }
+
+        return text.ToString();
+    }
+
     /// <summary>Gets the element types a layout can name: public, not abstract, made with no arguments.</summary>
     /// <returns>The types, by name.</returns>
     internal static List<Type> ElementTypes() =>
@@ -229,6 +258,64 @@ internal static partial class LayoutSchema
         _ when type == typeof(IReadOnlyList<IReadOnlyList<string>>) => "rows",
         _ when type == typeof(IReadOnlyList<TreeNode>) => "treeNodes",
         _ => BindingName,
+    };
+
+    /// <summary>Says in words what a member takes.</summary>
+    /// <param name="type">The member's type.</param>
+    /// <returns>The words.</returns>
+    private static string Takes(Type type)
+    {
+        if (ObservedBy(type) is { } signal)
+        {
+            return $"signal of {NameOf(signal)}";
+        }
+
+        var plain = Nullable.GetUnderlyingType(type) ?? type;
+        return plain.IsEnum ? string.Join(", ", Enum.GetNames(plain).Select(static name => $"`{char.ToLowerInvariant(name[0])}{name[1..]}`")) : PlainTakes(plain);
+    }
+
+    /// <summary>Says in words what a member of a plain type takes.</summary>
+    /// <param name="plain">The member's type.</param>
+    /// <returns>The words.</returns>
+    private static string PlainTakes(Type plain) => Shape(plain) switch
+    {
+        "text" => "text",
+        "flag" => "true or false",
+        NumberType => NumberType,
+        IntegerType => "whole number",
+        "color" => "colour",
+        "date" => "ISO date",
+        "strings" => "list of text",
+        "colors" => "list of colours",
+        "rows" => "rows of text",
+        "treeNodes" => "tree items",
+        _ => $"binding to {NameOf(plain)}",
+    };
+
+    /// <summary>Names a type as C# writes it.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns>The name.</returns>
+    private static string NameOf(Type type)
+    {
+        if (Nullable.GetUnderlyingType(type) is { } inner)
+        {
+            return $"{NameOf(inner)}?";
+        }
+
+        return type.IsGenericType ? $"{type.Name[..type.Name.IndexOf('`', StringComparison.Ordinal)]}<{string.Join(", ", type.GetGenericArguments().Select(NameOf))}>" : Keyword(type);
+    }
+
+    /// <summary>Names a type by its C# keyword when it has one.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns>The name.</returns>
+    private static string Keyword(Type type) => type.Name switch
+    {
+        nameof(String) => "string",
+        nameof(Boolean) => "bool",
+        nameof(Int32) => "int",
+        nameof(UInt32) => "uint",
+        nameof(Double) => "double",
+        _ => type.Name,
     };
 
     /// <summary>Gets the schemas members share.</summary>

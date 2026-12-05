@@ -30,6 +30,9 @@ public sealed class TreeView : RowView
     /// <summary>Whether the shown rows must be found again.</summary>
     private bool _rowsChanged = true;
 
+    /// <summary>The row the current item was last found on, which is checked before the rows are searched.</summary>
+    private int _knownRow = -1;
+
     /// <summary>Gets or sets the items at the top of the tree.</summary>
     public IReadOnlyList<TreeNode> Roots
     {
@@ -61,7 +64,25 @@ public sealed class TreeView : RowView
     internal override int RowCount => Rows.Count;
 
     /// <inheritdoc/>
-    internal override int CurrentRow => SelectedNode is { } node ? RowOf(node) : -1;
+    internal override int CurrentRow
+    {
+        get
+        {
+            if (SelectedNode is not { } node)
+            {
+                return -1;
+            }
+
+            var rows = Rows;
+            if (_knownRow >= 0 && _knownRow < rows.Count && ReferenceEquals(rows[_knownRow].Node, node))
+            {
+                return _knownRow;
+            }
+
+            _knownRow = RowOf(node);
+            return _knownRow;
+        }
+    }
 
     /// <summary>Gets the shown rows: the roots, and the items under each open item.</summary>
     internal List<TreeRow> Rows
@@ -128,10 +149,13 @@ public sealed class TreeView : RowView
     internal override void ChooseRow(int row)
     {
         var rows = Rows;
-        if (row >= 0 && row < rows.Count)
+        if (row < 0 || row >= rows.Count)
         {
-            Choose(rows[row].Node);
+            return;
         }
+
+        _knownRow = row;
+        Choose(rows[row].Node);
     }
 
     /// <inheritdoc/>
