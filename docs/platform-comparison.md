@@ -34,6 +34,7 @@ tables only draw what shows, and drawn text and shapes are cached on the GPU or 
 | Date | `NSDatePicker` | `CalendarDatePicker` / `DATETIMEPICK` | `QDateEdit` / `GtkCalendar` | `DatePicker`, or `CalendarView` inline |
 | Colour | `NSColorWell` | `ColorPicker`: a set of named swatches, not a free picker | `QColorDialog` / `GtkColorButton` | `ColorPicker` |
 | Image | `NSImageView` | `Image` | `QLabel` pixmap / `GtkPicture` | `ImageView` |
+| Pages, zoomable | `PDFView` / `NSScrollView` with magnification | `ScrollViewer` with `ZoomMode` | `QPdfView` / `QGraphicsView`; `GtkScrolledWindow` around a drawing area | `SheetView`: tiled, threaded, any app source |
 | Tool tip | `toolTip` | `ToolTip` | `QToolTip` / tooltip | `toolTip` on every element |
 | Notice | (none; sheets) | `InfoBar` | `KMessageWidget` / `AdwBanner` | `InfoBar` |
 | Separator | `NSBox` (separator) | `MenuFlyoutSeparator` / line | `QFrame` line / `GtkSeparator` | `Separator` |
