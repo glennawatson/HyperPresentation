@@ -339,7 +339,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             set.Size,
             string.Empty,
             ActionsOf(element),
-            element is TextField field ? new(field.Text, field.Caret, -1, -1) : null,
+            element is TextField field ? new(field.Text, field.Caret, field.SelectionStart, field.SelectionStart + field.SelectionLength) : null,
             0);
     }
 

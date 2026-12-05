@@ -2,15 +2,20 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text;
 using HyperUI.Core.Input;
 
 namespace HyperUI.Controls.Elements;
 
-/// <summary>Edits a text field from the keyboard: typing at the caret, deleting either side of it, and moving it.</summary>
+/// <summary>
+/// Edits a text field from the keyboard as desktop text fields do: typing replaces the selection, the arrows move by character
+/// and with Control by word, Shift extends the selection, Home and End go to the ends, Backspace and Delete take the selection
+/// or the character beside the caret, Control+A selects all, and Control+C, X and V copy, cut and paste.
+/// </summary>
 public static class ElementTextInput
 {
-    /// <summary>Inserts a character at the caret, as typing does.</summary>
+    /// <summary>Inserts a character at the caret, in place of any selection, as typing does.</summary>
     /// <param name="field">The field.</param>
     /// <param name="character">The character.</param>
     public static void Insert(TextField field, Rune character)
@@ -18,75 +23,205 @@ public static class ElementTextInput
         ArgumentNullException.ThrowIfNull(field);
         Span<char> encoded = stackalloc char[2];
         var length = character.EncodeToUtf16(encoded);
-        var caret = field.Caret;
-        var text = field.Text;
-        field.Edit(string.Concat(text.AsSpan(0, caret), encoded[..length], text.AsSpan(caret)), caret + length);
+        Replace(field, encoded[..length]);
     }
+
+    /// <summary>Puts text at the caret in place of any selection, as pasting does; line breaks become spaces, as the field has one line.</summary>
+    /// <param name="field">The field.</param>
+    /// <param name="text">The text.</param>
+    public static void Paste(TextField field, string text)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        var line = text.Replace("\r\n", " ", StringComparison.Ordinal).Replace('\n', ' ').Replace('\r', ' ');
+        Replace(field, line);
+    }
+
+    /// <summary>Lets a field use an editing key without a clipboard.</summary>
+    /// <param name="field">The field.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool Key(TextField field, Key key) => Key(field, key, KeyModifiers.None, null);
 
     /// <summary>Lets a field use an editing key.</summary>
     /// <param name="field">The field.</param>
     /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <param name="clipboard">The clipboard copy, cut and paste use, or <see langword="null"/> for none.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    public static bool Key(TextField field, Key key)
+    public static bool Key(TextField field, Key key, KeyModifiers held, ITextClipboard? clipboard)
     {
         ArgumentNullException.ThrowIfNull(field);
-        var caret = field.Caret;
-        var text = field.Text;
+        if ((held & KeyModifiers.Control) != 0 && Command(field, key, clipboard))
+        {
+            return true;
+        }
+
+        return Move(field, key, held) || Delete(field, key);
+    }
+
+    /// <summary>Handles the Control shortcuts: select all, copy, cut and paste.</summary>
+    /// <param name="field">The field.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="clipboard">The clipboard.</param>
+    /// <returns><see langword="true"/> when the key was a shortcut.</returns>
+    private static bool Command(TextField field, Key key, ITextClipboard? clipboard)
+    {
         switch (key)
         {
-            case Core.Input.Key.Left:
+            case Core.Input.Key.A:
             {
-                field.MoveCaret(caret - StepBack(text, caret));
+                field.Select(0, field.Text.Length);
                 return true;
             }
 
-            case Core.Input.Key.Right:
+            case Core.Input.Key.C or Core.Input.Key.X:
             {
-                field.MoveCaret(caret + StepForward(text, caret));
+                if (clipboard is not null && field.SelectionLength > 0)
+                {
+                    clipboard.SetText(field.SelectedText);
+                    if (key == Core.Input.Key.X)
+                    {
+                        Replace(field, []);
+                    }
+                }
+
                 return true;
             }
 
-            case Core.Input.Key.Home:
+            case Core.Input.Key.V:
             {
-                field.MoveCaret(0);
-                return true;
-            }
+                if (clipboard?.GetText() is { } text)
+                {
+                    Paste(field, text);
+                }
 
-            case Core.Input.Key.End:
-            {
-                field.MoveCaret(text.Length);
                 return true;
             }
 
             default:
             {
-                return Delete(field, key, text, caret);
+                return false;
             }
         }
     }
 
-    /// <summary>Deletes the character before the caret for Backspace, or after it for Delete.</summary>
+    /// <summary>Moves the caret for the arrows, Home and End; Control moves by word and Shift extends the selection.</summary>
     /// <param name="field">The field.</param>
     /// <param name="key">The key.</param>
-    /// <param name="text">The text.</param>
-    /// <param name="caret">The caret.</param>
-    /// <returns><see langword="true"/> when the key was one of the two.</returns>
-    private static bool Delete(TextField field, Key key, string text, int caret)
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when the key moves the caret.</returns>
+    private static bool Move(TextField field, Key key, KeyModifiers held)
     {
+        var text = field.Text;
+        var caret = field.Caret;
+        var byWord = (held & KeyModifiers.Control) != 0;
+        var extend = (held & KeyModifiers.Shift) != 0;
+        int? to = key switch
+        {
+            Core.Input.Key.Left when !extend && field.SelectionLength > 0 => field.SelectionStart,
+            Core.Input.Key.Right when !extend && field.SelectionLength > 0 => field.SelectionStart + field.SelectionLength,
+            Core.Input.Key.Left => byWord ? WordBefore(text, caret) : caret - StepBack(text, caret),
+            Core.Input.Key.Right => byWord ? WordAfter(text, caret) : caret + StepForward(text, caret),
+            Core.Input.Key.Home => 0,
+            Core.Input.Key.End => text.Length,
+            _ => null,
+        };
+        if (to is not { } place)
+        {
+            return false;
+        }
+
+        field.MoveCaret(place, extend);
+        return true;
+    }
+
+    /// <summary>Deletes the selection, or the character before the caret for Backspace or after it for Delete.</summary>
+    /// <param name="field">The field.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was one of the two.</returns>
+    private static bool Delete(TextField field, Key key)
+    {
+        if (key is not (Core.Input.Key.Back or Core.Input.Key.Delete))
+        {
+            return false;
+        }
+
+        if (field.SelectionLength > 0)
+        {
+            Replace(field, []);
+            return true;
+        }
+
+        var text = field.Text;
+        var caret = field.Caret;
         if (key == Core.Input.Key.Back && caret > 0)
         {
             var back = StepBack(text, caret);
             field.Edit(string.Concat(text.AsSpan(0, caret - back), text.AsSpan(caret)), caret - back);
-            return true;
         }
-
-        if (key == Core.Input.Key.Delete && caret < text.Length)
+        else if (key == Core.Input.Key.Delete && caret < text.Length)
         {
             field.Edit(string.Concat(text.AsSpan(0, caret), text.AsSpan(caret + StepForward(text, caret))), caret);
-            return true;
         }
 
-        return key is Core.Input.Key.Back or Core.Input.Key.Delete;
+        return true;
+    }
+
+    /// <summary>Puts text in place of the selection, or at the caret, and leaves the caret after it.</summary>
+    /// <param name="field">The field.</param>
+    /// <param name="insert">The text.</param>
+    private static void Replace(TextField field, ReadOnlySpan<char> insert)
+    {
+        var text = field.Text;
+        var start = field.SelectionStart;
+        var end = start + field.SelectionLength;
+        field.Edit(string.Concat(text.AsSpan(0, start), insert, text.AsSpan(end)), start + insert.Length);
+    }
+
+    /// <summary>Gets the start of the word before the caret, past any spaces.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="caret">The caret.</param>
+    /// <returns>The place.</returns>
+    private static int WordBefore(string text, int caret)
+    {
+        var at = caret;
+        while (at > 0 && char.IsWhiteSpace(text[at - 1]))
+        {
+            at--;
+        }
+
+        while (at > 0 && !char.IsWhiteSpace(text[at - 1]))
+        {
+            at--;
+        }
+
+        return at;
+    }
+
+    /// <summary>Gets the end of the word after the caret, past any spaces.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="caret">The caret.</param>
+    /// <returns>The place.</returns>
+    private static int WordAfter(string text, int caret)
+    {
+        var at = caret;
+        while (at < text.Length && char.IsWhiteSpace(text[at]))
+        {
+            at++;
+        }
+
+        while (at < text.Length && !char.IsWhiteSpace(text[at]))
+        {
+            at++;
+        }
+
+        return at;
     }
 
     /// <summary>Gets the characters of the code point before the caret: two for a surrogate pair, else one.</summary>

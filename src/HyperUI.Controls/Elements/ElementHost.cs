@@ -73,6 +73,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets a value indicating whether the keyboard's place is shown, which it is once the keyboard has moved it.</summary>
     public bool FocusVisible { get; internal set; }
 
+    /// <summary>Gets or sets the clipboard text fields copy to and paste from, or <see langword="null"/> for none.</summary>
+    public ITextClipboard? Clipboard { get; set; }
+
     /// <summary>Gets the dialog shown over the window, or <see langword="null"/>.</summary>
     public Dialog? Dialog { get; private set; }
 

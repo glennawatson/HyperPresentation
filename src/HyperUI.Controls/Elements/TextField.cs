@@ -25,6 +25,9 @@ public sealed class TextField : Element
     /// <summary>The caret, in characters.</summary>
     private int _caret;
 
+    /// <summary>The other end of the selection, in characters; the caret's place when nothing is selected.</summary>
+    private int _anchor;
+
     /// <summary>Gets or sets the text. Setting it from code signals nothing and puts the caret at the end.</summary>
     [UserChanges(nameof(TextChanged))]
     public string Text
@@ -32,10 +35,13 @@ public sealed class TextField : Element
         get => _text;
         set
         {
-            if (SetPaint(ref _text, value ?? string.Empty))
+            if (!SetPaint(ref _text, value ?? string.Empty))
             {
-                _caret = _text.Length;
+                return;
             }
+
+            _caret = _text.Length;
+            _anchor = _caret;
         }
     }
 
@@ -56,6 +62,15 @@ public sealed class TextField : Element
     /// <summary>Gets the caret, in characters from the start.</summary>
     public int Caret => Math.Min(_caret, _text.Length);
 
+    /// <summary>Gets where the selection starts, in characters; the caret when nothing is selected.</summary>
+    public int SelectionStart => Math.Min(Math.Min(_anchor, _text.Length), Caret);
+
+    /// <summary>Gets how many characters are selected.</summary>
+    public int SelectionLength => Math.Abs(Math.Min(_anchor, _text.Length) - Caret);
+
+    /// <summary>Gets the selected text, or empty.</summary>
+    public string SelectedText => SelectionLength == 0 ? string.Empty : _text.Substring(SelectionStart, SelectionLength);
+
     /// <summary>Gets the edits the user makes, with the new text. Text set from code is not signalled, so a binding never echoes.</summary>
     public IObservable<string> TextChanged => _textChanged;
 
@@ -73,7 +88,7 @@ public sealed class TextField : Element
         }
 
         var changed = SetPaint(ref _text, text ?? string.Empty);
-        MoveCaret(caret);
+        MoveCaret(caret, false);
         if (!changed)
         {
             return;
@@ -82,10 +97,31 @@ public sealed class TextField : Element
         _textChanged.OnNext(_text);
     }
 
-    /// <summary>Moves the caret.</summary>
+    /// <summary>Moves the caret, letting go of any selection.</summary>
     /// <param name="caret">The caret, in characters; kept within the text.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void MoveCaret(int caret) => SetPaint(ref _caret, Math.Clamp(caret, 0, _text.Length));
+    public void MoveCaret(int caret) => MoveCaret(caret, false);
+
+    /// <summary>Moves the caret, keeping the selection's other end where it is when <paramref name="extend"/> is set, as Shift does.</summary>
+    /// <param name="caret">The caret, in characters; kept within the text.</param>
+    /// <param name="extend">Whether to select from the selection's other end to the new caret.</param>
+    public void MoveCaret(int caret, bool extend)
+    {
+        _caret = Math.Clamp(caret, 0, _text.Length);
+        _anchor = extend ? Math.Min(_anchor, _text.Length) : _caret;
+        Invalidate(false);
+    }
+
+    /// <summary>Selects a run of the text, with the caret at its end.</summary>
+    /// <param name="start">The first character.</param>
+    /// <param name="length">The characters selected.</param>
+    public void Select(int start, int length)
+    {
+        var from = Math.Clamp(start, 0, _text.Length);
+        _anchor = from;
+        _caret = Math.Clamp(from + Math.Max(0, length), 0, _text.Length);
+        Invalidate(false);
+    }
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)

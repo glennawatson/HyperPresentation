@@ -71,6 +71,7 @@ public sealed class UiWindow : IDisposable
         _owned = owned;
         Options = options;
         Host = ElementHost.Attach(content, MakeLook(window.Backend, window.Scale));
+        Host.Clipboard = new WindowClipboard(window);
         if (window.Accessibility is not { } bridge)
         {
             return;

@@ -231,7 +231,7 @@ public static class ElementPainter
             case TextField field:
             {
                 KeepCaretInView(look, field);
-                TextFieldPainter.Draw(pass, look, bounds, new(field.Text, field.Placeholder, field.Caret, 0, 0, field.Scroll), state, host.Clip);
+                TextFieldPainter.Draw(pass, look, bounds, new(field.Text, field.Placeholder, field.Caret, field.SelectionStart, field.SelectionLength, field.Scroll), state, host.Clip);
                 break;
             }
 

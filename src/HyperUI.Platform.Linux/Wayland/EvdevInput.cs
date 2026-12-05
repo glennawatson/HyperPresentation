@@ -51,6 +51,9 @@ internal static class EvdevInput
     /// <summary>The code of the V key.</summary>
     private const uint LetterVCode = 47;
 
+    /// <summary>The code of the X key.</summary>
+    private const uint LetterXCode = 45;
+
     /// <summary>The code of the space bar.</summary>
     private const uint SpaceCode = 57;
 
@@ -214,6 +217,7 @@ internal static class EvdevInput
         LetterSCode => Key.S,
         LetterWCode => Key.W,
         LetterVCode => Key.V,
+        LetterXCode => Key.X,
         _ => MoreKeys.GetValueOrDefault(code),
     };
 }

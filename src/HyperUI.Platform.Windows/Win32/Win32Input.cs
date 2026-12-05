@@ -72,6 +72,9 @@ internal static class Win32Input
     /// <summary>The virtual key code of the V key.</summary>
     private const uint LetterV = 0x56;
 
+    /// <summary>The virtual key code of the X key.</summary>
+    private const uint LetterX = 0x58;
+
     /// <summary>The virtual key code of plus on the number pad.</summary>
     private const uint AddKey = 0x6B;
 
@@ -181,6 +184,7 @@ internal static class Win32Input
         LetterS => Key.S,
         LetterW => Key.W,
         LetterV => Key.V,
+        LetterX => Key.X,
         _ => MoreKeys.GetValueOrDefault(key),
     };
 }

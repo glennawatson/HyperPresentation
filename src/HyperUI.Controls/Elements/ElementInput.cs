@@ -33,7 +33,7 @@ public static class ElementInput
         return windowEvent.Kind switch
         {
             WindowEventKind.PointerMoved => PointerMoved(host, windowEvent.X, windowEvent.Y),
-            WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerDown(host, windowEvent.X, windowEvent.Y),
+            WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerDown(host, windowEvent.X, windowEvent.Y, windowEvent.Held),
             WindowEventKind.PointerUp when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerUp(host, windowEvent.X, windowEvent.Y),
             WindowEventKind.PointerLeft => PointerLeft(host),
             WindowEventKind.KeyDown => KeyDown(host, windowEvent.Key, windowEvent.Held),
@@ -108,6 +108,13 @@ public static class ElementInput
             return HighlightRow(host, combo, x, y);
         }
 
+        if (host.Pressed is TextField selecting)
+        {
+            // Dragging across a field selects from where the press began.
+            selecting.MoveCaret(IndexAt(host.Look, selecting, x), true);
+            return true;
+        }
+
         if (host.Pressed is Slider slider)
         {
             slider.Change(slider.Minimum + (SliderPainter.FractionAt(host.Look, slider.Bounds, x) * (slider.Maximum - slider.Minimum)));
@@ -136,8 +143,9 @@ public static class ElementInput
     /// <param name="host">The host.</param>
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
+    /// <param name="held">The modifiers held: Shift extends a field's selection.</param>
     /// <returns><see langword="true"/> when the tree used the press.</returns>
-    private static bool PointerDown(ElementHost host, double x, double y)
+    private static bool PointerDown(ElementHost host, double x, double y, KeyModifiers held)
     {
         if (host.OpenList is { } combo)
         {
@@ -159,7 +167,7 @@ public static class ElementInput
             host.FocusVisible = false;
         }
 
-        PressAt(host, hit, x, y);
+        PressAt(host, hit, x, y, (held & KeyModifiers.Shift) != 0);
         host.Invalidate(false);
         return true;
     }
@@ -169,11 +177,12 @@ public static class ElementInput
     /// <param name="hit">The pressed control.</param>
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
-    private static void PressAt(ElementHost host, Element hit, double x, double y)
+    /// <param name="extend">Whether a field's selection is extended to the press.</param>
+    private static void PressAt(ElementHost host, Element hit, double x, double y, bool extend)
     {
         if (hit is TextField field)
         {
-            field.MoveCaret(IndexAt(host.Look, field, x));
+            field.MoveCaret(IndexAt(host.Look, field, x), extend);
         }
         else if (hit is Slider slider)
         {
@@ -270,7 +279,7 @@ public static class ElementInput
         RadioButton radio => RadioKey(host, radio, key),
         Slider slider => SliderKey(slider, key),
         ComboBox combo => ComboKey(host, combo, key, held),
-        TextField field => ElementTextInput.Key(field, key),
+        TextField field => ElementTextInput.Key(field, key, held, host.Clipboard),
         ListView list => ElementScrolling.ListKey(host, list, key),
         _ => false,
     };

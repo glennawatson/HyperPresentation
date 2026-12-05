@@ -59,6 +59,9 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     /// <summary>Gets the CPU backend, to read the frame.</summary>
     internal CpuRenderBackend Cpu => _backend;
 
+    /// <summary>Gets or sets the text on the test window's clipboard.</summary>
+    internal string? ClipboardText { get; set; }
+
     /// <summary>Gets the title last set.</summary>
     internal string Title { get; private set; } = string.Empty;
 
@@ -87,13 +90,10 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     public void SetCursor(PointerCursor cursor) => Cursor = cursor;
 
     /// <inheritdoc/>
-    public void SetClipboardText(string text)
-    {
-        // The test window has no clipboard.
-    }
+    public void SetClipboardText(string text) => ClipboardText = text;
 
     /// <inheritdoc/>
-    public string? GetClipboardText() => null;
+    public string? GetClipboardText() => ClipboardText;
 
     /// <inheritdoc/>
     public void RequestFrame() => FramesAsked++;
