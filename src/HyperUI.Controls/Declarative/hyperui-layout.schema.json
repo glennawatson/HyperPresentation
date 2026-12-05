@@ -37,12 +37,12 @@
         "type": {
           "description": "A type from HyperUI.Controls.Elements, or the full name of a class that derives from Element.",
           "anyOf": [
-            { "enum": [ "Column", "Row", "Group", "Label", "Button", "CheckBox", "RadioButton", "TextField", "Slider", "ProgressBar", "ComboBox", "ListView", "ScrollView", "Separator" ] },
+            { "enum": [ "Column", "Row", "Group", "Label", "Button", "CheckBox", "RadioButton", "TextField", "Slider", "ProgressBar", "ComboBox", "ListView", "ScrollView", "Dialog", "Separator" ] },
             { "type": "string", "pattern": "\\." }
           ]
         },
         "name": { "type": "string", "description": "Makes the element a property of the generated class." },
-        "children": { "type": "array", "items": { "$ref": "#/$defs/element" }, "description": "The children of a Column, Row, Group or ScrollView." },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/element" }, "description": "The children of a Column, Row, Group, ScrollView or Dialog." },
         "isEnabled": { "$ref": "#/$defs/flag" },
         "isVisible": { "$ref": "#/$defs/flag" },
         "width": { "$ref": "#/$defs/number" },
@@ -71,6 +71,7 @@
         "valueChanged": { "$ref": "#/$defs/signal" },
         "selectionChanged": { "$ref": "#/$defs/signal" },
         "activated": { "$ref": "#/$defs/signal" },
+        "closed": { "$ref": "#/$defs/signal" },
         "visibleRows": { "type": "integer" }
       }
     }

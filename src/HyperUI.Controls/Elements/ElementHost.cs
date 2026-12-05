@@ -25,6 +25,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>What the tree is drawn with.</summary>
     private ControlLook _look;
 
+    /// <summary>The control the keyboard was on before the dialog opened.</summary>
+    private Element? _returnFocus;
+
     /// <summary>1 while a frame has been asked for and not drawn yet, else 0.</summary>
     private int _pending;
 
@@ -69,6 +72,12 @@ public sealed class ElementHost : IDisposable
 
     /// <summary>Gets a value indicating whether the keyboard's place is shown, which it is once the keyboard has moved it.</summary>
     public bool FocusVisible { get; internal set; }
+
+    /// <summary>Gets the dialog shown over the window, or <see langword="null"/>.</summary>
+    public Dialog? Dialog { get; private set; }
+
+    /// <summary>Gets the element input goes to: the open dialog, else the whole tree.</summary>
+    public Element InputRoot => Dialog ?? Content;
 
     /// <summary>Gets the combo box whose list is open.</summary>
     public ComboBox? OpenList { get; internal set; }
@@ -136,6 +145,28 @@ public sealed class ElementHost : IDisposable
         Invalidate(true);
     }
 
+    /// <summary>Shows a dialog over the window and moves the keyboard to its first control. A dialog already shown is closed first.</summary>
+    /// <param name="dialog">The dialog, which must not be in a panel or another tree.</param>
+    /// <exception cref="InvalidOperationException">The dialog is already in a tree.</exception>
+    public void ShowDialog(Dialog dialog)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+        if (dialog.Parent is not null || (dialog.Host is not null && dialog.Host != this))
+        {
+            throw new InvalidOperationException("The dialog is already in a tree.");
+        }
+
+        Dialog?.Close();
+        _returnFocus = Focused;
+        Dialog = dialog;
+        dialog.Host = this;
+        OpenList = null;
+        Hovered = null;
+        Pressed = null;
+        Invalidate(true);
+        _ = ElementInput.MoveFocus(this, false);
+    }
+
     /// <summary>Moves the keyboard to an element, showing where it is as keyboard moves do.</summary>
     /// <param name="element">The element, or <see langword="null"/> to take the keyboard off every element.</param>
     public void Focus(Element? element)
@@ -162,6 +193,24 @@ public sealed class ElementHost : IDisposable
         {
             _invalidated.OnNext(RxVoid.Default);
         }
+    }
+
+    /// <summary>Takes the dialog down and gives the keyboard back to the control it was on before.</summary>
+    internal void CloseDialog()
+    {
+        if (Dialog is not { } dialog)
+        {
+            return;
+        }
+
+        dialog.Host = null;
+        Dialog = null;
+        OpenList = null;
+        Hovered = null;
+        Pressed = null;
+        Focused = _returnFocus;
+        _returnFocus = null;
+        Invalidate(true);
     }
 
     /// <summary>Records that the tree was laid out.</summary>

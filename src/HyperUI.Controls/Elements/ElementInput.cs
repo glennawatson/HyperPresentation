@@ -73,7 +73,7 @@ public static class ElementInput
     public static Element? HitTest(ElementHost host, double x, double y)
     {
         ArgumentNullException.ThrowIfNull(host);
-        return HitTest(host.Content, x, y);
+        return HitTest(host.InputRoot, x, y);
     }
 
     /// <summary>Moves the keyboard to the next or previous control that takes it, wrapping at the ends, and shows where it is.</summary>
@@ -84,7 +84,7 @@ public static class ElementInput
     {
         ArgumentNullException.ThrowIfNull(host);
         var walk = host.Walk.Start(host.Focused);
-        Walk(host.Content, walk);
+        Walk(host.InputRoot, walk);
         var next = backwards ? walk.Before ?? walk.Last : walk.After ?? walk.First;
         host.Focus(next);
         if (next is null)
@@ -114,7 +114,7 @@ public static class ElementInput
             return true;
         }
 
-        var hit = HitTest(host.Content, x, y);
+        var hit = HitTest(host.InputRoot, x, y);
         var lit = hit is ListView list && ElementScrolling.Hover(host, list, y);
         if (hit == host.Hovered)
         {
@@ -144,7 +144,7 @@ public static class ElementInput
             return PickRow(host, combo, x, y);
         }
 
-        var hit = HitTest(host.Content, x, y);
+        var hit = HitTest(host.InputRoot, x, y);
         host.Hovered = hit;
         host.ToolTipShown = false;
         if (hit is null || !IsUsable(hit))
@@ -199,7 +199,7 @@ public static class ElementInput
         }
 
         host.Pressed = null;
-        if (HitTest(host.Content, x, y) == pressed)
+        if (HitTest(host.InputRoot, x, y) == pressed)
         {
             Activate(host, pressed);
         }
@@ -248,7 +248,13 @@ public static class ElementInput
             return true;
         }
 
-        return key == Key.Enter && PressDefault(host.Content);
+        if (key == Key.Escape && host.Dialog is { } dialog)
+        {
+            dialog.Close();
+            return true;
+        }
+
+        return key == Key.Enter && PressDefault(host.InputRoot);
     }
 
     /// <summary>Lets the control the keyboard is on use a key.</summary>

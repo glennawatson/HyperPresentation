@@ -14,6 +14,9 @@ namespace HyperUI.Controls.Elements;
 /// </summary>
 public static class ElementLayout
 {
+    /// <summary>The narrowest a dialog gets, in narrowest buttons: room for a row of four.</summary>
+    private const int DialogButtons = 4;
+
     /// <summary>The rows of content a scrolled view asks for when nothing gives it a height.</summary>
     private const int ScrollRows = 6;
 
@@ -30,6 +33,11 @@ public static class ElementLayout
 
         _ = Measure(host.Look, host.Content);
         Arrange(host.Look, host.Content, host.Viewport);
+        if (host.Dialog is { } dialog)
+        {
+            ArrangeDialog(host, dialog);
+        }
+
         host.LaidOut();
         return true;
     }
@@ -85,7 +93,8 @@ public static class ElementLayout
         ArgumentNullException.ThrowIfNull(panel);
         var frame = panel is Group group ? FrameOf(look, group, bounds) : bounds;
         var padding = PaddingOf(look, panel);
-        return new(frame.X + padding, frame.Y + padding, Math.Max(0, frame.Width - padding - padding), Math.Max(0, frame.Height - padding - padding));
+        var heading = panel is Dialog dialog ? DialogHeading(look, dialog) : 0;
+        return new(frame.X + padding, frame.Y + padding + heading, Math.Max(0, frame.Width - padding - padding), Math.Max(0, frame.Height - padding - padding - heading));
     }
 
     /// <summary>Gets the frame of a group: its bounds below the heading.</summary>
@@ -130,6 +139,13 @@ public static class ElementLayout
         ArgumentNullException.ThrowIfNull(scroll);
         return Math.Max(0, scroll.Extent - scroll.Bounds.Height);
     }
+
+    /// <summary>Gets the height a dialog's heading takes inside its frame, with the space below it, or 0 when it has none.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="dialog">The dialog.</param>
+    /// <returns>The height.</returns>
+    internal static double DialogHeading(ControlLook look, Dialog dialog) =>
+        string.IsNullOrEmpty(dialog.Title) ? 0 : LabelPainter.Measure(look, dialog.Title, LabelKind.Heading).Height + look.Metrics.Spacing;
 
     /// <summary>Gets the gap around an open list's rows.</summary>
     /// <param name="look">The look.</param>
@@ -201,6 +217,12 @@ public static class ElementLayout
         var edge = PaddingOf(look, panel);
         var padding = edge + edge;
         var size = vertical ? new ControlSize(across + padding, along + padding) : new ControlSize(along + padding, across + padding);
+        if (panel is Dialog dialog)
+        {
+            var heading = LabelPainter.Measure(look, dialog.Title, LabelKind.Heading);
+            return new(Math.Max(size.Width, heading.Width + edge + edge), size.Height + DialogHeading(look, dialog));
+        }
+
         return panel is Group group ? WithHeading(look, group, size) : size;
     }
 
@@ -213,6 +235,22 @@ public static class ElementLayout
     {
         var title = string.IsNullOrEmpty(group.Title) ? default : LabelPainter.Measure(look, group.Title, LabelKind.Heading);
         return new(Math.Max(frame.Width, title.Width), frame.Height + title.Height);
+    }
+
+    /// <summary>Places a dialog in the middle of the viewport, as wide as it asks and no wider than the viewport allows.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="dialog">The dialog.</param>
+    private static void ArrangeDialog(ElementHost host, Dialog dialog)
+    {
+        var look = host.Look;
+        var viewport = host.Viewport;
+        var margin = look.Metrics.Margin;
+        var size = Measure(look, dialog);
+        var width = Math.Min(Math.Max(size.Width, look.Metrics.ButtonMinWidth * DialogButtons), Math.Max(0, viewport.Width - margin - margin));
+        var height = Math.Min(size.Height, Math.Max(0, viewport.Height - margin - margin));
+        var x = Math.Round(viewport.X + ((viewport.Width - width) * Ink.Half));
+        var y = Math.Round(viewport.Y + ((viewport.Height - height) * Ink.Half));
+        Arrange(look, dialog, new(x, y, width, height));
     }
 
     /// <summary>Places a scrolled view's content: as tall as it asks, moved up by the scroll, beside a scroll bar when it overflows.</summary>
@@ -334,6 +372,11 @@ public static class ElementLayout
         if (!double.IsNaN(panel.Padding))
         {
             return panel.Padding;
+        }
+
+        if (panel is Dialog)
+        {
+            return look.Metrics.Margin + look.Metrics.Spacing;
         }
 
         return panel is Group ? look.Metrics.Margin : 0;

@@ -168,6 +168,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <returns>The role.</returns>
     internal static AccessibleRole RoleOf(Element element) => element switch
     {
+        Dialog => AccessibleRole.Dialog,
         Group => AccessibleRole.Group,
         Panel => AccessibleRole.Panel,
         Label { Kind: Painting.LabelKind.Heading } => AccessibleRole.Heading,
@@ -198,6 +199,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     private static string NameOf(Element element) => element switch
     {
         Group group => group.Title,
+        Dialog dialog => dialog.Title,
         Label label => label.Text,
         Button button => button.Text,
         CheckBox check => check.Text,
@@ -276,6 +278,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         TextField => AccessibleStates.Editable,
         Slider or ProgressBar => AccessibleStates.Horizontal,
         ComboBox => AccessibleStates.Expandable,
+        Dialog => AccessibleStates.Modal,
         _ => AccessibleStates.None,
     };
 
@@ -350,13 +353,18 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             return [];
         }
 
-        var ids = new List<int>(panel.Children.Count);
+        var ids = new List<int>(panel.Children.Count + 1);
         for (var i = 0; i < panel.Children.Count; i++)
         {
             if (panel.Children[i].IsVisible)
             {
                 ids.Add(IdOf(panel.Children[i]));
             }
+        }
+
+        if (element == _host.Content && _host.Dialog is { } dialog)
+        {
+            ids.Add(IdOf(dialog));
         }
 
         return [.. ids];

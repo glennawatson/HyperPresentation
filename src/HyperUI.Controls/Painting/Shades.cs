@@ -38,6 +38,9 @@ public static class Shades
     /// <summary>The alpha of the highlight behind a menu row or list row under the pointer.</summary>
     internal const double RowHighlightAlpha = 0.16;
 
+    /// <summary>The alpha of the wash over the window behind a dialog.</summary>
+    internal const double ScrimAlpha = 0.18;
+
     /// <summary>The alpha of the shadow under a menu or tool tip at its darkest.</summary>
     internal const double ShadowAlpha = 0.16;
 
@@ -161,6 +164,15 @@ public static class Shades
     {
         ArgumentNullException.ThrowIfNull(palette);
         return ColorMath.WithAlpha(ColorMath.Opaque, palette.IsDark ? ShadowAlpha + ShadowAlpha : ShadowAlpha);
+    }
+
+    /// <summary>Gets the wash over the window behind a dialog: enough to set the dialog apart, light enough that the window still reads.</summary>
+    /// <param name="palette">The palette.</param>
+    /// <returns>The wash.</returns>
+    public static uint Scrim(ControlPalette palette)
+    {
+        ArgumentNullException.ThrowIfNull(palette);
+        return ColorMath.WithAlpha(ColorMath.Opaque, palette.IsDark ? ScrimAlpha + ScrimAlpha : ScrimAlpha);
     }
 
     /// <summary>Gets whether a state holds a flag.</summary>

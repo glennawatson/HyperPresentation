@@ -24,6 +24,11 @@ public static class ElementPainter
         _ = ElementLayout.Update(host);
         host.Clip = default;
         Draw(pass, host, host.Content);
+        if (host.Dialog is { } dialog)
+        {
+            DrawDialog(pass, host, dialog);
+        }
+
         if (host.OpenList is { } combo)
         {
             DrawList(pass, host, combo);
@@ -94,6 +99,30 @@ public static class ElementPainter
         }
 
         var children = panel.Children;
+        for (var i = 0; i < children.Count; i++)
+        {
+            Draw(pass, host, children[i]);
+        }
+    }
+
+    /// <summary>Dims the window and draws a dialog over it: its frame and shadow, its heading and its controls.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="dialog">The dialog.</param>
+    private static void DrawDialog(IFramePass pass, ElementHost host, Dialog dialog)
+    {
+        var look = host.Look;
+        pass.FillRect(host.Viewport, Shades.Scrim(look.Palette));
+        MenuPainter.Popup(pass, look, dialog.Bounds);
+        if (!string.IsNullOrEmpty(dialog.Title))
+        {
+            var content = ElementLayout.ContentOf(look, dialog, dialog.Bounds);
+            var heading = LabelPainter.Measure(look, dialog.Title, LabelKind.Heading).Height;
+            var top = content.Y - ElementLayout.DialogHeading(look, dialog);
+            LabelPainter.Draw(pass, look, new(content.X, top, content.Width, heading), dialog.Title, LabelKind.Heading, ControlState.None);
+        }
+
+        var children = dialog.Children;
         for (var i = 0; i < children.Count; i++)
         {
             Draw(pass, host, children[i]);
