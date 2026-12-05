@@ -378,6 +378,123 @@
         }
       }
     },
+    "Canvas": {
+      "description": "A box an app draws in itself, such as a document viewer's pages, placed in a layout like any element. The app's ICanvasContent draws straight into the frame and is offered the canvas's input first: a press it takes holds the pointer until release, for drags. The canvas takes the keyboard in Tab order and shows the focus ring around itself.",
+      "properties": {
+        "content": {
+          "$ref": "#/$defs/binding",
+          "description": "What the canvas shows, or null for nothing."
+        },
+        "cursor": {
+          "oneOf": [
+            {
+              "enum": [
+                "inherit",
+                "arrow",
+                "hand",
+                "cross",
+                "text",
+                "move",
+                "resizeAcross",
+                "resizeDown"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The pointer's shape over the canvas, which the content changes as it moves, such as a text beam over text."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isFocusable": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the canvas takes the keyboard in Tab order."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "label": {
+          "$ref": "#/$defs/text",
+          "description": "What screen readers call the canvas, such as the open document's title."
+        },
+        "role": {
+          "oneOf": [
+            {
+              "enum": [
+                "unknown",
+                "application",
+                "window",
+                "dialog",
+                "panel",
+                "group",
+                "button",
+                "checkBox",
+                "radioButton",
+                "toggleButton",
+                "edit",
+                "label",
+                "list",
+                "listItem",
+                "menu",
+                "menuBar",
+                "menuItem",
+                "scrollBar",
+                "slider",
+                "spinButton",
+                "tabList",
+                "tabItem",
+                "tree",
+                "treeItem",
+                "table",
+                "tableRow",
+                "tableCell",
+                "columnHeader",
+                "heading",
+                "paragraph",
+                "document",
+                "image",
+                "link",
+                "separator",
+                "toolBar",
+                "statusBar",
+                "progressBar",
+                "comboBox",
+                "landmark",
+                "toolTip",
+                "scrollPane",
+                "section",
+                "splitPane",
+                "calendar"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "What screen readers take the canvas to be."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
     "CheckBox": {
       "description": "An option that is on or off.",
       "properties": {
@@ -2512,6 +2629,7 @@
                 "BusyIndicator",
                 "Button",
                 "CalendarView",
+                "Canvas",
                 "CheckBox",
                 "ColorPicker",
                 "Column",
@@ -2601,6 +2719,18 @@
           },
           "then": {
             "$ref": "#/$defs/CalendarView"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Canvas"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Canvas"
           }
         },
         {

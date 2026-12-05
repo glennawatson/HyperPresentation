@@ -52,19 +52,20 @@ internal static class ElementKinds
         TimePicker => ElementTimes.Measure(look),
         ColorPicker colors => ElementColors.Measure(look, colors),
         ImageView image => ElementImages.Measure(image),
+        Canvas => ElementCanvases.Measure(look),
         _ => null,
     };
 
     /// <summary>Gets whether an element of a kind kept here stretches across a column.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool Stretches(Element element) => element is InfoBar or RowView;
+    internal static bool Stretches(Element element) => element is InfoBar or RowView or Canvas;
 
     /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static bool TakesKeyboard(Element element) => KeyboardKinds.Contains(element.GetType());
+    internal static bool TakesKeyboard(Element element) => KeyboardKinds.Contains(element.GetType()) || element is Canvas { IsFocusable: true };
 
     /// <summary>Draws an element of a kind kept here.</summary>
     /// <param name="pass">The frame.</param>
@@ -164,6 +165,12 @@ internal static class ElementKinds
             case ImageView image:
             {
                 ElementImages.Draw(pass, look, image);
+                break;
+            }
+
+            case Canvas canvas:
+            {
+                ElementCanvases.Draw(pass, host, canvas, state);
                 break;
             }
 
@@ -356,6 +363,7 @@ internal static class ElementKinds
         ColorPicker or TileView => AccessibleRole.List,
         ImageView => AccessibleRole.Image,
         SplitView => AccessibleRole.SplitPane,
+        Canvas canvas => canvas.Role,
         _ => null,
     };
 
@@ -379,6 +387,7 @@ internal static class ElementKinds
         CalendarView calendar => calendar.Title,
         ColorPicker colors => ElementColors.NameOf(colors),
         ImageView image => image.Description,
+        Canvas canvas => canvas.Label,
         _ => null,
     };
 

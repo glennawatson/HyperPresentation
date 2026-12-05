@@ -50,6 +50,24 @@ A month of days to choose a date from, its weeks starting on the culture's first
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
+## Canvas
+
+A box an app draws in itself, such as a document viewer's pages, placed in a layout like any element. The app's ICanvasContent draws straight into the frame and is offered the canvas's input first: a press it takes holds the pointer until release, for drags. The canvas takes the keyboard in Tab order and shows the focus ring around itself.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `content` | binding to ICanvasContent | What the canvas shows, or null for nothing. |
+| `cursor` | `inherit`, `arrow`, `hand`, `cross`, `text`, `move`, `resizeAcross`, `resizeDown` | The pointer's shape over the canvas, which the content changes as it moves, such as a text beam over text. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isFocusable` | true or false | Whether the canvas takes the keyboard in Tab order. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `label` | text | What screen readers call the canvas, such as the open document's title. |
+| `role` | `unknown`, `application`, `window`, `dialog`, `panel`, `group`, `button`, `checkBox`, `radioButton`, `toggleButton`, `edit`, `label`, `list`, `listItem`, `menu`, `menuBar`, `menuItem`, `scrollBar`, `slider`, `spinButton`, `tabList`, `tabItem`, `tree`, `treeItem`, `table`, `tableRow`, `tableCell`, `columnHeader`, `heading`, `paragraph`, `document`, `image`, `link`, `separator`, `toolBar`, `statusBar`, `progressBar`, `comboBox`, `landmark`, `toolTip`, `scrollPane`, `section`, `splitPane`, `calendar` | What screen readers take the canvas to be. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
 ## CheckBox
 
 An option that is on or off.

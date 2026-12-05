@@ -206,6 +206,7 @@ public sealed class UiWindow : IDisposable
         null => PointerCursor.Arrow,
         _ when !ElementInput.IsUsable(under) => PointerCursor.Arrow,
         TextField => PointerCursor.Text,
+        Canvas canvas => canvas.Cursor,
         SplitView { IsStacked: true } => PointerCursor.ResizeDown,
         SplitView => PointerCursor.ResizeAcross,
         _ => PointerCursor.Arrow,

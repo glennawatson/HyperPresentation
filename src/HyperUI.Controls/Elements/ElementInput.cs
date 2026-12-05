@@ -31,6 +31,11 @@ public static class ElementInput
     public static bool Handle(ElementHost host, in WindowEvent windowEvent)
     {
         ArgumentNullException.ThrowIfNull(host);
+        if (ElementCanvases.Offer(host, in windowEvent))
+        {
+            return true;
+        }
+
         var menus = host.IsMenuOpen ? MenuEvent(host, in windowEvent) : null;
         return menus ?? windowEvent.Kind switch
         {
