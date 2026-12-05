@@ -1,0 +1,76 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperUI.Controls.Shapes;
+using HyperUI.Core.Layout;
+using HyperUI.Windowing.Rendering;
+
+namespace HyperUI.Controls.Painting;
+
+/// <summary>
+/// Draws a tab strip as Plasma does: tabs on the header colours, the chosen tab on the window colour so it joins the page under
+/// it, marked with a line in the accent along its foot, so which tab is open never rests on colour alone.
+/// </summary>
+public static class TabPainter
+{
+    /// <summary>Measures a tab.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="text">The label.</param>
+    /// <returns>The size.</returns>
+    public static ControlSize Measure(ControlLook look, string text)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        var metrics = look.Metrics;
+        var width = Labels.Width(look, text, look.Strong) + metrics.Padding + metrics.Padding;
+        return new(Math.Max(metrics.ButtonMinWidth, Math.Ceiling(width)), metrics.ControlHeight + metrics.MarkLine);
+    }
+
+    /// <summary>Draws the strip behind the tabs, with the line that parts it from the page.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The strip.</param>
+    public static void Strip(IFramePass pass, ControlLook look, in LayoutRect bounds)
+    {
+        ArgumentNullException.ThrowIfNull(pass);
+        ArgumentNullException.ThrowIfNull(look);
+        var header = look.Palette.Header;
+        var line = look.Metrics.Line;
+        pass.FillRect(bounds with { Height = bounds.Height - line }, header.Background);
+        pass.FillRect(new(bounds.X, bounds.Bottom - line, bounds.Width, line), Shades.Separator(header));
+    }
+
+    /// <summary>Draws a tab.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The tab.</param>
+    /// <param name="text">The label.</param>
+    /// <param name="state">The state; <see cref="ControlState.Checked"/> marks the open tab.</param>
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, string text, ControlState state)
+    {
+        ArgumentNullException.ThrowIfNull(pass);
+        ArgumentNullException.ThrowIfNull(look);
+        var palette = look.Palette;
+        var mark = look.Metrics.MarkLine;
+        var chosen = Shades.Has(state, ControlState.Checked);
+        if (chosen)
+        {
+            pass.FillRect(bounds, palette.Window.Background);
+            pass.FillRect(new(bounds.X, bounds.Bottom - mark, bounds.Width, mark), palette.Accent);
+        }
+        else if (Shades.Has(state, ControlState.Hovered))
+        {
+            pass.FillRect(bounds, Theming.ColorMath.Mix(palette.Header.Background, palette.Header.HoverDecoration, Shades.HoverMix));
+            pass.FillRect(new(bounds.X, bounds.Bottom - look.Metrics.Line, bounds.Width, look.Metrics.Line), palette.Header.HoverDecoration);
+        }
+
+        if (Shades.Has(state, ControlState.Focused))
+        {
+            ShapePainter.Outline(pass, look.Shapes, bounds.Inflate(-look.Metrics.Line, -look.Metrics.Line), look.Metrics.SmallRadius, palette.Header.FocusDecoration, look.Metrics.FocusLine);
+        }
+
+        var set = chosen ? palette.Window : palette.Header;
+        var ink = Shades.Has(state, ControlState.Disabled) ? set.InactiveForeground : set.Foreground;
+        Labels.Centered(pass, look, bounds with { Height = bounds.Height - mark }, text, ink, chosen ? look.Strong : look.Body);
+    }
+}
