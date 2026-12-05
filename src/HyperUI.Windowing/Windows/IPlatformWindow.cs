@@ -61,6 +61,11 @@ public interface IPlatformWindow : IDisposable
     /// <returns>The button the user chose, or null when this platform layer has no system message box and the app draws its own.</returns>
     IObservable<MessageResult>? ShowMessage(MessageRequest request) => null;
 
+    /// <summary>Shows the system's colour chooser over the window, where the platform has a modal one.</summary>
+    /// <param name="initial">The colour it starts on, as ARGB.</param>
+    /// <returns>The colour chosen as opaque ARGB, nothing on cancellation, or null when this platform layer has no modal colour chooser.</returns>
+    IObservable<uint>? PickColor(uint initial) => null;
+
     /// <summary>Sets the window title.</summary>
     /// <param name="title">The title.</param>
     void SetTitle(string title);

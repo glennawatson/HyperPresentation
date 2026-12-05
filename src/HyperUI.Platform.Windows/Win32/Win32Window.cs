@@ -229,6 +229,11 @@ public sealed unsafe class Win32Window : IPlatformWindow
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public IObservable<uint> PickColor(uint initial) =>
+        Signal.Defer(() => Win32ColorChooser.Choose((nint)_window, initial) is { } chosen ? Signal.Return(chosen) : Signal.Empty<uint>());
+
+    /// <inheritdoc/>
     public IObservable<MessageResult> ShowMessage(MessageRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);

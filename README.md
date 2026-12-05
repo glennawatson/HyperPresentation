@@ -224,7 +224,7 @@ using var bindings = view.Bind(model);
 window.Run();
 ```
 
-Dialogs use the system's own where it has one. `MessageDialogs.Show(window, new MessageRequest(title, message, MessageKind.Question, MessageButtons.YesNoCancel))` shows the Windows message box or a macOS `NSAlert`, with the buttons in the system's language and order, and draws a dialog with the desktop's button order on Linux, where there is no system one. `window.Platform.PickPaths(request)` opens the system file chooser (the desktop portal on Linux, `NSOpenPanel` on macOS, the shell dialog on Windows), offering the request's `Filters`.
+Dialogs use the system's own where it has one. `MessageDialogs.Show(window, new MessageRequest(title, message, MessageKind.Question, MessageButtons.YesNoCancel))` shows the Windows message box or a macOS `NSAlert`, with the buttons in the system's language and order, and draws a dialog with the desktop's button order on Linux, where there is no system one. `window.Platform.PickPaths(request)` opens the system file chooser (the desktop portal on Linux, `NSOpenPanel` on macOS, the shell dialog on Windows), offering the request's `Filters`. `ColorDialogs.Show(window, title, initial)` opens the Windows colour chooser, and a dialog of calm swatches elsewhere.
 
 `window.Restyle(window.Options with { Palette = SoftPalettes.Dark, TextPoints = 12 })` changes colours or text size while the app runs, and `window.Close()` ends `Run`. `UiWindow.Attach` runs a tree in any `IPlatformWindow` you opened yourself. [`src/examples/HyperUI.Example`](src/examples/HyperUI.Example) is a complete settings window built this way.
 

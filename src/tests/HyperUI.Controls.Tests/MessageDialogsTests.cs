@@ -13,6 +13,9 @@ namespace HyperUI.Controls.Tests;
 /// <summary>Checks that message boxes use the system's own where the window has one, and a drawn dialog otherwise.</summary>
 public sealed class MessageDialogsTests
 {
+    /// <summary>The colour dialog's heading.</summary>
+    private const string Highlight = "Highlight";
+
     /// <summary>The viewport's width.</summary>
     private const int Width = 640;
 
@@ -72,6 +75,47 @@ public sealed class MessageDialogsTests
 
         await Assert.That(defaults).IsEquivalentTo(["Yes"]);
         await Assert.That(answers).IsEquivalentTo([MessageResult.Cancel]);
+    }
+
+    /// <summary>Verifies that the system colour chooser is used where there is one.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ColorChooser_UsesTheSystemOne()
+    {
+        using var window = new FakeWindow(Width, Height) { SystemColor = ColorPicker.CalmColors[1] };
+        using var ui = Open(window);
+        var colors = new List<uint>();
+
+        using var shown = ColorDialogs.Show(ui, Highlight, ColorPicker.CalmColors[0]).SubscribeSafe(colors.Add);
+
+        await Assert.That(colors).IsEquivalentTo([ColorPicker.CalmColors[1]]);
+        await Assert.That(ui.Host.Dialog).IsNull();
+    }
+
+    /// <summary>Verifies that the drawn colour dialog gives the swatch chosen on OK, and nothing on Cancel.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ColorChooser_DrawnGivesTheSwatchOrNothing()
+    {
+        using var window = new FakeWindow(Width, Height);
+        using var ui = Open(window);
+        var colors = new List<uint>();
+        var ended = 0;
+
+        using (ColorDialogs.Show(ui, Highlight, ColorPicker.CalmColors[0]).SubscribeSafe(colors.Add, static _ => { }, () => ended++))
+        {
+            var dialog = ui.Host.Dialog!;
+            dialog.Children.OfType<ColorPicker>().Single().Choose(1 + 1);
+            Buttons(dialog).Single(static button => button.IsDefault).Click();
+        }
+
+        using (ColorDialogs.Show(ui, Highlight, ColorPicker.CalmColors[0]).SubscribeSafe(colors.Add, static _ => { }, () => ended++))
+        {
+            Buttons(ui.Host.Dialog!).Single(static button => !button.IsDefault).Click();
+        }
+
+        await Assert.That(colors).IsEquivalentTo([ColorPicker.CalmColors[1 + 1]]);
+        await Assert.That(ended).IsEqualTo(1 + 1);
     }
 
     /// <summary>Verifies that closing without a choice answers Cancel where there is one, else No, else OK.</summary>

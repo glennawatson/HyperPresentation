@@ -65,6 +65,9 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     /// <summary>Gets or sets the answer a system message box gives, or <see langword="null"/> for a window with no system message box.</summary>
     internal MessageResult? SystemAnswer { get; set; }
 
+    /// <summary>Gets or sets the colour a system colour chooser gives, or <see langword="null"/> for a window with no system chooser.</summary>
+    internal uint? SystemColor { get; set; }
+
     /// <summary>Gets the messages shown as system message boxes.</summary>
     internal List<MessageRequest> SystemMessages { get; } = [];
 
@@ -97,6 +100,9 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
 
     /// <inheritdoc/>
     public void SetClipboardText(string text) => ClipboardText = text;
+
+    /// <inheritdoc/>
+    public IObservable<uint>? PickColor(uint initial) => SystemColor is { } color ? Signal.Return(color) : null;
 
     /// <inheritdoc/>
     public IObservable<MessageResult>? ShowMessage(MessageRequest request)

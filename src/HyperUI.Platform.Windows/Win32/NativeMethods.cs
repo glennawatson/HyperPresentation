@@ -21,6 +21,9 @@ internal static unsafe partial class NativeMethods
     /// <summary>The shell library.</summary>
     private const string Shell32 = "shell32";
 
+    /// <summary>The common dialogs library.</summary>
+    private const string Comdlg32 = "comdlg32";
+
     /// <summary>Native <c>GetKeyState</c>.</summary>
     /// <param name="key">The virtual key code.</param>
     /// <returns>The key state, with the top bit set when the key is down.</returns>
@@ -55,6 +58,12 @@ internal static unsafe partial class NativeMethods
     /// <returns>The window handle, or 0 on failure.</returns>
     [LibraryImport(User32, EntryPoint = "CreateWindowExW", StringMarshalling = StringMarshalling.Utf16)]
     internal static partial nint CreateWindow(uint exStyle, string className, string title, uint style, int x, int y, int width, int height, nint parent, nint menu, nint instance, nint parameter);
+
+    /// <summary>Native <c>ChooseColorW</c>: the system's colour chooser, modal to its owner.</summary>
+    /// <param name="choice">The chooser's settings, which take the colour chosen.</param>
+    /// <returns>Nonzero when the user chose a colour.</returns>
+    [LibraryImport(Comdlg32, EntryPoint = "ChooseColorW")]
+    internal static partial int ChooseColor(ref ColorChoice choice);
 
     /// <summary>Native <c>MessageBoxW</c>: the system's message box, modal to its owner.</summary>
     /// <param name="owner">The owner window.</param>
