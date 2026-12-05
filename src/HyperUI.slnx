@@ -19,6 +19,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/HyperUI.Core.Tests/HyperUI.Core.Tests.csproj" />
     <Project Path="tests/HyperUI.Windowing.Tests/HyperUI.Windowing.Tests.csproj" />
+    <Project Path="tests/HyperUI.Controls.Tests/HyperUI.Controls.Tests.csproj" />
     <Project Path="tests/HyperUI.CocoaWindowRun/HyperUI.CocoaWindowRun.csproj" />
   </Folder>
 </Solution>

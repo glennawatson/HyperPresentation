@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperUI.Controls\HyperUI.Controls.csproj" />
+    <ProjectReference Include="..\..\HyperUI.Rendering.Cpu\HyperUI.Rendering.Cpu.csproj" />
+  </ItemGroup>
+</Project>

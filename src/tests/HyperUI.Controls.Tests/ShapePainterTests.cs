@@ -1,0 +1,148 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperUI.Controls.Shapes;
+using HyperUI.Core.Layout;
+
+namespace HyperUI.Controls.Tests;
+
+/// <summary>Checks rounded boxes, glyphs and shadows drawn on the CPU backend.</summary>
+public sealed class ShapePainterTests
+{
+    /// <summary>Opaque black.</summary>
+    private const uint Black = 0xFF000000;
+
+    /// <summary>Opaque white.</summary>
+    private const uint White = 0xFFFFFFFF;
+
+    /// <summary>Opaque red.</summary>
+    private const uint Red = 0xFFFF0000;
+
+    /// <summary>Half-transparent black.</summary>
+    private const uint Shade = 0x80000000;
+
+    /// <summary>The frame's side.</summary>
+    private const int FrameSide = 96;
+
+    /// <summary>The box's left and top edge.</summary>
+    private const int Edge = 16;
+
+    /// <summary>The box's width.</summary>
+    private const int BoxWidth = 48;
+
+    /// <summary>The box's height.</summary>
+    private const int BoxHeight = 32;
+
+    /// <summary>The box's corner radius.</summary>
+    private const int Radius = 8;
+
+    /// <summary>The shadow's reach.</summary>
+    private const int Reach = 12;
+
+    /// <summary>Gets the box the tests draw.</summary>
+    private static LayoutRect Bounds => new(Edge, Edge, BoxWidth, BoxHeight);
+
+    /// <summary>Gets the column through the middle of the box.</summary>
+    private static int MiddleX => Edge + (BoxWidth >> 1);
+
+    /// <summary>Gets the row through the middle of the box.</summary>
+    private static int MiddleY => Edge + (BoxHeight >> 1);
+
+    /// <summary>Verifies that a rounded box fills its middle, outlines its edges and leaves its corners clear.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Box_FillsOutlinesAndRoundsItsCorners()
+    {
+        using var frame = Draw(Black, static (pass, shapes) => ShapePainter.Box(pass, shapes, Bounds, Radius, White, Red, 1));
+
+        await Assert.That(frame.Pixel(MiddleX, MiddleY)).IsEqualTo(White);
+        await Assert.That(frame.Pixel(MiddleX, Edge)).IsEqualTo(Red);
+        await Assert.That(frame.Pixel(Edge, MiddleY)).IsEqualTo(Red);
+        await Assert.That(frame.Pixel(Edge, Edge)).IsEqualTo(Black);
+        await Assert.That(frame.Pixel(Edge + BoxWidth - 1, Edge + BoxHeight - 1)).IsEqualTo(Black);
+    }
+
+    /// <summary>Verifies that a see-through fill is laid down once everywhere, so the bands and middle of a box match.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Box_TranslucentFill_IsEvenAcrossTheBox()
+    {
+        using var frame = Draw(White, static (pass, shapes) => ShapePainter.Fill(pass, shapes, Bounds, Radius, Shade));
+
+        var middle = frame.Pixel(MiddleX, MiddleY);
+        await Assert.That(middle).IsNotEqualTo(White);
+        await Assert.That(frame.Pixel(MiddleX, Edge + 1)).IsEqualTo(middle);
+        await Assert.That(frame.Pixel(Edge + 1, MiddleY)).IsEqualTo(middle);
+        await Assert.That(frame.Pixel(MiddleX, Edge + BoxHeight - 1)).IsEqualTo(middle);
+    }
+
+    /// <summary>Verifies that drawing the same box again, even elsewhere, draws no new tiles.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Box_DrawnTwice_ReusesItsCorners()
+    {
+        using var frame = new CpuFrame(FrameSide, FrameSide);
+        for (var shift = 0; shift <= 1; shift++)
+        {
+            using var pass = frame.Backend.BeginFrame();
+            pass.Clear(Black);
+            ShapePainter.Box(pass, frame.Shapes, Bounds with { X = Edge + shift }, Radius, White, Red, 1);
+        }
+
+        await Assert.That(frame.Shapes.Count).IsEqualTo(Enum.GetValues<Corner>().Length);
+    }
+
+    /// <summary>Verifies that a box with no radius is drawn square from rectangles alone.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Box_NoRadius_IsSquare()
+    {
+        using var frame = Draw(Black, static (pass, shapes) => ShapePainter.Box(pass, shapes, Bounds, 0, White, Red, 1));
+
+        await Assert.That(frame.Pixel(Edge, Edge)).IsEqualTo(Red);
+        await Assert.That(frame.Pixel(MiddleX, MiddleY)).IsEqualTo(White);
+        await Assert.That(frame.Shapes.Count).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies that a shadow darkens the window just below a box and fades out at its reach.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Shadow_DarkensBelowAndFades()
+    {
+        using var frame = Draw(White, static (pass, shapes) => ShapePainter.Shadow(pass, shapes, Bounds, Radius, Reach, Shade));
+
+        await Assert.That(frame.Pixel(MiddleX, Edge + BoxHeight + 1)).IsNotEqualTo(White);
+        await Assert.That(frame.Pixel(MiddleX, Edge + BoxHeight + Reach + Reach)).IsEqualTo(White);
+        await Assert.That(frame.Pixel(0, 0)).IsEqualTo(White);
+    }
+
+    /// <summary>Verifies that a check glyph puts ink on its stroke and none in its corners.</summary>
+    /// <param name="x">A column on the tick's long stroke.</param>
+    /// <param name="y">The row of the stroke in that column.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(48, 62)]
+    [Arguments(40, 71)]
+    public async Task Glyph_Check_InksItsStroke(int x, int y)
+    {
+        using var frame = Draw(White, static (pass, shapes) => ShapePainter.Glyph(pass, shapes, GlyphKind.Check, new(0, 0, FrameSide, FrameSide), Black));
+
+        await Assert.That(frame.Pixel(x, y)).IsNotEqualTo(White);
+        await Assert.That(frame.Pixel(1, 1)).IsEqualTo(White);
+        await Assert.That(frame.Pixel(FrameSide - 1, FrameSide - 1)).IsEqualTo(White);
+    }
+
+    /// <summary>Draws one frame.</summary>
+    /// <param name="background">The colour the frame is cleared to.</param>
+    /// <param name="draw">Draws into the frame.</param>
+    /// <returns>The frame, to read back.</returns>
+    private static CpuFrame Draw(uint background, Action<HyperUI.Windowing.Rendering.IFramePass, ShapeCache> draw)
+    {
+        var frame = new CpuFrame(FrameSide, FrameSide);
+        using var pass = frame.Backend.BeginFrame();
+        pass.Clear(background);
+        draw(pass, frame.Shapes);
+        return frame;
+    }
+}
