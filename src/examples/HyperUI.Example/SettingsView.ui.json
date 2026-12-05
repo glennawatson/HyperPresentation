@@ -1,30 +1,126 @@
 {
   "$schema": "../../HyperUI.Controls/Declarative/hyperui-layout.schema.json",
+  // A settings window that uses every kind of element, so it can be tried on each desktop.
   "class": "HyperUI.Example.SettingsView",
   "viewModel": "HyperUI.Example.SettingsViewModel",
   "root": {
     "type": "Column",
-    "padding": 16,
-    "spacing": 10,
+    "spacing": 0,
     "children": [
-      { "type": "Label", "kind": "heading", "text": "Reading comfort" },
-      { "type": "Label", "kind": "hint", "text": "Changes show straight away and can be undone with Cancel." },
       {
-        "type": "Group",
-        "title": "Appearance",
+        "type": "ToolBar",
         "children": [
-          { "type": "CheckBox", "name": "darkMode", "text": "Dark colours", "isChecked": { "bind": "DarkMode", "mode": "twoWay" } },
-          { "type": "CheckBox", "text": "Reduce motion", "isChecked": { "bind": "ReduceMotion", "mode": "twoWay" } },
-          { "type": "Label", "text": "Text size" },
-          { "type": "Slider", "minimum": 8, "maximum": 20, "value": { "bind": "TextSize", "mode": "twoWay" } }
+          { "type": "ToolButton", "glyph": "plus", "toolTip": "Larger text", "clicked": "Larger" },
+          { "type": "ToolButton", "glyph": "minus", "toolTip": "Smaller text", "clicked": "Smaller" },
+          { "type": "ToolButton", "text": "Focus mode", "glyph": "check", "isToggle": true, "isChecked": { "bind": "FocusMode", "mode": "twoWay" } },
+          { "type": "Spacer" },
+          { "type": "TextField", "kind": "search", "placeholder": "Search settings", "columns": 18, "textChanged": "Search" }
         ]
       },
-      { "type": "TextField", "placeholder": "Your name", "textChanged": "NameChanged" },
       {
-        "type": "Row",
+        "type": "Column",
+        "padding": 16,
+        "spacing": 10,
+        "grow": 1,
         "children": [
-          { "type": "Button", "text": "Save", "isDefault": true, "clicked": "Save", "isEnabled": { "bind": "HasChanges" } },
-          { "type": "Button", "text": "Cancel", "clicked": "Cancel", "toolTip": "Close without saving" }
+          { "type": "Label", "kind": "heading", "text": "Reading comfort" },
+          { "type": "InfoBar", "kind": "information", "title": "Tip", "message": "Changes show straight away; Cancel puts them back." },
+          {
+            "type": "TabView",
+            "grow": 1,
+            "children": [
+              {
+                "type": "TabPage",
+                "header": "Appearance",
+                "children": [
+                  {
+                    "type": "Grid",
+                    "children": [
+                      { "type": "Label", "text": "Dark colours" },
+                      { "type": "Switch", "name": "darkMode", "isOn": { "bind": "DarkMode", "mode": "twoWay" } },
+                      { "type": "Label", "text": "Reduce motion" },
+                      { "type": "Switch", "isOn": { "bind": "ReduceMotion", "mode": "twoWay" } },
+                      { "type": "Label", "text": "Text size" },
+                      { "type": "NumberBox", "minimum": 8, "maximum": 20, "value": { "bind": "TextSize", "mode": "twoWay" } },
+                      { "type": "Label", "text": "Spacing" },
+                      { "type": "SegmentedControl", "items": [ "Tight", "Normal", "Roomy" ], "selectedIndex": 1, "selectionChanged": "SpacingChosen" },
+                      { "type": "Label", "text": "Highlight" },
+                      { "type": "ColorPicker", "selectedColor": "#3D6FB6", "colorChanged": "HighlightChosen" }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "TabPage",
+                "header": "Library",
+                "children": [
+                  {
+                    "type": "SplitView",
+                    "position": 0.35,
+                    "grow": 1,
+                    "children": [
+                      {
+                        "type": "TreeView",
+                        "roots": [
+                          { "text": "Guides", "children": [ "Getting started", { "text": "Comfort", "children": [ "Colours", "Spacing" ] } ] },
+                          { "text": "Notes", "children": [ "Spring reading", "Questions" ] },
+                          "Shortcuts"
+                        ],
+                        "activated": "OpenItem"
+                      },
+                      {
+                        "type": "Table",
+                        "columns": [ "Name", "Pages", "Changed" ],
+                        "rows": [
+                          [ "Reading guide", "24", "Today" ],
+                          [ "Comfort settings", "6", "Yesterday" ],
+                          [ "Keyboard shortcuts", "3", "Monday" ],
+                          [ "Release notes", "12", "March" ]
+                        ],
+                        "sorted": "Sort"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "TabPage",
+                "header": "Notes",
+                "children": [
+                  { "type": "TextField", "kind": "multiLine", "rows": 5, "placeholder": "Notes for yourself", "textChanged": "NotesChanged" },
+                  {
+                    "type": "Row",
+                    "children": [
+                      { "type": "Label", "text": "Review on" },
+                      { "type": "DatePicker", "placeholder": "Pick a day", "dateChanged": "ReviewChosen" }
+                    ]
+                  },
+                  {
+                    "type": "Expander",
+                    "header": "Advanced",
+                    "children": [
+                      { "type": "CheckBox", "text": "Read headings aloud" },
+                      { "type": "Link", "text": "About these settings", "clicked": "About" }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "DialogButtons",
+            "children": [
+              { "type": "Button", "text": "Cancel", "clicked": "Cancel", "toolTip": "Close without saving" },
+              { "type": "Button", "text": "Save", "isDefault": true, "clicked": "Save", "isEnabled": { "bind": "HasChanges" } }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "StatusBar",
+        "children": [
+          { "type": "BusyIndicator", "isActive": { "bind": "Busy" } },
+          { "type": "Label", "text": { "bind": "Status" } }
         ]
       }
     ]

@@ -9,9 +9,9 @@ using HyperUI.Example;
 using ReactiveUI.Primitives;
 
 // The window's size in device pixels, room for the form without crowding it.
-const int Width = 560;
+const int Width = 820;
 
-const int Height = 520;
+const int Height = 640;
 
 using var model = new SettingsViewModel();
 

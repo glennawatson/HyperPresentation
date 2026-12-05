@@ -233,7 +233,7 @@ public static class ElementLayout
         }
 
         used += Math.Max(0, shown - 1) * spacing;
-        var spare = Math.Max(0, (vertical ? content.Height : content.Width) - used);
+        var spare = (vertical ? content.Height : content.Width) - used;
         var at = vertical ? content.Y : content.X;
         for (var i = 0; i < children.Count; i++)
         {
@@ -244,8 +244,7 @@ public static class ElementLayout
                 continue;
             }
 
-            var extra = weights > 0 ? spare * child.Grow / weights : 0;
-            at = Place(look, child, content, vertical, at, extra) + spacing;
+            at = Place(look, child, content, vertical, at, ExtraFor(child, vertical, spare, weights)) + spacing;
         }
     }
 
@@ -266,6 +265,25 @@ public static class ElementLayout
     /// <param name="panel">The panel.</param>
     /// <returns>The space.</returns>
     internal static double PaddingOf(ControlLook look, Panel panel) => double.IsNaN(panel.Padding) ? DefaultPadding(look, panel) : panel.Padding;
+
+    /// <summary>
+    /// Gets a child's share of a panel's spare room by its grow weight. Short of room, the growing children give it up, down to
+    /// nothing, so a list or a tab view shrinks and scrolls rather than pushing a bar out of the window.
+    /// </summary>
+    /// <param name="child">The child.</param>
+    /// <param name="vertical">Whether the panel runs down.</param>
+    /// <param name="spare">The room left after every child's measured size; negative when short.</param>
+    /// <param name="weights">The children's grow weights added up.</param>
+    /// <returns>The room to add to the child, or take from it.</returns>
+    private static double ExtraFor(Element child, bool vertical, double spare, double weights)
+    {
+        if (weights <= 0)
+        {
+            return 0;
+        }
+
+        return Math.Max(spare * child.Grow / weights, -(vertical ? child.Desired.Height : child.Desired.Width));
+    }
 
     /// <summary>Measures one element by its kind.</summary>
     /// <param name="look">The look.</param>

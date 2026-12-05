@@ -160,6 +160,32 @@ public sealed class PanelElementsTests
         await Assert.That(first.Bounds.Width).IsEqualTo(split.Bounds.Width);
     }
 
+    /// <summary>Verifies that a window short of room takes it from its growing view, so the bars at its edges stay in it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ShortWindow_ShrinksTheGrowingView()
+    {
+        using var window = new FakeWindow(Width, Height >> 1);
+        var bar = new ToolBar();
+        bar.Add(new ToolButton { Text = "Tool" });
+        var list = new ListView { Items = ["One", "Two"], VisibleRows = Height, Grow = 1 };
+        var status = new StatusBar();
+        status.Add(new Label { Text = "Ready" });
+        var column = new Column { Spacing = 0 };
+        column.Add(bar);
+        column.Add(list);
+        column.Add(status);
+        var ui = Hosting.UiWindow.Attach(window, column, new("Short", 0, 0));
+        using (ui)
+        {
+            Draw(window);
+
+            await Assert.That(status.Bounds.Bottom).IsEqualTo(Height >> 1);
+            await Assert.That(list.Bounds.Height).IsLessThan(list.Desired.Height);
+            await Assert.That(list.Bounds.Y).IsEqualTo(bar.Bounds.Bottom);
+        }
+    }
+
     /// <summary>Draws the panels in the soft light scheme.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
