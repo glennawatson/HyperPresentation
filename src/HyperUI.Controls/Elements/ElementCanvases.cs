@@ -80,7 +80,8 @@ internal static class ElementCanvases
     {
         WindowEventKind.KeyDown or WindowEventKind.KeyUp or WindowEventKind.TextInput => host.Focused as Canvas,
         WindowEventKind.PointerMoved or WindowEventKind.PointerUp => host.Pressed as Canvas ?? ElementInput.HitTest(host, windowEvent.X, windowEvent.Y) as Canvas,
-        WindowEventKind.PointerDown or WindowEventKind.Scrolled => ElementInput.HitTest(host, windowEvent.X, windowEvent.Y) as Canvas,
+        WindowEventKind.PointerDown => ElementInput.HitTest(host, windowEvent.X, windowEvent.Y) as Canvas,
+        WindowEventKind.Scrolled => ElementInput.HitTest(host, host.PointerAt.X, host.PointerAt.Y) as Canvas,
         _ => null,
     };
 

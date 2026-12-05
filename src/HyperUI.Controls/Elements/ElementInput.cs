@@ -31,7 +31,7 @@ public static class ElementInput
     public static bool Handle(ElementHost host, in WindowEvent windowEvent)
     {
         ArgumentNullException.ThrowIfNull(host);
-        if (ElementCanvases.Offer(host, in windowEvent))
+        if (ElementCanvases.Offer(host, in windowEvent) || ElementSheets.Offer(host, in windowEvent))
         {
             return true;
         }

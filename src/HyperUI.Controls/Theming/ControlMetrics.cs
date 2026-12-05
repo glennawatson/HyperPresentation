@@ -114,6 +114,9 @@ public readonly record struct ControlMetrics(
     /// <summary>Gets the default sizes: a scale of one and the default text.</summary>
     public static ControlMetrics Default { get; } = For(1);
 
+    /// <summary>Gets the device pixels of one unit, as the display scales them, which content measured in points is drawn at.</summary>
+    public double DisplayScale { get; init; } = 1;
+
     /// <summary>Makes the sizes for a display scale with the default text size.</summary>
     /// <param name="scale">The device pixels of one unit.</param>
     /// <returns>The sizes.</returns>
@@ -147,7 +150,7 @@ public readonly record struct ControlMetrics(
             Scaled(RowUnits, text),
             Scaled(IconUnits, text),
             Scaled(ShadowUnits, scale),
-            Scaled(MarkUnits, scale));
+            Scaled(MarkUnits, scale)) { DisplayScale = scale > 0 && double.IsFinite(scale) ? scale : 1 };
     }
 
     /// <summary>Scales a size, never to less than one pixel.</summary>

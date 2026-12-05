@@ -1887,6 +1887,101 @@
         }
       }
     },
+    "SheetView": {
+      "description": "A scrolling, zooming view of an app's sheets, such as the pages of a document. The view lays the sheets out, scrolls them by the wheel, the keys, the scroll bars and a drag, zooms them by Control with the wheel or the keys around the point held still, and asks the shared SheetRenderer for the tiles in view and around it, showing a preview and then the last sharp scale until they arrive. The app only renders sheet regions through its ISheetSource, and draws over sheets through an ISheetOverlay.",
+      "properties": {
+        "arrangement": {
+          "oneOf": [
+            {
+              "enum": [
+                "column",
+                "spread",
+                "coveredSpread"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "How the sheets are set out."
+        },
+        "currentSheet": {
+          "$ref": "#/$defs/integer",
+          "description": "The sheet in the middle of the view. Setting it from code scrolls to the sheet and signals nothing."
+        },
+        "currentSheetChanged": {
+          "$ref": "#/$defs/signal",
+          "description": "The sheets the user scrolls to."
+        },
+        "fit": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "width",
+                "page"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "What the zoom follows as the view changes size. Zooming by hand lets go of a fit."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "label": {
+          "$ref": "#/$defs/text",
+          "description": "What screen readers call the view, such as the document's title."
+        },
+        "overlay": {
+          "$ref": "#/$defs/binding",
+          "description": "What the app draws over the sheets and how it takes the pointer on them, or null."
+        },
+        "renderer": {
+          "$ref": "#/$defs/binding",
+          "description": "The renderer whose threads and cache the view's tiles come from. The app owns it and disposes it after the view."
+        },
+        "source": {
+          "$ref": "#/$defs/binding",
+          "description": "The sheets shown, or null for none. A new source starts at its first sheet."
+        },
+        "tone": {
+          "$ref": "#/$defs/binding",
+          "description": "The paper and ink the sheets are rendered in."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        },
+        "zoom": {
+          "$ref": "#/$defs/number",
+          "description": "The zoom, where 1 shows sheet units at 96 to the inch, between a tenth and sixteen times. Setting it from code holds the middle of the view and signals nothing."
+        },
+        "zoomChanged": {
+          "$ref": "#/$defs/signal",
+          "description": "The zooms the user makes."
+        }
+      }
+    },
     "Slider": {
       "description": "A level chosen along a groove, between a least and a most value, in steps.",
       "properties": {
@@ -2657,6 +2752,7 @@
                 "ScrollView",
                 "SegmentedControl",
                 "Separator",
+                "SheetView",
                 "Slider",
                 "Spacer",
                 "SplitView",
@@ -3055,6 +3151,18 @@
           },
           "then": {
             "$ref": "#/$defs/Separator"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "SheetView"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/SheetView"
           }
         },
         {

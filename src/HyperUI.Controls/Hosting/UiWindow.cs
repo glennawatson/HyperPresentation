@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using HyperUI.Controls.Elements;
 using HyperUI.Controls.Painting;
 using HyperUI.Controls.Shapes;
+using HyperUI.Controls.Sheets;
 using HyperUI.Controls.Theming;
 using HyperUI.Core.Diagnostics;
 using HyperUI.Core.Input;
@@ -207,6 +208,7 @@ public sealed class UiWindow : IDisposable
         _ when !ElementInput.IsUsable(under) => PointerCursor.Arrow,
         TextField => PointerCursor.Text,
         Canvas canvas => canvas.Cursor,
+        SheetView { Dragging: SheetDrag.Sheets } => PointerCursor.Move,
         SplitView { IsStacked: true } => PointerCursor.ResizeDown,
         SplitView => PointerCursor.ResizeAcross,
         _ => PointerCursor.Arrow,

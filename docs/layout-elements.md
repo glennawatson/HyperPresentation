@@ -543,6 +543,30 @@ A thin line that parts groups of controls, across a column or down a row.
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
+## SheetView
+
+A scrolling, zooming view of an app's sheets, such as the pages of a document. The view lays the sheets out, scrolls them by the wheel, the keys, the scroll bars and a drag, zooms them by Control with the wheel or the keys around the point held still, and asks the shared SheetRenderer for the tiles in view and around it, showing a preview and then the last sharp scale until they arrive. The app only renders sheet regions through its ISheetSource, and draws over sheets through an ISheetOverlay.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `arrangement` | `column`, `spread`, `coveredSpread` | How the sheets are set out. |
+| `currentSheet` | whole number | The sheet in the middle of the view. Setting it from code scrolls to the sheet and signals nothing. |
+| `currentSheetChanged` | signal of int | The sheets the user scrolls to. |
+| `fit` | `none`, `width`, `page` | What the zoom follows as the view changes size. Zooming by hand lets go of a fit. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `label` | text | What screen readers call the view, such as the document's title. |
+| `overlay` | binding to ISheetOverlay | What the app draws over the sheets and how it takes the pointer on them, or null. |
+| `renderer` | binding to SheetRenderer | The renderer whose threads and cache the view's tiles come from. The app owns it and disposes it after the view. |
+| `source` | binding to ISheetSource | The sheets shown, or null for none. A new source starts at its first sheet. |
+| `tone` | binding to SheetTone | The paper and ink the sheets are rendered in. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+| `zoom` | number | The zoom, where 1 shows sheet units at 96 to the inch, between a tenth and sixteen times. Setting it from code holds the middle of the view and signals nothing. |
+| `zoomChanged` | signal of double | The zooms the user makes. |
+
 ## Slider
 
 A level chosen along a groove, between a least and a most value, in steps.

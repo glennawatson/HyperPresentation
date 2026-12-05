@@ -53,19 +53,20 @@ internal static class ElementKinds
         ColorPicker colors => ElementColors.Measure(look, colors),
         ImageView image => ElementImages.Measure(image),
         Canvas => ElementCanvases.Measure(look),
+        SheetView => ElementSheets.Measure(look),
         _ => null,
     };
 
     /// <summary>Gets whether an element of a kind kept here stretches across a column.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool Stretches(Element element) => element is InfoBar or RowView or Canvas;
+    internal static bool Stretches(Element element) => element is InfoBar or RowView or Canvas or SheetView;
 
     /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static bool TakesKeyboard(Element element) => KeyboardKinds.Contains(element.GetType()) || element is Canvas { IsFocusable: true };
+    internal static bool TakesKeyboard(Element element) => KeyboardKinds.Contains(element.GetType()) || element is Canvas { IsFocusable: true } or SheetView;
 
     /// <summary>Draws an element of a kind kept here.</summary>
     /// <param name="pass">The frame.</param>
@@ -93,6 +94,12 @@ internal static class ElementKinds
             case InfoBar info:
             {
                 InfoBarPainter.Draw(pass, look, bounds, (int)info.Kind, info.Title, info.Message, info.IsClosable);
+                break;
+            }
+
+            case SheetView sheets:
+            {
+                ElementSheetPainter.Draw(pass, host, sheets, state);
                 break;
             }
 
@@ -364,6 +371,7 @@ internal static class ElementKinds
         ImageView => AccessibleRole.Image,
         SplitView => AccessibleRole.SplitPane,
         Canvas canvas => canvas.Role,
+        SheetView => AccessibleRole.Document,
         _ => null,
     };
 
@@ -388,6 +396,7 @@ internal static class ElementKinds
         ColorPicker colors => ElementColors.NameOf(colors),
         ImageView image => image.Description,
         Canvas canvas => canvas.Label,
+        SheetView sheets => sheets.Label,
         _ => null,
     };
 
