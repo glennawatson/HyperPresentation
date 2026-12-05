@@ -24,6 +24,7 @@ A push button.
 | Member | Takes | Description |
 | --- | --- | --- |
 | `clicked` | signal of RxVoid | The presses, by pointer, Space or Enter. |
+| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `none` | The glyph shown before the label, or alone for an icon button such as close or help; None for none. A glyph alone needs a tool tip, which readers speak. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDefault` | true or false | Whether Enter presses this button wherever the keyboard is in the window. |
@@ -60,6 +61,7 @@ An option that is on or off.
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isChecked` | true or false | Whether the option is on. Setting it from code signals nothing. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isIndeterminate` | true or false | Whether the box shows a mixed state, as one that sums up several options does when only some are on. Only code sets it; the user's next click turns it on. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `text` | text | The label. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -341,6 +343,27 @@ A row of menu titles across the top of a window, each a MenuItem whose children 
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
+## MenuButton
+
+A button that opens a menu of its children, the menu items and separators, under itself. As a split button it does its own action from its main part and opens the menu from the arrow at its end, as a Save button with Save As under it does.
+
+`children`: The elements inside, in order.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `clicked` | signal of RxVoid | The presses of a split button's main part. |
+| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `none` | The glyph before the label, or None. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isSplit` | true or false | Whether the button is a split button, with an action of its own beside the menu's arrow. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `text` | text | The label. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
 ## MenuItem
 
 One row of a menu, or a title of a MenuBar. Its children, more items and separators, are the menu it opens; an item with none is an action, or an option when it is checkable.
@@ -414,6 +437,25 @@ One of a set of options of which one is chosen: the radio buttons of the same pa
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `text` | text | The label. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## RadioGroup
+
+A column of radio buttons that is one choice: its SelectedIndex is the chosen button's place, so a layout binds the whole set to one number rather than each button to its own flag.
+
+`children`: The elements inside, in order.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `selectedIndex` | whole number | The place of the chosen radio button among the group's radio buttons, or -1. Setting it from code signals nothing. |
+| `selectionChanged` | signal of int | The choices the user makes. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 

@@ -51,6 +51,7 @@ public sealed class RadioButton : Element
 
         IsChecked = true;
         _checkedChanged.OnNext(true);
+        (Parent as RadioGroup)?.Chosen(this);
     }
 
     /// <inheritdoc/>

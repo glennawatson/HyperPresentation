@@ -30,6 +30,16 @@ public sealed class CheckBox : Element
         set => SetPaint(ref field, value);
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the box shows a mixed state, as one that sums up several options does when only some
+    /// are on. Only code sets it; the user's next click turns it on.
+    /// </summary>
+    public bool IsIndeterminate
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
     /// <summary>Gets the changes the user makes, with the new value. Changes made from code are not signalled, so a binding never echoes.</summary>
     public IObservable<bool> CheckedChanged => _checkedChanged;
 
@@ -41,7 +51,8 @@ public sealed class CheckBox : Element
             return;
         }
 
-        IsChecked = !IsChecked;
+        IsChecked = IsIndeterminate || !IsChecked;
+        IsIndeterminate = false;
         _checkedChanged.OnNext(IsChecked);
     }
 

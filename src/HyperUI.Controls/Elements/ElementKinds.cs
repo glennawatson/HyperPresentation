@@ -20,7 +20,7 @@ internal static class ElementKinds
     private static readonly HashSet<Type> KeyboardKinds =
     [
         typeof(Switch), typeof(Link), typeof(NumberBox), typeof(SegmentedControl), typeof(ToolButton), typeof(Expander),
-        typeof(SplitView), typeof(TreeView), typeof(Table), typeof(CalendarView), typeof(DatePicker), typeof(ColorPicker),
+        typeof(SplitView), typeof(TreeView), typeof(Table), typeof(CalendarView), typeof(DatePicker), typeof(ColorPicker), typeof(MenuButton),
     ];
 
     /// <summary>Measures an element of a kind kept here.</summary>
@@ -247,6 +247,7 @@ internal static class ElementKinds
         ToolButton tool when key is Core.Input.Key.Space or Core.Input.Key.Enter => Do(tool.Click),
         NumberBox number => NumberKey(host, number, key, held),
         SegmentedControl segments => SegmentKey(segments, key),
+        MenuButton button => ElementPanels.MenuKey(host, button, key),
         Expander or SplitView => ElementPanels.Key(element, key),
         RowView view => ElementRows.Key(host, view, key),
         CalendarView calendar => ElementDates.Key(host, calendar, key),
@@ -341,12 +342,12 @@ internal static class ElementKinds
         Link => AccessibleRole.Link,
         NumberBox => AccessibleRole.SpinButton,
         SegmentedControl => AccessibleRole.TabList,
-        ToolButton => AccessibleRole.Button,
+        ToolButton or MenuButton => AccessibleRole.Button,
         ToolBar => AccessibleRole.ToolBar,
         StatusBar or InfoBar => AccessibleRole.StatusBar,
         BusyIndicator => AccessibleRole.ProgressBar,
         Spacer or Grid => AccessibleRole.Panel,
-        Expander => AccessibleRole.Group,
+        Expander or RadioGroup => AccessibleRole.Group,
         TreeView => AccessibleRole.Tree,
         Table => AccessibleRole.Table,
         DatePicker => AccessibleRole.ComboBox,
@@ -369,6 +370,7 @@ internal static class ElementKinds
         SegmentedControl segments => segments.SelectedIndex < segments.Items.Count ? segments.Items[segments.SelectedIndex] : segments.Name,
         ToolButton tool => string.IsNullOrEmpty(tool.Text) ? tool.ToolTip : tool.Text,
         Expander expander => expander.Header,
+        MenuButton button => string.IsNullOrEmpty(button.Text) ? button.ToolTip : button.Text,
         TreeView tree => tree.SelectedNode?.Text ?? tree.Name,
         Table { SelectedIndex: >= 0 } table => string.Join(", ", table.Rows[table.SelectedIndex]),
         DatePicker picker => picker.Shown.Length > 0 ? picker.Shown : picker.Placeholder,
@@ -403,7 +405,7 @@ internal static class ElementKinds
         NumberBox => AccessibleStates.Editable,
         BusyIndicator { IsActive: true } => AccessibleStates.Busy,
         Expander { IsExpanded: true } => AccessibleStates.Expandable | AccessibleStates.Expanded,
-        Expander => AccessibleStates.Expandable,
+        Expander or MenuButton => AccessibleStates.Expandable,
         SplitView { IsStacked: true } => AccessibleStates.Vertical,
         SplitView => AccessibleStates.Horizontal,
         _ => AccessibleStates.None,
@@ -445,6 +447,12 @@ internal static class ElementKinds
             case Expander expander:
             {
                 expander.Toggle();
+                break;
+            }
+
+            case MenuButton button:
+            {
+                ElementPanels.Click(host, button, x);
                 break;
             }
 

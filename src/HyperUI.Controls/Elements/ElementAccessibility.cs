@@ -210,7 +210,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         TabView tabs => tabs.SelectedPage?.Header ?? tabs.Name,
         TabPage page => page.Header,
         Label label => label.Text,
-        Button button => button.Text,
+        Button button => string.IsNullOrEmpty(button.Text) ? button.ToolTip : button.Text,
         CheckBox check => check.Text,
         RadioButton radio => radio.Text,
         TextField field => field.Placeholder,
@@ -284,6 +284,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <returns>The states.</returns>
     private static AccessibleStates KindStatesOf(Element element) => element switch
     {
+        CheckBox { IsIndeterminate: true } => AccessibleStates.Indeterminate,
         CheckBox { IsChecked: true } or RadioButton { IsChecked: true } or MenuItem { IsChecked: true } => AccessibleStates.Checked,
         TextField { Kind: TextFieldKind.MultiLine } => AccessibleStates.Editable | AccessibleStates.MultiLine,
         TextField => AccessibleStates.Editable,

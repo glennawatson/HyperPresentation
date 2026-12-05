@@ -749,6 +749,20 @@ public static class ElementInput
         return false;
     }
 
+    /// <summary>
+    /// Gets whether a panel takes the pointer itself rather than passing it to a child: a menu item or menu button, whose children are
+    /// its menu, a tab view's strip, an expander's heading or a split view's divider.
+    /// </summary>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="x">The point's x.</param>
+    /// <param name="y">The point's y.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private static bool TakesPointerItself(ControlLook look, Element element, double x, double y) =>
+        element is MenuItem or MenuButton
+        || (element is TabView tabs && TabStrip.Bounds(look, tabs).Contains(x, y))
+        || ElementPanels.HandleOf(look, element).Contains(x, y);
+
     /// <summary>Finds the innermost shown element under a point that is not a panel, or a tab view's strip.</summary>
     /// <param name="look">The look.</param>
     /// <param name="element">The tree.</param>
@@ -762,12 +776,7 @@ public static class ElementInput
             return null;
         }
 
-        if (element is MenuItem)
-        {
-            return element;
-        }
-
-        if ((element is TabView tabs && TabStrip.Bounds(look, tabs).Contains(x, y)) || ElementPanels.HandleOf(look, element).Contains(x, y))
+        if (TakesPointerItself(look, element, x, y))
         {
             return element;
         }

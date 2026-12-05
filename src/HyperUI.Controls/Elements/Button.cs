@@ -22,6 +22,16 @@ public sealed class Button : Element
         set => SetLayout(ref field, value ?? string.Empty);
     } = string.Empty;
 
+    /// <summary>
+    /// Gets or sets the glyph shown before the label, or alone for an icon button such as close or help;
+    /// <see cref="Shapes.GlyphKind.None"/> for none. A glyph alone needs a tool tip, which readers speak.
+    /// </summary>
+    public Shapes.GlyphKind Glyph
+    {
+        get;
+        set => SetLayout(ref field, value);
+    } = Shapes.GlyphKind.None;
+
     /// <summary>Gets or sets a value indicating whether Enter presses this button wherever the keyboard is in the window.</summary>
     public bool IsDefault
     {

@@ -85,7 +85,7 @@ public static class ElementLayout
         {
             ArrangeTabs(look, tabs, bounds);
         }
-        else if (element is Panel panel and not MenuItem && !ElementPanels.Arrange(look, panel, bounds))
+        else if (element is Panel panel and not MenuItem and not MenuButton && !ElementPanels.Arrange(look, panel, bounds))
         {
             // An item's children are its menu, which opens on its own, so they are never placed in the tree.
             ArrangeChildren(look, panel, ContentOf(look, panel, bounds));
@@ -295,7 +295,7 @@ public static class ElementLayout
         MenuItem item => ToolButtonPainter.Measure(look, item.Text),
         Panel panel => ElementPanels.Measure(look, panel) ?? MeasurePanel(look, panel),
         Label label => LabelPainter.Measure(look, label.Text, label.Kind),
-        Button button => ButtonPainter.Measure(look, button.Text),
+        Button button => ButtonPainter.Measure(look, button.Text, button.Glyph != Shapes.GlyphKind.None),
         CheckBox check => CheckPainter.Measure(look, check.Text),
         RadioButton radio => CheckPainter.Measure(look, radio.Text),
         _ => MeasureField(look, element),

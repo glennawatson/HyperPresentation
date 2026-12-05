@@ -137,7 +137,7 @@ public static class ElementPainter
                 return true;
             }
 
-            case Expander or SplitView:
+            case Expander or SplitView or MenuButton:
             {
                 DrawParts(pass, host, (Panel)element);
                 return true;
@@ -181,6 +181,20 @@ public static class ElementPainter
         }
     }
 
+    /// <summary>Gets a check box's state: ticked when on, barred when mixed.</summary>
+    /// <param name="check">The check box.</param>
+    /// <param name="state">Its other states.</param>
+    /// <returns>The state.</returns>
+    private static ControlState CheckState(CheckBox check, ControlState state)
+    {
+        if (check.IsIndeterminate)
+        {
+            return state | ControlState.Mixed;
+        }
+
+        return check.IsChecked ? state | ControlState.Checked : state;
+    }
+
     /// <summary>Draws an expander's heading and, when open, its children; or a split view's panes and divider.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
@@ -188,6 +202,13 @@ public static class ElementPainter
     private static void DrawParts(IFramePass pass, ElementHost host, Panel panel)
     {
         var state = StateOf(host, panel);
+        if (panel is MenuButton button)
+        {
+            var open = host.IsMenuOpen && host.Menus[0].Source == button;
+            MenuButtonPainter.Draw(pass, host.Look, button.Bounds, button.Glyph, button.Text, button.IsSplit, open ? state | ControlState.Checked : state);
+            return;
+        }
+
         if (panel is Expander expander)
         {
             ExpanderPainter.Draw(pass, host.Look, ExpanderPainter.HeaderBounds(host.Look, expander.Bounds), expander.Header, expander.IsExpanded, state);
@@ -292,13 +313,13 @@ public static class ElementPainter
 
             case Button button:
             {
-                ButtonPainter.Draw(pass, look, bounds, button.Text, button.IsDefault ? state | ControlState.Default : state);
+                ButtonPainter.Draw(pass, look, bounds, button.Glyph, button.Text, button.IsDefault ? state | ControlState.Default : state);
                 break;
             }
 
             case CheckBox check:
             {
-                CheckPainter.CheckBox(pass, look, bounds, check.Text, check.IsChecked ? state | ControlState.Checked : state);
+                CheckPainter.CheckBox(pass, look, bounds, check.Text, CheckState(check, state));
                 break;
             }
 

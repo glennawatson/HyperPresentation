@@ -17,7 +17,7 @@ internal static class ElementPanels
     /// <summary>Gets whether a panel's children are shown: all but a closed expander's.</summary>
     /// <param name="panel">The panel.</param>
     /// <returns><see langword="true"/> when the children show.</returns>
-    internal static bool IsOpen(Panel panel) => panel is not Expander { IsExpanded: false };
+    internal static bool IsOpen(Panel panel) => panel is not (Expander { IsExpanded: false } or MenuButton);
 
     /// <summary>Measures a panel kept here.</summary>
     /// <param name="look">The look.</param>
@@ -27,6 +27,7 @@ internal static class ElementPanels
     {
         Expander expander => MeasureExpander(look, expander),
         DialogButtons buttons => MeasureButtons(look, buttons),
+        MenuButton button => MenuButtonPainter.Measure(look, button.Text, button.Glyph != Shapes.GlyphKind.None),
         Grid grid => MeasureGrid(look, grid),
         SplitView split => MeasureSplit(look, split),
         _ => null,
@@ -112,6 +113,51 @@ internal static class ElementPanels
         SplitView split => SplitKey(split, key),
         _ => false,
     };
+
+    /// <summary>Opens a menu button's menu under it.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="button">The button.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static void OpenMenu(ElementHost host, MenuButton button) =>
+        ElementMenus.Open(host, button, button.Bounds.X, button.Bounds.Bottom + ElementLayout.ListGap(host.Look));
+
+    /// <summary>Acts on a click on a menu button: a split button's main part does its action, anywhere else opens the menu.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="button">The button.</param>
+    /// <param name="x">The click's x.</param>
+    internal static void Click(ElementHost host, MenuButton button, double x)
+    {
+        if (button.IsSplit && x < MenuButtonPainter.ArrowBounds(host.Look, button.Bounds).X)
+        {
+            button.Click();
+            return;
+        }
+
+        OpenMenu(host, button);
+    }
+
+    /// <summary>Handles a key on a menu button: Down and Alt+Down open the menu; Space and Enter do a split button's action, or open the menu.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="button">The button.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    internal static bool MenuKey(ElementHost host, MenuButton button, Key key)
+    {
+        var press = key is Core.Input.Key.Space or Core.Input.Key.Enter;
+        if (press && button.IsSplit)
+        {
+            button.Click();
+            return true;
+        }
+
+        if (!press && key != Core.Input.Key.Down)
+        {
+            return false;
+        }
+
+        OpenMenu(host, button);
+        return true;
+    }
 
     /// <summary>Handles a key on an expander: Space and Enter turn it over, Left closes it and Right opens it.</summary>
     /// <param name="expander">The expander.</param>
