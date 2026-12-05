@@ -156,13 +156,25 @@ internal static class ElementsGallery
     /// <param name="file">The picture's file name.</param>
     /// <param name="root">The window's tree.</param>
     /// <returns>The host, laid out and drawn.</returns>
-    internal static ElementHost Draw(CpuFrame frame, ControlPalette palette, string file, Element root)
+    internal static ElementHost Draw(CpuFrame frame, ControlPalette palette, string file, Element root) =>
+        Draw(frame, palette, file, root, static _ => { });
+
+    /// <summary>Draws a window into a frame, after setting its host up, and writes it as a picture beside the test binaries.</summary>
+    /// <param name="frame">The frame.</param>
+    /// <param name="palette">The colours.</param>
+    /// <param name="file">The picture's file name.</param>
+    /// <param name="root">The window's tree.</param>
+    /// <param name="prepare">Sets the laid-out host up before it is drawn, such as opening a popup.</param>
+    /// <returns>The host, laid out and drawn.</returns>
+    internal static ElementHost Draw(CpuFrame frame, ControlPalette palette, string file, Element root, Action<ElementHost> prepare)
     {
         var text = new FontTextPainter(frame.Backend.Surfaces);
         var look = new ControlLook(palette, ControlMetrics.Default, frame.Shapes, text);
         var host = ElementHost.Attach(root, look);
         var size = frame.Backend.Size;
         host.Resize(new(0, 0, size.Width, size.Height));
+        _ = ElementLayout.Update(host);
+        prepare(host);
         using (var pass = frame.Backend.BeginFrame())
         {
             pass.Clear(palette.Window.Background);

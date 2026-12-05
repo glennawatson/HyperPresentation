@@ -30,6 +30,12 @@ public static class ElementPainter
             DrawDialog(pass, host, dialog);
         }
 
+        if (host.Popup is { } popup)
+        {
+            MenuPainter.Popup(pass, host.Look, popup.Bounds);
+            Draw(pass, host, popup);
+        }
+
         if (host.IsMenuOpen)
         {
             ElementMenus.Draw(pass, host);

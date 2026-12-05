@@ -28,6 +28,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>The control the keyboard was on before the dialog opened.</summary>
     private Element? _returnFocus;
 
+    /// <summary>The control the keyboard goes back to when the popup closes.</summary>
+    private Element? _popupReturn;
+
     /// <summary>1 while a frame has been asked for and not drawn yet, else 0.</summary>
     private int _pending;
 
@@ -79,8 +82,11 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets the dialog shown over the window, or <see langword="null"/>.</summary>
     public Dialog? Dialog { get; private set; }
 
-    /// <summary>Gets the element input goes to: the open dialog, else the whole tree.</summary>
-    public Element InputRoot => Dialog ?? Content;
+    /// <summary>Gets the element open over the window under the control that opened it, such as a date picker's calendar, or <see langword="null"/>.</summary>
+    public Element? Popup { get; private set; }
+
+    /// <summary>Gets the element input goes to: the open popup, else the open dialog, else the whole tree.</summary>
+    public Element InputRoot => Popup ?? Dialog ?? Content;
 
     /// <summary>Gets a value indicating whether a menu is open.</summary>
     public bool IsMenuOpen => Menus.Count > 0;
@@ -112,6 +118,9 @@ public sealed class ElementHost : IDisposable
 
     /// <summary>Gets the signal that the tree needs a new frame. It fires once until the frame is drawn.</summary>
     public IObservable<RxVoid> Invalidated => _invalidated;
+
+    /// <summary>Gets or sets where the tree reads today's date from, such as a calendar's ring on today.</summary>
+    public TimeProvider Time { get; set; } = TimeProvider.System;
 
     /// <summary>Gets or sets the time the next frame shows, in seconds from any fixed start, which moving pictures follow.</summary>
     public double Clock { get; set; }
@@ -178,6 +187,7 @@ public sealed class ElementHost : IDisposable
         }
 
         Dialog?.Close();
+        ClosePopup();
         _returnFocus = Focused;
         Dialog = dialog;
         dialog.Host = this;
@@ -250,6 +260,40 @@ public sealed class ElementHost : IDisposable
         {
             _invalidated.OnNext(RxVoid.Default);
         }
+    }
+
+    /// <summary>Opens an element over the window under the control that owns it, and gives it the keyboard. A popup already open is closed first.</summary>
+    /// <param name="popup">The element, whose parent is the control that opens it.</param>
+    internal void OpenPopup(Element popup)
+    {
+        if (Popup == popup)
+        {
+            return;
+        }
+
+        ClosePopup();
+        _popupReturn = Focused;
+        Popup = popup;
+        Hovered = null;
+        Pressed = null;
+        Focused = popup;
+        Invalidate(true);
+    }
+
+    /// <summary>Closes the popup and gives the keyboard back to the control that opened it.</summary>
+    internal void ClosePopup()
+    {
+        if (Popup is null)
+        {
+            return;
+        }
+
+        Popup = null;
+        Hovered = null;
+        Pressed = null;
+        Focused = _popupReturn;
+        _popupReturn = null;
+        Invalidate(true);
     }
 
     /// <summary>Takes the dialog down and gives the keyboard back to the control it was on before.</summary>

@@ -135,4 +135,7 @@ public enum AccessibleRole
 
     /// <summary>Two panes with a divider between them that moves to share the space.</summary>
     SplitPane = 42,
+
+    /// <summary>A month of days to choose a date from.</summary>
+    Calendar = 43,
 }

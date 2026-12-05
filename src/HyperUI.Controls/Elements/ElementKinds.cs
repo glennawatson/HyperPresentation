@@ -40,6 +40,8 @@ internal static class ElementKinds
         SegmentedControl segments => SegmentPainter.Measure(look, segments.Items),
         ToolButton tool => ToolButtonPainter.Measure(look, tool.Text, tool.Glyph != Shapes.GlyphKind.None),
         RowView view => ElementRows.Measure(look, view),
+        CalendarView => CalendarPainter.Measure(look),
+        DatePicker picker => ElementDates.Measure(look, picker),
         _ => null,
     };
 
@@ -51,7 +53,7 @@ internal static class ElementKinds
     /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool TakesKeyboard(Element element) => element is Switch or Link or NumberBox or SegmentedControl or ToolButton or Expander or SplitView or RowView;
+    internal static bool TakesKeyboard(Element element) => element is Switch or Link or NumberBox or SegmentedControl or ToolButton or Expander or SplitView or RowView or CalendarView or DatePicker;
 
     /// <summary>Draws an element of a kind kept here.</summary>
     /// <param name="pass">The frame.</param>
@@ -136,6 +138,18 @@ internal static class ElementKinds
                 break;
             }
 
+            case CalendarView calendar:
+            {
+                ElementDates.Draw(pass, host, calendar, state);
+                break;
+            }
+
+            case DatePicker picker:
+            {
+                ElementDates.Draw(pass, host, picker, state);
+                break;
+            }
+
             default:
             {
                 // A spacer, an idle indicator and kinds this layer does not know draw nothing.
@@ -196,6 +210,18 @@ internal static class ElementKinds
                 break;
             }
 
+            case CalendarView calendar:
+            {
+                ElementDates.Click(host, calendar, x, y);
+                break;
+            }
+
+            case DatePicker picker:
+            {
+                ElementDates.Open(host, picker);
+                break;
+            }
+
             default:
             {
                 // Other kinds act on the press, or not at all.
@@ -219,6 +245,8 @@ internal static class ElementKinds
         SegmentedControl segments => SegmentKey(segments, key),
         Expander or SplitView => ElementPanels.Key(element, key),
         RowView view => ElementRows.Key(host, view, key),
+        CalendarView calendar => ElementDates.Key(host, calendar, key),
+        DatePicker picker => ElementDates.Key(host, picker, key, held),
         _ => false,
     };
 
@@ -251,6 +279,11 @@ internal static class ElementKinds
             return ElementRows.Hover(host, view, x, y);
         }
 
+        if (element is CalendarView calendar)
+        {
+            return ElementDates.Hover(host, calendar, x, y);
+        }
+
         if (element is not SegmentedControl segments)
         {
             return false;
@@ -279,6 +312,10 @@ internal static class ElementKinds
         {
             ElementRows.Leave(view);
         }
+        else if (element is CalendarView calendar)
+        {
+            calendar.HoverCell = -1;
+        }
     }
 
     /// <summary>Gets the role of an element of a kind kept here.</summary>
@@ -298,6 +335,8 @@ internal static class ElementKinds
         Expander => AccessibleRole.Group,
         TreeView => AccessibleRole.Tree,
         Table => AccessibleRole.Table,
+        DatePicker => AccessibleRole.ComboBox,
+        CalendarView => AccessibleRole.Calendar,
         SplitView => AccessibleRole.SplitPane,
         _ => null,
     };
@@ -316,6 +355,8 @@ internal static class ElementKinds
         Expander expander => expander.Header,
         TreeView tree => tree.SelectedNode?.Text ?? tree.Name,
         Table { SelectedIndex: >= 0 } table => string.Join(", ", table.Rows[table.SelectedIndex]),
+        DatePicker picker => picker.Shown.Length > 0 ? picker.Shown : picker.Placeholder,
+        CalendarView calendar => calendar.Title,
         _ => null,
     };
 
@@ -329,6 +370,8 @@ internal static class ElementKinds
         SegmentedControl segments => segments.SelectedIndex,
         SplitView split => split.Position,
         Table table => table.SelectedIndex,
+        DatePicker picker => picker.Shown,
+        CalendarView calendar => calendar.Current.ToString("D", calendar.Culture),
         _ => null,
     };
 

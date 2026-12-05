@@ -243,6 +243,13 @@ public static class ElementInput
         var hit = HitTest(host.Look, host.InputRoot, x, y);
         host.Hovered = hit;
         host.ToolTipShown = false;
+        if (hit is null && host.Popup is not null)
+        {
+            // A press outside an open popup closes it, and goes no further.
+            host.ClosePopup();
+            return true;
+        }
+
         if (hit is null || !IsUsable(hit))
         {
             return false;
@@ -397,6 +404,12 @@ public static class ElementInput
     /// <returns><see langword="true"/> when the key was used.</returns>
     private static bool WindowKey(ElementHost host, Key key)
     {
+        if (key == Key.Escape && host.Popup is not null)
+        {
+            host.ClosePopup();
+            return true;
+        }
+
         if (key == Key.Escape && host.Dialog is { } dialog)
         {
             dialog.Close();

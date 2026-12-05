@@ -354,22 +354,27 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             0);
     }
 
+    /// <summary>Gets the ids of the one child an element may show: a tab view's open page, or a date picker's open calendar.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The ids, empty when nothing is open, or <see langword="null"/> for an element with ordinary children.</returns>
+    private int[]? OnlyChild(Element element) => element switch
+    {
+        TabView tabs => tabs.SelectedPage is { } page ? [IdOf(page)] : [],
+        DatePicker picker => _host.Popup == picker.Picker ? [IdOf(picker.Picker)] : [],
+        _ => null,
+    };
+
     /// <summary>Gets the ids of a panel's shown children.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The ids, empty for an element that is not a panel.</returns>
     private int[] ChildrenOf(Element element)
     {
-        if (element is not Panel panel)
+        if (OnlyChild(element) is { } only)
         {
-            return [];
+            return only;
         }
 
-        if (panel is TabView tabs)
-        {
-            return tabs.SelectedPage is { } page ? [IdOf(page)] : [];
-        }
-
-        if (!ElementPanels.IsOpen(panel))
+        if (element is not Panel panel || !ElementPanels.IsOpen(panel) || panel is TabView)
         {
             return [];
         }

@@ -77,6 +77,7 @@ internal static class UiaRoles
         UiaControlType.Pane, // ScrollPane
         UiaControlType.Group, // Section
         UiaControlType.Pane, // SplitPane
+        UiaControlType.Calendar,
     ];
 
     /// <summary>Gets the control type of a role.</summary>

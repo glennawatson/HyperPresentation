@@ -10,6 +10,9 @@ internal enum UiaControlType
     /// <summary>A push button.</summary>
     Button = 50_000,
 
+    /// <summary>A calendar.</summary>
+    Calendar = 50_001,
+
     /// <summary>A check box.</summary>
     CheckBox = 50_002,
 

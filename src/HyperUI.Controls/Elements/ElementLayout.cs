@@ -38,6 +38,11 @@ public static class ElementLayout
             ArrangeDialog(host, dialog);
         }
 
+        if (host.Popup is { } popup)
+        {
+            ArrangePopup(host, popup);
+        }
+
         host.LaidOut();
         return true;
     }
@@ -362,6 +367,22 @@ public static class ElementLayout
         var x = Math.Round(viewport.X + ((viewport.Width - width) * Ink.Half));
         var y = Math.Round(viewport.Y + ((viewport.Height - height) * Ink.Half));
         Arrange(look, dialog, new(x, y, width, height));
+    }
+
+    /// <summary>Places a popup under the control that opened it, or above it when there is no room below, kept inside the viewport.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="popup">The popup, whose parent is the control that opened it.</param>
+    private static void ArrangePopup(ElementHost host, Element popup)
+    {
+        var look = host.Look;
+        var viewport = host.Viewport;
+        var anchor = popup.Parent?.Bounds ?? default;
+        var gap = ListGap(look);
+        var size = Measure(look, popup);
+        var below = anchor.Bottom + gap;
+        var top = below + size.Height > viewport.Bottom && anchor.Y - gap - size.Height >= viewport.Y ? anchor.Y - gap - size.Height : below;
+        var left = Math.Max(viewport.X, Math.Min(anchor.X, viewport.Right - size.Width));
+        Arrange(look, popup, new(left, top, size.Width, size.Height));
     }
 
     /// <summary>Places a scrolled view's content: as tall as it asks, moved up by the scroll, beside a scroll bar when it overflows.</summary>
