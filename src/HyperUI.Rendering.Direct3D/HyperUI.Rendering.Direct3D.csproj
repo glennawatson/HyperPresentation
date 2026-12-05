@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Direct3D 11 render backend for the HyperUI Windows platform layer: tiles are textures and each frame is one batch of quads, called through COM function pointers with no wrapper library and no reflection.</Description>
+    <RootNamespace>HyperUI.Rendering.Direct3D</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperUI.Windowing\HyperUI.Windowing.csproj" />
+    <ProjectReference Include="..\HyperUI.Rendering.Cpu\HyperUI.Rendering.Cpu.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperUI.Windowing.Tests" />
+    <InternalsVisibleTo Include="HyperUI.Benchmarks" />
+  </ItemGroup>
+</Project>

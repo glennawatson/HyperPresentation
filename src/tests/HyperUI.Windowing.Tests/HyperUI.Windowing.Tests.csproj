@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperUI.Windowing\HyperUI.Windowing.csproj" />
+    <ProjectReference Include="..\..\HyperUI.Rendering.Cpu\HyperUI.Rendering.Cpu.csproj" />
+    <ProjectReference Include="..\..\HyperUI.Rendering.Vulkan\HyperUI.Rendering.Vulkan.csproj" />
+    <ProjectReference Include="..\..\HyperUI.Rendering.Direct3D\HyperUI.Rendering.Direct3D.csproj" />
+    <ProjectReference Include="..\..\HyperUI.Rendering.Direct3D12\HyperUI.Rendering.Direct3D12.csproj" />
+    <ProjectReference Include="..\..\HyperUI.Rendering.Metal\HyperUI.Rendering.Metal.csproj" />
+    <ProjectReference Include="..\..\HyperUI.Platform.Linux\HyperUI.Platform.Linux.csproj" />
+    <ProjectReference Include="..\..\HyperUI.Platform.Windows\HyperUI.Platform.Windows.csproj" />
+    <ProjectReference Include="..\..\HyperUI.Platform.MacOS\HyperUI.Platform.MacOS.csproj" />
+    <!-- Built beside the tests so the macOS test can start it; its types are not used here. -->
+    <ProjectReference Include="..\HyperUI.CocoaWindowRun\HyperUI.CocoaWindowRun.csproj" />
+  </ItemGroup>
+</Project>

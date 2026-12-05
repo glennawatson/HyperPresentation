@@ -1,0 +1,25 @@
+# Build and test outputs
+**/[Bb]in/
+**/[Oo]bj/
+**/[Tt]est[Rr]esult*/
+BenchmarkDotNet.Artifacts/
+BenchmarkDotNet.Comparison/
+.bdn/
+artifacts/
+.artifacts/
+publish/
+*.binlog
+*.trx
+*.coverage
+*.coveragexml
+*.snap
+*.received.*
+
+# Binary fixtures, fonts and images
+*.ttf
+*.otf
+*.woff
+*.woff2
+*.png
+*.ico
+*.icns

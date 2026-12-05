@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Toolkit-free windowing, render backend and accessibility contracts shared by the HyperUI platform layers.</Description>
+    <RootNamespace>HyperUI.Windowing</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperUI.Core\HyperUI.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperUI.Windowing.Tests" />
+  </ItemGroup>
+</Project>

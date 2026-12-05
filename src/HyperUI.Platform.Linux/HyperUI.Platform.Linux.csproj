@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>HyperUI platform layer for Linux: native Wayland and X11 windows drawn through the Vulkan or CPU render backend, with an AT-SPI accessibility server and no UI toolkit.</Description>
+    <RootNamespace>HyperUI.Platform.Linux</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperUI.Windowing\HyperUI.Windowing.csproj" />
+    <ProjectReference Include="..\HyperUI.Rendering.Cpu\HyperUI.Rendering.Cpu.csproj" />
+    <ProjectReference Include="..\HyperUI.Rendering.Vulkan\HyperUI.Rendering.Vulkan.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Tmds.DBus.Protocol" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperUI.Windowing.Tests" />
+  </ItemGroup>
+</Project>

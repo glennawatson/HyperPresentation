@@ -1,0 +1,194 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/glennawatson/HyperUI/main/icons/HyperUI-512.png" alt="HyperUI logo" width="160" />
+</p>
+
+# HyperUI
+
+HyperUI is a fast, toolkit-free UI layer for .NET on Linux, Windows and macOS. It opens a native window, draws into it with the GPU (or the CPU when there is no GPU), reports keyboard and pointer input, and publishes your app to screen readers.
+
+It is the layer underneath an app, not a widget toolkit. There is no XAML, no controls library and no wrapped toolkit such as GTK or Qt. Your app decides what to draw. HyperUI gets it on screen quickly, on every platform, and makes it accessible.
+
+- **Native windows:** Wayland and X11 on Linux, Win32 on Windows, Cocoa on macOS.
+- **GPU first:** Vulkan, Direct3D 11, Direct3D 12 and Metal, with a managed CPU backend as the fallback.
+- **Accessible:** AT-SPI on Linux, UI Automation on Windows and NSAccessibility on macOS, all fed from one tree.
+- **Lean:** no reflection, trim and Native AOT safe, and no allocations on the frame path.
+- **Modern .NET:** targets `net10.0` and `net11.0`.
+
+## Packages
+
+| Package | What it gives you |
+| --- | --- |
+| `HyperUI.Core` | Shared building blocks: the accessibility tree, pixel surfaces, layout rectangles, key and pointer types, native library loading. |
+| `HyperUI.Windowing` | The contracts every platform implements: `IPlatformWindow`, `IRenderBackend`, `IFramePass`, `IAccessibilityBridge`, `AccessibleWindow` and backend selection. |
+| `HyperUI.Platform.Linux` | Wayland and X11 windows, with an AT-SPI accessibility server. Open a window with `LinuxPlatform.Open`. |
+| `HyperUI.Platform.Windows` | Win32 windows, with a UI Automation provider. Open a window with `WindowsPlatform.Open`. |
+| `HyperUI.Platform.MacOS` | Cocoa windows, with an NSAccessibility bridge. Open a window with `MacOSPlatform.Open`. |
+| `HyperUI.Rendering.Cpu` | The managed CPU backend. Works everywhere and is always the fallback. |
+| `HyperUI.Rendering.Vulkan` | Vulkan backend for Linux and Windows. |
+| `HyperUI.Rendering.Direct3D` | Direct3D 11 backend for Windows. |
+| `HyperUI.Rendering.Direct3D12` | Direct3D 12 backend for Windows. |
+| `HyperUI.Rendering.Metal` | Metal backend for macOS. |
+
+An app normally references only the platform packages it ships on. Each one brings in the windowing contracts and the render backends it uses.
+
+## Platform support
+
+| Platform | Window system | GPU backends, in the order tried | Fallback | Screen readers |
+| --- | --- | --- | --- | --- |
+| Linux | Wayland, then X11 (including XWayland) | Vulkan | CPU | AT-SPI: Orca |
+| Windows | Win32 | Direct3D 11, Direct3D 12, Vulkan | CPU | UI Automation: Narrator, NVDA, JAWS |
+| macOS | Cocoa | Metal | CPU | NSAccessibility: VoiceOver |
+
+When no GPU backend starts, for example in a virtual machine without a GPU driver, the window falls back to the CPU backend on its own. Your app does not need to handle it.
+
+## Getting started
+
+Install the platform package for each operating system you target:
+
+```sh
+dotnet add package HyperUI.Platform.Linux
+dotnet add package HyperUI.Platform.Windows
+dotnet add package HyperUI.Platform.MacOS
+```
+
+### Open a window and draw
+
+This program opens a window, draws a rectangle on every frame and closes when the user presses Escape or closes the window.
+
+```csharp
+using HyperUI.Core.Input;
+using HyperUI.Core.Layout;
+using HyperUI.Platform.Linux;
+using HyperUI.Platform.MacOS;
+using HyperUI.Platform.Windows;
+using HyperUI.Windowing.Rendering;
+using HyperUI.Windowing.Windows;
+using ReactiveUI.Primitives;
+
+const RenderBackendPreference Preference = RenderBackendPreference.Gpu;
+
+// Each platform returns the window together with its screen reader bridge. Disposing it closes both.
+using var opened = OperatingSystem.IsWindows() ? WindowsPlatform.Open(Preference)
+    : OperatingSystem.IsMacOS() ? MacOSPlatform.Open(Preference)
+    : LinuxPlatform.Open("my-app", Preference);
+
+var window = opened.Window;
+var running = true;
+
+using var events = window.Events.SubscribeSafe(windowEvent =>
+{
+    switch (windowEvent.Kind)
+    {
+        case WindowEventKind.Exposed:
+        case WindowEventKind.Resized:
+            Draw(window);
+            break;
+        case WindowEventKind.KeyDown when windowEvent.Key == Key.Escape:
+            window.AskToClose();
+            break;
+        case WindowEventKind.CloseRequested:
+            running = false;
+            break;
+    }
+});
+
+window.SetTitle("Hello HyperUI");
+window.Show();
+
+// Ask for the first frame. Call RequestFrame again whenever your content changes.
+window.RequestFrame();
+
+// The UI thread reads window events until the window closes. Other threads call window.Wake() to make it return early.
+while (running)
+{
+    window.PumpEvents(100);
+}
+
+static void Draw(IPlatformWindow window)
+{
+    // Disposing the frame presents it.
+    using var frame = window.Backend.BeginFrame();
+    frame.Clear(0xFFEEF0FA);
+    frame.FillRect(new LayoutRect(40, 40, 240, 140), 0xFF2F4F86);
+}
+```
+
+On Linux, the first argument of `LinuxPlatform.Open` is your app's id: the name of its `.desktop` file without the extension. Compositors use it to show the right icon and to group your windows.
+
+### How the pieces fit
+
+1. **Window.** `IPlatformWindow` is the native window. Call `Show`, `SetTitle`, `SetSize`, `SetFullScreen`, `SetCursor` and the clipboard methods on it. It also offers the system file chooser through `PickPaths`.
+2. **Events.** `PumpEvents` reads what the operating system queued and publishes each item on `Events` as a `WindowEvent`. Key, button and modifier codes are already translated into HyperUI's own `Key`, `PointerButtons` and `KeyModifiers` values, so your app never sees a platform code. Typed characters arrive as `TextInput` events and follow the user's keyboard layout.
+3. **Frames.** Call `RequestFrame` when your content changes. The window answers with an `Exposed` event, and you draw a frame with `Backend.BeginFrame()`. A frame can clear, fill rectangles, clip, fade a layer and draw pixel surfaces.
+4. **Pixel surfaces.** For content you draw yourself, such as text or images, ask `Backend.Surfaces` for an `IRenderSurface`. Fill it once with `Write`, as premultiplied BGRA, and draw it on each frame with `DrawSurface`. On a GPU backend the surface is a texture, so drawing it again is nearly free.
+5. **Scale.** `IPlatformWindow.Scale` is the display's scale factor, such as `2.0` on a high-density display. Sizes in events and in `ClientSize` are device pixels.
+
+### Make your app accessible
+
+Screen readers read your app through an `IAccessibleTree`. Implement it over your app's own model: give each element an `AccessibleNode` with a role, a name, its states, its bounds and its children. Publish changes, such as focus moving or text changing, on `Changes`. Then attach the tree to the window's bridge:
+
+```csharp
+opened.Accessibility.Attach(myAccessibleTree);
+```
+
+The same tree drives AT-SPI, UI Automation and NSAccessibility. Text elements support reading by character, word and line through `AccessibleText`, and `TextBoundaries` and `TextRanges` do the boundary maths for you.
+
+### Choose a render backend
+
+Pass a `RenderBackendPreference` to `Open`. `Gpu` (the default) tries each GPU backend for the platform in turn, then the CPU. `Cpu`, `Direct3D11`, `Direct3D12` and `Vulkan` ask for one backend, and still fall back to the CPU when it cannot start. `opened.Window.Backend.Kind` tells you which backend is drawing.
+
+Users can override the choice without a rebuild:
+
+| Environment variable | Effect |
+| --- | --- |
+| `HYPERUI_RENDER_BACKEND` | Forces a backend: `gpu`, `auto`, `cpu`, `d3d11`, `d3d12` or `vulkan`. |
+| `HYPERUI_SCALE` | Forces the display scale, for example `1.5`. |
+| `HYPERUI_OWN_WINDOW_FRAME` | On Wayland, skips the compositor's title bar so the app can draw its own. |
+
+## Build from source
+
+Use the .NET 11 SDK, and install the .NET 10 runtime to run the tests on both target frameworks.
+
+```sh
+cd src
+dotnet build HyperUI.slnx -v q --nologo
+dotnet test --project "$PWD/tests/HyperUI.Core.Tests/HyperUI.Core.Tests.csproj" -v q --nologo
+dotnet test --project "$PWD/tests/HyperUI.Windowing.Tests/HyperUI.Windowing.Tests.csproj" -v q --nologo
+```
+
+Tests that need a particular platform, such as the Win32, Cocoa or Xvfb window tests, are skipped elsewhere with the reason. CI runs every test on Linux, Windows and macOS, on x64 and Arm.
+
+Pack the libraries into a local feed:
+
+```sh
+dotnet pack HyperUI.slnx -c Release -o ../artifacts/packages -v q --nologo
+```
+
+## Repository layout
+
+| Folder | What is in it |
+| --- | --- |
+| `src/HyperUI.*` | The libraries listed under [Packages](#packages). |
+| `src/tests` | `HyperUI.Core.Tests`, `HyperUI.Windowing.Tests`, and `HyperUI.CocoaWindowRun`, a small program the macOS window tests start. |
+| `src/benchmarks` | BenchmarkDotNet benchmarks for the frame path, and the allocation harness. |
+| `src/tools` | Allocation and CPU audits, benchmark comparison, and the Direct3D shader compiler. See [the tools readme](src/tools/README.md). |
+| `icons` | The HyperUI logo. |
+
+## Performance
+
+Speed and low allocation are core requirements. Every feature has a BenchmarkDotNet benchmark, and the frame path must not allocate. Allocations are measured with EventPipe, not `MemoryDiagnoser`:
+
+```sh
+dotnet run -c Release -f net11.0 --project src/benchmarks/HyperUI.Benchmarks -- --filter '*RenderBackendFrame*'
+dotnet run --file src/tools/AuditAllocations.cs -- '*RenderBackendFrame*'
+```
+
+An allocation that cannot be removed is explained in `src/benchmarks/allocations-explained.json`.
+
+## Contributing
+
+Bug reports, feature requests and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as [SECURITY.md](SECURITY.md) describes.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

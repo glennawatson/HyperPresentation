@@ -1,0 +1,212 @@
+[
+  {
+    "type": "System.Byte[]",
+    "frame": "HyperUI.Rendering.Cpu.CpuPixelSurface..ctor",
+    "reason": "The array is the pixels of a new surface, which is the result. A tile or a piece of window text is drawn into it once and kept, so frames that show it again allocate nothing."
+  },
+  {
+    "type": "HyperUI.Rendering.Cpu.CpuPixelSurface",
+    "frame": "HyperUI.Rendering.Cpu.CpuSurfaceFactory.Create",
+    "reason": "The surface is the result of the call and lives until the tile or text it holds is dropped."
+  },
+  {
+    "type": "System.Func\u00602[HyperPdf.Core.Reactive.SequenceStep\u00601[ReactiveUI.Primitives.RxVoid],ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
+    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
+  },
+  {
+    "type": "System.Func\u00602[System.Collections.Generic.IEnumerator\u00601[System.IObservable\u00601[ReactiveUI.Primitives.RxVoid]],System.IObservable\u00601[ReactiveUI.Primitives.RxVoid]]",
+    "frame": "HyperUI.Core.Reactive.LazySequence.Concat(class System.Collections.Generic.IEnumerable\u00601\u003Cclass System.IObservable\u00601\u003C!!0\u003E\u003E)",
+    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
+  },
+  {
+    "type": "System.Func\u00601[System.Collections.Generic.IEnumerator\u00601[System.IObservable\u00601[ReactiveUI.Primitives.RxVoid]]]",
+    "frame": "HyperUI.Core.Reactive.LazySequence.Concat(class System.Collections.Generic.IEnumerable\u00601\u003Cclass System.IObservable\u00601\u003C!!0\u003E\u003E)",
+    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
+  },
+  {
+    "type": "System.Func\u00602[HyperPdf.Core.Reactive.SequenceStep\u00601[ReactiveUI.Primitives.RxVoid],System.Boolean]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
+    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
+  },
+  {
+    "type": "System.Func\u00601[System.IObservable\u00601[HyperPdf.Core.Reactive.SequenceStep\u00601[ReactiveUI.Primitives.RxVoid]]]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
+    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
+  },
+  {
+    "type": "TakeWhileSignal\u00601[HyperPdf.Core.Reactive.SequenceStep\u00601[ReactiveUI.Primitives.RxVoid]]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
+    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
+  },
+  {
+    "type": "ReactiveUI.Primitives.Advanced.RepeatSourceSignal\u00601[HyperPdf.Core.Reactive.SequenceStep\u00601[ReactiveUI.Primitives.RxVoid]]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
+    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
+  },
+  {
+    "type": "ReactiveUI.Primitives.Signals.MapSignal\u00602[HyperPdf.Core.Reactive.SequenceStep\u00601[ReactiveUI.Primitives.RxVoid],ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
+    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
+  },
+  {
+    "type": "ReactiveUI.Primitives.Advanced.UseSignal\u00602[System.Collections.Generic.IEnumerator\u00601[System.IObservable\u00601[ReactiveUI.Primitives.RxVoid]],ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence.Concat(class System.Collections.Generic.IEnumerable\u00601\u003Cclass System.IObservable\u00601\u003C!!0\u003E\u003E)",
+    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
+  },
+  {
+    "type": "\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid]..cctor()",
+    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
+  },
+  {
+    "type": "ReactiveUI.Primitives.Advanced.DeferSignal\u00601[HyperPdf.Core.Reactive.SequenceStep\u00601[ReactiveUI.Primitives.RxVoid]]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
+    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
+  },
+  {
+    "type": "\u003C\u003Ec__DisplayClass0_0\u00601[ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
+    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
+  },
+  {
+    "type": "System.String",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
+    "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."
+  },
+  {
+    "type": "System.Func\u00603[System.IObserver\u00601[ReactiveUI.Primitives.RxVoid],System.IDisposable,System.IDisposable]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "System.Action",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "System.Threading.Lock",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "ReactiveUI.Primitives.Disposables.SingleDisposable",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "ReactiveUI.Primitives.Disposables.MultipleDisposable",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "System.Action\u00601[System.Exception]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "System.Action\u00601[ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "ReactiveUI.Primitives.Advanced.GuardedWitness\u00601[ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "ReactiveUI.Primitives.Advanced.EmptyWitness\u00601[ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "ChainCoordinator\u00601[ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "TakeUntilCoordinator[ReactiveUI.Primitives.RxVoid,ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "DelegateWorkItem\u00601[System.ValueTuple\u00603[System.ValueTuple\u00602[ReactiveUI.Primitives.Advanced.RecoverSignal\u00602[ReactiveUI.Primitives.RxVoid,System.OperationCanceledException],System.IObserver\u00601[ReactiveUI.Primitives.RxVoid]],ReactiveUI.Primitives.Disposables.SingleDisposable,System.Func\u00602[System.ValueTuple\u00602[ReactiveUI.Primitives.Advanced.RecoverSignal\u00602[ReactiveUI.Primitives.RxVoid,System.OperationCanceledException],System.IObserver\u00601[ReactiveUI.Primitives.RxVoid]],System.IDisposable]]]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "CallbackNode",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "Registrations",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "ReactiveUI.Primitives.Advanced.TapWitness\u00601[ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "System.IObservable\u00601[ReactiveUI.Primitives.RxVoid][]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "ReactiveUI.Primitives.Advanced.FromAsyncExternalCancellation\u00601[ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "ReactiveUI.Primitives.Advanced.FromAsyncSubscription\u00601[ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "ReactiveUI.Primitives.Advanced.AsyncSubscriptionLifetime",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "System.Threading.CancellationTokenSource",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "Finally[ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "RecoverWitness[ReactiveUI.Primitives.RxVoid,System.OperationCanceledException]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "System.Collections.Generic.Queue\u00601[System.IObservable\u00601[ReactiveUI.Primitives.RxVoid]]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "ReactiveUI.Primitives.Disposables.ActionDisposable",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "TakeUntilSourceWitness[ReactiveUI.Primitives.RxVoid,ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "TakeUntilOtherWitness[ReactiveUI.Primitives.RxVoid,ReactiveUI.Primitives.RxVoid]",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  },
+  {
+    "type": "\u003C\u003Ec__DisplayClass23_0",
+    "frame": "HyperUI.Core.Reactive.LazySequence\u002BWalk\u00601[ReactiveUI.Primitives.RxVoid].Advance()",
+    "reason": "Each step of the walk subscribes to the signal the sequence gives. The objects here are the ones the operators inside that signal make when they are subscribed to: their coordinators, disposables, delegates and locks. The callers build one signal for each page, file or request, so the walk only runs them and makes none of these itself."
+  }
+]
