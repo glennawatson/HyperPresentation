@@ -1,0 +1,75 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Diagnostics;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
+
+namespace HyperUI.Controls.Elements;
+
+/// <summary>
+/// A notice across a window or form, such as "The file was saved" or "No connection", tinted by its kind with a stripe along
+/// its start, so its tone does not rest on colour alone, and with a close button when the user may dismiss it.
+/// </summary>
+[DebuggerDisplay("InfoBar {Name}: {Kind} {Title}")]
+public sealed class InfoBar : Element
+{
+    /// <summary>Signals that the user closed the notice.</summary>
+    private readonly Signal<RxVoid> _closed = new();
+
+    /// <summary>Gets or sets the kind of notice.</summary>
+    public InfoKind Kind
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
+    /// <summary>Gets or sets the heading, in strong text; empty for none.</summary>
+    public string Title
+    {
+        get;
+        set => SetLayout(ref field, value ?? string.Empty);
+    } = string.Empty;
+
+    /// <summary>Gets or sets the message.</summary>
+    public string Message
+    {
+        get;
+        set => SetLayout(ref field, value ?? string.Empty);
+    } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether the notice has a close button.</summary>
+    public bool IsClosable
+    {
+        get;
+        set => SetPaint(ref field, value);
+    } = true;
+
+    /// <summary>Gets the signal that the user closed the notice; it hides itself as it closes.</summary>
+    public IObservable<RxVoid> Closed => _closed;
+
+    /// <summary>Closes the notice as the user would: hides it and signals.</summary>
+    public void Close()
+    {
+        if (!IsClosable || !IsVisible)
+        {
+            return;
+        }
+
+        IsVisible = false;
+        _closed.OnNext(RxVoid.Default);
+    }
+
+    /// <inheritdoc/>
+    protected override void Dispose(bool disposing)
+    {
+        if (!disposing)
+        {
+            return;
+        }
+
+        _closed.OnCompleted();
+        _closed.Dispose();
+    }
+}

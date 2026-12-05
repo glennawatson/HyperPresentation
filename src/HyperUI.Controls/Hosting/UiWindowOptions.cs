@@ -23,6 +23,9 @@ public sealed record UiWindowOptions(string Title, int Width, int Height)
     /// <summary>Gets the interface text size in points, which sizes every control with it.</summary>
     public double TextPoints { get; init; } = DefaultTextPoints;
 
+    /// <summary>Gets a value indicating whether moving pictures hold still; on by default, as motion distracts many readers.</summary>
+    public bool ReduceMotion { get; init; } = true;
+
     /// <summary>Gets how long the pointer rests on a control before its tool tip shows, in milliseconds.</summary>
     public int ToolTipDelay { get; init; } = 700;
 }

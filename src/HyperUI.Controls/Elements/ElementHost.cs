@@ -113,6 +113,12 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets the signal that the tree needs a new frame. It fires once until the frame is drawn.</summary>
     public IObservable<RxVoid> Invalidated => _invalidated;
 
+    /// <summary>Gets or sets the time the next frame shows, in seconds from any fixed start, which moving pictures follow.</summary>
+    public double Clock { get; set; }
+
+    /// <summary>Gets a value indicating whether the last frame drew something that moves, so the window should draw another.</summary>
+    public bool IsAnimating { get; internal set; }
+
     /// <summary>Gets or sets the clip the painter has in force, or an empty box for none.</summary>
     internal LayoutRect Clip { get; set; }
 

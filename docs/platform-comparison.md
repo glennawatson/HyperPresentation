@@ -1,0 +1,71 @@
+# HyperUI against the platform toolkits
+
+HyperUI draws its own controls, so an app looks and behaves the same on Linux, Windows and macOS. This page sets the common
+controls of AppKit (macOS), WinUI and the Win32 common controls (Windows), and Qt/KDE and GTK (Linux) beside HyperUI's
+element, and lists the platform conventions HyperUI follows where the platforms differ.
+
+HyperUI is deliberately opinionated: one calm look, a few styling choices (colour scheme, text size, density), and no
+per-control templates. What it trades for that is speed and memory: frames of kept controls allocate nothing, lists and
+tables only draw what shows, and drawn text and shapes are cached on the GPU or CPU backend.
+
+## Controls
+
+| Control | macOS (AppKit) | Windows (WinUI / Win32) | Linux (Qt / GTK) | HyperUI element |
+| --- | --- | --- | --- | --- |
+| Text label | `NSTextField` (label) | `TextBlock` / `STATIC` | `QLabel` / `GtkLabel` | `Label` |
+| Push button | `NSButton` | `Button` / `BUTTON` | `QPushButton` / `GtkButton` | `Button` |
+| Link | `NSButton` (link) / `NSTextField` link | `HyperlinkButton` / `SysLink` | `QLabel` link / `GtkLinkButton` | `Link` |
+| Check box | `NSButton` (check) | `CheckBox` | `QCheckBox` / `GtkCheckButton` | `CheckBox` |
+| Radio button | `NSButton` (radio) | `RadioButton` | `QRadioButton` / `GtkCheckButton` group | `RadioButton` |
+| On/off switch | `NSSwitch` | `ToggleSwitch` | `GtkSwitch` (KDE uses check boxes) | `Switch` |
+| Segmented choice | `NSSegmentedControl` | `RadioButtons` / `SelectorBar` | `QButtonGroup` / `GtkToggleButton` group | `SegmentedControl` |
+| One-line text | `NSTextField` | `TextBox` / `EDIT` | `QLineEdit` / `GtkEntry` | `TextField` |
+| Password | `NSSecureTextField` | `PasswordBox` | `QLineEdit` (password) / `GtkPasswordEntry` | `TextField` with `isPassword` |
+| Search | `NSSearchField` | `AutoSuggestBox` | `QLineEdit` (clear button) / `GtkSearchEntry` | `SearchField` |
+| Multi-line text | `NSTextView` | `TextBox` (multi-line) | `QPlainTextEdit` / `GtkTextView` | `TextArea` |
+| Number | `NSTextField` + `NSStepper` | `NumberBox` | `QSpinBox` / `GtkSpinButton` | `NumberBox` |
+| Slider | `NSSlider` | `Slider` / `TRACKBAR` | `QSlider` / `GtkScale` | `Slider` |
+| Progress | `NSProgressIndicator` (bar) | `ProgressBar` | `QProgressBar` / `GtkProgressBar` | `ProgressBar` |
+| Busy indicator | `NSProgressIndicator` (spinning) | `ProgressRing` | `QProgressBar` busy / `GtkSpinner` | `BusyIndicator` |
+| Drop-down choice | `NSPopUpButton` | `ComboBox` | `QComboBox` / `GtkDropDown` | `ComboBox` |
+| List | `NSTableView` (one column) | `ListView` / `LISTBOX` | `QListView` / `GtkListView` | `ListView` |
+| Tree | `NSOutlineView` | `TreeView` | `QTreeView` / `GtkTreeView` | `TreeView` |
+| Table | `NSTableView` | `DataGrid` / `ListView` (details) | `QTableView` / `GtkColumnView` | `Table` |
+| Date | `NSDatePicker` | `CalendarDatePicker` / `DATETIMEPICK` | `QDateEdit` / `GtkCalendar` | `DatePicker` |
+| Colour | `NSColorWell` | `ColorPicker` | `QColorDialog` / `GtkColorButton` | `ColorPicker` |
+| Image | `NSImageView` | `Image` | `QLabel` pixmap / `GtkPicture` | `ImageView` |
+| Tool tip | `toolTip` | `ToolTip` | `QToolTip` / tooltip | `toolTip` on every element |
+| Notice | (none; sheets) | `InfoBar` | `KMessageWidget` / `AdwBanner` | `InfoBar` |
+| Separator | `NSBox` (separator) | `MenuFlyoutSeparator` / line | `QFrame` line / `GtkSeparator` | `Separator` |
+
+## Containers and windows
+
+| Container | macOS (AppKit) | Windows (WinUI / Win32) | Linux (Qt / GTK) | HyperUI element |
+| --- | --- | --- | --- | --- |
+| Stack | `NSStackView` | `StackPanel` | `QBoxLayout` / `GtkBox` | `Column`, `Row` |
+| Flexible space | stack gravity | `Grid` star size | `addStretch` / `hexpand` | `Spacer`, `grow` |
+| Grid | `NSGridView` | `Grid` | `QGridLayout` / `GtkGrid` | `Grid` |
+| Group box | `NSBox` | (`Expander`) / `GROUPBOX` | `QGroupBox` / `GtkFrame` | `Group` |
+| Disclosure | disclosure triangle | `Expander` | `QToolBox` / `GtkExpander` | `Expander` |
+| Tabs | `NSTabView` | `TabView` / `Pivot` | `QTabWidget` / `GtkNotebook` | `TabView`, `TabPage` |
+| Split panes | `NSSplitView` | `SplitView` | `QSplitter` / `GtkPaned` | `SplitView` |
+| Scrolling | `NSScrollView` | `ScrollViewer` | `QScrollArea` / `GtkScrolledWindow` | `ScrollView` |
+| Tool bar | `NSToolbar` | `CommandBar` | `QToolBar` / `GtkHeaderBar` | `ToolBar`, `ToolButton` |
+| Status bar | (none) | (status bar) | `QStatusBar` / `GtkStatusbar` | `StatusBar` |
+| Menu bar | global menu bar | `MenuBar` | `QMenuBar` / `GtkPopoverMenuBar` | `MenuBar`, `MenuItem` |
+| Context menu | `NSMenu` | `MenuFlyout` | `QMenu` / `GtkPopoverMenu` | `Menu` with `host.ShowMenu` |
+| Modal dialog | sheet / `NSAlert` | `ContentDialog` | `QDialog` / `AdwDialog` | `Dialog` with `host.ShowDialog` |
+
+## Conventions that differ, and what HyperUI does
+
+| Convention | macOS | Windows | Linux (KDE / GNOME) | HyperUI |
+| --- | --- | --- | --- | --- |
+| Shortcut modifier | Command | Control | Control | `Primary`: Command on macOS, Control elsewhere, for menu shortcuts and text editing |
+| Dialog buttons | Cancel left of OK, OK last | OK left of Cancel | OK left of Cancel (KDE), OK last (GNOME) | `DialogButtons` orders a dialog's buttons for the platform |
+| Default button | blue fill, Return | accent outline, Enter | accent, Enter | accent tint and a tick-free fill; Enter presses it |
+| Focus ring | blue halo | dotted / two-tone | accent outline | two-pixel accent ring, shown after keyboard moves |
+| Menu bar | one global bar | in the window | in the window | in the window; the app can also feed the native global menu through `INativeMenuBar` |
+| Moving by word | Option+arrows | Control+arrows | Control+arrows | `Word` modifier: Option on macOS, Control elsewhere |
+| Scrolling | natural, overlay scroll bars | wheel, solid scroll bars | wheel, slim bars | slim bars that widen when pointed at |
+| Tool tips | after a rest | after a rest | after a rest | after 700 ms of rest |
+| Switch vs check box | switches for settings | toggle switches for settings | check boxes (KDE), switches (GNOME) | both; switches for settings that apply at once |

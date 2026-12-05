@@ -196,7 +196,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         ComboBox => AccessibleRole.ComboBox,
         ListView => AccessibleRole.List,
         Separator => AccessibleRole.Separator,
-        _ => AccessibleRole.Unknown,
+        _ => ElementKinds.Role(element) ?? AccessibleRole.Unknown,
     };
 
     /// <summary>Gets the name a reader speaks for an element: its label, heading or chosen item.</summary>
@@ -216,7 +216,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         TextField field => field.Placeholder,
         ComboBox combo => combo.SelectedText,
         ListView list => list.SelectedIndex >= 0 ? list.Items[list.SelectedIndex] : list.Name,
-        _ => element.Name,
+        _ => ElementKinds.NameOf(element) ?? element.Name,
     };
 
     /// <summary>Gets the value a reader follows for an element, to notice when it changes.</summary>
@@ -241,7 +241,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         Button or MenuItem { HasSubmenu: false } => [AccessibleActions.Click],
         CheckBox => [AccessibleActions.Toggle],
         RadioButton => [AccessibleActions.Select],
-        _ => [],
+        _ => ElementKinds.Actions(element) ?? [],
     };
 
     /// <summary>Runs an action.</summary>
@@ -289,7 +289,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         Slider or ProgressBar => AccessibleStates.Horizontal,
         ComboBox => AccessibleStates.Expandable,
         Dialog => AccessibleStates.Modal,
-        _ => AccessibleStates.None,
+        _ => ElementKinds.States(element),
     };
 
     /// <summary>Gets an element's states.</summary>

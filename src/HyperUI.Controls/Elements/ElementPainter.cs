@@ -23,6 +23,7 @@ public static class ElementPainter
         ArgumentNullException.ThrowIfNull(host);
         _ = ElementLayout.Update(host);
         host.Clip = default;
+        host.IsAnimating = false;
         Draw(pass, host, host.Content);
         if (host.Dialog is { } dialog)
         {
@@ -311,7 +312,7 @@ public static class ElementPainter
 
             default:
             {
-                // An element of a kind this painter does not know draws nothing; an app draws its own kinds itself.
+                ElementKinds.Draw(pass, host, element, state);
                 break;
             }
         }

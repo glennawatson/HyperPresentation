@@ -17,6 +17,9 @@ namespace HyperUI.Controls.Painting;
 [DebuggerDisplay("ControlLook: {Palette.Name}, text {Metrics.TextSize} px")]
 public sealed record ControlLook(ControlPalette Palette, ControlMetrics Metrics, ShapeCache Shapes, ITextPainter Text)
 {
+    /// <summary>Gets a value indicating whether moving pictures hold still, such as a busy indicator, for those who find motion distracting.</summary>
+    public bool ReduceMotion { get; init; }
+
     /// <summary>Gets the style of regular interface text.</summary>
     public TextStyle Body => new(Metrics.TextSize, TextWeight.Normal);
 

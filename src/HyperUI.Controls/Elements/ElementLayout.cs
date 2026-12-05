@@ -192,7 +192,7 @@ public static class ElementLayout
         ComboBox combo => ComboBoxPainter.Measure(look, Widest(look, combo)),
         Separator => new(look.Metrics.Line + look.Metrics.Spacing, look.Metrics.Line + look.Metrics.Spacing),
         ListView list => ListPainter.Measure(look, list.VisibleRows),
-        _ => default,
+        _ => ElementKinds.Measure(look, element) ?? default,
     };
 
     /// <summary>Measures a panel from its visible children.</summary>
@@ -397,8 +397,14 @@ public static class ElementLayout
             return false;
         }
 
-        return child is Panel or Separator || (vertical && child is TextField or Slider or ProgressBar or ComboBox or ListView);
+        return child is Panel or Separator || (vertical && StretchesAcross(child));
     }
+
+    /// <summary>Gets whether a control stretches across a column: fields, sliders, bars, lists and the kinds that ask to.</summary>
+    /// <param name="child">The control.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private static bool StretchesAcross(Element child) =>
+        child is TextField or Slider or ProgressBar or ComboBox or ListView || ElementKinds.Stretches(child);
 
     /// <summary>Applies the size an element asks for in place of what it measured.</summary>
     /// <param name="element">The element.</param>

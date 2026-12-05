@@ -64,7 +64,7 @@ public static class ElementInput
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> for usable buttons, check boxes, radio buttons, fields, sliders and combo boxes.</returns>
     public static bool IsFocusable(Element element) =>
-        element is Button or CheckBox or RadioButton or TextField or Slider or ComboBox or ListView or TabView && IsUsable(element);
+        (element is Button or CheckBox or RadioButton or TextField or Slider or ComboBox or ListView or TabView || ElementKinds.TakesKeyboard(element)) && IsUsable(element);
 
     /// <summary>Finds the control under a point: the innermost shown element that is not a panel.</summary>
     /// <param name="host">The host.</param>
@@ -254,7 +254,7 @@ public static class ElementInput
         host.Pressed = null;
         if (HitTest(host.Look, host.InputRoot, x, y) == pressed)
         {
-            Activate(host, pressed);
+            Activate(host, pressed, x, y);
         }
 
         host.Invalidate(false);
@@ -362,7 +362,7 @@ public static class ElementInput
         TextField field => ElementTextInput.Key(field, key, held, host.Clipboard),
         ListView list => ElementScrolling.ListKey(host, list, key),
         TabView tabs => TabStrip.Key(tabs, key),
-        _ => false,
+        _ => ElementKinds.Key(host, focused, key, held),
     };
 
     /// <summary>Handles a key on a radio button: Space chooses it, the arrow keys choose the next or previous of its set.</summary>
@@ -525,7 +525,9 @@ public static class ElementInput
     /// <summary>Does what a click on a control does.</summary>
     /// <param name="host">The host.</param>
     /// <param name="element">The control.</param>
-    private static void Activate(ElementHost host, Element element)
+    /// <param name="x">Where the click came up, across.</param>
+    /// <param name="y">Where the click came up, down.</param>
+    private static void Activate(ElementHost host, Element element, double x, double y)
     {
         switch (element)
         {
@@ -555,7 +557,7 @@ public static class ElementInput
 
             default:
             {
-                // Fields and sliders act on the press itself.
+                ElementKinds.Click(host, element, x, y);
                 break;
             }
         }

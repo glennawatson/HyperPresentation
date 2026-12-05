@@ -39,6 +39,9 @@ public sealed class UiWindow : IDisposable
     /// <summary>The subscriptions to the window and the tree.</summary>
     private readonly MultipleDisposable _subscriptions = [];
 
+    /// <summary>Measures the time moving pictures follow.</summary>
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
+
     /// <summary>Measures how long the pointer has rested.</summary>
     private readonly Stopwatch _rest = new();
 
@@ -161,10 +164,17 @@ public sealed class UiWindow : IDisposable
         KeepLook();
         var size = _window.ClientSize;
         Host.Resize(new(0, 0, size.Width, size.Height));
+        Host.Clock = _clock.Elapsed.TotalSeconds;
         using (var pass = _window.Backend.BeginFrame())
         {
             pass.Clear(Options.Palette.Window.Background);
             ElementPainter.Paint(pass, Host);
+        }
+
+        if (Host.IsAnimating)
+        {
+            // Something moving asks for the next frame; the window paces it to the display.
+            _window.RequestFrame();
         }
 
         // Animated or changing colours can leave shapes no frame draws any more; they are let go once the frame is presented.
@@ -266,6 +276,6 @@ public sealed class UiWindow : IDisposable
         }
 
         _scale = scale;
-        return new(Options.Palette, ControlMetrics.For(scale, Options.TextPoints), _shapes, _text);
+        return new(Options.Palette, ControlMetrics.For(scale, Options.TextPoints), _shapes, _text) { ReduceMotion = Options.ReduceMotion };
     }
 }
