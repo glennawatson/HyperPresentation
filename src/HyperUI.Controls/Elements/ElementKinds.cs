@@ -16,6 +16,13 @@ namespace HyperUI.Controls.Elements;
 /// </summary>
 internal static class ElementKinds
 {
+    /// <summary>Gets the kinds kept here that take the keyboard.</summary>
+    private static readonly HashSet<Type> KeyboardKinds =
+    [
+        typeof(Switch), typeof(Link), typeof(NumberBox), typeof(SegmentedControl), typeof(ToolButton), typeof(Expander),
+        typeof(SplitView), typeof(TreeView), typeof(Table), typeof(CalendarView), typeof(DatePicker), typeof(ColorPicker),
+    ];
+
     /// <summary>Measures an element of a kind kept here.</summary>
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
@@ -42,6 +49,8 @@ internal static class ElementKinds
         RowView view => ElementRows.Measure(look, view),
         CalendarView => CalendarPainter.Measure(look),
         DatePicker picker => ElementDates.Measure(look, picker),
+        ColorPicker colors => ElementColors.Measure(look, colors),
+        ImageView image => ElementImages.Measure(image),
         _ => null,
     };
 
@@ -53,7 +62,8 @@ internal static class ElementKinds
     /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool TakesKeyboard(Element element) => element is Switch or Link or NumberBox or SegmentedControl or ToolButton or Expander or SplitView or RowView or CalendarView or DatePicker;
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static bool TakesKeyboard(Element element) => KeyboardKinds.Contains(element.GetType());
 
     /// <summary>Draws an element of a kind kept here.</summary>
     /// <param name="pass">The frame.</param>
@@ -150,6 +160,18 @@ internal static class ElementKinds
                 break;
             }
 
+            case ColorPicker colors:
+            {
+                ElementColors.Draw(pass, host, colors, state);
+                break;
+            }
+
+            case ImageView image:
+            {
+                ElementImages.Draw(pass, look, image);
+                break;
+            }
+
             default:
             {
                 // A spacer, an idle indicator and kinds this layer does not know draw nothing.
@@ -204,27 +226,9 @@ internal static class ElementKinds
                 break;
             }
 
-            case Expander expander:
-            {
-                expander.Toggle();
-                break;
-            }
-
-            case CalendarView calendar:
-            {
-                ElementDates.Click(host, calendar, x, y);
-                break;
-            }
-
-            case DatePicker picker:
-            {
-                ElementDates.Open(host, picker);
-                break;
-            }
-
             default:
             {
-                // Other kinds act on the press, or not at all.
+                ClickChooser(host, element, x, y);
                 break;
             }
         }
@@ -247,6 +251,7 @@ internal static class ElementKinds
         RowView view => ElementRows.Key(host, view, key),
         CalendarView calendar => ElementDates.Key(host, calendar, key),
         DatePicker picker => ElementDates.Key(host, picker, key, held),
+        ColorPicker colors => ElementColors.Key(colors, key),
         _ => false,
     };
 
@@ -284,6 +289,11 @@ internal static class ElementKinds
             return ElementDates.Hover(host, calendar, x, y);
         }
 
+        if (element is ColorPicker colors)
+        {
+            return ElementColors.Hover(host, colors, x, y);
+        }
+
         if (element is not SegmentedControl segments)
         {
             return false;
@@ -316,6 +326,10 @@ internal static class ElementKinds
         {
             calendar.HoverCell = -1;
         }
+        else if (element is ColorPicker colors)
+        {
+            colors.HoverSwatch = -1;
+        }
     }
 
     /// <summary>Gets the role of an element of a kind kept here.</summary>
@@ -337,6 +351,8 @@ internal static class ElementKinds
         Table => AccessibleRole.Table,
         DatePicker => AccessibleRole.ComboBox,
         CalendarView => AccessibleRole.Calendar,
+        ColorPicker => AccessibleRole.List,
+        ImageView => AccessibleRole.Image,
         SplitView => AccessibleRole.SplitPane,
         _ => null,
     };
@@ -357,6 +373,8 @@ internal static class ElementKinds
         Table { SelectedIndex: >= 0 } table => string.Join(", ", table.Rows[table.SelectedIndex]),
         DatePicker picker => picker.Shown.Length > 0 ? picker.Shown : picker.Placeholder,
         CalendarView calendar => calendar.Title,
+        ColorPicker colors => ElementColors.NameOf(colors),
+        ImageView image => image.Description,
         _ => null,
     };
 
@@ -372,6 +390,7 @@ internal static class ElementKinds
         Table table => table.SelectedIndex,
         DatePicker picker => picker.Shown,
         CalendarView calendar => calendar.Current.ToString("D", calendar.Culture),
+        ColorPicker colors => ElementColors.Hex(colors.SelectedColor),
         _ => null,
     };
 
@@ -413,6 +432,47 @@ internal static class ElementKinds
         Expander expander => Do(expander.Toggle),
         _ => false,
     };
+
+    /// <summary>Does what a click on an expander, calendar or picker does.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="x">Where the click came up, across.</param>
+    /// <param name="y">Where the click came up, down.</param>
+    private static void ClickChooser(ElementHost host, Element element, double x, double y)
+    {
+        switch (element)
+        {
+            case Expander expander:
+            {
+                expander.Toggle();
+                break;
+            }
+
+            case CalendarView calendar:
+            {
+                ElementDates.Click(host, calendar, x, y);
+                break;
+            }
+
+            case DatePicker picker:
+            {
+                ElementDates.Open(host, picker);
+                break;
+            }
+
+            case ColorPicker colors:
+            {
+                ElementColors.Click(host, colors, x, y);
+                break;
+            }
+
+            default:
+            {
+                // Other kinds act on the press, or not at all.
+                break;
+            }
+        }
+    }
 
     /// <summary>Handles a key on a number box: the arrows and page keys step, Home and End go to the ends, Enter tidies, others edit.</summary>
     /// <param name="host">The host.</param>
