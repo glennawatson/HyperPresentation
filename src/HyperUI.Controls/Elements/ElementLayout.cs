@@ -76,6 +76,10 @@ public static class ElementLayout
         {
             ArrangeScroll(look, scroll, bounds);
         }
+        else if (element is TabView tabs)
+        {
+            ArrangeTabs(look, tabs, bounds);
+        }
         else if (element is Panel panel)
         {
             ArrangeChildren(look, panel, ContentOf(look, panel, bounds));
@@ -165,6 +169,7 @@ public static class ElementLayout
     /// <returns>The size.</returns>
     private static ControlSize MeasureCore(ControlLook look, Element element) => element switch
     {
+        TabView tabs => MeasureTabs(look, tabs),
         Panel panel => MeasurePanel(look, panel),
         Label label => LabelPainter.Measure(look, label.Text, label.Kind),
         Button button => ButtonPainter.Measure(look, button.Text),
@@ -235,6 +240,49 @@ public static class ElementLayout
     {
         var title = string.IsNullOrEmpty(group.Title) ? default : LabelPainter.Measure(look, group.Title, LabelKind.Heading);
         return new(Math.Max(frame.Width, title.Width), frame.Height + title.Height);
+    }
+
+    /// <summary>Measures a tab view: its strip over its largest page, so it keeps one size whichever page is open.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="tabs">The view.</param>
+    /// <returns>The size.</returns>
+    private static ControlSize MeasureTabs(ControlLook look, TabView tabs)
+    {
+        var strip = 0.0;
+        var width = 0.0;
+        var height = 0.0;
+        var margin = look.Metrics.Margin;
+        for (var i = 0; i < tabs.Children.Count; i++)
+        {
+            var page = Measure(look, tabs.Children[i]);
+            strip += TabPainter.Measure(look, TabStrip.HeaderOf(tabs.Children[i])).Width;
+            width = Math.Max(width, page.Width + margin + margin);
+            height = Math.Max(height, page.Height + margin + margin);
+        }
+
+        return new(Math.Max(strip, width), TabStrip.Height(look) + height);
+    }
+
+    /// <summary>Places a tab view's open page below its strip; the other pages are not placed and take no input.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="tabs">The view.</param>
+    /// <param name="bounds">The view's bounds.</param>
+    private static void ArrangeTabs(ControlLook look, TabView tabs, in LayoutRect bounds)
+    {
+        var strip = TabStrip.Height(look);
+        var margin = look.Metrics.Margin;
+        var page = new LayoutRect(bounds.X + margin, bounds.Y + strip + margin, Math.Max(0, bounds.Width - margin - margin), Math.Max(0, bounds.Height - strip - margin - margin));
+        for (var i = 0; i < tabs.Children.Count; i++)
+        {
+            if (i == tabs.SelectedIndex)
+            {
+                Arrange(look, tabs.Children[i], page);
+            }
+            else
+            {
+                tabs.Children[i].Bounds = default;
+            }
+        }
     }
 
     /// <summary>Places a dialog in the middle of the viewport, as wide as it asks and no wider than the viewport allows.</summary>

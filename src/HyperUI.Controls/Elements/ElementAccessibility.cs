@@ -169,6 +169,8 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     internal static AccessibleRole RoleOf(Element element) => element switch
     {
         Dialog => AccessibleRole.Dialog,
+        TabView => AccessibleRole.TabList,
+        TabPage => AccessibleRole.TabItem,
         Group => AccessibleRole.Group,
         Panel => AccessibleRole.Panel,
         Label { Kind: Painting.LabelKind.Heading } => AccessibleRole.Heading,
@@ -200,6 +202,8 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     {
         Group group => group.Title,
         Dialog dialog => dialog.Title,
+        TabView tabs => tabs.SelectedPage?.Header ?? tabs.Name,
+        TabPage page => page.Header,
         Label label => label.Text,
         Button button => button.Text,
         CheckBox check => check.Text,
@@ -219,6 +223,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         Slider slider => slider.Value,
         ProgressBar progress => progress.Value,
         ComboBox combo => combo.SelectedIndex,
+        TabView tabs => tabs.SelectedIndex,
         ListView list => list.SelectedIndex,
         _ => null,
     };
@@ -351,6 +356,11 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         if (element is not Panel panel)
         {
             return [];
+        }
+
+        if (panel is TabView tabs)
+        {
+            return tabs.SelectedPage is { } page ? [IdOf(page)] : [];
         }
 
         var ids = new List<int>(panel.Children.Count + 1);

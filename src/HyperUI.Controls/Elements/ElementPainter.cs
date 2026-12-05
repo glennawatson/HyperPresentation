@@ -87,6 +87,17 @@ public static class ElementPainter
             return;
         }
 
+        if (element is TabView tabs)
+        {
+            TabStrip.Draw(pass, host.Look, tabs, StateOf(host, tabs));
+            if (tabs.SelectedPage is { } page)
+            {
+                Draw(pass, host, page);
+            }
+
+            return;
+        }
+
         if (element is not Panel panel)
         {
             DrawControl(pass, host, element, StateOf(host, element));

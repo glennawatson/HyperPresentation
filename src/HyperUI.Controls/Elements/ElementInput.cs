@@ -63,7 +63,7 @@ public static class ElementInput
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> for usable buttons, check boxes, radio buttons, fields, sliders and combo boxes.</returns>
     public static bool IsFocusable(Element element) =>
-        element is Button or CheckBox or RadioButton or TextField or Slider or ComboBox or ListView && IsUsable(element);
+        element is Button or CheckBox or RadioButton or TextField or Slider or ComboBox or ListView or TabView && IsUsable(element);
 
     /// <summary>Finds the control under a point: the innermost shown element that is not a panel.</summary>
     /// <param name="host">The host.</param>
@@ -73,7 +73,7 @@ public static class ElementInput
     public static Element? HitTest(ElementHost host, double x, double y)
     {
         ArgumentNullException.ThrowIfNull(host);
-        return HitTest(host.InputRoot, x, y);
+        return HitTest(host.Look, host.InputRoot, x, y);
     }
 
     /// <summary>Moves the keyboard to the next or previous control that takes it, wrapping at the ends, and shows where it is.</summary>
@@ -121,8 +121,8 @@ public static class ElementInput
             return true;
         }
 
-        var hit = HitTest(host.InputRoot, x, y);
-        var lit = hit is ListView list && ElementScrolling.Hover(host, list, y);
+        var hit = HitTest(host.Look, host.InputRoot, x, y);
+        var lit = (hit is ListView list && ElementScrolling.Hover(host, list, y)) || (hit is TabView tabs && HoverTab(host, tabs, x));
         if (hit == host.Hovered)
         {
             return lit;
@@ -132,10 +132,32 @@ public static class ElementInput
         {
             left.HoverRow = -1;
         }
+        else if (host.Hovered is TabView leftTabs)
+        {
+            leftTabs.HoverTab = -1;
+        }
 
         host.Hovered = hit;
         host.ToolTipShown = false;
         host.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>Lights the tab under the pointer.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="tabs">The view.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <returns><see langword="true"/> when the lit tab changed.</returns>
+    private static bool HoverTab(ElementHost host, TabView tabs, double x)
+    {
+        var tab = TabStrip.TabAt(host.Look, tabs, x);
+        if (tab == tabs.HoverTab)
+        {
+            return false;
+        }
+
+        tabs.HoverTab = tab;
+        tabs.Invalidate(false);
         return true;
     }
 
@@ -152,7 +174,7 @@ public static class ElementInput
             return PickRow(host, combo, x, y);
         }
 
-        var hit = HitTest(host.InputRoot, x, y);
+        var hit = HitTest(host.Look, host.InputRoot, x, y);
         host.Hovered = hit;
         host.ToolTipShown = false;
         if (hit is null || !IsUsable(hit))
@@ -192,6 +214,10 @@ public static class ElementInput
         {
             ElementScrolling.Press(host, list, y);
         }
+        else if (hit is TabView tabs)
+        {
+            tabs.Choose(TabStrip.TabAt(host.Look, tabs, x));
+        }
     }
 
     /// <summary>Handles the left button coming up: a click when it comes up over the control it went down on.</summary>
@@ -208,7 +234,7 @@ public static class ElementInput
         }
 
         host.Pressed = null;
-        if (HitTest(host.InputRoot, x, y) == pressed)
+        if (HitTest(host.Look, host.InputRoot, x, y) == pressed)
         {
             Activate(host, pressed);
         }
@@ -245,9 +271,9 @@ public static class ElementInput
             return ListKey(host, combo, key);
         }
 
-        if (key == Key.Tab)
+        if (key == Key.Tab || ((held & KeyModifiers.Control) != 0 && key is Key.PageDown or Key.PageUp))
         {
-            return MoveFocus(host, (held & KeyModifiers.Shift) != 0);
+            return Navigate(host, key, held);
         }
 
         if (host.Focused is { } focused && IsUsable(focused) && FocusedKey(host, focused, key, held))
@@ -257,6 +283,26 @@ public static class ElementInput
             return true;
         }
 
+        return WindowKey(host, key);
+    }
+
+    /// <summary>Moves the keyboard with Tab, or turns tab pages with Control+Tab, Control+PageDown and their reverses.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    private static bool Navigate(ElementHost host, Key key, KeyModifiers held)
+    {
+        var backwards = key == Key.PageUp || (held & KeyModifiers.Shift) != 0;
+        return (held & KeyModifiers.Control) != 0 ? TabStrip.Cycle(host.Focused ?? host.InputRoot, backwards) : MoveFocus(host, backwards);
+    }
+
+    /// <summary>Handles the keys that act on the whole window: Escape closes a dialog, Enter presses the default button.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    private static bool WindowKey(ElementHost host, Key key)
+    {
         if (key == Key.Escape && host.Dialog is { } dialog)
         {
             dialog.Close();
@@ -281,6 +327,7 @@ public static class ElementInput
         ComboBox combo => ComboKey(host, combo, key, held),
         TextField field => ElementTextInput.Key(field, key, held, host.Clipboard),
         ListView list => ElementScrolling.ListKey(host, list, key),
+        TabView tabs => TabStrip.Key(tabs, key),
         _ => false,
     };
 
@@ -588,16 +635,22 @@ public static class ElementInput
         return false;
     }
 
-    /// <summary>Finds the innermost shown element under a point that is not a panel.</summary>
+    /// <summary>Finds the innermost shown element under a point that is not a panel, or a tab view's strip.</summary>
+    /// <param name="look">The look.</param>
     /// <param name="element">The tree.</param>
     /// <param name="x">The point's x.</param>
     /// <param name="y">The point's y.</param>
     /// <returns>The element, or <see langword="null"/>.</returns>
-    private static Element? HitTest(Element element, double x, double y)
+    private static Element? HitTest(ControlLook look, Element element, double x, double y)
     {
         if (!element.IsVisible || !element.Bounds.Contains(x, y))
         {
             return null;
+        }
+
+        if (element is TabView tabs && TabStrip.Bounds(look, tabs).Contains(x, y))
+        {
+            return tabs;
         }
 
         if (element is not Panel panel)
@@ -608,7 +661,7 @@ public static class ElementInput
         var children = panel.Children;
         for (var i = children.Count - 1; i >= 0; i--)
         {
-            if (HitTest(children[i], x, y) is { } hit)
+            if (HitTest(look, children[i], x, y) is { } hit)
             {
                 return hit;
             }
@@ -622,6 +675,18 @@ public static class ElementInput
     /// <param name="walk">What the walk has found.</param>
     private static void Walk(Element element, FocusWalk walk)
     {
+        if (element is TabView tabs)
+        {
+            // The strip takes the keyboard, then the open page's controls; closed pages are skipped.
+            Visit(element, walk);
+            if (tabs.SelectedPage is { } page)
+            {
+                Walk(page, walk);
+            }
+
+            return;
+        }
+
         if (element is Panel panel)
         {
             var children = panel.Children;
@@ -633,6 +698,14 @@ public static class ElementInput
             return;
         }
 
+        Visit(element, walk);
+    }
+
+    /// <summary>Notes one control in a walk in keyboard order.</summary>
+    /// <param name="element">The control.</param>
+    /// <param name="walk">What the walk has found.</param>
+    private static void Visit(Element element, FocusWalk walk)
+    {
         if (element == walk.Current)
         {
             walk.Passed = true;
