@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperUI.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperUI.Controls.Elements;
@@ -34,6 +35,7 @@ public sealed class ComboBox : Element
     }
 
     /// <summary>Gets or sets the chosen item, or -1 for none. Setting it from code signals nothing.</summary>
+    [UserChanges(nameof(SelectionChanged))]
     public int SelectedIndex
     {
         get => _selectedIndex;

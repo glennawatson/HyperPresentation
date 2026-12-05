@@ -49,7 +49,7 @@
   </PropertyGroup>
 
   <!-- Every shipped assembly must be trim and Native AOT safe, and ships as a package. The Roslyn generator loads into the compiler as netstandard2.0. -->
-  <PropertyGroup Condition="'$(IsTestProject)' != 'true' and '$(IsBenchmarkProject)' != 'true' and '$(MSBuildProjectName)' != 'HyperUI.Benchmarks.Generator'">
+  <PropertyGroup Condition="'$(IsTestProject)' != 'true' and '$(IsBenchmarkProject)' != 'true' and '$(MSBuildProjectName)' != 'HyperUI.Benchmarks.Generator' and '$(MSBuildProjectName)' != 'HyperUI.Controls.Generator'">
     <IsAotCompatible>true</IsAotCompatible>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>

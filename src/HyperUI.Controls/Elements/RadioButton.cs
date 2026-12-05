@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperUI.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperUI.Controls.Elements;
@@ -25,6 +26,7 @@ public sealed class RadioButton : Element
     public string GroupName { get; set; } = string.Empty;
 
     /// <summary>Gets or sets a value indicating whether the option is chosen. Setting it from code signals nothing.</summary>
+    [UserChanges(nameof(CheckedChanged))]
     public bool IsChecked
     {
         get;

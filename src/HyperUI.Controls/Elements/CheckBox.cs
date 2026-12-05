@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperUI.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperUI.Controls.Elements;
@@ -22,6 +23,7 @@ public sealed class CheckBox : Element
     } = string.Empty;
 
     /// <summary>Gets or sets a value indicating whether the option is on. Setting it from code signals nothing.</summary>
+    [UserChanges(nameof(CheckedChanged))]
     public bool IsChecked
     {
         get;

@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperUI.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperUI.Controls.Elements;
@@ -25,6 +26,7 @@ public sealed class TextField : Element
     private int _caret;
 
     /// <summary>Gets or sets the text. Setting it from code signals nothing and puts the caret at the end.</summary>
+    [UserChanges(nameof(TextChanged))]
     public string Text
     {
         get => _text;

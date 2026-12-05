@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperUI.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperUI.Controls.Elements;
@@ -42,6 +43,7 @@ public sealed class Slider : Element
     public double Step { get; set; } = 1;
 
     /// <summary>Gets or sets the value, kept between the least and the most. Setting it from code signals nothing.</summary>
+    [UserChanges(nameof(ValueChanged))]
     public double Value
     {
         get => _value;
