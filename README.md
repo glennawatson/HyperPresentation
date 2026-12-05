@@ -21,6 +21,7 @@ It is the layer underneath an app, not a wrapped toolkit: there is no XAML and n
 | --- | --- |
 | `HyperUI.Core` | Shared building blocks: the accessibility tree, pixel surfaces, layout rectangles, key and pointer types, native library loading. |
 | `HyperUI.Windowing` | The contracts every platform implements: `IPlatformWindow`, `IRenderBackend`, `IFramePass`, `IAccessibilityBridge`, `AccessibleWindow` and backend selection. |
+| `HyperUI.Text` | Text with no native font library: TrueType and OpenType reading, anti-aliased glyph rasterising, bundled Arimo, Tinos and Cousine faces, fallback to script and system fonts, and drawn runs kept as cached surfaces. |
 | `HyperUI.Controls` | Optional controls in a calm, soft style, an element tree with observable bindings, and the source generator that turns `*.ui.json` layouts into C#. |
 | `HyperUI.Platform.Linux` | Wayland and X11 windows, with an AT-SPI accessibility server. Open a window with `LinuxPlatform.Open`. |
 | `HyperUI.Platform.Windows` | Win32 windows, with a UI Automation provider. Open a window with `WindowsPlatform.Open`. |
@@ -171,7 +172,8 @@ Controls are drawn into a frame with static painters such as `ButtonPainter`, `C
 
 ```csharp
 using var shapes = new ShapeCache(window.Backend.Surfaces);
-var look = new ControlLook(SoftPalettes.Light, ControlMetrics.For(window.Scale), shapes, myTextPainter);
+using var text = new FontTextPainter(window.Backend.Surfaces);
+var look = new ControlLook(SoftPalettes.Light, ControlMetrics.For(window.Scale), shapes, text);
 
 using var frame = window.Backend.BeginFrame();
 SurfacePainter.Window(frame, look, new LayoutRect(0, 0, width, height));
@@ -180,7 +182,7 @@ ButtonPainter.Draw(frame, look, new LayoutRect(20, 20, 120, 32), "Open", Control
 
 Rounded corners, glyphs and shadows are drawn once into small surfaces of the window's own render backend and then only placed, with solid rectangles for everything straight. A frame of controls costs the backend no more than rectangles and cached pictures, on the GPU and the CPU alike. Make a new `ShapeCache` when the backend changes.
 
-HyperUI has no font engine. Pass your own through `ITextPainter`, which measures and draws a run of text; keeping each drawn run as a cached surface makes repeated labels free.
+Text comes from `HyperUI.Text`, which needs no native font library. `FontTextPainter` reads the bundled Arimo (sans), Tinos (serif) and Cousine (mono) faces, rasterises each run once with anti-aliasing into a surface of the backend, and then only places it, so a frame of kept labels allocates nothing. Characters the bundled faces lack, such as Thai, Devanagari or CJK, take a bundled Noto script face or a system font that has them. Pass your own `ITextPainter` instead if your app already has a font engine.
 
 ### Element trees
 

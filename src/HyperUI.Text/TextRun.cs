@@ -12,4 +12,4 @@ namespace HyperUI.Text;
 /// <param name="Width">The surface's width in pixels.</param>
 /// <param name="Height">The surface's height in pixels: a line, with a pixel of room above and below.</param>
 [DebuggerDisplay("TextRun: {Width} x {Height}")]
-public sealed record TextRun(IRenderSurface? Surface, int Width, int Height);
+public readonly record struct TextRun(IRenderSurface? Surface, int Width, int Height);

@@ -44,7 +44,7 @@ public sealed class TextRunsTests
         var first = runs.Get(Label, Style, Black);
         var again = runs.Get(Label, Style, Black);
 
-        await Assert.That(again).IsSameReferenceAs(first);
+        await Assert.That(again.Surface).IsSameReferenceAs(first.Surface);
         await Assert.That(first.Surface).IsNotNull();
         await Assert.That(first.Width).IsEqualTo(runs.Width(Label, Style) + 1 + 1);
         await Assert.That(first.Height).IsEqualTo(TextRuns.LineHeight(Style));
