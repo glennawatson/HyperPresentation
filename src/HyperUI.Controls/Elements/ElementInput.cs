@@ -38,6 +38,7 @@ public static class ElementInput
             WindowEventKind.PointerLeft => PointerLeft(host),
             WindowEventKind.KeyDown => KeyDown(host, windowEvent.Key, windowEvent.Held),
             WindowEventKind.TextInput => TextInput(host, windowEvent.Code),
+            WindowEventKind.Scrolled => ElementScrolling.Wheel(host, windowEvent.Y),
             _ => false,
         };
     }
@@ -62,7 +63,7 @@ public static class ElementInput
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> for usable buttons, check boxes, radio buttons, fields, sliders and combo boxes.</returns>
     public static bool IsFocusable(Element element) =>
-        element is Button or CheckBox or RadioButton or TextField or Slider or ComboBox && IsUsable(element);
+        element is Button or CheckBox or RadioButton or TextField or Slider or ComboBox or ListView && IsUsable(element);
 
     /// <summary>Finds the control under a point: the innermost shown element that is not a panel.</summary>
     /// <param name="host">The host.</param>
@@ -86,7 +87,13 @@ public static class ElementInput
         Walk(host.Content, walk);
         var next = backwards ? walk.Before ?? walk.Last : walk.After ?? walk.First;
         host.Focus(next);
-        return next is not null;
+        if (next is null)
+        {
+            return false;
+        }
+
+        ElementScrolling.IntoView(host, next);
+        return true;
     }
 
     /// <summary>Handles the pointer moving: tracks the control under it and drags a held slider.</summary>
@@ -108,9 +115,15 @@ public static class ElementInput
         }
 
         var hit = HitTest(host.Content, x, y);
+        var lit = hit is ListView list && ElementScrolling.Hover(host, list, y);
         if (hit == host.Hovered)
         {
-            return false;
+            return lit;
+        }
+
+        if (host.Hovered is ListView left)
+        {
+            left.HoverRow = -1;
         }
 
         host.Hovered = hit;
@@ -146,7 +159,7 @@ public static class ElementInput
             host.FocusVisible = false;
         }
 
-        PressAt(host, hit, x);
+        PressAt(host, hit, x, y);
         host.Invalidate(false);
         return true;
     }
@@ -155,7 +168,8 @@ public static class ElementInput
     /// <param name="host">The host.</param>
     /// <param name="hit">The pressed control.</param>
     /// <param name="x">The pointer's x.</param>
-    private static void PressAt(ElementHost host, Element hit, double x)
+    /// <param name="y">The pointer's y.</param>
+    private static void PressAt(ElementHost host, Element hit, double x, double y)
     {
         if (hit is TextField field)
         {
@@ -164,6 +178,10 @@ public static class ElementInput
         else if (hit is Slider slider)
         {
             slider.Change(slider.Minimum + (SliderPainter.FractionAt(host.Look, slider.Bounds, x) * (slider.Maximum - slider.Minimum)));
+        }
+        else if (hit is ListView list)
+        {
+            ElementScrolling.Press(host, list, y);
         }
     }
 
@@ -247,6 +265,7 @@ public static class ElementInput
         Slider slider => SliderKey(slider, key),
         ComboBox combo => ComboKey(host, combo, key, held),
         TextField field => ElementTextInput.Key(field, key),
+        ListView list => ElementScrolling.ListKey(host, list, key),
         _ => false,
     };
 

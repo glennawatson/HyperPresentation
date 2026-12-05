@@ -187,6 +187,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         Slider => AccessibleRole.Slider,
         ProgressBar => AccessibleRole.ProgressBar,
         ComboBox => AccessibleRole.ComboBox,
+        ListView => AccessibleRole.List,
         Separator => AccessibleRole.Separator,
         _ => AccessibleRole.Unknown,
     };
@@ -203,6 +204,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         RadioButton radio => radio.Text,
         TextField field => field.Placeholder,
         ComboBox combo => combo.SelectedText,
+        ListView list => list.SelectedIndex >= 0 ? list.Items[list.SelectedIndex] : list.Name,
         _ => element.Name,
     };
 
@@ -215,6 +217,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         Slider slider => slider.Value,
         ProgressBar progress => progress.Value,
         ComboBox combo => combo.SelectedIndex,
+        ListView list => list.SelectedIndex,
         _ => null,
     };
 

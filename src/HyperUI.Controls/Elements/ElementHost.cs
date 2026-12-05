@@ -95,6 +95,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets the signal that the tree needs a new frame. It fires once until the frame is drawn.</summary>
     public IObservable<RxVoid> Invalidated => _invalidated;
 
+    /// <summary>Gets or sets the clip the painter has in force, or an empty box for none.</summary>
+    internal LayoutRect Clip { get; set; }
+
     /// <summary>Gets or sets the published tree that screen readers follow, told of changes after each frame.</summary>
     internal ElementAccessibility? Reader { get; set; }
 

@@ -187,7 +187,7 @@ Text comes from `HyperUI.Text`, which needs no native font library. `FontTextPai
 
 ### Element trees
 
-For whole forms, build a tree of elements: `Column`, `Row` and `Group` lay out `Label`, `Button`, `CheckBox`, `RadioButton`, `TextField`, `Slider`, `ProgressBar`, `ComboBox` and `Separator` the way KDE box layouts do. An `ElementHost` owns a tree in a window:
+For whole forms, build a tree of elements: `Column`, `Row`, `Group` and `ScrollView` lay out `Label`, `Button`, `CheckBox`, `RadioButton`, `TextField`, `Slider`, `ProgressBar`, `ComboBox`, `ListView` and `Separator` in boxes, one after another. A `ListView` only lays out and draws the rows in view, so a list of a hundred thousand items costs a frame what ten do. A `ScrollView` scrolls with the wheel and follows the keyboard, so tabbing never lands on a control out of sight, and controls scrolled out of view are not drawn at all. An `ElementHost` owns a tree in a window:
 
 ```csharp
 var host = ElementHost.Attach(form, look);

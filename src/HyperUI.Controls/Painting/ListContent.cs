@@ -1,0 +1,15 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Diagnostics;
+
+namespace HyperUI.Controls.Painting;
+
+/// <summary>What a list shows.</summary>
+/// <param name="Items">The rows' text.</param>
+/// <param name="Selected">The chosen row, or -1.</param>
+/// <param name="Hovered">The row under the pointer, or -1.</param>
+/// <param name="Scroll">How far the rows are scrolled up, in device pixels.</param>
+[DebuggerDisplay("ListContent: {Items.Count} rows")]
+public readonly record struct ListContent(IReadOnlyList<string> Items, int Selected, int Hovered, double Scroll);

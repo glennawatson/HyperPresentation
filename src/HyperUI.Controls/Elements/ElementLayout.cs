@@ -14,6 +14,9 @@ namespace HyperUI.Controls.Elements;
 /// </summary>
 public static class ElementLayout
 {
+    /// <summary>The rows of content a scrolled view asks for when nothing gives it a height.</summary>
+    private const int ScrollRows = 6;
+
     /// <summary>Lays a host's tree out in its viewport if anything has changed since it was last laid out.</summary>
     /// <param name="host">The host.</param>
     /// <returns><see langword="true"/> when the tree was laid out.</returns>
@@ -39,7 +42,15 @@ public static class ElementLayout
     {
         ArgumentNullException.ThrowIfNull(look);
         ArgumentNullException.ThrowIfNull(element);
-        var size = element.IsVisible ? Asked(element, MeasureCore(look, element)) : default;
+        var measured = element.IsVisible ? MeasureCore(look, element) : default;
+        if (element is ScrollView scroll)
+        {
+            // A scrolled view asks for a few rows of its content; it is given more by its height or a grow share.
+            scroll.Extent = measured.Height;
+            measured = measured with { Height = Math.Min(measured.Height, look.Metrics.RowHeight * ScrollRows) };
+        }
+
+        var size = element.IsVisible ? Asked(element, measured) : default;
         element.Desired = size;
         return size;
     }
@@ -53,7 +64,11 @@ public static class ElementLayout
         ArgumentNullException.ThrowIfNull(look);
         ArgumentNullException.ThrowIfNull(element);
         element.Bounds = bounds;
-        if (element is Panel panel)
+        if (element is ScrollView scroll)
+        {
+            ArrangeScroll(look, scroll, bounds);
+        }
+        else if (element is Panel panel)
         {
             ArrangeChildren(look, panel, ContentOf(look, panel, bounds));
         }
@@ -107,6 +122,15 @@ public static class ElementLayout
         return new(combo.Bounds.X, top, Math.Ceiling(width), height);
     }
 
+    /// <summary>Gets the most a scrolled view can be scrolled.</summary>
+    /// <param name="scroll">The view.</param>
+    /// <returns>The scroll in device pixels.</returns>
+    public static double MostScroll(ScrollView scroll)
+    {
+        ArgumentNullException.ThrowIfNull(scroll);
+        return Math.Max(0, scroll.Extent - scroll.Bounds.Height);
+    }
+
     /// <summary>Gets the gap around an open list's rows.</summary>
     /// <param name="look">The look.</param>
     /// <returns>The gap.</returns>
@@ -144,6 +168,7 @@ public static class ElementLayout
         ProgressBar => ProgressPainter.Measure(look),
         ComboBox combo => ComboBoxPainter.Measure(look, Widest(look, combo)),
         Separator => new(look.Metrics.Line + look.Metrics.Spacing, look.Metrics.Line + look.Metrics.Spacing),
+        ListView list => ListPainter.Measure(look, list.VisibleRows),
         _ => default,
     };
 
@@ -188,6 +213,19 @@ public static class ElementLayout
     {
         var title = string.IsNullOrEmpty(group.Title) ? default : LabelPainter.Measure(look, group.Title, LabelKind.Heading);
         return new(Math.Max(frame.Width, title.Width), frame.Height + title.Height);
+    }
+
+    /// <summary>Places a scrolled view's content: as tall as it asks, moved up by the scroll, beside a scroll bar when it overflows.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="scroll">The view.</param>
+    /// <param name="bounds">The view's bounds.</param>
+    private static void ArrangeScroll(ControlLook look, ScrollView scroll, in LayoutRect bounds)
+    {
+        var overflows = scroll.Extent > bounds.Height;
+        scroll.Scroll = Math.Clamp(scroll.Scroll, 0, Math.Max(0, scroll.Extent - bounds.Height));
+        var bar = overflows ? look.Metrics.ScrollBarWidth + look.Metrics.Spacing : 0;
+        var content = new LayoutRect(bounds.X, bounds.Y - scroll.Scroll, Math.Max(0, bounds.Width - bar), Math.Max(bounds.Height, scroll.Extent));
+        ArrangeChildren(look, scroll, ContentOf(look, scroll, content));
     }
 
     /// <summary>Places a panel's children along its direction.</summary>
@@ -271,7 +309,7 @@ public static class ElementLayout
             return false;
         }
 
-        return child is Panel or Separator || (vertical && child is TextField or Slider or ProgressBar or ComboBox);
+        return child is Panel or Separator || (vertical && child is TextField or Slider or ProgressBar or ComboBox or ListView);
     }
 
     /// <summary>Applies the size an element asks for in place of what it measured.</summary>

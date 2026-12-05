@@ -44,6 +44,9 @@ public class ControlsBenchmarks
     /// <summary>The rows of check boxes in the form.</summary>
     private const int Options = 8;
 
+    /// <summary>The items of the long list.</summary>
+    private const int ListItems = 100_000;
+
     /// <summary>The CPU backend.</summary>
     private CpuRenderBackend _cpu = null!;
 
@@ -58,6 +61,9 @@ public class ControlsBenchmarks
 
     /// <summary>The form's host.</summary>
     private ElementHost _host = null!;
+
+    /// <summary>The host of a list of a hundred thousand items.</summary>
+    private ElementHost _listHost = null!;
 
     /// <summary>The scheme's bytes.</summary>
     private byte[] _scheme = [];
@@ -104,8 +110,20 @@ public class ControlsBenchmarks
         _scheme = Scheme.ToArray();
 
         // The CPU pass keeps the commands of this frame and the last in two lists that trade places, so two frames grow both.
+        var items = new string[ListItems];
+        for (var i = 0; i < ListItems; i++)
+        {
+            items[i] = $"Item {i}";
+        }
+
+        var listColumn = new Column();
+        listColumn.Add(new ListView { Items = items, SelectedIndex = ListItems >> 1, VisibleRows = Boxes >> 1 });
+        _listHost = ElementHost.Attach(listColumn, _look);
+        _listHost.Resize(new(0, 0, FrameWidth, FrameHeight));
         RoundedBoxes();
         RoundedBoxes();
+        LongListFrame();
+        LongListFrame();
         FormFrame();
         FormFrame();
     }
@@ -116,6 +134,8 @@ public class ControlsBenchmarks
     {
         _host.Dispose();
         _form.Dispose();
+        _listHost.Content.Dispose();
+        _listHost.Dispose();
         _shapes.Dispose();
         _cpu.Dispose();
     }
@@ -142,6 +162,15 @@ public class ControlsBenchmarks
         using var pass = _cpu.BeginFrame();
         pass.Clear(BreezePalettes.Light.Window.Background);
         ElementPainter.Paint(pass, _host);
+    }
+
+    /// <summary>Draws a list of a hundred thousand items; only the rows in view are drawn.</summary>
+    [Benchmark]
+    public void LongListFrame()
+    {
+        using var pass = _cpu.BeginFrame();
+        pass.Clear(BreezePalettes.Light.Window.Background);
+        ElementPainter.Paint(pass, _listHost);
     }
 
     /// <summary>Measures and places the whole form, as after a resize or a change of text size.</summary>

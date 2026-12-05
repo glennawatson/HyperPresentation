@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperUI.Controls.Shapes;
 using HyperUI.Controls.Theming;
 using HyperUI.Core.Layout;
@@ -44,13 +45,24 @@ public static class TextFieldPainter
     /// <param name="bounds">The field.</param>
     /// <param name="content">What it shows.</param>
     /// <param name="state">The state.</param>
-    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, in TextFieldContent content, ControlState state)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, in TextFieldContent content, ControlState state) =>
+        Draw(pass, look, bounds, content, state, default);
+
+    /// <summary>Draws a text field inside a clip, such as a scrolled view's, which is put back after.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The field.</param>
+    /// <param name="content">What it shows.</param>
+    /// <param name="state">The state.</param>
+    /// <param name="clip">The clip in force around the field; empty for none.</param>
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, in TextFieldContent content, ControlState state, in LayoutRect clip)
     {
         ArgumentNullException.ThrowIfNull(pass);
         var colors = Shades.View(look, state);
         ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
         var area = TextArea(look, bounds);
-        pass.SetClip(area);
+        pass.SetClip(clip.Width > 0 ? area.Intersect(clip) : area);
         var x = area.X - content.Scroll;
         if (string.IsNullOrEmpty(content.Text))
         {
@@ -67,7 +79,7 @@ public static class TextFieldPainter
             Caret(pass, look, area, in content, x, colors.Text);
         }
 
-        pass.ClearClip();
+        ListPainter.Restore(pass, in clip);
     }
 
     /// <summary>Draws the selection behind the text.</summary>

@@ -22,6 +22,7 @@ public static class ElementPainter
         ArgumentNullException.ThrowIfNull(pass);
         ArgumentNullException.ThrowIfNull(host);
         _ = ElementLayout.Update(host);
+        host.Clip = default;
         Draw(pass, host, host.Content);
         if (host.OpenList is { } combo)
         {
@@ -69,8 +70,15 @@ public static class ElementPainter
     /// <param name="element">The element.</param>
     private static void Draw(IFramePass pass, ElementHost host, Element element)
     {
-        if (!element.IsVisible)
+        // A control scrolled out of view is not drawn at all, so a long scrolled form costs only what shows.
+        if (!element.IsVisible || (host.Clip.Width > 0 && !host.Clip.Intersects(element.Bounds)))
         {
+            return;
+        }
+
+        if (element is ScrollView scroll)
+        {
+            DrawScroll(pass, host, scroll);
             return;
         }
 
@@ -90,6 +98,35 @@ public static class ElementPainter
         {
             Draw(pass, host, children[i]);
         }
+    }
+
+    /// <summary>Draws a scrolled view's content inside its bounds, and its scroll bar when the content overflows.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="scroll">The view.</param>
+    private static void DrawScroll(IFramePass pass, ElementHost host, ScrollView scroll)
+    {
+        var outer = host.Clip;
+        var inner = outer.Width > 0 ? scroll.Bounds.Intersect(outer) : scroll.Bounds;
+        host.Clip = inner;
+        pass.SetClip(inner);
+        var children = scroll.Children;
+        for (var i = 0; i < children.Count; i++)
+        {
+            Draw(pass, host, children[i]);
+        }
+
+        host.Clip = outer;
+        ListPainter.Restore(pass, outer);
+        var bounds = scroll.Bounds;
+        if (scroll.Extent <= bounds.Height || scroll.Extent <= 0)
+        {
+            return;
+        }
+
+        var width = host.Look.Metrics.ScrollBarWidth;
+        var bar = new LayoutRect(bounds.Right - width, bounds.Y, width, bounds.Height);
+        ScrollPainter.Draw(pass, host.Look, bar, scroll.Scroll / scroll.Extent, bounds.Height / scroll.Extent, ControlState.None);
     }
 
     /// <summary>Draws a group's heading and frame.</summary>
@@ -165,7 +202,7 @@ public static class ElementPainter
             case TextField field:
             {
                 KeepCaretInView(look, field);
-                TextFieldPainter.Draw(pass, look, bounds, new(field.Text, field.Placeholder, field.Caret, 0, 0, field.Scroll), state);
+                TextFieldPainter.Draw(pass, look, bounds, new(field.Text, field.Placeholder, field.Caret, 0, 0, field.Scroll), state, host.Clip);
                 break;
             }
 
@@ -190,6 +227,13 @@ public static class ElementPainter
             case Separator:
             {
                 SurfacePainter.Separator(pass, look, bounds);
+                break;
+            }
+
+            case ListView list:
+            {
+                list.Scroll = Math.Clamp(list.Scroll, 0, ListPainter.MostScroll(look, bounds, list.Items.Count));
+                ListPainter.Draw(pass, look, bounds, new(list.Items, list.SelectedIndex, list.HoverRow, list.Scroll), state, host.Clip);
                 break;
             }
 
