@@ -199,6 +199,21 @@ public sealed class PanelElementsTests
         await Assert.That(split.Bounds.Bottom).IsEqualTo(Height + Height);
     }
 
+    /// <summary>Draws the navigation, feedback and display parts in the soft light scheme, every one given room.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Gallery_DrawsExtras()
+    {
+        using var frame = new CpuFrame(Width + Width, Height + Height + Height);
+        using var host = ElementsGallery.Draw(frame, Theming.SoftPalettes.Light, "elements-extras.png", ElementsGallery.BuildExtras());
+        var children = ((Column)host.Content).Children;
+
+        foreach (var child in children)
+        {
+            await Assert.That(child.Bounds.Height).IsGreaterThan(0);
+        }
+    }
+
     /// <summary>Opens a window on one element in a column.</summary>
     /// <param name="window">The window.</param>
     /// <param name="element">The element.</param>

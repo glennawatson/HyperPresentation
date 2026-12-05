@@ -28,6 +28,9 @@ internal static class ElementsGallery
     /// <summary>The share of the split view its list takes.</summary>
     private const double SplitShare = 0.3;
 
+    /// <summary>The level from which the gallery's meter shows amber.</summary>
+    private const double MeterWarning = 0.7;
+
     /// <summary>Builds the window.</summary>
     /// <returns>The window's tree.</returns>
     internal static Column Build()
@@ -140,6 +143,54 @@ internal static class ElementsGallery
         split.Add(table);
         var window = new Column();
         window.Add(split);
+        return window;
+    }
+
+    /// <summary>Builds a window of the navigation, feedback and display parts: a trail, closable tabs, cards, levels and an accordion.</summary>
+    /// <returns>The window's tree.</returns>
+    internal static Column BuildExtras()
+    {
+        var tabs = new TabView();
+        foreach (var header in (string[])["Reading guide", "Margins"])
+        {
+            var page = new TabPage { Header = header, IsClosable = true };
+            page.Add(new Label { Text = header });
+            tabs.Add(page);
+        }
+
+        var cards = new Row();
+        foreach (var name in (string[])["Handbook", "Journal"])
+        {
+            var card = new Card();
+            card.Add(new Icon { Glyph = GlyphKind.Check, IsLarge = true, Description = "Read" });
+            card.Add(new Label { Text = name, Kind = LabelKind.Heading });
+            card.Add(new Label { Text = "Opened today", Kind = LabelKind.Hint });
+            cards.Add(card);
+        }
+
+        var marks = new Row();
+        marks.Add(new Badge { Text = "3" });
+        marks.Add(new Badge { Text = "New", Kind = InfoKind.Success });
+        marks.Add(new ProgressRing { Value = SplitShare });
+        marks.Add(new Meter { Value = SplitShare, Warning = MeterWarning, Grow = 1 });
+        var accordion = new Accordion();
+        foreach (var header in (string[])["Layout", "Volume"])
+        {
+            var section = new Expander { Header = header, IsExpanded = header == "Layout" };
+            section.Add(new Switch { Text = "Calm motion", IsOn = true });
+            accordion.Add(section);
+        }
+
+        var window = new Column();
+        window.Add(new Label { Text = "Library", Kind = LabelKind.Title });
+        window.Add(new Breadcrumb { Items = ["Library", "Guides", "Handbook"] });
+        window.Add(tabs);
+        window.Add(cards);
+        window.Add(marks);
+        window.Add(new ProgressBar { IsIndeterminate = true });
+        window.Add(new Label { Text = "The name is already used.", Kind = LabelKind.Error });
+        window.Add(accordion);
+        window.Add(new EmptyState { Glyph = GlyphKind.Plus, Title = "No documents open", Message = "Drop a file here to read it", Grow = 1 });
         return window;
     }
 

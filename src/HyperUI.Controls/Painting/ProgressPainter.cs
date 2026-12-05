@@ -63,7 +63,7 @@ public static class ProgressPainter
         var window = look.Palette.Window;
         ShapePainter.Fill(pass, look.Shapes, groove, thickness >> 1, Shades.Groove(window));
         var length = groove.Width * SegmentShare;
-        var start = look.ReduceMotion ? (groove.Width - length) * Ink.Half : ((seconds * SweepsPerSecond % 1) * (groove.Width + length)) - length;
+        var start = look.ReduceMotion ? (groove.Width - length) * Ink.Half : ((((seconds * SweepsPerSecond) + SegmentShare) % 1) * (groove.Width + length)) - length;
         var left = Math.Round(Math.Max(0, start));
         var right = Math.Round(Math.Min(groove.Width, start + length));
         if (right - left < thickness)
