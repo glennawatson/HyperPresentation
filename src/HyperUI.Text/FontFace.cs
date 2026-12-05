@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
 using HyperUI.Text.Fonts;
+using HyperUI.Text.Shaping;
 
 namespace HyperUI.Text;
 
@@ -25,6 +26,9 @@ public sealed class FontFace
 
     /// <summary>The kept glyph of each common character.</summary>
     private readonly int[] _glyphs = CreateGlyphSlots();
+
+    /// <summary>The shaper of the face, made the first time text needs shaping.</summary>
+    private OpenTypeShaper? _shaper;
 
     /// <summary>Initializes a new instance of the <see cref="FontFace"/> class.</summary>
     /// <param name="program">The font program.</param>
@@ -102,6 +106,12 @@ public sealed class FontFace
 
         return units * size / Program.UnitsPerEm;
     }
+
+    /// <summary>Shapes a text with the face's OpenType layout tables: joining, reordering, ligatures, marks and kerning.</summary>
+    /// <param name="text">The text, all in this face.</param>
+    /// <param name="glyphs">Receives the glyphs in visual order, with advances and offsets as shares of an em.</param>
+    internal void Shape(ReadOnlySpan<char> text, List<ShapedGlyph> glyphs) =>
+        _ = (_shaper ??= new(new ShapingFont(Program))).Shape(text, ShapingOptions.Default, glyphs);
 
     /// <summary>Gets how far a glyph moves the pen.</summary>
     /// <param name="glyph">The glyph.</param>

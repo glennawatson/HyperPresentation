@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using HyperUI.Text.Shaping;
 
 namespace HyperUI.Text;
 
@@ -18,6 +19,9 @@ internal sealed class TextLayout
 {
     /// <summary>The system fonts used for characters the first font lacks.</summary>
     private readonly FallbackFonts _fallback = new();
+
+    /// <summary>The glyphs of the part being shaped, reused for every part.</summary>
+    private readonly List<ShapedGlyph> _shaped = [];
 
     /// <summary>The glyphs of the text laid out last.</summary>
     private readonly List<PlacedGlyph> _placed = [];
@@ -76,7 +80,7 @@ internal sealed class TextLayout
         return first.Has(rune) ? first : _fallback.Find(rune) ?? first;
     }
 
-    /// <summary>Places the glyphs of one part of the text, all in one font, after what was placed before.</summary>
+    /// <summary>Shapes one part of the text with its font and places its glyphs after what was placed before.</summary>
     /// <param name="part">The part.</param>
     /// <param name="font">Its font.</param>
     /// <param name="size">The text size in pixels.</param>
@@ -84,12 +88,12 @@ internal sealed class TextLayout
     /// <returns>Where the part ends.</returns>
     private float Place(ReadOnlySpan<char> part, FontFace font, float size, float x)
     {
-        // Each character takes its own glyph and advance; complex scripts that need OpenType shaping are drawn unshaped.
-        foreach (var rune in part.EnumerateRunes())
+        _shaped.Clear();
+        font.Shape(part, _shaped);
+        foreach (var glyph in _shaped)
         {
-            var glyph = font.GlyphOf(rune);
-            _placed.Add(new(font, glyph, x, 0));
-            x += font.Advance(glyph, size);
+            _placed.Add(new(font, glyph.Glyph, x + (glyph.OffsetX * size), glyph.OffsetY * size));
+            x += glyph.Advance * size;
         }
 
         return x;

@@ -118,6 +118,9 @@ internal sealed class TrueTypeProgram
     /// <summary>The font data.</summary>
     private readonly ReadOnlyMemory<byte> _data;
 
+    /// <summary>The face's table directory.</summary>
+    private readonly SfntDirectory _directory;
+
     /// <summary>The 'loca' table.</summary>
     private readonly TableRange _loca;
 
@@ -145,6 +148,7 @@ internal sealed class TrueTypeProgram
     private TrueTypeProgram(ReadOnlyMemory<byte> data, SfntDirectory directory)
     {
         _data = data;
+        _directory = directory;
         var span = data.Span;
         var head = directory.Find(span, SfntDirectory.Head).Of(span);
         var unitsPerEm = FontBytes.U16(head, HeadUnitsPerEm);
@@ -201,6 +205,15 @@ internal sealed class TrueTypeProgram
     {
         program = SfntDirectory.TryRead(data.Span, face, out var directory) ? new TrueTypeProgram(data, directory) : null;
         return program is not null;
+    }
+
+    /// <summary>Gets the bytes of a table, as the shaper reads GSUB, GPOS, GDEF and kern.</summary>
+    /// <param name="tag">The table tag.</param>
+    /// <returns>The table, or empty when the face has none.</returns>
+    internal ReadOnlyMemory<byte> Table(uint tag)
+    {
+        var range = _directory.Find(_data.Span, tag);
+        return range.IsEmpty ? ReadOnlyMemory<byte>.Empty : _data.Slice(range.Offset, range.Length);
     }
 
     /// <summary>Sends a glyph's outline to a sink, in font units with y up.</summary>
