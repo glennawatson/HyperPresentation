@@ -123,7 +123,15 @@ public static class ListPainter
                 pass.FillRect(bounds, ColorMath.WithAlpha(look.Palette.Accent, Shades.RowHighlightAlpha));
             }
 
-            Labels.Leading(pass, look, bounds with { X = bounds.X + padding, Width = Math.Max(0, bounds.Width - padding - padding) }, content.Items[i], ink, look.Body);
+            var left = bounds.X + padding;
+            if (content.Checked is { } checks)
+            {
+                var mark = checks.Contains(i) ? ControlState.Checked : ControlState.None;
+                CheckPainter.CheckBox(pass, look, bounds with { X = left, Width = look.Metrics.CheckSize }, string.Empty, mark | (state & ControlState.Disabled));
+                left += look.Metrics.CheckSize + look.Metrics.Spacing;
+            }
+
+            Labels.Leading(pass, look, bounds with { X = left, Width = Math.Max(0, bounds.Right - left - padding) }, content.Items[i], ink, look.Body);
         }
     }
 

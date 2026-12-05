@@ -35,6 +35,11 @@ internal static class ElementRowPainter
         var inside = clip.Width > 0 ? area.Intersect(clip) : area;
         pass.SetClip(inside);
         DrawRows(pass, look, view, area, inside, state);
+        if (view is TileView shown)
+        {
+            ElementTilePainter.LetGo(shown);
+        }
+
         DrawScrollBar(pass, look, view, area);
         ListPainter.Restore(pass, in clip);
     }
@@ -48,7 +53,7 @@ internal static class ElementRowPainter
     /// <param name="state">The view's state.</param>
     private static void DrawRows(IFramePass pass, ControlLook look, RowView view, in LayoutRect area, in LayoutRect clip, ControlState state)
     {
-        var height = look.Metrics.RowHeight;
+        var height = ElementRows.RowHeight(look, view);
         var first = Math.Max(0, (int)Math.Floor(view.Scroll / height));
         var last = Math.Min(view.RowCount - 1, (int)Math.Floor((view.Scroll + area.Height) / height));
         var disabled = Shades.Has(state, ControlState.Disabled);
@@ -58,6 +63,12 @@ internal static class ElementRowPainter
         {
             var row = new LayoutRect(area.X, Math.Round(area.Y + (i * height) - view.Scroll), area.Width, height);
             var ink = disabled ? palette.View.InactiveForeground : palette.View.Foreground;
+            if (view is TileView tiles)
+            {
+                ElementTilePainter.DrawRow(pass, look, tiles, i, row, ink);
+                continue;
+            }
+
             if (i == current)
             {
                 pass.FillRect(row, disabled ? Shades.Fade(palette.Selection.Background, palette.View.Background) : palette.Selection.Background);
@@ -183,7 +194,7 @@ internal static class ElementRowPainter
     /// <param name="area">The rows' box.</param>
     private static void DrawScrollBar(IFramePass pass, ControlLook look, RowView view, in LayoutRect area)
     {
-        var total = view.RowCount * (double)look.Metrics.RowHeight;
+        var total = view.RowCount * ElementRows.RowHeight(look, view);
         if (total <= area.Height || total <= 0)
         {
             return;

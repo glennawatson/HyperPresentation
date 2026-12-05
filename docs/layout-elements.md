@@ -298,9 +298,12 @@ A list of text rows of which one can be chosen. Only the rows in view are measur
 | Member | Takes | Description |
 | --- | --- | --- |
 | `activated` | signal of int | The rows the user opens with Enter. |
+| `checkedChanged` | signal of IReadOnlyList<int> | The checked rows each time the user checks or clears one. |
+| `checkedIndices` | binding to IReadOnlyList<int> | The checked rows, in order. Setting them from code signals nothing. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isMultiSelect` | true or false | Whether each row has a check box, so several can be chosen: a click or Space turns the row's check over. The current row is still SelectedIndex. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `items` | list of text | The items. |
 | `selectedIndex` | whole number | The chosen row, or -1 for none. Setting it from code signals nothing and scrolls nothing. |
@@ -531,9 +534,11 @@ A level chosen along a groove, between a least and a most value, in steps.
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVertical` | true or false | Whether the slider runs up, with the least at the bottom, rather than across. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `maximum` | number | The most value; the value is kept within the new range. |
 | `minimum` | number | The least value; the value is kept within the new range. |
+| `showTicks` | true or false | Whether a tick marks each step, when there are few enough to read. |
 | `step` | number | The step the arrow keys move by, and that the value snaps to; 0 or less for none. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number | The value, kept between the least and the most. Setting it from code signals nothing. |
@@ -685,6 +690,25 @@ A one-line text field.
 | `text` | text | The text. Setting it from code signals nothing and puts the caret at the end. |
 | `textChanged` | signal of string | The edits the user makes, with the new text. Text set from code is not signalled, so a binding never echoes. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## TileView
+
+Tiles in rows that fill the view's width, such as page thumbnails or file icons. Only the rows in view are drawn, and a picture's surface is let go when its tile scrolls out of view, so a thousand tiles hold only the memory of the ones shown. The arrows move across and down, and Enter opens the current tile.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `activated` | signal of int | The tiles the user opens with Enter. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `selectedIndex` | whole number | The current tile, or -1. Setting it from code signals nothing. |
+| `selectionChanged` | signal of int | The tiles the user makes current. |
+| `tileSize` | whole number | The side of the square each picture is fitted into, in device pixels. |
+| `tiles` | binding to IReadOnlyList<Tile> | The tiles. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `visibleRows` | whole number | The number of rows the view asks room for. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
 ## TimePicker

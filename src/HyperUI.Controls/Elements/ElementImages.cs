@@ -45,6 +45,17 @@ internal static class ElementImages
         pass.DrawSurface(surface, place, place.Width < image.Width || place.Height < image.Height);
     }
 
+    /// <summary>Makes a surface on a backend and copies a picture into it.</summary>
+    /// <param name="maker">The backend's surfaces.</param>
+    /// <param name="image">The picture.</param>
+    /// <returns>The surface.</returns>
+    internal static IRenderSurface Upload(IRenderSurfaceFactory maker, ImagePixels image)
+    {
+        var surface = maker.Create(image.Width, image.Height);
+        _ = surface.Write(image, static (target, in pixels) => Copy(target, pixels));
+        return surface;
+    }
+
     /// <summary>Gets the surface holding a picture, making it when the picture or the backend is new.</summary>
     /// <param name="maker">The backend's surfaces.</param>
     /// <param name="view">The view.</param>
@@ -58,8 +69,7 @@ internal static class ElementImages
         }
 
         view.Surface?.Dispose();
-        var surface = maker.Create(image.Width, image.Height);
-        _ = surface.Write(image, static (target, in pixels) => Copy(target, pixels));
+        var surface = Upload(maker, image);
         view.Surface = surface;
         view.SurfaceImage = image;
         view.SurfaceMaker = maker;

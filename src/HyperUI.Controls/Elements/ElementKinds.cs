@@ -20,7 +20,7 @@ internal static class ElementKinds
     private static readonly HashSet<Type> KeyboardKinds =
     [
         typeof(Switch), typeof(Link), typeof(NumberBox), typeof(SegmentedControl), typeof(ToolButton), typeof(Expander),
-        typeof(SplitView), typeof(TreeView), typeof(Table), typeof(CalendarView), typeof(DatePicker), typeof(ColorPicker), typeof(MenuButton), typeof(TimePicker),
+        typeof(SplitView), typeof(TreeView), typeof(Table), typeof(TileView), typeof(CalendarView), typeof(DatePicker), typeof(ColorPicker), typeof(MenuButton), typeof(TimePicker),
     ];
 
     /// <summary>Measures an element of a kind kept here.</summary>
@@ -353,7 +353,7 @@ internal static class ElementKinds
         Table => AccessibleRole.Table,
         DatePicker => AccessibleRole.ComboBox,
         CalendarView => AccessibleRole.Calendar,
-        ColorPicker => AccessibleRole.List,
+        ColorPicker or TileView => AccessibleRole.List,
         ImageView => AccessibleRole.Image,
         SplitView => AccessibleRole.SplitPane,
         _ => null,
@@ -373,6 +373,7 @@ internal static class ElementKinds
         Expander expander => expander.Header,
         MenuButton button => string.IsNullOrEmpty(button.Text) ? button.ToolTip : button.Text,
         TreeView tree => tree.SelectedNode?.Text ?? tree.Name,
+        TileView { SelectedIndex: >= 0 } tiles => tiles.Tiles[tiles.SelectedIndex].Caption,
         Table { SelectedIndex: >= 0 } table => string.Join(", ", table.Rows[table.SelectedIndex]),
         DatePicker picker => picker.Shown.Length > 0 ? picker.Shown : picker.Placeholder,
         CalendarView calendar => calendar.Title,

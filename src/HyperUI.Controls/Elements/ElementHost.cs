@@ -134,6 +134,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets or sets the clip the painter has in force, or an empty box for none.</summary>
     internal LayoutRect Clip { get; set; }
 
+    /// <summary>Gets or sets where the pointer last was, which the wheel scrolls under when no control is there.</summary>
+    internal LayoutRect PointerAt { get; set; }
+
     /// <summary>Gets the menus open on the screen, the first opened first; a submenu follows the menu it opened from.</summary>
     internal List<OpenMenu> Menus { get; } = [];
 

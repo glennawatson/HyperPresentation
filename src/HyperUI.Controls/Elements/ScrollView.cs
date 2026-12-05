@@ -24,4 +24,10 @@ public sealed class ScrollView : Panel
 
     /// <summary>Gets or sets the height of the content, as last laid out.</summary>
     internal double Extent { get; set; }
+
+    /// <summary>Gets or sets how far the content is scrolled across.</summary>
+    internal double ScrollAcross { get; set; }
+
+    /// <summary>Gets or sets the content's width.</summary>
+    internal double ExtentAcross { get; set; }
 }

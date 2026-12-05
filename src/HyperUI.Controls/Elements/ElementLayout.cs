@@ -60,6 +60,7 @@ public static class ElementLayout
         {
             // A scrolled view asks for a few rows of its content; it is given more by its height or a grow share.
             scroll.Extent = measured.Height;
+            scroll.ExtentAcross = measured.Width;
             measured = measured with { Height = Math.Min(measured.Height, look.Metrics.RowHeight * ScrollRows) };
         }
 
@@ -148,6 +149,20 @@ public static class ElementLayout
     {
         ArgumentNullException.ThrowIfNull(scroll);
         return Math.Max(0, scroll.Extent - scroll.Bounds.Height);
+    }
+
+    /// <summary>Gets the part of a scrolled view its content shows in, inside the bars of the directions it overflows.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="scroll">The view.</param>
+    /// <param name="bounds">The view's box.</param>
+    /// <returns>The part.</returns>
+    internal static LayoutRect ScrolledArea(ControlLook look, ScrollView scroll, in LayoutRect bounds)
+    {
+        var bar = look.Metrics.ScrollBarWidth + look.Metrics.Spacing;
+        var across = scroll.ExtentAcross > bounds.Width;
+        var down = scroll.Extent > bounds.Height - (across ? bar : 0);
+        across |= scroll.ExtentAcross > bounds.Width - (down ? bar : 0);
+        return new(bounds.X, bounds.Y, Math.Max(0, bounds.Width - (down ? bar : 0)), Math.Max(0, bounds.Height - (across ? bar : 0)));
     }
 
     /// <summary>Gets the height a dialog's heading takes inside its frame, with the space below it, or 0 when it has none.</summary>
@@ -252,7 +267,7 @@ public static class ElementLayout
     /// <param name="child">The control.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     internal static bool StretchesAcross(Element child) =>
-        child is TextField or Slider or ProgressBar or ComboBox or ListView || ElementKinds.Stretches(child);
+        child is TextField or Slider { IsVertical: false } or ProgressBar or ComboBox or ListView || ElementKinds.Stretches(child);
 
     /// <summary>Gets the space between a panel's children.</summary>
     /// <param name="look">The look.</param>
@@ -308,7 +323,7 @@ public static class ElementLayout
     private static ControlSize MeasureField(ControlLook look, Element element) => element switch
     {
         TextField field => ElementTextInput.Measure(look, field),
-        Slider => SliderPainter.Measure(look),
+        Slider slider => SliderPainter.Measure(look, slider.IsVertical),
         ProgressBar => ProgressPainter.Measure(look),
         ComboBox combo => ComboBoxPainter.Measure(look, Widest(look, combo)),
         Separator => new(look.Metrics.Line + look.Metrics.Spacing, look.Metrics.Line + look.Metrics.Spacing),
@@ -409,10 +424,10 @@ public static class ElementLayout
     /// <param name="bounds">The view's bounds.</param>
     private static void ArrangeScroll(ControlLook look, ScrollView scroll, in LayoutRect bounds)
     {
-        var overflows = scroll.Extent > bounds.Height;
-        scroll.Scroll = Math.Clamp(scroll.Scroll, 0, Math.Max(0, scroll.Extent - bounds.Height));
-        var bar = overflows ? look.Metrics.ScrollBarWidth + look.Metrics.Spacing : 0;
-        var content = new LayoutRect(bounds.X, bounds.Y - scroll.Scroll, Math.Max(0, bounds.Width - bar), Math.Max(bounds.Height, scroll.Extent));
+        var view = ScrolledArea(look, scroll, bounds);
+        scroll.Scroll = Math.Clamp(scroll.Scroll, 0, Math.Max(0, scroll.Extent - view.Height));
+        scroll.ScrollAcross = Math.Clamp(scroll.ScrollAcross, 0, Math.Max(0, scroll.ExtentAcross - view.Width));
+        var content = new LayoutRect(bounds.X - scroll.ScrollAcross, bounds.Y - scroll.Scroll, Math.Max(view.Width, scroll.ExtentAcross), Math.Max(view.Height, scroll.Extent));
         ArrangeChildren(look, scroll, ContentOf(look, scroll, content));
     }
 

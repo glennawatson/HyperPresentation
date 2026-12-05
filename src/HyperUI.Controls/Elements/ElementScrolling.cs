@@ -28,9 +28,34 @@ public static class ElementScrolling
     {
         ArgumentNullException.ThrowIfNull(host);
         var step = amount * (double)host.Look.Metrics.RowHeight * RowsPerNotch / WindowEvent.ScrollNotch;
-        for (var at = host.Hovered; at is not null; at = at.Parent)
+        for (var at = host.Hovered ?? ScrolledAt(host.InputRoot, host.PointerAt.X, host.PointerAt.Y); at is not null; at = at.Parent)
         {
             if (Scroll(host, at, -step))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Scrolls what is under the pointer by the wheel: across with Shift held, for a view wider than its box.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="amount">The wheel's movement.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when anything scrolled.</returns>
+    public static bool Wheel(ElementHost host, int amount, KeyModifiers held)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        if ((held & KeyModifiers.Shift) == 0)
+        {
+            return Wheel(host, amount);
+        }
+
+        var step = amount * (double)host.Look.Metrics.RowHeight * RowsPerNotch / WindowEvent.ScrollNotch;
+        for (var at = host.Hovered ?? ScrolledAt(host.InputRoot, host.PointerAt.X, host.PointerAt.Y); at is not null; at = at.Parent)
+        {
+            if (at is ScrollView view && ScrollAcross(host, view, -step))
             {
                 return true;
             }
@@ -55,12 +80,11 @@ public static class ElementScrolling
             }
 
             var bounds = element.Bounds;
-            var viewport = view.Bounds;
+            var viewport = ElementLayout.ScrolledArea(host.Look, view, view.Bounds);
             var by = bounds.Y < viewport.Y ? bounds.Y - viewport.Y : Math.Max(0, bounds.Bottom - viewport.Bottom);
-            if (by != 0)
-            {
-                _ = Scroll(host, view, by);
-            }
+            var across = bounds.X < viewport.X ? bounds.X - viewport.X : Math.Max(0, Math.Min(bounds.Right - viewport.Right, bounds.X - viewport.X));
+            _ = by != 0 && Scroll(host, view, by);
+            _ = across != 0 && ScrollAcross(host, view, across);
         }
     }
 
@@ -76,6 +100,12 @@ public static class ElementScrolling
         if (key == Key.Enter)
         {
             list.Activate();
+            return list.SelectedIndex >= 0;
+        }
+
+        if (key == Key.Space && list.IsMultiSelect)
+        {
+            list.Toggle(list.SelectedIndex);
             return list.SelectedIndex >= 0;
         }
 
@@ -130,10 +160,13 @@ public static class ElementScrolling
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(list);
         var row = ListPainter.RowAt(host.Look, list.Bounds, list.Scroll, y);
-        if (row >= 0 && row < list.Items.Count)
+        if (row < 0 || row >= list.Items.Count)
         {
-            list.Choose(row);
+            return;
         }
+
+        list.Choose(row);
+        list.Toggle(row);
     }
 
     /// <summary>Scrolls a list so its chosen row shows.</summary>
@@ -148,6 +181,48 @@ public static class ElementScrolling
         var top = list.SelectedIndex * (double)row;
         list.Scroll = Math.Clamp(list.Scroll, top + row - height, top);
         list.Invalidate(false);
+    }
+
+    /// <summary>Scrolls a view across.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="by">How far right; negative scrolls left.</param>
+    /// <returns><see langword="true"/> when it scrolled.</returns>
+    private static bool ScrollAcross(ElementHost host, ScrollView view, double by)
+    {
+        var shown = ElementLayout.ScrolledArea(host.Look, view, view.Bounds).Width;
+        var scrolled = Math.Clamp(view.ScrollAcross + by, 0, Math.Max(0, view.ExtentAcross - shown));
+        if (Math.Abs(scrolled - view.ScrollAcross) < Still)
+        {
+            return false;
+        }
+
+        view.ScrollAcross = scrolled;
+        view.Invalidate(true);
+        return true;
+    }
+
+    /// <summary>Finds the innermost scrolled view under a point, for a wheel turned over the gaps between its controls.</summary>
+    /// <param name="element">The tree.</param>
+    /// <param name="x">The point's x.</param>
+    /// <param name="y">The point's y.</param>
+    /// <returns>The view, or <see langword="null"/>.</returns>
+    private static ScrollView? ScrolledAt(Element element, double x, double y)
+    {
+        if (!element.IsVisible || !element.Bounds.Contains(x, y) || element is not Panel panel)
+        {
+            return null;
+        }
+
+        foreach (var child in panel.Children)
+        {
+            if (ScrolledAt(child, x, y) is { } inner)
+            {
+                return inner;
+            }
+        }
+
+        return panel as ScrollView;
     }
 
     /// <summary>Scrolls one list or scrolled view, when it can scroll that way.</summary>

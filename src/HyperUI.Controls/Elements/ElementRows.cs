@@ -11,6 +11,9 @@ namespace HyperUI.Controls.Elements;
 /// <summary>Measures, scrolls and drives tree views and tables: their rows, a tree's open and closed items, and a table's headings.</summary>
 internal static class ElementRows
 {
+    /// <summary>The tiles across a tile view asks room for.</summary>
+    private const int AskedColumns = 4;
+
     /// <summary>The rows a table samples to find how wide its columns need to be.</summary>
     private const int SampleRows = 64;
 
@@ -22,8 +25,13 @@ internal static class ElementRows
     {
         var metrics = look.Metrics;
         var header = view is Table ? metrics.RowHeight : 0;
-        var width = view is Table table ? Math.Max(metrics.ButtonMinWidth, Sum(Natural(look, table))) : metrics.ButtonMinWidth * (1 + 1 + 1);
-        return new(Math.Ceiling(width + metrics.Line + metrics.Line), (view.VisibleRows * metrics.RowHeight) + header + metrics.Line + metrics.Line);
+        var width = view switch
+        {
+            Table table => Math.Max(metrics.ButtonMinWidth, Sum(Natural(look, table))),
+            TileView tiles => CellWidth(look, tiles) * AskedColumns,
+            _ => metrics.ButtonMinWidth * (1 + 1 + 1),
+        };
+        return new(Math.Ceiling(width + metrics.Line + metrics.Line), (view.VisibleRows * RowHeight(look, view)) + header + metrics.Line + metrics.Line);
     }
 
     /// <summary>Gets the box the rows scroll in: inside the frame, and under a table's headings.</summary>
@@ -35,7 +43,43 @@ internal static class ElementRows
         var line = look.Metrics.Line;
         var inner = view.Bounds.Inflate(-line, -line);
         var header = view is Table ? look.Metrics.RowHeight : 0;
+        if (view is TileView tiles)
+        {
+            // A tile view's rows hold as many tiles as fit across, which every other measure here follows.
+            tiles.Columns = Math.Max(1, (int)(inner.Width / CellWidth(look, tiles)));
+        }
+
         return new(inner.X, inner.Y + header, inner.Width, Math.Max(0, inner.Height - header));
+    }
+
+    /// <summary>Gets a view's row height: a line for trees and tables, a picture and its caption for tiles.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    /// <returns>The height.</returns>
+    internal static double RowHeight(ControlLook look, RowView view)
+    {
+        var metrics = look.Metrics;
+        return view is TileView tiles ? tiles.TileSize + metrics.Padding + metrics.Padding + metrics.RowHeight : metrics.RowHeight;
+    }
+
+    /// <summary>Gets a tile's width: its picture with padding either side.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="tiles">The view.</param>
+    /// <returns>The width.</returns>
+    internal static double CellWidth(ControlLook look, TileView tiles) => tiles.TileSize + look.Metrics.Padding + look.Metrics.Padding;
+
+    /// <summary>Gets the tile under a point, or -1.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="tiles">The view.</param>
+    /// <param name="x">The point's x.</param>
+    /// <param name="y">The point's y.</param>
+    /// <returns>The tile.</returns>
+    internal static int TileAt(ControlLook look, TileView tiles, double x, double y)
+    {
+        var row = RowAt(look, tiles, y);
+        var column = (int)((x - RowArea(look, tiles).X) / CellWidth(look, tiles));
+        var index = (row * tiles.Columns) + column;
+        return row >= 0 && column >= 0 && column < tiles.Columns && index < tiles.Tiles.Count ? index : -1;
     }
 
     /// <summary>Gets a table's heading row.</summary>
@@ -99,7 +143,7 @@ internal static class ElementRows
             return -1;
         }
 
-        var row = (int)Math.Floor((y - area.Y + view.Scroll) / look.Metrics.RowHeight);
+        var row = (int)Math.Floor((y - area.Y + view.Scroll) / RowHeight(look, view));
         return row < view.RowCount ? row : -1;
     }
 
@@ -109,7 +153,7 @@ internal static class ElementRows
     /// <returns>The most scroll.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static double MostScroll(ControlLook look, RowView view) =>
-        Math.Max(0, (view.RowCount * (double)look.Metrics.RowHeight) - RowArea(look, view).Height);
+        Math.Max(0, (view.RowCount * RowHeight(look, view)) - RowArea(look, view).Height);
 
     /// <summary>Gets the box of a tree row's open and close chevron.</summary>
     /// <param name="look">The look.</param>
@@ -130,6 +174,11 @@ internal static class ElementRows
     /// <returns><see langword="true"/> when what is lit changed.</returns>
     internal static bool Hover(ElementHost host, RowView view, double x, double y)
     {
+        if (view is TileView tiles)
+        {
+            return HoverTile(host, tiles, x, y);
+        }
+
         var row = RowAt(host.Look, view, y);
         var column = view is Table table && HeaderBounds(host.Look, table).Contains(x, y) ? ColumnAt(host.Look, table, x) : -1;
         var changed = row != view.HoverRow || (view is Table { HoverColumn: var lit } && lit != column);
@@ -153,6 +202,11 @@ internal static class ElementRows
     internal static void Leave(RowView view)
     {
         view.HoverRow = -1;
+        if (view is TileView tiles)
+        {
+            tiles.HoverTile = -1;
+        }
+
         if (view is Table table)
         {
             table.HoverColumn = -1;
@@ -170,6 +224,12 @@ internal static class ElementRows
         if (view is Table table && HeaderBounds(look, table).Contains(x, y))
         {
             table.SortBy(ColumnAt(look, table, x));
+            return;
+        }
+
+        if (view is TileView tiles)
+        {
+            tiles.Choose(TileAt(look, tiles, x, y));
             return;
         }
 
@@ -206,6 +266,12 @@ internal static class ElementRows
             return view.CurrentRow >= 0;
         }
 
+        if (view is TileView tiles && TileKey(tiles, key))
+        {
+            RowIntoView(host, view);
+            return true;
+        }
+
         if (view is TreeView tree && TreeKey(tree, key))
         {
             RowIntoView(host, view);
@@ -213,7 +279,7 @@ internal static class ElementRows
         }
 
         var current = view.CurrentRow;
-        var page = Math.Max(1, (int)(RowArea(host.Look, view).Height / host.Look.Metrics.RowHeight) - 1);
+        var page = Math.Max(1, (int)(RowArea(host.Look, view).Height / RowHeight(host.Look, view)) - 1);
         var row = key switch
         {
             Core.Input.Key.Down => current + 1,
@@ -248,11 +314,57 @@ internal static class ElementRows
     /// <param name="view">The view.</param>
     internal static void RowIntoView(ElementHost host, RowView view)
     {
-        var row = host.Look.Metrics.RowHeight;
+        var row = RowHeight(host.Look, view);
         var height = RowArea(host.Look, view).Height;
-        var top = view.CurrentRow * (double)row;
+        var top = view.CurrentRow * row;
         view.Scroll = Math.Clamp(Math.Clamp(view.Scroll, top + row - height, top), 0, MostScroll(host.Look, view));
         view.Invalidate(false);
+    }
+
+    /// <summary>Lights the tile under the pointer.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="tiles">The view.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    /// <returns><see langword="true"/> when the lit tile changed.</returns>
+    private static bool HoverTile(ElementHost host, TileView tiles, double x, double y)
+    {
+        var tile = TileAt(host.Look, tiles, x, y);
+        if (tile == tiles.HoverTile)
+        {
+            return false;
+        }
+
+        tiles.HoverTile = tile;
+        tiles.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>Handles a tile view's own keys: Left and Right move a tile, Up and Down a row, Home and End to the ends.</summary>
+    /// <param name="tiles">The view.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    private static bool TileKey(TileView tiles, Key key)
+    {
+        var current = Math.Max(0, tiles.SelectedIndex);
+        var to = key switch
+        {
+            Core.Input.Key.Left => current - 1,
+            Core.Input.Key.Right => current + 1,
+            Core.Input.Key.Up => current - tiles.Columns,
+            Core.Input.Key.Down => tiles.SelectedIndex < 0 ? 0 : current + tiles.Columns,
+            Core.Input.Key.Home => 0,
+            Core.Input.Key.End => tiles.Tiles.Count - 1,
+            _ => int.MinValue,
+        };
+
+        if (to == int.MinValue || tiles.Tiles.Count == 0)
+        {
+            return false;
+        }
+
+        tiles.Choose(Math.Clamp(to, 0, tiles.Tiles.Count - 1));
+        return true;
     }
 
     /// <summary>Handles a tree's own keys: Right opens an item or steps into it, Left closes one or steps out to its parent, Space turns one over.</summary>

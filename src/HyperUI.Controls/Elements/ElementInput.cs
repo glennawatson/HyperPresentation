@@ -40,7 +40,7 @@ public static class ElementInput
             WindowEventKind.PointerLeft => PointerLeft(host),
             WindowEventKind.KeyDown => KeyDown(host, windowEvent.Key, windowEvent.Held),
             WindowEventKind.TextInput => TextInput(host, windowEvent.Code),
-            WindowEventKind.Scrolled => ElementScrolling.Wheel(host, windowEvent.Y),
+            WindowEventKind.Scrolled => ElementScrolling.Wheel(host, windowEvent.Y, windowEvent.Held),
             _ => false,
         };
     }
@@ -136,7 +136,7 @@ public static class ElementInput
 
             case Slider slider:
             {
-                slider.Change(slider.Minimum + (SliderPainter.FractionAt(host.Look, slider.Bounds, x) * (slider.Maximum - slider.Minimum)));
+                slider.Change(slider.Minimum + (SliderPainter.FractionAt(host.Look, slider.Bounds, x, y, slider.IsVertical) * (slider.Maximum - slider.Minimum)));
                 return true;
             }
 
@@ -154,6 +154,7 @@ public static class ElementInput
     /// <returns><see langword="true"/> when anything changed.</returns>
     private static bool PointerMoved(ElementHost host, double x, double y)
     {
+        host.PointerAt = new(x, y, 0, 0);
         if (host.OpenList is { } combo)
         {
             return HighlightRow(host, combo, x, y);
@@ -289,7 +290,7 @@ public static class ElementInput
         }
         else if (hit is Slider slider)
         {
-            slider.Change(slider.Minimum + (SliderPainter.FractionAt(host.Look, slider.Bounds, x) * (slider.Maximum - slider.Minimum)));
+            slider.Change(slider.Minimum + (SliderPainter.FractionAt(host.Look, slider.Bounds, x, y, slider.IsVertical) * (slider.Maximum - slider.Minimum)));
         }
         else if (hit is ListView list)
         {

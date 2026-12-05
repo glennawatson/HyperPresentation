@@ -12,4 +12,8 @@ namespace HyperUI.Controls.Painting;
 /// <param name="Hovered">The row under the pointer, or -1.</param>
 /// <param name="Scroll">How far the rows are scrolled up, in device pixels.</param>
 [DebuggerDisplay("ListContent: {Items.Count} rows")]
-public readonly record struct ListContent(IReadOnlyList<string> Items, int Selected, int Hovered, double Scroll);
+public readonly record struct ListContent(IReadOnlyList<string> Items, int Selected, int Hovered, double Scroll)
+{
+    /// <summary>Gets the rows that are checked, or <see langword="null"/> for a list without check boxes.</summary>
+    public IReadOnlySet<int>? Checked { get; init; }
+}

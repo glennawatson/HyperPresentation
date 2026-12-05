@@ -62,11 +62,28 @@ public sealed class Slider : Element
         set => SetPaint(ref _value, Clamp(value));
     }
 
+    /// <summary>Gets or sets a value indicating whether the slider runs up, with the least at the bottom, rather than across.</summary>
+    public bool IsVertical
+    {
+        get;
+        set => SetLayout(ref field, value);
+    }
+
+    /// <summary>Gets or sets a value indicating whether a tick marks each step, when there are few enough to read.</summary>
+    public bool ShowTicks
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
     /// <summary>Gets the value as a share of the range, from 0 to 1.</summary>
     public double Fraction => Maximum > Minimum ? (Value - Minimum) / (Maximum - Minimum) : 0;
 
     /// <summary>Gets the changes the user makes, with the new value.</summary>
     public IObservable<double> ValueChanged => _valueChanged;
+
+    /// <summary>Gets the steps along the range, or 0 when it has no step.</summary>
+    internal int Steps => Step > 0 && Maximum > Minimum ? (int)Math.Round((Maximum - Minimum) / Step) : 0;
 
     /// <summary>Gets the step a page key moves by.</summary>
     internal double PageStep => Step > 0 ? Step * StepsPerPage : (Maximum - Minimum) / StepsPerPage;

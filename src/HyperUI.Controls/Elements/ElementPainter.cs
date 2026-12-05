@@ -256,7 +256,8 @@ public static class ElementPainter
     private static void DrawScroll(IFramePass pass, ElementHost host, ScrollView scroll)
     {
         var outer = host.Clip;
-        var inner = outer.Width > 0 ? scroll.Bounds.Intersect(outer) : scroll.Bounds;
+        var shown = ElementLayout.ScrolledArea(host.Look, scroll, scroll.Bounds);
+        var inner = outer.Width > 0 ? shown.Intersect(outer) : shown;
         host.Clip = inner;
         pass.SetClip(inner);
         var children = scroll.Children;
@@ -268,14 +269,21 @@ public static class ElementPainter
         host.Clip = outer;
         ListPainter.Restore(pass, outer);
         var bounds = scroll.Bounds;
-        if (scroll.Extent <= bounds.Height || scroll.Extent <= 0)
+        var view = ElementLayout.ScrolledArea(host.Look, scroll, bounds);
+        var width = host.Look.Metrics.ScrollBarWidth;
+        if (scroll.Extent > view.Height && scroll.Extent > 0)
+        {
+            var down = new LayoutRect(bounds.Right - width, bounds.Y, width, view.Height);
+            ScrollPainter.Draw(pass, host.Look, down, scroll.Scroll / scroll.Extent, view.Height / scroll.Extent, ControlState.None);
+        }
+
+        if (scroll.ExtentAcross <= view.Width || scroll.ExtentAcross <= 0)
         {
             return;
         }
 
-        var width = host.Look.Metrics.ScrollBarWidth;
-        var bar = new LayoutRect(bounds.Right - width, bounds.Y, width, bounds.Height);
-        ScrollPainter.Draw(pass, host.Look, bar, scroll.Scroll / scroll.Extent, bounds.Height / scroll.Extent, ControlState.None);
+        var across = new LayoutRect(bounds.X, bounds.Bottom - width, view.Width, width);
+        ScrollPainter.Draw(pass, host.Look, across, scroll.ScrollAcross / scroll.ExtentAcross, view.Width / scroll.ExtentAcross, ControlState.None);
     }
 
     /// <summary>Draws a group's heading and frame.</summary>
@@ -356,7 +364,7 @@ public static class ElementPainter
 
             case Slider slider:
             {
-                SliderPainter.Draw(pass, look, bounds, slider.Fraction, state);
+                SliderPainter.Draw(pass, look, bounds, slider.Fraction, state, slider.IsVertical, slider.ShowTicks ? slider.Steps : 0);
                 break;
             }
 
@@ -381,7 +389,7 @@ public static class ElementPainter
             case ListView list:
             {
                 list.Scroll = Math.Clamp(list.Scroll, 0, ListPainter.MostScroll(look, bounds, list.Items.Count));
-                ListPainter.Draw(pass, look, bounds, new(list.Items, list.SelectedIndex, list.HoverRow, list.Scroll), state, host.Clip);
+                ListPainter.Draw(pass, look, bounds, new(list.Items, list.SelectedIndex, list.HoverRow, list.Scroll) { Checked = list.IsMultiSelect ? list.CheckedRows : null }, state, host.Clip);
                 break;
             }
 

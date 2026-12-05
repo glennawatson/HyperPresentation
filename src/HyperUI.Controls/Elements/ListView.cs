@@ -24,6 +24,9 @@ public sealed class ListView : Element
     /// <summary>Signals each row the user opens with Enter.</summary>
     private readonly Signal<int> _activated = new();
 
+    /// <summary>Signals the checked rows each time the user changes them.</summary>
+    private readonly Signal<IReadOnlyList<int>> _checkedChanged = new();
+
     /// <summary>The items.</summary>
     private IReadOnlyList<string> _items = [];
 
@@ -58,11 +61,51 @@ public sealed class ListView : Element
         set => SetLayout(ref field, Math.Max(1, value));
     } = DefaultRows;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether each row has a check box, so several can be chosen: a click or Space turns the row's
+    /// check over. The current row is still <see cref="SelectedIndex"/>.
+    /// </summary>
+    public bool IsMultiSelect
+    {
+        get;
+        set => SetLayout(ref field, value);
+    }
+
+    /// <summary>Gets or sets the checked rows, in order. Setting them from code signals nothing.</summary>
+    [UserChanges(nameof(CheckedChanged))]
+    public IReadOnlyList<int> CheckedIndices
+    {
+        get
+        {
+            var rows = new int[CheckedRows.Count];
+            CheckedRows.CopyTo(rows);
+            Array.Sort(rows);
+            return rows;
+        }
+
+        set
+        {
+            CheckedRows.Clear();
+            foreach (var row in value ?? [])
+            {
+                _ = row >= 0 && row < _items.Count && CheckedRows.Add(row);
+            }
+
+            Invalidate(false);
+        }
+    }
+
     /// <summary>Gets the choices the user makes, with the chosen row.</summary>
     public IObservable<int> SelectionChanged => _selectionChanged;
 
+    /// <summary>Gets the checked rows each time the user checks or clears one.</summary>
+    public IObservable<IReadOnlyList<int>> CheckedChanged => _checkedChanged;
+
     /// <summary>Gets the rows the user opens with Enter.</summary>
     public IObservable<int> Activated => _activated;
+
+    /// <summary>Gets the checked rows.</summary>
+    internal HashSet<int> CheckedRows { get; } = [];
 
     /// <summary>Gets or sets how far the rows are scrolled up, in device pixels.</summary>
     internal double Scroll { get; set; }
@@ -80,6 +123,20 @@ public sealed class ListView : Element
         }
 
         _selectionChanged.OnNext(index);
+    }
+
+    /// <summary>Turns a row's check over as the user would, and signals the checked rows.</summary>
+    /// <param name="row">The row.</param>
+    public void Toggle(int row)
+    {
+        if (!IsEnabled || !IsMultiSelect || row < 0 || row >= _items.Count)
+        {
+            return;
+        }
+
+        _ = CheckedRows.Remove(row) || CheckedRows.Add(row);
+        Invalidate(false);
+        _checkedChanged.OnNext(CheckedIndices);
     }
 
     /// <summary>Opens the chosen row as the user would with Enter.</summary>
@@ -105,5 +162,7 @@ public sealed class ListView : Element
         _selectionChanged.Dispose();
         _activated.OnCompleted();
         _activated.Dispose();
+        _checkedChanged.OnCompleted();
+        _checkedChanged.Dispose();
     }
 }
