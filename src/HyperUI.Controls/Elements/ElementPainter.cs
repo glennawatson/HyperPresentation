@@ -321,6 +321,12 @@ public static class ElementPainter
         var bounds = element.Bounds;
         switch (element)
         {
+            case TextField { Kind: TextFieldKind.MultiLine } area:
+            {
+                ElementTextArea.Draw(pass, host, area, state);
+                break;
+            }
+
             case TextField field:
             {
                 KeepCaretInView(look, field);

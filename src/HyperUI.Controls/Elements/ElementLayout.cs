@@ -284,6 +284,7 @@ public static class ElementLayout
     /// <returns>The size.</returns>
     private static ControlSize MeasureField(ControlLook look, Element element) => element switch
     {
+        TextField { Kind: TextFieldKind.MultiLine } area => ElementTextArea.Measure(look, area),
         TextField field => TextFieldPainter.Measure(look, field.Columns),
         Slider => SliderPainter.Measure(look),
         ProgressBar => ProgressPainter.Measure(look),

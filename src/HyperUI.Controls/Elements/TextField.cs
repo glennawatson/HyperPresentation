@@ -16,6 +16,9 @@ public sealed class TextField : Element
     /// <summary>The width of a field, in average characters, when none is asked for.</summary>
     private const int DefaultColumns = 24;
 
+    /// <summary>The lines a multi-line field shows when none are asked for.</summary>
+    private const int DefaultRows = 4;
+
     /// <summary>The dot a password shows for each character.</summary>
     private const char MaskCharacter = '\u2022';
 
@@ -48,6 +51,10 @@ public sealed class TextField : Element
 
             _caret = _text.Length;
             _anchor = _caret;
+
+            // Text set from code shows from its top, as a document opens at its start, though the caret waits at the end.
+            ScrollTop = 0;
+            KeptCaret = _caret;
         }
     }
 
@@ -71,6 +78,13 @@ public sealed class TextField : Element
         get;
         set => SetLayout(ref field, Math.Max(1, value));
     } = DefaultColumns;
+
+    /// <summary>Gets or sets the number of lines a multi-line field shows before it scrolls.</summary>
+    public int Rows
+    {
+        get;
+        set => SetLayout(ref field, Math.Max(1, value));
+    } = DefaultRows;
 
     /// <summary>Gets the caret, in characters from the start.</summary>
     public int Caret => Math.Min(_caret, _text.Length);
@@ -108,6 +122,15 @@ public sealed class TextField : Element
 
     /// <summary>Gets or sets how far the text is scrolled to keep the caret in view, in device pixels.</summary>
     internal double Scroll { get; set; }
+
+    /// <summary>Gets or sets how far a multi-line field is scrolled down its lines.</summary>
+    internal double ScrollTop { get; set; }
+
+    /// <summary>Gets or sets the caret position a multi-line field last scrolled into view, so the wheel can scroll away from a caret that has not moved.</summary>
+    internal int KeptCaret { get; set; } = -1;
+
+    /// <summary>Gets a multi-line field's wrapped lines.</summary>
+    internal TextLines Lines { get; } = new();
 
     /// <summary>Replaces the text as the user would, signalling the edit, and places the caret.</summary>
     /// <param name="text">The new text.</param>

@@ -37,8 +37,8 @@ public static class ElementTextInput
             return;
         }
 
-        var line = text.Replace("\r\n", " ", StringComparison.Ordinal).Replace('\n', ' ').Replace('\r', ' ');
-        Replace(field, line);
+        var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        Replace(field, field.Kind == TextFieldKind.MultiLine ? lines : lines.Replace('\n', ' '));
     }
 
     /// <summary>Gets the room a field keeps at its end: a search field's clear button while it holds text.</summary>
@@ -89,6 +89,12 @@ public static class ElementTextInput
         if (key == Core.Input.Key.Escape && field.Kind == TextFieldKind.Search && field.Text.Length > 0)
         {
             field.Edit(string.Empty, 0);
+            return true;
+        }
+
+        if (key == Core.Input.Key.Enter && field.Kind == TextFieldKind.MultiLine)
+        {
+            Replace(field, "\n");
             return true;
         }
 

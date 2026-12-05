@@ -173,6 +173,19 @@ public static class ElementScrolling
                 return true;
             }
 
+            case TextField { Kind: TextFieldKind.MultiLine } area:
+            {
+                var scrolled = ElementTextArea.ScrollBy(host.Look, area, by);
+                if (Math.Abs(scrolled - area.ScrollTop) < Still)
+                {
+                    return false;
+                }
+
+                area.ScrollTop = scrolled;
+                area.Invalidate(false);
+                return true;
+            }
+
             case ScrollView view:
             {
                 var scrolled = Math.Clamp(view.Scroll + by, 0, ElementLayout.MostScroll(view));

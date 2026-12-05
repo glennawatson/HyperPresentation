@@ -285,6 +285,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     private static AccessibleStates KindStatesOf(Element element) => element switch
     {
         CheckBox { IsChecked: true } or RadioButton { IsChecked: true } or MenuItem { IsChecked: true } => AccessibleStates.Checked,
+        TextField { Kind: TextFieldKind.MultiLine } => AccessibleStates.Editable | AccessibleStates.MultiLine,
         TextField => AccessibleStates.Editable,
         Slider or ProgressBar => AccessibleStates.Horizontal,
         ComboBox => AccessibleStates.Expandable,

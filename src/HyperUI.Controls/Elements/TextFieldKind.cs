@@ -15,4 +15,7 @@ public enum TextFieldKind
 
     /// <summary>A search: a clear button shows while it holds text, and Escape clears it.</summary>
     Search = 2,
+
+    /// <summary>Several lines that wrap to the field's width: Enter starts a new line and the field scrolls down its text.</summary>
+    MultiLine = 3,
 }

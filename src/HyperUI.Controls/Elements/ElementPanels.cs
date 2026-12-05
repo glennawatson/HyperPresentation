@@ -325,7 +325,10 @@ internal static class ElementPanels
         return height;
     }
 
-    /// <summary>Places a child in its cell: fields and panels fill the cell's width, others keep their own, centred down the row.</summary>
+    /// <summary>
+    /// Places a child in its cell: fields and panels fill the cell's width, others keep their own. A short child is centred on the
+    /// row's first line, so a label lines up with the first line of a tall field beside it.
+    /// </summary>
     /// <param name="look">The look.</param>
     /// <param name="child">The child.</param>
     /// <param name="cell">The cell.</param>
@@ -335,7 +338,8 @@ internal static class ElementPanels
         var fills = double.IsNaN(child.Width) && (child is Panel || ElementLayout.StretchesAcross(child));
         var width = fills ? cell.Width : Math.Min(size.Width, cell.Width);
         var height = child is Panel && double.IsNaN(child.Height) ? cell.Height : Math.Min(size.Height, cell.Height);
-        ElementLayout.Arrange(look, child, new(cell.X, Math.Round(cell.Y + ((cell.Height - height) * Ink.Half)), width, height));
+        var band = Math.Max(height, Math.Min(cell.Height, look.Metrics.ControlHeight));
+        ElementLayout.Arrange(look, child, new(cell.X, Math.Round(cell.Y + ((band - height) * Ink.Half)), width, height));
     }
 
     /// <summary>Measures a split view: its two panes and the divider between them.</summary>

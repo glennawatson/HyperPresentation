@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text;
 using HyperUI.Controls.Painting;
 using HyperUI.Core.Input;
@@ -123,7 +124,7 @@ public static class ElementInput
             case TextField selecting:
             {
                 // Dragging across a field selects from where the press began.
-                selecting.MoveCaret(IndexAt(host.Look, selecting, x), true);
+                selecting.MoveCaret(CaretAt(host.Look, selecting, x, y), true);
                 return true;
             }
 
@@ -277,7 +278,7 @@ public static class ElementInput
         }
         else if (hit is TextField field)
         {
-            field.MoveCaret(IndexAt(host.Look, field, x), extend);
+            field.MoveCaret(CaretAt(host.Look, field, x, y), extend);
         }
         else if (hit is Slider slider)
         {
@@ -414,7 +415,7 @@ public static class ElementInput
         RadioButton radio => RadioKey(host, radio, key),
         Slider slider => SliderKey(slider, key),
         ComboBox combo => ComboKey(host, combo, key, held),
-        TextField field => ElementTextInput.Key(field, key, held, host.Clipboard),
+        TextField field => FieldKey(host, field, key, held),
         ListView list => ElementScrolling.ListKey(host, list, key),
         TabView tabs => TabStrip.Key(tabs, key),
         _ => ElementKinds.Key(host, focused, key, held),
@@ -851,24 +852,27 @@ public static class ElementInput
     /// <param name="field">The field.</param>
     /// <param name="x">The point's x.</param>
     /// <returns>The caret position.</returns>
-    private static int IndexAt(ControlLook look, TextField field, double x)
-    {
-        var target = x - TextFieldPainter.TextArea(look, field.Bounds).X + field.Scroll;
-        var text = field.Shown;
-        var previous = 0.0;
-        for (var i = 1; i <= text.Length; i++)
-        {
-            var width = look.Text.Measure(text, i, look.Body);
-            if (width >= target)
-            {
-                return target - previous < width - target ? i - 1 : i;
-            }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int IndexAt(ControlLook look, TextField field, double x) =>
+        ElementTextArea.Nearest(look, field.Shown, x - TextFieldPainter.TextArea(look, field.Bounds).X + field.Scroll);
 
-            previous = width;
-        }
+    /// <summary>Gets the character nearest a point in a text field, down the lines of a multi-line field or across a single line.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="field">The field.</param>
+    /// <param name="x">The point's x.</param>
+    /// <param name="y">The point's y.</param>
+    /// <returns>The caret position.</returns>
+    private static int CaretAt(ControlLook look, TextField field, double x, double y) =>
+        field.Kind == TextFieldKind.MultiLine ? ElementTextArea.IndexAt(look, field, x, y) : IndexAt(look, field, x);
 
-        return text.Length;
-    }
+    /// <summary>Lets a text field use a key: a multi-line field moves between its lines first, then every field edits.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="field">The field.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when the field used the key.</returns>
+    private static bool FieldKey(ElementHost host, TextField field, Key key, KeyModifiers held) =>
+        (field.Kind == TextFieldKind.MultiLine && ElementTextArea.Key(host.Look, field, key, held)) || ElementTextInput.Key(field, key, held, host.Clipboard);
 
     /// <summary>Gets the place of an element among its siblings.</summary>
     /// <param name="children">The siblings.</param>

@@ -86,6 +86,8 @@ internal static class ElementsGallery
         form.Add(new Slider { Value = 1 });
         form.Add(new Label { Text = "Calm colours" });
         form.Add(new Switch { IsOn = true });
+        form.Add(new Label { Text = "Notes" });
+        form.Add(new TextField { Kind = TextFieldKind.MultiLine, Rows = 1 + 1 + 1, Text = "Softer contrast and wider line spacing make long reading easier.\nShort lines help too." });
         var page = new Expander { Header = "Page", IsExpanded = true };
         page.Add(form);
         var advanced = new Expander { Header = "Advanced" };
