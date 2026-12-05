@@ -24,4 +24,10 @@ public enum PointerCursor
 
     /// <summary>The arrows of all four directions, while the pages are being moved.</summary>
     Move = 5,
+
+    /// <summary>The left and right arrows, over a divider that resizes side by side panes.</summary>
+    ResizeAcross = 6,
+
+    /// <summary>The up and down arrows, over a divider that resizes stacked panes.</summary>
+    ResizeDown = 7,
 }

@@ -368,6 +368,11 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             return tabs.SelectedPage is { } page ? [IdOf(page)] : [];
         }
 
+        if (!ElementPanels.IsOpen(panel))
+        {
+            return [];
+        }
+
         var ids = new List<int>(panel.Children.Count + 1);
         for (var i = 0; i < panel.Children.Count; i++)
         {

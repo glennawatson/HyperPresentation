@@ -22,6 +22,9 @@ internal static class ElementsGallery
     /// <summary>The number box's largest value.</summary>
     private const double LargestSize = 28;
 
+    /// <summary>The share of the split view its list takes.</summary>
+    private const double SplitShare = 0.3;
+
     /// <summary>Builds the window.</summary>
     /// <returns>The window's tree.</returns>
     internal static Column Build()
@@ -67,16 +70,55 @@ internal static class ElementsGallery
         return window;
     }
 
-    /// <summary>Draws the window into a frame and writes it as a picture beside the test binaries.</summary>
+    /// <summary>Builds a window of the layout panels: a split view with a list beside expanders that hold a form grid.</summary>
+    /// <returns>The window's tree.</returns>
+    internal static Column BuildPanels()
+    {
+        var sections = new Column { Padding = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 };
+        sections.Add(new Label { Text = "Sections", Kind = LabelKind.Heading });
+        sections.Add(new ListView { Items = ["Reading", "Comfort", "Sounds", "Shortcuts"], SelectedIndex = 1, Grow = 1 });
+        var form = new Grid();
+        form.Add(new Label { Text = "Name" });
+        form.Add(new TextField { Text = "Comfort" });
+        form.Add(new Label { Text = "Text size" });
+        form.Add(new NumberBox { Value = FontSize, Minimum = SmallestSize, Maximum = LargestSize });
+        form.Add(new Label { Text = "Line spacing" });
+        form.Add(new Slider { Value = 1 });
+        form.Add(new Label { Text = "Calm colours" });
+        form.Add(new Switch { IsOn = true });
+        var page = new Expander { Header = "Page", IsExpanded = true };
+        page.Add(form);
+        var advanced = new Expander { Header = "Advanced" };
+        advanced.Add(new CheckBox { Text = "Hidden while closed" });
+        var details = new Column { Padding = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 };
+        details.Add(page);
+        details.Add(advanced);
+        var split = new SplitView { Grow = 1, Position = SplitShare };
+        split.Add(sections);
+        split.Add(details);
+        var window = new Column();
+        window.Add(split);
+        return window;
+    }
+
+    /// <summary>Draws the window of every element into a frame and writes it as a picture beside the test binaries.</summary>
     /// <param name="frame">The frame.</param>
     /// <param name="palette">The colours.</param>
     /// <param name="file">The picture's file name.</param>
     /// <returns>The host, laid out and drawn.</returns>
-    internal static ElementHost Draw(CpuFrame frame, ControlPalette palette, string file)
+    internal static ElementHost Draw(CpuFrame frame, ControlPalette palette, string file) => Draw(frame, palette, file, Build());
+
+    /// <summary>Draws a window into a frame and writes it as a picture beside the test binaries.</summary>
+    /// <param name="frame">The frame.</param>
+    /// <param name="palette">The colours.</param>
+    /// <param name="file">The picture's file name.</param>
+    /// <param name="root">The window's tree.</param>
+    /// <returns>The host, laid out and drawn.</returns>
+    internal static ElementHost Draw(CpuFrame frame, ControlPalette palette, string file, Element root)
     {
         var text = new FontTextPainter(frame.Backend.Surfaces);
         var look = new ControlLook(palette, ControlMetrics.Default, frame.Shapes, text);
-        var host = ElementHost.Attach(Build(), look);
+        var host = ElementHost.Attach(root, look);
         var size = frame.Backend.Size;
         host.Resize(new(0, 0, size.Width, size.Height));
         using (var pass = frame.Backend.BeginFrame())

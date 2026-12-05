@@ -195,6 +195,19 @@ public sealed class UiWindow : IDisposable
         _shapes?.Dispose();
     }
 
+    /// <summary>Gets the pointer shape for what is under the pointer or held: the text beam over a usable field, the two-headed arrow over a divider, otherwise the arrow.</summary>
+    /// <param name="under">The element under the pointer, or held.</param>
+    /// <returns>The shape.</returns>
+    private static PointerCursor CursorFor(Element? under) => under switch
+    {
+        null => PointerCursor.Arrow,
+        _ when !ElementInput.IsUsable(under) => PointerCursor.Arrow,
+        TextField => PointerCursor.Text,
+        SplitView { IsStacked: true } => PointerCursor.ResizeDown,
+        SplitView => PointerCursor.ResizeAcross,
+        _ => PointerCursor.Arrow,
+    };
+
     /// <summary>Follows the window's events and the tree's requests for frames.</summary>
     private void Follow()
     {
@@ -236,10 +249,10 @@ public sealed class UiWindow : IDisposable
         ShowCursor();
     }
 
-    /// <summary>Shows the text cursor over a usable text field and the arrow elsewhere.</summary>
+    /// <summary>Shows the pointer shape for what is held, or else what is under the pointer.</summary>
     private void ShowCursor()
     {
-        var cursor = Host.Hovered is TextField field && ElementInput.IsUsable(field) ? PointerCursor.Text : PointerCursor.Arrow;
+        var cursor = CursorFor(Host.Pressed ?? Host.Hovered);
         if (cursor == _cursor)
         {
             return;

@@ -110,6 +110,42 @@ public static class ElementInput
         _ => null,
     };
 
+    /// <summary>Drags a held control with the pointer: selects across a field, moves a slider or a divider.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="held">The held control.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    /// <returns><see langword="true"/> when the held control follows the pointer.</returns>
+    private static bool Drag(ElementHost host, Element held, double x, double y)
+    {
+        switch (held)
+        {
+            case TextField selecting:
+            {
+                // Dragging across a field selects from where the press began.
+                selecting.MoveCaret(IndexAt(host.Look, selecting, x), true);
+                return true;
+            }
+
+            case SplitView split:
+            {
+                ElementPanels.Drag(host.Look, split, x, y);
+                return true;
+            }
+
+            case Slider slider:
+            {
+                slider.Change(slider.Minimum + (SliderPainter.FractionAt(host.Look, slider.Bounds, x) * (slider.Maximum - slider.Minimum)));
+                return true;
+            }
+
+            default:
+            {
+                return false;
+            }
+        }
+    }
+
     /// <summary>Handles the pointer moving: tracks the control under it and drags a held slider.</summary>
     /// <param name="host">The host.</param>
     /// <param name="x">The pointer's x.</param>
@@ -122,16 +158,8 @@ public static class ElementInput
             return HighlightRow(host, combo, x, y);
         }
 
-        if (host.Pressed is TextField selecting)
+        if (host.Pressed is { } held && Drag(host, held, x, y))
         {
-            // Dragging across a field selects from where the press began.
-            selecting.MoveCaret(IndexAt(host.Look, selecting, x), true);
-            return true;
-        }
-
-        if (host.Pressed is Slider slider)
-        {
-            slider.Change(slider.Minimum + (SliderPainter.FractionAt(host.Look, slider.Bounds, x) * (slider.Maximum - slider.Minimum)));
             return true;
         }
 
@@ -721,9 +749,9 @@ public static class ElementInput
             return element;
         }
 
-        if (element is TabView tabs && TabStrip.Bounds(look, tabs).Contains(x, y))
+        if ((element is TabView tabs && TabStrip.Bounds(look, tabs).Contains(x, y)) || ElementPanels.HandleOf(look, element).Contains(x, y))
         {
-            return tabs;
+            return element;
         }
 
         if (element is not Panel panel)
@@ -766,18 +794,28 @@ public static class ElementInput
             return;
         }
 
-        if (element is Panel panel)
+        if (element is not Panel panel)
         {
-            var children = panel.Children;
-            for (var i = 0; i < children.Count; i++)
-            {
-                Walk(children[i], walk);
-            }
-
+            Visit(element, walk);
             return;
         }
 
-        Visit(element, walk);
+        if (ElementKinds.TakesKeyboard(panel))
+        {
+            // An expander's heading or a split view's divider comes before what it holds.
+            Visit(panel, walk);
+        }
+
+        if (!ElementPanels.IsOpen(panel))
+        {
+            return;
+        }
+
+        var children = panel.Children;
+        for (var i = 0; i < children.Count; i++)
+        {
+            Walk(children[i], walk);
+        }
     }
 
     /// <summary>Notes one control in a walk in keyboard order.</summary>

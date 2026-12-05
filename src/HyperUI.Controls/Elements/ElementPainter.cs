@@ -131,6 +131,12 @@ public static class ElementPainter
                 return true;
             }
 
+            case Expander or SplitView:
+            {
+                DrawParts(pass, host, (Panel)element);
+                return true;
+            }
+
             case ToolBar or StatusBar:
             {
                 SurfacePainter.HeaderBar(pass, host.Look, element.Bounds);
@@ -166,6 +172,29 @@ public static class ElementPainter
         for (var i = 0; i < children.Count; i++)
         {
             Draw(pass, host, children[i]);
+        }
+    }
+
+    /// <summary>Draws an expander's heading and, when open, its children; or a split view's panes and divider.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="panel">The expander or split view.</param>
+    private static void DrawParts(IFramePass pass, ElementHost host, Panel panel)
+    {
+        var state = StateOf(host, panel);
+        if (panel is Expander expander)
+        {
+            ExpanderPainter.Draw(pass, host.Look, ExpanderPainter.HeaderBounds(host.Look, expander.Bounds), expander.Header, expander.IsExpanded, state);
+            if (!expander.IsExpanded)
+            {
+                return;
+            }
+        }
+
+        DrawChildren(pass, host, panel);
+        if (panel is SplitView { Divider.Width: > 0 } split)
+        {
+            DividerPainter.Draw(pass, host.Look, split.Divider, state);
         }
     }
 

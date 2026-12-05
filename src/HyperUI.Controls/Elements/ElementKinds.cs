@@ -50,7 +50,7 @@ internal static class ElementKinds
     /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool TakesKeyboard(Element element) => element is Switch or Link or NumberBox or SegmentedControl or ToolButton;
+    internal static bool TakesKeyboard(Element element) => element is Switch or Link or NumberBox or SegmentedControl or ToolButton or Expander or SplitView;
 
     /// <summary>Draws an element of a kind kept here.</summary>
     /// <param name="pass">The frame.</param>
@@ -183,6 +183,12 @@ internal static class ElementKinds
                 break;
             }
 
+            case Expander expander:
+            {
+                expander.Toggle();
+                break;
+            }
+
             default:
             {
                 // Other kinds act on the press, or not at all.
@@ -204,6 +210,7 @@ internal static class ElementKinds
         ToolButton tool when key is Core.Input.Key.Space or Core.Input.Key.Enter => Do(tool.Click),
         NumberBox number => NumberKey(host, number, key, held),
         SegmentedControl segments => SegmentKey(segments, key),
+        Expander or SplitView => ElementPanels.Key(element, key),
         _ => false,
     };
 
@@ -268,7 +275,9 @@ internal static class ElementKinds
         ToolBar => AccessibleRole.ToolBar,
         StatusBar or InfoBar => AccessibleRole.StatusBar,
         BusyIndicator => AccessibleRole.ProgressBar,
-        Spacer => AccessibleRole.Panel,
+        Spacer or Grid => AccessibleRole.Panel,
+        Expander => AccessibleRole.Group,
+        SplitView => AccessibleRole.SplitPane,
         _ => null,
     };
 
@@ -283,6 +292,7 @@ internal static class ElementKinds
         BusyIndicator busy => busy.Text,
         SegmentedControl segments => segments.SelectedIndex < segments.Items.Count ? segments.Items[segments.SelectedIndex] : segments.Name,
         ToolButton tool => string.IsNullOrEmpty(tool.Text) ? tool.ToolTip : tool.Text,
+        Expander expander => expander.Header,
         _ => null,
     };
 
@@ -294,6 +304,7 @@ internal static class ElementKinds
         Switch toggle => toggle.IsOn,
         NumberBox number => number.Value,
         SegmentedControl segments => segments.SelectedIndex,
+        SplitView split => split.Position,
         _ => null,
     };
 
@@ -305,6 +316,10 @@ internal static class ElementKinds
         Switch { IsOn: true } or ToolButton { IsChecked: true } => AccessibleStates.Checked | AccessibleStates.Pressed,
         NumberBox => AccessibleStates.Editable,
         BusyIndicator { IsActive: true } => AccessibleStates.Busy,
+        Expander { IsExpanded: true } => AccessibleStates.Expandable | AccessibleStates.Expanded,
+        Expander => AccessibleStates.Expandable,
+        SplitView { IsStacked: true } => AccessibleStates.Vertical,
+        SplitView => AccessibleStates.Horizontal,
         _ => AccessibleStates.None,
     };
 
@@ -315,6 +330,8 @@ internal static class ElementKinds
     {
         Switch => [AccessibleActions.Toggle],
         Link or ToolButton => [AccessibleActions.Click],
+        Expander { IsExpanded: true } => [AccessibleActions.Collapse],
+        Expander => [AccessibleActions.Expand],
         _ => null,
     };
 
@@ -326,6 +343,7 @@ internal static class ElementKinds
         Switch toggle => Do(toggle.Toggle),
         Link link => Do(link.Click),
         ToolButton tool => Do(tool.Click),
+        Expander expander => Do(expander.Toggle),
         _ => false,
     };
 

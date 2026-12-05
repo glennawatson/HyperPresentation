@@ -60,6 +60,7 @@ internal static class AtSpiRoles
         64, // ToolTip
         49, // ScrollPane
         85, // Section
+        53, // SplitPane
     ];
 
     /// <summary>The names screen readers speak for each role, indexed by the app's role value.</summary>
@@ -107,6 +108,7 @@ internal static class AtSpiRoles
         "tool tip",
         "scroll pane",
         "section",
+        "split pane",
     ];
 
     /// <summary>Gets the AT-SPI role number of a role.</summary>

@@ -80,7 +80,7 @@ public static class ElementLayout
         {
             ArrangeTabs(look, tabs, bounds);
         }
-        else if (element is Panel panel and not MenuItem)
+        else if (element is Panel panel and not MenuItem && !ElementPanels.Arrange(look, panel, bounds))
         {
             // An item's children are its menu, which opens on its own, so they are never placed in the tree.
             ArrangeChildren(look, panel, ContentOf(look, panel, bounds));
@@ -164,42 +164,11 @@ public static class ElementLayout
     internal static double HeadingHeight(ControlLook look, Group group) =>
         string.IsNullOrEmpty(group.Title) ? 0 : LabelPainter.Measure(look, group.Title, LabelKind.Heading).Height;
 
-    /// <summary>Measures one element by its kind.</summary>
-    /// <param name="look">The look.</param>
-    /// <param name="element">The element.</param>
-    /// <returns>The size.</returns>
-    private static ControlSize MeasureCore(ControlLook look, Element element) => element switch
-    {
-        TabView tabs => MeasureTabs(look, tabs),
-        MenuItem item => ToolButtonPainter.Measure(look, item.Text),
-        Panel panel => MeasurePanel(look, panel),
-        Label label => LabelPainter.Measure(look, label.Text, label.Kind),
-        Button button => ButtonPainter.Measure(look, button.Text),
-        CheckBox check => CheckPainter.Measure(look, check.Text),
-        RadioButton radio => CheckPainter.Measure(look, radio.Text),
-        _ => MeasureField(look, element),
-    };
-
-    /// <summary>Measures the elements that are not panels or text controls.</summary>
-    /// <param name="look">The look.</param>
-    /// <param name="element">The element.</param>
-    /// <returns>The size.</returns>
-    private static ControlSize MeasureField(ControlLook look, Element element) => element switch
-    {
-        TextField field => TextFieldPainter.Measure(look, field.Columns),
-        Slider => SliderPainter.Measure(look),
-        ProgressBar => ProgressPainter.Measure(look),
-        ComboBox combo => ComboBoxPainter.Measure(look, Widest(look, combo)),
-        Separator => new(look.Metrics.Line + look.Metrics.Spacing, look.Metrics.Line + look.Metrics.Spacing),
-        ListView list => ListPainter.Measure(look, list.VisibleRows),
-        _ => ElementKinds.Measure(look, element) ?? default,
-    };
-
     /// <summary>Measures a panel from its visible children.</summary>
     /// <param name="look">The look.</param>
     /// <param name="panel">The panel.</param>
     /// <returns>The size.</returns>
-    private static ControlSize MeasurePanel(ControlLook look, Panel panel)
+    internal static ControlSize MeasurePanel(ControlLook look, Panel panel)
     {
         var vertical = panel.Orientation == Orientation.Vertical;
         var spacing = SpacingOf(look, panel);
@@ -232,6 +201,97 @@ public static class ElementLayout
 
         return panel is Group group ? WithHeading(look, group, size) : size;
     }
+
+    /// <summary>Places a panel's children along its direction.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="panel">The panel.</param>
+    /// <param name="content">The area inside the panel's padding.</param>
+    internal static void ArrangeChildren(ControlLook look, Panel panel, in LayoutRect content)
+    {
+        var vertical = panel.Orientation == Orientation.Vertical;
+        var spacing = SpacingOf(look, panel);
+        var children = panel.Children;
+        var used = 0.0;
+        var weights = 0.0;
+        var shown = 0;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            if (!child.IsVisible)
+            {
+                continue;
+            }
+
+            used += vertical ? child.Desired.Height : child.Desired.Width;
+            weights += child.Grow;
+            shown++;
+        }
+
+        used += Math.Max(0, shown - 1) * spacing;
+        var spare = Math.Max(0, (vertical ? content.Height : content.Width) - used);
+        var at = vertical ? content.Y : content.X;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            if (!child.IsVisible)
+            {
+                child.Bounds = default;
+                continue;
+            }
+
+            var extra = weights > 0 ? spare * child.Grow / weights : 0;
+            at = Place(look, child, content, vertical, at, extra) + spacing;
+        }
+    }
+
+    /// <summary>Gets whether a control stretches across a column: fields, sliders, bars, lists and the kinds that ask to.</summary>
+    /// <param name="child">The control.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    internal static bool StretchesAcross(Element child) =>
+        child is TextField or Slider or ProgressBar or ComboBox or ListView || ElementKinds.Stretches(child);
+
+    /// <summary>Gets the space between a panel's children.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="panel">The panel.</param>
+    /// <returns>The space.</returns>
+    internal static double SpacingOf(ControlLook look, Panel panel) => double.IsNaN(panel.Spacing) ? look.Metrics.Spacing : panel.Spacing;
+
+    /// <summary>Gets the space inside a panel's edge: the look's margin for a group, none for other panels, unless asked.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="panel">The panel.</param>
+    /// <returns>The space.</returns>
+    internal static double PaddingOf(ControlLook look, Panel panel) => double.IsNaN(panel.Padding) ? DefaultPadding(look, panel) : panel.Padding;
+
+    /// <summary>Measures one element by its kind.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <returns>The size.</returns>
+    private static ControlSize MeasureCore(ControlLook look, Element element) => element switch
+    {
+        TabView tabs => MeasureTabs(look, tabs),
+        MenuItem item => ToolButtonPainter.Measure(look, item.Text),
+        Panel panel => ElementPanels.Measure(look, panel) ?? MeasurePanel(look, panel),
+        Label label => LabelPainter.Measure(look, label.Text, label.Kind),
+        Button button => ButtonPainter.Measure(look, button.Text),
+        CheckBox check => CheckPainter.Measure(look, check.Text),
+        RadioButton radio => CheckPainter.Measure(look, radio.Text),
+        _ => MeasureField(look, element),
+    };
+
+    /// <summary>Measures the elements that are not panels or text controls.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <returns>The size.</returns>
+    private static ControlSize MeasureField(ControlLook look, Element element) => element switch
+    {
+        TextField field => TextFieldPainter.Measure(look, field.Columns),
+        Slider => SliderPainter.Measure(look),
+        ProgressBar => ProgressPainter.Measure(look),
+        ComboBox combo => ComboBoxPainter.Measure(look, Widest(look, combo)),
+        Separator => new(look.Metrics.Line + look.Metrics.Spacing, look.Metrics.Line + look.Metrics.Spacing),
+        ListView list => ListPainter.Measure(look, list.VisibleRows),
+        _ => ElementKinds.Measure(look, element) ?? default,
+    };
 
     /// <summary>Adds a group's heading to the size of its frame.</summary>
     /// <param name="look">The look.</param>
@@ -316,48 +376,6 @@ public static class ElementLayout
         ArrangeChildren(look, scroll, ContentOf(look, scroll, content));
     }
 
-    /// <summary>Places a panel's children along its direction.</summary>
-    /// <param name="look">The look.</param>
-    /// <param name="panel">The panel.</param>
-    /// <param name="content">The area inside the panel's padding.</param>
-    private static void ArrangeChildren(ControlLook look, Panel panel, in LayoutRect content)
-    {
-        var vertical = panel.Orientation == Orientation.Vertical;
-        var spacing = SpacingOf(look, panel);
-        var children = panel.Children;
-        var used = 0.0;
-        var weights = 0.0;
-        var shown = 0;
-        for (var i = 0; i < children.Count; i++)
-        {
-            var child = children[i];
-            if (!child.IsVisible)
-            {
-                continue;
-            }
-
-            used += vertical ? child.Desired.Height : child.Desired.Width;
-            weights += child.Grow;
-            shown++;
-        }
-
-        used += Math.Max(0, shown - 1) * spacing;
-        var spare = Math.Max(0, (vertical ? content.Height : content.Width) - used);
-        var at = vertical ? content.Y : content.X;
-        for (var i = 0; i < children.Count; i++)
-        {
-            var child = children[i];
-            if (!child.IsVisible)
-            {
-                child.Bounds = default;
-                continue;
-            }
-
-            var extra = weights > 0 ? spare * child.Grow / weights : 0;
-            at = Place(look, child, content, vertical, at, extra) + spacing;
-        }
-    }
-
     /// <summary>Places one child and gives the end of its room along the panel.</summary>
     /// <param name="look">The look.</param>
     /// <param name="child">The child.</param>
@@ -400,30 +418,12 @@ public static class ElementLayout
         return child is Panel or Separator || (vertical && StretchesAcross(child));
     }
 
-    /// <summary>Gets whether a control stretches across a column: fields, sliders, bars, lists and the kinds that ask to.</summary>
-    /// <param name="child">The control.</param>
-    /// <returns><see langword="true"/> when it does.</returns>
-    private static bool StretchesAcross(Element child) =>
-        child is TextField or Slider or ProgressBar or ComboBox or ListView || ElementKinds.Stretches(child);
-
     /// <summary>Applies the size an element asks for in place of what it measured.</summary>
     /// <param name="element">The element.</param>
     /// <param name="measured">The measured size.</param>
     /// <returns>The size.</returns>
     private static ControlSize Asked(Element element, in ControlSize measured) =>
         new(double.IsNaN(element.Width) ? measured.Width : element.Width, double.IsNaN(element.Height) ? measured.Height : element.Height);
-
-    /// <summary>Gets the space between a panel's children.</summary>
-    /// <param name="look">The look.</param>
-    /// <param name="panel">The panel.</param>
-    /// <returns>The space.</returns>
-    private static double SpacingOf(ControlLook look, Panel panel) => double.IsNaN(panel.Spacing) ? look.Metrics.Spacing : panel.Spacing;
-
-    /// <summary>Gets the space inside a panel's edge: the look's margin for a group, none for other panels, unless asked.</summary>
-    /// <param name="look">The look.</param>
-    /// <param name="panel">The panel.</param>
-    /// <returns>The space.</returns>
-    private static double PaddingOf(ControlLook look, Panel panel) => double.IsNaN(panel.Padding) ? DefaultPadding(look, panel) : panel.Padding;
 
     /// <summary>Gets the padding a panel has when none is asked: a dialog's and a group's margin, a bar's half spacing.</summary>
     /// <param name="look">The look.</param>

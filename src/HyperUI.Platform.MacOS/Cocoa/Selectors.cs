@@ -181,6 +181,12 @@ internal static class Selectors
     /// <summary>Gets <c>openHandCursor</c>.</summary>
     internal static nint OpenHandCursor { get; } = NativeMethods.Selector("openHandCursor");
 
+    /// <summary>Gets <c>resizeLeftRightCursor</c>.</summary>
+    internal static nint ResizeLeftRightCursor { get; } = NativeMethods.Selector("resizeLeftRightCursor");
+
+    /// <summary>Gets <c>resizeUpDownCursor</c>.</summary>
+    internal static nint ResizeUpDownCursor { get; } = NativeMethods.Selector("resizeUpDownCursor");
+
     /// <summary>Gets <c>sharedWorkspace</c>.</summary>
     internal static nint SharedWorkspace { get; } = NativeMethods.Selector("sharedWorkspace");
 

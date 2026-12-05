@@ -340,6 +340,8 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
             PointerCursor.Cross => Selectors.CrosshairCursor,
             PointerCursor.Text => Selectors.BeamCursor,
             PointerCursor.Move => Selectors.OpenHandCursor,
+            PointerCursor.ResizeAcross => Selectors.ResizeLeftRightCursor,
+            PointerCursor.ResizeDown => Selectors.ResizeUpDownCursor,
             _ => Selectors.ArrowCursor,
         };
         NativeMethods.SendVoid(NativeMethods.Send(NativeMethods.GetClass("NSCursor"), shape), Selectors.Set);

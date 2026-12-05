@@ -1,0 +1,466 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperUI.Controls.Painting;
+using HyperUI.Core.Input;
+using HyperUI.Core.Layout;
+
+namespace HyperUI.Controls.Elements;
+
+/// <summary>Measures, places and drives the panels with parts of their own: expanders, grids and split views.</summary>
+internal static class ElementPanels
+{
+    /// <summary>How far an arrow key moves a divider, as a share of the room.</summary>
+    private const double KeyStep = 0.05;
+
+    /// <summary>Gets whether a panel's children are shown: all but a closed expander's.</summary>
+    /// <param name="panel">The panel.</param>
+    /// <returns><see langword="true"/> when the children show.</returns>
+    internal static bool IsOpen(Panel panel) => panel is not Expander { IsExpanded: false };
+
+    /// <summary>Measures a panel kept here.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="panel">The panel.</param>
+    /// <returns>The size, or <see langword="null"/> for a panel that is not kept here.</returns>
+    internal static ControlSize? Measure(ControlLook look, Panel panel) => panel switch
+    {
+        Expander expander => MeasureExpander(look, expander),
+        Grid grid => MeasureGrid(look, grid),
+        SplitView split => MeasureSplit(look, split),
+        _ => null,
+    };
+
+    /// <summary>Places a panel kept here and its children.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="panel">The panel.</param>
+    /// <param name="bounds">The panel's box.</param>
+    /// <returns><see langword="true"/> when the panel is kept here.</returns>
+    internal static bool Arrange(ControlLook look, Panel panel, in LayoutRect bounds)
+    {
+        switch (panel)
+        {
+            case Expander expander:
+            {
+                ArrangeExpander(look, expander, bounds);
+                return true;
+            }
+
+            case Grid grid:
+            {
+                ArrangeGrid(look, grid, bounds);
+                return true;
+            }
+
+            case SplitView split:
+            {
+                ArrangeSplit(look, split, bounds);
+                return true;
+            }
+
+            default:
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>Gets the part of a panel the panel itself takes the pointer on: an expander's heading or a split view's divider.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <returns>The part, or an empty box.</returns>
+    internal static LayoutRect HandleOf(ControlLook look, Element element) => element switch
+    {
+        Expander expander => ExpanderPainter.HeaderBounds(look, expander.Bounds),
+        SplitView split => split.Divider,
+        _ => default,
+    };
+
+    /// <summary>Moves a held divider to the pointer.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="split">The split view.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    internal static void Drag(ControlLook look, SplitView split, double x, double y)
+    {
+        var content = ElementLayout.ContentOf(look, split, split.Bounds);
+        var thickness = DividerPainter.Thickness(look);
+        var room = (split.IsStacked ? content.Height : content.Width) - thickness;
+        if (room <= 0)
+        {
+            return;
+        }
+
+        var offset = (split.IsStacked ? y - content.Y : x - content.X) - (thickness * Ink.Half);
+        split.Move(offset / room);
+    }
+
+    /// <summary>Lets a panel kept here use a key.</summary>
+    /// <param name="element">The element the keyboard is on.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    internal static bool Key(Element element, Key key) => element switch
+    {
+        Expander expander => ExpanderKey(expander, key),
+        SplitView split => SplitKey(split, key),
+        _ => false,
+    };
+
+    /// <summary>Handles a key on an expander: Space and Enter turn it over, Left closes it and Right opens it.</summary>
+    /// <param name="expander">The expander.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    private static bool ExpanderKey(Expander expander, Key key)
+    {
+        switch (key)
+        {
+            case Core.Input.Key.Space or Core.Input.Key.Enter:
+            {
+                expander.Toggle();
+                return true;
+            }
+
+            case Core.Input.Key.Left or Core.Input.Key.Right:
+            {
+                expander.Expand(key == Core.Input.Key.Right);
+                return true;
+            }
+
+            default:
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>Handles a key on a split view: the arrows move the divider a step, Home and End to the ends.</summary>
+    /// <param name="split">The split view.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    private static bool SplitKey(SplitView split, Key key)
+    {
+        var position = key switch
+        {
+            Core.Input.Key.Left or Core.Input.Key.Up => split.Position - KeyStep,
+            Core.Input.Key.Right or Core.Input.Key.Down => split.Position + KeyStep,
+            Core.Input.Key.Home => 0,
+            Core.Input.Key.End => 1,
+            _ => double.NaN,
+        };
+
+        if (double.IsNaN(position))
+        {
+            return false;
+        }
+
+        split.Move(position);
+        return true;
+    }
+
+    /// <summary>Measures an expander: its heading, and its children under it when open.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="expander">The expander.</param>
+    /// <returns>The size.</returns>
+    private static ControlSize MeasureExpander(ControlLook look, Expander expander)
+    {
+        var header = ExpanderPainter.Measure(look, expander.Header);
+        if (!expander.IsExpanded)
+        {
+            return header;
+        }
+
+        var content = ElementLayout.MeasurePanel(look, expander);
+        var indent = ExpanderPainter.Indent(look);
+        return new(Math.Max(header.Width, indent + content.Width), header.Height + ElementLayout.SpacingOf(look, expander) + content.Height);
+    }
+
+    /// <summary>Places an expander's children under its heading, lined up with the heading's text, or hides them when it is closed.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="expander">The expander.</param>
+    /// <param name="bounds">The expander's box.</param>
+    private static void ArrangeExpander(ControlLook look, Expander expander, in LayoutRect bounds)
+    {
+        if (!expander.IsExpanded)
+        {
+            Hide(expander, 0);
+            return;
+        }
+
+        var indent = ExpanderPainter.Indent(look);
+        var top = ExpanderPainter.HeaderBounds(look, bounds).Bottom + ElementLayout.SpacingOf(look, expander);
+        var content = new LayoutRect(bounds.X + indent, top, Math.Max(0, bounds.Width - indent), Math.Max(0, bounds.Bottom - top));
+        ElementLayout.ArrangeChildren(look, expander, ElementLayout.ContentOf(look, expander, content));
+    }
+
+    /// <summary>Measures a grid: its children, then its columns and rows.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="grid">The grid.</param>
+    /// <returns>The size.</returns>
+    private static ControlSize MeasureGrid(ControlLook look, Grid grid)
+    {
+        var children = grid.Children;
+        for (var i = 0; i < children.Count; i++)
+        {
+            _ = ElementLayout.Measure(look, children[i]);
+        }
+
+        Span<double> widths = stackalloc double[Grid.MostColumns];
+        var height = ColumnsAndHeight(look, grid, widths);
+        var width = (ColumnGap(look, grid) * (grid.Columns - 1)) + Sum(widths[..grid.Columns]);
+        var edge = ElementLayout.PaddingOf(look, grid);
+        return new(width + edge + edge, height + edge + edge);
+    }
+
+    /// <summary>Places a grid's children row by row; the last column takes the room left.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="grid">The grid.</param>
+    /// <param name="bounds">The grid's box.</param>
+    private static void ArrangeGrid(ControlLook look, Grid grid, in LayoutRect bounds)
+    {
+        var content = ElementLayout.ContentOf(look, grid, bounds);
+        var columns = grid.Columns;
+        var gap = ColumnGap(look, grid);
+        var spacing = ElementLayout.SpacingOf(look, grid);
+        Span<double> widths = stackalloc double[Grid.MostColumns];
+        _ = ColumnsAndHeight(look, grid, widths);
+        var last = columns - 1;
+        widths[last] = Math.Max(widths[last], content.Width - Sum(widths[..last]) - (gap * last));
+        var children = grid.Children;
+        var x = content.X;
+        var y = content.Y;
+        var column = 0;
+        var rowHeight = 0.0;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            if (!child.IsVisible)
+            {
+                child.Bounds = default;
+                continue;
+            }
+
+            if (column == 0)
+            {
+                rowHeight = RowHeight(grid, i);
+                x = content.X;
+            }
+
+            PlaceCell(look, child, new(Math.Round(x), Math.Round(y), Math.Round(widths[column]), rowHeight));
+            x += widths[column] + gap;
+            column++;
+            if (column < columns)
+            {
+                continue;
+            }
+
+            column = 0;
+            y += rowHeight + spacing;
+        }
+    }
+
+    /// <summary>Finds each column's width, the widest child in it, and the height of all the rows.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="grid">The grid, its children measured.</param>
+    /// <param name="widths">Takes the widths.</param>
+    /// <returns>The rows' height with the spacing between them.</returns>
+    private static double ColumnsAndHeight(ControlLook look, Grid grid, Span<double> widths)
+    {
+        var children = grid.Children;
+        var columns = grid.Columns;
+        var height = 0.0;
+        var rowHeight = 0.0;
+        var column = 0;
+        var rows = 0;
+        for (var i = 0; i < children.Count; i++)
+        {
+            if (!children[i].IsVisible)
+            {
+                continue;
+            }
+
+            var size = children[i].Desired;
+            widths[column] = Math.Max(widths[column], size.Width);
+            rowHeight = Math.Max(rowHeight, size.Height);
+            column++;
+            if (column < columns)
+            {
+                continue;
+            }
+
+            height += rowHeight;
+            rows++;
+            rowHeight = 0;
+            column = 0;
+        }
+
+        if (column > 0)
+        {
+            height += rowHeight;
+            rows++;
+        }
+
+        return height + (Math.Max(0, rows - 1) * ElementLayout.SpacingOf(look, grid));
+    }
+
+    /// <summary>Gets the height of the row that starts at a child: its tallest shown child.</summary>
+    /// <param name="grid">The grid.</param>
+    /// <param name="start">The row's first child.</param>
+    /// <returns>The height.</returns>
+    private static double RowHeight(Grid grid, int start)
+    {
+        var children = grid.Children;
+        var height = 0.0;
+        var taken = 0;
+        for (var i = start; i < children.Count && taken < grid.Columns; i++)
+        {
+            if (!children[i].IsVisible)
+            {
+                continue;
+            }
+
+            height = Math.Max(height, children[i].Desired.Height);
+            taken++;
+        }
+
+        return height;
+    }
+
+    /// <summary>Places a child in its cell: fields and panels fill the cell's width, others keep their own, centred down the row.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="child">The child.</param>
+    /// <param name="cell">The cell.</param>
+    private static void PlaceCell(ControlLook look, Element child, in LayoutRect cell)
+    {
+        var size = child.Desired;
+        var fills = double.IsNaN(child.Width) && (child is Panel || ElementLayout.StretchesAcross(child));
+        var width = fills ? cell.Width : Math.Min(size.Width, cell.Width);
+        var height = child is Panel && double.IsNaN(child.Height) ? cell.Height : Math.Min(size.Height, cell.Height);
+        ElementLayout.Arrange(look, child, new(cell.X, Math.Round(cell.Y + ((cell.Height - height) * Ink.Half)), width, height));
+    }
+
+    /// <summary>Measures a split view: its two panes and the divider between them.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="split">The split view.</param>
+    /// <returns>The size.</returns>
+    private static ControlSize MeasureSplit(ControlLook look, SplitView split)
+    {
+        var along = 0.0;
+        var across = 0.0;
+        var panes = 0;
+        var children = split.Children;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var size = ElementLayout.Measure(look, children[i]);
+            if (!children[i].IsVisible || panes == 1 + 1)
+            {
+                continue;
+            }
+
+            along += split.IsStacked ? size.Height : size.Width;
+            across = Math.Max(across, split.IsStacked ? size.Width : size.Height);
+            panes++;
+        }
+
+        along += panes > 1 ? DividerPainter.Thickness(look) : 0;
+        var edge = ElementLayout.PaddingOf(look, split);
+        return split.IsStacked ? new(across + edge + edge, along + edge + edge) : new(along + edge + edge, across + edge + edge);
+    }
+
+    /// <summary>Places a split view's two panes either side of the divider; each keeps at least a button's width while there is room.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="split">The split view.</param>
+    /// <param name="bounds">The split view's box.</param>
+    private static void ArrangeSplit(ControlLook look, SplitView split, in LayoutRect bounds)
+    {
+        var content = ElementLayout.ContentOf(look, split, bounds);
+        var first = Pane(split, 0);
+        var second = first < 0 ? -1 : Pane(split, first + 1);
+        Hide(split, second < 0 ? first + 1 : second + 1);
+        split.Divider = default;
+        if (second < 0)
+        {
+            if (first >= 0)
+            {
+                ElementLayout.Arrange(look, split.Children[first], content);
+            }
+
+            return;
+        }
+
+        var thickness = DividerPainter.Thickness(look);
+        var room = Math.Max(0, (split.IsStacked ? content.Height : content.Width) - thickness);
+        var least = Math.Min(room * Ink.Half, look.Metrics.ButtonMinWidth);
+        var lead = Math.Round(Math.Clamp(room * split.Position, least, room - least));
+        LayoutRect before;
+        LayoutRect after;
+        if (split.IsStacked)
+        {
+            before = content with { Height = lead };
+            split.Divider = new(content.X, content.Y + lead, content.Width, thickness);
+            after = new(content.X, split.Divider.Bottom, content.Width, room - lead);
+        }
+        else
+        {
+            before = content with { Width = lead };
+            split.Divider = new(content.X + lead, content.Y, thickness, content.Height);
+            after = new(split.Divider.Right, content.Y, room - lead, content.Height);
+        }
+
+        ElementLayout.Arrange(look, split.Children[first], before);
+        ElementLayout.Arrange(look, split.Children[second], after);
+    }
+
+    /// <summary>Finds the next shown child from an index.</summary>
+    /// <param name="panel">The panel.</param>
+    /// <param name="from">Where to start.</param>
+    /// <returns>The child's index, or -1.</returns>
+    private static int Pane(Panel panel, int from)
+    {
+        var children = panel.Children;
+        for (var i = from; i < children.Count; i++)
+        {
+            if (children[i].IsVisible)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Takes the children from an index on out of the layout.</summary>
+    /// <param name="panel">The panel.</param>
+    /// <param name="from">The first child to hide.</param>
+    private static void Hide(Panel panel, int from)
+    {
+        var children = panel.Children;
+        for (var i = Math.Max(0, from); i < children.Count; i++)
+        {
+            children[i].Bounds = default;
+        }
+    }
+
+    /// <summary>Gets the gap between a grid's columns: twice the gap between its rows, so labels stand apart from their fields.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="grid">The grid.</param>
+    /// <returns>The gap.</returns>
+    private static double ColumnGap(ControlLook look, Grid grid)
+    {
+        var spacing = ElementLayout.SpacingOf(look, grid);
+        return spacing + spacing;
+    }
+
+    /// <summary>Adds up widths.</summary>
+    /// <param name="widths">The widths.</param>
+    /// <returns>The sum.</returns>
+    private static double Sum(ReadOnlySpan<double> widths)
+    {
+        var sum = 0.0;
+        for (var i = 0; i < widths.Length; i++)
+        {
+            sum += widths[i];
+        }
+
+        return sum;
+    }
+}
