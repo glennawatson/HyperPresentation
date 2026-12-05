@@ -19,6 +19,11 @@ public sealed class ElementCoverageTests
             { "type": "BusyIndicator", "text": "Loading", "isActive": true },
             { "type": "TextField", "kind": "password", "placeholder": "Secret" },
             { "type": "TextField", "kind": "multiLine", "rows": 3, "columns": 30 },
+            { "type": "TextField", "isReadOnly": true, "error": "Use letters only", "suggestions": [ "Reading guide", "Release notes" ] },
+            { "type": "TimePicker", "time": "14:30", "minuteStep": 15 },
+            { "type": "MenuButton", "text": "Export", "isSplit": true, "glyph": "plus", "children": [ { "type": "MenuItem", "text": "As PDF" } ] },
+            { "type": "RadioGroup", "selectedIndex": 0, "children": [ { "type": "RadioButton", "text": "Small" } ] },
+            { "type": "CheckBox", "text": "All", "isIndeterminate": true },
             { "type": "NumberBox", "value": 12, "minimum": 8, "maximum": 28, "step": 2, "decimals": 0 },
             { "type": "SegmentedControl", "items": [ "Day", "Week" ], "selectedIndex": 1 },
             {
@@ -74,6 +79,7 @@ public sealed class ElementCoverageTests
         await Assert.That(outcome.Errors).IsEmpty();
         await Assert.That(outcome.Generated).Contains("new global::System.DateOnly(2026, 3, 15)");
         await Assert.That(outcome.Generated).Contains("0xFF3D6FB6u");
+        await Assert.That(outcome.Generated).Contains("new global::System.TimeOnly(14, 30)");
     }
 
     /// <summary>Verifies that the new elements' values bind both ways and their signals reach view model methods.</summary>
@@ -113,6 +119,7 @@ public sealed class ElementCoverageTests
     [Test]
     [Arguments("""{ "type": "DatePicker", "date": "15/03/2026" }""")]
     [Arguments("""{ "type": "DatePicker", "date": "2026-02-30" }""")]
+    [Arguments("""{ "type": "TimePicker", "time": "25:00" }""")]
     [Arguments("""{ "type": "ColorPicker", "selectedColor": "blue" }""")]
     [Arguments("""{ "type": "ColorPicker", "selectedColor": "#12345" }""")]
     [Arguments("""{ "type": "TreeView", "roots": [ { "children": [] } ] }""")]

@@ -672,15 +672,34 @@ A one-line text field.
 | Member | Takes | Description |
 | --- | --- | --- |
 | `columns` | whole number | The width of the field in average characters, used when it is measured. |
+| `error` | text | Why the text is not valid, shown under the field in the warning colour with the field outlined, and read to screen readers; empty when it is valid. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isReadOnly` | true or false | Whether the user can select and copy the text but not change it. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `text`, `password`, `search`, `multiLine` | What the field holds: plain text, a password, or a search. |
 | `placeholder` | text | The hint shown while the field is empty. |
 | `rows` | whole number | The number of lines a multi-line field shows before it scrolls. |
+| `suggestions` | list of text | The suggestions offered as the user types: those that hold the text open in a list under the field, as an auto-complete box or an editable combo box does. Empty offers none. |
 | `text` | text | The text. Setting it from code signals nothing and puts the caret at the end. |
 | `textChanged` | signal of string | The edits the user makes, with the new text. Text set from code is not signalled, so a binding never echoes. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## TimePicker
+
+A time of day as hours and minutes, in the culture's 12 or 24 hour form, with a stepper. Up and Down change the part the keyboard is on, minutes by MinuteStep; Left and Right move between the parts; digits type into the part.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `minuteStep` | whole number | The minutes Up and Down move. |
+| `time` | time, such as 14:30 | The time, or null for none. Setting it from code signals nothing. |
+| `timeChanged` | signal of TimeOnly | The times the user sets. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 

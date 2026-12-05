@@ -293,7 +293,7 @@ public static class ElementInput
         }
         else if (hit is ListView list)
         {
-            ElementScrolling.Press(host, list, y);
+            PressList(host, list, y);
         }
         else if (hit is TabView tabs)
         {
@@ -302,6 +302,19 @@ public static class ElementInput
         else if (hit is RowView rows)
         {
             ElementRows.Press(host, rows, x, y);
+        }
+    }
+
+    /// <summary>Makes the row under a press current; in a field's suggestion list, the press takes the suggestion.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="list">The list.</param>
+    /// <param name="y">The press's y.</param>
+    private static void PressList(ElementHost host, ListView list, double y)
+    {
+        ElementScrolling.Press(host, list, y);
+        if (list.Parent is TextField suggesting)
+        {
+            ElementSuggestions.Take(host, suggesting);
         }
     }
 
@@ -597,6 +610,7 @@ public static class ElementInput
         }
 
         ElementTextInput.Insert(field, new(code));
+        ElementSuggestions.Update(host, field);
         return true;
     }
 
@@ -880,7 +894,7 @@ public static class ElementInput
     /// <returns>The caret position.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int IndexAt(ControlLook look, TextField field, double x) =>
-        ElementTextArea.Nearest(look, field.Shown, x - TextFieldPainter.TextArea(look, field.Bounds).X + field.Scroll);
+        ElementTextArea.Nearest(look, field.Shown, x - TextFieldPainter.TextArea(look, ElementTextInput.BoxOf(look, field)).X + field.Scroll);
 
     /// <summary>Gets the character nearest a point in a text field, down the lines of a multi-line field or across a single line.</summary>
     /// <param name="look">The look.</param>
@@ -897,8 +911,22 @@ public static class ElementInput
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when the field used the key.</returns>
-    private static bool FieldKey(ElementHost host, TextField field, Key key, KeyModifiers held) =>
-        (field.Kind == TextFieldKind.MultiLine && ElementTextArea.Key(host.Look, field, key, held, host.Conventions)) || ElementTextInput.Key(field, key, held, host.Clipboard, host.Conventions);
+    private static bool FieldKey(ElementHost host, TextField field, Key key, KeyModifiers held)
+    {
+        if (ElementSuggestions.Key(host, field, key) || (field.Kind == TextFieldKind.MultiLine && ElementTextArea.Key(host.Look, field, key, held, host.Conventions)))
+        {
+            return true;
+        }
+
+        var text = field.Text;
+        var used = ElementTextInput.Key(field, key, held, host.Clipboard, host.Conventions);
+        if (!ReferenceEquals(text, field.Text))
+        {
+            ElementSuggestions.Update(host, field);
+        }
+
+        return used;
+    }
 
     /// <summary>Gets the place of an element among its siblings.</summary>
     /// <param name="children">The siblings.</param>

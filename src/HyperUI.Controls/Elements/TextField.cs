@@ -79,6 +79,33 @@ public sealed class TextField : Element
         set => SetLayout(ref field, Math.Max(1, value));
     } = DefaultColumns;
 
+    /// <summary>Gets or sets a value indicating whether the user can select and copy the text but not change it.</summary>
+    public bool IsReadOnly
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
+    /// <summary>
+    /// Gets or sets why the text is not valid, shown under the field in the warning colour with the field outlined, and read to screen
+    /// readers; empty when it is valid.
+    /// </summary>
+    public string Error
+    {
+        get;
+        set => SetLayout(ref field, value ?? string.Empty);
+    } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the suggestions offered as the user types: those that hold the text open in a list under the field, as an
+    /// auto-complete box or an editable combo box does. Empty offers none.
+    /// </summary>
+    public IReadOnlyList<string> Suggestions
+    {
+        get;
+        set => SetPaint(ref field, value ?? []);
+    } = [];
+
     /// <summary>Gets or sets the number of lines a multi-line field shows before it scrolls.</summary>
     public int Rows
     {
@@ -129,6 +156,12 @@ public sealed class TextField : Element
     /// <summary>Gets or sets the caret position a multi-line field last scrolled into view, so the wheel can scroll away from a caret that has not moved.</summary>
     internal int KeptCaret { get; set; } = -1;
 
+    /// <summary>Gets the list the matching suggestions open in, under the field.</summary>
+    internal ListView SuggestionList => field ??= new() { Parent = this };
+
+    /// <summary>Gets the suggestions that match the text now, kept so typing reuses one list.</summary>
+    internal List<string> Matches { get; } = [];
+
     /// <summary>Gets a multi-line field's wrapped lines.</summary>
     internal TextLines Lines { get; } = new();
 
@@ -137,7 +170,7 @@ public sealed class TextField : Element
     /// <param name="caret">The caret, in characters.</param>
     public void Edit(string text, int caret)
     {
-        if (!IsEnabled)
+        if (!IsEnabled || IsReadOnly)
         {
             return;
         }

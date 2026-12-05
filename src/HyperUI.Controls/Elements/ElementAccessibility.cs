@@ -303,6 +303,8 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         states |= element.IsVisible ? AccessibleStates.Showing : AccessibleStates.None;
         states |= ElementInput.IsFocusable(element) ? AccessibleStates.Focusable : AccessibleStates.None;
         states |= _host.Focused == element ? AccessibleStates.Focused : AccessibleStates.None;
+        states |= element is TextField { IsReadOnly: true } ? AccessibleStates.ReadOnly : AccessibleStates.None;
+        states |= element is TextField { Error.Length: > 0 } ? AccessibleStates.Invalid : AccessibleStates.None;
         return states | KindStatesOf(element) | (element is ComboBox && _host.OpenList == element ? AccessibleStates.Expanded : AccessibleStates.None);
     }
 
@@ -342,7 +344,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             element.Parent is { } parent ? IdOf(parent) : -1,
             RoleOf(element),
             NameOf(element),
-            element.ToolTip,
+            element is TextField { Error.Length: > 0 } invalid ? invalid.Error : element.ToolTip,
             StatesOf(element),
             new((int)Math.Round(bounds.X), (int)Math.Round(bounds.Y), (int)Math.Round(bounds.Width), (int)Math.Round(bounds.Height)),
             ChildrenOf(element),
@@ -362,6 +364,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     {
         TabView tabs => tabs.SelectedPage is { } page ? [IdOf(page)] : [],
         DatePicker picker => _host.Popup == picker.Picker ? [IdOf(picker.Picker)] : [],
+        TextField { Suggestions.Count: > 0 } field => _host.Popup == field.SuggestionList ? [IdOf(field.SuggestionList)] : [],
         _ => null,
     };
 

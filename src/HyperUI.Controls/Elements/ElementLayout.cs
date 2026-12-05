@@ -307,8 +307,7 @@ public static class ElementLayout
     /// <returns>The size.</returns>
     private static ControlSize MeasureField(ControlLook look, Element element) => element switch
     {
-        TextField { Kind: TextFieldKind.MultiLine } area => ElementTextArea.Measure(look, area),
-        TextField field => TextFieldPainter.Measure(look, field.Columns),
+        TextField field => ElementTextInput.Measure(look, field),
         Slider => SliderPainter.Measure(look),
         ProgressBar => ProgressPainter.Measure(look),
         ComboBox combo => ComboBoxPainter.Measure(look, Widest(look, combo)),
@@ -397,6 +396,7 @@ public static class ElementLayout
         var anchor = popup.Parent?.Bounds ?? default;
         var gap = ListGap(look);
         var size = Measure(look, popup);
+        size = size with { Width = Math.Max(size.Width, anchor.Width) };
         var below = anchor.Bottom + gap;
         var top = below + size.Height > viewport.Bottom && anchor.Y - gap - size.Height >= viewport.Y ? anchor.Y - gap - size.Height : below;
         var left = Math.Max(viewport.X, Math.Min(anchor.X, viewport.Right - size.Width));

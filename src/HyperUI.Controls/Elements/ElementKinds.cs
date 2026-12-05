@@ -20,7 +20,7 @@ internal static class ElementKinds
     private static readonly HashSet<Type> KeyboardKinds =
     [
         typeof(Switch), typeof(Link), typeof(NumberBox), typeof(SegmentedControl), typeof(ToolButton), typeof(Expander),
-        typeof(SplitView), typeof(TreeView), typeof(Table), typeof(CalendarView), typeof(DatePicker), typeof(ColorPicker), typeof(MenuButton),
+        typeof(SplitView), typeof(TreeView), typeof(Table), typeof(CalendarView), typeof(DatePicker), typeof(ColorPicker), typeof(MenuButton), typeof(TimePicker),
     ];
 
     /// <summary>Measures an element of a kind kept here.</summary>
@@ -49,6 +49,7 @@ internal static class ElementKinds
         RowView view => ElementRows.Measure(look, view),
         CalendarView => CalendarPainter.Measure(look),
         DatePicker picker => ElementDates.Measure(look, picker),
+        TimePicker => ElementTimes.Measure(look),
         ColorPicker colors => ElementColors.Measure(look, colors),
         ImageView image => ElementImages.Measure(image),
         _ => null,
@@ -148,15 +149,9 @@ internal static class ElementKinds
                 break;
             }
 
-            case CalendarView calendar:
+            case CalendarView or DatePicker or TimePicker:
             {
-                ElementDates.Draw(pass, host, calendar, state);
-                break;
-            }
-
-            case DatePicker picker:
-            {
-                ElementDates.Draw(pass, host, picker, state);
+                DrawDates(pass, host, element, state);
                 break;
             }
 
@@ -252,6 +247,7 @@ internal static class ElementKinds
         RowView view => ElementRows.Key(host, view, key),
         CalendarView calendar => ElementDates.Key(host, calendar, key),
         DatePicker picker => ElementDates.Key(host, picker, key, held),
+        TimePicker time => ElementTimes.Key(host, time, key),
         ColorPicker colors => ElementColors.Key(colors, key),
         _ => false,
     };
@@ -262,6 +258,11 @@ internal static class ElementKinds
     /// <returns><see langword="true"/> when it took it.</returns>
     internal static bool Type(Element element, System.Text.Rune character)
     {
+        if (element is TimePicker time)
+        {
+            return ElementTimes.Type(time, character);
+        }
+
         if (element is not NumberBox number || !IsNumberCharacter(character))
         {
             return false;
@@ -340,7 +341,7 @@ internal static class ElementKinds
     {
         Switch or ToolButton { IsToggle: true } => AccessibleRole.ToggleButton,
         Link => AccessibleRole.Link,
-        NumberBox => AccessibleRole.SpinButton,
+        NumberBox or TimePicker => AccessibleRole.SpinButton,
         SegmentedControl => AccessibleRole.TabList,
         ToolButton or MenuButton => AccessibleRole.Button,
         ToolBar => AccessibleRole.ToolBar,
@@ -391,6 +392,7 @@ internal static class ElementKinds
         SplitView split => split.Position,
         Table table => table.SelectedIndex,
         DatePicker picker => picker.Shown,
+        TimePicker time => time.Shown,
         CalendarView calendar => calendar.Current.ToString("D", calendar.Culture),
         ColorPicker colors => ElementColors.Hex(colors.SelectedColor),
         _ => null,
@@ -435,6 +437,27 @@ internal static class ElementKinds
         _ => false,
     };
 
+    /// <summary>Draws a calendar, date picker or time picker.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="state">Its state.</param>
+    private static void DrawDates(IFramePass pass, ElementHost host, Element element, ControlState state)
+    {
+        if (element is CalendarView calendar)
+        {
+            ElementDates.Draw(pass, host, calendar, state);
+        }
+        else if (element is DatePicker picker)
+        {
+            ElementDates.Draw(pass, host, picker, state);
+        }
+        else if (element is TimePicker time)
+        {
+            ElementTimes.Draw(pass, host, time, state);
+        }
+    }
+
     /// <summary>Does what a click on an expander, calendar or picker does.</summary>
     /// <param name="host">The host.</param>
     /// <param name="element">The element.</param>
@@ -465,6 +488,12 @@ internal static class ElementKinds
             case DatePicker picker:
             {
                 ElementDates.Open(host, picker);
+                break;
+            }
+
+            case TimePicker time:
+            {
+                ElementTimes.Click(host, time, x, y);
                 break;
             }
 

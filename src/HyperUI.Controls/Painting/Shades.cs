@@ -118,7 +118,11 @@ public static class Shades
             outline = ColorMath.Mix(outline, set.HoverDecoration, Ink.Half);
         }
 
-        return Focused(new(set.Background, outline, look.Metrics.Line, set.Foreground), state, set.FocusDecoration, look.Metrics.FocusLine);
+        // An invalid field keeps its warning outline while focused, so the problem stays in sight.
+        var fill = Has(state, ControlState.ReadOnly) ? look.Palette.Window.Background : set.Background;
+        return Has(state, ControlState.Invalid)
+            ? new(fill, set.NegativeForeground, look.Metrics.FocusLine, set.Foreground)
+            : Focused(new(fill, outline, look.Metrics.Line, set.Foreground), state, set.FocusDecoration, look.Metrics.FocusLine);
     }
 
     /// <summary>Gets the colours of the box of a check box or the circle of a radio button.</summary>

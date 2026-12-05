@@ -53,7 +53,7 @@ internal static class ElementTextArea
     internal static TextLines Lines(ControlLook look, TextField field)
     {
         var lines = field.Lines;
-        var width = Area(look, field.Bounds).Width;
+        var width = Area(look, ElementTextInput.BoxOf(look, field)).Width;
         var text = field.Text;
         if (!ReferenceEquals(lines.Source, text) || Math.Abs(lines.Width - width) > double.Epsilon || lines.Count == 0)
         {
@@ -72,7 +72,7 @@ internal static class ElementTextArea
     internal static int IndexAt(ControlLook look, TextField field, double x, double y)
     {
         var lines = Lines(look, field);
-        var area = Area(look, field.Bounds);
+        var area = Area(look, ElementTextInput.BoxOf(look, field));
         var height = LineStep(look);
         var line = Math.Clamp((int)Math.Floor((y - area.Y + field.ScrollTop) / height), 0, lines.Count - 1);
         return InLine(look, lines, line, x - area.X);
@@ -146,7 +146,7 @@ internal static class ElementTextArea
     internal static double ScrollBy(ControlLook look, TextField field, double by)
     {
         var lines = Lines(look, field);
-        var most = Math.Max(0, (lines.Count * LineStep(look)) - Area(look, field.Bounds).Height);
+        var most = Math.Max(0, (lines.Count * LineStep(look)) - Area(look, ElementTextInput.BoxOf(look, field)).Height);
         return Math.Clamp(field.ScrollTop + by, 0, most);
     }
 
@@ -159,9 +159,9 @@ internal static class ElementTextArea
     {
         var look = host.Look;
         var colors = Shades.View(look, state);
-        ShapePainter.Box(pass, look.Shapes, field.Bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+        ShapePainter.Box(pass, look.Shapes, ElementTextInput.BoxOf(look, field), look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
         var lines = Lines(look, field);
-        var area = Area(look, field.Bounds);
+        var area = Area(look, ElementTextInput.BoxOf(look, field));
         KeepCaretInView(look, field, lines, area);
         var clip = host.Clip;
         pass.SetClip(clip.Width > 0 ? area.Intersect(clip) : area);

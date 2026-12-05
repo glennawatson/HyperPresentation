@@ -267,7 +267,13 @@ public sealed class ElementHost : IDisposable
 
     /// <summary>Opens an element over the window under the control that owns it, and gives it the keyboard. A popup already open is closed first.</summary>
     /// <param name="popup">The element, whose parent is the control that opens it.</param>
-    internal void OpenPopup(Element popup)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal void OpenPopup(Element popup) => OpenPopup(popup, true);
+
+    /// <summary>Opens an element over the window under the control that owns it. A popup already open is closed first.</summary>
+    /// <param name="popup">The element, whose parent is the control that opens it.</param>
+    /// <param name="takeKeyboard">Whether it takes the keyboard, as a calendar does; a suggestion list leaves it with its field.</param>
+    internal void OpenPopup(Element popup, bool takeKeyboard)
     {
         if (Popup == popup)
         {
@@ -279,7 +285,7 @@ public sealed class ElementHost : IDisposable
         Popup = popup;
         Hovered = null;
         Pressed = null;
-        Focused = popup;
+        Focused = takeKeyboard ? popup : Focused;
         Invalidate(true);
     }
 

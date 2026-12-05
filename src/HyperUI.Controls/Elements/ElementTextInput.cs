@@ -53,6 +53,50 @@ public static class ElementTextInput
         return field.Kind == TextFieldKind.Search && field.Text.Length > 0 ? look.Metrics.ControlHeight : 0;
     }
 
+    /// <summary>Measures a field: one line or its rows, and the band for its error message when it has one.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="field">The field.</param>
+    /// <returns>The size.</returns>
+    public static Painting.ControlSize Measure(Painting.ControlLook look, TextField field)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(field);
+        var box = field.Kind == TextFieldKind.MultiLine ? ElementTextArea.Measure(look, field) : Painting.TextFieldPainter.Measure(look, field.Columns);
+        return field.Error.Length == 0 ? box : box with { Height = box.Height + ErrorHeight(look) };
+    }
+
+    /// <summary>Gets a field's states beyond the pointer and keyboard: read-only, and invalid while it has an error.</summary>
+    /// <param name="field">The field.</param>
+    /// <param name="state">Its other states.</param>
+    /// <returns>The states.</returns>
+    public static Painting.ControlState StateOf(TextField field, Painting.ControlState state)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        state |= field.IsReadOnly ? Painting.ControlState.ReadOnly : Painting.ControlState.None;
+        return field.Error.Length > 0 ? state | Painting.ControlState.Invalid : state;
+    }
+
+    /// <summary>Gets a field's box: all of it, or the part above its error message.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="field">The field.</param>
+    /// <returns>The box.</returns>
+    public static Core.Layout.LayoutRect BoxOf(Painting.ControlLook look, TextField field)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(field);
+        var bounds = field.Bounds;
+        return field.Error.Length == 0 ? bounds : bounds with { Height = Math.Max(0, bounds.Height - ErrorHeight(look)) };
+    }
+
+    /// <summary>Gets the height of the band an error message takes under a field.</summary>
+    /// <param name="look">The look.</param>
+    /// <returns>The height.</returns>
+    public static double ErrorHeight(Painting.ControlLook look)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        return look.Metrics.RowHeight;
+    }
+
     /// <summary>Gets the box of a search field's clear button.</summary>
     /// <param name="look">The look.</param>
     /// <param name="field">The field.</param>
@@ -62,7 +106,7 @@ public static class ElementTextInput
         ArgumentNullException.ThrowIfNull(look);
         ArgumentNullException.ThrowIfNull(field);
         var side = look.Metrics.ControlHeight;
-        var bounds = field.Bounds;
+        var bounds = BoxOf(look, field);
         return new(bounds.Right - side, bounds.Y + ((bounds.Height - side) / (1 + 1)), side, side);
     }
 

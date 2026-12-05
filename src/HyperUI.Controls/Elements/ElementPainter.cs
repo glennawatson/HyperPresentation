@@ -348,23 +348,9 @@ public static class ElementPainter
         var bounds = element.Bounds;
         switch (element)
         {
-            case TextField { Kind: TextFieldKind.MultiLine } area:
-            {
-                ElementTextArea.Draw(pass, host, area, state);
-                break;
-            }
-
             case TextField field:
             {
-                KeepCaretInView(look, field);
-                var room = ElementTextInput.EndRoom(look, field);
-                var content = new TextFieldContent(field.Shown, field.Placeholder, field.Caret, field.SelectionStart, field.SelectionLength, field.Scroll) { EndRoom = room };
-                TextFieldPainter.Draw(pass, look, bounds, content, state, host.Clip);
-                if (room > 0)
-                {
-                    ButtonPainter.GlyphIn(pass, look, ElementTextInput.ClearBounds(look, field), Shapes.GlyphKind.Close, look.Palette.View.InactiveForeground);
-                }
-
+                DrawTextField(pass, host, field, ElementTextInput.StateOf(field, state));
                 break;
             }
 
@@ -407,12 +393,46 @@ public static class ElementPainter
         }
     }
 
+    /// <summary>Draws a text field: its box, one line or several, the clear button of a search, and its error message under it.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="field">The field.</param>
+    /// <param name="state">Its state.</param>
+    private static void DrawTextField(IFramePass pass, ElementHost host, TextField field, ControlState state)
+    {
+        var look = host.Look;
+        if (field.Kind == TextFieldKind.MultiLine)
+        {
+            ElementTextArea.Draw(pass, host, field, state);
+        }
+        else
+        {
+            KeepCaretInView(look, field);
+            var room = ElementTextInput.EndRoom(look, field);
+            var content = new TextFieldContent(field.Shown, field.Placeholder, field.Caret, field.SelectionStart, field.SelectionLength, field.Scroll) { EndRoom = room };
+            TextFieldPainter.Draw(pass, look, ElementTextInput.BoxOf(look, field), content, state, host.Clip);
+            if (room > 0)
+            {
+                ButtonPainter.GlyphIn(pass, look, ElementTextInput.ClearBounds(look, field), Shapes.GlyphKind.Close, look.Palette.View.InactiveForeground);
+            }
+        }
+
+        if (field.Error.Length == 0)
+        {
+            return;
+        }
+
+        var box = ElementTextInput.BoxOf(look, field);
+        var message = new LayoutRect(box.X, box.Bottom, box.Width, ElementTextInput.ErrorHeight(look));
+        Labels.Leading(pass, look, message, field.Error, look.Palette.View.NegativeForeground, look.Body);
+    }
+
     /// <summary>Scrolls a text field so its caret is inside it.</summary>
     /// <param name="look">The look.</param>
     /// <param name="field">The field.</param>
     private static void KeepCaretInView(ControlLook look, TextField field)
     {
-        var width = TextFieldPainter.TextArea(look, field.Bounds, ElementTextInput.EndRoom(look, field)).Width;
+        var width = TextFieldPainter.TextArea(look, ElementTextInput.BoxOf(look, field), ElementTextInput.EndRoom(look, field)).Width;
         var caret = look.Text.Measure(field.Shown, field.Caret, look.Body);
         var least = Math.Max(0, caret - width + look.Metrics.FocusLine);
 

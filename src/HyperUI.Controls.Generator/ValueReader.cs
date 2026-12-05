@@ -16,6 +16,9 @@ internal static class ValueReader
     /// <summary>The metadata name of a date.</summary>
     private const string DateOnlyName = "System.DateOnly";
 
+    /// <summary>The metadata name of a time of day.</summary>
+    private const string TimeOnlyName = "System.TimeOnly";
+
     /// <summary>The metadata name of a tree view's item.</summary>
     private const string TreeNodeName = $"{KnownSymbols.ElementsNamespace}TreeNode";
 
@@ -85,9 +88,9 @@ internal static class ValueReader
     private static string? Typed(LayoutContext context, JsonNode node, ITypeSymbol type)
     {
         var name = type.ToDisplayString();
-        if (name == DateOnlyName)
+        if (name == DateOnlyName || name == TimeOnlyName)
         {
-            return node.Kind == JsonKind.String ? Date(node.Text) : null;
+            return node.Kind == JsonKind.String ? DateOrTime(name, node.Text) : null;
         }
 
         if (name == TreeNodeName)
@@ -160,6 +163,22 @@ internal static class ValueReader
 
         var list = children.Value.Kind == JsonKind.Array ? List(context, children.Value, type) : null;
         return list is null ? null : $"new {full}({Names.Literal(text.Value.Text)}, {list})";
+    }
+
+    /// <summary>Gets the C# for a date written as an ISO date, or a time written as 24 hour hours and minutes.</summary>
+    /// <param name="name">The type's metadata name.</param>
+    /// <param name="text">The text.</param>
+    /// <returns>The C#, or <see langword="null"/>.</returns>
+    private static string? DateOrTime(string name, string text) => name == DateOnlyName ? Date(text) : Time(text);
+
+    /// <summary>Gets the C# for a time written as 24 hour hours and minutes, such as 14:30.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The C#, or <see langword="null"/> for text that is not a real time.</returns>
+    private static string? Time(string text)
+    {
+        var time = default(DateTime);
+        var parsed = DateTime.TryParseExact(text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out time);
+        return parsed ? $"new global::{TimeOnlyName}({time.Hour}, {time.Minute})" : null;
     }
 
     /// <summary>Gets the C# for a date written as an ISO date, such as 2026-03-15.</summary>

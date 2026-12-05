@@ -31,4 +31,10 @@ public enum ControlState
 
     /// <summary>It is partly checked, as a box over a mixed group.</summary>
     Mixed = 1 << 6,
+
+    /// <summary>It can be read and selected but not changed.</summary>
+    ReadOnly = 1 << 7,
+
+    /// <summary>Its value is not valid, and a message says why.</summary>
+    Invalid = 1 << 8,
 }
