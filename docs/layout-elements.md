@@ -700,7 +700,7 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 
 | Member | Takes | Description |
 | --- | --- | --- |
-| `arrangement` | `column`, `spread`, `coveredSpread` | How the sheets are set out. |
+| `arrangement` | `column`, `spread`, `coveredSpread`, `row` | How the sheets are set out. |
 | `currentSheet` | whole number | The sheet in the middle of the view. Setting it from code scrolls to the sheet and signals nothing. |
 | `currentSheetChanged` | signal of int | The sheets the user scrolls to. |
 | `fit` | `none`, `width`, `page` | What the zoom follows as the view changes size. Zooming by hand lets go of a fit. |

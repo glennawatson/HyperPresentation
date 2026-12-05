@@ -15,4 +15,7 @@ public enum SheetArrangement
 
     /// <summary>The first sheet alone, as a cover, then two a row.</summary>
     CoveredSpread = 2,
+
+    /// <summary>Every sheet side by side in one row, scrolling across.</summary>
+    Row = 3,
 }

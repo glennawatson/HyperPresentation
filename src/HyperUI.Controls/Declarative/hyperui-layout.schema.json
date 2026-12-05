@@ -2361,7 +2361,8 @@
               "enum": [
                 "column",
                 "spread",
-                "coveredSpread"
+                "coveredSpread",
+                "row"
               ]
             },
             {

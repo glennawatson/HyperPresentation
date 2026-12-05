@@ -95,6 +95,31 @@ public sealed class SheetViewTests
         await Assert.That(spread.BoundsOf(1 + 1).X).IsGreaterThan(spread.BoundsOf(1).Right);
     }
 
+    /// <summary>Verifies that sheets in one row are found across by search, the wheel scrolls across, and Right moves to the next sheet.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Row_ScrollsAcross()
+    {
+        using var frame = new CpuFrame(Side, Side);
+        var view = new SheetView { Source = new PlainSource(ManySheets), Arrangement = SheetArrangement.Row, Grow = 1, Fit = SheetFit.Page };
+        using var host = Host(frame, view);
+        Paint(frame, host);
+        var layout = view.Layout;
+        layout.Within(new(layout.BoundsOf(Tenth).X + 1, 0, 1, Side), out var first, out var last);
+
+        _ = ElementInput.Handle(host, new(WindowEventKind.PointerMoved, Side >> 1, Side >> 1, 0, 0));
+        _ = ElementInput.Handle(host, new(WindowEventKind.Scrolled, 0, -WindowEvent.ScrollNotch, 0, 0));
+        var across = ElementSheets.PlaceOf(view, 0).Bounds.X;
+        host.Focus(view);
+        _ = ElementInput.Handle(host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Right, 0));
+
+        await Assert.That(first).IsEqualTo(Tenth);
+        await Assert.That(last).IsEqualTo(Tenth);
+        await Assert.That(layout.RowCount).IsEqualTo(1);
+        await Assert.That(across).IsLessThan(host.Look.Metrics.Margin);
+        await Assert.That(view.CurrentSheet).IsEqualTo(1);
+    }
+
     /// <summary>Verifies that the wheel scrolls the sheets and the sheet reached is signalled, and End goes to the last sheet.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

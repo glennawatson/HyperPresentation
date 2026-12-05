@@ -95,11 +95,10 @@ internal static class ElementSheetPainter
     private static void DrawSheets(ControlLook look, SheetView view, in SheetFrame frame)
     {
         var viewport = frame.Viewport;
-        var ahead = viewport.Height * AheadViews;
-        view.Layout.Between(viewport.Y - ahead, viewport.Bottom + ahead, out var first, out var last);
+        view.Layout.Within(viewport.Inflate(viewport.Width * AheadViews, viewport.Height * AheadViews), out var first, out var last);
         view.FrameComplete = true;
         view.Requests = 0;
-        Direction(view, viewport.Y);
+        Direction(view, viewport.X + viewport.Y);
         var cache = frame.Renderer.Cache;
         var easing = view.Ease.IsRunning;
         var stamp = new SheetFrameStamp(frame.Generation, first, last, view.ScrollingDown, easing, cache.Count, cache.CurrentBytes, cache.PreviewBytes);
@@ -143,7 +142,7 @@ internal static class ElementSheetPainter
     /// <param name="bounds">The view's box.</param>
     private static void DrawPapers(ControlLook look, SheetView view, IFramePass pass, in LayoutRect viewport, in LayoutRect bounds)
     {
-        view.Layout.Between(viewport.Y, viewport.Bottom, out var first, out var last);
+        view.Layout.Within(viewport, out var first, out var last);
         for (var sheet = first; sheet <= last && sheet >= 0; sheet++)
         {
             var box = view.Layout.BoundsOf(sheet);
@@ -151,9 +150,9 @@ internal static class ElementSheetPainter
         }
     }
 
-    /// <summary>Works out which way the reader scrolls from the top of the view.</summary>
+    /// <summary>Works out which way the reader scrolls from where the view is, down and across together.</summary>
     /// <param name="view">The view.</param>
-    /// <param name="top">The top of the view.</param>
+    /// <param name="top">The view's place, its left and top added.</param>
     private static void Direction(SheetView view, double top)
     {
         if (Math.Abs(top - view.LastTop) <= DirectionTolerance)
@@ -278,7 +277,7 @@ internal static class ElementSheetPainter
         var scale = view.Layout.Options.Scale;
         var width = (int)box.Width;
         var height = (int)box.Height;
-        var area = visible ? frame.Viewport : frame.Viewport.Inflate(0, frame.Viewport.Height * AheadViews);
+        var area = visible ? frame.Viewport : frame.Viewport.Inflate(frame.Viewport.Width * AheadViews, frame.Viewport.Height * AheadViews);
         var region = area.Intersect(box);
         grid = new(sheet, TileGrid.ToScaleKey(scale), scale, width, height, box.X, box.Y);
         if (width <= TileGrid.PreviewWidth || region.Width <= 0 || region.Height <= 0)

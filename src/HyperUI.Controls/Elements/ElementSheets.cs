@@ -74,7 +74,7 @@ public static class ElementSheets
         var layout = view.Layout;
         if (view.PendingSheet >= 0 && layout.Count > 0)
         {
-            view.ScrollY = layout.RowTopOf(Math.Min(view.PendingSheet, layout.Count - 1)) - layout.Options.Margin;
+            GoTo(view, Math.Min(view.PendingSheet, layout.Count - 1));
             view.PendingSheet = -1;
         }
 
@@ -227,7 +227,8 @@ public static class ElementSheets
         }
 
         var step = host.Look.Metrics.RowHeight * RowsPerNotch / (double)WindowEvent.ScrollNotch;
-        return (held & KeyModifiers.Shift) != 0
+        var across = (held & KeyModifiers.Shift) != 0 || (view.Layout.IsRow && view.Layout.ExtentHeight <= view.Bounds.Height);
+        return across
             ? ScrollBy(view, -windowEvent.Y * step, 0)
             : ScrollBy(view, -windowEvent.X * step, -windowEvent.Y * step);
     }
@@ -459,11 +460,30 @@ public static class ElementSheets
         var layout = view.Layout;
         var metrics = look.Metrics;
         var unit = PixelsPerPoint * metrics.DisplayScale;
-        var room = bounds.Width - metrics.Margin - metrics.Margin - (metrics.Spacing * Math.Max(0, layout.MostInRow - 1)) - metrics.ScrollBarWidth;
-        var across = layout.WidestRow > 0 ? room / (layout.WidestRow * unit) : view.Zoom;
+        var row = view.Arrangement == SheetArrangement.Row;
+        var gaps = row ? 0 : metrics.Spacing * Math.Max(0, layout.MostInRow - 1);
+        var widest = row ? layout.WidestSheet : layout.WidestRow;
+        var room = bounds.Width - metrics.Margin - metrics.Margin - gaps - metrics.ScrollBarWidth;
+        var across = widest > 0 ? room / (widest * unit) : view.Zoom;
         return view.Fit == SheetFit.Width || layout.TallestSheet <= 0
             ? across
             : Math.Min(across, (bounds.Height - metrics.Margin - metrics.Margin) / (layout.TallestSheet * unit));
+    }
+
+    /// <summary>Scrolls so a sheet starts at the view's edge along the way the sheets run.</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="sheet">The sheet.</param>
+    private static void GoTo(SheetView view, int sheet)
+    {
+        var layout = view.Layout;
+        var lead = layout.LeadOf(sheet) - layout.Options.Margin;
+        if (layout.IsRow)
+        {
+            view.ScrollX = lead;
+            return;
+        }
+
+        view.ScrollY = lead;
     }
 
     /// <summary>Keeps a view's scroll within its sheets.</summary>
@@ -507,7 +527,7 @@ public static class ElementSheets
     /// <returns><see langword="true"/> when the view moved.</returns>
     private static bool Sideways(SheetView view, int direction, double line)
     {
-        if (view.Layout.ExtentWidth > view.Bounds.Width)
+        if (view.Layout.ExtentWidth > view.Bounds.Width && !view.Layout.IsRow)
         {
             return ScrollBy(view, direction * line, 0);
         }
@@ -518,7 +538,7 @@ public static class ElementSheets
             return false;
         }
 
-        view.ScrollY = view.Layout.RowTopOf(sheet) - view.Layout.Options.Margin;
+        GoTo(view, sheet);
         Clamp(view);
         view.Reached(sheet);
         view.Invalidate(false);

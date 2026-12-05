@@ -58,6 +58,12 @@ public sealed class SheetLayout
     /// <summary>Gets the widest row in sheet units, without the gaps, which a fit to width fills.</summary>
     public double WidestRow { get; private set; }
 
+    /// <summary>Gets the widest single sheet in its units, which a fit to width fills when the sheets run in one row.</summary>
+    public double WidestSheet { get; private set; }
+
+    /// <summary>Gets a value indicating whether the sheets run in one row, scrolling across.</summary>
+    public bool IsRow => Options.Arrangement == SheetArrangement.Row;
+
     /// <summary>Gets the most sheets in a row.</summary>
     public int MostInRow { get; private set; }
 
@@ -101,6 +107,7 @@ public sealed class SheetLayout
         RowCount = RowsOf(arrangement, count);
         var widest = 0.0;
         var tallest = 0.0;
+        var widestSheet = 0.0;
         var most = 0;
         for (var row = 0; row < RowCount; row++)
         {
@@ -111,6 +118,7 @@ public sealed class SheetLayout
             {
                 width += _sizes[i].Width;
                 tallest = Math.Max(tallest, _sizes[i].Height);
+                widestSheet = Math.Max(widestSheet, _sizes[i].Width);
             }
 
             _rowFirst[row] = first;
@@ -119,6 +127,7 @@ public sealed class SheetLayout
         }
 
         WidestRow = widest;
+        WidestSheet = widestSheet;
         TallestSheet = tallest;
         MostInRow = most;
     }
@@ -190,6 +199,42 @@ public sealed class SheetLayout
     /// <returns>The row's top.</returns>
     public double RowTopOf(int sheet) => RowCount == 0 ? 0 : _rowTops[RowOf(sheet)];
 
+    /// <summary>Gets where a sheet starts along the way the sheets scroll: its row's top, or its left when they run in one row.</summary>
+    /// <param name="sheet">The sheet.</param>
+    /// <returns>The start.</returns>
+    public double LeadOf(int sheet) => IsRow ? _sheets[sheet].X : RowTopOf(sheet);
+
+    /// <summary>Gets the sheets in an area: those across it when the sheets run in one row, else those in its band from top to bottom.</summary>
+    /// <param name="area">The area.</param>
+    /// <param name="first">The first sheet, or -1 when none.</param>
+    /// <param name="last">The last sheet, or -2 when none.</param>
+    public void Within(in LayoutRect area, out int first, out int last)
+    {
+        if (!IsRow)
+        {
+            Between(area.Y, area.Bottom, out first, out last);
+            return;
+        }
+
+        first = -1;
+        last = -1 - 1;
+        if (Count == 0 || area.Bottom < _rowTops[0] || area.Y > _rowBottoms[0])
+        {
+            return;
+        }
+
+        var start = FirstEndingAfter(area.X);
+        var end = FirstEndingAfter(area.Right);
+        end = end < Count && _sheets[end].X <= area.Right ? end : end - 1;
+        if (start >= Count || end < start)
+        {
+            return;
+        }
+
+        first = start;
+        last = end;
+    }
+
     /// <summary>Gets the sheets in a band from top to bottom.</summary>
     /// <param name="top">The band's top.</param>
     /// <param name="bottom">The band's bottom.</param>
@@ -221,7 +266,7 @@ public sealed class SheetLayout
     /// <returns>The sheet, or -1.</returns>
     public int HitTest(double x, double y)
     {
-        Between(y, y, out var first, out var last);
+        Within(new(x, y, 0, 0), out var first, out var last);
         for (var i = first; i <= last && i >= 0; i++)
         {
             if (_sheets[i].Contains(x, y))
@@ -242,6 +287,11 @@ public sealed class SheetLayout
         if (RowCount == 0)
         {
             return -1;
+        }
+
+        if (IsRow)
+        {
+            return NearestAcross(x);
         }
 
         var row = Math.Min(FirstAtOrAbove(_rowBottoms, y), RowCount - 1);
@@ -272,6 +322,7 @@ public sealed class SheetLayout
         _ when count == 0 => 0,
         SheetArrangement.Spread => (count + 1) / SpreadSheets,
         SheetArrangement.CoveredSpread => 1 + (count / SpreadSheets),
+        SheetArrangement.Row => 1,
         _ => count,
     };
 
@@ -283,8 +334,46 @@ public sealed class SheetLayout
     {
         SheetArrangement.Spread => row * SpreadSheets,
         SheetArrangement.CoveredSpread => Math.Max(0, (row * SpreadSheets) - 1),
+        SheetArrangement.Row => 0,
         _ => row,
     };
+
+    /// <summary>Gets the sheet of a single row nearest a point across.</summary>
+    /// <param name="x">The point's x.</param>
+    /// <returns>The sheet.</returns>
+    private int NearestAcross(double x)
+    {
+        var after = Math.Min(FirstEndingAfter(x), Count - 1);
+        if (after == 0 || x >= _sheets[after].X)
+        {
+            return after;
+        }
+
+        return x - _sheets[after - 1].Right < _sheets[after].X - x ? after - 1 : after;
+    }
+
+    /// <summary>Finds the first sheet of a single row whose right edge is past a point.</summary>
+    /// <param name="x">The point.</param>
+    /// <returns>The sheet, or the count when none is.</returns>
+    private int FirstEndingAfter(double x)
+    {
+        var low = 0;
+        var high = Count;
+        while (low < high)
+        {
+            var middle = (low + high) >>> 1;
+            if (_sheets[middle].Right <= x)
+            {
+                low = middle + 1;
+            }
+            else
+            {
+                high = middle;
+            }
+        }
+
+        return low;
+    }
 
     /// <summary>Finds the first value greater than a limit in a rising list.</summary>
     /// <param name="values">The values.</param>
