@@ -8,11 +8,11 @@ using HyperUI.Controls.Theming;
 
 namespace HyperUI.Controls.Tests;
 
-/// <summary>Makes looks for tests: Breeze Light at a scale of one with block text.</summary>
+/// <summary>Makes looks for tests: the soft light scheme at a scale of one with block text.</summary>
 internal static class TestLook
 {
     /// <summary>Makes a look that draws into a frame's backend.</summary>
     /// <param name="shapes">The frame's shape cache.</param>
     /// <returns>The look.</returns>
-    internal static ControlLook For(ShapeCache shapes) => new(BreezePalettes.Light, ControlMetrics.Default, shapes, new BlockTextPainter());
+    internal static ControlLook For(ShapeCache shapes) => new(SoftPalettes.Light, ControlMetrics.Default, shapes, new BlockTextPainter());
 }

@@ -6,12 +6,12 @@
 
 HyperUI is a fast, toolkit-free UI layer for .NET on Linux, Windows and macOS. It opens a native window, draws into it with the GPU (or the CPU when there is no GPU), reports keyboard and pointer input, and publishes your app to screen readers.
 
-It is the layer underneath an app, not a wrapped toolkit: there is no XAML and no GTK or Qt underneath. Your app decides what to draw. HyperUI gets it on screen quickly, on every platform, and makes it accessible. When you want ready-made controls, the optional `HyperUI.Controls` package draws them in the KDE Breeze style and builds them from JSON layouts at compile time.
+It is the layer underneath an app, not a wrapped toolkit: there is no XAML and no GTK or Qt underneath. Your app decides what to draw. HyperUI gets it on screen quickly, on every platform, and makes it accessible. When you want ready-made controls, the optional `HyperUI.Controls` package draws calm, soft controls of its own and builds them from JSON layouts at compile time.
 
 - **Native windows:** Wayland and X11 on Linux, Win32 on Windows, Cocoa on macOS.
 - **GPU first:** Vulkan, Direct3D 11, Direct3D 12 and Metal, with a managed CPU backend as the fallback.
 - **Accessible:** AT-SPI on Linux, UI Automation on Windows and NSAccessibility on macOS, all fed from one tree.
-- **Controls:** buttons, check boxes, fields, sliders, tabs, menus and more in the KDE Breeze style, following the user's KDE colour scheme, with JSON layouts turned into C# by a source generator.
+- **Controls:** buttons, check boxes, fields, sliders, tabs, menus and more in a calm, soft style, with optional KDE colour schemes, and JSON layouts turned into C# by a source generator.
 - **Lean:** no reflection, trim and Native AOT safe, and no allocations on the frame path.
 - **Modern .NET:** targets `net10.0` and `net11.0`.
 
@@ -21,7 +21,7 @@ It is the layer underneath an app, not a wrapped toolkit: there is no XAML and n
 | --- | --- |
 | `HyperUI.Core` | Shared building blocks: the accessibility tree, pixel surfaces, layout rectangles, key and pointer types, native library loading. |
 | `HyperUI.Windowing` | The contracts every platform implements: `IPlatformWindow`, `IRenderBackend`, `IFramePass`, `IAccessibilityBridge`, `AccessibleWindow` and backend selection. |
-| `HyperUI.Controls` | Optional controls in the KDE Breeze style, an element tree with observable bindings, and the source generator that turns `*.ui.json` layouts into C#. |
+| `HyperUI.Controls` | Optional controls in a calm, soft style, an element tree with observable bindings, and the source generator that turns `*.ui.json` layouts into C#. |
 | `HyperUI.Platform.Linux` | Wayland and X11 windows, with an AT-SPI accessibility server. Open a window with `LinuxPlatform.Open`. |
 | `HyperUI.Platform.Windows` | Win32 windows, with a UI Automation provider. Open a window with `WindowsPlatform.Open`. |
 | `HyperUI.Platform.MacOS` | Cocoa windows, with an NSAccessibility bridge. Open a window with `MacOSPlatform.Open`. |
@@ -149,7 +149,7 @@ Users can override the choice without a rebuild:
 
 ## Controls
 
-`HyperUI.Controls` draws controls the way KDE Plasma's Breeze style does: rounded frames with thin outlines mixed from the colour scheme, the hover colour on the control under the pointer, a thick focus ring in the accent on the control the keyboard is on, and soft shadows under menus and tool tips. Controls never jump: a disabled control fades but keeps its place, and the focus ring takes no room.
+`HyperUI.Controls` draws calm controls: generously rounded frames with quiet outlines, a gentle lift on the control under the pointer, a clear focus ring in the accent on the control the keyboard is on, and soft shadows under menus and tool tips. Text keeps full contrast while everything around it stays low-key. Controls never jump: a disabled control fades but keeps its place, and the focus ring takes no room.
 
 ```sh
 dotnet add package HyperUI.Controls
@@ -159,7 +159,8 @@ dotnet add package HyperUI.Controls
 
 A `ControlPalette` holds the colour sets KDE names (`Window`, `Button`, `View`, `Selection`, `Tooltip`, `Header`, `Complementary`), each with KDE's roles: backgrounds, the text colours, and the focus and hover decorations.
 
-- `BreezePalettes.Light` and `BreezePalettes.Dark` are Plasma's own schemes, used on every platform by default.
+- `SoftPalettes.Light` and `SoftPalettes.Dark` are HyperUI's own calm schemes and the default.
+- `BreezePalettes.Light` and `BreezePalettes.Dark` are KDE Plasma's schemes, for apps that want to match a KDE desktop.
 - `KdeColorScheme.TryReadFile(KdeColorScheme.UserGlobalsPath(), out var palette)` reads the scheme the user chose in Plasma. Any `.colors` file works; a role the file leaves out comes from Breeze of the same brightness.
 
 `ControlMetrics.For(scale, textPoints)` gives the sizes for a display scale and an interface text size. Controls that hold text grow with it, so a larger text size keeps every control readable and as easy to press.
@@ -170,7 +171,7 @@ Controls are drawn into a frame with static painters such as `ButtonPainter`, `C
 
 ```csharp
 using var shapes = new ShapeCache(window.Backend.Surfaces);
-var look = new ControlLook(BreezePalettes.Light, ControlMetrics.For(window.Scale), shapes, myTextPainter);
+var look = new ControlLook(SoftPalettes.Light, ControlMetrics.For(window.Scale), shapes, myTextPainter);
 
 using var frame = window.Backend.BeginFrame();
 SurfacePainter.Window(frame, look, new LayoutRect(0, 0, width, height));
@@ -301,7 +302,7 @@ dotnet pack HyperUI.slnx -c Release -o ../artifacts/packages -v q --nologo
 | --- | --- |
 | `src/HyperUI.*` | The libraries listed under [Packages](#packages). |
 | `src/HyperUI.Controls.Generator` | The JSON layout source generator and its analyzer, shipped inside the `HyperUI.Controls` package. |
-| `src/tests` | `HyperUI.Core.Tests`, `HyperUI.Windowing.Tests`, `HyperUI.Controls.Tests` (which also draws every control in both Breeze schemes to `gallery-*.png`), `HyperUI.Controls.Generator.Tests`, and `HyperUI.CocoaWindowRun`, a small program the macOS window tests start. |
+| `src/tests` | `HyperUI.Core.Tests`, `HyperUI.Windowing.Tests`, `HyperUI.Controls.Tests` (which also draws every control in the soft and Breeze schemes to `gallery-*.png`), `HyperUI.Controls.Generator.Tests`, and `HyperUI.CocoaWindowRun`, a small program the macOS window tests start. |
 | `src/benchmarks` | BenchmarkDotNet benchmarks for the frame path, and the allocation harness. |
 | `src/tools` | Allocation and CPU audits, benchmark comparison, and the Direct3D shader compiler. See [the tools readme](src/tools/README.md). |
 | `icons` | The HyperUI logo. |

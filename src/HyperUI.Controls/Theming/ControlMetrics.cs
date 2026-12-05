@@ -8,8 +8,8 @@ using System.Runtime.CompilerServices;
 namespace HyperUI.Controls.Theming;
 
 /// <summary>
-/// The sizes of controls in device pixels for one display scale and text size, after KDE Breeze's metrics: rounded frames of
-/// five units, six units between controls, check boxes of eighteen, grooves of six. Sizes that hold text grow with the text,
+/// The sizes of controls in device pixels for one display scale and text size, with generous rounding and room: frames of eight units,
+/// eight units between controls, check boxes of eighteen and slim grooves, so a window feels open rather than crowded. Sizes that hold text grow with the text,
 /// so a larger interface text keeps every control readable and as easy to press.
 /// </summary>
 /// <param name="TextSize">The height of interface text.</param>
@@ -64,25 +64,25 @@ public readonly record struct ControlMetrics(
     private const double PixelsPerPoint = 96.0 / 72.0;
 
     /// <summary>The control height at a scale of one.</summary>
-    private const double ControlUnits = 32;
+    private const double ControlUnits = 34;
 
     /// <summary>The frame radius at a scale of one.</summary>
-    private const double RadiusUnits = 5;
+    private const double RadiusUnits = 8;
 
     /// <summary>The small radius at a scale of one.</summary>
-    private const double SmallRadiusUnits = 3;
+    private const double SmallRadiusUnits = 5;
 
     /// <summary>The focus ring at a scale of one: two lines, so the keyboard's place is plain to low vision.</summary>
     private const double FocusUnits = 2;
 
     /// <summary>The padding at a scale of one.</summary>
-    private const double PaddingUnits = 10;
+    private const double PaddingUnits = 12;
 
     /// <summary>The spacing at a scale of one.</summary>
-    private const double SpacingUnits = 6;
+    private const double SpacingUnits = 8;
 
     /// <summary>The window margin at a scale of one.</summary>
-    private const double MarginUnits = 10;
+    private const double MarginUnits = 14;
 
     /// <summary>The check box side at a scale of one.</summary>
     private const double CheckUnits = 18;
@@ -91,22 +91,22 @@ public readonly record struct ControlMetrics(
     private const double ButtonUnits = 80;
 
     /// <summary>The groove thickness at a scale of one.</summary>
-    private const double GrooveUnits = 6;
+    private const double GrooveUnits = 5;
 
     /// <summary>The slider handle at a scale of one.</summary>
-    private const double HandleUnits = 20;
+    private const double HandleUnits = 18;
 
     /// <summary>The scroll bar width at a scale of one.</summary>
     private const double ScrollUnits = 14;
 
     /// <summary>The row height at a scale of one.</summary>
-    private const double RowUnits = 30;
+    private const double RowUnits = 32;
 
     /// <summary>The icon side at a scale of one.</summary>
     private const double IconUnits = 16;
 
     /// <summary>The shadow reach at a scale of one.</summary>
-    private const double ShadowUnits = 12;
+    private const double ShadowUnits = 16;
 
     /// <summary>The chosen tab mark at a scale of one.</summary>
     private const double MarkUnits = 3;

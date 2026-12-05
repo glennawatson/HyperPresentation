@@ -15,31 +15,31 @@ namespace HyperUI.Controls.Painting;
 public static class Shades
 {
     /// <summary>How much text is mixed into a background for an outline.</summary>
-    internal const double OutlineMix = 0.3;
+    internal const double OutlineMix = 0.16;
 
     /// <summary>How much text is mixed into a background for a frame or separator line.</summary>
-    internal const double FrameMix = 0.2;
+    internal const double FrameMix = 0.12;
 
     /// <summary>How much of the hover decoration washes a control under the pointer.</summary>
-    internal const double HoverMix = 0.12;
+    internal const double HoverMix = 0.08;
 
     /// <summary>How much of the focus decoration fills a pressed control.</summary>
-    internal const double PressMix = 0.3;
+    internal const double PressMix = 0.2;
 
     /// <summary>How much of the focus decoration tints the default button.</summary>
-    internal const double DefaultMix = 0.15;
+    internal const double DefaultMix = 0.1;
 
     /// <summary>How much text is mixed into a background for a groove.</summary>
-    internal const double GrooveMix = 0.18;
+    internal const double GrooveMix = 0.12;
 
     /// <summary>How much a disabled control fades towards its background.</summary>
     internal const double DisabledMix = 0.55;
 
     /// <summary>The alpha of the highlight behind a menu row or list row under the pointer.</summary>
-    internal const double RowHighlightAlpha = 0.25;
+    internal const double RowHighlightAlpha = 0.16;
 
     /// <summary>The alpha of the shadow under a menu or tool tip at its darkest.</summary>
-    internal const double ShadowAlpha = 0.28;
+    internal const double ShadowAlpha = 0.16;
 
     /// <summary>Gets the colours of a push button, combo box or slider handle.</summary>
     /// <param name="look">The look.</param>
@@ -71,8 +71,9 @@ public static class Shades
         }
         else if (Has(state, ControlState.Hovered))
         {
+            // Pointing lights the outline only part way, so moving the pointer over a window never flashes.
             fill = ColorMath.Mix(fill, set.HoverDecoration, HoverMix);
-            outline = set.HoverDecoration;
+            outline = ColorMath.Mix(outline, set.HoverDecoration, Ink.Half);
         }
 
         return Focused(new(fill, outline, line, set.Foreground), state, set.FocusDecoration, metrics.FocusLine);
@@ -111,7 +112,7 @@ public static class Shades
 
         if (Has(state, ControlState.Hovered))
         {
-            outline = set.HoverDecoration;
+            outline = ColorMath.Mix(outline, set.HoverDecoration, Ink.Half);
         }
 
         return Focused(new(set.Background, outline, look.Metrics.Line, set.Foreground), state, set.FocusDecoration, look.Metrics.FocusLine);

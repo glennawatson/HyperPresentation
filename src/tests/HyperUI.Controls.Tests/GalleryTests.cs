@@ -10,14 +10,14 @@ using HyperUI.Windowing.Rendering;
 
 namespace HyperUI.Controls.Tests;
 
-/// <summary>Draws every control in both Breeze schemes and writes the frames out as pictures beside the test binaries.</summary>
+/// <summary>Draws every control in the soft and Breeze schemes, light and dark, and writes the frames out as pictures beside the test binaries.</summary>
 public sealed class GalleryTests
 {
     /// <summary>The frame width.</summary>
-    private const int FrameWidth = 760;
+    private const int FrameWidth = 820;
 
     /// <summary>The frame height.</summary>
-    private const int FrameHeight = 560;
+    private const int FrameHeight = 640;
 
     /// <summary>The level the slider and progress bar show.</summary>
     private const double Level = 0.6;
@@ -29,22 +29,25 @@ public sealed class GalleryTests
     private const double Scale = 1.25;
 
     /// <summary>Verifies that the gallery draws in both schemes, filling the window with its own background.</summary>
-    /// <param name="dark">Whether to draw Breeze Dark.</param>
+    /// <param name="dark">Whether to draw the dark scheme.</param>
+    /// <param name="breeze">Whether to draw KDE's Breeze instead of HyperUI's soft scheme.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [Arguments(false)]
-    [Arguments(true)]
-    public async Task Gallery_DrawsEveryControl(bool dark)
+    [Arguments(false, false)]
+    [Arguments(true, false)]
+    [Arguments(false, true)]
+    [Arguments(true, true)]
+    public async Task Gallery_DrawsEveryControl(bool dark, bool breeze)
     {
         using var frame = new CpuFrame(FrameWidth, FrameHeight);
-        var palette = BreezePalettes.For(dark);
+        var palette = breeze ? BreezePalettes.For(dark) : SoftPalettes.For(dark);
         var look = new ControlLook(palette, ControlMetrics.For(Scale), frame.Shapes, new BlockTextPainter());
         using (var pass = frame.Backend.BeginFrame())
         {
             Draw(pass, look);
         }
 
-        PngFile.Write(Path.Combine(AppContext.BaseDirectory, dark ? "gallery-dark.png" : "gallery-light.png"), frame.Backend.FramePixels, FrameWidth, FrameHeight);
+        PngFile.Write(Path.Combine(AppContext.BaseDirectory, $"gallery-{(breeze ? "breeze" : "soft")}-{(dark ? "dark" : "light")}.png"), frame.Backend.FramePixels, FrameWidth, FrameHeight);
         await Assert.That(frame.Pixel(FrameWidth - 1, FrameHeight - 1)).IsEqualTo(palette.Window.Background);
     }
 
