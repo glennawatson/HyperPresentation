@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/glennawatson/HyperUI/blob/main/src/HyperUI.Controls/Declarative/hyperui-layout.schema.json",
+  "title": "HyperUI layout",
+  "description": "A layout the HyperUI source generator turns into a partial C# class. The generator checks every member against the element and view model types at build time; this schema gives editors completion for the built-in elements.",
+  "type": "object",
+  "required": [ "class", "root" ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "class": { "type": "string", "description": "The namespace-qualified partial class the generator writes, such as MyApp.Views.SettingsView." },
+    "viewModel": { "type": "string", "description": "The full metadata name of the view model the layout binds to." },
+    "root": { "$ref": "#/$defs/element" }
+  },
+  "$defs": {
+    "binding": {
+      "type": "object",
+      "required": [ "bind" ],
+      "additionalProperties": false,
+      "properties": {
+        "bind": { "type": "string", "description": "The view model member. An IObservable<T> is followed; a plain member is read once." },
+        "mode": { "enum": [ "oneWay", "twoWay", "oneTime" ], "description": "twoWay writes the user's changes back to an IObserver<T> or settable member." },
+        "invert": { "type": "boolean", "description": "Turns a bool over on the way." }
+      }
+    },
+    "signal": {
+      "description": "The view model method or IObserver<T> member the element's signal reaches.",
+      "oneOf": [ { "type": "string" }, { "$ref": "#/$defs/binding" } ]
+    },
+    "text": { "oneOf": [ { "type": "string" }, { "$ref": "#/$defs/binding" } ] },
+    "flag": { "oneOf": [ { "type": "boolean" }, { "$ref": "#/$defs/binding" } ] },
+    "number": { "oneOf": [ { "type": "number" }, { "$ref": "#/$defs/binding" } ] },
+    "element": {
+      "type": "object",
+      "required": [ "type" ],
+      "properties": {
+        "type": {
+          "description": "A type from HyperUI.Controls.Elements, or the full name of a class that derives from Element.",
+          "anyOf": [
+            { "enum": [ "Column", "Row", "Group", "Label", "Button", "CheckBox", "RadioButton", "TextField", "Slider", "ProgressBar", "ComboBox", "Separator" ] },
+            { "type": "string", "pattern": "\\." }
+          ]
+        },
+        "name": { "type": "string", "description": "Makes the element a property of the generated class." },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/element" }, "description": "The children of a Column, Row or Group." },
+        "isEnabled": { "$ref": "#/$defs/flag" },
+        "isVisible": { "$ref": "#/$defs/flag" },
+        "width": { "$ref": "#/$defs/number" },
+        "height": { "$ref": "#/$defs/number" },
+        "grow": { "$ref": "#/$defs/number" },
+        "toolTip": { "$ref": "#/$defs/text" },
+        "spacing": { "$ref": "#/$defs/number" },
+        "padding": { "$ref": "#/$defs/number" },
+        "title": { "$ref": "#/$defs/text" },
+        "text": { "$ref": "#/$defs/text" },
+        "kind": { "oneOf": [ { "enum": [ "body", "heading", "hint" ] }, { "$ref": "#/$defs/binding" } ] },
+        "isDefault": { "$ref": "#/$defs/flag" },
+        "isChecked": { "$ref": "#/$defs/flag" },
+        "groupName": { "type": "string" },
+        "placeholder": { "$ref": "#/$defs/text" },
+        "columns": { "type": "integer" },
+        "minimum": { "$ref": "#/$defs/number" },
+        "maximum": { "$ref": "#/$defs/number" },
+        "step": { "$ref": "#/$defs/number" },
+        "value": { "$ref": "#/$defs/number" },
+        "items": { "oneOf": [ { "type": "array", "items": { "type": "string" } }, { "$ref": "#/$defs/binding" } ] },
+        "selectedIndex": { "oneOf": [ { "type": "integer" }, { "$ref": "#/$defs/binding" } ] },
+        "clicked": { "$ref": "#/$defs/signal" },
+        "checkedChanged": { "$ref": "#/$defs/signal" },
+        "textChanged": { "$ref": "#/$defs/signal" },
+        "valueChanged": { "$ref": "#/$defs/signal" },
+        "selectionChanged": { "$ref": "#/$defs/signal" }
+      }
+    }
+  }
+}

@@ -95,6 +95,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets the signal that the tree needs a new frame. It fires once until the frame is drawn.</summary>
     public IObservable<RxVoid> Invalidated => _invalidated;
 
+    /// <summary>Gets or sets the published tree that screen readers follow, told of changes after each frame.</summary>
+    internal ElementAccessibility? Reader { get; set; }
+
     /// <summary>Gets the walk focus moves reuse.</summary>
     internal FocusWalk Walk { get; } = new();
 

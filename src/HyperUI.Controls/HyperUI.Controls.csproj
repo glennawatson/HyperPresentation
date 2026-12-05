@@ -14,6 +14,7 @@
   <ItemGroup>
     <None Include="..\HyperUI.Controls.Generator\bin\$(Configuration)\netstandard2.0\HyperUI.Controls.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <None Include="buildTransitive\HyperUI.Controls.props" Pack="true" PackagePath="buildTransitive;build" />
+    <None Include="Declarative\hyperui-layout.schema.json" Pack="true" PackagePath="schema" />
   </ItemGroup>
 
   <ItemGroup>

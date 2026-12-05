@@ -199,9 +199,18 @@ Input behaves as in KDE applications: Tab and Shift+Tab move in reading order an
 
 Each element reports the user's changes as observables, such as `Button.Clicked`, `CheckBox.CheckedChanged` and `TextField.TextChanged`. Changes made from code are not reported, so a binding never echoes.
 
+Screen readers read an element tree too. Attach it to the window's bridge and each frame tells the reader where the keyboard went and what changed:
+
+```csharp
+using var readers = ElementAccessibility.Attach(host);
+opened.Accessibility.Attach(readers);
+```
+
+Each element is published with its role, name, states and actions: headings with their level, radio buttons as "2 of 3", text fields with their text and caret. Readers can press buttons, toggle check boxes, move the keyboard and place the caret.
+
 ### Declare views in JSON
 
-Add a `*.ui.json` file to your project and the source generator writes a partial class from it at build time. There is no reflection and no parsing when the app runs, so views are trim and Native AOT safe.
+Add a `*.ui.json` file to your project and the source generator writes a partial class from it at build time. There is no reflection and no parsing when the app runs, so views are trim and Native AOT safe. For completion while you type, point the layout's `$schema` at [`hyperui-layout.schema.json`](src/HyperUI.Controls/Declarative/hyperui-layout.schema.json), which also ships in the package's `schema` folder.
 
 ```json
 {

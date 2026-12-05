@@ -34,6 +34,7 @@ public static class ElementPainter
         }
 
         host.Painted();
+        host.Reader?.Sync();
     }
 
     /// <summary>Gets the state an element is drawn in.</summary>
@@ -207,8 +208,10 @@ public static class ElementPainter
     {
         var width = TextFieldPainter.TextArea(look, field.Bounds).Width;
         var caret = look.Text.Measure(field.Text, field.Caret, look.Body);
-        var scroll = Math.Clamp(field.Scroll, Math.Max(0, caret - width + look.Metrics.FocusLine), caret);
-        field.Scroll = Math.Max(0, scroll);
+        var least = Math.Max(0, caret - width + look.Metrics.FocusLine);
+
+        // The least scroll wins when a field is narrower than the caret line, which would otherwise ask for a scroll past the caret.
+        field.Scroll = Math.Max(least, Math.Min(field.Scroll, caret));
     }
 
     /// <summary>Draws the open list of a combo box.</summary>
