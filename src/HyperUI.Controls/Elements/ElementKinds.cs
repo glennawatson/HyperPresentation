@@ -443,6 +443,7 @@ internal static class ElementKinds
         TimePicker time => time.Shown,
         CalendarView calendar => calendar.Current.ToString("D", calendar.Culture),
         ColorPicker colors => ElementColors.Hex(colors.SelectedColor),
+        SheetView sheets => sheets.CurrentSheet + 1,
         _ => ElementFeedback.ValueOf(element),
     };
 
