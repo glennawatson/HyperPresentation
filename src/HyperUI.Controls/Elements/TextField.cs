@@ -16,6 +16,9 @@ public sealed class TextField : Element
     /// <summary>The width of a field, in average characters, when none is asked for.</summary>
     private const int DefaultColumns = 24;
 
+    /// <summary>The dot a password shows for each character.</summary>
+    private const char MaskCharacter = '\u2022';
+
     /// <summary>Signals each edit the user makes.</summary>
     private readonly Signal<string> _textChanged = new();
 
@@ -24,6 +27,9 @@ public sealed class TextField : Element
 
     /// <summary>The caret, in characters.</summary>
     private int _caret;
+
+    /// <summary>The dots last shown for a password.</summary>
+    private string _mask = string.Empty;
 
     /// <summary>The other end of the selection, in characters; the caret's place when nothing is selected.</summary>
     private int _anchor;
@@ -43,6 +49,13 @@ public sealed class TextField : Element
             _caret = _text.Length;
             _anchor = _caret;
         }
+    }
+
+    /// <summary>Gets or sets what the field holds: plain text, a password, or a search.</summary>
+    public TextFieldKind Kind
+    {
+        get;
+        set => SetPaint(ref field, value);
     }
 
     /// <summary>Gets or sets the hint shown while the field is empty.</summary>
@@ -73,6 +86,25 @@ public sealed class TextField : Element
 
     /// <summary>Gets the edits the user makes, with the new text. Text set from code is not signalled, so a binding never echoes.</summary>
     public IObservable<string> TextChanged => _textChanged;
+
+    /// <summary>Gets the text as drawn and measured: dots for a password, kept until the text changes so frames make no strings.</summary>
+    internal string Shown
+    {
+        get
+        {
+            if (Kind != TextFieldKind.Password)
+            {
+                return _text;
+            }
+
+            if (_mask.Length != _text.Length)
+            {
+                _mask = new(MaskCharacter, _text.Length);
+            }
+
+            return _mask;
+        }
+    }
 
     /// <summary>Gets or sets how far the text is scrolled to keep the caret in view, in device pixels.</summary>
     internal double Scroll { get; set; }

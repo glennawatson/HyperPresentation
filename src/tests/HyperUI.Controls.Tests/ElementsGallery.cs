@@ -4,6 +4,7 @@
 
 using HyperUI.Controls.Elements;
 using HyperUI.Controls.Painting;
+using HyperUI.Controls.Shapes;
 using HyperUI.Controls.Theming;
 using HyperUI.Text;
 
@@ -12,6 +13,15 @@ namespace HyperUI.Controls.Tests;
 /// <summary>Builds a window of every element and draws it with real text, so the whole set can be looked at in one picture.</summary>
 internal static class ElementsGallery
 {
+    /// <summary>The number box's starting value.</summary>
+    private const double FontSize = 12;
+
+    /// <summary>The number box's smallest value.</summary>
+    private const double SmallestSize = 8;
+
+    /// <summary>The number box's largest value.</summary>
+    private const double LargestSize = 28;
+
     /// <summary>Builds the window.</summary>
     /// <returns>The window's tree.</returns>
     internal static Column Build()
@@ -32,8 +42,28 @@ internal static class ElementsGallery
         buttons.Add(new Button { Text = "Cancel" });
         buttons.Add(new Button { Text = "Apply", IsDefault = true });
         left.Add(buttons);
-        var window = new Column { Padding = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 };
-        window.Add(left);
+        var right = new Column { Grow = 1 };
+        right.Add(new TextField { Kind = TextFieldKind.Password, Text = "secret" });
+        right.Add(new TextField { Kind = TextFieldKind.Search, Text = "comfort", Placeholder = "Search" });
+        right.Add(new NumberBox { Value = FontSize, Minimum = SmallestSize, Maximum = LargestSize });
+        right.Add(new SegmentedControl { Items = ["Day", "Week", "Month"], SelectedIndex = 1 });
+        var body = new Row { Grow = 1, Spacing = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 };
+        body.Add(left);
+        body.Add(right);
+        var tools = new ToolBar();
+        tools.Add(new ToolButton { Glyph = GlyphKind.Plus, ToolTip = "Add" });
+        tools.Add(new ToolButton { Glyph = GlyphKind.Minus, ToolTip = "Remove" });
+        tools.Add(new ToolButton { Text = "Highlight", Glyph = GlyphKind.Check, IsToggle = true, IsChecked = true });
+        var status = new StatusBar();
+        status.Add(new Label { Text = "Page 3 of 12" });
+        status.Add(new Spacer());
+        status.Add(new Label { Text = "100%" });
+        var window = new Column();
+        window.Add(tools);
+        var middle = new Column { Grow = 1, Padding = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 };
+        middle.Add(body);
+        window.Add(middle);
+        window.Add(status);
         return window;
     }
 

@@ -14,4 +14,8 @@ namespace HyperUI.Controls.Painting;
 /// <param name="SelectionLength">How many characters are selected; 0 for none.</param>
 /// <param name="Scroll">How far the text is scrolled left to keep the caret in view, in device pixels.</param>
 [DebuggerDisplay("TextFieldContent: {Text}")]
-public readonly record struct TextFieldContent(string Text, string Placeholder, int Caret, int SelectionStart, int SelectionLength, double Scroll);
+public readonly record struct TextFieldContent(string Text, string Placeholder, int Caret, int SelectionStart, int SelectionLength, double Scroll)
+{
+    /// <summary>Gets the room kept clear at the field's end for a button, such as a search field's clear button, in device pixels.</summary>
+    public double EndRoom { get; init; }
+}

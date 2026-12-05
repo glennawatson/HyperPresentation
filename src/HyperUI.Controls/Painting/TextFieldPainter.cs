@@ -32,11 +32,19 @@ public static class TextFieldPainter
     /// <param name="look">The look.</param>
     /// <param name="bounds">The field.</param>
     /// <returns>The area.</returns>
-    public static LayoutRect TextArea(ControlLook look, in LayoutRect bounds)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static LayoutRect TextArea(ControlLook look, in LayoutRect bounds) => TextArea(look, bounds, 0);
+
+    /// <summary>Gets the area the text is drawn in, inside the field's padding and short of room kept at its end.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The field.</param>
+    /// <param name="endRoom">The room kept clear at the end, as for a button.</param>
+    /// <returns>The area.</returns>
+    public static LayoutRect TextArea(ControlLook look, in LayoutRect bounds, double endRoom)
     {
         ArgumentNullException.ThrowIfNull(look);
         var padding = look.Metrics.Padding;
-        return new(bounds.X + padding, bounds.Y, Math.Max(0, bounds.Width - padding - padding), bounds.Height);
+        return new(bounds.X + padding, bounds.Y, Math.Max(0, bounds.Width - padding - padding - endRoom), bounds.Height);
     }
 
     /// <summary>Draws a text field.</summary>
@@ -61,7 +69,7 @@ public static class TextFieldPainter
         ArgumentNullException.ThrowIfNull(pass);
         var colors = Shades.View(look, state);
         ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
-        var area = TextArea(look, bounds);
+        var area = TextArea(look, bounds, content.EndRoom);
         pass.SetClip(clip.Width > 0 ? area.Intersect(clip) : area);
         var x = area.X - content.Scroll;
         if (string.IsNullOrEmpty(content.Text))

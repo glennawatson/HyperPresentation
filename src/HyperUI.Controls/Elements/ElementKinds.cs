@@ -27,6 +27,18 @@ internal static class ElementKinds
         Link link => LinkPainter.Measure(look, link.Text),
         InfoBar info => InfoBarPainter.Measure(look, info.Title, info.Message, info.IsClosable),
         BusyIndicator => BusyPainter.Measure(look),
+        _ => MeasureInputs(look, element),
+    };
+
+    /// <summary>Measures the input kinds kept here.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <returns>The size, or <see langword="null"/>.</returns>
+    internal static ControlSize? MeasureInputs(ControlLook look, Element element) => element switch
+    {
+        NumberBox number => new ControlSize(TextFieldPainter.Measure(look, number.Columns).Width + StepperPainter.Width(look), look.Metrics.ControlHeight),
+        SegmentedControl segments => SegmentPainter.Measure(look, segments.Items),
+        ToolButton tool => ToolButtonPainter.Measure(look, tool.Text, tool.Glyph != Shapes.GlyphKind.None),
         _ => null,
     };
 
@@ -38,7 +50,7 @@ internal static class ElementKinds
     /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool TakesKeyboard(Element element) => element is Switch or Link;
+    internal static bool TakesKeyboard(Element element) => element is Switch or Link or NumberBox or SegmentedControl or ToolButton;
 
     /// <summary>Draws an element of a kind kept here.</summary>
     /// <param name="pass">The frame.</param>
@@ -78,6 +90,47 @@ internal static class ElementKinds
 
             default:
             {
+                DrawInput(pass, host, element, state);
+                break;
+            }
+        }
+    }
+
+    /// <summary>Draws the input kinds kept here.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="state">Its state.</param>
+    internal static void DrawInput(IFramePass pass, ElementHost host, Element element, ControlState state)
+    {
+        var look = host.Look;
+        var bounds = element.Bounds;
+        switch (element)
+        {
+            case NumberBox number:
+            {
+                var editor = number.Editor;
+                var room = StepperPainter.Width(look);
+                var content = new TextFieldContent(editor.Text, string.Empty, editor.Caret, editor.SelectionStart, editor.SelectionLength, 0) { EndRoom = room };
+                TextFieldPainter.Draw(pass, look, bounds, content, state, host.Clip);
+                StepperPainter.Draw(pass, look, bounds, state);
+                break;
+            }
+
+            case SegmentedControl segments:
+            {
+                SegmentPainter.Draw(pass, look, bounds, segments.Items, segments.SelectedIndex, segments.HoverSegment, state);
+                break;
+            }
+
+            case ToolButton tool:
+            {
+                ToolButtonPainter.Draw(pass, look, bounds, tool.Glyph, tool.Text, tool.IsChecked ? state | ControlState.Checked : state);
+                break;
+            }
+
+            default:
+            {
                 // A spacer, an idle indicator and kinds this layer does not know draw nothing.
                 break;
             }
@@ -111,6 +164,25 @@ internal static class ElementKinds
                 break;
             }
 
+            case NumberBox number:
+            {
+                var direction = StepperPainter.DirectionAt(host.Look, number.Bounds, x, y);
+                number.Change(number.Value + (direction * (number.Step > 0 ? number.Step : 1)));
+                break;
+            }
+
+            case SegmentedControl segments:
+            {
+                segments.Choose(SegmentPainter.SegmentAt(segments.Bounds, segments.Items.Count, x));
+                break;
+            }
+
+            case ToolButton tool:
+            {
+                tool.Click();
+                break;
+            }
+
             default:
             {
                 // Other kinds act on the press, or not at all.
@@ -129,17 +201,72 @@ internal static class ElementKinds
     {
         Switch toggle when key == Core.Input.Key.Space => Do(toggle.Toggle),
         Link link when key is Core.Input.Key.Space or Core.Input.Key.Enter => Do(link.Click),
+        ToolButton tool when key is Core.Input.Key.Space or Core.Input.Key.Enter => Do(tool.Click),
+        NumberBox number => NumberKey(host, number, key, held),
+        SegmentedControl segments => SegmentKey(segments, key),
         _ => false,
     };
+
+    /// <summary>Lets an element of a kind kept here take typed text.</summary>
+    /// <param name="element">The element the keyboard is on.</param>
+    /// <param name="character">The character.</param>
+    /// <returns><see langword="true"/> when it took it.</returns>
+    internal static bool Type(Element element, System.Text.Rune character)
+    {
+        if (element is not NumberBox number || !IsNumberCharacter(character))
+        {
+            return false;
+        }
+
+        ElementTextInput.Insert(number.Editor, character);
+        number.ReadTyped();
+        return true;
+    }
+
+    /// <summary>Lights the part of an element of a kind kept here under the pointer.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <returns><see langword="true"/> when the lit part changed.</returns>
+    internal static bool Hover(Element element, double x)
+    {
+        if (element is not SegmentedControl segments)
+        {
+            return false;
+        }
+
+        var segment = SegmentPainter.SegmentAt(segments.Bounds, segments.Items.Count, x);
+        if (segment == segments.HoverSegment)
+        {
+            return false;
+        }
+
+        segments.HoverSegment = segment;
+        segments.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>Puts out the lit part of an element the pointer left.</summary>
+    /// <param name="element">The element.</param>
+    internal static void Leave(Element element)
+    {
+        if (element is SegmentedControl segments)
+        {
+            segments.HoverSegment = -1;
+        }
+    }
 
     /// <summary>Gets the role of an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The role, or <see langword="null"/>.</returns>
     internal static AccessibleRole? Role(Element element) => element switch
     {
-        Switch => AccessibleRole.ToggleButton,
+        Switch or ToolButton { IsToggle: true } => AccessibleRole.ToggleButton,
         Link => AccessibleRole.Link,
-        InfoBar => AccessibleRole.StatusBar,
+        NumberBox => AccessibleRole.SpinButton,
+        SegmentedControl => AccessibleRole.TabList,
+        ToolButton => AccessibleRole.Button,
+        ToolBar => AccessibleRole.ToolBar,
+        StatusBar or InfoBar => AccessibleRole.StatusBar,
         BusyIndicator => AccessibleRole.ProgressBar,
         Spacer => AccessibleRole.Panel,
         _ => null,
@@ -154,6 +281,19 @@ internal static class ElementKinds
         Link link => link.Text,
         InfoBar info => string.IsNullOrEmpty(info.Title) ? info.Message : $"{info.Title}: {info.Message}",
         BusyIndicator busy => busy.Text,
+        SegmentedControl segments => segments.SelectedIndex < segments.Items.Count ? segments.Items[segments.SelectedIndex] : segments.Name,
+        ToolButton tool => string.IsNullOrEmpty(tool.Text) ? tool.ToolTip : tool.Text,
+        _ => null,
+    };
+
+    /// <summary>Gets the value a reader follows for an element of a kind kept here.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The value, or <see langword="null"/>.</returns>
+    internal static object? ValueOf(Element element) => element switch
+    {
+        Switch toggle => toggle.IsOn,
+        NumberBox number => number.Value,
+        SegmentedControl segments => segments.SelectedIndex,
         _ => null,
     };
 
@@ -162,7 +302,8 @@ internal static class ElementKinds
     /// <returns>The states.</returns>
     internal static AccessibleStates States(Element element) => element switch
     {
-        Switch { IsOn: true } => AccessibleStates.Checked | AccessibleStates.Pressed,
+        Switch { IsOn: true } or ToolButton { IsChecked: true } => AccessibleStates.Checked | AccessibleStates.Pressed,
+        NumberBox => AccessibleStates.Editable,
         BusyIndicator { IsActive: true } => AccessibleStates.Busy,
         _ => AccessibleStates.None,
     };
@@ -173,7 +314,7 @@ internal static class ElementKinds
     internal static string[]? Actions(Element element) => element switch
     {
         Switch => [AccessibleActions.Toggle],
-        Link => [AccessibleActions.Click],
+        Link or ToolButton => [AccessibleActions.Click],
         _ => null,
     };
 
@@ -184,8 +325,71 @@ internal static class ElementKinds
     {
         Switch toggle => Do(toggle.Toggle),
         Link link => Do(link.Click),
+        ToolButton tool => Do(tool.Click),
         _ => false,
     };
+
+    /// <summary>Handles a key on a number box: the arrows and page keys step, Home and End go to the ends, Enter tidies, others edit.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="number">The box.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    private static bool NumberKey(ElementHost host, NumberBox number, Key key, KeyModifiers held)
+    {
+        var step = number.Step > 0 ? number.Step : 1;
+        double? value = key switch
+        {
+            Core.Input.Key.Up => number.Value + step,
+            Core.Input.Key.Down => number.Value - step,
+            Core.Input.Key.PageUp => number.Value + number.PageStep,
+            Core.Input.Key.PageDown => number.Value - number.PageStep,
+            Core.Input.Key.Enter => number.Value,
+            _ => null,
+        };
+        if (value is { } chosen)
+        {
+            number.Change(chosen);
+            return true;
+        }
+
+        if (!ElementTextInput.Key(number.Editor, key, held, host.Clipboard))
+        {
+            return false;
+        }
+
+        number.ReadTyped();
+        return true;
+    }
+
+    /// <summary>Handles a key on a segmented control: Left and Right choose the segment beside, Home and End the ends.</summary>
+    /// <param name="segments">The control.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    private static bool SegmentKey(SegmentedControl segments, Key key)
+    {
+        int? segment = key switch
+        {
+            Core.Input.Key.Left => segments.SelectedIndex - 1,
+            Core.Input.Key.Right => segments.SelectedIndex + 1,
+            Core.Input.Key.Home => 0,
+            Core.Input.Key.End => segments.Items.Count - 1,
+            _ => null,
+        };
+        if (segment is not { } chosen)
+        {
+            return false;
+        }
+
+        segments.Choose(Math.Clamp(chosen, 0, Math.Max(0, segments.Items.Count - 1)));
+        return true;
+    }
+
+    /// <summary>Gets whether a character can be part of a typed number: a digit, a sign, or a decimal or group separator.</summary>
+    /// <param name="character">The character.</param>
+    /// <returns><see langword="true"/> when it can.</returns>
+    private static bool IsNumberCharacter(System.Text.Rune character) =>
+        System.Text.Rune.IsDigit(character) || character.Value is '-' or '+' or '.' or ',' or '\'' or ' ';
 
     /// <summary>Runs an action.</summary>
     /// <param name="action">The action.</param>

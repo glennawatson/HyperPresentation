@@ -41,6 +41,30 @@ public static class ElementTextInput
         Replace(field, line);
     }
 
+    /// <summary>Gets the room a field keeps at its end: a search field's clear button while it holds text.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="field">The field.</param>
+    /// <returns>The room in device pixels.</returns>
+    public static double EndRoom(Painting.ControlLook look, TextField field)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(field);
+        return field.Kind == TextFieldKind.Search && field.Text.Length > 0 ? look.Metrics.ControlHeight : 0;
+    }
+
+    /// <summary>Gets the box of a search field's clear button.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="field">The field.</param>
+    /// <returns>The button's box.</returns>
+    public static Core.Layout.LayoutRect ClearBounds(Painting.ControlLook look, TextField field)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(field);
+        var side = look.Metrics.ControlHeight;
+        var bounds = field.Bounds;
+        return new(bounds.Right - side, bounds.Y + ((bounds.Height - side) / (1 + 1)), side, side);
+    }
+
     /// <summary>Lets a field use an editing key without a clipboard.</summary>
     /// <param name="field">The field.</param>
     /// <param name="key">The key.</param>
@@ -59,6 +83,12 @@ public static class ElementTextInput
         ArgumentNullException.ThrowIfNull(field);
         if ((held & KeyModifiers.Control) != 0 && Command(field, key, clipboard))
         {
+            return true;
+        }
+
+        if (key == Core.Input.Key.Escape && field.Kind == TextFieldKind.Search && field.Text.Length > 0)
+        {
+            field.Edit(string.Empty, 0);
             return true;
         }
 
@@ -82,7 +112,8 @@ public static class ElementTextInput
 
             case Core.Input.Key.C or Core.Input.Key.X:
             {
-                if (clipboard is not null && field.SelectionLength > 0)
+                // A password is never put on the clipboard, where other apps could read it.
+                if (clipboard is not null && field.SelectionLength > 0 && field.Kind != TextFieldKind.Password)
                 {
                     clipboard.SetText(field.SelectedText);
                     if (key == Core.Input.Key.X)

@@ -131,6 +131,13 @@ public static class ElementPainter
                 return true;
             }
 
+            case ToolBar or StatusBar:
+            {
+                SurfacePainter.HeaderBar(pass, host.Look, element.Bounds);
+                DrawChildren(pass, host, (Panel)element);
+                return true;
+            }
+
             case TabView tabs:
             {
                 TabStrip.Draw(pass, host.Look, tabs, StateOf(host, tabs));
@@ -146,6 +153,19 @@ public static class ElementPainter
             {
                 return false;
             }
+        }
+    }
+
+    /// <summary>Draws a panel's children.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="panel">The panel.</param>
+    private static void DrawChildren(IFramePass pass, ElementHost host, Panel panel)
+    {
+        var children = panel.Children;
+        for (var i = 0; i < children.Count; i++)
+        {
+            Draw(pass, host, children[i]);
         }
     }
 
@@ -275,7 +295,14 @@ public static class ElementPainter
             case TextField field:
             {
                 KeepCaretInView(look, field);
-                TextFieldPainter.Draw(pass, look, bounds, new(field.Text, field.Placeholder, field.Caret, field.SelectionStart, field.SelectionLength, field.Scroll), state, host.Clip);
+                var room = ElementTextInput.EndRoom(look, field);
+                var content = new TextFieldContent(field.Shown, field.Placeholder, field.Caret, field.SelectionStart, field.SelectionLength, field.Scroll) { EndRoom = room };
+                TextFieldPainter.Draw(pass, look, bounds, content, state, host.Clip);
+                if (room > 0)
+                {
+                    ButtonPainter.GlyphIn(pass, look, ElementTextInput.ClearBounds(look, field), Shapes.GlyphKind.Close, look.Palette.View.InactiveForeground);
+                }
+
                 break;
             }
 
@@ -323,8 +350,8 @@ public static class ElementPainter
     /// <param name="field">The field.</param>
     private static void KeepCaretInView(ControlLook look, TextField field)
     {
-        var width = TextFieldPainter.TextArea(look, field.Bounds).Width;
-        var caret = look.Text.Measure(field.Text, field.Caret, look.Body);
+        var width = TextFieldPainter.TextArea(look, field.Bounds, ElementTextInput.EndRoom(look, field)).Width;
+        var caret = look.Text.Measure(field.Shown, field.Caret, look.Body);
         var least = Math.Max(0, caret - width + look.Metrics.FocusLine);
 
         // The least scroll wins when a field is narrower than the caret line, which would otherwise ask for a scroll past the caret.

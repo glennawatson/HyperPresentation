@@ -101,7 +101,7 @@ public static class ShapePainter
         ArgumentNullException.ThrowIfNull(pass);
         ArgumentNullException.ThrowIfNull(cache);
         var size = (int)Math.Round(Math.Min(area.Width, area.Height));
-        if (size <= 0 || !Visible(color))
+        if (size <= 0 || kind == GlyphKind.None || !Visible(color))
         {
             return;
         }

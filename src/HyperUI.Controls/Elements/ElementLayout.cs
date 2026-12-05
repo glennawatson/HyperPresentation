@@ -423,20 +423,19 @@ public static class ElementLayout
     /// <param name="look">The look.</param>
     /// <param name="panel">The panel.</param>
     /// <returns>The space.</returns>
-    private static double PaddingOf(ControlLook look, Panel panel)
+    private static double PaddingOf(ControlLook look, Panel panel) => double.IsNaN(panel.Padding) ? DefaultPadding(look, panel) : panel.Padding;
+
+    /// <summary>Gets the padding a panel has when none is asked: a dialog's and a group's margin, a bar's half spacing.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="panel">The panel.</param>
+    /// <returns>The padding.</returns>
+    private static double DefaultPadding(ControlLook look, Panel panel) => panel switch
     {
-        if (!double.IsNaN(panel.Padding))
-        {
-            return panel.Padding;
-        }
-
-        if (panel is Dialog)
-        {
-            return look.Metrics.Margin + look.Metrics.Spacing;
-        }
-
-        return panel is Group ? look.Metrics.Margin : 0;
-    }
+        Dialog => look.Metrics.Margin + look.Metrics.Spacing,
+        Group => look.Metrics.Margin,
+        ToolBar or StatusBar => look.Metrics.Spacing >> 1,
+        _ => 0,
+    };
 
     /// <summary>Gets the width of a combo box's longest item.</summary>
     /// <param name="look">The look.</param>

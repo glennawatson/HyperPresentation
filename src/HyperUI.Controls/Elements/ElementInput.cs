@@ -136,25 +136,48 @@ public static class ElementInput
         }
 
         var hit = HitTest(host.Look, host.InputRoot, x, y);
-        var lit = (hit is ListView list && ElementScrolling.Hover(host, list, y)) || (hit is TabView tabs && HoverTab(host, tabs, x));
+        var lit = (hit is ListView list && ElementScrolling.Hover(host, list, y)) || (hit is TabView tabs && HoverTab(host, tabs, x)) || (hit is not null && ElementKinds.Hover(hit, x));
         if (hit == host.Hovered)
         {
             return lit;
         }
 
-        if (host.Hovered is ListView left)
-        {
-            left.HoverRow = -1;
-        }
-        else if (host.Hovered is TabView leftTabs)
-        {
-            leftTabs.HoverTab = -1;
-        }
-
+        LeaveHovered(host);
         host.Hovered = hit;
         host.ToolTipShown = false;
         host.Invalidate(false);
         return true;
+    }
+
+    /// <summary>Puts out the lit part of the control the pointer is leaving: a list's row, a tab, a segment.</summary>
+    /// <param name="host">The host.</param>
+    private static void LeaveHovered(ElementHost host)
+    {
+        switch (host.Hovered)
+        {
+            case ListView list:
+            {
+                list.HoverRow = -1;
+                break;
+            }
+
+            case TabView tabs:
+            {
+                tabs.HoverTab = -1;
+                break;
+            }
+
+            case { } other:
+            {
+                ElementKinds.Leave(other);
+                break;
+            }
+
+            default:
+            {
+                break;
+            }
+        }
     }
 
     /// <summary>Lights the tab under the pointer.</summary>
@@ -219,6 +242,10 @@ public static class ElementInput
         if (hit is MenuItem title && title.Parent is MenuBar bar)
         {
             ElementMenus.OpenFromBar(host, bar, title);
+        }
+        else if (hit is TextField { Kind: TextFieldKind.Search, Text.Length: > 0 } search && ElementTextInput.ClearBounds(host.Look, search).Contains(x, y))
+        {
+            search.Edit(string.Empty, 0);
         }
         else if (hit is TextField field)
         {
@@ -513,9 +540,14 @@ public static class ElementInput
     /// <returns><see langword="true"/> when the text went into a field.</returns>
     private static bool TextInput(ElementHost host, uint code)
     {
-        if (host.Focused is not TextField field || !IsUsable(field) || code < FirstPrintable || code == DeleteCharacter || !Rune.IsValid(code))
+        if (host.Focused is not { } focused || !IsUsable(focused) || code < FirstPrintable || code == DeleteCharacter || !Rune.IsValid(code))
         {
             return false;
+        }
+
+        if (focused is not TextField field)
+        {
+            return ElementKinds.Type(focused, new(code));
         }
 
         ElementTextInput.Insert(field, new(code));
@@ -784,7 +816,7 @@ public static class ElementInput
     private static int IndexAt(ControlLook look, TextField field, double x)
     {
         var target = x - TextFieldPainter.TextArea(look, field.Bounds).X + field.Scroll;
-        var text = field.Text;
+        var text = field.Shown;
         var previous = 0.0;
         for (var i = 1; i <= text.Length; i++)
         {

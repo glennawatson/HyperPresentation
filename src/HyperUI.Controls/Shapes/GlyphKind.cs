@@ -7,6 +7,9 @@ namespace HyperUI.Controls.Shapes;
 /// <summary>The small line drawings controls carry.</summary>
 public enum GlyphKind
 {
+    /// <summary>No glyph.</summary>
+    None = -1,
+
     /// <summary>The tick of a checked box.</summary>
     Check = 0,
 

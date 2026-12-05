@@ -230,7 +230,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         ComboBox combo => combo.SelectedIndex,
         TabView tabs => tabs.SelectedIndex,
         ListView list => list.SelectedIndex,
-        _ => null,
+        _ => ElementKinds.ValueOf(element),
     };
 
     /// <summary>Gets the actions an element offers.</summary>
@@ -349,7 +349,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             set.Size,
             string.Empty,
             ActionsOf(element),
-            element is TextField field ? new(field.Text, field.Caret, field.SelectionStart, field.SelectionStart + field.SelectionLength) : null,
+            element is TextField field ? new(field.Shown, field.Caret, field.SelectionStart, field.SelectionStart + field.SelectionLength) : null,
             0);
     }
 
