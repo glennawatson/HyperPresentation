@@ -889,7 +889,7 @@ public static class ElementInput
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when the field used the key.</returns>
     private static bool FieldKey(ElementHost host, TextField field, Key key, KeyModifiers held) =>
-        (field.Kind == TextFieldKind.MultiLine && ElementTextArea.Key(host.Look, field, key, held)) || ElementTextInput.Key(field, key, held, host.Clipboard);
+        (field.Kind == TextFieldKind.MultiLine && ElementTextArea.Key(host.Look, field, key, held, host.Conventions)) || ElementTextInput.Key(field, key, held, host.Clipboard, host.Conventions);
 
     /// <summary>Gets the place of an element among its siblings.</summary>
     /// <param name="children">The siblings.</param>

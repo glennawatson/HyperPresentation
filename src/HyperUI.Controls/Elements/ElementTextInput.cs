@@ -4,6 +4,7 @@
 
 using System.Runtime.CompilerServices;
 using System.Text;
+using HyperUI.Controls.Conventions;
 using HyperUI.Core.Input;
 
 namespace HyperUI.Controls.Elements;
@@ -72,13 +73,23 @@ public static class ElementTextInput
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Key(TextField field, Key key) => Key(field, key, KeyModifiers.None, null);
 
-    /// <summary>Lets a field use an editing key.</summary>
+    /// <summary>Lets a field use an editing key, with the running platform's conventions.</summary>
     /// <param name="field">The field.</param>
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <param name="clipboard">The clipboard copy, cut and paste use, or <see langword="null"/> for none.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    public static bool Key(TextField field, Key key, KeyModifiers held, ITextClipboard? clipboard)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool Key(TextField field, Key key, KeyModifiers held, ITextClipboard? clipboard) => Key(field, key, held, clipboard, InputConventions.Current);
+
+    /// <summary>Lets a field use an editing key.</summary>
+    /// <param name="field">The field.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <param name="clipboard">The clipboard copy, cut and paste use, or <see langword="null"/> for none.</param>
+    /// <param name="conventions">The platform's conventions: which modifier moves by word, and whether Command with an arrow goes to an end.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    public static bool Key(TextField field, Key key, KeyModifiers held, ITextClipboard? clipboard, in InputConventions conventions)
     {
         ArgumentNullException.ThrowIfNull(field);
         if ((held & KeyModifiers.Control) != 0 && Command(field, key, clipboard))
@@ -98,7 +109,7 @@ public static class ElementTextInput
             return true;
         }
 
-        return Move(field, key, held) || Delete(field, key);
+        return Move(field, key, held, conventions) || Delete(field, key);
     }
 
     /// <summary>Handles the Control shortcuts: select all, copy, cut and paste.</summary>
@@ -148,18 +159,23 @@ public static class ElementTextInput
         }
     }
 
-    /// <summary>Moves the caret for the arrows, Home and End; Control moves by word and Shift extends the selection.</summary>
+    /// <summary>
+    /// Moves the caret for the arrows, Home and End; the platform's word modifier moves by word, Command with an arrow goes to an end
+    /// on macOS, and Shift extends the selection.
+    /// </summary>
     /// <param name="field">The field.</param>
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
+    /// <param name="conventions">The platform's conventions.</param>
     /// <returns><see langword="true"/> when the key moves the caret.</returns>
-    private static bool Move(TextField field, Key key, KeyModifiers held)
+    private static bool Move(TextField field, Key key, KeyModifiers held, in InputConventions conventions)
     {
         var text = field.Text;
         var caret = field.Caret;
-        var byWord = (held & KeyModifiers.Control) != 0;
+        var toEnd = conventions.CommandArrows && (held & KeyModifiers.Control) != 0;
+        var byWord = !toEnd && (held & conventions.Word) != 0;
         var extend = (held & KeyModifiers.Shift) != 0;
-        int? to = key switch
+        int? to = EndKey(key, toEnd) switch
         {
             Core.Input.Key.Left when !extend && field.SelectionLength > 0 => field.SelectionStart,
             Core.Input.Key.Right when !extend && field.SelectionLength > 0 => field.SelectionStart + field.SelectionLength,
@@ -177,6 +193,17 @@ public static class ElementTextInput
         field.MoveCaret(place, extend);
         return true;
     }
+
+    /// <summary>Turns Command with Left or Right into Home or End, as macOS does.</summary>
+    /// <param name="key">The key.</param>
+    /// <param name="toEnd">Whether Command is held where it goes to an end.</param>
+    /// <returns>The key to act on.</returns>
+    private static Key EndKey(Key key, bool toEnd) => (toEnd, key) switch
+    {
+        (true, Core.Input.Key.Left) => Core.Input.Key.Home,
+        (true, Core.Input.Key.Right) => Core.Input.Key.End,
+        _ => key,
+    };
 
     /// <summary>Deletes the selection, or the character before the caret for Backspace or after it for Delete.</summary>
     /// <param name="field">The field.</param>

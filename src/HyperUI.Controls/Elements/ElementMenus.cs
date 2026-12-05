@@ -43,7 +43,7 @@ public static class ElementMenus
                 var state = ElementInput.IsUsable(item) ? ControlState.None : ControlState.Disabled;
                 state |= i == open.Highlight ? ControlState.Hovered : ControlState.None;
                 state |= item.IsChecked ? ControlState.Checked : ControlState.None;
-                MenuPainter.Row(pass, look, row, new(item.Text, item.Shortcut, item.IsCheckable, item.HasSubmenu), state);
+                MenuPainter.Row(pass, look, row, new(item.Text, ShortcutOf(host, item), item.IsCheckable, item.HasSubmenu), state);
             }
         }
     }
@@ -218,7 +218,7 @@ public static class ElementMenus
     /// <param name="y">The point's y.</param>
     internal static void Open(ElementHost host, Panel source, double x, double y)
     {
-        var size = SizeOf(host.Look, source);
+        var size = SizeOf(host, source);
         var viewport = host.Viewport;
         var left = Math.Max(viewport.X, Math.Min(x, viewport.Right - size.Width));
         var top = Math.Max(viewport.Y, Math.Min(y, viewport.Bottom - size.Height));
@@ -244,12 +244,35 @@ public static class ElementMenus
         return new(open.Bounds.X + gap, y, open.Bounds.Width - gap - gap, HeightOf(look, items[index]));
     }
 
+    /// <summary>Gets the shortcut label a menu item shows: its own, or one written from its key the platform's way, kept on the item.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>The label, or empty.</returns>
+    internal static string ShortcutOf(ElementHost host, MenuItem item)
+    {
+        if (item.Shortcut.Length > 0 || item.ShortcutKey == Core.Input.Key.Other)
+        {
+            return item.Shortcut;
+        }
+
+        var conventions = host.Conventions;
+        var wanted = new ShortcutWritten(item.ShortcutKey, item.ShortcutModifiers, conventions.SymbolShortcuts);
+        if (wanted != item.WrittenFor || item.WrittenShortcut.Length == 0)
+        {
+            item.WrittenFor = wanted;
+            item.WrittenShortcut = Conventions.ShortcutLabels.Label(conventions, item.ShortcutKey, item.ShortcutModifiers);
+        }
+
+        return item.WrittenShortcut;
+    }
+
     /// <summary>Measures a menu.</summary>
-    /// <param name="look">The look.</param>
+    /// <param name="host">The host.</param>
     /// <param name="source">The menu or item.</param>
     /// <returns>The size.</returns>
-    private static ControlSize SizeOf(ControlLook look, Panel source)
+    private static ControlSize SizeOf(ElementHost host, Panel source)
     {
+        var look = host.Look;
         var gap = ElementLayout.ListGap(look);
         var width = (double)look.Metrics.ButtonMinWidth * NarrowestParts;
         var height = 0.0;
@@ -258,7 +281,7 @@ public static class ElementMenus
             height += HeightOf(look, child);
             if (child is MenuItem item)
             {
-                width = Math.Max(width, MenuPainter.MeasureRow(look, new(item.Text, item.Shortcut, item.IsCheckable, item.HasSubmenu)).Width);
+                width = Math.Max(width, MenuPainter.MeasureRow(look, new(item.Text, ShortcutOf(host, item), item.IsCheckable, item.HasSubmenu)).Width);
             }
         }
 
@@ -350,7 +373,7 @@ public static class ElementMenus
 
         var row = RowBounds(host.Look, open, open.Highlight);
         var gap = ElementLayout.ListGap(host.Look);
-        var width = SizeOf(host.Look, item).Width;
+        var width = SizeOf(host, item).Width;
         var right = open.Bounds.Right - gap;
         var x = right + width <= host.Viewport.Right ? right : open.Bounds.X + gap - width;
         Open(host, item, x, row.Y - gap);

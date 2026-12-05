@@ -26,6 +26,7 @@ internal static class ElementPanels
     internal static ControlSize? Measure(ControlLook look, Panel panel) => panel switch
     {
         Expander expander => MeasureExpander(look, expander),
+        DialogButtons buttons => MeasureButtons(look, buttons),
         Grid grid => MeasureGrid(look, grid),
         SplitView split => MeasureSplit(look, split),
         _ => null,
@@ -55,6 +56,12 @@ internal static class ElementPanels
             case SplitView split:
             {
                 ArrangeSplit(look, split, bounds);
+                return true;
+            }
+
+            case DialogButtons buttons:
+            {
+                ArrangeButtons(look, buttons, bounds);
                 return true;
             }
 
@@ -155,6 +162,98 @@ internal static class ElementPanels
 
         split.Move(position);
         return true;
+    }
+
+    /// <summary>Measures a dialog's buttons, giving each the width of the widest.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="buttons">The buttons.</param>
+    /// <returns>The size.</returns>
+    private static ControlSize MeasureButtons(ControlLook look, DialogButtons buttons)
+    {
+        _ = ElementLayout.MeasurePanel(look, buttons);
+        var children = buttons.Children;
+        var widest = 0.0;
+        for (var i = 0; i < children.Count; i++)
+        {
+            widest = children[i] is Button { IsVisible: true } button && double.IsNaN(button.Width) ? Math.Max(widest, button.Desired.Width) : widest;
+        }
+
+        var width = 0.0;
+        var height = 0.0;
+        var shown = 0;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            if (!child.IsVisible)
+            {
+                continue;
+            }
+
+            child.Desired = child is Button && double.IsNaN(child.Width) ? child.Desired with { Width = widest } : child.Desired;
+            width += child.Desired.Width;
+            height = Math.Max(height, child.Desired.Height);
+            shown++;
+        }
+
+        var edge = ElementLayout.PaddingOf(look, buttons);
+        return new(width + (Math.Max(0, shown - 1) * ElementLayout.SpacingOf(look, buttons)) + edge + edge, height + edge + edge);
+    }
+
+    /// <summary>Puts the default buttons where the platform has them, then places the row at the right.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="buttons">The buttons.</param>
+    /// <param name="bounds">The row's box.</param>
+    private static void ArrangeButtons(ControlLook look, DialogButtons buttons, in LayoutRect bounds)
+    {
+        if (buttons.Order == Conventions.DialogButtonOrder.AffirmativeLast)
+        {
+            DefaultsLast(buttons);
+        }
+        else
+        {
+            DefaultsFirst(buttons);
+        }
+
+        var content = ElementLayout.ContentOf(look, buttons, bounds);
+        var edge = ElementLayout.PaddingOf(look, buttons);
+        var used = Math.Min(content.Width, buttons.Desired.Width - edge - edge);
+        ElementLayout.ArrangeChildren(look, buttons, content with { X = content.Right - used, Width = used });
+    }
+
+    /// <summary>Moves the default buttons to the start, keeping the order of the rest.</summary>
+    /// <param name="buttons">The buttons.</param>
+    private static void DefaultsFirst(DialogButtons buttons)
+    {
+        var children = buttons.Children;
+        var target = 0;
+        for (var i = 0; i < children.Count; i++)
+        {
+            if (children[i] is not Button { IsDefault: true } button)
+            {
+                continue;
+            }
+
+            buttons.MoveChild(button, target);
+            target++;
+        }
+    }
+
+    /// <summary>Moves the default buttons to the end, keeping the order of the rest.</summary>
+    /// <param name="buttons">The buttons.</param>
+    private static void DefaultsLast(DialogButtons buttons)
+    {
+        var children = buttons.Children;
+        var target = children.Count - 1;
+        for (var i = children.Count - 1; i >= 0; i--)
+        {
+            if (children[i] is not Button { IsDefault: true } button)
+            {
+                continue;
+            }
+
+            buttons.MoveChild(button, target);
+            target--;
+        }
     }
 
     /// <summary>Measures an expander: its heading, and its children under it when open.</summary>

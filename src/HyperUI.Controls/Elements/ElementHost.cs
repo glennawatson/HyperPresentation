@@ -119,6 +119,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets the signal that the tree needs a new frame. It fires once until the frame is drawn.</summary>
     public IObservable<RxVoid> Invalidated => _invalidated;
 
+    /// <summary>Gets or sets the platform habits the controls follow: the word modifier, Command with the arrows, dialog button order and shortcut labels.</summary>
+    public Conventions.InputConventions Conventions { get; set; } = Controls.Conventions.InputConventions.Current;
+
     /// <summary>Gets or sets where the tree reads today's date from, such as a calendar's ring on today.</summary>
     public TimeProvider Time { get; set; } = TimeProvider.System;
 

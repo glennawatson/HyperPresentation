@@ -68,6 +68,19 @@ public class Panel : Element
         return true;
     }
 
+    /// <summary>Moves a child to a new place among the others, keeping the others' order.</summary>
+    /// <param name="child">The child.</param>
+    /// <param name="index">Its new place.</param>
+    internal void MoveChild(Element child, int index)
+    {
+        if (!_children.Remove(child))
+        {
+            return;
+        }
+
+        _children.Insert(Math.Clamp(index, 0, _children.Count), child);
+    }
+
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {

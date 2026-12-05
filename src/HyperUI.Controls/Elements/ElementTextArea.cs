@@ -105,15 +105,21 @@ internal static class ElementTextArea
     /// <param name="field">The field.</param>
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held: Shift extends the selection; Home and End with Control are left to the whole text.</param>
+    /// <param name="conventions">The platform's conventions: on macOS Command with Left and Right goes to the line's ends, with Up and Down to the text's.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(ControlLook look, TextField field, Key key, KeyModifiers held)
+    internal static bool Key(ControlLook look, TextField field, Key key, KeyModifiers held, in Conventions.InputConventions conventions)
     {
         var whole = (held & KeyModifiers.Control) != 0;
         var lines = Lines(look, field);
         var line = LineOf(lines, field.Caret);
         var page = Math.Max(1, field.Rows - 1);
+        var command = whole && conventions.CommandArrows;
         var to = key switch
         {
+            Core.Input.Key.Left when command => lines.Starts[line],
+            Core.Input.Key.Right when command => EndOf(lines, line),
+            Core.Input.Key.Up when command => 0,
+            Core.Input.Key.Down when command => field.Text.Length,
             Core.Input.Key.Up => Vertical(look, field, lines, line, -1),
             Core.Input.Key.Down => Vertical(look, field, lines, line, 1),
             Core.Input.Key.PageUp => Vertical(look, field, lines, line, -page),

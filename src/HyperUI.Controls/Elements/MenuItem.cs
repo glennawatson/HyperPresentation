@@ -36,7 +36,7 @@ public sealed class MenuItem : Panel
         set => SetPaint(ref field, value ?? string.Empty);
     } = string.Empty;
 
-    /// <summary>Gets or sets the keys shown against the row's end, such as "Ctrl+S"; empty for none.</summary>
+    /// <summary>Gets or sets the keys shown against the row's end, such as "Ctrl+S"; empty to write them from <see cref="ShortcutKey"/> the platform's way.</summary>
     public string Shortcut
     {
         get;
@@ -46,7 +46,7 @@ public sealed class MenuItem : Panel
     /// <summary>Gets or sets the key that chooses the item from anywhere in the window, with <see cref="ShortcutModifiers"/>; <see cref="Key.Other"/> for none.</summary>
     public Key ShortcutKey { get; set; }
 
-    /// <summary>Gets or sets the modifiers held with <see cref="ShortcutKey"/>.</summary>
+    /// <summary>Gets or sets the modifiers held with <see cref="ShortcutKey"/>. Control is Command on macOS.</summary>
     public KeyModifiers ShortcutModifiers { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the item is an option that is on or off, which shows a tick when on.</summary>
@@ -72,6 +72,12 @@ public sealed class MenuItem : Panel
 
     /// <summary>Gets the changes the user makes to a checkable item.</summary>
     public IObservable<bool> CheckedChanged => _checkedChanged;
+
+    /// <summary>Gets or sets the shortcut label written from the key, kept until the key or the platform's way of writing it changes.</summary>
+    internal string WrittenShortcut { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets what <see cref="WrittenShortcut"/> was written for.</summary>
+    internal ShortcutWritten WrittenFor { get; set; }
 
     /// <summary>Chooses the item as the user would: turns a checkable item over, and signals.</summary>
     public void Click()
