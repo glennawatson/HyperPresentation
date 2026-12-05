@@ -225,7 +225,14 @@ public sealed unsafe class Win32Window : IPlatformWindow
     public IObservable<string[]> PickPaths(FilePickerRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return Signal.Defer(() => Signal.Return(CommonItemDialog.Choose((nint)_window, request.Folder, request.SaveName, request.Multiple, request.Directories, request.Title)));
+        return Signal.Defer(() => Signal.Return(CommonItemDialog.Choose((nint)_window, request)));
+    }
+
+    /// <inheritdoc/>
+    public IObservable<MessageResult> ShowMessage(MessageRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return Signal.Defer(() => Signal.Return(Win32MessageBox.Show((nint)_window, request)));
     }
 
     /// <inheritdoc/>

@@ -62,6 +62,12 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     /// <summary>Gets or sets the text on the test window's clipboard.</summary>
     internal string? ClipboardText { get; set; }
 
+    /// <summary>Gets or sets the answer a system message box gives, or <see langword="null"/> for a window with no system message box.</summary>
+    internal MessageResult? SystemAnswer { get; set; }
+
+    /// <summary>Gets the messages shown as system message boxes.</summary>
+    internal List<MessageRequest> SystemMessages { get; } = [];
+
     /// <summary>Gets the title last set.</summary>
     internal string Title { get; private set; } = string.Empty;
 
@@ -91,6 +97,18 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
 
     /// <inheritdoc/>
     public void SetClipboardText(string text) => ClipboardText = text;
+
+    /// <inheritdoc/>
+    public IObservable<MessageResult>? ShowMessage(MessageRequest request)
+    {
+        if (SystemAnswer is not { } answer)
+        {
+            return null;
+        }
+
+        SystemMessages.Add(request);
+        return Signal.Return(answer);
+    }
 
     /// <inheritdoc/>
     public string? GetClipboardText() => ClipboardText;

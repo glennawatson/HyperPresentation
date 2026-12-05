@@ -90,6 +90,9 @@ public sealed class UiWindow : IDisposable
     /// <summary>Gets the host of the tree.</summary>
     public ElementHost Host { get; }
 
+    /// <summary>Gets the platform window the tree runs in, for the system services it offers, such as its file chooser and message box.</summary>
+    public IPlatformWindow Platform => _window;
+
     /// <summary>Gets a value indicating whether the window is still open.</summary>
     public bool IsOpen { get; private set; } = true;
 

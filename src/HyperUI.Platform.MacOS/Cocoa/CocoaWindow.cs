@@ -247,6 +247,10 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     public IObservable<string[]> PickPaths(FilePickerRequest request) => Signal.Defer(() => Signal.Return(CocoaFilePanel.Choose(request)));
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public IObservable<MessageResult> ShowMessage(MessageRequest request) => Signal.Defer(() => Signal.Return(CocoaAlert.Show(request)));
+
+    /// <inheritdoc/>
     public void SetTitle(string title)
     {
         ArgumentNullException.ThrowIfNull(title);

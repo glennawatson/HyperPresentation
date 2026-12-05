@@ -1,0 +1,102 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperUI.Controls.Elements;
+using HyperUI.Controls.Hosting;
+using HyperUI.Core.Input;
+using HyperUI.Windowing.Windows;
+using ReactiveUI.Primitives;
+
+namespace HyperUI.Controls.Tests;
+
+/// <summary>Checks that message boxes use the system's own where the window has one, and a drawn dialog otherwise.</summary>
+public sealed class MessageDialogsTests
+{
+    /// <summary>The viewport's width.</summary>
+    private const int Width = 640;
+
+    /// <summary>The viewport's height.</summary>
+    private const int Height = 400;
+
+    /// <summary>Gets a question with three answers.</summary>
+    private static MessageRequest SaveQuestion => new("Save changes?", "Your notes have changes that are not saved.", MessageKind.Question, MessageButtons.YesNoCancel);
+
+    /// <summary>Verifies that a window with a system message box shows that one, and no dialog is drawn.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SystemBox_IsUsedWhenThereIsOne()
+    {
+        using var window = new FakeWindow(Width, Height) { SystemAnswer = MessageResult.No };
+        using var ui = Open(window);
+        var answers = new List<MessageResult>();
+
+        using var shown = MessageDialogs.Show(ui, SaveQuestion).SubscribeSafe(answers.Add);
+
+        await Assert.That(answers).IsEquivalentTo([MessageResult.No]);
+        await Assert.That(window.SystemMessages.Count).IsEqualTo(1);
+        await Assert.That(ui.Host.Dialog).IsNull();
+    }
+
+    /// <summary>Verifies that without a system message box a drawn dialog asks, and its button's answer is reported once.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DrawnDialog_AnswersFromItsButtons()
+    {
+        using var window = new FakeWindow(Width, Height);
+        using var ui = Open(window);
+        var answers = new List<MessageResult>();
+
+        using var shown = MessageDialogs.Show(ui, SaveQuestion).SubscribeSafe(answers.Add);
+        var dialog = ui.Host.Dialog;
+        var yes = Buttons(dialog!).First(static button => button.Text == "Yes");
+        yes.Click();
+
+        await Assert.That(Buttons(dialog!).Count).IsEqualTo(1 + 1 + 1);
+        await Assert.That(answers).IsEquivalentTo([MessageResult.Yes]);
+        await Assert.That(ui.Host.Dialog).IsNull();
+    }
+
+    /// <summary>Verifies that Escape on a drawn dialog answers Cancel, and the default button is Yes.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DrawnDialog_EscapeCancels()
+    {
+        using var window = new FakeWindow(Width, Height);
+        using var ui = Open(window);
+        var answers = new List<MessageResult>();
+
+        using var shown = MessageDialogs.Show(ui, SaveQuestion).SubscribeSafe(answers.Add);
+        var defaults = Buttons(ui.Host.Dialog!).Where(static button => button.IsDefault).Select(static button => button.Text).ToList();
+        window.Raise(new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Escape, 0));
+
+        await Assert.That(defaults).IsEquivalentTo(["Yes"]);
+        await Assert.That(answers).IsEquivalentTo([MessageResult.Cancel]);
+    }
+
+    /// <summary>Verifies that closing without a choice answers Cancel where there is one, else No, else OK.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Dismissal_AnswersTheSafeChoice()
+    {
+        await Assert.That(SaveQuestion.Dismissed).IsEqualTo(MessageResult.Cancel);
+        await Assert.That((SaveQuestion with { Buttons = MessageButtons.YesNo }).Dismissed).IsEqualTo(MessageResult.No);
+        await Assert.That((SaveQuestion with { Buttons = MessageButtons.Ok }).Dismissed).IsEqualTo(MessageResult.Ok);
+    }
+
+    /// <summary>Gets a dialog's buttons.</summary>
+    /// <param name="dialog">The dialog.</param>
+    /// <returns>The buttons.</returns>
+    private static List<Button> Buttons(Dialog dialog) =>
+        [.. dialog.Children.OfType<DialogButtons>().SelectMany(static row => row.Children).OfType<Button>()];
+
+    /// <summary>Opens a window on an empty column.</summary>
+    /// <param name="window">The window.</param>
+    /// <returns>The running window.</returns>
+    private static UiWindow Open(FakeWindow window)
+    {
+        var ui = UiWindow.Attach(window, new Column(), new("Messages", 0, 0));
+        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        return ui;
+    }
+}

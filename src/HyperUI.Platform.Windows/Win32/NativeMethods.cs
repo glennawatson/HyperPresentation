@@ -56,6 +56,15 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(User32, EntryPoint = "CreateWindowExW", StringMarshalling = StringMarshalling.Utf16)]
     internal static partial nint CreateWindow(uint exStyle, string className, string title, uint style, int x, int y, int width, int height, nint parent, nint menu, nint instance, nint parameter);
 
+    /// <summary>Native <c>MessageBoxW</c>: the system's message box, modal to its owner.</summary>
+    /// <param name="owner">The owner window.</param>
+    /// <param name="text">The message.</param>
+    /// <param name="caption">The heading, shown as the box's title.</param>
+    /// <param name="type">The buttons and icon.</param>
+    /// <returns>The button chosen.</returns>
+    [LibraryImport(User32, EntryPoint = "MessageBoxW", StringMarshalling = StringMarshalling.Utf16)]
+    internal static partial int MessageBox(nint owner, string text, string caption, uint type);
+
     /// <summary>Native <c>DestroyWindow</c>.</summary>
     /// <param name="window">The window.</param>
     /// <returns>Nonzero on success.</returns>

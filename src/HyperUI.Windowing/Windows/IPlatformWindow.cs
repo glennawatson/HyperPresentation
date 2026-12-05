@@ -56,6 +56,11 @@ public interface IPlatformWindow : IDisposable
     /// <returns>The selected paths, empty on cancellation, or null when this platform layer has no desktop chooser.</returns>
     IObservable<string[]>? PickPaths(FilePickerRequest request) => null;
 
+    /// <summary>Shows the system's message box over the window, where the platform has one.</summary>
+    /// <param name="request">The message.</param>
+    /// <returns>The button the user chose, or null when this platform layer has no system message box and the app draws its own.</returns>
+    IObservable<MessageResult>? ShowMessage(MessageRequest request) => null;
+
     /// <summary>Sets the window title.</summary>
     /// <param name="title">The title.</param>
     void SetTitle(string title);
