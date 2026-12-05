@@ -24,6 +24,12 @@ public interface ISheetSource
     /// <summary>Gets a value indicating whether the source has closed, after which its tiles are no longer drawn.</summary>
     bool IsDisposed { get; }
 
+    /// <summary>
+    /// Gets a value indicating whether the source prepares the sheets either side of the one being read, through <see cref="Prepare"/>
+    /// and <see cref="PrepareAhead"/>, so a view runs the preparation for it.
+    /// </summary>
+    bool PreparesNeighbours => false;
+
     /// <summary>Gets a sheet's size in its own units, such as points; the view's zoom turns units into pixels.</summary>
     /// <param name="sheet">The sheet.</param>
     /// <returns>The size.</returns>

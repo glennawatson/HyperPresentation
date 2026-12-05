@@ -118,7 +118,18 @@ internal static class ElementSheetPainter
 
         view.LastLookAhead = stamp;
         view.LookAheadSettled = view.Requests == 0;
-        if (view.FrameComplete && !easing)
+        if (easing)
+        {
+            return;
+        }
+
+        // Settled on a sheet, the sheets either side of it are prepared while the screen is served, for a source that prepares.
+        if (frame.Source.PreparesNeighbours)
+        {
+            frame.Renderer.Neighbours.Visit(frame.Source, view.CurrentSheet, view.Layout.Options.Scale);
+        }
+
+        if (view.FrameComplete)
         {
             view.FallbackScale = view.Layout.Options.Scale;
         }

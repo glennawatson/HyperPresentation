@@ -141,7 +141,10 @@ public interface IPlatformWindow : IDisposable
     /// <summary>Asks for the canvas to be drawn on the next frame. Safe to call from any thread, as tiles finishing on render threads do.</summary>
     void RequestFrame();
 
-    /// <summary>Makes a waiting <see cref="PumpEvents"/> return, so work queued from another thread runs. It and <see cref="RequestFrame"/> are the only members safe to call from any thread.</summary>
+    /// <summary>
+    /// Makes a waiting <see cref="PumpEvents"/> return, so work queued from another thread runs. It and <see cref="RequestFrame"/> are the
+    /// only members safe to call from any thread.
+    /// </summary>
     void Wake();
 
     /// <summary>Reads the queued window events and publishes each one on <see cref="Events"/>.</summary>
