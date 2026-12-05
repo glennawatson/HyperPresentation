@@ -25,8 +25,8 @@ public static class CpuBlit
     /// <summary>The number that copies a byte into each of the four bytes of a 32 bit lane when multiplied by it.</summary>
     private const int ChannelSpread = 0x01010101;
 
-    /// <summary>The scratch lines the smooth sampler keeps: the source rows above and below the frame line.</summary>
-    private const int ScratchLines = 2;
+    /// <summary>The scratch lines the smooth sampler keeps: the source rows above and below the frame line, and their mix for a see-through source.</summary>
+    private const int ScratchLines = 3;
 
     /// <summary>The number of weight steps for the smooth sampler.</summary>
     private const uint WeightSteps = 256;
@@ -117,6 +117,12 @@ public static class CpuBlit
     /// <param name="rows">The clipped rows.</param>
     private static void ScaleRowsNearest(Span<byte> frame, in PixelGrid frameGrid, ReadOnlySpan<byte> source, in PixelGrid sourceGrid, in BlitRequest request, in BlitRows rows)
     {
+        if (!request.Opaque)
+        {
+            BlendRowsNearest(frame, frameGrid, source, sourceGrid, request, rows);
+            return;
+        }
+
         var stepX = Step(sourceGrid.Width, request.Width);
         var stepY = Step(sourceGrid.Height, request.Height);
         var start = (rows.Left - request.X) * stepX;
@@ -141,6 +147,47 @@ public static class CpuBlit
                 MemoryMarshal.Cast<byte, uint>(source.Slice(sourceRow * sourceGrid.Stride, sourceGrid.Width * BytesPerPixel)),
                 start,
                 stepX);
+        }
+    }
+
+    /// <summary>
+    /// Draws scaled rows of a source that may be see-through by picking the nearest source pixel into a pooled line and blending
+    /// that line over the frame, as the unscaled path does, so a stretched translucent strip such as a shadow's edge darkens what
+    /// is under it instead of replacing it.
+    /// </summary>
+    /// <param name="frame">The frame pixels.</param>
+    /// <param name="frameGrid">The frame's layout.</param>
+    /// <param name="source">The source pixels.</param>
+    /// <param name="sourceGrid">The source's layout.</param>
+    /// <param name="request">Where the source goes.</param>
+    /// <param name="rows">The frame rows and columns the source covers.</param>
+    private static void BlendRowsNearest(Span<byte> frame, in PixelGrid frameGrid, ReadOnlySpan<byte> source, in PixelGrid sourceGrid, in BlitRequest request, in BlitRows rows)
+    {
+        var length = (rows.Right - rows.Left) * BytesPerPixel;
+        var scratch = ArrayPool<byte>.Shared.Rent(length);
+        try
+        {
+            var sampled = scratch.AsSpan(0, length);
+            var stepX = Step(sourceGrid.Width, request.Width);
+            var stepY = Step(sourceGrid.Height, request.Height);
+            var start = (rows.Left - request.X) * stepX;
+            var sampledRow = -1;
+            for (var row = rows.Top; row < rows.Bottom; row++)
+            {
+                var sourceRow = Math.Min(((row - request.Y) * stepY) >> FixedShift, sourceGrid.Height - 1);
+                if (sourceRow != sampledRow)
+                {
+                    var from = source.Slice(sourceRow * sourceGrid.Stride, sourceGrid.Width * BytesPerPixel);
+                    SampleLineNearest(MemoryMarshal.Cast<byte, uint>(sampled), MemoryMarshal.Cast<byte, uint>(from), start, stepX);
+                    sampledRow = sourceRow;
+                }
+
+                CpuBlend.BlendRow(frame.Slice((row * frameGrid.Stride) + (rows.Left * BytesPerPixel), length), sampled);
+            }
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(scratch);
         }
     }
 
@@ -216,8 +263,26 @@ public static class CpuBlit
 
             // A weight of nothing copies the upper row, which is what two rows alike come to at any weight.
             var weight = alike ? 0 : (uint)((sy & FractionMask) >> WeightShift);
-            CpuBlend.MixRows(frame.Slice((row * frameGrid.Stride) + (rows.Left * BytesPerPixel), length), upper, lower, weight);
+            PutMixedLine(frame.Slice((row * frameGrid.Stride) + (rows.Left * BytesPerPixel), length), upper, lower, weight, request.Opaque ? [] : scratch.Slice(length + length, length));
         }
+    }
+
+    /// <summary>Mixes two stretched lines into a frame line: straight into it for an opaque source, else into a spare line blended over it.</summary>
+    /// <param name="line">The frame line.</param>
+    /// <param name="upper">The stretched upper source row.</param>
+    /// <param name="lower">The stretched lower source row.</param>
+    /// <param name="weight">The weight of the lower row, out of 256.</param>
+    /// <param name="mixed">The spare line for a see-through source, or empty for an opaque one.</param>
+    private static void PutMixedLine(Span<byte> line, ReadOnlySpan<byte> upper, ReadOnlySpan<byte> lower, uint weight, Span<byte> mixed)
+    {
+        if (mixed.IsEmpty)
+        {
+            CpuBlend.MixRows(line, upper, lower, weight);
+            return;
+        }
+
+        CpuBlend.MixRows(mixed, upper, lower, weight);
+        CpuBlend.BlendRow(line, mixed);
     }
 
     /// <summary>
