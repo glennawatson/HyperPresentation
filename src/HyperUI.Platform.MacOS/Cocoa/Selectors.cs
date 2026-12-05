@@ -208,6 +208,24 @@ internal static class Selectors
     /// <summary>Gets <c>setAccessibilityHelp:</c>.</summary>
     internal static nint SetAccessibilityHelp { get; } = NativeMethods.Selector("setAccessibilityHelp:");
 
+    /// <summary>Gets <c>setAccessibilityEnabled:</c>.</summary>
+    internal static nint SetAccessibilityEnabled { get; } = NativeMethods.Selector("setAccessibilityEnabled:");
+
+    /// <summary>Gets <c>setAccessibilityFocused:</c>.</summary>
+    internal static nint SetAccessibilityFocused { get; } = NativeMethods.Selector("setAccessibilityFocused:");
+
+    /// <summary>Gets <c>setAccessibilityExpanded:</c>.</summary>
+    internal static nint SetAccessibilityExpanded { get; } = NativeMethods.Selector("setAccessibilityExpanded:");
+
+    /// <summary>Gets <c>setAccessibilitySelected:</c>.</summary>
+    internal static nint SetAccessibilitySelected { get; } = NativeMethods.Selector("setAccessibilitySelected:");
+
+    /// <summary>Gets <c>setAccessibilitySubrole:</c>.</summary>
+    internal static nint SetAccessibilitySubrole { get; } = NativeMethods.Selector("setAccessibilitySubrole:");
+
+    /// <summary>Gets <c>numberWithInteger:</c>.</summary>
+    internal static nint NumberWithInteger { get; } = NativeMethods.Selector("numberWithInteger:");
+
     /// <summary>Gets <c>setAccessibilityChildren:</c>.</summary>
     internal static nint SetAccessibilityChildren { get; } = NativeMethods.Selector("setAccessibilityChildren:");
 
