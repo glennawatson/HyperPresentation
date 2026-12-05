@@ -1,0 +1,674 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Text;
+using HyperUI.Controls.Painting;
+using HyperUI.Core.Input;
+using HyperUI.Windowing.Windows;
+
+namespace HyperUI.Controls.Elements;
+
+/// <summary>
+/// Routes a window's pointer, key and text events to its element tree the way KDE applications behave: Tab and Shift+Tab move
+/// the keyboard in reading order and show where it is, Space presses or toggles, Enter presses the default button, the arrow keys
+/// move sliders, combo boxes and radio sets, and Escape closes an open list. A pointer press only counts as a click when it is
+/// let go over the control it started on, so a slip of the hand can be taken back.
+/// </summary>
+public static class ElementInput
+{
+    /// <summary>The first character code that is not a control character.</summary>
+    private const uint FirstPrintable = 0x20;
+
+    /// <summary>The delete control character.</summary>
+    private const uint DeleteCharacter = 0x7F;
+
+    /// <summary>Routes one window event.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="windowEvent">The event.</param>
+    /// <returns><see langword="true"/> when the tree used the event.</returns>
+    public static bool Handle(ElementHost host, in WindowEvent windowEvent)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        return windowEvent.Kind switch
+        {
+            WindowEventKind.PointerMoved => PointerMoved(host, windowEvent.X, windowEvent.Y),
+            WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerDown(host, windowEvent.X, windowEvent.Y),
+            WindowEventKind.PointerUp when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerUp(host, windowEvent.X, windowEvent.Y),
+            WindowEventKind.PointerLeft => PointerLeft(host),
+            WindowEventKind.KeyDown => KeyDown(host, windowEvent.Key, windowEvent.Held),
+            WindowEventKind.TextInput => TextInput(host, windowEvent.Code),
+            _ => false,
+        };
+    }
+
+    /// <summary>Gets whether an element and every panel it is in are shown and enabled.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns><see langword="true"/> when the element can be used.</returns>
+    public static bool IsUsable(Element element)
+    {
+        for (var at = element; at is not null; at = at.Parent)
+        {
+            if (!at.IsEnabled || !at.IsVisible)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Gets whether an element takes the keyboard.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns><see langword="true"/> for usable buttons, check boxes, radio buttons, fields, sliders and combo boxes.</returns>
+    public static bool IsFocusable(Element element) =>
+        element is Button or CheckBox or RadioButton or TextField or Slider or ComboBox && IsUsable(element);
+
+    /// <summary>Finds the control under a point: the innermost shown element that is not a panel.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="x">The point's x.</param>
+    /// <param name="y">The point's y.</param>
+    /// <returns>The control, or <see langword="null"/>.</returns>
+    public static Element? HitTest(ElementHost host, double x, double y)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        return HitTest(host.Content, x, y);
+    }
+
+    /// <summary>Moves the keyboard to the next or previous control that takes it, wrapping at the ends, and shows where it is.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="backwards">Whether to move back, as Shift+Tab does.</param>
+    /// <returns><see langword="true"/> when the keyboard landed on a control.</returns>
+    public static bool MoveFocus(ElementHost host, bool backwards)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        var walk = new FocusWalk(host.Focused);
+        Walk(host.Content, walk);
+        var next = backwards ? walk.Before ?? walk.Last : walk.After ?? walk.First;
+        host.Focus(next);
+        return next is not null;
+    }
+
+    /// <summary>Handles the pointer moving: tracks the control under it and drags a held slider.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    /// <returns><see langword="true"/> when anything changed.</returns>
+    private static bool PointerMoved(ElementHost host, double x, double y)
+    {
+        if (host.OpenList is { } combo)
+        {
+            return HighlightRow(host, combo, x, y);
+        }
+
+        if (host.Pressed is Slider slider)
+        {
+            slider.Change(slider.Minimum + (SliderPainter.FractionAt(host.Look, slider.Bounds, x) * (slider.Maximum - slider.Minimum)));
+            return true;
+        }
+
+        var hit = HitTest(host.Content, x, y);
+        if (hit == host.Hovered)
+        {
+            return false;
+        }
+
+        host.Hovered = hit;
+        host.ToolTipShown = false;
+        host.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>Handles the left button going down: closes or picks from an open list, presses and focuses a control.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    /// <returns><see langword="true"/> when the tree used the press.</returns>
+    private static bool PointerDown(ElementHost host, double x, double y)
+    {
+        if (host.OpenList is { } combo)
+        {
+            return PickRow(host, combo, x, y);
+        }
+
+        var hit = HitTest(host.Content, x, y);
+        host.Hovered = hit;
+        host.ToolTipShown = false;
+        if (hit is null || !IsUsable(hit))
+        {
+            return false;
+        }
+
+        host.Pressed = hit;
+        if (IsFocusable(hit))
+        {
+            host.Focused = hit;
+            host.FocusVisible = false;
+        }
+
+        PressAt(host, hit, x);
+        host.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>Acts on a press where it lands: moves a field's caret or a slider's level.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="hit">The pressed control.</param>
+    /// <param name="x">The pointer's x.</param>
+    private static void PressAt(ElementHost host, Element hit, double x)
+    {
+        if (hit is TextField field)
+        {
+            field.MoveCaret(IndexAt(host.Look, field, x));
+        }
+        else if (hit is Slider slider)
+        {
+            slider.Change(slider.Minimum + (SliderPainter.FractionAt(host.Look, slider.Bounds, x) * (slider.Maximum - slider.Minimum)));
+        }
+    }
+
+    /// <summary>Handles the left button coming up: a click when it comes up over the control it went down on.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    /// <returns><see langword="true"/> when a control was held.</returns>
+    private static bool PointerUp(ElementHost host, double x, double y)
+    {
+        var pressed = host.Pressed;
+        if (pressed is null)
+        {
+            return false;
+        }
+
+        host.Pressed = null;
+        if (HitTest(host.Content, x, y) == pressed)
+        {
+            Activate(host, pressed);
+        }
+
+        host.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>Handles the pointer leaving the window.</summary>
+    /// <param name="host">The host.</param>
+    /// <returns><see langword="true"/> when a control was under it.</returns>
+    private static bool PointerLeft(ElementHost host)
+    {
+        if (host.Hovered is null)
+        {
+            return false;
+        }
+
+        host.Hovered = null;
+        host.ToolTipShown = false;
+        host.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>Handles a key going down.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when the tree used the key.</returns>
+    private static bool KeyDown(ElementHost host, Key key, KeyModifiers held)
+    {
+        if (host.OpenList is { } combo)
+        {
+            return ListKey(host, combo, key);
+        }
+
+        if (key == Key.Tab)
+        {
+            return MoveFocus(host, (held & KeyModifiers.Shift) != 0);
+        }
+
+        if (host.Focused is { } focused && IsUsable(focused) && FocusedKey(host, focused, key, held))
+        {
+            host.FocusVisible = true;
+            host.Invalidate(false);
+            return true;
+        }
+
+        return key == Key.Enter && PressDefault(host.Content);
+    }
+
+    /// <summary>Lets the control the keyboard is on use a key.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="focused">The control.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when the control used the key.</returns>
+    private static bool FocusedKey(ElementHost host, Element focused, Key key, KeyModifiers held) => focused switch
+    {
+        Button button when key is Key.Space or Key.Enter => Do(button.Click),
+        CheckBox check when key == Key.Space => Do(check.Toggle),
+        RadioButton radio => RadioKey(host, radio, key),
+        Slider slider => SliderKey(slider, key),
+        ComboBox combo => ComboKey(host, combo, key, held),
+        TextField field => ElementTextInput.Key(field, key),
+        _ => false,
+    };
+
+    /// <summary>Handles a key on a radio button: Space chooses it, the arrow keys choose the next or previous of its set.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="radio">The radio button.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    private static bool RadioKey(ElementHost host, RadioButton radio, Key key)
+    {
+        if (key == Key.Space)
+        {
+            return Do(radio.Choose);
+        }
+
+        var step = key switch
+        {
+            Key.Down or Key.Right => 1,
+            Key.Up or Key.Left => -1,
+            _ => 0,
+        };
+        if (step == 0 || radio.Parent is not Panel panel || SiblingRadio(panel, radio, step) is not { } next)
+        {
+            return false;
+        }
+
+        next.Choose();
+        host.Focused = next;
+        return true;
+    }
+
+    /// <summary>Finds the next usable radio button of the same set in a panel, wrapping at the ends.</summary>
+    /// <param name="panel">The panel.</param>
+    /// <param name="radio">The radio button to start from.</param>
+    /// <param name="step">1 for the next, -1 for the previous.</param>
+    /// <returns>The radio button, or <see langword="null"/> when the set has no other.</returns>
+    private static RadioButton? SiblingRadio(Panel panel, RadioButton radio, int step)
+    {
+        var children = panel.Children;
+        var start = IndexOf(children, radio);
+        for (var n = 1; n < children.Count; n++)
+        {
+            var i = (((start + (n * step)) % children.Count) + children.Count) % children.Count;
+            if (children[i] is RadioButton other && IsUsable(other) && string.Equals(other.GroupName, radio.GroupName, StringComparison.Ordinal))
+            {
+                return other;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Handles a key on a slider: arrows step, page keys step ten times, Home and End go to the ends.</summary>
+    /// <param name="slider">The slider.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    private static bool SliderKey(Slider slider, Key key)
+    {
+        var step = slider.Step > 0 ? slider.Step : slider.PageStep;
+        double? value = key switch
+        {
+            Key.Right or Key.Up => slider.Value + step,
+            Key.Left or Key.Down => slider.Value - step,
+            Key.PageUp => slider.Value + slider.PageStep,
+            Key.PageDown => slider.Value - slider.PageStep,
+            Key.Home => slider.Minimum,
+            Key.End => slider.Maximum,
+            _ => null,
+        };
+        if (value is not { } chosen)
+        {
+            return false;
+        }
+
+        slider.Change(chosen);
+        return true;
+    }
+
+    /// <summary>Handles a key on a closed combo box: Space or Alt+Down opens it, Up and Down choose the item before or after.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="combo">The combo box.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    private static bool ComboKey(ElementHost host, ComboBox combo, Key key, KeyModifiers held)
+    {
+        if (key == Key.Space || (key == Key.Down && (held & KeyModifiers.Alt) != 0))
+        {
+            OpenList(host, combo);
+            return true;
+        }
+
+        var step = key switch
+        {
+            Key.Down => 1,
+            Key.Up => -1,
+            _ => 0,
+        };
+        if (step == 0)
+        {
+            return false;
+        }
+
+        combo.Choose(Math.Clamp(combo.SelectedIndex + step, 0, combo.Items.Count - 1));
+        return true;
+    }
+
+    /// <summary>Handles a key while a combo box's list is open.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="combo">The combo box.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/>, as an open list takes every key.</returns>
+    private static bool ListKey(ElementHost host, ComboBox combo, Key key)
+    {
+        switch (key)
+        {
+            case Key.Down or Key.Up:
+            {
+                host.ListHighlight = Math.Clamp(host.ListHighlight + (key == Key.Down ? 1 : -1), 0, combo.Items.Count - 1);
+                break;
+            }
+
+            case Key.Enter or Key.Space:
+            {
+                combo.Choose(host.ListHighlight);
+                CloseList(host);
+                break;
+            }
+
+            case Key.Escape or Key.Tab:
+            {
+                CloseList(host);
+                break;
+            }
+
+            default:
+            {
+                return true;
+            }
+        }
+
+        host.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>Handles typed text: inserts it at the caret of the field the keyboard is on.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="code">The character's code point.</param>
+    /// <returns><see langword="true"/> when the text went into a field.</returns>
+    private static bool TextInput(ElementHost host, uint code)
+    {
+        if (host.Focused is not TextField field || !IsUsable(field) || code < FirstPrintable || code == DeleteCharacter || !Rune.IsValid(code))
+        {
+            return false;
+        }
+
+        ElementTextInput.Insert(field, new(code));
+        return true;
+    }
+
+    /// <summary>Does what a click on a control does.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="element">The control.</param>
+    private static void Activate(ElementHost host, Element element)
+    {
+        switch (element)
+        {
+            case Button button:
+            {
+                button.Click();
+                break;
+            }
+
+            case CheckBox check:
+            {
+                check.Toggle();
+                break;
+            }
+
+            case RadioButton radio:
+            {
+                radio.Choose();
+                break;
+            }
+
+            case ComboBox combo:
+            {
+                OpenList(host, combo);
+                break;
+            }
+
+            default:
+            {
+                // Fields and sliders act on the press itself.
+                break;
+            }
+        }
+    }
+
+    /// <summary>Opens a combo box's list with its chosen item highlighted.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="combo">The combo box.</param>
+    private static void OpenList(ElementHost host, ComboBox combo)
+    {
+        if (combo.Items.Count == 0)
+        {
+            return;
+        }
+
+        host.OpenList = combo;
+        host.ListHighlight = Math.Max(0, combo.SelectedIndex);
+        host.Invalidate(false);
+    }
+
+    /// <summary>Closes the open list.</summary>
+    /// <param name="host">The host.</param>
+    private static void CloseList(ElementHost host)
+    {
+        host.OpenList = null;
+        host.ListHighlight = -1;
+        host.Invalidate(false);
+    }
+
+    /// <summary>Highlights the row of the open list under the pointer.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="combo">The combo box.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    /// <returns><see langword="true"/> when the highlight moved.</returns>
+    private static bool HighlightRow(ElementHost host, ComboBox combo, double x, double y)
+    {
+        var row = RowAt(host, combo, x, y);
+        if (row < 0 || row == host.ListHighlight)
+        {
+            return false;
+        }
+
+        host.ListHighlight = row;
+        host.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>Picks the row of the open list under the pointer, or closes the list when the press is outside it.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="combo">The combo box.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    /// <returns><see langword="true"/>, as the press is used either way.</returns>
+    private static bool PickRow(ElementHost host, ComboBox combo, double x, double y)
+    {
+        var row = RowAt(host, combo, x, y);
+        if (row >= 0)
+        {
+            combo.Choose(row);
+        }
+
+        CloseList(host);
+        return true;
+    }
+
+    /// <summary>Gets the row of the open list under a point.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="combo">The combo box.</param>
+    /// <param name="x">The point's x.</param>
+    /// <param name="y">The point's y.</param>
+    /// <returns>The row, or -1 outside the rows.</returns>
+    private static int RowAt(ElementHost host, ComboBox combo, double x, double y)
+    {
+        var list = ElementLayout.ListOf(host, combo);
+        var gap = ElementLayout.ListGap(host.Look);
+        if (!list.Contains(x, y))
+        {
+            return -1;
+        }
+
+        var row = (int)Math.Floor((y - list.Y - gap) / host.Look.Metrics.RowHeight);
+        return row >= 0 && row < combo.Items.Count ? row : -1;
+    }
+
+    /// <summary>Presses the first usable default button of a tree.</summary>
+    /// <param name="element">The tree.</param>
+    /// <returns><see langword="true"/> when a default button was pressed.</returns>
+    private static bool PressDefault(Element element)
+    {
+        if (element is Button { IsDefault: true } button && IsUsable(button))
+        {
+            button.Click();
+            return true;
+        }
+
+        if (element is not Panel panel)
+        {
+            return false;
+        }
+
+        var children = panel.Children;
+        for (var i = 0; i < children.Count; i++)
+        {
+            if (PressDefault(children[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Finds the innermost shown element under a point that is not a panel.</summary>
+    /// <param name="element">The tree.</param>
+    /// <param name="x">The point's x.</param>
+    /// <param name="y">The point's y.</param>
+    /// <returns>The element, or <see langword="null"/>.</returns>
+    private static Element? HitTest(Element element, double x, double y)
+    {
+        if (!element.IsVisible || !element.Bounds.Contains(x, y))
+        {
+            return null;
+        }
+
+        if (element is not Panel panel)
+        {
+            return element;
+        }
+
+        var children = panel.Children;
+        for (var i = children.Count - 1; i >= 0; i--)
+        {
+            if (HitTest(children[i], x, y) is { } hit)
+            {
+                return hit;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Walks a tree in keyboard order, noting the controls around the current one.</summary>
+    /// <param name="element">The tree.</param>
+    /// <param name="walk">What the walk has found.</param>
+    private static void Walk(Element element, FocusWalk walk)
+    {
+        if (element is Panel panel)
+        {
+            var children = panel.Children;
+            for (var i = 0; i < children.Count; i++)
+            {
+                Walk(children[i], walk);
+            }
+
+            return;
+        }
+
+        if (element == walk.Current)
+        {
+            walk.Passed = true;
+            return;
+        }
+
+        if (!IsFocusable(element))
+        {
+            return;
+        }
+
+        walk.First ??= element;
+        walk.Last = element;
+        if (walk.Passed)
+        {
+            walk.After ??= element;
+        }
+        else
+        {
+            walk.Before = element;
+        }
+    }
+
+    /// <summary>Gets the character nearest a point across a text field.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="field">The field.</param>
+    /// <param name="x">The point's x.</param>
+    /// <returns>The caret position.</returns>
+    private static int IndexAt(ControlLook look, TextField field, double x)
+    {
+        var target = x - TextFieldPainter.TextArea(look, field.Bounds).X + field.Scroll;
+        var text = field.Text;
+        var previous = 0.0;
+        for (var i = 1; i <= text.Length; i++)
+        {
+            var width = look.Text.Measure(text, i, look.Body);
+            if (width >= target)
+            {
+                return target - previous < width - target ? i - 1 : i;
+            }
+
+            previous = width;
+        }
+
+        return text.Length;
+    }
+
+    /// <summary>Gets the place of an element among its siblings.</summary>
+    /// <param name="children">The siblings.</param>
+    /// <param name="element">The element.</param>
+    /// <returns>The place, or 0 when it is not there.</returns>
+    private static int IndexOf(IReadOnlyList<Element> children, Element element)
+    {
+        for (var i = 0; i < children.Count; i++)
+        {
+            if (children[i] == element)
+            {
+                return i;
+            }
+        }
+
+        return 0;
+    }
+
+    /// <summary>Runs an action and reports the key used.</summary>
+    /// <param name="action">The action.</param>
+    /// <returns><see langword="true"/>.</returns>
+    private static bool Do(Action action)
+    {
+        action();
+        return true;
+    }
+}

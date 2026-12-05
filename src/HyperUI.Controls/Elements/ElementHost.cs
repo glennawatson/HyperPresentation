@@ -1,0 +1,164 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using HyperUI.Controls.Painting;
+using HyperUI.Core.Layout;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
+
+namespace HyperUI.Controls.Elements;
+
+/// <summary>
+/// Owns a tree of elements in a window: where it is drawn, what it is drawn with, and which element is under the pointer, held
+/// down and has the keyboard. It signals once when the tree needs a new frame, however many properties change before the frame
+/// is drawn, so the app can wake its render loop without polling.
+/// </summary>
+[DebuggerDisplay("ElementHost: {Viewport}")]
+public sealed class ElementHost : IDisposable
+{
+    /// <summary>Signals that the tree needs a new frame.</summary>
+    private readonly Signal<RxVoid> _invalidated = new();
+
+    /// <summary>What the tree is drawn with.</summary>
+    private ControlLook _look;
+
+    /// <summary>1 while a frame has been asked for and not drawn yet, else 0.</summary>
+    private int _pending;
+
+    /// <summary>Initializes a new instance of the <see cref="ElementHost"/> class.</summary>
+    /// <param name="content">The top element.</param>
+    /// <param name="look">What the tree is drawn with.</param>
+    private ElementHost(Element content, ControlLook look)
+    {
+        Content = content;
+        _look = look;
+    }
+
+    /// <summary>Gets the top element.</summary>
+    public Element Content { get; }
+
+    /// <summary>Gets or sets what the tree is drawn with; a new look, as after a scale or scheme change, lays the tree out again.</summary>
+    public ControlLook Look
+    {
+        get => _look;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            _look = value;
+            Invalidate(true);
+        }
+    }
+
+    /// <summary>Gets the area the tree is laid out in.</summary>
+    public LayoutRect Viewport { get; private set; }
+
+    /// <summary>Gets a value indicating whether the tree must be laid out before it is drawn.</summary>
+    public bool NeedsLayout { get; private set; } = true;
+
+    /// <summary>Gets the element under the pointer.</summary>
+    public Element? Hovered { get; internal set; }
+
+    /// <summary>Gets the element held down by the pointer.</summary>
+    public Element? Pressed { get; internal set; }
+
+    /// <summary>Gets the element the keyboard is on.</summary>
+    public Element? Focused { get; internal set; }
+
+    /// <summary>Gets a value indicating whether the keyboard's place is shown, which it is once the keyboard has moved it.</summary>
+    public bool FocusVisible { get; internal set; }
+
+    /// <summary>Gets the combo box whose list is open.</summary>
+    public ComboBox? OpenList { get; internal set; }
+
+    /// <summary>Gets or sets a value indicating whether the hovered element's tool tip is shown. The app sets it once the pointer has rested.</summary>
+    public bool ToolTipShown
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            Invalidate(false);
+        }
+    }
+
+    /// <summary>Gets the row of the open list the keyboard or pointer is on.</summary>
+    public int ListHighlight { get; internal set; } = -1;
+
+    /// <summary>Gets the signal that the tree needs a new frame. It fires once until the frame is drawn.</summary>
+    public IObservable<RxVoid> Invalidated => _invalidated;
+
+    /// <summary>Makes a host for a tree of elements.</summary>
+    /// <param name="content">The top element, which must not be in a panel or another host.</param>
+    /// <param name="look">What the tree is drawn with.</param>
+    /// <returns>The host.</returns>
+    /// <exception cref="InvalidOperationException">The element is already in a panel or a tree.</exception>
+    public static ElementHost Attach(Element content, ControlLook look)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(look);
+        if (content.Parent is not null || content.Host is not null)
+        {
+            throw new InvalidOperationException("The element is already in a tree.");
+        }
+
+        var host = new ElementHost(content, look);
+        content.Host = host;
+        return host;
+    }
+
+    /// <summary>Lays the tree out in a new area.</summary>
+    /// <param name="viewport">The area.</param>
+    public void Resize(in LayoutRect viewport)
+    {
+        if (viewport == Viewport)
+        {
+            return;
+        }
+
+        Viewport = viewport;
+        Invalidate(true);
+    }
+
+    /// <summary>Moves the keyboard to an element, showing where it is as keyboard moves do.</summary>
+    /// <param name="element">The element, or <see langword="null"/> to take the keyboard off every element.</param>
+    public void Focus(Element? element)
+    {
+        Focused = element;
+        FocusVisible = element is not null;
+        Invalidate(false);
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        Content.Host = null;
+        _invalidated.OnCompleted();
+        _invalidated.Dispose();
+    }
+
+    /// <summary>Asks for a new frame, and new layout when <paramref name="layout"/> is set; signals only the first ask before a frame.</summary>
+    /// <param name="layout">Whether elements can have moved.</param>
+    internal void Invalidate(bool layout)
+    {
+        NeedsLayout |= layout;
+        if (Interlocked.Exchange(ref _pending, 1) == 0)
+        {
+            _invalidated.OnNext(RxVoid.Default);
+        }
+    }
+
+    /// <summary>Records that the tree was laid out.</summary>
+    internal void LaidOut() => NeedsLayout = false;
+
+    /// <summary>Records that a frame was drawn, so the next change signals again.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void Painted() => Volatile.Write(ref _pending, 0);
+}

@@ -1,0 +1,57 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Diagnostics;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
+
+namespace HyperUI.Controls.Elements;
+
+/// <summary>A push button.</summary>
+[DebuggerDisplay("Button {Name}: {Text}")]
+public sealed class Button : Element
+{
+    /// <summary>Signals each press.</summary>
+    private readonly Signal<RxVoid> _clicked = new();
+
+    /// <summary>Gets or sets the label.</summary>
+    public string Text
+    {
+        get;
+        set => SetLayout(ref field, value ?? string.Empty);
+    } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether Enter presses this button wherever the keyboard is in the window.</summary>
+    public bool IsDefault
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
+    /// <summary>Gets the presses, by pointer, Space or Enter.</summary>
+    public IObservable<RxVoid> Clicked => _clicked;
+
+    /// <summary>Presses the button, as the user would.</summary>
+    public void Click()
+    {
+        if (!IsEnabled)
+        {
+            return;
+        }
+
+        _clicked.OnNext(RxVoid.Default);
+    }
+
+    /// <inheritdoc/>
+    protected override void Dispose(bool disposing)
+    {
+        if (!disposing)
+        {
+            return;
+        }
+
+        _clicked.OnCompleted();
+        _clicked.Dispose();
+    }
+}
