@@ -76,7 +76,7 @@ internal static class Diagnostics
     internal static DiagnosticDescriptor InvalidName { get; } = new(
         "HUI007",
         "Element name is not an identifier",
-        "The name '{0}' cannot be a C# property name",
+        "The name '{0}' cannot be a property of the generated class: it is not a C# identifier, or the class already uses it",
         Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,

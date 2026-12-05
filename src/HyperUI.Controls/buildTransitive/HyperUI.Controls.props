@@ -1,0 +1,6 @@
+<Project>
+  <!-- Every *.ui.json layout in the project is handed to the HyperUI layout generator, which writes a partial class for it. -->
+  <ItemGroup>
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)/**/*.ui.json" Exclude="$(MSBuildProjectDirectory)/bin/**;$(MSBuildProjectDirectory)/obj/**" />
+  </ItemGroup>
+</Project>

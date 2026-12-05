@@ -7,6 +7,7 @@
     <Project Path="HyperUI.Core/HyperUI.Core.csproj" />
     <Project Path="HyperUI.Windowing/HyperUI.Windowing.csproj" />
     <Project Path="HyperUI.Controls/HyperUI.Controls.csproj" />
+    <Project Path="HyperUI.Controls.Generator/HyperUI.Controls.Generator.csproj" />
     <Project Path="HyperUI.Rendering.Cpu/HyperUI.Rendering.Cpu.csproj" />
     <Project Path="HyperUI.Rendering.Vulkan/HyperUI.Rendering.Vulkan.csproj" />
     <Project Path="HyperUI.Rendering.Direct3D/HyperUI.Rendering.Direct3D.csproj" />
