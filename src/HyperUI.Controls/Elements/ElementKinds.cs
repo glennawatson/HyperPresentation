@@ -20,7 +20,7 @@ internal static class ElementKinds
     private static readonly HashSet<Type> KeyboardKinds =
     [
         typeof(Switch), typeof(Link), typeof(NumberBox), typeof(SegmentedControl), typeof(ToolButton), typeof(Expander),
-        typeof(SplitView), typeof(TreeView), typeof(Table), typeof(TileView), typeof(CalendarView), typeof(DatePicker), typeof(ColorPicker), typeof(MenuButton), typeof(TimePicker),
+        typeof(SplitView), typeof(TreeView), typeof(Table), typeof(TileView), typeof(CalendarView), typeof(DatePicker), typeof(ColorPicker), typeof(MenuButton), typeof(TimePicker), typeof(Breadcrumb),
     ];
 
     /// <summary>Measures an element of a kind kept here.</summary>
@@ -32,6 +32,7 @@ internal static class ElementKinds
         Spacer => default(ControlSize),
         Switch toggle => SwitchPainter.Measure(look, toggle.Text),
         Link link => LinkPainter.Measure(look, link.Text),
+        Breadcrumb crumbs => BreadcrumbPainter.Measure(look, crumbs.Items),
         InfoBar info => InfoBarPainter.Measure(look, info.Title, info.Message, info.IsClosable),
         BusyIndicator => BusyPainter.Measure(look),
         _ => MeasureInputs(look, element),
@@ -88,6 +89,12 @@ internal static class ElementKinds
             case Link link:
             {
                 LinkPainter.Draw(pass, look, bounds, link.Text, state);
+                break;
+            }
+
+            case Breadcrumb crumbs:
+            {
+                BreadcrumbPainter.Draw(pass, look, bounds, crumbs.Items, crumbs.HoverCrumb, crumbs.FocusCrumb, state);
                 break;
             }
 
@@ -229,6 +236,12 @@ internal static class ElementKinds
                 break;
             }
 
+            case Breadcrumb crumbs:
+            {
+                ElementBreadcrumbs.Press(host, crumbs, x);
+                break;
+            }
+
             case ToolButton tool:
             {
                 tool.Click();
@@ -256,6 +269,7 @@ internal static class ElementKinds
         ToolButton tool when key is Core.Input.Key.Space or Core.Input.Key.Enter => Do(tool.Click),
         NumberBox number => NumberKey(host, number, key, held),
         SegmentedControl segments => SegmentKey(segments, key),
+        Breadcrumb crumbs => ElementBreadcrumbs.Key(crumbs, key),
         MenuButton button => ElementPanels.MenuKey(host, button, key),
         Expander or SplitView => ElementPanels.Key(element, key),
         RowView view => ElementRows.Key(host, view, key),
@@ -295,6 +309,11 @@ internal static class ElementKinds
     /// <returns><see langword="true"/> when the lit part changed.</returns>
     internal static bool Hover(ElementHost host, Element element, double x, double y)
     {
+        if (element is Breadcrumb crumbs)
+        {
+            return ElementBreadcrumbs.Hover(host, crumbs, x);
+        }
+
         if (element is RowView view)
         {
             return ElementRows.Hover(host, view, x, y);
@@ -334,6 +353,10 @@ internal static class ElementKinds
         {
             segments.HoverSegment = -1;
         }
+        else if (element is Breadcrumb crumbs)
+        {
+            crumbs.HoverCrumb = -1;
+        }
         else if (element is RowView view)
         {
             ElementRows.Leave(view);
@@ -357,6 +380,7 @@ internal static class ElementKinds
         Link => AccessibleRole.Link,
         NumberBox or TimePicker => AccessibleRole.SpinButton,
         SegmentedControl => AccessibleRole.TabList,
+        Breadcrumb => AccessibleRole.Landmark,
         ToolButton or MenuButton => AccessibleRole.Button,
         ToolBar => AccessibleRole.ToolBar,
         StatusBar or InfoBar => AccessibleRole.StatusBar,
@@ -382,6 +406,7 @@ internal static class ElementKinds
     {
         Switch toggle => toggle.Text,
         Link link => link.Text,
+        Breadcrumb crumbs => string.Join(" › ", crumbs.Items),
         InfoBar info => string.IsNullOrEmpty(info.Title) ? info.Message : $"{info.Title}: {info.Message}",
         BusyIndicator busy => busy.Text,
         SegmentedControl segments => segments.SelectedIndex < segments.Items.Count ? segments.Items[segments.SelectedIndex] : segments.Name,

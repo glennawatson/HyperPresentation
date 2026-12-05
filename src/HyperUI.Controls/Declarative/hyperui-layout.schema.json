@@ -236,6 +236,43 @@
         }
       ]
     },
+    "Breadcrumb": {
+      "description": "The trail of places above the one the user is in, outermost first, such as folders or chapters: each earlier place is a link back, a chevron parts them, and the place the user is in ends the trail in strong text. Left and Right move between the places, Enter goes to one.",
+      "properties": {
+        "activated": {
+          "$ref": "#/$defs/signal",
+          "description": "The places the user goes back to, by their place in Items."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "items": {
+          "$ref": "#/$defs/strings",
+          "description": "The places, outermost first; the last is where the user is."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
     "BusyIndicator": {
       "description": "Shows that work is under way with no known end: a ring of dots that turns while the window draws frames for it, or holds still when the look asks for reduced motion.",
       "properties": {
@@ -1410,6 +1447,33 @@
           "$ref": "#/$defs/signal",
           "description": "The times the item is chosen."
         },
+        "glyph": {
+          "oneOf": [
+            {
+              "enum": [
+                "check",
+                "dash",
+                "chevronDown",
+                "chevronUp",
+                "chevronLeft",
+                "chevronRight",
+                "close",
+                "dot",
+                "plus",
+                "minus",
+                "none"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The glyph shown before the label when the item is not ticked, or None."
+        },
+        "group": {
+          "$ref": "#/$defs/text",
+          "description": "The set of choices the item belongs to, or empty for none. Choosing an item of a set ticks it with a dot and clears the others of its menu in the same set, as radio buttons do."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -1429,6 +1493,10 @@
         "isEnabled": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isHeading": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the item is a heading over the items after it, which is never chosen or reached by the keys."
         },
         "isVisible": {
           "$ref": "#/$defs/flag",
@@ -2231,6 +2299,10 @@
           "$ref": "#/$defs/number",
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
+        "isClosable": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the page's tab has a close button, which asks the tab view to close it."
+        },
         "isEnabled": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element can be used. A disabled element keeps its place and fades."
@@ -2266,6 +2338,10 @@
             "$ref": "#/$defs/element"
           },
           "description": "The tab view's pages, each a TabPage."
+        },
+        "closeRequested": {
+          "$ref": "#/$defs/signal",
+          "description": "The pages the user asks to close, by their close button or Delete on the strip. The app removes the page, or keeps it."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -2721,6 +2797,7 @@
           "anyOf": [
             {
               "enum": [
+                "Breadcrumb",
                 "BusyIndicator",
                 "Button",
                 "CalendarView",
@@ -2781,6 +2858,18 @@
         }
       },
       "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Breadcrumb"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Breadcrumb"
+          }
+        },
         {
           "if": {
             "properties": {

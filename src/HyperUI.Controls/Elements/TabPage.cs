@@ -22,4 +22,11 @@ public sealed class TabPage : Panel
         get;
         set => SetLayout(ref field, value ?? string.Empty);
     } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether the page's tab has a close button, which asks the tab view to close it.</summary>
+    public bool IsClosable
+    {
+        get;
+        set => SetLayout(ref field, value);
+    }
 }

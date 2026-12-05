@@ -62,6 +62,12 @@ public static class MenuPainter
         ArgumentNullException.ThrowIfNull(look);
         var window = look.Palette.Window;
         var metrics = look.Metrics;
+        if (row.IsHeading)
+        {
+            Heading(pass, look, bounds, row.Text);
+            return;
+        }
+
         var disabled = Shades.Has(state, ControlState.Disabled);
         if (!disabled && (Shades.Has(state, ControlState.Hovered) || Shades.Has(state, ControlState.Focused)))
         {
@@ -71,9 +77,10 @@ public static class MenuPainter
 
         var ink = disabled ? window.InactiveForeground : window.Foreground;
         var icon = new LayoutRect(bounds.X + metrics.Padding, bounds.Y, metrics.IconSize, bounds.Height);
-        if (row.Checkable && Shades.Has(state, ControlState.Checked))
+        var mark = MarkOf(row, state);
+        if (mark != GlyphKind.None)
         {
-            ShapePainter.Glyph(pass, look.Shapes, GlyphKind.Check, Square(icon), ink);
+            ShapePainter.Glyph(pass, look.Shapes, mark, Square(icon), ink);
         }
 
         var end = new LayoutRect(bounds.Right - metrics.Padding - metrics.IconSize, bounds.Y, metrics.IconSize, bounds.Height);
@@ -98,6 +105,32 @@ public static class MenuPainter
         var line = look.Metrics.Line;
         var y = Math.Round(bounds.Y + ((bounds.Height - line) * Ink.Half));
         pass.FillRect(new(bounds.X + look.Metrics.Padding, y, Math.Max(0, bounds.Width - look.Metrics.Padding - look.Metrics.Padding), line), Shades.Separator(look.Palette.Window));
+    }
+
+    /// <summary>Draws a heading row's text, quieter than the items under it.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The row.</param>
+    /// <param name="text">The heading.</param>
+    private static void Heading(IFramePass pass, ControlLook look, in LayoutRect bounds, string text)
+    {
+        var padding = look.Metrics.Padding;
+        var area = new LayoutRect(bounds.X + padding, bounds.Y, Math.Max(0, bounds.Width - padding - padding), bounds.Height);
+        Labels.Leading(pass, look, area, text, look.Palette.Window.InactiveForeground, look.Strong);
+    }
+
+    /// <summary>Gets the mark before a row's text: a dot or a check when ticked, else its glyph.</summary>
+    /// <param name="row">The row.</param>
+    /// <param name="state">The row's state.</param>
+    /// <returns>The mark, or <see cref="GlyphKind.None"/>.</returns>
+    private static GlyphKind MarkOf(in MenuRow row, ControlState state)
+    {
+        if (!row.Checkable || !Shades.Has(state, ControlState.Checked))
+        {
+            return row.Glyph;
+        }
+
+        return row.IsRadio ? GlyphKind.Dot : GlyphKind.Check;
     }
 
     /// <summary>Gets the square of icon size centred down a column.</summary>

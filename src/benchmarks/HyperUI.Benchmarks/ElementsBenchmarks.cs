@@ -57,6 +57,9 @@ public class ElementsBenchmarks
     /// <summary>The look of the controls.</summary>
     private ControlLook _look = null!;
 
+    /// <summary>The host of the closable tabs and the breadcrumb trail.</summary>
+    private ElementHost _navigation = null!;
+
     /// <summary>The host of the split view, expanders and form grid.</summary>
     private ElementHost _panels = null!;
 
@@ -89,6 +92,7 @@ public class ElementsBenchmarks
         _dates = Host(Dates());
         _pictures = Host(Pictures());
         _notes = Host(Notes());
+        _navigation = Host(Navigation());
         _ = ElementLayout.Update(_dates);
         var picker = ((Row)_dates.Content).Children[1].Bounds;
         var x = (int)(picker.X + (picker.Width / (1 + 1)));
@@ -103,6 +107,7 @@ public class ElementsBenchmarks
             DatesFrame();
             PicturesFrame();
             NotesFrame();
+            NavigationFrame();
             _ = TreeDownAndUp();
         }
     }
@@ -111,7 +116,7 @@ public class ElementsBenchmarks
     [GlobalCleanup]
     public void Cleanup()
     {
-        foreach (var host in (ElementHost[])[_panels, _data, _dates, _pictures, _notes])
+        foreach (var host in (ElementHost[])[_panels, _data, _dates, _pictures, _notes, _navigation])
         {
             host.Content.Dispose();
             host.Dispose();
@@ -141,6 +146,10 @@ public class ElementsBenchmarks
     [Benchmark]
     public void NotesFrame() => Paint(_notes);
 
+    /// <summary>Draws a breadcrumb trail over a strip of closable tabs.</summary>
+    [Benchmark]
+    public void NavigationFrame() => Paint(_navigation);
+
     /// <summary>Moves the keyboard down the large tree and back.</summary>
     /// <returns>Whether the tree used both keys.</returns>
     [Benchmark]
@@ -149,6 +158,24 @@ public class ElementsBenchmarks
         var down = ElementInput.Handle(_data, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
         var up = ElementInput.Handle(_data, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Up, 0));
         return down && up;
+    }
+
+    /// <summary>Builds the navigation window: a breadcrumb trail over closable tabs.</summary>
+    /// <returns>The window's tree.</returns>
+    private static Column Navigation()
+    {
+        var tabs = new TabView { Grow = 1 };
+        foreach (var header in (string[])["Guide", "Notes", "Comfort settings", "Shortcuts"])
+        {
+            var page = new TabPage { Header = header, IsClosable = true };
+            page.Add(new Label { Text = header });
+            tabs.Add(page);
+        }
+
+        var column = new Column();
+        column.Add(new Breadcrumb { Items = ["Library", "Guides", "Reading", "Calm pages"] });
+        column.Add(tabs);
+        return column;
     }
 
     /// <summary>Builds the panels window.</summary>

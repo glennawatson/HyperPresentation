@@ -303,7 +303,7 @@ public static class ElementInput
         }
         else if (hit is TabView tabs)
         {
-            tabs.Choose(TabStrip.TabAt(host.Look, tabs, x));
+            TabStrip.Press(host.Look, tabs, x, y);
         }
         else if (hit is RowView rows)
         {

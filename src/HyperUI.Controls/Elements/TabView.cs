@@ -19,6 +19,9 @@ public sealed class TabView : Panel
     /// <summary>Signals each page the user opens.</summary>
     private readonly Signal<int> _selectionChanged = new();
 
+    /// <summary>Signals each page the user asks to close.</summary>
+    private readonly Signal<TabPage> _closeRequested = new();
+
     /// <summary>The open page.</summary>
     private int _selectedIndex;
 
@@ -42,6 +45,9 @@ public sealed class TabView : Panel
     /// <summary>Gets the pages the user opens, by their place.</summary>
     public IObservable<int> SelectionChanged => _selectionChanged;
 
+    /// <summary>Gets the pages the user asks to close, by their close button or Delete on the strip. The app removes the page, or keeps it.</summary>
+    public IObservable<TabPage> CloseRequested => _closeRequested;
+
     /// <summary>Gets or sets the tab under the pointer, or -1.</summary>
     internal int HoverTab { get; set; } = -1;
 
@@ -57,6 +63,16 @@ public sealed class TabView : Panel
         _selectionChanged.OnNext(index);
     }
 
+    /// <summary>Asks to close a closable page as the user would, and signals.</summary>
+    /// <param name="index">The page.</param>
+    public void RequestClose(int index)
+    {
+        if (IsEnabled && index >= 0 && index < Children.Count && Children[index] is TabPage { IsClosable: true } page)
+        {
+            _closeRequested.OnNext(page);
+        }
+    }
+
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
@@ -68,5 +84,7 @@ public sealed class TabView : Panel
 
         _selectionChanged.OnCompleted();
         _selectionChanged.Dispose();
+        _closeRequested.OnCompleted();
+        _closeRequested.Dispose();
     }
 }

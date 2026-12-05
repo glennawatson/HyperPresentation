@@ -18,12 +18,32 @@ public static class TabPainter
     /// <param name="look">The look.</param>
     /// <param name="text">The label.</param>
     /// <returns>The size.</returns>
-    public static ControlSize Measure(ControlLook look, string text)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static ControlSize Measure(ControlLook look, string text) => Measure(look, text, false);
+
+    /// <summary>Measures a tab, with room for its close button when it has one.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="text">The label.</param>
+    /// <param name="closable">Whether it has a close button.</param>
+    /// <returns>The size.</returns>
+    public static ControlSize Measure(ControlLook look, string text, bool closable)
     {
         ArgumentNullException.ThrowIfNull(look);
         var metrics = look.Metrics;
-        var width = Labels.Width(look, text, look.Strong) + metrics.Padding + metrics.Padding;
+        var width = Labels.Width(look, text, look.Strong) + metrics.Padding + metrics.Padding + (closable ? metrics.IconSize + metrics.Spacing : 0);
         return new(Math.Max(metrics.ButtonMinWidth, Math.Ceiling(width)), metrics.ControlHeight + metrics.MarkLine);
+    }
+
+    /// <summary>Gets a closable tab's close button.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The tab.</param>
+    /// <returns>The button.</returns>
+    public static LayoutRect CloseBounds(ControlLook look, in LayoutRect bounds)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        var metrics = look.Metrics;
+        var side = metrics.IconSize;
+        return new(bounds.Right - metrics.Padding - side, Math.Round(bounds.Y + ((bounds.Height - metrics.MarkLine - side) * Ink.Half)), side, side);
     }
 
     /// <summary>Draws the strip behind the tabs, with the line that parts it from the page.</summary>
@@ -46,7 +66,17 @@ public static class TabPainter
     /// <param name="bounds">The tab.</param>
     /// <param name="text">The label.</param>
     /// <param name="state">The state; <see cref="ControlState.Checked"/> marks the open tab.</param>
-    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, string text, ControlState state)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, string text, ControlState state) => Draw(pass, look, bounds, text, false, state);
+
+    /// <summary>Draws a tab, with a close button at its end when it has one.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The tab.</param>
+    /// <param name="text">The label.</param>
+    /// <param name="closable">Whether it has a close button.</param>
+    /// <param name="state">The state; <see cref="ControlState.Checked"/> marks the open tab.</param>
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, string text, bool closable, ControlState state)
     {
         ArgumentNullException.ThrowIfNull(pass);
         ArgumentNullException.ThrowIfNull(look);
@@ -71,6 +101,14 @@ public static class TabPainter
 
         var set = chosen ? palette.Window : palette.Header;
         var ink = Shades.Has(state, ControlState.Disabled) ? set.InactiveForeground : set.Foreground;
-        Labels.Centered(pass, look, bounds with { Height = bounds.Height - mark }, text, ink, chosen ? look.Strong : look.Body);
+        var label = bounds with { Height = bounds.Height - mark };
+        if (closable)
+        {
+            var close = CloseBounds(look, bounds);
+            ShapePainter.Glyph(pass, look.Shapes, GlyphKind.Close, close, set.InactiveForeground);
+            label = label with { Width = Math.Max(0, close.X - label.X) + look.Metrics.Padding };
+        }
+
+        Labels.Centered(pass, look, label, text, ink, chosen ? look.Strong : look.Body);
     }
 }

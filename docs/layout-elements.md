@@ -2,6 +2,21 @@
 
 Every element a `*.ui.json` layout can name, with the members it can set, bind or wire. A test writes this page from the element types, so it always matches them; see [layouts](layouts.md) for how values, bindings and signals are written.
 
+## Breadcrumb
+
+The trail of places above the one the user is in, outermost first, such as folders or chapters: each earlier place is a link back, a chevron parts them, and the place the user is in ends the trail in strong text. Left and Right move between the places, Enter goes to one.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `activated` | signal of int | The places the user goes back to, by their place in Items. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `items` | list of text | The places, outermost first; the last is where the user is. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
 ## BusyIndicator
 
 Shows that work is under way with no known end: a ring of dots that turns while the window draws frames for it, or holds still when the look asks for reduced motion.
@@ -395,11 +410,14 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 | --- | --- | --- |
 | `checkedChanged` | signal of bool | The changes the user makes to a checkable item. |
 | `clicked` | signal of RxVoid | The times the item is chosen. |
+| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `none` | The glyph shown before the label when the item is not ticked, or None. |
+| `group` | text | The set of choices the item belongs to, or empty for none. Choosing an item of a set ticks it with a dot and clears the others of its menu in the same set, as radio buttons do. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isCheckable` | true or false | Whether the item is an option that is on or off, which shows a tick when on. |
 | `isChecked` | true or false | Whether a checkable item is on. Setting it from code signals nothing. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isHeading` | true or false | Whether the item is a heading over the items after it, which is never chosen or reached by the keys. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `shortcut` | text | The keys shown against the row's end, such as "Ctrl+S"; empty to write them from ShortcutKey the platform's way. |
@@ -664,6 +682,7 @@ One page of a TabView: a column of controls under a tab with its header.
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `header` | text | The text of the page's tab. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isClosable` | true or false | Whether the page's tab has a close button, which asks the tab view to close it. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
@@ -679,6 +698,7 @@ Pages of controls of which one shows at a time, chosen from a strip of tabs. Add
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `closeRequested` | signal of TabPage | The pages the user asks to close, by their close button or Delete on the strip. The app removes the page, or keeps it. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |

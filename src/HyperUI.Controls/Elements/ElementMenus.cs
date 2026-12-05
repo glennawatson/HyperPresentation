@@ -43,7 +43,7 @@ public static class ElementMenus
                 var state = ElementInput.IsUsable(item) ? ControlState.None : ControlState.Disabled;
                 state |= i == open.Highlight ? ControlState.Hovered : ControlState.None;
                 state |= item.IsChecked ? ControlState.Checked : ControlState.None;
-                MenuPainter.Row(pass, look, row, new(item.Text, ShortcutOf(host, item), item.IsCheckable, item.HasSubmenu), state);
+                MenuPainter.Row(pass, look, row, RowOf(host, item), state);
             }
         }
     }
@@ -281,7 +281,7 @@ public static class ElementMenus
             height += HeightOf(look, child);
             if (child is MenuItem item)
             {
-                width = Math.Max(width, MenuPainter.MeasureRow(look, new(item.Text, ShortcutOf(host, item), item.IsCheckable, item.HasSubmenu)).Width);
+                width = Math.Max(width, MenuPainter.MeasureRow(look, RowOf(host, item)).Width);
             }
         }
 
@@ -299,7 +299,14 @@ public static class ElementMenus
     /// <param name="index">The row.</param>
     /// <returns>The item.</returns>
     private static MenuItem? Item(OpenMenu open, int index) =>
-        index >= 0 && index < open.Source.Children.Count ? open.Source.Children[index] as MenuItem : null;
+        index >= 0 && index < open.Source.Children.Count && open.Source.Children[index] is MenuItem { IsHeading: false } item ? item : null;
+
+    /// <summary>Gets what an item's row shows.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>The row.</returns>
+    private static MenuRow RowOf(ElementHost host, MenuItem item) =>
+        new(item.Text, ShortcutOf(host, item), item.IsCheckable || item.Group.Length > 0, item.HasSubmenu) { Glyph = item.Glyph, IsRadio = item.Group.Length > 0, IsHeading = item.IsHeading };
 
     /// <summary>Gets the innermost open menu under a point.</summary>
     /// <param name="host">The host.</param>
@@ -331,7 +338,7 @@ public static class ElementMenus
         {
             if (RowBounds(look, open, i).Contains(x, y))
             {
-                return open.Source.Children[i] is MenuItem ? i : -1;
+                return open.Source.Children[i] is MenuItem { IsHeading: false } ? i : -1;
             }
         }
 

@@ -84,7 +84,7 @@ public static class TabStrip
             var tab = disabled;
             tab |= i == view.SelectedIndex ? ControlState.Checked | (state & ControlState.Focused) : ControlState.None;
             tab |= i == view.HoverTab ? ControlState.Hovered : ControlState.None;
-            TabPainter.Draw(pass, look, TabBounds(look, view, i), HeaderOf(view.Children[i]), tab);
+            TabPainter.Draw(pass, look, TabBounds(look, view, i), HeaderOf(view.Children[i]), IsClosable(view.Children[i]), tab);
         }
     }
 
@@ -103,6 +103,13 @@ public static class TabStrip
             Core.Input.Key.End => view.Children.Count - 1,
             _ => null,
         };
+
+        if (key == Core.Input.Key.Delete && view.SelectedPage is { IsClosable: true })
+        {
+            view.RequestClose(view.SelectedIndex);
+            return true;
+        }
+
         if (page is not { } chosen)
         {
             return false;
@@ -134,12 +141,35 @@ public static class TabStrip
     /// <returns>The header.</returns>
     internal static string HeaderOf(Element child) => child is TabPage page ? page.Header : string.Empty;
 
+    /// <summary>Gets whether a page's tab has a close button.</summary>
+    /// <param name="child">The page.</param>
+    /// <returns><see langword="true"/> when it has.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool IsClosable(Element child) => child is TabPage { IsClosable: true };
+
+    /// <summary>Presses a tab: its close button asks to close the page, anywhere else opens it.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="x">The press's x.</param>
+    /// <param name="y">The press's y.</param>
+    internal static void Press(ControlLook look, TabView view, double x, double y)
+    {
+        var index = TabAt(look, view, x);
+        if (index >= 0 && IsClosable(view.Children[index]) && TabPainter.CloseBounds(look, TabBounds(look, view, index)).Inflate(look.Metrics.Line, look.Metrics.Line).Contains(x, y))
+        {
+            view.RequestClose(index);
+            return;
+        }
+
+        view.Choose(index);
+    }
+
     /// <summary>Gets the width of a page's tab.</summary>
     /// <param name="look">The look.</param>
     /// <param name="child">The page.</param>
     /// <returns>The width.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static double Width(ControlLook look, Element child) => TabPainter.Measure(look, HeaderOf(child)).Width;
+    private static double Width(ControlLook look, Element child) => TabPainter.Measure(look, HeaderOf(child), IsClosable(child)).Width;
 
     /// <summary>Finds the tab view an element is in, or the first in a tree below it.</summary>
     /// <param name="element">The element.</param>

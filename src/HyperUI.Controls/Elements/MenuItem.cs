@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using HyperUI.Controls.Declarative;
+using HyperUI.Controls.Shapes;
 using HyperUI.Core.Input;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
@@ -64,6 +65,30 @@ public sealed class MenuItem : Panel
         set => SetPaint(ref field, value);
     }
 
+    /// <summary>Gets or sets the glyph shown before the label when the item is not ticked, or <see cref="GlyphKind.None"/>.</summary>
+    public GlyphKind Glyph
+    {
+        get;
+        set => SetPaint(ref field, value);
+    } = GlyphKind.None;
+
+    /// <summary>
+    /// Gets or sets the set of choices the item belongs to, or empty for none. Choosing an item of a set ticks it with a dot and clears
+    /// the others of its menu in the same set, as radio buttons do.
+    /// </summary>
+    public string Group
+    {
+        get;
+        set => SetPaint(ref field, value ?? string.Empty);
+    } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether the item is a heading over the items after it, which is never chosen or reached by the keys.</summary>
+    public bool IsHeading
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
     /// <summary>Gets a value indicating whether the item opens a menu of its own.</summary>
     public bool HasSubmenu => Children.Count > 0;
 
@@ -82,12 +107,16 @@ public sealed class MenuItem : Panel
     /// <summary>Chooses the item as the user would: turns a checkable item over, and signals.</summary>
     public void Click()
     {
-        if (!IsEnabled || HasSubmenu)
+        if (!IsEnabled || HasSubmenu || IsHeading)
         {
             return;
         }
 
-        if (IsCheckable)
+        if (Group.Length > 0)
+        {
+            ChooseInGroup();
+        }
+        else if (IsCheckable)
         {
             IsChecked = !IsChecked;
             _checkedChanged.OnNext(IsChecked);
@@ -109,5 +138,31 @@ public sealed class MenuItem : Panel
         _clicked.Dispose();
         _checkedChanged.OnCompleted();
         _checkedChanged.Dispose();
+    }
+
+    /// <summary>Ticks the item and clears the others of its set in its menu, signalling each change.</summary>
+    private void ChooseInGroup()
+    {
+        if (Parent is Panel menu)
+        {
+            foreach (var other in menu.Children)
+            {
+                if (other is not MenuItem { IsChecked: true } item || item == this || item.Group != Group)
+                {
+                    continue;
+                }
+
+                item.IsChecked = false;
+                item._checkedChanged.OnNext(false);
+            }
+        }
+
+        if (IsChecked)
+        {
+            return;
+        }
+
+        IsChecked = true;
+        _checkedChanged.OnNext(true);
     }
 }
