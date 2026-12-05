@@ -42,6 +42,27 @@ public sealed class ElementCoverageTests
         }
         """;
 
+    /// <summary>A view model with members of the new elements' value types, observed, observing and called.</summary>
+    private const string RichModel = """
+        namespace Sample;
+
+        using HyperUI.Controls.Elements;
+
+        public sealed class Rich
+        {
+            public ReactiveUI.Primitives.Signals.Signal<System.DateOnly?> Due { get; } = new();
+            public ReactiveUI.Primitives.Signals.Signal<uint> Accent { get; } = new();
+            public ReactiveUI.Primitives.Signals.Signal<double> Split { get; } = new();
+            public ReactiveUI.Primitives.Signals.Signal<bool> Open { get; } = new();
+            public System.IObservable<System.Collections.Generic.IReadOnlyList<TreeNode>> Chapters { get; } = null!;
+            public System.IObservable<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>> Documents { get; } = null!;
+            public System.IObservable<ImagePixels?> Cover { get; } = null!;
+            public void Read(TreeNode node) { }
+            public void Order(TableSort sort) { }
+            public void Activate(int row) { }
+        }
+        """;
+
     /// <summary>Verifies that a layout of every element compiles with no problems.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -53,6 +74,37 @@ public sealed class ElementCoverageTests
         await Assert.That(outcome.Errors).IsEmpty();
         await Assert.That(outcome.Generated).Contains("new global::System.DateOnly(2026, 3, 15)");
         await Assert.That(outcome.Generated).Contains("0xFF3D6FB6u");
+    }
+
+    /// <summary>Verifies that the new elements' values bind both ways and their signals reach view model methods.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RichBindings_Compile()
+    {
+        const string root = """
+            {
+              "type": "Column",
+              "children": [
+                { "type": "DatePicker", "date": { "bind": "Due", "mode": "twoWay" } },
+                { "type": "ColorPicker", "selectedColor": { "bind": "Accent", "mode": "twoWay" } },
+                { "type": "Expander", "header": "More", "isExpanded": { "bind": "Open", "mode": "twoWay" } },
+                {
+                  "type": "SplitView", "position": { "bind": "Split", "mode": "twoWay" },
+                  "children": [
+                    { "type": "TreeView", "roots": { "bind": "Chapters" }, "activated": "Read" },
+                    { "type": "Table", "rows": { "bind": "Documents" }, "sorted": "Order", "activated": "Activate" }
+                  ]
+                },
+                { "type": "ImageView", "image": { "bind": "Cover" } }
+              ]
+            }
+            """;
+
+        const string layout = $$"""{ "class": "Sample.View", "viewModel": "Sample.Rich", "root": {{root}} }""";
+        var outcome = GeneratorRun.Run(layout, RichModel);
+
+        await Assert.That(outcome.Ids).IsEmpty();
+        await Assert.That(outcome.Errors).IsEmpty();
     }
 
     /// <summary>Verifies that a value that cannot be a date, a colour or a tree item is reported where it is.</summary>
