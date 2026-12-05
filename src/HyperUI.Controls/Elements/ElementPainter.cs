@@ -29,6 +29,11 @@ public static class ElementPainter
             DrawDialog(pass, host, dialog);
         }
 
+        if (host.IsMenuOpen)
+        {
+            ElementMenus.Draw(pass, host);
+        }
+
         if (host.OpenList is { } combo)
         {
             DrawList(pass, host, combo);
@@ -81,20 +86,8 @@ public static class ElementPainter
             return;
         }
 
-        if (element is ScrollView scroll)
+        if (DrawSpecial(pass, host, element))
         {
-            DrawScroll(pass, host, scroll);
-            return;
-        }
-
-        if (element is TabView tabs)
-        {
-            TabStrip.Draw(pass, host.Look, tabs, StateOf(host, tabs));
-            if (tabs.SelectedPage is { } page)
-            {
-                Draw(pass, host, page);
-            }
-
             return;
         }
 
@@ -113,6 +106,45 @@ public static class ElementPainter
         for (var i = 0; i < children.Count; i++)
         {
             Draw(pass, host, children[i]);
+        }
+    }
+
+    /// <summary>Draws the panels that draw their own way: scrolled views, menu bars and tab views.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="element">The element.</param>
+    /// <returns><see langword="true"/> when the element was one of them and is drawn.</returns>
+    private static bool DrawSpecial(IFramePass pass, ElementHost host, Element element)
+    {
+        switch (element)
+        {
+            case ScrollView scroll:
+            {
+                DrawScroll(pass, host, scroll);
+                return true;
+            }
+
+            case MenuBar bar:
+            {
+                ElementMenus.DrawBar(pass, host, bar);
+                return true;
+            }
+
+            case TabView tabs:
+            {
+                TabStrip.Draw(pass, host.Look, tabs, StateOf(host, tabs));
+                if (tabs.SelectedPage is { } page)
+                {
+                    Draw(pass, host, page);
+                }
+
+                return true;
+            }
+
+            default:
+            {
+                return false;
+            }
         }
     }
 

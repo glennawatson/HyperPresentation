@@ -1,0 +1,107 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Diagnostics;
+using HyperUI.Controls.Declarative;
+using HyperUI.Core.Input;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
+
+namespace HyperUI.Controls.Elements;
+
+/// <summary>
+/// One row of a menu, or a title of a <see cref="MenuBar"/>. Its children, more items and separators, are the menu it opens;
+/// an item with none is an action, or an option when it is checkable.
+/// </summary>
+[DebuggerDisplay("MenuItem {Name}: {Text}")]
+public sealed class MenuItem : Panel
+{
+    /// <summary>Signals each time the item is chosen.</summary>
+    private readonly Signal<RxVoid> _clicked = new();
+
+    /// <summary>Signals each change the user makes to a checkable item.</summary>
+    private readonly Signal<bool> _checkedChanged = new();
+
+    /// <summary>Initializes a new instance of the <see cref="MenuItem"/> class.</summary>
+    public MenuItem()
+        : base(Orientation.Vertical)
+    {
+    }
+
+    /// <summary>Gets or sets the label.</summary>
+    public string Text
+    {
+        get;
+        set => SetPaint(ref field, value ?? string.Empty);
+    } = string.Empty;
+
+    /// <summary>Gets or sets the keys shown against the row's end, such as "Ctrl+S"; empty for none.</summary>
+    public string Shortcut
+    {
+        get;
+        set => SetPaint(ref field, value ?? string.Empty);
+    } = string.Empty;
+
+    /// <summary>Gets or sets the key that chooses the item from anywhere in the window, with <see cref="ShortcutModifiers"/>; <see cref="Key.Other"/> for none.</summary>
+    public Key ShortcutKey { get; set; }
+
+    /// <summary>Gets or sets the modifiers held with <see cref="ShortcutKey"/>.</summary>
+    public KeyModifiers ShortcutModifiers { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the item is an option that is on or off, which shows a tick when on.</summary>
+    public bool IsCheckable
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
+    /// <summary>Gets or sets a value indicating whether a checkable item is on. Setting it from code signals nothing.</summary>
+    [UserChanges(nameof(CheckedChanged))]
+    public bool IsChecked
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
+    /// <summary>Gets a value indicating whether the item opens a menu of its own.</summary>
+    public bool HasSubmenu => Children.Count > 0;
+
+    /// <summary>Gets the times the item is chosen.</summary>
+    public IObservable<RxVoid> Clicked => _clicked;
+
+    /// <summary>Gets the changes the user makes to a checkable item.</summary>
+    public IObservable<bool> CheckedChanged => _checkedChanged;
+
+    /// <summary>Chooses the item as the user would: turns a checkable item over, and signals.</summary>
+    public void Click()
+    {
+        if (!IsEnabled || HasSubmenu)
+        {
+            return;
+        }
+
+        if (IsCheckable)
+        {
+            IsChecked = !IsChecked;
+            _checkedChanged.OnNext(IsChecked);
+        }
+
+        _clicked.OnNext(RxVoid.Default);
+    }
+
+    /// <inheritdoc/>
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (!disposing)
+        {
+            return;
+        }
+
+        _clicked.OnCompleted();
+        _clicked.Dispose();
+        _checkedChanged.OnCompleted();
+        _checkedChanged.Dispose();
+    }
+}

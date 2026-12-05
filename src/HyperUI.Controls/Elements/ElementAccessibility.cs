@@ -53,7 +53,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     public int RootId { get; }
 
     /// <inheritdoc/>
-    public int FocusedId => _host.Focused is { } focused ? IdOf(focused) : -1;
+    public int FocusedId => (_host.MenuFocus ?? _host.Focused) is { } focused ? IdOf(focused) : -1;
 
     /// <inheritdoc/>
     public IObservable<AccessibleChange> Changes => _changes;
@@ -86,6 +86,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         return element switch
         {
             Button button => Act(button.Click),
+            MenuItem item => Act(item.Click),
             CheckBox check => Act(check.Toggle),
             RadioButton radio => Act(radio.Choose),
             _ => false,
@@ -119,7 +120,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Tells screen readers what changed since the last call. The host's painter calls it after each frame.</summary>
     public void Sync()
     {
-        var focused = _host.Focused;
+        var focused = _host.MenuFocus ?? _host.Focused;
         if (focused != _told)
         {
             _told = focused;
@@ -169,6 +170,9 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     internal static AccessibleRole RoleOf(Element element) => element switch
     {
         Dialog => AccessibleRole.Dialog,
+        MenuBar => AccessibleRole.MenuBar,
+        Menu => AccessibleRole.Menu,
+        MenuItem => AccessibleRole.MenuItem,
         TabView => AccessibleRole.TabList,
         TabPage => AccessibleRole.TabItem,
         Group => AccessibleRole.Group,
@@ -202,6 +206,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     {
         Group group => group.Title,
         Dialog dialog => dialog.Title,
+        MenuItem item => item.Text,
         TabView tabs => tabs.SelectedPage?.Header ?? tabs.Name,
         TabPage page => page.Header,
         Label label => label.Text,
@@ -233,7 +238,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <returns>The actions' names.</returns>
     private static string[] ActionsOf(Element element) => element switch
     {
-        Button => [AccessibleActions.Click],
+        Button or MenuItem { HasSubmenu: false } => [AccessibleActions.Click],
         CheckBox => [AccessibleActions.Toggle],
         RadioButton => [AccessibleActions.Select],
         _ => [],
@@ -279,7 +284,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <returns>The states.</returns>
     private static AccessibleStates KindStatesOf(Element element) => element switch
     {
-        CheckBox { IsChecked: true } or RadioButton { IsChecked: true } => AccessibleStates.Checked,
+        CheckBox { IsChecked: true } or RadioButton { IsChecked: true } or MenuItem { IsChecked: true } => AccessibleStates.Checked,
         TextField => AccessibleStates.Editable,
         Slider or ProgressBar => AccessibleStates.Horizontal,
         ComboBox => AccessibleStates.Expandable,

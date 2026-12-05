@@ -37,12 +37,12 @@
         "type": {
           "description": "A type from HyperUI.Controls.Elements, or the full name of a class that derives from Element.",
           "anyOf": [
-            { "enum": [ "Column", "Row", "Group", "Label", "Button", "CheckBox", "RadioButton", "TextField", "Slider", "ProgressBar", "ComboBox", "ListView", "ScrollView", "Dialog", "TabView", "TabPage", "Separator" ] },
+            { "enum": [ "Column", "Row", "Group", "Label", "Button", "CheckBox", "RadioButton", "TextField", "Slider", "ProgressBar", "ComboBox", "ListView", "ScrollView", "Dialog", "TabView", "TabPage", "MenuBar", "MenuItem", "Menu", "Separator" ] },
             { "type": "string", "pattern": "\\." }
           ]
         },
         "name": { "type": "string", "description": "Makes the element a property of the generated class." },
-        "children": { "type": "array", "items": { "$ref": "#/$defs/element" }, "description": "The children of a Column, Row, Group, ScrollView, Dialog or TabPage; the TabPages of a TabView." },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/element" }, "description": "The children of a Column, Row, Group, ScrollView, Dialog or TabPage; the TabPages of a TabView; the titles of a MenuBar; the items and separators of a MenuItem's or a Menu's menu." },
         "isEnabled": { "$ref": "#/$defs/flag" },
         "isVisible": { "$ref": "#/$defs/flag" },
         "width": { "$ref": "#/$defs/number" },
@@ -58,6 +58,10 @@
         "isChecked": { "$ref": "#/$defs/flag" },
         "groupName": { "type": "string" },
         "header": { "$ref": "#/$defs/text" },
+        "shortcut": { "$ref": "#/$defs/text" },
+        "shortcutKey": { "type": "string" },
+        "shortcutModifiers": { "enum": [ "None", "Shift", "Control", "Alt", "Meta" ] },
+        "isCheckable": { "$ref": "#/$defs/flag" },
         "placeholder": { "$ref": "#/$defs/text" },
         "columns": { "type": "integer" },
         "minimum": { "$ref": "#/$defs/number" },

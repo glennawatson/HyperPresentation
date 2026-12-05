@@ -30,7 +30,8 @@ public static class ElementInput
     public static bool Handle(ElementHost host, in WindowEvent windowEvent)
     {
         ArgumentNullException.ThrowIfNull(host);
-        return windowEvent.Kind switch
+        var menus = host.IsMenuOpen ? MenuEvent(host, in windowEvent) : null;
+        return menus ?? windowEvent.Kind switch
         {
             WindowEventKind.PointerMoved => PointerMoved(host, windowEvent.X, windowEvent.Y),
             WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerDown(host, windowEvent.X, windowEvent.Y, windowEvent.Held),
@@ -95,6 +96,19 @@ public static class ElementInput
         ElementScrolling.IntoView(host, next);
         return true;
     }
+
+    /// <summary>Gives the open menus the pointer and the keyboard.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="windowEvent">The event.</param>
+    /// <returns>Whether the menus used it, or <see langword="null"/> for an event they leave to the tree.</returns>
+    private static bool? MenuEvent(ElementHost host, in WindowEvent windowEvent) => windowEvent.Kind switch
+    {
+        WindowEventKind.PointerMoved => ElementMenus.PointerMoved(host, windowEvent.X, windowEvent.Y),
+        WindowEventKind.PointerDown => ElementMenus.PointerDown(host, windowEvent.X, windowEvent.Y),
+        WindowEventKind.KeyDown => ElementMenus.Key(host, windowEvent.Key),
+        WindowEventKind.PointerUp or WindowEventKind.TextInput => true,
+        _ => null,
+    };
 
     /// <summary>Handles the pointer moving: tracks the control under it and drags a held slider.</summary>
     /// <param name="host">The host.</param>
@@ -202,7 +216,11 @@ public static class ElementInput
     /// <param name="extend">Whether a field's selection is extended to the press.</param>
     private static void PressAt(ElementHost host, Element hit, double x, double y, bool extend)
     {
-        if (hit is TextField field)
+        if (hit is MenuItem title && title.Parent is MenuBar bar)
+        {
+            ElementMenus.OpenFromBar(host, bar, title);
+        }
+        else if (hit is TextField field)
         {
             field.MoveCaret(IndexAt(host.Look, field, x), extend);
         }
@@ -271,6 +289,11 @@ public static class ElementInput
             return ListKey(host, combo, key);
         }
 
+        if (MenuKey(host, key, held))
+        {
+            return true;
+        }
+
         if (key == Key.Tab || ((held & KeyModifiers.Control) != 0 && key is Key.PageDown or Key.PageUp))
         {
             return Navigate(host, key, held);
@@ -284,6 +307,17 @@ public static class ElementInput
         }
 
         return WindowKey(host, key);
+    }
+
+    /// <summary>Opens the menu bar for F10 and chooses the menu item whose shortcut a Control or Alt key is.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when a menu used the key.</returns>
+    private static bool MenuKey(ElementHost host, Key key, KeyModifiers held)
+    {
+        var chord = (held & (KeyModifiers.Control | KeyModifiers.Alt)) != 0;
+        return key == Key.F10 ? ElementMenus.OpenFirst(host) : chord && ElementMenus.Shortcut(host, key, held);
     }
 
     /// <summary>Moves the keyboard with Tab, or turns tab pages with Control+Tab, Control+PageDown and their reverses.</summary>
@@ -648,6 +682,11 @@ public static class ElementInput
             return null;
         }
 
+        if (element is MenuItem)
+        {
+            return element;
+        }
+
         if (element is TabView tabs && TabStrip.Bounds(look, tabs).Contains(x, y))
         {
             return tabs;
@@ -675,6 +714,12 @@ public static class ElementInput
     /// <param name="walk">What the walk has found.</param>
     private static void Walk(Element element, FocusWalk walk)
     {
+        if (element is MenuBar)
+        {
+            // A menu bar is reached with Alt or F10, never with Tab.
+            return;
+        }
+
         if (element is TabView tabs)
         {
             // The strip takes the keyboard, then the open page's controls; closed pages are skipped.

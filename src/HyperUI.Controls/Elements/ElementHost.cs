@@ -82,6 +82,12 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets the element input goes to: the open dialog, else the whole tree.</summary>
     public Element InputRoot => Dialog ?? Content;
 
+    /// <summary>Gets a value indicating whether a menu is open.</summary>
+    public bool IsMenuOpen => Menus.Count > 0;
+
+    /// <summary>Gets the item the keyboard or pointer is on in the innermost open menu, which screen readers follow.</summary>
+    public Element? MenuFocus => Menus.Count > 0 && Menus[^1] is { Highlight: >= 0 } open ? open.Source.Children[open.Highlight] : null;
+
     /// <summary>Gets the combo box whose list is open.</summary>
     public ComboBox? OpenList { get; internal set; }
 
@@ -109,6 +115,12 @@ public sealed class ElementHost : IDisposable
 
     /// <summary>Gets or sets the clip the painter has in force, or an empty box for none.</summary>
     internal LayoutRect Clip { get; set; }
+
+    /// <summary>Gets the menus open on the screen, the first opened first; a submenu follows the menu it opened from.</summary>
+    internal List<OpenMenu> Menus { get; } = [];
+
+    /// <summary>Gets or sets the menu bar the open menus were opened from, or <see langword="null"/> for a menu shown on its own.</summary>
+    internal MenuBar? MenuBarOpen { get; set; }
 
     /// <summary>Gets or sets the published tree that screen readers follow, told of changes after each frame.</summary>
     internal ElementAccessibility? Reader { get; set; }
@@ -168,6 +180,42 @@ public sealed class ElementHost : IDisposable
         Pressed = null;
         Invalidate(true);
         _ = ElementInput.MoveFocus(this, false);
+    }
+
+    /// <summary>Shows a menu with its top left corner at a point, moved in where it would cross the viewport's edge, as for a right click.</summary>
+    /// <param name="menu">The menu, which must not be in a panel or another tree.</param>
+    /// <param name="x">The point's x.</param>
+    /// <param name="y">The point's y.</param>
+    /// <exception cref="InvalidOperationException">The menu is already in a tree.</exception>
+    public void ShowMenu(Menu menu, double x, double y)
+    {
+        ArgumentNullException.ThrowIfNull(menu);
+        if (menu.Parent is not null || (menu.Host is not null && menu.Host != this))
+        {
+            throw new InvalidOperationException("The menu is already in a tree.");
+        }
+
+        CloseMenus();
+        menu.Host = this;
+        ElementMenus.Open(this, menu, x, y);
+    }
+
+    /// <summary>Closes every open menu.</summary>
+    public void CloseMenus()
+    {
+        if (Menus.Count == 0)
+        {
+            return;
+        }
+
+        if (Menus[0].Source is Menu shown)
+        {
+            shown.Host = null;
+        }
+
+        Menus.Clear();
+        MenuBarOpen = null;
+        Invalidate(false);
     }
 
     /// <summary>Moves the keyboard to an element, showing where it is as keyboard moves do.</summary>

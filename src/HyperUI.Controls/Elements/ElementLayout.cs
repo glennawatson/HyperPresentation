@@ -80,8 +80,9 @@ public static class ElementLayout
         {
             ArrangeTabs(look, tabs, bounds);
         }
-        else if (element is Panel panel)
+        else if (element is Panel panel and not MenuItem)
         {
+            // An item's children are its menu, which opens on its own, so they are never placed in the tree.
             ArrangeChildren(look, panel, ContentOf(look, panel, bounds));
         }
     }
@@ -170,6 +171,7 @@ public static class ElementLayout
     private static ControlSize MeasureCore(ControlLook look, Element element) => element switch
     {
         TabView tabs => MeasureTabs(look, tabs),
+        MenuItem item => ToolButtonPainter.Measure(look, item.Text),
         Panel panel => MeasurePanel(look, panel),
         Label label => LabelPainter.Measure(look, label.Text, label.Kind),
         Button button => ButtonPainter.Measure(look, button.Text),
