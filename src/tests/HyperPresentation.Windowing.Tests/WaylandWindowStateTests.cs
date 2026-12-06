@@ -342,6 +342,7 @@ public sealed class WaylandWindowStateTests
 
         await Assert.That(harness.Flush()).IsTrue();
         var first = harness.Events.Count;
+        harness.Compositor.SendPing(1);
         harness.Compositor.Disconnect();
         harness.Window.RequestFrame();
         var closed = harness.PumpUntil(() => harness.Events.Any(static e => e.Kind == WindowEventKind.CloseRequested));

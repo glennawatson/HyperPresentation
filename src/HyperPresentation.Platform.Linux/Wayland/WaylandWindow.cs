@@ -377,7 +377,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     }
 
     /// <inheritdoc/>
-    int IDmabufWindow.TakeFreeFrame() => Volatile.Read(ref _disposed) == 0 && !_connection.Ended && _configured && _dmabuf is { } buffers ? buffers.TakeFree() : -1;
+    int IDmabufWindow.TakeFreeFrame() => Volatile.Read(ref _disposed) == 0 && _connection.CanSend && _configured && _dmabuf is { } buffers ? buffers.TakeFree() : -1;
 
     /// <inheritdoc/>
     void IDmabufWindow.ShowFrame(int index)
@@ -1090,7 +1090,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <param name="stride">The bytes per line.</param>
     private void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride)
     {
-        if (Volatile.Read(ref _disposed) != 0 || _connection.Ended || size.IsEmpty || !_configured)
+        if (Volatile.Read(ref _disposed) != 0 || !_connection.CanSend || size.IsEmpty || !_configured)
         {
             return;
         }
