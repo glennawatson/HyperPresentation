@@ -460,6 +460,7 @@ A row of menu titles across the top of a window, each a MenuItem whose children 
 | `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+| `wrap` | true or false | Whether menu titles flow to another row when the bar is too narrow. |
 
 ## MenuButton
 
@@ -832,15 +833,18 @@ Pages of controls of which one shows at a time, chosen from a strip of tabs. Add
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `canReorderTabs` | true or false | Whether dragging a tab requests a reorder without selecting it. |
 | `closeRequested` | signal of TabPage | The pages the user asks to close, by their close button or Delete on the strip. The app removes the page, or keeps it. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `reorderRequested` | signal of TabReorderRequest | The tab moves the user requests, without changing the order until the app accepts. |
 | `selectedIndex` | whole number | The open page. Setting it from code signals nothing. |
 | `selectionChanged` | signal of int | The pages the user opens, by their place. |
 | `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `tabStripTrailingSpace` | number | The space reserved at the end of the tab strip, in device pixels. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -939,6 +943,7 @@ A row of tool buttons and other controls across a window, on the header colours.
 | `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+| `wrap` | true or false | Whether commands flow to another row when the bar is too narrow. |
 
 ## ToolButton
 
@@ -946,15 +951,18 @@ A flat button of a tool bar, with a glyph, a label or both; it can stay pressed 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleName` | text | The name spoken by screen readers, or empty to use the text or tool tip. |
 | `checkedChanged` | signal of bool | The changes the user makes to a toggle. |
 | `clicked` | signal of RxVoid | The presses. |
 | `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `none` | The glyph, or None. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `icon` | binding to IToolIcon | The app-owned icon, which takes precedence over the built-in glyph. |
 | `isChecked` | true or false | Whether a toggle is on. Setting it from code signals nothing. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isToggle` | true or false | Whether the button stays pressed while on, as an option. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `showText` | true or false | Whether to draw the text beside the icon without changing the accessible name. |
 | `text` | text | The label; empty for a glyph alone, which then needs a tool tip. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |

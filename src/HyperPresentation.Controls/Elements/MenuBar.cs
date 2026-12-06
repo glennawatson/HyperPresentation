@@ -18,4 +18,11 @@ public sealed class MenuBar : Panel
         : base(Orientation.Horizontal)
     {
     }
+
+    /// <summary>Gets or sets whether menu titles flow to another row when the bar is too narrow.</summary>
+    public bool Wrap
+    {
+        get;
+        set => SetLayout(ref field, value);
+    }
 }

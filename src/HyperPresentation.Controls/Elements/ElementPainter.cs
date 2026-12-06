@@ -162,7 +162,7 @@ public static class ElementPainter
 
             case TabView tabs:
             {
-                TabStrip.Draw(pass, host.Look, tabs, StateOf(host, tabs));
+                TabStrip.Draw(pass, host.Look, tabs, StateOf(host, tabs), host.Clip);
                 if (tabs.SelectedPage is { } page)
                 {
                     Draw(pass, host, page);

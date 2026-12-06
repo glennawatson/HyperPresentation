@@ -26,6 +26,9 @@ public sealed record UiWindowOptions(string Title, int Width, int Height)
     /// <summary>Gets a value indicating whether moving pictures hold still; on by default, as motion distracts many readers.</summary>
     public bool ReduceMotion { get; init; } = true;
 
+    /// <summary>Gets the appearance of scroll bars, preserved across scale and backend changes.</summary>
+    public Painting.ScrollBarStyle ScrollBars { get; init; }
+
     /// <summary>Gets how long the pointer rests on a control before its tool tip shows, in milliseconds.</summary>
     public int ToolTipDelay { get; init; } = 700;
 }

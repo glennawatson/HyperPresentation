@@ -81,10 +81,11 @@ public static class ScrollPainter
         var window = look.Palette.Window;
         var thumb = ThumbBounds(look, bounds, start, length, down);
         var thick = down ? bounds.Width : bounds.Height;
-        var active = Shades.Has(state, ControlState.Hovered) || Shades.Has(state, ControlState.Pressed);
+        var style = look.ScrollBars;
+        var active = style.AlwaysShowTrack || Shades.Has(state, ControlState.Hovered) || Shades.Has(state, ControlState.Pressed);
         if (active)
         {
-            ShapePainter.Fill(pass, look.Shapes, bounds, (int)thick >> 1, Shades.Groove(window));
+            ShapePainter.Fill(pass, look.Shapes, bounds, (int)thick >> 1, style.TrackColor ?? Shades.Groove(window));
         }
         else
         {
@@ -93,8 +94,21 @@ public static class ScrollPainter
             thumb = down ? new(thumb.X + inset, thumb.Y, slim, thumb.Height) : new(thumb.X, thumb.Y + inset, thumb.Width, slim);
         }
 
-        var color = Shades.Has(state, ControlState.Pressed) ? window.FocusDecoration : ColorMath.Mix(window.Background, window.Foreground, ThumbMix);
         var radius = (int)Math.Min(thumb.Width, thumb.Height) >> 1;
-        ShapePainter.Fill(pass, look.Shapes, thumb, radius, Shades.Has(state, ControlState.Hovered) && !Shades.Has(state, ControlState.Pressed) ? window.HoverDecoration : color);
+        ShapePainter.Fill(pass, look.Shapes, thumb, radius, style.ThumbColor ?? ThumbColor(window, state));
+    }
+
+    /// <summary>Chooses the palette color for the thumb when there is no override.</summary>
+    /// <param name="window">The window colors.</param>
+    /// <param name="state">The scroll bar's state.</param>
+    /// <returns>The thumb color.</returns>
+    private static uint ThumbColor(in ColorSet window, ControlState state)
+    {
+        if (Shades.Has(state, ControlState.Pressed))
+        {
+            return window.FocusDecoration;
+        }
+
+        return Shades.Has(state, ControlState.Hovered) ? window.HoverDecoration : ColorMath.Mix(window.Background, window.Foreground, ThumbMix);
     }
 }

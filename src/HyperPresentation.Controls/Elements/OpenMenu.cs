@@ -13,19 +13,49 @@ internal sealed class OpenMenu
 {
     /// <summary>Initializes a new instance of the <see cref="OpenMenu"/> class.</summary>
     /// <param name="source">The menu or item whose children the menu shows.</param>
-    /// <param name="bounds">Where the menu is.</param>
-    internal OpenMenu(Panel source, in LayoutRect bounds)
+    /// <param name="anchor">Where the menu was requested.</param>
+    /// <param name="back">The Back row for a replacement submenu, or null.</param>
+    internal OpenMenu(Panel source, in LayoutRect anchor, MenuItem? back)
     {
         Source = source;
-        Bounds = bounds;
+        Anchor = anchor;
+        Back = back;
     }
 
     /// <summary>Gets the menu or item whose children the menu shows.</summary>
     internal Panel Source { get; }
 
-    /// <summary>Gets where the menu is.</summary>
-    internal LayoutRect Bounds { get; }
+    /// <summary>Gets where the menu was requested.</summary>
+    internal LayoutRect Anchor { get; }
+
+    /// <summary>Gets the Back row for a replacement submenu, or null.</summary>
+    internal MenuItem? Back { get; }
+
+    /// <summary>Gets the number of children, including any Back row.</summary>
+    internal int Count => Source.Children.Count + (Back is null ? 0 : 1);
+
+    /// <summary>Gets or sets the popup bounds inside the window.</summary>
+    internal LayoutRect Bounds { get; set; }
+
+    /// <summary>Gets or sets the total height of the rows.</summary>
+    internal double Extent { get; set; }
+
+    /// <summary>Gets or sets the vertical scroll offset in pixels.</summary>
+    internal double Scroll { get; set; }
 
     /// <summary>Gets or sets the row the pointer or keyboard is on, or -1.</summary>
     internal int Highlight { get; set; } = -1;
+
+    /// <summary>Gets the element at a row, including the Back row when present.</summary>
+    /// <param name="row">The row's index.</param>
+    /// <returns>The row element.</returns>
+    internal Element At(int row)
+    {
+        if (Back is not { } back)
+        {
+            return Source.Children[row];
+        }
+
+        return row == 0 ? back : Source.Children[row - 1];
+    }
 }

@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using HyperPresentation.Core.Accessibility;
+using HyperPresentation.Core.Layout;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -53,10 +54,13 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     public int RootId { get; }
 
     /// <inheritdoc/>
-    public int FocusedId => (_host.MenuFocus ?? _host.Focused) is { } focused ? IdOf(focused) : -1;
+    public int FocusedId => FocusElement is { } focused ? IdOf(focused) : -1;
 
     /// <inheritdoc/>
     public IObservable<AccessibleChange> Changes => _changes;
+
+    /// <summary>Gets the menu item, tab header, or control that currently owns focus.</summary>
+    private Element? FocusElement => _host.MenuFocus ?? (_host.Focused is TabView { SelectedPage: { } page } ? page : _host.Focused);
 
     /// <summary>Publishes a host's tree. The host's frames tell readers what changed from then on.</summary>
     /// <param name="host">The host.</param>
@@ -73,7 +77,11 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     public AccessibleNode? Get(int id) => _elements.TryGetValue(id, out var element) ? NodeOf(element) : null;
 
     /// <inheritdoc/>
-    public int HitTest(int x, int y) => ElementInput.HitTest(_host, x, y) is { } hit ? IdOf(hit) : -1;
+    public int HitTest(int x, int y)
+    {
+        var hit = _host.IsMenuOpen ? ElementMenus.Hit(_host, x, y) : TabHeaderAt(ElementInput.HitTest(_host, x, y), x);
+        return hit is null ? -1 : IdOf(hit);
+    }
 
     /// <inheritdoc/>
     public bool DoAction(int id, int action)
@@ -86,7 +94,9 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         return element switch
         {
             Button button => Act(button.Click),
-            MenuItem item => Act(item.Click),
+            MenuItem item => ActivateMenuItem(item),
+            ToolButton tool => Act(tool.Click),
+            TabPage page => ChooseTab(page),
             CheckBox check => Act(check.Toggle),
             RadioButton radio => Act(radio.Choose),
             _ => false,
@@ -96,7 +106,18 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <inheritdoc/>
     public bool Focus(int id)
     {
-        if (!_elements.TryGetValue(id, out var element) || !ElementInput.IsFocusable(element))
+        if (!_elements.TryGetValue(id, out var element))
+        {
+            return false;
+        }
+
+        if (element is TabPage { Parent: TabView tabs } page && ChooseTab(page))
+        {
+            _host.Focus(tabs);
+            return true;
+        }
+
+        if (!ElementInput.IsFocusable(element))
         {
             return false;
         }
@@ -120,7 +141,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Tells screen readers what changed since the last call. The host's painter calls it after each frame.</summary>
     public void Sync()
     {
-        var focused = _host.MenuFocus ?? _host.Focused;
+        var focused = FocusElement;
         if (focused != _told)
         {
             _told = focused;
@@ -253,9 +274,9 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <returns>The actions' names.</returns>
     private static string[] ActionsOf(Element element) => element switch
     {
-        Button or MenuItem { HasSubmenu: false } => ActionSets.Click,
+        Button or MenuItem { IsHeading: false } => ActionSets.Click,
         CheckBox => ActionSets.Toggle,
-        RadioButton => ActionSets.Select,
+        RadioButton or TabPage => ActionSets.Select,
         _ => ElementKinds.Actions(element) ?? ActionSets.None,
     };
 
@@ -309,19 +330,76 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         _ => ElementKinds.States(element),
     };
 
+    /// <summary>Gets whether the element or tab header can be focused.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>Whether a screen reader can focus it.</returns>
+    private static bool IsFocusable(Element element) => ElementInput.IsFocusable(element) || (element is TabPage { Parent: TabView } && ElementInput.IsUsable(element));
+
+    /// <summary>Opens a menu title or activates an item in the visible menu.</summary>
+    /// <param name="item">The item to activate.</param>
+    /// <returns>Whether the item handled the action.</returns>
+    private bool ActivateMenuItem(MenuItem item)
+    {
+        if (item is { Parent: MenuBar bar, HasSubmenu: true })
+        {
+            ElementMenus.OpenFromBar(_host, bar, item);
+            return true;
+        }
+
+        return _host.IsMenuOpen ? ElementMenus.Activate(_host, item) : !item.HasSubmenu && !item.IsHeading && Act(item.Click);
+    }
+
+    /// <summary>Chooses a header and updates its visible bounds before returning to the screen reader.</summary>
+    /// <param name="page">The header's page.</param>
+    /// <returns>Whether the page can be selected.</returns>
+    private bool ChooseTab(TabPage page)
+    {
+        if (page.Parent is not TabView tabs || !ElementInput.IsUsable(page))
+        {
+            return false;
+        }
+
+        tabs.Choose(TabStrip.IndexOf(tabs, page));
+        _ = ElementLayout.Update(_host);
+        return true;
+    }
+
+    /// <summary>Returns the tab header hit by the reader, using the strip's pointer geometry.</summary>
+    /// <param name="hit">The element hit by the pointer rules.</param>
+    /// <param name="x">The window x coordinate.</param>
+    /// <returns>The header or the original element.</returns>
+    private Element? TabHeaderAt(Element? hit, int x) => hit is TabView tabs && TabStrip.TabAt(_host.Look, tabs, x) is >= 0 and var index
+        ? tabs.Children[index]
+        : hit;
+
     /// <summary>Gets an element's states.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The states.</returns>
     private AccessibleStates StatesOf(Element element)
     {
         var states = ElementInput.IsUsable(element) ? AccessibleStates.Enabled : AccessibleStates.None;
-        states |= element.IsVisible ? AccessibleStates.Showing : AccessibleStates.None;
-        states |= ElementInput.IsFocusable(element) ? AccessibleStates.Focusable : AccessibleStates.None;
-        states |= _host.Focused == element ? AccessibleStates.Focused : AccessibleStates.None;
+        states |= IsShowing(element) ? AccessibleStates.Showing : AccessibleStates.None;
+        states |= IsFocusable(element) ? AccessibleStates.Focusable : AccessibleStates.None;
+        states |= FocusElement == element ? AccessibleStates.Focused : AccessibleStates.None;
         states |= element is TextField { IsReadOnly: true } ? AccessibleStates.ReadOnly : AccessibleStates.None;
         states |= element is TextField { Error.Length: > 0 } ? AccessibleStates.Invalid : AccessibleStates.None;
-        return states | KindStatesOf(element) | (element is ComboBox && _host.OpenList == element ? AccessibleStates.Expanded : AccessibleStates.None);
+        return states | KindStatesOf(element) | AdditionalStates(element);
     }
+
+    /// <summary>Gets whether a tab or control appears in the visible tree.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>Whether it is showing.</returns>
+    private bool IsShowing(Element element) => element.IsVisible && (element is not TabPage { Parent: TabView } || BoundsOf(element).Width > 0);
+
+    /// <summary>Gets the expanded or selected state of the corresponding control.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>Any additional state.</returns>
+    private AccessibleStates AdditionalStates(Element element) => element switch
+    {
+        ComboBox when _host.OpenList == element => AccessibleStates.Expanded,
+        TabPage { Parent: TabView tabs } page when page == tabs.SelectedPage => AccessibleStates.Selected,
+        _ => AccessibleStates.None,
+    };
 
     /// <summary>Remembers what was told of an element.</summary>
     /// <param name="element">The element, or <see langword="null"/>.</param>
@@ -352,7 +430,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <returns>The node.</returns>
     private AccessibleNode NodeOf(Element element)
     {
-        var bounds = element.Bounds;
+        var bounds = BoundsOf(element);
         var set = SetOf(element);
         return new(
             IdOf(element),
@@ -372,12 +450,22 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             0);
     }
 
-    /// <summary>Gets the ids of the one child an element may show: a tab view's open page, or a date picker's open calendar.</summary>
+    /// <summary>Gets an element's visible box, using header bounds for tab pages.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The box.</returns>
+    private LayoutRect BoundsOf(Element element) => element switch
+    {
+        MenuItem item when _host.IsMenuOpen => ElementMenus.AccessibleBounds(_host, item),
+        TabPage { Parent: TabView tabs } page => TabStrip.VisibleTabBounds(_host.Look, tabs, TabStrip.IndexOf(tabs, page)),
+        _ => element.Bounds,
+    };
+
+    /// <summary>Gets the special child list for an element, such as a date picker's open calendar.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The ids, empty when nothing is open, or <see langword="null"/> for an element with ordinary children.</returns>
     private int[]? OnlyChild(Element element) => element switch
     {
-        TabView tabs => tabs.SelectedPage is { } page ? [IdOf(page)] : [],
+        TabPage { Parent: TabView tabs } page when page != tabs.SelectedPage => [],
         DatePicker picker => _host.Popup == picker.Picker ? [IdOf(picker.Picker)] : [],
         TextField { Suggestions.Count: > 0 } field => _host.Popup == field.SuggestionList ? [IdOf(field.SuggestionList)] : [],
         _ => null,
@@ -393,12 +481,17 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             return only;
         }
 
-        if (element is not Panel panel || !ElementPanels.IsOpen(panel) || panel is TabView)
+        if (element is not Panel panel || !ElementPanels.IsOpen(panel))
         {
             return [];
         }
 
         var ids = new List<int>(panel.Children.Count + 1);
+        if (BackFor(panel) is { } back)
+        {
+            ids.Add(IdOf(back));
+        }
+
         for (var i = 0; i < panel.Children.Count; i++)
         {
             if (panel.Children[i].IsVisible)
@@ -414,4 +507,9 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
 
         return [.. ids];
     }
+
+    /// <summary>Gets the Back row when this panel is the current replacement popup.</summary>
+    /// <param name="panel">The panel.</param>
+    /// <returns>The Back row, or null.</returns>
+    private MenuItem? BackFor(Panel panel) => _host.IsMenuOpen && _host.Menus[^1].Source == panel ? _host.Menus[^1].Back : null;
 }

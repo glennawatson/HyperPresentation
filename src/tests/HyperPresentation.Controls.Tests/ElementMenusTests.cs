@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
@@ -29,6 +30,74 @@ public sealed class ElementMenusTests
 
     /// <summary>The row of the disabled item.</summary>
     private const int OffRow = 5;
+
+    /// <summary>The height of a small window with an overflowing popup.</summary>
+    private const int ShortWindow = 90;
+
+    /// <summary>The point size of large menu text.</summary>
+    private const int LargeText = 21;
+
+    /// <summary>Checks that explicit menus ignore hover activation, replace the visible list and offer a usable Back row.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ExplicitActivation_RequiresAChoiceAndOffersBack()
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        using var reader = ElementAccessibility.Attach(driver.Host);
+        driver.Host.OpenMenusOnHover = false;
+        driver.Click(parts.File);
+        var root = driver.Host.Menus[0];
+        var export = ElementMenus.RowBounds(driver.Host.Look, root, ExportRow);
+        _ = driver.MoveTo(parts.ViewMenu);
+        var afterTitleHover = driver.Host.Menus[^1].Source;
+        _ = driver.Move(export.X + 1, export.Y + 1);
+        var afterRowHover = driver.Host.Menus.Count;
+        _ = driver.Key(Key.Enter);
+        var submenu = driver.Host.Menus[^1];
+        var back = reader.Get(reader.FocusedId);
+        var returned = reader.DoAction(reader.FocusedId, 0);
+
+        await Assert.That(afterTitleHover).IsSameReferenceAs(parts.File);
+        await Assert.That(afterRowHover).IsEqualTo(1);
+        await Assert.That(submenu.Bounds.X).IsEqualTo(root.Bounds.X);
+        await Assert.That(back?.Name).IsEqualTo("Back");
+        await Assert.That(returned).IsTrue();
+        await Assert.That(driver.Host.Menus[^1]).IsSameReferenceAs(root);
+        driver.Click(parts.ViewMenu);
+        await Assert.That(driver.Host.Menus[^1].Source).IsSameReferenceAs(parts.ViewMenu);
+    }
+
+    /// <summary>Checks that wheel and keyboard navigation can reach the last row in a small window at large text size.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Overflow_ClipsToViewportAndReachesLastRow()
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        driver.Host.Look = driver.Host.Look with { Metrics = ControlMetrics.For(1, LargeText) };
+        driver.Host.OpenMenusOnHover = false;
+        var quit = 0;
+        using var watch = parts.Quit.Clicked.SubscribeSafe(_ => quit++);
+        _ = driver.Key(Key.F10);
+        driver.Resize(Width, ShortWindow);
+        var open = driver.Host.Menus[^1];
+        _ = driver.Key(Key.End);
+        var end = driver.Host.MenuFocus;
+        var last = ElementMenus.RowBounds(driver.Host.Look, open, open.Count - 1);
+        _ = driver.Key(Key.Home);
+        _ = driver.Move(open.Bounds.X + (open.Bounds.Width / (1 + 1)), open.Bounds.Y + (open.Bounds.Height / (1 + 1)));
+        var scrolled = driver.Wheel(-LargeText);
+        var wheelLast = ElementMenus.RowBounds(driver.Host.Look, open, open.Count - 1);
+        driver.Paint();
+        driver.ClickAt(wheelLast.X + 1, wheelLast.Bottom - 1);
+
+        await Assert.That(open.Bounds.Bottom).IsLessThanOrEqualTo(ShortWindow);
+        await Assert.That(end).IsSameReferenceAs(parts.Quit);
+        await Assert.That(last.Bottom).IsLessThanOrEqualTo(open.Bounds.Bottom);
+        await Assert.That(scrolled).IsTrue();
+        await Assert.That(quit).IsEqualTo(1);
+    }
 
     /// <summary>Verifies that pointing at rows lights them, pointing at a submenu row opens it, and pointing elsewhere closes it again.</summary>
     /// <returns>A task representing the asynchronous test.</returns>

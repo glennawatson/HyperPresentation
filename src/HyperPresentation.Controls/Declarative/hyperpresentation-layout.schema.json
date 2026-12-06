@@ -1610,6 +1610,10 @@
         "width": {
           "$ref": "#/$defs/number",
           "description": "The width asked for in device pixels, or NaN to take the measured width."
+        },
+        "wrap": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether menu titles flow to another row when the bar is too narrow."
         }
       }
     },
@@ -2741,6 +2745,10 @@
           },
           "description": "The tab view's pages, each a TabPage."
         },
+        "canReorderTabs": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether dragging a tab requests a reorder without selecting it."
+        },
         "closeRequested": {
           "$ref": "#/$defs/signal",
           "description": "The pages the user asks to close, by their close button or Delete on the strip. The app removes the page, or keeps it."
@@ -2765,6 +2773,10 @@
           "$ref": "#/$defs/number",
           "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
         },
+        "reorderRequested": {
+          "$ref": "#/$defs/signal",
+          "description": "The tab moves the user requests, without changing the order until the app accepts."
+        },
         "selectedIndex": {
           "$ref": "#/$defs/integer",
           "description": "The open page. Setting it from code signals nothing."
@@ -2776,6 +2788,10 @@
         "spacing": {
           "$ref": "#/$defs/number",
           "description": "The space between children in device pixels, or NaN for the look's spacing."
+        },
+        "tabStripTrailingSpace": {
+          "$ref": "#/$defs/number",
+          "description": "The space reserved at the end of the tab strip, in device pixels."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -3064,12 +3080,20 @@
         "width": {
           "$ref": "#/$defs/number",
           "description": "The width asked for in device pixels, or NaN to take the measured width."
+        },
+        "wrap": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether commands flow to another row when the bar is too narrow."
         }
       }
     },
     "ToolButton": {
       "description": "A flat button of a tool bar, with a glyph, a label or both; it can stay pressed as an option that is on or off.",
       "properties": {
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name spoken by screen readers, or empty to use the text or tool tip."
+        },
         "checkedChanged": {
           "$ref": "#/$defs/signal",
           "description": "The changes the user makes to a toggle."
@@ -3109,6 +3133,10 @@
           "$ref": "#/$defs/number",
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
+        "icon": {
+          "$ref": "#/$defs/binding",
+          "description": "The app-owned icon, which takes precedence over the built-in glyph."
+        },
         "isChecked": {
           "$ref": "#/$defs/flag",
           "description": "Whether a toggle is on. Setting it from code signals nothing."
@@ -3124,6 +3152,10 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "showText": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether to draw the text beside the icon without changing the accessible name."
         },
         "text": {
           "$ref": "#/$defs/text",
