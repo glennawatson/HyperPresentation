@@ -86,6 +86,14 @@ public static class ElementLayout
         {
             ArrangeTabs(look, tabs, bounds);
         }
+        else if (element is Canvas canvas)
+        {
+            canvas.ScrollBarWidth = look.Metrics.ScrollBarWidth;
+            if (canvas.HasScrollExtent)
+            {
+                _ = ElementCanvasScrolling.Resize(canvas, canvas.Scroll.Extent);
+            }
+        }
         else if (element is Panel panel and not MenuItem and not MenuButton && !ElementPanels.Arrange(look, panel, bounds))
         {
             // An item's children are its menu, which opens on its own, so they are never placed in the tree.

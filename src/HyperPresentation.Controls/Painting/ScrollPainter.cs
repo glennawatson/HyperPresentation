@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Layout;
@@ -27,18 +28,9 @@ public static class ScrollPainter
     /// <param name="start">Where the view starts, as a share of the whole.</param>
     /// <param name="length">How much of the whole the view shows, as a share.</param>
     /// <returns>The thumb's box.</returns>
-    public static LayoutRect ThumbBounds(ControlLook look, in LayoutRect bounds, double start, double length)
-    {
-        ArgumentNullException.ThrowIfNull(look);
-        var down = bounds.Height >= bounds.Width;
-        var travel = down ? bounds.Height : bounds.Width;
-        var shown = Math.Clamp(length, 0, 1);
-        var size = Math.Max(look.Metrics.HandleSize, travel * shown);
-        var offset = (travel - size) * Math.Clamp(shown >= 1 ? 0 : start / (1 - shown), 0, 1);
-        return down
-            ? new(bounds.X, Math.Round(bounds.Y + offset), bounds.Width, Math.Round(size))
-            : new(Math.Round(bounds.X + offset), bounds.Y, Math.Round(size), bounds.Height);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static LayoutRect ThumbBounds(ControlLook look, in LayoutRect bounds, double start, double length) =>
+        ThumbBounds(look, bounds, start, length, bounds.Height >= bounds.Width);
 
     /// <summary>Draws a scroll bar.</summary>
     /// <param name="pass">The frame.</param>
@@ -47,7 +39,38 @@ public static class ScrollPainter
     /// <param name="start">Where the view starts, as a share of the whole.</param>
     /// <param name="length">How much of the whole the view shows, as a share.</param>
     /// <param name="state">The state: hovered shows the track, pressed lights the thumb.</param>
-    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, double start, double length, ControlState state)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, double start, double length, ControlState state) =>
+        Draw(pass, look, bounds, start, length, state, bounds.Height >= bounds.Width);
+
+    /// <summary>Gets the thumb's box for an explicitly oriented bar.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The bar.</param>
+    /// <param name="start">Where the view starts, as a share of the whole.</param>
+    /// <param name="length">How much of the whole the view shows, as a share.</param>
+    /// <param name="down">Whether the bar is vertical.</param>
+    /// <returns>The thumb's box.</returns>
+    internal static LayoutRect ThumbBounds(ControlLook look, in LayoutRect bounds, double start, double length, bool down)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        var travel = down ? bounds.Height : bounds.Width;
+        var shown = Math.Clamp(length, 0, 1);
+        var size = Math.Min(travel, Math.Max(look.Metrics.HandleSize, travel * shown));
+        var offset = (travel - size) * Math.Clamp(shown >= 1 ? 0 : start / (1 - shown), 0, 1);
+        return down
+            ? new(bounds.X, Math.Round(bounds.Y + offset), bounds.Width, Math.Round(size))
+            : new(Math.Round(bounds.X + offset), bounds.Y, Math.Round(size), bounds.Height);
+    }
+
+    /// <summary>Draws an explicitly oriented bar.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The bar.</param>
+    /// <param name="start">Where the view starts, as a share of the whole.</param>
+    /// <param name="length">How much of the whole the view shows, as a share.</param>
+    /// <param name="state">Whether the bar is hovered or pressed.</param>
+    /// <param name="down">Whether the bar is vertical.</param>
+    internal static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, double start, double length, ControlState state, bool down)
     {
         ArgumentNullException.ThrowIfNull(look);
         if (length >= 1)
@@ -56,8 +79,7 @@ public static class ScrollPainter
         }
 
         var window = look.Palette.Window;
-        var thumb = ThumbBounds(look, bounds, start, length);
-        var down = bounds.Height >= bounds.Width;
+        var thumb = ThumbBounds(look, bounds, start, length, down);
         var thick = down ? bounds.Width : bounds.Height;
         var active = Shades.Has(state, ControlState.Hovered) || Shades.Has(state, ControlState.Pressed);
         if (active)

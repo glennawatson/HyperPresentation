@@ -202,18 +202,36 @@ public sealed class UiWindow : IDisposable
 
     /// <summary>Gets the pointer shape for what is under the pointer or held: the text beam over a usable field, the two-headed arrow over a divider, otherwise the arrow.</summary>
     /// <param name="under">The element under the pointer, or held.</param>
+    /// <param name="host">The element host.</param>
     /// <returns>The shape.</returns>
-    private static PointerCursor CursorFor(Element? under) => under switch
+    private static PointerCursor CursorFor(Element? under, ElementHost host) => under switch
     {
         null => PointerCursor.Arrow,
         _ when !ElementInput.IsUsable(under) => PointerCursor.Arrow,
         TextField => PointerCursor.Text,
-        Canvas canvas => canvas.Cursor,
+        Canvas canvas => CanvasCursor(host, canvas),
         SheetView { Dragging: SheetDrag.Sheets } => PointerCursor.Move,
         SplitView { IsStacked: true } => PointerCursor.ResizeDown,
         SplitView or Table { Resizing: >= 0 } or Table { HoverEdge: >= 0 } => PointerCursor.ResizeAcross,
         _ => PointerCursor.Arrow,
     };
+
+    /// <summary>Keeps the app's cursor over its content or during its drag, and uses the arrow over the bars.</summary>
+    /// <param name="host">The element host.</param>
+    /// <param name="canvas">The canvas under the pointer or held.</param>
+    /// <returns>The pointer shape.</returns>
+    private static PointerCursor CanvasCursor(ElementHost host, Canvas canvas)
+    {
+        if (!canvas.HasScrollExtent)
+        {
+            return canvas.Cursor;
+        }
+
+        var content = host.Pressed == canvas
+            ? canvas.BarPress is null
+            : ElementCanvasScrolling.VisibleBox(canvas).Contains(host.PointerAt.X, host.PointerAt.Y);
+        return content ? canvas.Cursor : PointerCursor.Arrow;
+    }
 
     /// <summary>Follows the window's events and the tree's requests for frames.</summary>
     private void Follow()
@@ -259,7 +277,7 @@ public sealed class UiWindow : IDisposable
     /// <summary>Shows the pointer shape for what is held, or else what is under the pointer.</summary>
     private void ShowCursor()
     {
-        var cursor = CursorFor(Host.Pressed ?? Host.Hovered);
+        var cursor = CursorFor(Host.Pressed ?? Host.Hovered, Host);
         if (cursor == _cursor)
         {
             return;

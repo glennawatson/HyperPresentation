@@ -32,11 +32,22 @@ internal sealed class RecordingCanvasContent : ICanvasContent
     /// <summary>Gets a value indicating whether the last frame said the canvas had the keyboard.</summary>
     internal bool HadKeyboard { get; private set; }
 
+    /// <summary>Gets the viewport given to the last frame.</summary>
+    internal LayoutRect PaintedBounds { get; private set; }
+
+    /// <summary>Gets the clip given to the last frame.</summary>
+    internal LayoutRect PaintedClip { get; private set; }
+
+    /// <summary>Gets the viewport given to the last input event.</summary>
+    internal LayoutRect InputBounds { get; private set; }
+
     /// <inheritdoc/>
     public bool Paint(IFramePass pass, in CanvasFrame frame)
     {
         Painted++;
         HadKeyboard = frame.HasKeyboard;
+        PaintedBounds = frame.Bounds;
+        PaintedClip = frame.Clip;
         return Animates;
     }
 
@@ -45,6 +56,7 @@ internal sealed class RecordingCanvasContent : ICanvasContent
     {
         Handled++;
         LastKind = windowEvent.Kind;
+        InputBounds = bounds;
         return Takes;
     }
 }

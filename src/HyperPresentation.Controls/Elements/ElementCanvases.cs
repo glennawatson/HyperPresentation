@@ -4,6 +4,7 @@
 
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Shapes;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 
@@ -28,7 +29,7 @@ internal static class ElementCanvases
     /// <param name="state">Its state.</param>
     internal static void Draw(IFramePass pass, ElementHost host, Canvas canvas, ControlState state)
     {
-        var bounds = canvas.Bounds;
+        var bounds = ElementCanvasScrolling.VisibleBox(canvas);
         var outer = host.Clip;
         var clip = outer.Width > 0 ? bounds.Intersect(outer) : bounds;
         if (canvas.Content is { } content && clip.Width > 0 && clip.Height > 0)
@@ -38,13 +39,18 @@ internal static class ElementCanvases
             ListPainter.Restore(pass, in outer);
         }
 
+        if (canvas.HasScrollExtent)
+        {
+            ElementCanvasScrolling.Draw(pass, host, canvas);
+        }
+
         if (!Shades.Has(state, ControlState.Focused) || !host.FocusVisible)
         {
             return;
         }
 
         var look = host.Look;
-        ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, 0, look.Palette.View.FocusDecoration, look.Metrics.FocusLine);
+        ShapePainter.Box(pass, look.Shapes, canvas.Bounds, look.Metrics.Radius, 0, look.Palette.View.FocusDecoration, look.Metrics.FocusLine);
     }
 
     /// <summary>
@@ -56,14 +62,36 @@ internal static class ElementCanvases
     /// <returns><see langword="true"/> when the canvas's content used it.</returns>
     internal static bool Offer(ElementHost host, in WindowEvent windowEvent)
     {
-        if (host.IsMenuOpen || host.OpenList is not null || Target(host, windowEvent) is not { Content: { } content } canvas || !ElementInput.IsUsable(canvas))
+        if (host.IsMenuOpen || host.OpenList is not null || Target(host, windowEvent) is not { } canvas)
         {
             return false;
         }
 
-        if (!content.Handle(windowEvent, canvas.Bounds))
+        var usable = ElementInput.IsUsable(canvas);
+        if (canvas.HasScrollExtent && ElementCanvasScrolling.OfferPointer(host, canvas, windowEvent, usable))
         {
-            return false;
+            if ((windowEvent.Buttons & PointerButtons.Left) != 0)
+            {
+                Follow(host, canvas, windowEvent.Kind);
+            }
+
+            // Keep pointer position and tool tips up to date without forwarding bar movements to the app.
+            return windowEvent.Kind != WindowEventKind.PointerMoved;
+        }
+
+        return usable && OfferContent(host, canvas, windowEvent);
+    }
+
+    /// <summary>Lets the app handle the event first, then tries the default scroll commands.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="canvas">The canvas.</param>
+    /// <param name="windowEvent">The event.</param>
+    /// <returns>Whether the event was used.</returns>
+    private static bool OfferContent(ElementHost host, Canvas canvas, in WindowEvent windowEvent)
+    {
+        if (canvas.Content?.Handle(windowEvent, ElementCanvasScrolling.VisibleBox(canvas)) != true)
+        {
+            return canvas.HasScrollExtent && ElementCanvasScrolling.Navigate(host, canvas, windowEvent);
         }
 
         Follow(host, canvas, windowEvent.Kind);

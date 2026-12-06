@@ -160,6 +160,25 @@ public sealed class UiWindowRunTests
         await Assert.That(arrow).IsEqualTo(PointerCursor.Arrow);
     }
 
+    /// <summary>Checks that the canvas's custom cursor does not replace the default arrow on its scroll bars.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Cursor_VirtualCanvasBarShowsArrow()
+    {
+        using var window = new FakeWindow(Width, Height);
+        var canvas = new Canvas { Cursor = PointerCursor.Hand };
+        canvas.SetScrollExtent(new(0, Height + Height));
+        using var ui = UiWindow.Attach(window, canvas, new("Form", 0, 0));
+        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+
+        Move(window, canvas);
+        var contentCursor = window.Cursor;
+        window.Raise(new(WindowEventKind.PointerMoved, (int)canvas.Bounds.Right - 1, (int)ElementDriver.MiddleY(canvas), 0, 0));
+
+        await Assert.That(contentCursor).IsEqualTo(PointerCursor.Hand);
+        await Assert.That(window.Cursor).IsEqualTo(PointerCursor.Arrow);
+    }
+
     /// <summary>Verifies that disposing a window disposes what it owns, and that it can be disposed once.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

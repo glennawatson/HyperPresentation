@@ -3,7 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
+using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -15,6 +17,15 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("Canvas {Name}: {Label}")]
 public sealed class Canvas : Element
 {
+    /// <summary>Reports changes to the scroll state.</summary>
+    private readonly Signal<CanvasScrollState> _scrollChanged = new();
+
+    /// <summary>Gets the scroll state in device pixels at the current zoom, or the default state before setting an extent.</summary>
+    public CanvasScrollState Scroll { get; private set; }
+
+    /// <summary>Gets changes to the extent, viewport or clamped offset, reported on the UI thread.</summary>
+    public IObservable<CanvasScrollState> ScrollChanged => _scrollChanged;
+
     /// <summary>Gets or sets what the canvas shows, or <see langword="null"/> for nothing.</summary>
     public ICanvasContent? Content
     {
@@ -50,13 +61,67 @@ public sealed class Canvas : Element
         set => SetPaint(ref field, value);
     } = Core.Input.PointerCursor.Arrow;
 
+    /// <summary>Gets a value indicating whether the app has supplied a virtual extent.</summary>
+    internal bool HasScrollExtent { get; private set; }
+
+    /// <summary>Gets or sets the scroll bar thickness from the last layout.</summary>
+    internal int ScrollBarWidth { get; set; }
+
+    /// <summary>Gets or sets the scroll bar press held by the pointer.</summary>
+    internal CanvasBarPress? BarPress { get; set; }
+
+    /// <summary>Sets the virtual content size without changing the canvas's layout size.</summary>
+    /// <param name="extent">The finite, nonnegative size in device pixels at the current zoom. Use zero to clear the extent.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A dimension is negative or not finite.</exception>
+    public void SetScrollExtent(ControlSize extent)
+    {
+        if (!double.IsFinite(extent.Width) || !double.IsFinite(extent.Height) || extent.Width < 0 || extent.Height < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(extent), "The extent must have finite, nonnegative dimensions.");
+        }
+
+        HasScrollExtent = true;
+        if (ElementCanvasScrolling.Resize(this, extent))
+        {
+            Redraw();
+        }
+    }
+
+    /// <summary>Moves the viewport's origin, clamped to the content on both axes.</summary>
+    /// <param name="x">The horizontal offset in device pixels.</param>
+    /// <param name="y">The vertical offset in device pixels.</param>
+    /// <exception cref="ArgumentOutOfRangeException">An offset is NaN.</exception>
+    public void ScrollTo(double x, double y)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(double.IsNaN(x), true, nameof(x));
+        ArgumentOutOfRangeException.ThrowIfEqual(double.IsNaN(y), true, nameof(y));
+        _ = ElementCanvasScrolling.MoveTo(this, x, y);
+    }
+
     /// <summary>Asks for a frame, as content does when what it shows has changed.</summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Redraw() => Invalidate(false);
+
+    /// <summary>Stores and reports a scroll state only when it changed.</summary>
+    /// <param name="state">The clamped state.</param>
+    /// <returns>Whether the state changed.</returns>
+    internal bool SetScrollState(in CanvasScrollState state)
+    {
+        if (Scroll == state)
+        {
+            return false;
+        }
+
+        Scroll = state;
+        _scrollChanged.OnNext(state);
+        return true;
+    }
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
         // The content belongs to the app, which disposes it.
+        _scrollChanged.OnCompleted();
+        _scrollChanged.Dispose();
     }
 }
