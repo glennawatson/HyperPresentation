@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>HyperPresentation platform layer for Linux: native Wayland and X11 windows drawn through the Vulkan or CPU render backend, with an AT-SPI accessibility server and no UI toolkit.</Description>
+    <RootNamespace>HyperPresentation.Platform.Linux</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
+    <ProjectReference Include="..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+    <ProjectReference Include="..\HyperPresentation.Rendering.Vulkan\HyperPresentation.Rendering.Vulkan.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Tmds.DBus.Protocol" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Tests" />
+  </ItemGroup>
+</Project>

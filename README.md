@@ -1,77 +1,153 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/glennawatson/HyperUI/main/icons/HyperUI-512.png" alt="HyperUI logo" width="160" />
+  <img src="icons/HyperPresentation-512.png" alt="HyperPresentation logo" width="160" />
 </p>
 
-# HyperUI
+# HyperPresentation
 
-HyperUI is a fast, toolkit-free UI layer for .NET on Linux, Windows and macOS. It opens a native window, draws into it with the GPU (or the CPU when there is no GPU), reports keyboard and pointer input, and publishes your app to screen readers.
+HyperPresentation is a fast, toolkit-free UI framework for .NET on Linux, Windows and macOS. It opens native windows, renders with the GPU or a managed CPU fallback, handles keyboard and pointer input, and publishes your UI to native screen readers with no XAML, no GTK, no Qt and no reflection.
 
-It is the layer underneath an app, not a wrapped toolkit: there is no XAML and no GTK or Qt underneath. Your app decides what to draw. HyperUI gets it on screen quickly, on every platform, and makes it accessible. When you want ready-made controls, the optional `HyperUI.Controls` package draws calm, soft controls of its own and builds them from JSON layouts at compile time.
+Use the low-level windowing layer to draw your own pixels, or add `HyperPresentation.Controls` and `HyperPresentation.App` for 55 calm, accessible controls and `*.ui.json` views compiled to C# at build time for trimming and Native AOT.
 
-- **Native windows:** Wayland and X11 on Linux, Win32 on Windows, Cocoa on macOS.
-- **GPU first:** Vulkan, Direct3D 11, Direct3D 12 and Metal, with a managed CPU backend as the fallback.
-- **Accessible:** AT-SPI on Linux, UI Automation on Windows and NSAccessibility on macOS, all fed from one tree.
-- **Controls:** buttons, check boxes, fields, sliders, tabs, menus and more in a calm, soft style, with optional KDE colour schemes, and JSON layouts turned into C# by a source generator.
-- **Lean:** no reflection, trim and Native AOT safe, and no allocations on the frame path.
-- **Modern .NET:** targets `net10.0` and `net11.0`.
+| Linux (X11 and Wayland) | Windows 11 (Win32) | macOS (Cocoa) |
+| --- | --- | --- |
+| ![Reading comfort example on Linux](docs/images/linux.png) | ![Reading comfort example on Windows 11](docs/images/windows.png) | ![Reading comfort example on macOS](docs/images/macos.png) |
+| Native frame, Cancel before Save on GNOME | Win32 frame, Save before Cancel | Cocoa frame, Cancel before Save |
+
+## Why HyperPresentation
+
+- **Native everywhere:** Wayland and X11 on Linux, Win32 on Windows, and Cocoa on macOS.
+- **GPU first, CPU ready:** Vulkan, Direct3D 11, Direct3D 12 and Metal, with automatic fallback to a managed CPU renderer.
+- **Built-in accessibility:** One `IAccessibleTree` drives AT-SPI (Orca), UI Automation (Narrator, NVDA, JAWS) and NSAccessibility (VoiceOver).
+- **Calm, adjustable controls:** Rounded frames, clear focus rings, high-contrast text, live dark mode and scalable text metrics.
+- **Compile-time JSON layouts:** A Roslyn source generator turns `*.ui.json` files into strongly typed C# views with zero runtime parsing.
+- **Zero-allocation hot paths:** Trim and Native AOT safe, targeting `net10.0` and `net11.0`, with zero allocations on steady frames.
+
+## How the framework fits together
+
+Pick the level your application needs. Every upper layer builds cleanly on the contracts below it.
+
+```mermaid
+flowchart TB
+    App["HyperPresentation.App (UiApp, UiWindow, native dialogs)"]
+    Controls["HyperPresentation.Controls (55 elements, palettes, *.ui.json generator)"]
+    Text["HyperPresentation.Text (TrueType/OpenType shaper, bundled fonts, glyph cache)"]
+    Windowing["HyperPresentation.Windowing (IPlatformWindow, IRenderBackend, IAccessibilityBridge)"]
+    Core["HyperPresentation.Core (LayoutRect, Key, AccessibleNode, pixel surfaces)"]
+    Linux["Platform.Linux (Wayland, X11, AT-SPI)"]
+    Windows["Platform.Windows (Win32, UI Automation)"]
+    Mac["Platform.MacOS (Cocoa, NSAccessibility)"]
+    Render["Rendering: Vulkan | Direct3D 11 & 12 | Metal | Cpu"]
+
+    App --> Controls
+    Controls --> Text
+    Controls --> Windowing
+    Text --> Windowing
+    Windowing --> Core
+    Linux --> Windowing
+    Windows --> Windowing
+    Mac --> Windowing
+    Linux --> Render
+    Windows --> Render
+    Mac --> Render
+```
+
+| Layer | Use it when you want to |
+| --- | --- |
+| `HyperPresentation.App` | Open a native window and run an element tree or JSON layout in one call (`UiApp.Open`). |
+| `HyperPresentation.Controls` | Build forms, menus, tables, trees, dialogs and paged `SheetView` views in code or `*.ui.json`. |
+| `HyperPresentation.Text` | Measure, shape and draw crisp cached text without native font libraries. |
+| `HyperPresentation.Windowing` | Own the frame loop yourself over `IPlatformWindow`, `IFramePass` and `IAccessibilityBridge`. |
+| `HyperPresentation.Core` | Share geometry, input types, pixel surfaces and accessibility nodes across libraries. |
 
 ## Packages
 
-| Package | What it gives you |
-| --- | --- |
-| `HyperUI.Core` | Shared building blocks: the accessibility tree, pixel surfaces, layout rectangles, key and pointer types, native library loading. |
-| `HyperUI.Windowing` | The contracts every platform implements: `IPlatformWindow`, `IRenderBackend`, `IFramePass`, `IAccessibilityBridge`, `AccessibleWindow` and backend selection. |
-| `HyperUI.Text` | Text with no native font library: TrueType and OpenType reading, anti-aliased glyph rasterising, bundled Arimo, Tinos and Cousine faces, fallback to script and system fonts, and drawn runs kept as cached surfaces. |
-| `HyperUI.App` | Runs an element tree or JSON layout as a native app window on any platform with one call: `UiApp.Run`. |
-| `HyperUI.Controls` | Optional controls in a calm, soft style, an element tree with observable bindings, and the source generator that turns `*.ui.json` layouts into C#. |
-| `HyperUI.Platform.Linux` | Wayland and X11 windows, with an AT-SPI accessibility server. Open a window with `LinuxPlatform.Open`. |
-| `HyperUI.Platform.Windows` | Win32 windows, with a UI Automation provider. Open a window with `WindowsPlatform.Open`. |
-| `HyperUI.Platform.MacOS` | Cocoa windows, with an NSAccessibility bridge. Open a window with `MacOSPlatform.Open`. |
-| `HyperUI.Rendering.Cpu` | The managed CPU backend. Works everywhere and is always the fallback. |
-| `HyperUI.Rendering.Vulkan` | Vulkan backend for Linux and Windows. |
-| `HyperUI.Rendering.Direct3D` | Direct3D 11 backend for Windows. |
-| `HyperUI.Rendering.Direct3D12` | Direct3D 12 backend for Windows. |
-| `HyperUI.Rendering.Metal` | Metal backend for macOS. |
+An application normally installs `HyperPresentation.App` (or `HyperPresentation.Controls`) together with the platform packages for the operating systems it ships on. Each platform package brings in its render backends automatically.
 
-An app normally references only the platform packages it ships on. Each one brings in the windowing contracts and the render backends it uses.
+| Package | Purpose |
+| --- | --- |
+| `HyperPresentation.App` | One-call application host (`UiApp`, `UiWindow`) plus native message, file and colour dialogs. |
+| `HyperPresentation.Controls` | 55 UI elements, Soft and KDE Breeze palettes, painters, and the `*.ui.json` C# source generator. |
+| `HyperPresentation.Text` | Managed TrueType/OpenType parser, script shaper, bundled Arimo/Tinos/Cousine/Noto fonts and glyph cache. |
+| `HyperPresentation.Windowing` | Cross-platform window, render backend, frame pass and accessibility bridge contracts. |
+| `HyperPresentation.Core` | Shared primitives: `LayoutRect`, input keys and pointers, `AccessibleNode` and native library loading. |
+| `HyperPresentation.Platform.Linux` | Wayland and X11 windows with AT-SPI screen reader support (`LinuxPlatform.Open`). |
+| `HyperPresentation.Platform.Windows` | Win32 windows with UI Automation screen reader support (`WindowsPlatform.Open`). |
+| `HyperPresentation.Platform.MacOS` | Cocoa windows with NSAccessibility screen reader support (`MacOSPlatform.Open`). |
+| `HyperPresentation.Rendering.Vulkan` | Vulkan GPU render backend for Linux and Windows. |
+| `HyperPresentation.Rendering.Direct3D` | Direct3D 11 GPU render backend for Windows. |
+| `HyperPresentation.Rendering.Direct3D12` | Direct3D 12 GPU render backend for Windows. |
+| `HyperPresentation.Rendering.Metal` | Metal GPU render backend for macOS. |
+| `HyperPresentation.Rendering.Cpu` | Managed CPU render backend used everywhere when requested or when no GPU driver is available. |
 
 ## Platform support
 
-| Platform | Window system | GPU backends, in the order tried | Fallback | Screen readers |
-| --- | --- | --- | --- | --- |
-| Linux | Wayland, then X11 (including XWayland) | Vulkan | CPU | AT-SPI: Orca |
-| Windows | Win32 | Direct3D 11, Direct3D 12, Vulkan | CPU | UI Automation: Narrator, NVDA, JAWS |
-| macOS | Cocoa | Metal | CPU | NSAccessibility: VoiceOver |
+See [platform comparison](docs/platform-comparison.md) for how each HyperPresentation element maps to AppKit, WinUI, Qt and GTK.
 
-When no GPU backend starts, for example in a virtual machine without a GPU driver, the window falls back to the CPU backend on its own. Your app does not need to handle it.
+| Capability | Linux | Windows | macOS |
+| --- | --- | --- | --- |
+| Window system | Wayland, then X11 (including XWayland) | Win32 | Cocoa |
+| GPU backends (try order) | Vulkan | Direct3D 11, Direct3D 12, Vulkan | Metal |
+| CPU fallback | Automatic (`Rendering.Cpu`) | Automatic (`Rendering.Cpu`) | Automatic (`Rendering.Cpu`) |
+| Screen reader bridge | AT-SPI (Orca) | UI Automation (Narrator, NVDA, JAWS) | NSAccessibility (VoiceOver) |
+| System file chooser | XDG Desktop Portal | Windows Shell dialog | `NSOpenPanel` / `NSSavePanel` |
+| Message dialog | Drawn dialog in desktop button order | Native Win32 message box | Native `NSAlert` |
+| Colour chooser | Drawn swatch dialog | Native Windows colour dialog | Drawn swatch dialog |
+| Shortcut modifier | `Control` (`Ctrl+S`) | `Control` (`Ctrl+S`) | `Command` mapped to `Control` (`⌘S`) |
+| Move caret by word | `Control` + Arrows | `Control` + Arrows | `Option` + Arrows |
+| Default dialog button | First on KDE, last on GNOME | First (left of Cancel) | Last (right of Cancel) |
 
-## Getting started
+## Quick start
 
-Install the platform package for each operating system you target:
+### 1. Build a window with `UiApp` and JSON layouts
 
-```sh
-dotnet add package HyperUI.Platform.Linux
-dotnet add package HyperUI.Platform.Windows
-dotnet add package HyperUI.Platform.MacOS
-```
+1. Add `HyperPresentation.App`, `HyperPresentation.Controls` and the platform packages you target:
 
-### Open a window and draw
+   ```sh
+   dotnet add package HyperPresentation.App
+   dotnet add package HyperPresentation.Controls
+   dotnet add package HyperPresentation.Platform.Linux
+   dotnet add package HyperPresentation.Platform.Windows
+   dotnet add package HyperPresentation.Platform.MacOS
+   ```
 
-This program opens a window, draws a rectangle on every frame and closes when the user presses Escape or closes the window.
+2. Add a `SettingsView.ui.json` file to your project (compiled to C# automatically at build time), then open and run it:
+
+   ```csharp
+   using var model = new SettingsViewModel();
+   using var view = new SettingsView(); // generated from SettingsView.ui.json
+   using var window = UiApp.Open("my-app", view.Content, new("Settings", 560, 520));
+   using var bindings = view.Bind(model);
+   window.Run();
+   ```
+
+3. Use `UiWindow` and dialog helpers while the app runs:
+
+   | Task | Call |
+   | --- | --- |
+   | Switch theme or text size live | `window.Restyle(window.Options with { Palette = SoftPalettes.Dark, TextPoints = 12 })` |
+   | Show a message box | `MessageDialogs.Show(window, new MessageRequest(title, text, MessageKind.Question, MessageButtons.YesNoCancel))` |
+   | Pick files or folders | `window.Platform.PickPaths(request)` |
+   | Pick a colour | `ColorDialogs.Show(window, title, initialColor)` |
+   | Host inside your own `IPlatformWindow` | `UiWindow.Attach(platformWindow, rootElement, options)` |
+
+See [`src/examples/HyperPresentation.Example`](src/examples/HyperPresentation.Example) for the complete Reading comfort example shown in the screenshots above.
+
+### 2. Open a low-level window and draw frames directly
+
+Apps that render custom graphics can use the platform packages directly without `HyperPresentation.Controls`:
 
 ```csharp
-using HyperUI.Core.Input;
-using HyperUI.Core.Layout;
-using HyperUI.Platform.Linux;
-using HyperUI.Platform.MacOS;
-using HyperUI.Platform.Windows;
-using HyperUI.Windowing.Rendering;
-using HyperUI.Windowing.Windows;
+using HyperPresentation.Core.Input;
+using HyperPresentation.Core.Layout;
+using HyperPresentation.Platform.Linux;
+using HyperPresentation.Platform.MacOS;
+using HyperPresentation.Platform.Windows;
+using HyperPresentation.Windowing.Rendering;
+using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 const RenderBackendPreference Preference = RenderBackendPreference.Gpu;
 
-// Each platform returns the window together with its screen reader bridge. Disposing it closes both.
 using var opened = OperatingSystem.IsWindows() ? WindowsPlatform.Open(Preference)
     : OperatingSystem.IsMacOS() ? MacOSPlatform.Open(Preference)
     : LinuxPlatform.Open("my-app", Preference);
@@ -96,13 +172,10 @@ using var events = window.Events.SubscribeSafe(windowEvent =>
     }
 });
 
-window.SetTitle("Hello HyperUI");
+window.SetTitle("Hello HyperPresentation");
 window.Show();
-
-// Ask for the first frame. Call RequestFrame again whenever your content changes.
 window.RequestFrame();
 
-// The UI thread reads window events until the window closes. Other threads call window.Wake() to make it return early.
 while (running)
 {
     window.PumpEvents(100);
@@ -110,113 +183,160 @@ while (running)
 
 static void Draw(IPlatformWindow window)
 {
-    // Disposing the frame presents it.
     using var frame = window.Backend.BeginFrame();
     frame.Clear(0xFFEEF0FA);
     frame.FillRect(new LayoutRect(40, 40, 240, 140), 0xFF2F4F86);
 }
 ```
 
-On Linux, the first argument of `LinuxPlatform.Open` is your app's id: the name of its `.desktop` file without the extension. Compositors use it to show the right icon and to group your windows.
-
-### How the pieces fit
-
-1. **Window.** `IPlatformWindow` is the native window. Call `Show`, `SetTitle`, `SetSize`, `SetFullScreen`, `SetCursor` and the clipboard methods on it. It also offers the system file chooser through `PickPaths`.
-2. **Events.** `PumpEvents` reads what the operating system queued and publishes each item on `Events` as a `WindowEvent`. Key, button and modifier codes are already translated into HyperUI's own `Key`, `PointerButtons` and `KeyModifiers` values, so your app never sees a platform code. Typed characters arrive as `TextInput` events and follow the user's keyboard layout.
-3. **Frames.** Call `RequestFrame` when your content changes. The window answers with an `Exposed` event, and you draw a frame with `Backend.BeginFrame()`. A frame can clear, fill rectangles, clip, fade a layer and draw pixel surfaces.
-4. **Pixel surfaces.** For content you draw yourself, such as text or images, ask `Backend.Surfaces` for an `IRenderSurface`. Fill it once with `Write`, as premultiplied BGRA, and draw it on each frame with `DrawSurface`. On a GPU backend the surface is a texture, so drawing it again is nearly free.
-5. **Scale.** `IPlatformWindow.Scale` is the display's scale factor, such as `2.0` on a high-density display. Sizes in events and in `ClientSize` are device pixels.
-
-### Make your app accessible
-
-Screen readers read your app through an `IAccessibleTree`. Implement it over your app's own model: give each element an `AccessibleNode` with a role, a name, its states, its bounds and its children. Publish changes, such as focus moving or text changing, on `Changes`. Then attach the tree to the window's bridge:
-
-```csharp
-opened.Accessibility.Attach(myAccessibleTree);
-```
-
-The same tree drives AT-SPI, UI Automation and NSAccessibility. Text elements support reading by character, word and line through `AccessibleText`, and `TextBoundaries` and `TextRanges` do the boundary maths for you.
-
-### Choose a render backend
-
-Pass a `RenderBackendPreference` to `Open`. `Gpu` (the default) tries each GPU backend for the platform in turn, then the CPU. `Cpu`, `Direct3D11`, `Direct3D12` and `Vulkan` ask for one backend, and still fall back to the CPU when it cannot start. `opened.Window.Backend.Kind` tells you which backend is drawing.
-
-Users can override the choice without a rebuild:
-
-| Environment variable | Effect |
+| Core contract | Role in the frame loop |
 | --- | --- |
-| `HYPERUI_RENDER_BACKEND` | Forces a backend: `gpu`, `auto`, `cpu`, `d3d11`, `d3d12` or `vulkan`. |
-| `HYPERUI_SCALE` | Forces the display scale, for example `1.5`. |
-| `HYPERUI_OWN_WINDOW_FRAME` | On Wayland, skips the compositor's title bar so the app can draw its own. |
+| `IPlatformWindow` | Controls title, size, full-screen mode, cursor shape, clipboard and `PickPaths`. On Linux, `appId` matches your `.desktop` file name. |
+| `WindowEvent` | Delivers `Exposed`, `Resized`, `CloseRequested`, `TextInput` and platform-neutral `Key`, `PointerButtons` and `KeyModifiers` values. |
+| `IFramePass` | Returned by `Backend.BeginFrame()`. Clears, fills rectangles, clips, fades layers and draws surfaces; disposing presents the frame. |
+| `IRenderSurface` | Allocated from `Backend.Surfaces`. Upload premultiplied BGRA pixels once with `Write`; `DrawSurface` reuses the GPU texture on later frames. |
+| `IAccessibilityBridge` | Attach your own `IAccessibleTree` with `opened.Accessibility.Attach(tree)` to publish roles, bounds, focus and text ranges to screen readers. |
 
-## Controls
+## Controls and themes
 
-`HyperUI.Controls` draws calm controls: generously rounded frames with quiet outlines, a gentle lift on the control under the pointer, a clear focus ring in the accent on the control the keyboard is on, and soft shadows under menus and tool tips. Text keeps full contrast while everything around it stays low-key. Controls never jump: a disabled control fades but keeps its place, and the focus ring takes no room.
+`HyperPresentation.Controls` draws calm, predictable controls: soft rounded corners, subtle hover elevation, a clear two-pixel accent focus ring that never shifts layout, and full-contrast text. Disabled controls fade in place without jumping.
 
-```sh
-dotnet add package HyperUI.Controls
-```
+### Colour palettes
 
-### Colours and sizes
+| Soft Light (default) | Soft Dark |
+| --- | --- |
+| ![Soft Light control gallery](docs/images/controls-soft-light.png) | ![Soft Dark control gallery](docs/images/controls-soft-dark.png) |
+| **KDE Breeze Light** | **KDE Breeze Dark** |
+| ![Breeze Light control gallery](docs/images/controls-breeze-light.png) | ![Breeze Dark control gallery](docs/images/controls-breeze-dark.png) |
 
-A `ControlPalette` holds the colour sets KDE names (`Window`, `Button`, `View`, `Selection`, `Tooltip`, `Header`, `Complementary`), each with KDE's roles: backgrounds, the text colours, and the focus and hover decorations.
+| Theme type | What it provides |
+| --- | --- |
+| `SoftPalettes.Light` / `SoftPalettes.Dark` | HyperPresentation's calm default light and dark colour schemes. |
+| `BreezePalettes.Light` / `BreezePalettes.Dark` | KDE Plasma's Breeze colour schemes for matching a KDE desktop. |
+| `KdeColorScheme.TryReadFile(...)` | Reads any KDE `.colors` file (such as `KdeColorScheme.UserGlobalsPath()`), filling missing roles from Breeze. |
+| `ControlMetrics.For(scale, textPoints)` | Computes control heights, padding and spacing for the display scale and chosen text size so larger text scales every control cleanly. |
 
-- `SoftPalettes.Light` and `SoftPalettes.Dark` are HyperUI's own calm schemes and the default.
-- `BreezePalettes.Light` and `BreezePalettes.Dark` are KDE Plasma's schemes, for apps that want to match a KDE desktop.
-- `KdeColorScheme.TryReadFile(KdeColorScheme.UserGlobalsPath(), out var palette)` reads the scheme the user chose in Plasma. Any `.colors` file works; a role the file leaves out comes from Breeze of the same brightness.
+Apps can also switch palettes live on a running window:
 
-`ControlMetrics.For(scale, textPoints)` gives the sizes for a display scale and an interface text size. Controls that hold text grow with it, so a larger text size keeps every control readable and as easy to press.
+| Light theme | Live switch to Dark colours |
+| --- | --- |
+| ![Linux window in light mode](docs/images/linux.png) | ![Linux window in dark mode](docs/images/linux-dark.png) |
 
-### Drawing controls
+### Interactive views, menus and dialogs
 
-Controls are drawn into a frame with static painters such as `ButtonPainter`, `CheckPainter`, `TextFieldPainter`, `SliderPainter`, `ScrollPainter`, `TabPainter`, `MenuPainter` and `TooltipPainter`. Each takes a `ControlLook` and a `ControlState` (hovered, pressed, focused, disabled, checked, default, mixed):
+| Data views, breadcrumbs and cards | Calendars, time pickers and accordions |
+| --- | --- |
+| ![SplitView with TreeView, sortable Table, Breadcrumb, Badge, ProgressRing and Meter](docs/images/data-views.png) | ![CalendarView, TimePicker, InfoBar and Accordion](docs/images/pickers.png) |
+| **Menu bars and cascading submenus** | **Modal dialogs over dimmed windows** |
+| ![MenuBar with File menu and Export submenu](docs/images/menus.png) | ![Modal Rename dialog over a dimmed window](docs/images/dialog.png) |
 
-```csharp
-using var shapes = new ShapeCache(window.Backend.Surfaces);
-using var text = new FontTextPainter(window.Backend.Surfaces);
-var look = new ControlLook(SoftPalettes.Light, ControlMetrics.For(window.Scale), shapes, text);
+## All 55 layout elements
 
-using var frame = window.Backend.BeginFrame();
-SurfacePainter.Window(frame, look, new LayoutRect(0, 0, width, height));
-ButtonPainter.Draw(frame, look, new LayoutRect(20, 20, 120, 32), "Open", ControlState.Default);
-```
+Every element below works both in C# (`HyperPresentation.Controls.Elements`) and in `*.ui.json` files. Full property and signal tables are generated directly from the code in [layout elements](docs/layout-elements.md).
 
-Rounded corners, glyphs and shadows are drawn once into small surfaces of the window's own render backend and then only placed, with solid rectangles for everything straight. A frame of controls costs the backend no more than rectangles and cached pictures, on the GPU and the CPU alike. Make a new `ShapeCache` when the backend changes.
+### Layout and containers
 
-Text comes from `HyperUI.Text`, which needs no native font library. `FontTextPainter` reads the bundled Arimo (sans), Tinos (serif) and Cousine (mono) faces, rasterises each run once with anti-aliasing into a surface of the backend, and then only places it, so a frame of kept labels allocates nothing. Characters the bundled faces lack, such as Thai, Devanagari or CJK, take a bundled Noto script face or a system font that has them. Pass your own `ITextPainter` instead if your app already has a font engine.
+| Element | What it does |
+| --- | --- |
+| `Column` | Stacks children vertically from top to bottom. |
+| `Row` | Places children horizontally from start to end. |
+| `Grid` | Aligns children in fixed-column rows (ideal for label-and-field forms); the last column takes spare width. |
+| `Group` | Wraps controls inside a titled frame. |
+| `Card` | Groups related details inside a softly raised surface box. |
+| `ScrollView` | Scrolls content with the mouse wheel or scroll bar, skips off-screen drawing, and keeps focused controls in view. |
+| `SplitView` | Places two panes side by side (or stacked) with a divider resized by pointer drag or arrow keys. |
+| `Expander` | Shows or hides child controls under a collapsible disclosure heading. |
+| `Accordion` | Stacks `Expander` sections so opening one automatically closes the previous one. |
+| `Spacer` | Absorbs spare space along a `Row` or `Column` to push following elements to the far edge. |
+| `Separator` | Draws a subtle dividing line across a `Column` or down a `Row`. |
 
-### Element trees
+### Commands, bars, navigation and dialogs
 
-For whole forms, build a tree of elements. Panels lay the others out: `Column` and `Row` one after another, `Grid` in label-and-field columns, `Group` under a heading, `Expander` under a heading that opens and closes, `SplitView` either side of a divider the user drags, `ScrollView` in a scrolled box, `DialogButtons` in the platform's order, and `ToolBar` and `StatusBar` along the window's edges. Inside them go `Label`, `Link`, `Button`, `ToolButton`, `CheckBox`, `RadioButton`, `Switch`, `SegmentedControl`, `TextField` (plain, password, search or multi-line), `NumberBox`, `Slider`, `ProgressBar`, `BusyIndicator`, `ComboBox`, `DatePicker`, `CalendarView`, `ColorPicker`, `ListView`, `TreeView`, `Table`, `ImageView`, `SheetView`, `InfoBar`, `Separator` and `Spacer`; `Card` holds one thing's details in a raised box, `Accordion` keeps one `Expander` open at a time, `Breadcrumb` links back up a trail of places, `Icon` shows a glyph, `Badge` a count, `ProgressRing` and `Meter` a level, and `EmptyState` a calm message where a view has nothing yet. Labels come as body, hint, heading, title or error text. Every element with its members is in [layout elements](docs/layout-elements.md), and [the platform comparison](docs/platform-comparison.md) sets each beside its AppKit, WinUI, Qt and GTK counterpart. A `ListView`, `TreeView` or `Table` only lays out and draws the rows in view, so a hundred thousand rows cost a frame what ten do. A `MenuBar` holds `MenuItem` titles whose children are their menus, with separators, checkable items and submenus; `host.ShowMenu(menu, x, y)` shows a `Menu` on its own, as for a right click. The pointer opens and chooses, the arrows walk menus, submenus and the bar, Enter chooses, Escape closes one menu, F10 opens the bar, and each item's `ShortcutKey` with `ShortcutModifiers` chooses it from anywhere in the window. Menu items can carry a glyph, be headings, or form a set of choices ticked with a dot. A `TabView` shows one `TabPage` at a time under a strip of tabs, keeps one size whichever page is open, and turns pages with a click, the arrows on its strip, or Control+Tab and Control+PageDown from anywhere in it. A closable page's tab has a close button that, like Delete on the strip, signals `CloseRequested`. Drag the edge between two of a `Table`'s headings to resize its columns. Text fields select with Shift and the pointer, move by word with Control (Option on macOS), and copy, cut and paste through the window's clipboard. A `DatePicker` opens its calendar in a popup under itself that a press outside or Escape closes. `host.ShowPopover(popover, button)` opens a small panel of controls under its button, and `host.ShowToast(text, kind)` shows a short notice over the bottom of the window for as long as it takes to read, spoken to screen readers. `host.ShowDialog(dialog)` shows a `Dialog` over a dimmed window: the keyboard and pointer stay inside it, Enter presses its default button, Escape closes it and the keyboard goes back where it was. A `ScrollView` scrolls with the wheel and follows the keyboard, so tabbing never lands on a control out of sight, and controls scrolled out of view are not drawn at all. An `ElementHost` owns a tree in a window:
+| Element | What it does |
+| --- | --- |
+| `Button` | Standard push button with label, optional glyph, and `isDefault` support for `Enter`. |
+| `ToolButton` | Flat toolbar button with glyph, text or toggle state. |
+| `MenuButton` | Opens a dropdown menu of `MenuItem` children, or acts as a split button with a primary click action plus menu arrow. |
+| `ToolBar` | Header-styled command strip along the top of a window. |
+| `StatusBar` | Compact status strip along the bottom of a window. |
+| `TabView` | Displays one `TabPage` at a time under a tab strip while keeping a stable size across pages. |
+| `TabPage` | Named page inside a `TabView`, with optional close button and `CloseRequested` signal. |
+| `Breadcrumb` | Interactive path trail (`Library > Guides > Comfort`) navigated by click or Left/Right/Enter keys. |
+| `MenuBar` | Top-level window menu bar opened by click, `F10` or `Alt`, with window-wide item shortcuts. |
+| `Menu` | Standalone popup or context menu shown at any position via `host.ShowMenu(menu, x, y)`. |
+| `MenuItem` | Menu action, submenu parent, section heading, checkable toggle, or dot-marked radio choice group. |
+| `Dialog` | Modal dialog shown via `host.ShowDialog(dialog)` over a dimmed backdrop that traps focus until closed. |
+| `DialogButtons` | Equal-width dialog action row that orders the default button automatically for Windows, macOS, KDE or GNOME. |
+
+### Text, inputs, choices and pickers
+
+| Element | What it does |
+| --- | --- |
+| `Label` | Displays `body`, `hint`, `heading`, `title` or `error` text. |
+| `Link` | Underlined interactive link activated by click, `Space` or `Enter`. |
+| `Icon` | Standalone vector glyph at standard or double icon size. |
+| `Badge` | Pill indicator for counts or short tags (`4 files`, `New`) tinted by `information`, `success`, `warning` or `error`. |
+| `TextField` | Single-line, `password`, `search` (with clear button) or `multiLine` editor with clipboard, word-jump, suggestions and validation states. |
+| `NumberBox` | Numeric field with increment/decrement steppers, range clamping, arrow/page-key stepping and typed input. |
+| `CheckBox` | Two-state or three-state (`Mixed`) check option. |
+| `Switch` | Sliding on/off toggle for settings that take effect immediately. |
+| `RadioButton` | Single choice within a shared panel and group name. |
+| `RadioGroup` | Column of radio choices bound cleanly through a single `SelectedIndex`. |
+| `SegmentedControl` | Joined button strip for picking one mode out of a small set (`Tight`, `Normal`, `Roomy`). |
+| `ComboBox` | Dropdown selector opened by click, `Space` or arrow keys. |
+| `Slider` | Horizontal or vertical value track with optional step ticks. |
+| `CalendarView` | Month grid starting on the culture's first weekday, navigated by arrows and `PageUp`/`PageDown`. |
+| `DatePicker` | Compact date field that opens a popup `CalendarView` below itself. |
+| `TimePicker` | Culture-aware 12-hour or 24-hour time input with keyboard and button stepping. |
+| `ColorPicker` | Keyboard-navigable grid of named colour swatches (12 calm defaults or custom app palettes). |
+
+### Data views, documents and feedback
+
+| Element | What it does |
+| --- | --- |
+| `ListView` | Virtualised single-column list; 100,000 rows cost the same frame time as 10. |
+| `TreeView` | Virtualised hierarchical tree expanded and collapsed with pointer or Left/Right/Enter keys. |
+| `Table` | Virtualised multi-column table with click-to-sort headers and draggable column dividers. |
+| `TileView` | Virtualised responsive grid of thumbnails or icons that releases off-screen surfaces automatically. |
+| `SheetView` | Multi-threaded tiled document and page viewer with smooth zoom, pan, spreads and overlays. |
+| `ImageView` | Aspect-preserving image view backed by a cached render surface that never stretches past 1:1 pixels. |
+| `Canvas` | Focusable custom-drawn box (`ICanvasContent`) with pointer capture, cursor shapes and screen reader role/label. |
+| `ProgressBar` | Determinate or indeterminate linear progress bar. |
+| `ProgressRing` | Compact circular dot ring that fills clockwise from `0` to `1`. |
+| `BusyIndicator` | Spinning ring for work of unknown duration (pauses motion automatically when reduced motion is active). |
+| `Meter` | Quantity gauge (such as disk or cache usage) that shifts from green to amber (`Warning`) and red (`Critical`). |
+| `InfoBar` | Dismissible banner tinted with a leading accent stripe for `information`, `success`, `warning` or `error` notices. |
+| `EmptyState` | Centred glyph, heading and help line for views with no items yet. |
+| `Popover` | Lightweight popup panel anchored under a button via `host.ShowPopover(popover, anchor)`. |
+
+### Host overlays, keyboard navigation and painters
+
+When hosting an element tree directly in an `IPlatformWindow` (without `UiApp`), `ElementHost` manages layout, input, overlays and screen reader updates:
 
 ```csharp
 var host = ElementHost.Attach(form, look);
 host.Resize(new LayoutRect(0, 0, width, height));
 using var redraw = host.Invalidated.SubscribeSafe(_ => window.RequestFrame());
 using var input = window.Events.SubscribeSafe(e => ElementInput.Handle(host, e));
+using var readers = ElementAccessibility.Attach(host);
+opened.Accessibility.Attach(readers);
 
-// On each Exposed event:
+// Inside your Exposed frame pass:
 ElementPainter.Paint(frame, host);
 ```
 
-Input behaves as in KDE applications: Tab and Shift+Tab move in reading order and show the focus ring, Space presses or toggles, Enter presses the default button, the arrow keys move sliders, radio sets and combo box lists, and Escape closes a list. A click only counts when it is released over the control it started on.
+| Feature | How it works |
+| --- | --- |
+| Overlays | `host.ShowMenu(menu, x, y)`, `host.ShowPopover(popover, button)`, `host.ShowDialog(dialog)` and `host.ShowToast(text, kind)` (spoken to screen readers). |
+| Keyboard flow | `Tab` / `Shift+Tab` walk controls in reading order, `Space` toggles, `Enter` triggers the default button, `F10` opens `MenuBar`, `Ctrl+Tab` switches tabs, and `Escape` closes popups. |
+| Echo-free signals | Observable signals (`Button.Clicked`, `TextField.TextChanged`, `CheckBox.CheckedChanged`) fire only on user actions, never when code sets a property. |
+| Direct painters | Static painters (`ButtonPainter`, `CheckPainter`, `TextFieldPainter`, `MenuPainter`, `SurfacePainter`) let custom views draw individual themed controls using `ShapeCache` and `FontTextPainter`. |
 
-Each element reports the user's changes as observables, such as `Button.Clicked`, `CheckBox.CheckedChanged` and `TextField.TextChanged`. Changes made from code are not reported, so a binding never echoes.
+## Document sheets and text rendering
 
-Screen readers read an element tree too. Attach it to the window's bridge and each frame tells the reader where the keyboard went and what changed:
+### Tiled `SheetView` for pages and large images
 
-```csharp
-using var readers = ElementAccessibility.Attach(host);
-opened.Accessibility.Attach(readers);
-```
-
-Each element is published with its role, name, states and actions: headings with their level, radio buttons as "2 of 3", text fields with their text and caret. Readers can press buttons, toggle check boxes, move the keyboard and place the caret.
-
-### Sheets: documents, pages and large images
-
-A `SheetView` shows an app's sheets, such as a document's pages, and does everything around them: it lays them out one a row or as spreads, scrolls by the wheel, the keys, its scroll bars and a grab, zooms with Control and the wheel or the keys around the point held still, easing unless motion is reduced, and fits to width or page as the window changes size. It renders in tiles on background threads, asks first for what is in view, then the rows just past it, then previews further ahead in the direction of scrolling, and shows a preview, then the last sharp zoom, until each tile arrives. Steady and scrolling frames allocate nothing.
-
-The app supplies the sheets and nothing else. An `ISheetSource` gives their count and sizes and renders a region of one into pixels; an `ISheetOverlay` draws over a sheet and takes the pointer on it, in the sheet's own units, for selections, marks and links. One `SheetRenderer` holds the render threads and the tile cache for every view in the app:
+`SheetView` handles scrolling, zooming (`Ctrl` + wheel or keys around the focal point), fit-to-width or fit-to-page layout, two-page spreads and background tile rendering with zero allocations during steady scrolling:
 
 ```csharp
 using var renderer = new SheetRenderer(window.Platform.Backend.Surfaces);
@@ -224,31 +344,26 @@ var pages = new SheetView { Source = document, Renderer = renderer, Fit = SheetF
 using var turned = pages.CurrentSheetChanged.SubscribeSafe(page => status.Text = $"Page {page + 1}");
 ```
 
-Setting `CurrentSheet` or `Zoom` from code moves the view without signalling; `ElementSheets.Reveal` scrolls a point of a sheet into view, and `ElementSheets.PointAt` and `PlaceOf` map between the window and a sheet.
+| Type | Responsibility |
+| --- | --- |
+| `ISheetSource` | Implemented by the app to report sheet count, sheet sizes, and render a requested pixel tile on a background thread. |
+| `ISheetOverlay` | Optional layer for drawing selections, highlights or links in sheet coordinates and handling pointer events over sheets. |
+| `SheetRenderer` | Shared worker pool and tile cache across all `SheetView` instances in the application. |
+| `ElementSheets` | Helpers to scroll a point into view (`Reveal`) and convert coordinates between the window and a sheet (`PointAt`, `PlaceOf`). |
 
-### Run an app
+### Self-contained text (`HyperPresentation.Text`)
 
-`HyperUI.App` opens the right native window for the platform and runs a tree in it, redrawing only when something changed, routing input, showing tool tips after the pointer rests, and publishing the tree to screen readers:
+- **No native font dependencies:** Reads TrueType (`.ttf`) and OpenType/CFF (`.otf`) tables directly in managed C#.
+- **Bundled and fallback faces:** Ships Arimo (sans), Tinos (serif), Cousine (monospace) and Noto script faces, falling back to system fonts for CJK and additional scripts.
+- **OpenType shaping:** Shapes ligatures, kerning, marks and complex scripts cleanly.
+- **Cached glyph runs:** `FontTextPainter` rasterises anti-aliased runs into backend surfaces once and reuses them across frames with zero allocations.
 
-```csharp
-using var model = new SettingsViewModel();
-using var view = new SettingsView();             // generated from SettingsView.ui.json
-using var window = UiApp.Open("my-app", view.Content, new("Settings", 560, 520));
-using var bindings = view.Bind(model);
-window.Run();
-```
+## Declarative JSON layouts (`*.ui.json`)
 
-Dialogs use the system's own where it has one. `MessageDialogs.Show(window, new MessageRequest(title, message, MessageKind.Question, MessageButtons.YesNoCancel))` shows the Windows message box or a macOS `NSAlert`, with the buttons in the system's language and order, and draws a dialog with the desktop's button order on Linux, where there is no system one. `window.Platform.PickPaths(request)` opens the system file chooser (the desktop portal on Linux, `NSOpenPanel` on macOS, the shell dialog on Windows), offering the request's `Filters`. `ColorDialogs.Show(window, title, initial)` opens the Windows colour chooser, and a dialog of calm swatches elsewhere.
+Every `*.ui.json` file in a project referencing `HyperPresentation.Controls` is compiled into a partial C# class at build time. Point `$schema` at [`hyperpresentation-layout.schema.json`](src/HyperPresentation.Controls/Declarative/hyperpresentation-layout.schema.json) (also packed inside the NuGet package's `schema` folder) for editor autocompletion.
 
-`window.Restyle(window.Options with { Palette = SoftPalettes.Dark, TextPoints = 12 })` changes colours or text size while the app runs, and `window.Close()` ends `Run`. `UiWindow.Attach` runs a tree in any `IPlatformWindow` you opened yourself. [`src/examples/HyperUI.Example`](src/examples/HyperUI.Example) is a complete settings window built this way.
-
-### Declare views in JSON
-
-Add a `*.ui.json` file to your project and the source generator writes a partial class from it at build time. There is no reflection and no parsing when the app runs, so views are trim and Native AOT safe. For completion while you type, point the layout's `$schema` at [`hyperui-layout.schema.json`](src/HyperUI.Controls/Declarative/hyperui-layout.schema.json), which also ships in the package's `schema` folder.
-
-```json
+```jsonc
 {
-  // Comments are allowed.
   "class": "MyApp.Views.SettingsView",
   "viewModel": "MyApp.ViewModels.SettingsViewModel",
   "root": {
@@ -265,98 +380,72 @@ Add a `*.ui.json` file to your project and the source generator writes a partial
 }
 ```
 
-- **Elements.** `type` names an element class: a bare name from `HyperUI.Controls.Elements`, or the full name of your own class that derives from `Element`. Other members set its properties in camel case. Enums are written by member name, dates as ISO dates, colours as `#RRGGBB`, lists as arrays, a table's rows as nested arrays and tree items as text or `{ "text", "children" }`. `children` fills a panel.
-- **Bindings.** `{ "bind": "Member" }` binds a property to a view model member. An `IObservable<T>` member is followed, so every value reaches the element. A plain member is read once; the generator warns unless you write `"mode": "oneTime"`. `"mode": "twoWay"` also writes the user's changes back, to a member that is both `IObservable<T>` and `IObserver<T>` (such as a `Signal<T>`) or to a settable property. `"invert": true` turns a bool over.
-- **Signals.** `"clicked": "Save"` sends an element's signal to a view model method that takes nothing or the signal's value, or to an `IObserver<T>` member.
+### Bindings, signals and generated hooks
 
-The generated half gives you `Content`, the tree, built on first use; a property for each named element; and `Bind(viewModel)`, which returns the subscriptions. Keep and dispose them with the view:
+| Feature | Syntax / Member | Behaviour |
+| --- | --- | --- |
+| One-way binding | `{ "bind": "CanSave" }` | Follows an `IObservable<T>` onto the UI thread (or reads a plain member once with `HUI015` warning unless `"mode": "oneTime"`). |
+| Two-way binding | `{ "bind": "DarkMode", "mode": "twoWay" }` | Follows the view model and writes user changes back to an `IObserver<T>` / `Signal<T>` or settable property. |
+| Boolean invert | `{ "bind": "Busy", "invert": true }` | Negates a `bool` value in both directions. |
+| Signal wiring | `"clicked": "Save"` | Calls a parameterless or single-value method on the view model, or forwards to `{ "bind": "ObserverMember" }`. |
+| Generated `Content` | `view.Content` | Builds and returns the root element on first access. |
+| Named elements | `"name": "darkMode"` | Generates a strongly typed `DarkMode` property on the view class. |
+| `Bind(viewModel)` | `using var sub = view.Bind(model);` | Connects all bindings and signals, returning one `IDisposable` (`HUI100` warns if ignored). |
+| Partial hooks | `OnBuilt(root)` / `OnBound(vm, bindings)` | Optional partial methods emitted only when declared in your hand-written partial class. |
+| Custom two-way | `[UserChanges(nameof(MySignal))]` | Marks a property on your own `Element` subclass as two-way bindable in JSON layouts. |
 
-```csharp
-public sealed partial class SettingsView : IDisposable
-{
-    private IDisposable? _bindings;
+### Build-time layout diagnostics
 
-    public void Show(SettingsViewModel model) => _bindings = Bind(model);
+Layout mistakes fail the build with the exact line and column in the `.ui.json` file. See [layouts](docs/layouts.md) for the complete specification.
 
-    public void Dispose()
-    {
-        _bindings?.Dispose();
-        Content.Dispose();
-    }
-
-    // Optional: finish the tree in code once it is built.
-    private partial void OnBuilt(Column content) => DarkMode.ToolTip = "Follows the desktop";
-}
-```
-
-Write `OnBuilt(root)` or `OnBound(viewModel, bindings)` in your half to finish the tree or add bindings in code; the generator declares a hook only when you write it, with your access modifier.
-
-To make a property of your own element bindable both ways, mark it with `[UserChanges(nameof(MyChanges))]`, where `MyChanges` is the `IObservable<T>` that reports the user's changes.
-
-[Layouts](docs/layouts.md) is the full format, and [layout elements](docs/layout-elements.md) lists every element's members; a test writes that page and the schema from the element types, so they never fall behind.
-
-Mistakes are build errors at their line and column in the layout:
-
-| Rule | Problem |
+| Rules | What is checked |
 | --- | --- |
-| HUI001 | The layout is not JSON. |
-| HUI002 | `class` is missing or not a class name. |
-| HUI003, HUI017 | The element type is unknown, or cannot be built with `new T()`. |
-| HUI004, HUI005, HUI016 | The property is unknown or read-only, the value does not fit its type, or the enum member is unknown. |
-| HUI006, HUI007 | An element name is used twice, or cannot be a property name. |
-| HUI008, HUI009, HUI014 | The view model or its member is not found, or the layout binds without a view model. |
-| HUI010, HUI011, HUI012 | A binding does not fit the property, cannot be two-way, or a signal cannot reach its member. |
-| HUI013, HUI018, HUI019 | Children on an element that is not a panel, no `root`, or two layouts for one class. |
-| HUI015, HUI021 | Warnings: a bound member is not observable, or a layout member is unknown. |
-| HUI100 | Warning: the result of `Bind` is dropped, so the bindings are never disposed. |
+| `HUI001`, `HUI002`, `HUI018`, `HUI019` | Valid JSON syntax, valid `class` name, required `root` element, and no duplicate layouts for one class. |
+| `HUI003`, `HUI013`, `HUI017` | Known concrete element type with a parameterless constructor, and `children` only on panel types. |
+| `HUI004`, `HUI005`, `HUI016` | Known writable property or signal, compatible literal value (ISO date, `#RRGGBB` colour, number), and valid enum member. |
+| `HUI006`, `HUI007` | Unique element `name` values that are valid C# property identifiers. |
+| `HUI008` - `HUI012`, `HUI014` | Resolvable `viewModel` type and member, compatible binding types, valid `twoWay` targets, and valid signal methods. |
+| `HUI015`, `HUI021`, `HUI100` | Warnings for non-observable one-way bindings, unknown top-level keys, and undisposed `Bind(...)` return values. |
 
-## Build from source
+## Environment variables
 
-Use the .NET 11 SDK, and install the .NET 10 runtime to run the tests on both target frameworks.
+Users and developers can override windowing and rendering settings without rebuilding:
+
+| Environment variable | Values / Example | Effect |
+| --- | --- | --- |
+| `HYPERPRESENTATION_RENDER_BACKEND` | `gpu`, `auto`, `cpu`, `d3d11`, `d3d12`, `vulkan` | Forces a render backend (still falls back to `cpu` if unavailable). |
+| `HYPERPRESENTATION_SCALE` | `1.5`, `2.0` | Overrides the detected display scale factor. |
+| `HYPERPRESENTATION_OWN_WINDOW_FRAME` | `1` / `true` | Skips server-side Wayland title bars so the app draws its own frame. |
+
+## Building and testing from source
+
+Install the .NET 11 SDK (plus the .NET 10 runtime to run tests on both `net10.0` and `net11.0`):
 
 ```sh
 cd src
-dotnet build HyperUI.slnx -v q --nologo
-dotnet test --project "$PWD/tests/HyperUI.Core.Tests/HyperUI.Core.Tests.csproj" -v q --nologo
-dotnet test --project "$PWD/tests/HyperUI.Windowing.Tests/HyperUI.Windowing.Tests.csproj" -v q --nologo
-dotnet test --project "$PWD/tests/HyperUI.Controls.Tests/HyperUI.Controls.Tests.csproj" -v q --nologo
-dotnet test --project "$PWD/tests/HyperUI.Controls.Generator.Tests/HyperUI.Controls.Generator.Tests.csproj" -v q --nologo
+dotnet build HyperPresentation.slnx -v q --nologo
+dotnet test --project "$PWD/tests/HyperPresentation.Core.Tests/HyperPresentation.Core.Tests.csproj" -v q --nologo
+dotnet test --project "$PWD/tests/HyperPresentation.Windowing.Tests/HyperPresentation.Windowing.Tests.csproj" -v q --nologo
+dotnet test --project "$PWD/tests/HyperPresentation.Controls.Tests/HyperPresentation.Controls.Tests.csproj" -v q --nologo
+dotnet test --project "$PWD/tests/HyperPresentation.Controls.Generator.Tests/HyperPresentation.Controls.Generator.Tests.csproj" -v q --nologo
+dotnet pack HyperPresentation.slnx -c Release -o ../artifacts/packages -v q --nologo
 ```
 
-Tests that need a particular platform, such as the Win32, Cocoa or Xvfb window tests, are skipped elsewhere with the reason. CI runs every test on Linux, Windows and macOS, on x64 and Arm.
+### Repository layout
 
-Pack the libraries into a local feed:
-
-```sh
-dotnet pack HyperUI.slnx -c Release -o ../artifacts/packages -v q --nologo
-```
-
-## Repository layout
-
-| Folder | What is in it |
+| Folder | Contents |
 | --- | --- |
-| `src/HyperUI.*` | The libraries listed under [Packages](#packages). |
-| `src/HyperUI.Controls.Generator` | The JSON layout source generator and its analyzer, shipped inside the `HyperUI.Controls` package. |
-| `src/tests` | `HyperUI.Core.Tests`, `HyperUI.Windowing.Tests`, `HyperUI.Controls.Tests` (which also draws every control in the soft and Breeze schemes to `gallery-*.png`), `HyperUI.Controls.Generator.Tests`, and `HyperUI.CocoaWindowRun`, a small program the macOS window tests start. |
-| `src/benchmarks` | BenchmarkDotNet benchmarks for the frame path, and the allocation harness. |
-| `src/tools` | Allocation and CPU audits, benchmark comparison, and the Direct3D shader compiler. See [the tools readme](src/tools/README.md). |
-| `icons` | The HyperUI logo. |
+| `src/HyperPresentation.*` | Shipped runtime libraries (`Core`, `Windowing`, `Text`, `Controls`, `App`, `Platform.*`, `Rendering.*`). |
+| `src/HyperPresentation.Controls.Generator` | Incremental Roslyn source generator and analyzer for `*.ui.json` layouts. |
+| `src/examples/HyperPresentation.Example` | Cross-platform Reading comfort sample app. |
+| `src/tests` | Headless unit, rendering, accessibility and generator test suites. |
+| `src/benchmarks` | BenchmarkDotNet suites and `allocations-explained.json` baseline. |
+| `src/tools` | EventPipe allocation and CPU audit scripts plus the Direct3D shader compiler ([tools guide](src/tools/README.md)). |
+| `docs` | [Layout format](docs/layouts.md), [generated element reference](docs/layout-elements.md), [platform comparison](docs/platform-comparison.md) and screenshots. |
+| `icons` | HyperPresentation package and application icons. |
 
-## Performance
+## Contributing and licence
 
-Speed and low allocation are core requirements. Every feature has a BenchmarkDotNet benchmark, and the frame path must not allocate. Allocations are measured with EventPipe, not `MemoryDiagnoser`:
+Contributions, bug reports and feature requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and report security issues privately through [SECURITY.md](SECURITY.md).
 
-```sh
-dotnet run -c Release -f net11.0 --project src/benchmarks/HyperUI.Benchmarks -- --filter '*RenderBackendFrame*'
-dotnet run --file src/tools/AuditAllocations.cs -- '*RenderBackendFrame*'
-```
-
-An allocation that cannot be removed is explained in `src/benchmarks/allocations-explained.json`.
-
-## Contributing
-
-Bug reports, feature requests and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as [SECURITY.md](SECURITY.md) describes.
-
-## Licence
-
-MIT. See [LICENSE](LICENSE).
+Released under the MIT Licence. See [LICENSE](LICENSE).

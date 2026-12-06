@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <Description>Allocation and throughput benchmarks for HyperPresentation.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Vulkan\HyperPresentation.Rendering.Vulkan.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Direct3D\HyperPresentation.Rendering.Direct3D.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Direct3D12\HyperPresentation.Rendering.Direct3D12.csproj" />
+    <ProjectReference Include="..\HyperPresentation.Benchmarks.Generator\HyperPresentation.Benchmarks.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+  </ItemGroup>
+
+  <!-- The stand-in font the control tests draw with, so the benchmarks measure the controls and not a font engine. -->
+  <ItemGroup>
+    <Compile Include="..\..\tests\HyperPresentation.Controls.Tests\BlockTextPainter.cs" Link="Controls\BlockTextPainter.cs" />
+  </ItemGroup>
+</Project>

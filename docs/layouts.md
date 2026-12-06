@@ -1,12 +1,12 @@
 # Layouts
 
-A layout is a `*.ui.json` file that the HyperUI source generator turns into a partial C# class at build time. Nothing is parsed or reflected over when the app runs, so views are trim and Native AOT safe. This page is the full format; [layout elements](layout-elements.md) lists every element and member, and [`hyperui-layout.schema.json`](../src/HyperUI.Controls/Declarative/hyperui-layout.schema.json) gives editors the same list for completion and checking. A test writes both from the element types, so neither falls behind them.
+A layout is a `*.ui.json` file that the HyperPresentation source generator turns into a partial C# class at build time. Nothing is parsed or reflected over when the app runs, so views are trim and Native AOT safe. This page is the full format; [layout elements](layout-elements.md) lists every element and member, and [`hyperpresentation-layout.schema.json`](../src/HyperPresentation.Controls/Declarative/hyperpresentation-layout.schema.json) gives editors the same list for completion and checking. A test writes both from the element types, so neither falls behind them.
 
 ## The file
 
 ```json
 {
-  "$schema": "https://github.com/glennawatson/HyperUI/blob/main/src/HyperUI.Controls/Declarative/hyperui-layout.schema.json",
+  "$schema": "https://github.com/glennawatson/HyperPresentation/blob/main/src/HyperPresentation.Controls/Declarative/hyperpresentation-layout.schema.json",
   // Comments are allowed, as in C#.
   "class": "MyApp.Views.SettingsView",
   "viewModel": "MyApp.ViewModels.SettingsViewModel",
@@ -21,11 +21,11 @@ A layout is a `*.ui.json` file that the HyperUI source generator turns into a pa
 | `root` | yes | The root element. |
 | `$schema` | no | Points editors at the schema. |
 
-Add layouts to a project as `AdditionalFiles`; the `HyperUI.Controls` package does this for every `*.ui.json` under the project.
+Add layouts to a project as `AdditionalFiles`; the `HyperPresentation.Controls` package does this for every `*.ui.json` under the project.
 
 ## Elements
 
-Each element is an object with a `type`: a bare name from `HyperUI.Controls.Elements`, such as `Button`, or the full name of your own class that derives from `Element` and has a constructor without parameters. `name` makes the element a property of the generated class. `children` fills a panel; its order is the order on screen and for the keyboard. Every other member sets a property or wires a signal, written in camel case.
+Each element is an object with a `type`: a bare name from `HyperPresentation.Controls.Elements`, such as `Button`, or the full name of your own class that derives from `Element` and has a constructor without parameters. `name` makes the element a property of the generated class. `children` fills a panel; its order is the order on screen and for the keyboard. Every other member sets a property or wires a signal, written in camel case.
 
 Every element takes `isEnabled`, `isVisible`, `width`, `height`, `grow` and `toolTip`. Panels also take `spacing` and `padding`, which default to the look's.
 
@@ -133,6 +133,6 @@ Mistakes are reported at their line and column in the layout:
 | HUI017 | error | The element type is abstract or has no constructor without parameters. |
 | HUI018 | error | The layout has no `root`. |
 | HUI019 | error | Two layouts build the same class. |
-| HUI020 | error | The project does not reference HyperUI.Controls. |
+| HUI020 | error | The project does not reference HyperPresentation.Controls. |
 | HUI021 | warning | The layout has a member the format does not know. |
 | HUI100 | warning | The result of `Bind` is dropped, so the bindings are never disposed. |

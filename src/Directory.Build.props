@@ -11,14 +11,14 @@
     <DebugType>embedded</DebugType>
     <Authors>Glenn Watson and Contributors</Authors>
     <Company>Glenn Watson and Contributors</Company>
-    <Product>HyperUI</Product>
+    <Product>HyperPresentation</Product>
     <Copyright>Copyright (c) Glenn Watson and Contributors</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageIcon>HyperUI-128.png</PackageIcon>
-    <PackageProjectUrl>https://github.com/glennawatson/HyperUI</PackageProjectUrl>
+    <PackageIcon>HyperPresentation-128.png</PackageIcon>
+    <PackageProjectUrl>https://github.com/glennawatson/HyperPresentation</PackageProjectUrl>
     <PackageTags>ui;windowing;vulkan;direct3d;metal;wayland;x11;win32;cocoa;accessibility</PackageTags>
-    <RepositoryUrl>https://github.com/glennawatson/HyperUI</RepositoryUrl>
+    <RepositoryUrl>https://github.com/glennawatson/HyperPresentation</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -49,7 +49,7 @@
   </PropertyGroup>
 
   <!-- Every shipped assembly must be trim and Native AOT safe, and ships as a package. The Roslyn generator loads into the compiler as netstandard2.0. -->
-  <PropertyGroup Condition="'$(IsTestProject)' != 'true' and '$(IsBenchmarkProject)' != 'true' and '$(MSBuildProjectName)' != 'HyperUI.Benchmarks.Generator' and '$(MSBuildProjectName)' != 'HyperUI.Controls.Generator'">
+  <PropertyGroup Condition="'$(IsTestProject)' != 'true' and '$(IsBenchmarkProject)' != 'true' and '$(MSBuildProjectName)' != 'HyperPresentation.Benchmarks.Generator' and '$(MSBuildProjectName)' != 'HyperPresentation.Controls.Generator'">
     <IsAotCompatible>true</IsAotCompatible>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
@@ -91,6 +91,6 @@
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)..\LICENSE" Pack="true" PackagePath="\" Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)..\README.md" Pack="true" PackagePath="\" Visible="false" />
-    <None Include="$(MSBuildThisFileDirectory)..\icons\HyperUI-128.png" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)..\icons\HyperPresentation-128.png" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
 </Project>

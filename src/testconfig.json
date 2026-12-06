@@ -11,7 +11,7 @@
                 "SkipAutoProperties": true,
                 "ModulePaths": {
                     "Include": [
-                        "HyperUI.*"
+                        "HyperPresentation.*"
                     ],
                     "Exclude": [
                         ".*Tests\\.dll$",

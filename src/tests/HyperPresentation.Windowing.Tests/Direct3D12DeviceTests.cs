@@ -1,0 +1,102 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Runtime.Versioning;
+using HyperPresentation.Platform.Windows.Win32;
+using HyperPresentation.Rendering.Direct3D12;
+using HyperPresentation.Windowing.Rendering;
+
+namespace HyperPresentation.Windowing.Tests;
+
+/// <summary>Drives the Direct3D 12 device directly, to reach the sizes and states a backend never asks of it. These run only on Windows.</summary>
+[NotInParallel]
+[SupportedOSPlatform("windows")]
+public sealed class Direct3D12DeviceTests
+{
+    /// <summary>Why a test is skipped off Windows.</summary>
+    private const string WindowsOnly = "Direct3D 12 only runs on Windows.";
+
+    /// <summary>Why a test is skipped when the session has no desktop.</summary>
+    private const string NeedsADesktop = "This session has no desktop for a swap chain to present to.";
+
+    /// <summary>The side of the frames in pixels.</summary>
+    private const int Side = 8;
+
+    /// <summary>A wider side, for resizing.</summary>
+    private const int WiderSide = 16;
+
+    /// <summary>The bytes of a pixel.</summary>
+    private const int BytesPerPixel = 4;
+
+    /// <summary>Verifies that a device without a window refuses to be read before it has a frame, ignores sizes with nothing to draw, and is not removed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DeviceWithoutAWindow_ReadsOnlyOnceSized()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Skip.Test(WindowsOnly);
+            return;
+        }
+
+        using var device = new Direct3D12Device(0);
+        var pixels = new byte[Side * Side * BytesPerPixel];
+        var unreadable = Throws(() => device.ReadPixels(pixels));
+        device.Resize(0, Side);
+        device.Resize(Side, 0);
+        device.Resize(-1, -1);
+        var hadTarget = device.HasTarget;
+        device.Resize(Side, Side);
+
+        await Assert.That(unreadable).IsTrue();
+        await Assert.That(hadTarget).IsFalse();
+        await Assert.That(device.HasTarget).IsTrue();
+        await Assert.That(device.HasWindow).IsFalse();
+    }
+
+    /// <summary>Verifies that a device for a window presents to it, resizes it and refuses to be read back.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DeviceForAWindow_PresentsAndRefusesToBeRead()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Skip.Test(WindowsOnly);
+            return;
+        }
+
+        if (!Win32DialogDriver.CanShowDialogs)
+        {
+            Skip.Test(NeedsADesktop);
+            return;
+        }
+
+        using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
+        using var device = new Direct3D12Device((nint)window.WindowHandle);
+        device.Resize(Side, Side);
+        device.BeginFrame();
+        device.EndFrame();
+        device.Resize(WiderSide, Side);
+        var unreadable = Throws(() => device.ReadPixels(new byte[Side * Side * BytesPerPixel]));
+
+        await Assert.That(device.HasWindow).IsTrue();
+        await Assert.That(unreadable).IsTrue();
+    }
+
+    /// <summary>Runs an action and says whether it threw the exception a refused read gives.</summary>
+    /// <param name="action">The action.</param>
+    /// <returns><see langword="true"/> when it threw <see cref="InvalidOperationException"/>.</returns>
+    private static bool Throws(Action action)
+    {
+        try
+        {
+            action();
+            return false;
+        }
+        catch (InvalidOperationException)
+        {
+            return true;
+        }
+    }
+}

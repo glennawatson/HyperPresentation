@@ -5,7 +5,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
-namespace HyperUI.Scripts;
+namespace HyperPresentation.Scripts;
 
 /// <summary>Runs repository tools with argument boundaries and cancellation preserved.</summary>
 internal static class ScriptProcess
@@ -39,7 +39,7 @@ internal static class ScriptProcess
             }
         }
 
-        throw new DirectoryNotFoundException("Cannot locate the checkout containing HyperUI.slnx from the source path, GITHUB_WORKSPACE or working directory.");
+        throw new DirectoryNotFoundException("Cannot locate the checkout containing HyperPresentation.slnx from the source path, GITHUB_WORKSPACE or working directory.");
     }
 
     /// <summary>Starts a child with explicit arguments and environment overrides.</summary>
@@ -150,5 +150,5 @@ internal static class ScriptProcess
     /// <param name="directory">The candidate checkout directory.</param>
     /// <returns>Whether the solution is present.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool IsCheckout(string directory) => File.Exists(Path.Combine(directory, "src", "HyperUI.slnx"));
+    private static bool IsCheckout(string directory) => File.Exists(Path.Combine(directory, "src", "HyperPresentation.slnx"));
 }

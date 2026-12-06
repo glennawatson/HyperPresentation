@@ -2,13 +2,13 @@
 
 ## Supported versions
 
-Security fixes ship in the latest release of HyperUI. Include the version or commit you tested.
+Security fixes ship in the latest release of HyperPresentation. Include the version or commit you tested.
 
 ## Reporting a vulnerability
 
-Use GitHub's private vulnerability reporting form for HyperUI. Keep security reports and sample files in the private advisory thread.
+Use GitHub's private vulnerability reporting form for HyperPresentation. Keep security reports and sample files in the private advisory thread.
 
-**[Report a vulnerability](https://github.com/glennawatson/HyperUI/security/advisories/new)**
+**[Report a vulnerability](https://github.com/glennawatson/HyperPresentation/security/advisories/new)**
 
 Describe the steps to reproduce the issue, the environment you tested and the impact. If a small project helps reproduce it, remove credentials and personal data before attaching it.
 

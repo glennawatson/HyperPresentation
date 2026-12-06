@@ -1,9 +1,9 @@
 # Project rules
 
-HyperUI is a toolkit-free UI layer for .NET on Linux, Windows and macOS: native windows, GPU and CPU render backends, input and screen reader access. Its first user is HyperPDF, whose primary users are people with ADHD or autism, so keep controls clear, stable and adjustable, and improve low-vision access alongside.
+HyperPresentation is a toolkit-free UI layer for .NET on Linux, Windows and macOS: native windows, GPU and CPU render backends, input and screen reader access. Its first user is HyperPDF, whose primary users are people with ADHD or autism, so keep controls clear, stable and adjustable, and improve low-vision access alongside.
 
 - **Frozen collections are banned.** Use `Dictionary` or `HashSet`. The global long-running-application exception does not apply.
-- **No UI toolkit and no XAML.** HyperUI owns its windows and render backends per platform. Never add Avalonia, MAUI, GTK, Qt or a wrapper library.
+- **No UI toolkit and no XAML.** HyperPresentation owns its windows and render backends per platform. Never add Avalonia, MAUI, GTK, Qt or a wrapper library.
 - **Nothing app-specific.** No PDF, document or viewer types. An app passes its own names, settings and content in.
 
 ## Working under a goal
@@ -33,14 +33,14 @@ HyperUI is a toolkit-free UI layer for .NET on Linux, Windows and macOS: native 
 - C# 15 is on. Use unions only for reference-type cases.
 - Analyzers: only 0, 1 and -1 inline (hex tables are fine); complexity 10, cognitive 15; no `x++` inside an expression; members of internal types are internal; overloads, not optional parameters; braced switch sections. Fix warnings, never suppress.
 - Native code: P/Invokes use `LibraryImport` and live in a `NativeMethods` class per library. The platform layers and render backends bind the operating system directly (X11, Wayland, Win32, Cocoa, Vulkan, Direct3D, Metal, AT-SPI over D-Bus, UI Automation). Ask the owner before adding any other native library.
-- No `InternalsVisibleTo` to a production assembly. Share source between projects with an explicit `Compile Include`, as `HyperUI.Rendering.Direct3D12` does for the Direct3D shader bytecode.
+- No `InternalsVisibleTo` to a production assembly. Share source between projects with an explicit `Compile Include`, as `HyperPresentation.Rendering.Direct3D12` does for the Direct3D shader bytecode.
 
 ## Layout
 
-- `src/HyperUI.Core` — primitives every layer shares: the accessibility tree, BGRA render surfaces, layout rectangles, keyboard and pointer vocabulary, native library loading.
-- `src/HyperUI.Windowing` — contracts shared by every platform: `IPlatformWindow`, `IRenderBackend`, `IFramePass`, `IAccessibilityBridge`, `AccessibleWindow`.
-- `src/HyperUI.Rendering.Cpu`, `.Vulkan`, `.Direct3D`, `.Direct3D12`, `.Metal` — render backends. GPU is the default; CPU is the fallback.
-- `src/HyperUI.Platform.Linux` (Wayland, X11, AT-SPI), `src/HyperUI.Platform.Windows` (Win32, UI Automation), `src/HyperUI.Platform.MacOS` (Cocoa, NSAccessibility) — platform windows and accessibility bridges. `LinuxPlatform.Open`, `WindowsPlatform.Open` and `MacOSPlatform.Open` give an app its window.
+- `src/HyperPresentation.Core` — primitives every layer shares: the accessibility tree, BGRA render surfaces, layout rectangles, keyboard and pointer vocabulary, native library loading.
+- `src/HyperPresentation.Windowing` — contracts shared by every platform: `IPlatformWindow`, `IRenderBackend`, `IFramePass`, `IAccessibilityBridge`, `AccessibleWindow`.
+- `src/HyperPresentation.Rendering.Cpu`, `.Vulkan`, `.Direct3D`, `.Direct3D12`, `.Metal` — render backends. GPU is the default; CPU is the fallback.
+- `src/HyperPresentation.Platform.Linux` (Wayland, X11, AT-SPI), `src/HyperPresentation.Platform.Windows` (Win32, UI Automation), `src/HyperPresentation.Platform.MacOS` (Cocoa, NSAccessibility) — platform windows and accessibility bridges. `LinuxPlatform.Open`, `WindowsPlatform.Open` and `MacOSPlatform.Open` give an app its window.
 - Tests are in `src/tests`, benchmarks in `src/benchmarks`, single-file tools in `src/tools`.
 
 ## Verification
@@ -48,14 +48,14 @@ HyperUI is a toolkit-free UI layer for .NET on Linux, Windows and macOS: native 
 Always pass `-v q --nologo` (and `--no-restore` after the first build). Filter tests to the class or method being worked on until final verification. Warnings are failures. With SDK 11, use absolute paths for `--project`; runner arguments follow `--`.
 
 ```console
-dotnet build src/HyperUI.slnx -v q --nologo
-dotnet test --project "$PWD/src/tests/HyperUI.Windowing.Tests/HyperUI.Windowing.Tests.csproj" -f net11.0 -v q --nologo --no-restore -- --treenode-filter '/*/*/ClassName/*'
-dotnet run -c Release -f net11.0 --project src/benchmarks/HyperUI.Benchmarks -- --filter '*Relevant*'
+dotnet build src/HyperPresentation.slnx -v q --nologo
+dotnet test --project "$PWD/src/tests/HyperPresentation.Windowing.Tests/HyperPresentation.Windowing.Tests.csproj" -f net11.0 -v q --nologo --no-restore -- --treenode-filter '/*/*/ClassName/*'
+dotnet run -c Release -f net11.0 --project src/benchmarks/HyperPresentation.Benchmarks -- --filter '*Relevant*'
 dotnet run --file src/tools/AuditAllocations.cs -- '*Relevant*'
 ```
 
 Windows-only tests (Win32, UI Automation, Direct3D) run on the local Windows VM with `winvm test` from the repository root. There is no local macOS machine: the Cocoa and Metal code is built and tested only by CI, which runs with `includeMacOS: true`.
 
-Until HyperUI is published, pack it into the sibling `nuget` folder that HyperPDF's `nuget.config` reads: `dotnet pack src/HyperUI.slnx -c Release -o ../nuget -v q --nologo`. A repack of the same version needs the `hyperui.*` folders removed from the NuGet package cache before HyperPDF restores it.
+Until HyperPresentation is published, pack it into the sibling `nuget` folder that HyperPDF's `nuget.config` reads: `dotnet pack src/HyperPresentation.slnx -c Release -o ../nuget -v q --nologo`. A repack of the same version needs the `hyperpresentation.*` folders removed from the NuGet package cache before HyperPDF restores it.
 
 Keep `README.md` for people using the packages. Add no attribution trailers. Follow the user's current commit and publishing instructions.

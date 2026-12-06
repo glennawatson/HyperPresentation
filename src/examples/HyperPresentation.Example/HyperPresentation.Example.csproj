@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <Description>A settings window declared in JSON and run with UiApp, as an app built on HyperPresentation would.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperPresentation.App\HyperPresentation.App.csproj" />
+    <!-- A package reference to HyperPresentation.Controls brings the generator and its props; in this repository they are referenced directly. -->
+    <ProjectReference Include="..\..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Import Project="..\..\HyperPresentation.Controls\buildTransitive\HyperPresentation.Controls.props" />
+</Project>

@@ -8,8 +8,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using HyperUI.Scripts;
-using ComparisonRun = HyperUI.Scripts.CompareBenchmarks.ComparisonRun;
+using HyperPresentation.Scripts;
+using ComparisonRun = HyperPresentation.Scripts.CompareBenchmarks.ComparisonRun;
 
 const string SingleIteration = "1";
 
@@ -50,7 +50,7 @@ var filters = args[1..(leewayIndex < 0 ? args.Length : leewayIndex)];
 var output = Path.Combine(
     Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
     ".cache",
-    "hyperui",
+    "hyperpresentation",
     "benchmark-comparisons",
     Guid.NewGuid().ToString("N"));
 
@@ -79,7 +79,7 @@ if (added != 0)
 
 try
 {
-    var relative = Path.Combine("src", "benchmarks", "HyperUI.Benchmarks");
+    var relative = Path.Combine("src", "benchmarks", "HyperPresentation.Benchmarks");
     CopyBenchmarks(Path.Combine(root, relative), Path.Combine(baseline, relative));
     string[] allocation = [
         "--launchCount",
@@ -226,7 +226,7 @@ static void CopyBenchmarks(string source, string destination)
     }
 }
 
-namespace HyperUI.Scripts
+namespace HyperPresentation.Scripts
 {
     /// <summary>Holds the comparison run settings.</summary>
     internal static class CompareBenchmarks

@@ -2,11 +2,11 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-namespace HyperUI.Scripts;
+namespace HyperPresentation.Scripts;
 
 /// <summary>
 /// Checks a trace path given on the command line. Traces are only read from the working folder or the audit folder under
-/// <c>~/.cache/hyperui</c>, where the audit scripts write them, so an argument cannot point a tool at any other folder.
+/// <c>~/.cache/hyperpresentation</c>, where the audit scripts write them, so an argument cannot point a tool at any other folder.
 /// </summary>
 internal static class TracePaths
 {
@@ -22,7 +22,7 @@ internal static class TracePaths
     {
         var full = Path.GetFullPath(path);
         var working = WithSeparator(Environment.CurrentDirectory);
-        var cache = WithSeparator(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", "hyperui"));
+        var cache = WithSeparator(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", "hyperpresentation"));
         if (full.StartsWith(working, PathComparison) || full.StartsWith(cache, PathComparison))
         {
             return full;

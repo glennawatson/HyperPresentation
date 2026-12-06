@@ -8,7 +8,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using HyperUI.Scripts;
+using HyperPresentation.Scripts;
 
 // Build once, measure all requested filters in one process, then explain the trace.
 var toolRoot = ScriptProcess.Root();
@@ -59,12 +59,12 @@ if (framework is not ("net10.0" or "net11.0"))
     throw new ArgumentException("BENCHMARK_FRAMEWORK must be net10.0 or net11.0.");
 }
 
-var project = Path.Combine(root, "src", "benchmarks", "HyperUI.Benchmarks");
+var project = Path.Combine(root, "src", "benchmarks", "HyperPresentation.Benchmarks");
 
 var output = Path.Combine(
     Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
     ".cache",
-    "hyperui",
+    "hyperpresentation",
     "allocation-audits",
     Guid.NewGuid().ToString("N"));
 
@@ -76,7 +76,7 @@ var build = await ScriptProcess.RunAsync(
     ScriptProcess.Dotnet,
     [
         "build",
-        Path.Combine(project, "HyperUI.Benchmarks.csproj"),
+        Path.Combine(project, "HyperPresentation.Benchmarks.csproj"),
         "-c",
         "Release",
         "-f",
@@ -105,13 +105,13 @@ var environment = new Dictionary<string, string?>
 {
     ["DOTNET_EnableEventPipe"] = "1",
     ["DOTNET_EventPipeOutputPath"] = Path.Combine(output, "alloc-{pid}.nettrace"),
-    ["DOTNET_EventPipeConfig"] = "Microsoft-Windows-DotNETRuntime:0x412A0011:5,HyperUI.AllocationHarness:0xFFFFFFFFFFFFFFFF:5",
+    ["DOTNET_EventPipeConfig"] = "Microsoft-Windows-DotNETRuntime:0x412A0011:5,HyperPresentation.AllocationHarness:0xFFFFFFFFFFFFFFFF:5",
 };
 
 var harness = await ScriptProcess.RunAsync(
     ScriptProcess.Dotnet,
     [
-        Path.Combine(project, "bin", "Release", framework, "HyperUI.Benchmarks.dll"),
+        Path.Combine(project, "bin", "Release", framework, "HyperPresentation.Benchmarks.dll"),
         "--alloc",
         "--filter",
         ..filters],
