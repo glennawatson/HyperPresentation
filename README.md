@@ -301,6 +301,10 @@ Every element below works both in C# (`HyperPresentation.Controls.Elements`) and
 | `SheetView` | Multi-threaded tiled document and page viewer with smooth zoom, pan, spreads and overlays. |
 | `ImageView` | Aspect-preserving image view backed by a cached render surface that never stretches past 1:1 pixels. |
 | `Canvas` | Focusable custom-drawn box (`ICanvasContent`) with pointer capture, cursor shapes and screen reader role/label. |
+
+For content too large to lay out at once, call `canvas.SetScrollExtent(new(width, height))` with the full size in device pixels at the current zoom. The canvas keeps its normal layout size and adds bars where the content overflows. In `ICanvasContent.Paint`, use `canvas.Scroll.X` and `.Y` as the content origin visible at `frame.Bounds`' top-left corner, and draw just the tiles that intersect `frame.Clip`.
+
+Call `canvas.ScrollTo(x, y)` for navigation, and subscribe to `canvas.ScrollChanged` for changes to the offset, extent or viewport. Use these APIs on the UI thread. Scroll offsets clamp when the viewport or zoomed extent changes. The content has first refusal on wheel and keyboard input; unhandled arrows, page keys, Home, End and wheel input scroll the canvas. Shift+wheel or a sideways wheel scrolls across. Press a bar's track to move by one viewport, or drag its thumb. You can also use these APIs on a named `Canvas` from a JSON layout.
 | `ProgressBar` | Determinate or indeterminate linear progress bar. |
 | `ProgressRing` | Compact circular dot ring that fills clockwise from `0` to `1`. |
 | `BusyIndicator` | Spinning ring for work of unknown duration (pauses motion automatically when reduced motion is active). |

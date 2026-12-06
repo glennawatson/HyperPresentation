@@ -25,7 +25,7 @@ public interface ICanvasContent
     /// text while it has the keyboard. Positions are in the window's device pixels; subtract the bounds' corner for the canvas's own.
     /// </summary>
     /// <param name="windowEvent">The event.</param>
-    /// <param name="bounds">The canvas's box.</param>
+    /// <param name="bounds">The canvas's viewport, excluding its scroll bars.</param>
     /// <returns><see langword="true"/> when the content used it; otherwise the tree handles it as usual.</returns>
     bool Handle(in WindowEvent windowEvent, in LayoutRect bounds);
 }

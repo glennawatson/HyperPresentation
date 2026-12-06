@@ -9,8 +9,8 @@ using HyperPresentation.Core.Layout;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Where and when a canvas is drawn.</summary>
-/// <param name="Bounds">The canvas's box in the window's device pixels.</param>
-/// <param name="Clip">The part of the box that shows, inside any scrolled view around it.</param>
+/// <param name="Bounds">The canvas's viewport in window device pixels, excluding its scroll bars.</param>
+/// <param name="Clip">The visible part of the viewport after clipping by any surrounding view.</param>
 /// <param name="Look">The look, for content that draws in the controls' colours and text.</param>
 /// <param name="Clock">The time the frame shows, in seconds, which animations follow.</param>
 /// <param name="HasKeyboard">Whether the canvas has the keyboard.</param>

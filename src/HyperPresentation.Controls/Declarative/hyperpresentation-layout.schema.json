@@ -615,6 +615,10 @@
           ],
           "description": "What screen readers take the canvas to be."
         },
+        "scrollChanged": {
+          "$ref": "#/$defs/signal",
+          "description": "Changes to the extent, viewport or clamped offset, reported on the UI thread."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
