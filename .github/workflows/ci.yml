@@ -17,7 +17,7 @@ jobs:
       contents: read
       actions: write
       pull-requests: write
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-setup-and-build.yml@2260eeb22becfebb77e5c870f26a0e5ab11cdee6 # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-setup-and-build.yml@61a44d161c3d00272b8f13a45b7a4c5042f5aa09 # main
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
@@ -42,7 +42,7 @@ jobs:
     steps:
       - name: Check for changes affecting macOS
         id: changes
-        uses: glennawatson/actions-common/.github/actions/detect-changes@2260eeb22becfebb77e5c870f26a0e5ab11cdee6 # main
+        uses: glennawatson/actions-common/.github/actions/detect-changes@61a44d161c3d00272b8f13a45b7a4c5042f5aa09 # main
         with:
           detect-macos: 'true'
   # The shared build covers x64 Linux, Windows and macOS. These runners cover the other architectures.
@@ -52,7 +52,7 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04-arm, windows-11-arm]
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-build-and-test.yml@2260eeb22becfebb77e5c870f26a0e5ab11cdee6 # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-build-and-test.yml@61a44d161c3d00272b8f13a45b7a4c5042f5aa09 # main
     with:
       runner: ${{ matrix.runner }}
       srcFolder: 'src'
@@ -70,7 +70,7 @@ jobs:
       fail-fast: false
       matrix:
         runner: [macos-15-intel]
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-build-and-test.yml@2260eeb22becfebb77e5c870f26a0e5ab11cdee6 # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-build-and-test.yml@61a44d161c3d00272b8f13a45b7a4c5042f5aa09 # main
     with:
       runner: ${{ matrix.runner }}
       # If change detection fails, require the full macOS checks.
@@ -92,13 +92,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup .NET Environment
-        uses: glennawatson/actions-common/.github/actions/dotnet-environment@2260eeb22becfebb77e5c870f26a0e5ab11cdee6 # main
+        uses: glennawatson/actions-common/.github/actions/dotnet-environment@61a44d161c3d00272b8f13a45b7a4c5042f5aa09 # main
         with:
           stamp-version: 'false'
           dotnet-versions: 11.0.x
       # Shared source files are pulled in by the entry points, so only entry points are built.
       - name: Build the tools and scripts
-        uses: glennawatson/actions-common/.github/actions/dotnet-build-file-based-apps@2260eeb22becfebb77e5c870f26a0e5ab11cdee6 # main
+        uses: glennawatson/actions-common/.github/actions/dotnet-build-file-based-apps@61a44d161c3d00272b8f13a45b7a4c5042f5aa09 # main
         with:
           apps: |
             src/tools/*.cs
