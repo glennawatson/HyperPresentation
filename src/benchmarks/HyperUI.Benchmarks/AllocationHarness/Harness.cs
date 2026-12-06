@@ -16,6 +16,9 @@ internal static class Harness
     /// <summary>The marker for the filter argument.</summary>
     private const string FilterOption = "--filter";
 
+    /// <summary>The longest a filter may take to match one benchmark name.</summary>
+    private static readonly TimeSpan MatchTimeout = TimeSpan.FromSeconds(1);
+
     /// <summary>Runs the benchmarks whose names match the filters in the arguments.</summary>
     /// <param name="args">The arguments: <c>--alloc</c>, and <c>--filter</c> followed by globs.</param>
     /// <param name="output">Where progress and failures are written.</param>
@@ -50,5 +53,8 @@ internal static class Harness
     /// <param name="glob">The glob.</param>
     /// <returns>The expression.</returns>
     private static Regex Glob(string glob) =>
-        new($"^{Regex.Escape(glob).Replace("\\*", ".*", StringComparison.Ordinal).Replace("\\?", ".", StringComparison.Ordinal)}$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        new(
+            $"^{Regex.Escape(glob).Replace("\\*", ".*", StringComparison.Ordinal).Replace("\\?", ".", StringComparison.Ordinal)}$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+            MatchTimeout);
 }

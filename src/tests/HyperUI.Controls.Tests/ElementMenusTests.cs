@@ -1,0 +1,355 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperUI.Controls.Elements;
+using HyperUI.Core.Input;
+using HyperUI.Windowing.Windows;
+using ReactiveUI.Primitives;
+
+namespace HyperUI.Controls.Tests;
+
+/// <summary>Checks how open menus follow the pointer and the keyboard, and how shortcuts and bars behave at the edges.</summary>
+public sealed class ElementMenusTests
+{
+    /// <summary>The viewport's width.</summary>
+    private const int Width = 640;
+
+    /// <summary>The viewport's height.</summary>
+    private const int Height = 400;
+
+    /// <summary>The row of the Export item.</summary>
+    private const int ExportRow = 2;
+
+    /// <summary>The row of the separator.</summary>
+    private const int SeparatorRow = 3;
+
+    /// <summary>The row of the heading.</summary>
+    private const int HeadingRow = 4;
+
+    /// <summary>The row of the disabled item.</summary>
+    private const int OffRow = 5;
+
+    /// <summary>Verifies that pointing at rows lights them, pointing at a submenu row opens it, and pointing elsewhere closes it again.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Pointer_LightsRowsAndOpensSubmenus()
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        driver.Click(parts.File);
+        var menu = driver.Host.Menus[0];
+        var look = driver.Host.Look;
+        var openRow = ElementMenus.RowBounds(look, menu, 0);
+        var exportRow = ElementMenus.RowBounds(look, menu, ExportRow);
+        var separator = ElementMenus.RowBounds(look, menu, SeparatorRow);
+
+        _ = driver.Move(openRow.X + 1, openRow.Y + 1);
+        var lit = menu.Highlight;
+        var same = driver.Move(openRow.X + 1, openRow.Y + 1);
+        _ = driver.Move(exportRow.X + 1, exportRow.Y + 1);
+        var depth = driver.Host.Menus.Count;
+        _ = driver.Move(separator.X + 1, separator.Y);
+        var onSeparator = menu.Highlight;
+        _ = driver.Move(openRow.X + 1, openRow.Y + 1);
+        var closed = driver.Host.Menus.Count;
+        _ = driver.Move(menu.Bounds.Right + (Width >> 1), Height - 1);
+        var outside = driver.Host.IsMenuOpen;
+
+        await Assert.That(lit).IsEqualTo(0);
+        await Assert.That(same).IsTrue();
+        await Assert.That(depth).IsEqualTo(1 + 1);
+        await Assert.That(onSeparator).IsEqualTo(-1);
+        await Assert.That(closed).IsEqualTo(1);
+        await Assert.That(outside).IsTrue();
+    }
+
+    /// <summary>Verifies that moving along the bar with a menu open switches to the title under the pointer.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Pointer_SwitchesTheBarsMenu()
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        driver.Click(parts.File);
+
+        _ = driver.MoveTo(parts.File);
+        var same = driver.Host.Menus[0].Source;
+        _ = driver.MoveTo(parts.ViewMenu);
+        var switched = driver.Host.Menus[0].Source;
+        _ = driver.Move(Width - 1, 1);
+
+        await Assert.That(same).IsEqualTo(parts.File);
+        await Assert.That(switched).IsEqualTo(parts.ViewMenu);
+    }
+
+    /// <summary>Verifies that pressing a separator, a heading, a disabled item or an item with a submenu behaves as the user expects.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Press_HandlesSpecialRows()
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        driver.Click(parts.File);
+        var menu = driver.Host.Menus[0];
+        var look = driver.Host.Look;
+        var separator = ElementMenus.RowBounds(look, menu, SeparatorRow);
+        var heading = ElementMenus.RowBounds(look, menu, HeadingRow);
+        var off = ElementMenus.RowBounds(look, menu, OffRow);
+        var export = ElementMenus.RowBounds(look, menu, ExportRow);
+        var offClicks = 0;
+        using var watch = parts.Off.Clicked.SubscribeSafe(_ => offClicks++);
+
+        _ = driver.Down(separator.X + 1, separator.Y);
+        _ = driver.Down(heading.X + 1, heading.Y + 1);
+        _ = driver.Down(off.X + 1, off.Y + 1);
+        _ = driver.Down(export.X + 1, export.Y + 1);
+        var depth = driver.Host.Menus.Count;
+        var up = driver.Up(export.X + 1, export.Y + 1);
+
+        await Assert.That(offClicks).IsEqualTo(0);
+        await Assert.That(depth).IsEqualTo(1 + 1);
+        await Assert.That(up).IsTrue();
+    }
+
+    /// <summary>Verifies that Up and Down wrap and skip what cannot be chosen, Space chooses, and Escape closes one menu at a time.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Keys_WrapChooseAndEscape()
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        var saves = 0;
+        using var watch = parts.Save.Clicked.SubscribeSafe(_ => saves++);
+
+        _ = driver.Key(Key.F10);
+        _ = driver.Key(Key.Up);
+        var wrapped = driver.Host.MenuFocus;
+        _ = driver.Key(Key.Down);
+        _ = driver.Key(Key.Down);
+        _ = driver.Key(Key.Down);
+        _ = driver.Key(Key.Space);
+        var inSubmenu = driver.Host.Menus.Count;
+        _ = driver.Key(Key.Escape);
+        var afterEscape = driver.Host.Menus.Count;
+        _ = driver.Key(Key.Left);
+        var afterLeft = driver.Host.IsMenuOpen;
+        _ = driver.Key(Key.Space);
+        var closed = driver.Host.IsMenuOpen;
+        _ = driver.Key(Key.F10);
+        _ = driver.Key(Key.Down);
+        _ = driver.Key(Key.Space);
+        _ = driver.Key(Key.F10);
+        _ = driver.Key(Key.Escape);
+
+        await Assert.That(wrapped).IsEqualTo(parts.Quit);
+        await Assert.That(inSubmenu).IsEqualTo(1 + 1);
+        await Assert.That(afterEscape).IsEqualTo(1);
+        await Assert.That(afterLeft).IsTrue();
+        await Assert.That(closed).IsFalse();
+        await Assert.That(saves).IsEqualTo(1);
+        await Assert.That(driver.Host.IsMenuOpen).IsFalse();
+    }
+
+    /// <summary>Verifies that Left and Right from a menu at the top move across the bar, and that other keys are taken without effect.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Keys_MoveAcrossTheBar()
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+
+        _ = driver.Key(Key.F10);
+        _ = driver.Key(Key.Left);
+        var wrapped = driver.Host.Menus[0].Source;
+        _ = driver.Key(Key.Right);
+        var back = driver.Host.Menus[0].Source;
+        var other = driver.Key(Key.A);
+
+        await Assert.That(wrapped).IsEqualTo(parts.ViewMenu);
+        await Assert.That(back).IsEqualTo(parts.File);
+        await Assert.That(other).IsTrue();
+    }
+
+    /// <summary>Verifies that a menu shown on its own ignores Left and Right, and a pointer and typed text over it are used.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ShownMenu_IgnoresBarKeys()
+    {
+        var column = new Column();
+        column.Add(new Label { Text = "Body" });
+        using var driver = new ElementDriver(column, Width, Height);
+        var menu = new Menu();
+        menu.Add(new MenuItem { Text = "Copy" });
+        menu.Add(new MenuItem { Text = "Paste", Shortcut = "Ctrl+V" });
+        driver.Host.ShowMenu(menu, 1, 1);
+
+        var left = driver.Key(Key.Right);
+        var typed = driver.Send(WindowEventKind.TextInput, 0, 0, 'x', KeyModifiers.None);
+        var up = driver.Send(WindowEventKind.PointerUp, 1, 1, (uint)PointerButtons.Left, KeyModifiers.None);
+        var scrolled = driver.Send(WindowEventKind.Scrolled, 1, 1, 0, KeyModifiers.None);
+        driver.Paint();
+        _ = driver.Key(Key.Escape);
+
+        await Assert.That(left).IsTrue();
+        await Assert.That(typed).IsTrue();
+        await Assert.That(up).IsTrue();
+        await Assert.That(scrolled).IsFalse();
+        await Assert.That(driver.Host.IsMenuOpen).IsFalse();
+    }
+
+    /// <summary>Verifies that a submenu opens to the left when there is no room on the right.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Submenu_OpensLeftWhenThereIsNoRoom()
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        var menu = new Menu();
+        var more = new MenuItem { Text = "More" };
+        more.Add(new MenuItem { Text = "A very long item name to widen the menu" });
+        menu.Add(more);
+        driver.Host.ShowMenu(menu, Width, 1);
+
+        _ = driver.Key(Key.Down);
+        _ = driver.Key(Key.Right);
+
+        await Assert.That(driver.Host.Menus.Count).IsEqualTo(1 + 1);
+        await Assert.That(driver.Host.Menus[1].Bounds.X).IsLessThan(driver.Host.Menus[0].Bounds.X);
+    }
+
+    /// <summary>Verifies that shortcuts need the right keys and modifiers and a usable item, and that F10 needs a menu bar.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Shortcut_NeedsAUsableMatchingItem()
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        var plain = new Column();
+        plain.Add(new Label { Text = "No bar" });
+        using var bare = new ElementDriver(plain, Width, Height);
+
+        var wrongKey = ElementMenus.Shortcut(driver.Host, Key.A, KeyModifiers.Control);
+        var wrongModifier = ElementMenus.Shortcut(driver.Host, Key.S, KeyModifiers.Alt);
+        var disabled = ElementMenus.Shortcut(driver.Host, Key.D, KeyModifiers.Control);
+        var found = ElementMenus.Shortcut(driver.Host, Key.S, KeyModifiers.Control);
+        var noBar = ElementMenus.OpenFirst(bare.Host);
+        var noMenus = bare.Key(Key.F10);
+        var chord = bare.Key(Key.S, KeyModifiers.Control);
+
+        await Assert.That(wrongKey).IsFalse();
+        await Assert.That(wrongModifier).IsFalse();
+        await Assert.That(disabled).IsFalse();
+        await Assert.That(found).IsTrue();
+        await Assert.That(noBar).IsFalse();
+        await Assert.That(noMenus).IsFalse();
+        await Assert.That(chord).IsFalse();
+        await Assert.That(static () => ElementMenus.Shortcut(null!, Key.S, KeyModifiers.None)).Throws<ArgumentNullException>();
+    }
+
+    /// <summary>Verifies that a bar with only unusable titles opens nothing, and a title with no menu closes the others.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Bar_SkipsUnusableTitles()
+    {
+        var off = new MenuItem { Text = "Off", IsEnabled = false };
+        off.Add(new MenuItem { Text = "Never" });
+        var empty = new MenuItem { Text = "Empty" };
+        var bar = new MenuBar();
+        bar.Add(off);
+        bar.Add(empty);
+        var column = new Column();
+        column.Add(bar);
+        using var driver = new ElementDriver(column, Width, Height);
+
+        var none = driver.Key(Key.F10);
+        driver.Click(empty);
+        driver.Click(off);
+        var lastTitle = new MenuItem { Text = "Last" };
+        lastTitle.Add(new MenuItem { Text = "One" });
+        bar.Add(lastTitle);
+        driver.Layout();
+        ElementMenus.OpenFromBar(driver.Host, bar, lastTitle);
+        _ = driver.Key(Key.Right);
+
+        await Assert.That(none).IsFalse();
+        await Assert.That(driver.Host.IsMenuOpen).IsFalse();
+        await Assert.That(() => ElementMenus.OpenFromBar(null!, bar, empty)).Throws<ArgumentNullException>();
+        await Assert.That(() => ElementMenus.OpenFromBar(driver.Host, bar, null!)).Throws<ArgumentNullException>();
+    }
+
+    /// <summary>Verifies that menus and bars draw, with checked, radio, heading, disabled and shortcut rows and a hidden title.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Draw_ShowsEveryKindOfRow()
+    {
+        var parts = Window();
+        var hidden = new MenuItem { Text = "Hidden", IsVisible = false };
+        hidden.Add(new MenuItem { Text = "Never" });
+        parts.Bar.Add(hidden);
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        driver.Click(parts.File);
+
+        driver.Paint();
+
+        await Assert.That(driver.Host.IsMenuOpen).IsTrue();
+        await Assert.That(static () => ElementMenus.Draw(null!, null!)).Throws<ArgumentNullException>();
+        await Assert.That(() => ElementMenus.DrawBar(null!, null!, parts.Bar)).Throws<ArgumentNullException>();
+        await Assert.That(() => ElementMenus.DrawBar(null!, driver.Host, null!)).Throws<ArgumentNullException>();
+    }
+
+    /// <summary>Verifies that a shortcut label is written from the key once and kept, and written again when the key changes.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ShortcutOf_WritesAndKeepsTheLabel()
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        var item = new MenuItem { Text = "Find", ShortcutKey = Key.F, ShortcutModifiers = KeyModifiers.Control };
+
+        var first = ElementMenus.ShortcutOf(driver.Host, item);
+        var again = ElementMenus.ShortcutOf(driver.Host, item);
+        item.ShortcutKey = Key.G;
+        var changed = ElementMenus.ShortcutOf(driver.Host, item);
+        var written = ElementMenus.ShortcutOf(driver.Host, new MenuItem { Shortcut = "Ctrl+X" });
+        var none = ElementMenus.ShortcutOf(driver.Host, new());
+
+        await Assert.That(first).Contains("F");
+        await Assert.That(again).IsEqualTo(first);
+        await Assert.That(changed).Contains("G");
+        await Assert.That(written).IsEqualTo("Ctrl+X");
+        await Assert.That(none).IsEmpty();
+    }
+
+    /// <summary>Builds a window with a File menu of every kind of row and a View menu.</summary>
+    /// <returns>The parts.</returns>
+    private static MenuWindow Window()
+    {
+        var open = new MenuItem { Text = "Open…", Shortcut = "Ctrl+O" };
+        var save = new MenuItem { Text = "Save", ShortcutKey = Key.S, ShortcutModifiers = KeyModifiers.Control };
+        var off = new MenuItem { Text = "Off", IsEnabled = false, ShortcutKey = Key.D, ShortcutModifiers = KeyModifiers.Control };
+        var export = new MenuItem { Text = "Export" };
+        export.Add(new MenuItem { Text = "As PDF" });
+        export.Add(new MenuItem { Text = "As text" });
+        var quit = new MenuItem { Text = "Quit", Shortcut = "Ctrl+Q" };
+        var file = new MenuItem { Text = "File" };
+        file.Add(open);
+        file.Add(save);
+        file.Add(export);
+        file.Add(new Separator());
+        file.Add(new MenuItem { Text = "Section", IsHeading = true });
+        file.Add(off);
+        file.Add(new MenuItem { Text = "Checked", IsCheckable = true, IsChecked = true });
+        file.Add(new MenuItem { Text = "Radio", Group = "g", IsChecked = true });
+        file.Add(quit);
+        var view = new MenuItem { Text = "View" };
+        view.Add(new MenuItem { Text = "Night", IsCheckable = true });
+        var bar = new MenuBar();
+        bar.Add(file);
+        bar.Add(view);
+        var window = new Column();
+        window.Add(bar);
+        window.Add(new Label { Text = "A document" });
+        return new(window, bar, file, view, save, off, quit);
+    }
+}

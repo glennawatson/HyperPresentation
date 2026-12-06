@@ -1,0 +1,46 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Diagnostics;
+using HyperUI.Core.Rendering;
+
+namespace HyperUI.Controls.Elements;
+
+/// <summary>
+/// A picture, fitted inside its box without stretching and never drawn larger than its pixels, so it stays sharp.
+/// Its pixels go to the render backend once, and again only when the picture or the backend changes.
+/// </summary>
+[DebuggerDisplay("ImageView {Name}: {Description}")]
+public sealed class ImageView : Element
+{
+    /// <summary>Gets or sets the picture, or <see langword="null"/> for none.</summary>
+    public ImagePixels? Image
+    {
+        get;
+        set => SetLayout(ref field, value);
+    }
+
+    /// <summary>Gets or sets what the picture shows, which screen readers speak; empty marks a picture as decoration.</summary>
+    public string Description
+    {
+        get;
+        set => SetPaint(ref field, value ?? string.Empty);
+    } = string.Empty;
+
+    /// <summary>Gets or sets the backend surface holding the picture.</summary>
+    internal IRenderSurface? Surface { get; set; }
+
+    /// <summary>Gets or sets the picture the surface holds.</summary>
+    internal ImagePixels? SurfaceImage { get; set; }
+
+    /// <summary>Gets or sets the backend the surface was made by.</summary>
+    internal IRenderSurfaceFactory? SurfaceMaker { get; set; }
+
+    /// <inheritdoc/>
+    protected override void Dispose(bool disposing)
+    {
+        Surface?.Dispose();
+        Surface = null;
+    }
+}

@@ -15,9 +15,6 @@ internal sealed class VulkanPipelines : IDisposable
     /// <summary>The most descriptor sets the pool holds, which is the most tiles that can be on the GPU at once.</summary>
     internal const uint MaxTiles = 8192;
 
-    /// <summary>A size that holds any structure built here.</summary>
-    private const int InfoSize = 160;
-
     /// <summary>The context.</summary>
     private readonly VulkanContext _context;
 

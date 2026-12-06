@@ -123,12 +123,13 @@ public static class Program
     /// <summary>Gets the results folder from the arguments, or the one beside the solution file so the working folder never matters.</summary>
     /// <param name="args">The arguments.</param>
     /// <returns>The full path.</returns>
+    /// <exception cref="UnauthorizedAccessException">The folder given is outside the working folder and the audit folder.</exception>
     private static string ArtifactsPath(string[] args)
     {
         var at = Array.IndexOf(args, "--artifacts");
         if (at >= 0 && at + 1 < args.Length)
         {
-            return Path.GetFullPath(args[at + 1]);
+            return AllowedArtifacts(Path.GetFullPath(args[at + 1]));
         }
 
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
@@ -140,5 +141,25 @@ public static class Program
         }
 
         return Path.GetFullPath("BenchmarkDotNet.Artifacts");
+    }
+
+    /// <summary>
+    /// Checks a results folder from the command line lies in the working folder or the audit folder under <c>~/.cache/hyperui</c>,
+    /// where the audit scripts send their runs, so an argument cannot make the benchmarks write anywhere else.
+    /// </summary>
+    /// <param name="full">The full path of the folder.</param>
+    /// <returns>The same path.</returns>
+    /// <exception cref="UnauthorizedAccessException">The folder is outside both.</exception>
+    private static string AllowedArtifacts(string full)
+    {
+        var comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        var working = Path.TrimEndingDirectorySeparator(Environment.CurrentDirectory) + Path.DirectorySeparatorChar;
+        var cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", "hyperui") + Path.DirectorySeparatorChar;
+        if (full.StartsWith(working, comparison) || full.StartsWith(cache, comparison))
+        {
+            return full;
+        }
+
+        throw new UnauthorizedAccessException($"Benchmark results are written only under {working} or {cache}, not {full}.");
     }
 }

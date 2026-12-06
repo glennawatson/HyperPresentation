@@ -27,21 +27,69 @@ public sealed class CocoaWindowTests
             return;
         }
 
-        var report = await RunAsync(cancellationToken);
+        var report = await RunAsync(string.Empty, cancellationToken);
 
         await Assert.That(report).Contains("clipboard: ok");
         await Assert.That(report).Contains("result: ok");
     }
 
+    /// <summary>Every step of the window run worked: the window, input, menus, accessibility, drawing and closing.</summary>
+    /// <param name="cancellationToken">Cancels the test.</param>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task EveryWindowStepWorks(CancellationToken cancellationToken)
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            Skip.Test("Cocoa windows only run on macOS.");
+            return;
+        }
+
+        var report = await RunAsync(string.Empty, cancellationToken);
+
+        await Assert.That(report).DoesNotContain(": failed");
+        await Assert.That(report).Contains("pointer: ok");
+        await Assert.That(report).Contains("keyboard: ok");
+        await Assert.That(report).Contains("menu entries: ok");
+        await Assert.That(report).Contains("accessibility publish: ok");
+        await Assert.That(report).Contains("frames: ok");
+        await Assert.That(report).Contains("user close: ok");
+        await Assert.That(report).Contains("after dispose: ok");
+    }
+
+    /// <summary>Alerts and file panels show, and are ended by the run program as a click would end them.</summary>
+    /// <param name="cancellationToken">Cancels the test.</param>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task DialogsShowAndEnd(CancellationToken cancellationToken)
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            Skip.Test("Cocoa dialogs only run on macOS.");
+            return;
+        }
+
+        var report = await RunAsync("dialogs", cancellationToken);
+
+        await Assert.That(report).Contains("alerts: ok");
+        await Assert.That(report).Contains("result: ok");
+    }
+
     /// <summary>Starts the window run program and waits for it to end.</summary>
+    /// <param name="argument">The program's argument, or empty for none.</param>
     /// <param name="cancellationToken">Cancels the wait.</param>
     /// <returns>What the program wrote, ending with its verdict when it ran to the end.</returns>
     /// <exception cref="InvalidOperationException">The program could not be started.</exception>
-    private static async Task<string> RunAsync(CancellationToken cancellationToken)
+    private static async Task<string> RunAsync(string argument, CancellationToken cancellationToken)
     {
         var program = Path.Combine(AppContext.BaseDirectory, "HyperUI.CocoaWindowRun.dll");
         var start = new ProcessStartInfo("dotnet") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
         start.ArgumentList.Add(program);
+        if (argument.Length > 0)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
         using var process = Process.Start(start) ?? throw new InvalidOperationException("The window run program did not start.");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(TimeoutSeconds));

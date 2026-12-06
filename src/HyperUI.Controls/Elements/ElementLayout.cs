@@ -1,0 +1,509 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperUI.Controls.Painting;
+using HyperUI.Core.Layout;
+
+namespace HyperUI.Controls.Elements;
+
+/// <summary>
+/// Measures and places an element tree as KDE box layouts do: children one after another with the look's spacing, spare room
+/// shared by their grow weights, and fields, sliders and nested panels stretched across a column while buttons, check boxes and
+/// labels keep their own width, so a form lines up down its left edge. Measuring and placing allocate nothing.
+/// </summary>
+public static class ElementLayout
+{
+    /// <summary>The narrowest a dialog gets, in narrowest buttons: room for a row of four.</summary>
+    private const int DialogButtons = 4;
+
+    /// <summary>The rows of content a scrolled view asks for when nothing gives it a height.</summary>
+    private const int ScrollRows = 6;
+
+    /// <summary>Lays a host's tree out in its viewport if anything has changed since it was last laid out.</summary>
+    /// <param name="host">The host.</param>
+    /// <returns><see langword="true"/> when the tree was laid out.</returns>
+    public static bool Update(ElementHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        if (!host.NeedsLayout)
+        {
+            return false;
+        }
+
+        _ = Measure(host.Look, host.Content);
+        Arrange(host.Look, host.Content, host.Viewport);
+        if (host.Dialog is { } dialog)
+        {
+            ArrangeDialog(host, dialog);
+        }
+
+        if (host.Popup is { } popup)
+        {
+            ArrangePopup(host, popup);
+        }
+
+        host.LaidOut();
+        return true;
+    }
+
+    /// <summary>Measures an element and everything in it, and keeps each size for <see cref="Arrange"/>.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <returns>The size the element asks for.</returns>
+    public static ControlSize Measure(ControlLook look, Element element)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(element);
+        var measured = element.IsVisible ? MeasureCore(look, element) : default;
+        if (element is ScrollView scroll)
+        {
+            // A scrolled view asks for a few rows of its content; it is given more by its height or a grow share.
+            scroll.Extent = measured.Height;
+            scroll.ExtentAcross = measured.Width;
+            measured = measured with { Height = Math.Min(measured.Height, look.Metrics.RowHeight * ScrollRows) };
+        }
+
+        var size = element.IsVisible ? Asked(element, measured) : default;
+        element.Desired = size;
+        return size;
+    }
+
+    /// <summary>Places an element and everything in it, from the sizes <see cref="Measure"/> kept.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="bounds">Where the element goes.</param>
+    public static void Arrange(ControlLook look, Element element, in LayoutRect bounds)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(element);
+        element.Bounds = bounds;
+        if (element is ScrollView scroll)
+        {
+            ArrangeScroll(look, scroll, bounds);
+        }
+        else if (element is TabView tabs)
+        {
+            ArrangeTabs(look, tabs, bounds);
+        }
+        else if (element is Panel panel and not MenuItem and not MenuButton && !ElementPanels.Arrange(look, panel, bounds))
+        {
+            // An item's children are its menu, which opens on its own, so they are never placed in the tree.
+            ArrangeChildren(look, panel, ContentOf(look, panel, bounds));
+        }
+    }
+
+    /// <summary>Gets the area a panel's children are laid out in, inside its padding and, for a group, below its heading.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="panel">The panel.</param>
+    /// <param name="bounds">The panel's bounds.</param>
+    /// <returns>The area.</returns>
+    public static LayoutRect ContentOf(ControlLook look, Panel panel, in LayoutRect bounds)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(panel);
+        var frame = panel is Group group ? FrameOf(look, group, bounds) : bounds;
+        var padding = PaddingOf(look, panel);
+        var heading = panel is Dialog dialog ? DialogHeading(look, dialog) : 0;
+        return new(frame.X + padding, frame.Y + padding + heading, Math.Max(0, frame.Width - padding - padding), Math.Max(0, frame.Height - padding - padding - heading));
+    }
+
+    /// <summary>Gets the frame of a group: its bounds below the heading.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="group">The group.</param>
+    /// <param name="bounds">The group's bounds.</param>
+    /// <returns>The frame.</returns>
+    public static LayoutRect FrameOf(ControlLook look, Group group, in LayoutRect bounds)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        var heading = HeadingHeight(look, group);
+        return new(bounds.X, bounds.Y + heading, bounds.Width, Math.Max(0, bounds.Height - heading));
+    }
+
+    /// <summary>Gets the box of a combo box's open list: below the box, or above it when the viewport has no room below.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="combo">The combo box.</param>
+    /// <returns>The list's box, rows inset by a gap at top and bottom.</returns>
+    public static LayoutRect ListOf(ElementHost host, ComboBox combo)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(combo);
+        var look = host.Look;
+        var gap = ListGap(look);
+        var height = (combo.Items.Count * look.Metrics.RowHeight) + gap + gap;
+        var width = combo.Bounds.Width;
+        for (var i = 0; i < combo.Items.Count; i++)
+        {
+            width = Math.Max(width, MenuPainter.MeasureRow(look, new(combo.Items[i], string.Empty, true, false)).Width + gap + gap);
+        }
+
+        var below = combo.Bounds.Bottom + gap;
+        var top = below + height > host.Viewport.Bottom && combo.Bounds.Y - gap - height >= host.Viewport.Y ? combo.Bounds.Y - gap - height : below;
+        return new(combo.Bounds.X, top, Math.Ceiling(width), height);
+    }
+
+    /// <summary>Gets the most a scrolled view can be scrolled.</summary>
+    /// <param name="scroll">The view.</param>
+    /// <returns>The scroll in device pixels.</returns>
+    public static double MostScroll(ScrollView scroll)
+    {
+        ArgumentNullException.ThrowIfNull(scroll);
+        return Math.Max(0, scroll.Extent - scroll.Bounds.Height);
+    }
+
+    /// <summary>Gets the part of a scrolled view its content shows in, inside the bars of the directions it overflows.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="scroll">The view.</param>
+    /// <param name="bounds">The view's box.</param>
+    /// <returns>The part.</returns>
+    internal static LayoutRect ScrolledArea(ControlLook look, ScrollView scroll, in LayoutRect bounds)
+    {
+        var bar = look.Metrics.ScrollBarWidth + look.Metrics.Spacing;
+        var across = scroll.ExtentAcross > bounds.Width;
+        var down = scroll.Extent > bounds.Height - (across ? bar : 0);
+        across |= scroll.ExtentAcross > bounds.Width - (down ? bar : 0);
+        return new(bounds.X, bounds.Y, Math.Max(0, bounds.Width - (down ? bar : 0)), Math.Max(0, bounds.Height - (across ? bar : 0)));
+    }
+
+    /// <summary>Gets the height a dialog's heading takes inside its frame, with the space below it, or 0 when it has none.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="dialog">The dialog.</param>
+    /// <returns>The height.</returns>
+    internal static double DialogHeading(ControlLook look, Dialog dialog) =>
+        string.IsNullOrEmpty(dialog.Title) ? 0 : LabelPainter.Measure(look, dialog.Title, LabelKind.Heading).Height + look.Metrics.Spacing;
+
+    /// <summary>Gets the gap around an open list's rows.</summary>
+    /// <param name="look">The look.</param>
+    /// <returns>The gap.</returns>
+    internal static int ListGap(ControlLook look) => look.Metrics.Spacing >> 1;
+
+    /// <summary>Gets the height of a group's heading row, or 0 when it has none.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="group">The group.</param>
+    /// <returns>The height.</returns>
+    internal static double HeadingHeight(ControlLook look, Group group) =>
+        string.IsNullOrEmpty(group.Title) ? 0 : LabelPainter.Measure(look, group.Title, LabelKind.Heading).Height;
+
+    /// <summary>Measures a panel from its visible children.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="panel">The panel.</param>
+    /// <returns>The size.</returns>
+    internal static ControlSize MeasurePanel(ControlLook look, Panel panel)
+    {
+        var vertical = panel.Orientation == Orientation.Vertical;
+        var spacing = SpacingOf(look, panel);
+        var along = 0.0;
+        var across = 0.0;
+        var shown = 0;
+        var children = panel.Children;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = Measure(look, children[i]);
+            if (!children[i].IsVisible)
+            {
+                continue;
+            }
+
+            along += vertical ? child.Height : child.Width;
+            across = Math.Max(across, vertical ? child.Width : child.Height);
+            shown++;
+        }
+
+        along += Math.Max(0, shown - 1) * spacing;
+        var edge = PaddingOf(look, panel);
+        var padding = edge + edge;
+        var size = vertical ? new ControlSize(across + padding, along + padding) : new ControlSize(along + padding, across + padding);
+        if (panel is Dialog dialog)
+        {
+            var heading = LabelPainter.Measure(look, dialog.Title, LabelKind.Heading);
+            return new(Math.Max(size.Width, heading.Width + edge + edge), size.Height + DialogHeading(look, dialog));
+        }
+
+        return panel is Group group ? WithHeading(look, group, size) : size;
+    }
+
+    /// <summary>Places a panel's children along its direction.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="panel">The panel.</param>
+    /// <param name="content">The area inside the panel's padding.</param>
+    internal static void ArrangeChildren(ControlLook look, Panel panel, in LayoutRect content)
+    {
+        var vertical = panel.Orientation == Orientation.Vertical;
+        var spacing = SpacingOf(look, panel);
+        var children = panel.Children;
+        var used = 0.0;
+        var weights = 0.0;
+        var shown = 0;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            if (!child.IsVisible)
+            {
+                continue;
+            }
+
+            used += vertical ? child.Desired.Height : child.Desired.Width;
+            weights += child.Grow;
+            shown++;
+        }
+
+        used += Math.Max(0, shown - 1) * spacing;
+        var spare = (vertical ? content.Height : content.Width) - used;
+        var at = vertical ? content.Y : content.X;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            if (!child.IsVisible)
+            {
+                child.Bounds = default;
+                continue;
+            }
+
+            at = Place(look, child, content, vertical, at, ExtraFor(child, vertical, spare, weights)) + spacing;
+        }
+    }
+
+    /// <summary>Gets whether a control stretches across a column: fields, sliders, bars, lists and the kinds that ask to.</summary>
+    /// <param name="child">The control.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    internal static bool StretchesAcross(Element child) =>
+        child is TextField or Slider { IsVertical: false } or ProgressBar or ComboBox or ListView || ElementKinds.Stretches(child);
+
+    /// <summary>Gets the space between a panel's children.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="panel">The panel.</param>
+    /// <returns>The space.</returns>
+    internal static double SpacingOf(ControlLook look, Panel panel) => double.IsNaN(panel.Spacing) ? look.Metrics.Spacing : panel.Spacing;
+
+    /// <summary>Gets the space inside a panel's edge: the look's margin for a group, none for other panels, unless asked.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="panel">The panel.</param>
+    /// <returns>The space.</returns>
+    internal static double PaddingOf(ControlLook look, Panel panel) => double.IsNaN(panel.Padding) ? DefaultPadding(look, panel) : panel.Padding;
+
+    /// <summary>
+    /// Gets a child's share of a panel's spare room by its grow weight. Short of room, the growing children give it up, down to
+    /// nothing, so a list or a tab view shrinks and scrolls rather than pushing a bar out of the window.
+    /// </summary>
+    /// <param name="child">The child.</param>
+    /// <param name="vertical">Whether the panel runs down.</param>
+    /// <param name="spare">The room left after every child's measured size; negative when short.</param>
+    /// <param name="weights">The children's grow weights added up.</param>
+    /// <returns>The room to add to the child, or take from it.</returns>
+    private static double ExtraFor(Element child, bool vertical, double spare, double weights)
+    {
+        if (weights <= 0)
+        {
+            return 0;
+        }
+
+        return Math.Max(spare * child.Grow / weights, -(vertical ? child.Desired.Height : child.Desired.Width));
+    }
+
+    /// <summary>Measures one element by its kind.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <returns>The size.</returns>
+    private static ControlSize MeasureCore(ControlLook look, Element element) => element switch
+    {
+        TabView tabs => MeasureTabs(look, tabs),
+        MenuItem item => ToolButtonPainter.Measure(look, item.Text),
+        Panel panel => ElementPanels.Measure(look, panel) ?? MeasurePanel(look, panel),
+        Label label => LabelPainter.Measure(look, label.Text, label.Kind),
+        Button button => ButtonPainter.Measure(look, button.Text, button.Glyph != Shapes.GlyphKind.None),
+        CheckBox check => CheckPainter.Measure(look, check.Text),
+        RadioButton radio => CheckPainter.Measure(look, radio.Text),
+        _ => MeasureField(look, element),
+    };
+
+    /// <summary>Measures the elements that are not panels or text controls.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <returns>The size.</returns>
+    private static ControlSize MeasureField(ControlLook look, Element element) => element switch
+    {
+        TextField field => ElementTextInput.Measure(look, field),
+        Slider slider => SliderPainter.Measure(look, slider.IsVertical),
+        ProgressBar => ProgressPainter.Measure(look),
+        ComboBox combo => ComboBoxPainter.Measure(look, Widest(look, combo)),
+        Separator => new(look.Metrics.Line + look.Metrics.Spacing, look.Metrics.Line + look.Metrics.Spacing),
+        ListView list => ListPainter.Measure(look, list.VisibleRows),
+        _ => ElementKinds.Measure(look, element) ?? default,
+    };
+
+    /// <summary>Adds a group's heading to the size of its frame.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="group">The group.</param>
+    /// <param name="frame">The size of the frame.</param>
+    /// <returns>The size of the whole group.</returns>
+    private static ControlSize WithHeading(ControlLook look, Group group, in ControlSize frame)
+    {
+        var title = string.IsNullOrEmpty(group.Title) ? default : LabelPainter.Measure(look, group.Title, LabelKind.Heading);
+        return new(Math.Max(frame.Width, title.Width), frame.Height + title.Height);
+    }
+
+    /// <summary>Measures a tab view: its strip over its largest page, so it keeps one size whichever page is open.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="tabs">The view.</param>
+    /// <returns>The size.</returns>
+    private static ControlSize MeasureTabs(ControlLook look, TabView tabs)
+    {
+        var strip = 0.0;
+        var width = 0.0;
+        var height = 0.0;
+        var margin = look.Metrics.Margin;
+        for (var i = 0; i < tabs.Children.Count; i++)
+        {
+            var page = Measure(look, tabs.Children[i]);
+            strip += TabPainter.Measure(look, TabStrip.HeaderOf(tabs.Children[i]), TabStrip.IsClosable(tabs.Children[i])).Width;
+            width = Math.Max(width, page.Width + margin + margin);
+            height = Math.Max(height, page.Height + margin + margin);
+        }
+
+        return new(Math.Max(strip, width), TabStrip.Height(look) + height);
+    }
+
+    /// <summary>Places a tab view's open page below its strip; the other pages are not placed and take no input.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="tabs">The view.</param>
+    /// <param name="bounds">The view's bounds.</param>
+    private static void ArrangeTabs(ControlLook look, TabView tabs, in LayoutRect bounds)
+    {
+        var strip = TabStrip.Height(look);
+        var margin = look.Metrics.Margin;
+        var page = new LayoutRect(bounds.X + margin, bounds.Y + strip + margin, Math.Max(0, bounds.Width - margin - margin), Math.Max(0, bounds.Height - strip - margin - margin));
+        for (var i = 0; i < tabs.Children.Count; i++)
+        {
+            if (i == tabs.SelectedIndex)
+            {
+                Arrange(look, tabs.Children[i], page);
+            }
+            else
+            {
+                tabs.Children[i].Bounds = default;
+            }
+        }
+    }
+
+    /// <summary>Places a dialog in the middle of the viewport, as wide as it asks and no wider than the viewport allows.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="dialog">The dialog.</param>
+    private static void ArrangeDialog(ElementHost host, Dialog dialog)
+    {
+        var look = host.Look;
+        var viewport = host.Viewport;
+        var margin = look.Metrics.Margin;
+        var size = Measure(look, dialog);
+        var width = Math.Min(Math.Max(size.Width, look.Metrics.ButtonMinWidth * DialogButtons), Math.Max(0, viewport.Width - margin - margin));
+        var height = Math.Min(size.Height, Math.Max(0, viewport.Height - margin - margin));
+        var x = Math.Round(viewport.X + ((viewport.Width - width) * Ink.Half));
+        var y = Math.Round(viewport.Y + ((viewport.Height - height) * Ink.Half));
+        Arrange(look, dialog, new(x, y, width, height));
+    }
+
+    /// <summary>Places a popup under the control that opened it, or above it when there is no room below, kept inside the viewport.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="popup">The popup, whose parent is the control that opened it.</param>
+    private static void ArrangePopup(ElementHost host, Element popup)
+    {
+        var look = host.Look;
+        var viewport = host.Viewport;
+        var anchor = popup.Parent?.Bounds ?? default;
+        var gap = ListGap(look);
+        var size = Measure(look, popup);
+        size = size with { Width = Math.Max(size.Width, anchor.Width) };
+        var below = anchor.Bottom + gap;
+        var top = below + size.Height > viewport.Bottom && anchor.Y - gap - size.Height >= viewport.Y ? anchor.Y - gap - size.Height : below;
+        var left = Math.Max(viewport.X, Math.Min(anchor.X, viewport.Right - size.Width));
+        Arrange(look, popup, new(left, top, size.Width, size.Height));
+    }
+
+    /// <summary>Places a scrolled view's content: as tall as it asks, moved up by the scroll, beside a scroll bar when it overflows.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="scroll">The view.</param>
+    /// <param name="bounds">The view's bounds.</param>
+    private static void ArrangeScroll(ControlLook look, ScrollView scroll, in LayoutRect bounds)
+    {
+        var view = ScrolledArea(look, scroll, bounds);
+        scroll.Scroll = Math.Clamp(scroll.Scroll, 0, Math.Max(0, scroll.Extent - view.Height));
+        scroll.ScrollAcross = Math.Clamp(scroll.ScrollAcross, 0, Math.Max(0, scroll.ExtentAcross - view.Width));
+        var content = new LayoutRect(bounds.X - scroll.ScrollAcross, bounds.Y - scroll.Scroll, Math.Max(view.Width, scroll.ExtentAcross), Math.Max(view.Height, scroll.Extent));
+        ArrangeChildren(look, scroll, ContentOf(look, scroll, content));
+    }
+
+    /// <summary>Places one child and gives the end of its room along the panel.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="child">The child.</param>
+    /// <param name="content">The panel's content area.</param>
+    /// <param name="vertical">Whether the panel runs top to bottom.</param>
+    /// <param name="at">Where the child starts along the panel.</param>
+    /// <param name="extra">The spare room the child takes.</param>
+    /// <returns>Where the child ends along the panel.</returns>
+    private static double Place(ControlLook look, Element child, in LayoutRect content, bool vertical, double at, double extra)
+    {
+        var size = child.Desired;
+        var stretch = Stretches(child, vertical);
+        LayoutRect bounds;
+        if (vertical)
+        {
+            var width = stretch ? content.Width : Math.Min(size.Width, content.Width);
+            bounds = new(content.X, Math.Round(at), width, Math.Round(size.Height + extra));
+        }
+        else
+        {
+            var height = stretch ? content.Height : Math.Min(size.Height, content.Height);
+            bounds = new(Math.Round(at), Math.Round(content.Y + ((content.Height - height) * Ink.Half)), Math.Round(size.Width + extra), height);
+        }
+
+        Arrange(look, child, bounds);
+        return at + (vertical ? size.Height : size.Width) + extra;
+    }
+
+    /// <summary>Gets whether a child is stretched across its panel.</summary>
+    /// <param name="child">The child.</param>
+    /// <param name="vertical">Whether the panel runs top to bottom.</param>
+    /// <returns><see langword="true"/> for fields, sliders, bars, separators and nested panels with no size asked for.</returns>
+    private static bool Stretches(Element child, bool vertical)
+    {
+        if (!double.IsNaN(vertical ? child.Width : child.Height))
+        {
+            return false;
+        }
+
+        return child is Panel or Separator || (vertical && StretchesAcross(child));
+    }
+
+    /// <summary>Applies the size an element asks for in place of what it measured.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="measured">The measured size.</param>
+    /// <returns>The size.</returns>
+    private static ControlSize Asked(Element element, in ControlSize measured) =>
+        new(double.IsNaN(element.Width) ? measured.Width : element.Width, double.IsNaN(element.Height) ? measured.Height : element.Height);
+
+    /// <summary>Gets the padding a panel has when none is asked: a dialog's and a group's margin, a bar's half spacing.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="panel">The panel.</param>
+    /// <returns>The padding.</returns>
+    private static double DefaultPadding(ControlLook look, Panel panel) => panel switch
+    {
+        Dialog => look.Metrics.Margin + look.Metrics.Spacing,
+        Group or Popover or Card => look.Metrics.Margin,
+        ToolBar or StatusBar => look.Metrics.Spacing >> 1,
+        _ => 0,
+    };
+
+    /// <summary>Gets the width of a combo box's longest item.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="combo">The combo box.</param>
+    /// <returns>The width.</returns>
+    private static double Widest(ControlLook look, ComboBox combo)
+    {
+        var widest = 0.0;
+        for (var i = 0; i < combo.Items.Count; i++)
+        {
+            widest = Math.Max(widest, Labels.Width(look, combo.Items[i], look.Body));
+        }
+
+        return widest;
+    }
+}

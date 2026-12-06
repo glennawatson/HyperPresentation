@@ -383,10 +383,12 @@ internal sealed class CpuFramePass(CpuRenderBackend owner) : IFramePass
         }
 
         // The lists change places, so the next frame records into the room of the frame before the last.
+        // The list that grew for a large frame lends its room to the other, so frames after it record without growing again.
         var drawn = _drawn;
         _drawn = _asked;
         _asked = drawn;
         _asked.Clear();
+        _ = _asked.EnsureCapacity(_drawn.Capacity);
     }
 
     /// <summary>

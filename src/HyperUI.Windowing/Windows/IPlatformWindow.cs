@@ -56,6 +56,16 @@ public interface IPlatformWindow : IDisposable
     /// <returns>The selected paths, empty on cancellation, or null when this platform layer has no desktop chooser.</returns>
     IObservable<string[]>? PickPaths(FilePickerRequest request) => null;
 
+    /// <summary>Shows the system's message box over the window, where the platform has one.</summary>
+    /// <param name="request">The message.</param>
+    /// <returns>The button the user chose, or null when this platform layer has no system message box and the app draws its own.</returns>
+    IObservable<MessageResult>? ShowMessage(MessageRequest request) => null;
+
+    /// <summary>Shows the system's colour chooser over the window, where the platform has a modal one.</summary>
+    /// <param name="initial">The colour it starts on, as ARGB.</param>
+    /// <returns>The colour chosen as opaque ARGB, nothing on cancellation, or null when this platform layer has no modal colour chooser.</returns>
+    IObservable<uint>? PickColor(uint initial) => null;
+
     /// <summary>Sets the window title.</summary>
     /// <param name="title">The title.</param>
     void SetTitle(string title);
@@ -128,10 +138,13 @@ public interface IPlatformWindow : IDisposable
     /// <returns>The text, or <see langword="null"/> when the clipboard holds no text or does not answer in time.</returns>
     string? GetClipboardText();
 
-    /// <summary>Asks for the canvas to be drawn on the next frame.</summary>
+    /// <summary>Asks for the canvas to be drawn on the next frame. Safe to call from any thread, as tiles finishing on render threads do.</summary>
     void RequestFrame();
 
-    /// <summary>Makes a waiting <see cref="PumpEvents"/> return, so work queued from another thread runs. This is the only member that is safe to call from any thread.</summary>
+    /// <summary>
+    /// Makes a waiting <see cref="PumpEvents"/> return, so work queued from another thread runs. It and <see cref="RequestFrame"/> are the
+    /// only members safe to call from any thread.
+    /// </summary>
     void Wake();
 
     /// <summary>Reads the queued window events and publishes each one on <see cref="Events"/>.</summary>

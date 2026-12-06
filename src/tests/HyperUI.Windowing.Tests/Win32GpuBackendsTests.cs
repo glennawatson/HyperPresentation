@@ -1,0 +1,73 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Runtime.Versioning;
+using HyperUI.Platform.Windows.Win32;
+using HyperUI.Windowing.Rendering;
+
+namespace HyperUI.Windowing.Tests;
+
+/// <summary>Starts the graphics backend of a real window for each preference, and for a window that does not exist, which no backend can draw to. These run only on Windows.</summary>
+[NotInParallel]
+[SupportedOSPlatform("windows")]
+public sealed class Win32GpuBackendsTests
+{
+    /// <summary>Why a test is skipped off Windows.</summary>
+    private const string WindowsOnly = "Direct3D only runs on Windows.";
+
+    /// <summary>Why a test is skipped when the session has no desktop.</summary>
+    private const string NeedsADesktop = "This session has no desktop for a swap chain to present to.";
+
+    /// <summary>A window handle that no window has.</summary>
+    private const nint NoSuchWindow = 0xDEAD;
+
+    /// <summary>Verifies that every preference gives a backend for a real window.</summary>
+    /// <param name="preference">The preference.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(RenderBackendPreference.Direct3D11)]
+    [Arguments(RenderBackendPreference.Direct3D12)]
+    [Arguments(RenderBackendPreference.Vulkan)]
+    [Arguments(RenderBackendPreference.Gpu)]
+    public async Task EachPreference_GivesABackendForARealWindow(RenderBackendPreference preference)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Skip.Test(WindowsOnly);
+            return;
+        }
+
+        if (!Win32DialogDriver.CanShowDialogs)
+        {
+            Skip.Test(NeedsADesktop);
+            return;
+        }
+
+        using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
+        using var backend = Win32GpuBackends.Start(preference, (nint)window.WindowHandle);
+
+        await Assert.That(backend).IsNotNull();
+    }
+
+    /// <summary>Verifies that a window that does not exist gives no backend, whichever the preference, so the caller falls back to the processor.</summary>
+    /// <param name="preference">The preference.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(RenderBackendPreference.Direct3D11)]
+    [Arguments(RenderBackendPreference.Direct3D12)]
+    [Arguments(RenderBackendPreference.Vulkan)]
+    [Arguments(RenderBackendPreference.Gpu)]
+    public async Task NoSuchWindow_GivesNoBackend(RenderBackendPreference preference)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Skip.Test(WindowsOnly);
+            return;
+        }
+
+        using var backend = Win32GpuBackends.Start(preference, NoSuchWindow);
+
+        await Assert.That(backend).IsNull();
+    }
+}

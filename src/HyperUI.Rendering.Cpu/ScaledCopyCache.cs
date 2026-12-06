@@ -44,6 +44,9 @@ internal sealed class ScaledCopyCache : IDisposable
     /// <summary>The number of the frame being drawn.</summary>
     private int _frame;
 
+    /// <summary>Gets the number of scalings seen or kept.</summary>
+    internal int Count => _copies.Count;
+
     /// <inheritdoc/>
     public void Dispose()
     {

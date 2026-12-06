@@ -162,4 +162,7 @@ public enum Key
 
     /// <summary>The D key, which with Alt opens the Document menu.</summary>
     D = 51,
+
+    /// <summary>The X key, which with Control cuts.</summary>
+    X = 52,
 }

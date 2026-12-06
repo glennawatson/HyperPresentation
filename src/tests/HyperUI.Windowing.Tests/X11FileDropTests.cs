@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using HyperUI.Core.Diagnostics;
 using HyperUI.Platform.Linux;
 using HyperUI.Platform.Linux.X11;
@@ -42,40 +41,21 @@ public sealed class X11FileDropTests
     [Test]
     public async Task DroppedFilesArriveFromTheSource()
     {
-        if (!OperatingSystem.IsLinux() || FindServer() is not { } program)
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(TimeoutSeconds));
+        if (await XServerHost.GetDisplayAsync(limit.Token) is not { } name)
         {
             Skip.Test("No X server program is available.");
             return;
         }
 
-        // The server picks a free display itself and says which when it is ready, so two test runs at once cannot choose the same one.
-        var start = new ProcessStartInfo(program, ["-displayfd", "1", "-screen", "0", "640x480x24", "-nolisten", "tcp"]) { UseShellExecute = false, RedirectStandardOutput = true };
-        using var server = Process.Start(start);
         string[] received = [];
-        try
-        {
-            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(TimeoutSeconds));
-            var line = await server!.StandardOutput.ReadLineAsync(limit.Token);
-            var name = $":{line?.Trim()}";
-            using var window = new X11Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), null, name);
-            using var following = window.FileDrops.SubscribeSafe(files => received = [.. files], UiLog.Error);
-            window.Show();
-            X11DragSource.Drag(name, window, () => received.Length > 0);
-        }
-        finally
-        {
-            server?.Kill();
-        }
+        using var window = new X11Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), null, name);
+        using var following = window.FileDrops.SubscribeSafe(files => received = [.. files], UiLog.Error);
+        window.Show();
+        X11DragSource.Drag(name, window, () => received.Length > 0);
 
         await Assert.That(received.Length).IsEqualTo(DropCount);
         await Assert.That(received[0]).IsEqualTo(FirstPath);
         await Assert.That(received[1]).IsEqualTo(SecondPath);
     }
-
-    /// <summary>Finds an X server program on the path.</summary>
-    /// <returns>The program, or <see langword="null"/> when there is none.</returns>
-    private static string? FindServer() => (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
-        .Split(':', StringSplitOptions.RemoveEmptyEntries)
-        .Select(static folder => Path.Combine(folder, "Xvfb"))
-        .FirstOrDefault(File.Exists);
 }

@@ -92,6 +92,22 @@ public sealed class WaylandWireTests
         await Assert.That(with.Compositor.Name).IsEqualTo(0U);
     }
 
+    /// <summary>The cursor shape manager is kept when offered, and each app shape names the protocol's shape for it.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task CursorShapesAreKeptAndNamed()
+    {
+        var globals = new WaylandGlobals();
+        globals.Record(WaylandCursorShapes.ManagerInterface, new(DecorationName, 1));
+
+        await Assert.That(globals.CursorShapes.Name).IsEqualTo(DecorationName);
+        await Assert.That(WaylandCursorShapes.ShapeOf(Core.Input.PointerCursor.Arrow)).IsEqualTo(1U);
+        await Assert.That(WaylandCursorShapes.ShapeOf(Core.Input.PointerCursor.Text)).IsEqualTo(0x09U);
+        await Assert.That(WaylandCursorShapes.ShapeOf(Core.Input.PointerCursor.ResizeAcross)).IsEqualTo(0x1AU);
+        await Assert.That(WaylandCursorShapes.ShapeOf(Core.Input.PointerCursor.ResizeDown)).IsEqualTo(0x1BU);
+        await Assert.That(WaylandCursorShapes.ShapeOf((Core.Input.PointerCursor)byte.MaxValue)).IsEqualTo(1U);
+    }
+
     /// <summary>A half received message is not read.</summary>
     /// <returns>A task.</returns>
     [Test]

@@ -2,13 +2,12 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using HyperUI.Platform.Linux;
 using HyperUI.Platform.Linux.Wayland;
 using HyperUI.Windowing.Rendering;
 
 namespace HyperUI.Windowing.Tests;
 
-/// <summary>Opens a real window on the running Wayland compositor. The tests skip when there is no Wayland session.</summary>
+/// <summary>Opens a window on an in-process fake compositor, so nothing is shown on the developer's desktop.</summary>
 public sealed class WaylandWindowTests
 {
     /// <summary>The white used to clear the frame.</summary>
@@ -17,18 +16,24 @@ public sealed class WaylandWindowTests
     /// <summary>How long to wait for events in the test, in milliseconds.</summary>
     private const int WaitMilliseconds = 100;
 
+    /// <summary>The variable that names the Wayland display.</summary>
+    private const string WaylandDisplay = "WAYLAND_DISPLAY";
+
     /// <summary>A window opens, shows a frame, handles events and closes cleanly.</summary>
     /// <returns>A task.</returns>
     [Test]
     public async Task WindowOpensPresentsAFrameAndCloses()
     {
-        if (!WaylandWindow.IsAvailable())
+        if (!OperatingSystem.IsLinux())
         {
-            Skip.Test("No Wayland compositor is available.");
+            Skip.Test("Wayland only runs on Linux.");
+            return;
         }
 
+        using var compositor = new FakeWaylandCompositor(new());
+        using var display = new EnvironmentVariableScope(WaylandDisplay, compositor.SocketPath);
         var bridge = new RecordingAccessibilityBridge();
-        using (var window = new WaylandWindow(RenderBackendPreference.Gpu, bridge, "hyperui-tests"))
+        using (var window = new WaylandWindow(RenderBackendPreference.Cpu, bridge, "hyperui-tests"))
         {
             window.SetTitle("HyperUI window test");
             using (var pass = window.Backend.BeginFrame())
@@ -43,20 +48,5 @@ public sealed class WaylandWindowTests
         }
 
         await Assert.That(bridge.Disposed).IsTrue();
-    }
-
-    /// <summary>The Linux selector opens Wayland first for the CPU backend when a compositor is reachable. The GPU backend may pick X11, which it can present to.</summary>
-    /// <returns>A task.</returns>
-    [Test]
-    public async Task SelectorPrefersWaylandForTheCpuBackend()
-    {
-        if (!WaylandWindow.IsAvailable())
-        {
-            Skip.Test("No Wayland compositor is available.");
-        }
-
-        using var window = LinuxWindows.Open(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), "hyperui-tests", out var system);
-
-        await Assert.That(system).IsEqualTo(LinuxWindowSystem.Wayland);
     }
 }

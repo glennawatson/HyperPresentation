@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperUI.Controls\HyperUI.Controls.csproj" />
+    <ProjectReference Include="..\..\HyperUI.Rendering.Cpu\HyperUI.Rendering.Cpu.csproj" />
+    <!-- The layout generator runs here as it does for a package consumer. -->
+    <ProjectReference Include="..\..\HyperUI.Controls.Generator\HyperUI.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Import Project="..\..\HyperUI.Controls\buildTransitive\HyperUI.Controls.props" />
+</Project>

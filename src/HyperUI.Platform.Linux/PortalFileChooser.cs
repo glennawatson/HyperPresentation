@@ -81,12 +81,64 @@ internal static class PortalFileChooser
             options["multiple"] = request.Multiple;
         }
 
-        using var writer = bus.GetMessageWriter();
-        writer.WriteMethodCallHeader(Desktop, "/org/freedesktop/portal/desktop", "org.freedesktop.portal.FileChooser", request.SaveName is null ? "OpenFile" : "SaveFile", "ssa{sv}");
-        writer.WriteString(parent);
-        writer.WriteString(request.Title);
-        writer.WriteDictionary(options);
-        return writer.CreateMessage();
+        var writer = bus.GetMessageWriter();
+        try
+        {
+            writer.WriteMethodCallHeader(Desktop, "/org/freedesktop/portal/desktop", "org.freedesktop.portal.FileChooser", request.SaveName is null ? "OpenFile" : "SaveFile", "ssa{sv}");
+            writer.WriteString(parent);
+            writer.WriteString(request.Title);
+            var dictionary = writer.WriteDictionaryStart();
+            foreach (var option in options)
+            {
+                writer.WriteDictionaryEntryStart();
+                writer.WriteString(option.Key);
+                writer.WriteVariant(option.Value);
+            }
+
+            WriteFilters(ref writer, request.Filters);
+            writer.WriteDictionaryEnd(dictionary);
+            return writer.CreateMessage();
+        }
+        finally
+        {
+            writer.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Writes the chooser's kinds of file as the portal's "filters" option, an array of a name and its glob patterns, type a(sa(us)).
+    /// The library's variants cannot hold an array of structures, so the variant is written by hand: its signature, then its value.
+    /// </summary>
+    /// <param name="writer">The message being written, inside the options dictionary.</param>
+    /// <param name="filters">The kinds of file; none writes nothing.</param>
+    private static void WriteFilters(ref MessageWriter writer, IReadOnlyList<FileFilter> filters)
+    {
+        if (filters.Count == 0)
+        {
+            return;
+        }
+
+        const uint glob = 0;
+        writer.WriteDictionaryEntryStart();
+        writer.WriteString("filters");
+        writer.WriteSignature("a(sa(us))");
+        var all = writer.WriteArrayStart(DBusType.Struct);
+        foreach (var filter in filters)
+        {
+            writer.WriteStructureStart();
+            writer.WriteString(filter.Name);
+            var patterns = writer.WriteArrayStart(DBusType.Struct);
+            foreach (var pattern in filter.Patterns)
+            {
+                writer.WriteStructureStart();
+                writer.WriteUInt32(glob);
+                writer.WriteString(pattern);
+            }
+
+            writer.WriteArrayEnd(patterns);
+        }
+
+        writer.WriteArrayEnd(all);
     }
 
     /// <summary>Reads local paths from a chooser response.</summary>

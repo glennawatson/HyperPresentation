@@ -96,6 +96,9 @@ internal static class X11Input
     /// <summary>The key symbol of the letter v.</summary>
     private const uint LetterV = 0x76;
 
+    /// <summary>The key symbol of the letter x.</summary>
+    private const uint LetterX = 0x78;
+
     /// <summary>The first key symbol that is a printing Latin-1 character and its own Unicode value.</summary>
     private const uint FirstPrinting = 0x20;
 
@@ -313,6 +316,7 @@ internal static class X11Input
         LetterS => Key.S,
         LetterW => Key.W,
         LetterV => Key.V,
+        LetterX => Key.X,
         _ => MoreKeys.GetValueOrDefault(symbol),
     };
 }

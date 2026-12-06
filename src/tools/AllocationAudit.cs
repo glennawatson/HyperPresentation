@@ -4,6 +4,7 @@
 #:property IsAotCompatible=false
 #:property PublishAot=false
 #:include SourceLines.cs
+#:include TracePaths.cs
 
 // Copyright (c) Glenn Watson and Contributors. All rights reserved.
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
@@ -94,7 +95,8 @@ namespace HyperUI.Scripts
         /// <exception cref="InvalidDataException">No measured benchmark windows were found.</exception>
         private static List<BenchmarkAllocations> ReadAll(string path, List<ExplainedAllocation> explained)
         {
-            var traces = Directory.Exists(path) ? Directory.GetFiles(path, "*.nettrace", SearchOption.AllDirectories) : [path];
+            var full = TracePaths.Resolve(path);
+            var traces = Directory.Exists(full) ? Directory.GetFiles(full, "*.nettrace", SearchOption.AllDirectories) : [full];
             var result = new List<BenchmarkAllocations>(traces.Length);
             foreach (var trace in traces)
             {

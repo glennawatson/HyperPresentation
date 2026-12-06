@@ -31,6 +31,7 @@ internal static class CocoaFilePanel
             NativeMethods.SendVoidFlag(panel, NativeMethods.Selector("setAllowsMultipleSelection:"), (byte)(request.Multiple ? 1 : 0));
         }
 
+        AllowTypes(panel, request.Filters);
         if (NativeMethods.Send(panel, NativeMethods.Selector("runModal")) != 1)
         {
             return [];
@@ -49,6 +50,49 @@ internal static class CocoaFilePanel
         }
 
         return paths;
+    }
+
+    /// <summary>Lists the extensions the filters allow.</summary>
+    /// <param name="filters">The kinds of file.</param>
+    /// <returns>The extensions without their dot; empty when the filters leave the panel open, as a pattern such as "*" does.</returns>
+    internal static List<string> ExtensionsOf(IReadOnlyList<FileFilter> filters)
+    {
+        List<string> extensions = [];
+        foreach (var filter in filters)
+        {
+            foreach (var pattern in filter.Patterns)
+            {
+                var dot = pattern.LastIndexOf('.');
+                if (dot < 0 || dot == pattern.Length - 1 || pattern.EndsWith(".*", StringComparison.Ordinal))
+                {
+                    return [];
+                }
+
+                extensions.Add(pattern[(dot + 1)..]);
+            }
+        }
+
+        return extensions;
+    }
+
+    /// <summary>Limits the panel to the request's kinds of file, by their extensions; a pattern such as "*" leaves it open.</summary>
+    /// <param name="panel">The panel.</param>
+    /// <param name="filters">The kinds of file.</param>
+    private static void AllowTypes(nint panel, IReadOnlyList<FileFilter> filters)
+    {
+        var names = ExtensionsOf(filters);
+        if (names.Count == 0)
+        {
+            return;
+        }
+
+        var extensions = NativeMethods.Send(NativeMethods.GetClass("NSMutableArray"), Selectors.Array);
+        foreach (var name in names)
+        {
+            NativeMethods.SendVoid(extensions, Selectors.AddObject, Cocoa.Text(name));
+        }
+
+        NativeMethods.SendVoid(panel, NativeMethods.Selector("setAllowedFileTypes:"), extensions);
     }
 
     /// <summary>Reads the path of a selected file URL.</summary>

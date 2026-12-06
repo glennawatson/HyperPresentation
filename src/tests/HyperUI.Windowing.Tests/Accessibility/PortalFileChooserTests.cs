@@ -1,0 +1,157 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperUI.Platform.Linux;
+using HyperUI.Windowing.Windows;
+using ReactiveUI.Primitives;
+using Tmds.DBus.Protocol;
+
+namespace HyperUI.Windowing.Tests.Accessibility;
+
+/// <summary>Opens the portal file chooser against a fake portal on a private bus.</summary>
+/// <param name="fixture">The private bus shared by the tests of this class.</param>
+[ClassDataSource<AccessibilityBusFixture>(Shared = SharedType.PerClass)]
+[NotInParallel]
+public sealed class PortalFileChooserTests(AccessibilityBusFixture fixture)
+{
+    /// <summary>The folder the chooser starts in.</summary>
+    private const string Folder = "/home/user";
+
+    /// <summary>The identifier of the parent window.</summary>
+    private const string Parent = "x11:1f";
+
+    /// <summary>The start of the answer's addresses.</summary>
+    private const string FirstUri = "file:///tmp/a%20b.txt";
+
+    /// <summary>A second file address.</summary>
+    private const string SecondUri = "file:///tmp/c.txt";
+
+    /// <summary>The number of files an answer with two file addresses gives.</summary>
+    private const int TwoFiles = 2;
+
+    /// <summary>How long a test lets the chooser run before it cancels, in milliseconds.</summary>
+    private const int CancelAfterMilliseconds = 300;
+
+    /// <summary>Verifies that the chosen files come back as paths, that other addresses are left out, and what the portal was asked.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Pick_Open_ReturnsTheChosenPaths()
+    {
+        RequireBus();
+        using var connection = await fixture.Bus!.ConnectAsync();
+        var portal = await FakePortal.StartAsync(connection, new(PortalAnswerKind.Chosen, [FirstUri, "https://example.com/x", SecondUri]));
+        FilePickerRequest request = new(Folder, null, true, false, "Open a file");
+
+        var paths = await PickerFor(request).ToTask();
+
+        await Assert.That(paths).IsEquivalentTo(["/tmp/a b.txt", "/tmp/c.txt"]);
+        await Assert.That(portal.Calls.Count).IsEqualTo(1);
+        await Assert.That(portal.Calls[0].Method).IsEqualTo("OpenFile");
+        await Assert.That(portal.Calls[0].Parent).IsEqualTo(Parent);
+        await Assert.That(portal.Calls[0].Title).IsEqualTo("Open a file");
+        await Assert.That(portal.Calls[0].Options["multiple"]).IsEqualTo(bool.TrueString);
+        await Assert.That(portal.Calls[0].Options["directory"]).IsEqualTo(bool.FalseString);
+        await Assert.That(portal.Calls[0].Options.ContainsKey("current_name")).IsFalse();
+        await Assert.That(portal.Calls[0].Filters.Count).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies that a save request names the file and asks for no multiple choice.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Pick_Save_NamesTheFile()
+    {
+        RequireBus();
+        using var connection = await fixture.Bus!.ConnectAsync();
+        var portal = await FakePortal.StartAsync(connection, new(PortalAnswerKind.Chosen, [SecondUri]));
+        FilePickerRequest request = new(Folder, "report.pdf", false, false, "Save");
+
+        var paths = await PickerFor(request).ToTask();
+
+        await Assert.That(paths).IsEquivalentTo(["/tmp/c.txt"]);
+        await Assert.That(portal.Calls[0].Method).IsEqualTo("SaveFile");
+        await Assert.That(portal.Calls[0].Options["current_name"]).IsEqualTo("report.pdf");
+        await Assert.That(portal.Calls[0].Options.ContainsKey("multiple")).IsFalse();
+    }
+
+    /// <summary>Verifies that the kinds of file reach the portal with their patterns.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Pick_SendsTheKindsOfFile()
+    {
+        RequireBus();
+        using var connection = await fixture.Bus!.ConnectAsync();
+        var portal = await FakePortal.StartAsync(connection, new(PortalAnswerKind.Chosen, [SecondUri]));
+        FilePickerRequest request = new(Folder, null, false, true, "Open") { Filters = [new("Documents", ["*.pdf", "*.txt"]), new("Everything", ["*"])] };
+
+        _ = await PickerFor(request).ToTask();
+
+        await Assert.That(portal.Calls[0].Filters.Count).IsEqualTo(TwoFiles);
+        await Assert.That(portal.Calls[0].Filters[0].Name).IsEqualTo("Documents");
+        await Assert.That(portal.Calls[0].Filters[0].Patterns).IsEquivalentTo(["*.pdf", "*.txt"]);
+        await Assert.That(portal.Calls[0].Filters[1].Patterns).IsEquivalentTo(["*"]);
+        await Assert.That(portal.Calls[0].Options["directory"]).IsEqualTo(bool.TrueString);
+    }
+
+    /// <summary>Verifies that closing the chooser, or finishing without files, gives no paths.</summary>
+    /// <param name="kind">What the portal answers.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(PortalAnswerKind.Cancelled)]
+    [Arguments(PortalAnswerKind.Empty)]
+    public async Task Pick_WithoutAChoice_GivesNoPaths(PortalAnswerKind kind)
+    {
+        RequireBus();
+        using var connection = await fixture.Bus!.ConnectAsync();
+        _ = await FakePortal.StartAsync(connection, new(kind, []));
+        FilePickerRequest request = new(Folder, null, false, false, "Open");
+
+        var paths = await PickerFor(request).ToTask();
+
+        await Assert.That(paths).IsEmpty();
+    }
+
+    /// <summary>Verifies that a session without the portal gives an error that says the chooser is unavailable.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Pick_WithoutAPortal_IsAnUnavailableError()
+    {
+        RequireBus();
+        FilePickerRequest request = new(Folder, null, false, false, "Open");
+
+        await Assert.That(async () => await PickerFor(request).ToTask()).Throws<IOException>();
+    }
+
+    /// <summary>Verifies that a chooser that stays open ends when the caller stops waiting.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Pick_StopsWhenTheCallerCancels()
+    {
+        RequireBus();
+        using var connection = await fixture.Bus!.ConnectAsync();
+        _ = await FakePortal.StartAsync(connection, new(PortalAnswerKind.Silent, []));
+        FilePickerRequest request = new(Folder, null, false, false, "Open");
+        using var cancel = new CancellationTokenSource(CancelAfterMilliseconds);
+
+        await Assert.That(async () => await PickerFor(request).ToTask(cancel.Token)).Throws<OperationCanceledException>();
+    }
+
+    /// <summary>Starts a pick for a request.</summary>
+    /// <param name="request">The request.</param>
+    /// <returns>The chooser's answer.</returns>
+    private static IObservable<string[]> PickerFor(FilePickerRequest request) => PortalFileChooser.Pick(request, Parent)!;
+
+    /// <summary>Skips the test when there is no private bus, or when the D-Bus library already settled on another session address.</summary>
+    private void RequireBus()
+    {
+        if (fixture.Bus is null)
+        {
+            Skip.Test("dbus-daemon is not installed.");
+        }
+
+        if (DBusAddress.Session != fixture.Bus!.Address)
+        {
+            Skip.Test("The D-Bus library already read a different session bus address.");
+        }
+    }
+}

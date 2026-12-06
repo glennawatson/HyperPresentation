@@ -1,0 +1,154 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperUI.Controls.Conventions;
+using HyperUI.Controls.Elements;
+using HyperUI.Core.Input;
+
+namespace HyperUI.Controls.Tests;
+
+/// <summary>Checks a multi-line field: its keys between lines, wrapping, scrolling and drawing with a selection.</summary>
+public sealed class ElementTextAreaTests
+{
+    /// <summary>The rows of the field.</summary>
+    private const int Rows = 3;
+
+    /// <summary>Text of several lines, one wrapped by a space and one too long for the width.</summary>
+    private const string Text = """
+        first line
+        second line is a little longer than the others in this field so it wraps
+        ThisWordIsMuchTooLongToFitOnOneLineOfTheFieldSoItBreaksInsideIt
+        last 😀😀😀😀😀😀
+        """;
+
+    /// <summary>The width of the field.</summary>
+    private const int FieldWidth = 200;
+
+    /// <summary>Verifies the vertical keys: up and down keep the column, pages move by rows, and past the ends they go to the text's ends.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Keys_MoveBetweenLines()
+    {
+        var (area, driver) = Area();
+        using var disposing = driver;
+        var host = driver.Host;
+        var kde = InputConventions.Kde;
+        area.MoveCaret(Rows);
+
+        _ = ElementTextArea.Key(host.Look, area, Key.Down, KeyModifiers.None, kde);
+        var down = area.Caret;
+        _ = ElementTextArea.Key(host.Look, area, Key.Up, KeyModifiers.None, kde);
+        var up = area.Caret;
+        _ = ElementTextArea.Key(host.Look, area, Key.Up, KeyModifiers.None, kde);
+        var top = area.Caret;
+        _ = ElementTextArea.Key(host.Look, area, Key.PageDown, KeyModifiers.Shift, kde);
+        var selecting = area.SelectionLength;
+        _ = ElementTextArea.Key(host.Look, area, Key.PageUp, KeyModifiers.None, kde);
+        _ = ElementTextArea.Key(host.Look, area, Key.End, KeyModifiers.None, kde);
+        var lineEnd = area.Caret;
+        _ = ElementTextArea.Key(host.Look, area, Key.Home, KeyModifiers.None, kde);
+        var lineStart = area.Caret;
+        var whole = ElementTextArea.Key(host.Look, area, Key.Home, KeyModifiers.Control, kde);
+        var other = ElementTextArea.Key(host.Look, area, Key.A, KeyModifiers.None, kde);
+        area.MoveCaret(area.Text.Length);
+        _ = ElementTextArea.Key(host.Look, area, Key.Down, KeyModifiers.None, kde);
+
+        await Assert.That(down).IsGreaterThan(Rows);
+        await Assert.That(up).IsLessThan(down);
+        await Assert.That(top).IsEqualTo(0);
+        await Assert.That(selecting).IsGreaterThan(0);
+        await Assert.That(lineEnd).IsGreaterThan(lineStart - 1);
+        await Assert.That(lineStart).IsEqualTo(0);
+        await Assert.That(whole).IsFalse();
+        await Assert.That(other).IsFalse();
+        await Assert.That(area.Caret).IsEqualTo(area.Text.Length);
+    }
+
+    /// <summary>Verifies that Command with the arrows goes to line and text ends on macOS.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Keys_CommandGoesToTheEndsOnAMac()
+    {
+        var (area, driver) = Area();
+        using var disposing = driver;
+        var look = driver.Host.Look;
+        var mac = InputConventions.MacOS;
+        area.MoveCaret(Rows);
+
+        _ = ElementTextArea.Key(look, area, Key.Right, KeyModifiers.Control, mac);
+        var right = area.Caret;
+        _ = ElementTextArea.Key(look, area, Key.Left, KeyModifiers.Control, mac);
+        var left = area.Caret;
+        _ = ElementTextArea.Key(look, area, Key.Down, KeyModifiers.Control, mac);
+        var down = area.Caret;
+        _ = ElementTextArea.Key(look, area, Key.Up, KeyModifiers.Control, mac);
+
+        await Assert.That(right).IsGreaterThan(Rows);
+        await Assert.That(left).IsEqualTo(0);
+        await Assert.That(down).IsEqualTo(area.Text.Length);
+        await Assert.That(area.Caret).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies that the field draws, focused with a selection over several lines and unfocused, and scrolls to follow its caret.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Draw_ShowsSelectionsAndFollowsTheCaret()
+    {
+        var (area, driver) = Area();
+        using var disposing = driver;
+        var empty = new TextField { Kind = TextFieldKind.MultiLine, Rows = Rows, Placeholder = "Write here" };
+        var column = (Column)area.Parent!;
+        column.Add(empty);
+        driver.Host.Focus(area);
+        area.Select(Rows, area.Text.Length - Rows - Rows);
+
+        driver.Paint();
+        area.MoveCaret(area.Text.Length);
+        driver.Paint();
+        var followed = area.ScrollTop;
+        driver.Host.Focus(empty);
+        driver.Paint();
+        var scrolled = ElementTextArea.ScrollBy(driver.Host.Look, area, 1);
+        area.Select(0, 0);
+        driver.Paint();
+        area.Select(Rows, 1);
+        driver.Paint();
+
+        await Assert.That(followed).IsGreaterThan(0);
+        await Assert.That(scrolled).IsGreaterThanOrEqualTo(0);
+    }
+
+    /// <summary>Verifies the nearest position for a point on a line, before, after and between characters, and at the end of a wrapped line.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task IndexAt_FindsTheNearestCharacter()
+    {
+        var (area, driver) = Area();
+        using var disposing = driver;
+        var look = driver.Host.Look;
+        var box = ElementTextInput.BoxOf(look, area);
+
+        var start = ElementTextArea.IndexAt(look, area, box.X, box.Y + Rows);
+        var end = ElementTextArea.IndexAt(look, area, box.Right, box.Y + Rows);
+        var below = ElementTextArea.IndexAt(look, area, box.X, box.Bottom + box.Height);
+        var above = ElementTextArea.IndexAt(look, area, box.X, box.Y - box.Height);
+        var between = ElementTextArea.Nearest(look, "abc", 1);
+
+        await Assert.That(start).IsEqualTo(0);
+        await Assert.That(end).IsGreaterThan(0);
+        await Assert.That(below).IsGreaterThanOrEqualTo(0);
+        await Assert.That(above).IsEqualTo(0);
+        await Assert.That(between).IsGreaterThanOrEqualTo(0);
+    }
+
+    /// <summary>Makes a multi-line field with wrapping text in a column, in a driver.</summary>
+    /// <returns>The field and its driver.</returns>
+    private static AreaWindow Area()
+    {
+        var area = new TextField { Kind = TextFieldKind.MultiLine, Rows = Rows, Text = Text, Width = FieldWidth };
+        var column = new Column();
+        column.Add(area);
+        return new(area, new(column));
+    }
+}

@@ -178,6 +178,73 @@ public sealed class TextRangesTests
         await Assert.That(move.Moved).IsEqualTo(-TwoWords);
     }
 
+    /// <summary>Verifies where an end of a range goes, how far it moved, and that it stops at the edges of the text.</summary>
+    /// <param name="start">Where the range starts.</param>
+    /// <param name="end">Where the range ends.</param>
+    /// <param name="moveEnd">Whether the end moves.</param>
+    /// <param name="unit">The size of unit.</param>
+    /// <param name="count">How many units to move.</param>
+    /// <param name="expected">The new start, new end and units moved, written as three numbers with commas.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(4, 10, true, TextRangeUnit.Character, -2, "4,8,-2")]
+    [Arguments(4, 10, false, TextRangeUnit.Character, 3, "7,10,3")]
+    [Arguments(4, 10, false, TextRangeUnit.Character, 10, "14,14,10")]
+    [Arguments(4, 10, true, TextRangeUnit.Character, -10, "0,0,-10")]
+    [Arguments(0, 4, true, TextRangeUnit.Character, 1000, "0,44,40")]
+    [Arguments(0, 4, false, TextRangeUnit.Character, -5, "0,4,0")]
+    [Arguments(4, 10, true, TextRangeUnit.Character, 0, "4,10,0")]
+    [Arguments(4, 10, true, TextRangeUnit.Document, 1, "4,44,1")]
+    [Arguments(4, 10, false, TextRangeUnit.Document, -1, "0,10,-1")]
+    [Arguments(0, 44, true, TextRangeUnit.Document, 1, "0,44,0")]
+    [Arguments(0, 1000, true, TextRangeUnit.Character, 0, "0,44,0")]
+    [Arguments(0, 15, true, TextRangeUnit.Word, -1, "0,10,-1")]
+    public async Task MoveEndpoint_StopsAtTheEdges(int start, int end, bool moveEnd, TextRangeUnit unit, int count, string expected)
+    {
+        var move = TextRanges.MoveEndpoint(Page, new(start, end), moveEnd, unit, count);
+
+        await Assert.That($"{move.Range.Start},{move.Range.End},{move.Moved}").IsEqualTo(expected);
+    }
+
+    /// <summary>Verifies that moving an end through no text goes nowhere.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MoveEndpoint_ThroughNoText_GoesNowhere()
+    {
+        var move = TextRanges.MoveEndpoint(string.Empty, default, true, TextRangeUnit.Word, 1);
+
+        await Assert.That(move.Range).IsEqualTo(default);
+        await Assert.That(move.Moved).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies that a paragraph is a line, found and moved to like one.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Paragraph_IsALine()
+    {
+        var first = TextRanges.Expand(Page, 0, TextRangeUnit.Paragraph);
+        var move = TextRanges.Move(Page, new(0, SecondWordStart), TextRangeUnit.Paragraph, 1);
+
+        await Assert.That(Page[first.Start..first.End]).IsEqualTo("The quick fox. It can't stop!\n");
+        await Assert.That(Page[move.Range.Start..move.Range.End]).IsEqualTo("New line here.");
+        await Assert.That(move.Moved).IsEqualTo(1);
+    }
+
+    /// <summary>Verifies that a character outside the text is an empty range at its end, and a lone half of a surrogate pair is one character.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="offset">The offset.</param>
+    /// <param name="start">Where the character starts.</param>
+    /// <param name="end">Where the character ends.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("a\U0001F600b", -1, 4, 4)]
+    [Arguments("a\U0001F600b", 100, 4, 4)]
+    [Arguments("", 0, 0, 0)]
+    [Arguments("a\uD83D", 1, 1, 2)]
+    [Arguments("\uDE00a", 0, 0, 1)]
+    public async Task Expand_ToACharacter_HandlesEdgesAndLoneHalves(string text, int offset, int start, int end) =>
+        await Assert.That(TextRanges.Expand(text, offset, TextRangeUnit.Character)).IsEqualTo(new(start, end));
+
     /// <summary>Verifies that moving the end by a document goes to the end of the text.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
