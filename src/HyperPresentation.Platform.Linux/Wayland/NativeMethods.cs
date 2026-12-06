@@ -32,7 +32,7 @@ internal static unsafe partial class NativeMethods
     /// <param name="message">The msghdr, which receives the data and any file descriptors sent with it.</param>
     /// <param name="flags">The flags.</param>
     /// <returns>The bytes received, 0 when the peer closed, or -1 on failure.</returns>
-    [LibraryImport(Library, EntryPoint = "recvmsg")]
+    [LibraryImport(Library, EntryPoint = "recvmsg", SetLastError = true)]
     internal static partial nint ReceiveMessage(int socket, byte* message, int flags);
 
     /// <summary>Native <c>pipe2</c>.</summary>

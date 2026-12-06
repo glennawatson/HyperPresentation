@@ -310,6 +310,8 @@ Every element below works both in C# (`HyperPresentation.Controls.Elements`) and
 For content too large to lay out at once, call `canvas.SetScrollExtent(new(width, height))` with the full size in device pixels at the current zoom. The canvas keeps its normal layout size and adds bars where the content overflows. In `ICanvasContent.Paint`, use `canvas.Scroll.X` and `.Y` as the content origin visible at `frame.Bounds`' top-left corner, and draw just the tiles that intersect `frame.Clip`.
 
 Call `canvas.ScrollTo(x, y)` for navigation, and subscribe to `canvas.ScrollChanged` for changes to the offset, extent or viewport. Use these APIs on the UI thread. Scroll offsets clamp when the viewport or zoomed extent changes. The content has first refusal on wheel and keyboard input; unhandled arrows, page keys, Home, End and wheel input scroll the canvas. Shift+wheel or a sideways wheel scrolls across. Press a bar's track to move by one viewport, or drag its thumb. You can also use these APIs on a named `Canvas` from a JSON layout.
+
+Set `canvas.AccessibleContent` to an app-owned `IAccessibleTree` to publish its root below the canvas. Use device pixels relative to the canvas viewport for node bounds and hit tests. HyperPresentation maps IDs separately for each canvas and routes focus, actions, text and caret requests to the right source. Set the property to `null` on the UI thread to detach a document; the canvas does not dispose the source.
 | `ProgressBar` | Determinate or indeterminate linear progress bar. |
 | `ProgressRing` | Compact circular dot ring that fills clockwise from `0` to `1`. |
 | `BusyIndicator` | Spinning ring for work of unknown duration (pauses motion automatically when reduced motion is active). |
@@ -366,6 +368,7 @@ using var turned = pages.CurrentSheetChanged.SubscribeSafe(page => status.Text =
 - **Bundled and fallback faces:** Ships Arimo (sans), Tinos (serif), Cousine (monospace) and Noto script faces, falling back to system fonts for CJK and additional scripts.
 - **OpenType shaping:** Shapes ligatures, kerning, marks and complex scripts cleanly.
 - **Cached glyph runs:** `FontTextPainter` rasterises anti-aliased runs into backend surfaces once and reuses them across frames with zero allocations.
+- **App-drawn outlines:** Reuse an `OutlineRasterizer` to write closed `OutlineEdge` contours as coverage masks or premultiplied BGRA pixels in an existing surface. Coordinates are in surface pixels, with y increasing downward. Reverse the winding of holes; pass a straight-alpha ARGB color when drawing a surface.
 
 ## Declarative JSON layouts (`*.ui.json`)
 

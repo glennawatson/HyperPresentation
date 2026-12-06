@@ -52,16 +52,18 @@ internal sealed class CoverageBuffer
     /// <param name="height">The height in pixels.</param>
     internal void Reset(int width, int height)
     {
-        Width = width;
-        Height = height;
-        var needed = (width + RowPadding) * height;
+        var needed = checked((width + RowPadding) * height);
         if (_cells.Length < needed)
         {
             _cells = new float[needed];
-            return;
+        }
+        else
+        {
+            _cells.AsSpan(0, needed).Clear();
         }
 
-        _cells.AsSpan(0, needed).Clear();
+        Width = width;
+        Height = height;
     }
 
     /// <summary>Adds one edge of an outline.</summary>
@@ -96,6 +98,34 @@ internal sealed class CoverageBuffer
             var covered = Math.Min(row + 1, bottomY) - Math.Max(row, topY);
             var next = x + (slope * covered);
             AddSpan(cells.Slice(row * RowLength, RowLength), Clamp(x), Clamp(next), covered * direction);
+            x = next;
+        }
+    }
+
+    /// <summary>Adds an edge whose original endpoints do not fit inside the integer pixel range.</summary>
+    /// <param name="fromX">The start column.</param>
+    /// <param name="fromY">The start row.</param>
+    /// <param name="toX">The end column.</param>
+    /// <param name="toY">The end row.</param>
+    internal void WideLine(double fromX, double fromY, double toX, double toY)
+    {
+        var rise = toY - fromY;
+        if (Math.Abs(rise) < Flat)
+        {
+            return;
+        }
+
+        var start = Math.Clamp(Math.Min(fromY, toY), 0, Height);
+        var end = Math.Clamp(Math.Max(fromY, toY), 0, Height);
+        var slope = (toX - fromX) / rise;
+        var direction = rise > 0 ? 1F : -1F;
+        var x = fromX + ((start - fromY) * slope);
+        var last = (int)Math.Ceiling(end);
+        for (var row = (int)start; row < last; row++)
+        {
+            var covered = Math.Min(row + 1, end) - Math.Max(row, start);
+            var next = x + (slope * covered);
+            AddSpan(_cells.AsSpan(row * RowLength, RowLength), (float)Math.Clamp(x, 0, Width), (float)Math.Clamp(next, 0, Width), (float)covered * direction);
             x = next;
         }
     }

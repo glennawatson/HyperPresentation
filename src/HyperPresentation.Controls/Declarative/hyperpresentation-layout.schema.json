@@ -511,6 +511,10 @@
     "Canvas": {
       "description": "A box an app draws in itself, such as a document viewer's pages, placed in a layout like any element. The app's ICanvasContent draws straight into the frame and is offered the canvas's input first: a press it takes holds the pointer until release, for drags. The canvas takes the keyboard in Tab order and shows the focus ring around itself.",
       "properties": {
+        "accessibleContent": {
+          "$ref": "#/$defs/binding",
+          "description": "The app-owned accessible tree mounted below this canvas, or null to detach it."
+        },
         "content": {
           "$ref": "#/$defs/binding",
           "description": "What the canvas shows, or null for nothing."

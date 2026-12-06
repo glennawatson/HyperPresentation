@@ -50,6 +50,7 @@ public class Panel : Element
 
         child.Parent = this;
         _children.Add(child);
+        Owner()?.Reader?.AttachBranch(child, true);
         Invalidate(true);
     }
 
@@ -64,9 +65,16 @@ public class Panel : Element
         }
 
         child.Parent = null;
+        Owner()?.ForgetBranch(child);
         Invalidate(true);
         return true;
     }
+
+    /// <summary>Checks whether the panel owns a particular child, not just its popup placement.</summary>
+    /// <param name="child">The element.</param>
+    /// <returns>Whether it is in the child list.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal bool ContainsChild(Element child) => _children.Contains(child);
 
     /// <summary>Moves a child to a new place among the others, keeping the others' order.</summary>
     /// <param name="child">The child.</param>

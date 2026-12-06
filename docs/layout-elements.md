@@ -103,6 +103,7 @@ A box an app draws in itself, such as a document viewer's pages, placed in a lay
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleContent` | binding to IAccessibleTree | The app-owned accessible tree mounted below this canvas, or null to detach it. |
 | `content` | binding to ICanvasContent | What the canvas shows, or null for nothing. |
 | `cursor` | `inherit`, `arrow`, `hand`, `cross`, `text`, `move`, `resizeAcross`, `resizeDown` | The pointer's shape over the canvas, which the content changes as it moves, such as a text beam over text. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |

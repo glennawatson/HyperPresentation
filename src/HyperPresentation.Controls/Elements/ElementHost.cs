@@ -231,6 +231,7 @@ public sealed class ElementHost : IDisposable
         _returnFocus = Focused;
         Dialog = dialog;
         dialog.Host = this;
+        Reader?.AttachBranch(dialog, true);
         OpenList = null;
         Hovered = null;
         Pressed = null;
@@ -286,6 +287,7 @@ public sealed class ElementHost : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        Reader?.Dispose();
         Content.Host = null;
         _menuBack?.Dispose();
         _invalidated.OnCompleted();
@@ -379,6 +381,7 @@ public sealed class ElementHost : IDisposable
         ClosePopup();
         _popupReturn = Focused;
         Popup = popup;
+        Reader?.AttachBranch(popup, true);
         Hovered = null;
         Pressed = null;
         Focused = takeKeyboard ? popup : Focused;
@@ -399,6 +402,7 @@ public sealed class ElementHost : IDisposable
         Pressed = null;
         Focused = _popupReturn;
         _popupReturn = null;
+        Reader?.DetachBranch(closed);
         Invalidate(true);
         (closed as Popover)?.SignalClosed();
     }
@@ -418,7 +422,25 @@ public sealed class ElementHost : IDisposable
         Pressed = null;
         Focused = _returnFocus;
         _returnFocus = null;
+        Reader?.DetachBranch(dialog);
         Invalidate(true);
+    }
+
+    /// <summary>Releases focus, capture, and accessibility state for an element taken out of the tree.</summary>
+    /// <param name="branch">The detached element and its descendants.</param>
+    internal void ForgetBranch(Element branch)
+    {
+        if (IsInBranch(Focused, branch))
+        {
+            Focused = null;
+            FocusVisible = false;
+        }
+
+        Hovered = IsInBranch(Hovered, branch) ? null : Hovered;
+        Pressed = IsInBranch(Pressed, branch) ? null : Pressed;
+        _returnFocus = IsInBranch(_returnFocus, branch) ? null : _returnFocus;
+        _popupReturn = IsInBranch(_popupReturn, branch) ? null : _popupReturn;
+        Reader?.DetachBranch(branch);
     }
 
     /// <summary>Records that the tree was laid out.</summary>
@@ -427,6 +449,23 @@ public sealed class ElementHost : IDisposable
     /// <summary>Records that a frame was drawn, so the next change signals again.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void Painted() => Volatile.Write(ref _pending, 0);
+
+    /// <summary>Checks whether an element belongs to a detached branch.</summary>
+    /// <param name="element">The element to check.</param>
+    /// <param name="branch">The branch root.</param>
+    /// <returns>Whether the element is in that branch.</returns>
+    private static bool IsInBranch(Element? element, Element branch)
+    {
+        for (var at = element; at is not null; at = at.Parent)
+        {
+            if (at == branch)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Gets how long a toast stays: four seconds and a little more for each character, so a long one can be read, up to twelve.</summary>
     /// <param name="text">What it says.</param>

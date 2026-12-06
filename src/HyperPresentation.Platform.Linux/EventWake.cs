@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using HyperPresentation.Platform.Linux.Wayland;
 
 namespace HyperPresentation.Platform.Linux;
@@ -19,6 +20,9 @@ internal sealed unsafe class EventWake : IDisposable
 
     /// <summary>The poll event bit for readable data.</summary>
     private const short Readable = 1;
+
+    /// <summary>The poll status bit for a closed peer.</summary>
+    private const short HungUp = 0x10;
 
     /// <summary>The size of one pollfd.</summary>
     private const int PollEntrySize = 8;
@@ -76,9 +80,18 @@ internal sealed unsafe class EventWake : IDisposable
     /// <summary>Waits until the display connection has data, a wake-up arrives or the time runs out.</summary>
     /// <param name="connection">The descriptor of the display connection.</param>
     /// <param name="timeoutMilliseconds">The longest wait, or -1 for no limit.</param>
-    /// <returns><see langword="true"/> when the display connection has data to read.</returns>
-    internal bool Wait(int connection, int timeoutMilliseconds)
+    /// <returns><see langword="true"/> when the display connection has data or a terminal status to read.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool Wait(int connection, int timeoutMilliseconds) => Wait(connection, timeoutMilliseconds, out _);
+
+    /// <summary>Waits for data, terminal status, or a wake-up.</summary>
+    /// <param name="connection">The descriptor of the display connection.</param>
+    /// <param name="timeoutMilliseconds">The longest wait, or -1 for no limit.</param>
+    /// <param name="hungUp">Whether the peer closed, even if data remains to be read.</param>
+    /// <returns>Whether the connection has data or a terminal status to read.</returns>
+    internal bool Wait(int connection, int timeoutMilliseconds, out bool hungUp)
     {
+        hungUp = false;
         byte* entries = stackalloc byte[PollEntrySize * PollEntries];
         *(int*)entries = connection;
         *(short*)(entries + EventsOffset) = Readable;
@@ -99,6 +112,8 @@ internal sealed unsafe class EventWake : IDisposable
             _ = NativeMethods.Read(_descriptor, (byte*)&counter, CounterSize);
         }
 
-        return (*(short*)(entries + ReturnedOffset) & Readable) != 0;
+        var status = *(short*)(entries + ReturnedOffset);
+        hungUp = (status & HungUp) != 0;
+        return status != 0;
     }
 }

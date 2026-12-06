@@ -328,15 +328,28 @@ public sealed class WaylandWindowStateTests
         await Assert.That(() => harness.PumpUntil(static () => false)).Throws<IOException>();
     }
 
-    /// <summary>Verifies a compositor that quits ends the connection with an exception.</summary>
+    /// <summary>Verifies an orderly compositor disconnect reports one close and never asks for another frame.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task CompositorQuitting_EndsTheConnection()
+    public async Task CompositorQuitting_ReportsOneTerminalClose()
     {
         using var harness = WaylandWindowHarness.Start();
 
-        harness.Compositor.Disconnect();
+        using (var pass = harness.Window.Backend.BeginFrame())
+        {
+            pass.Clear(0);
+        }
 
-        await Assert.That(() => harness.PumpUntil(static () => false)).Throws<IOException>();
+        await Assert.That(harness.Flush()).IsTrue();
+        var first = harness.Events.Count;
+        harness.Compositor.SendPing(1);
+        harness.Compositor.Disconnect();
+        harness.Window.RequestFrame();
+        var closed = harness.PumpUntil(() => harness.Events.Any(static e => e.Kind == WindowEventKind.CloseRequested));
+        harness.Window.PumpEvents(0);
+        harness.Window.Dispose();
+
+        await Assert.That(closed).IsTrue();
+        await Assert.That(harness.Events.Skip(first).Select(static e => e.Kind)).IsEquivalentTo([WindowEventKind.CloseRequested]);
     }
 }

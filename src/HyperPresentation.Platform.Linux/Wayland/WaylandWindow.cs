@@ -328,9 +328,19 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <param name="timeoutMilliseconds">How long to wait for the first event, 0 to not wait.</param>
     public void PumpEvents(int timeoutMilliseconds)
     {
+        if (_connection.Ended || Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
         var wait = Volatile.Read(ref _frameWanted) != 0 ? 0 : timeoutMilliseconds;
         _ = _connection.Pump(wait, _wake, Dispatch);
-        if (Interlocked.Exchange(ref _frameWanted, 0) != 0)
+        var wanted = Interlocked.Exchange(ref _frameWanted, 0);
+        if (_connection.Ended)
+        {
+            Emit(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+        }
+        else if (wanted != 0)
         {
             _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
         }
@@ -367,7 +377,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     }
 
     /// <inheritdoc/>
-    int IDmabufWindow.TakeFreeFrame() => Volatile.Read(ref _disposed) == 0 && _configured && _dmabuf is { } buffers ? buffers.TakeFree() : -1;
+    int IDmabufWindow.TakeFreeFrame() => Volatile.Read(ref _disposed) == 0 && _connection.CanSend && _configured && _dmabuf is { } buffers ? buffers.TakeFree() : -1;
 
     /// <inheritdoc/>
     void IDmabufWindow.ShowFrame(int index)
@@ -644,6 +654,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <summary>Handles events until a condition holds.</summary>
     /// <param name="done">The condition.</param>
     /// <exception cref="TimeoutException">The compositor did not answer in time.</exception>
+    /// <exception cref="EndOfStreamException">The compositor disconnected before setup completed.</exception>
     private void WaitUntil(Func<bool> done)
     {
         var start = Stopwatch.GetTimestamp();
@@ -655,6 +666,10 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
             }
 
             _ = _connection.Pump(SetupTimeoutMilliseconds, _wake, Dispatch);
+            if (_connection.Ended)
+            {
+                throw new EndOfStreamException("The compositor closed the connection before setup completed.");
+            }
         }
     }
 
@@ -1075,7 +1090,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <param name="stride">The bytes per line.</param>
     private void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride)
     {
-        if (Volatile.Read(ref _disposed) != 0 || size.IsEmpty || !_configured)
+        if (Volatile.Read(ref _disposed) != 0 || !_connection.CanSend || size.IsEmpty || !_configured)
         {
             return;
         }

@@ -33,6 +33,24 @@ public sealed class Canvas : Element
         set => SetPaint(ref field, value);
     }
 
+    /// <summary>Gets or sets the app-owned accessible tree mounted below this canvas, or null to detach it.</summary>
+    /// <remarks>Set on the UI thread. The tree's bounds and hit tests use device pixels from the canvas viewport's top-left corner.</remarks>
+    public IAccessibleTree? AccessibleContent
+    {
+        get;
+        set
+        {
+            if (ReferenceEquals(field, value))
+            {
+                return;
+            }
+
+            field = value;
+            Owner()?.Reader?.ChangeCanvas(this, value);
+            Redraw();
+        }
+    }
+
     /// <summary>Gets or sets what screen readers call the canvas, such as the open document's title.</summary>
     public string Label
     {
@@ -112,7 +130,13 @@ public sealed class Canvas : Element
             return false;
         }
 
+        var resized = Scroll.Viewport != state.Viewport;
         Scroll = state;
+        if (resized && AccessibleContent is not null)
+        {
+            Owner()?.Reader?.UpdateCanvasViewport(this);
+        }
+
         _scrollChanged.OnNext(state);
         return true;
     }
@@ -120,7 +144,9 @@ public sealed class Canvas : Element
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        // The content belongs to the app, which disposes it.
+        // The app owns both content objects; release them without disposing them.
+        AccessibleContent = null;
+        Content = null;
         _scrollChanged.OnCompleted();
         _scrollChanged.Dispose();
     }
