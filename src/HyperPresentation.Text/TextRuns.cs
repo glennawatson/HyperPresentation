@@ -2,12 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Buffers;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using HyperPresentation.Core.Rendering;
-using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Text;
 
@@ -26,18 +23,6 @@ public sealed class TextRuns : IDisposable
 
     /// <summary>The pixels of room left around a run, so anti-aliased edges are not cut.</summary>
     private const int Padding = 1;
-
-    /// <summary>The shift of alpha in an ARGB colour.</summary>
-    private const int AlphaShift = 24;
-
-    /// <summary>The shift of red in an ARGB colour.</summary>
-    private const int RedShift = 16;
-
-    /// <summary>The shift of green in an ARGB colour.</summary>
-    private const int GreenShift = 8;
-
-    /// <summary>The largest channel value.</summary>
-    private const uint ChannelMax = 255;
 
     /// <summary>The run of empty text.</summary>
     private static readonly TextRun Empty = new(null, 0, 0);
@@ -137,44 +122,11 @@ public sealed class TextRuns : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => Clear();
 
-    /// <summary>Turns coverage into premultiplied BGRA pixels of one colour.</summary>
-    /// <param name="target">The surface's pixels.</param>
-    /// <param name="ink">The coverage and the colour.</param>
-    /// <returns><see langword="true"/>, as the surface always holds the run.</returns>
-    internal static bool WriteInk(RenderTarget target, in TextInk ink)
-    {
-        var row = ArrayPool<byte>.Shared.Rent(target.Width);
-        var alpha = ink.Color >> AlphaShift;
-        var red = (ink.Color >> RedShift) & ChannelMax;
-        var green = (ink.Color >> GreenShift) & ChannelMax;
-        var blue = ink.Color & ChannelMax;
-        for (var y = 0; y < target.Height; y++)
-        {
-            ink.Coverage.ReadRow(y, row);
-            var pixels = MemoryMarshal.Cast<byte, uint>(target.Pixels.Slice(y * target.Stride, target.Width * sizeof(uint)));
-            for (var x = 0; x < pixels.Length; x++)
-            {
-                var covered = (uint)PremultipliedColor.DivideBy255((int)(row[x] * alpha));
-                pixels[x] = (covered << AlphaShift) | (Scale(red, covered) << RedShift) | (Scale(green, covered) << GreenShift) | Scale(blue, covered);
-            }
-        }
-
-        ArrayPool<byte>.Shared.Return(row);
-        return true;
-    }
-
     /// <summary>Gets the face a style draws with: the bundled face of its family and weight, else the sans regular.</summary>
     /// <param name="style">The style.</param>
     /// <returns>The face, or <see langword="null"/> when no bundled face could be read.</returns>
     internal static FontFace? FaceOf(in TextStyle style) =>
         BundledFaces.Get(style.Family, style.Weight == TextWeight.Strong, false) ?? BundledFaces.Get(TextFamily.Sans, false, false);
-
-    /// <summary>Premultiplies a channel.</summary>
-    /// <param name="channel">The channel.</param>
-    /// <param name="alpha">The alpha.</param>
-    /// <returns>The premultiplied channel.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint Scale(uint channel, uint alpha) => (uint)PremultipliedColor.DivideBy255((int)(channel * alpha));
 
     /// <summary>Rasterises a run into a new surface.</summary>
     /// <param name="text">The text.</param>
@@ -220,7 +172,7 @@ public sealed class TextRuns : IDisposable
         }
 
         var surface = _surfaces.Create(width, height);
-        _ = surface.Write(new TextInk(_coverage, color), WriteInk);
+        _ = surface.Write(new CoverageInk(_coverage, color), CoveragePixels.Write);
         return new(surface, width, height);
     }
 

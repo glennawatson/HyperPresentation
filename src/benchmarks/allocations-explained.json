@@ -10,6 +10,11 @@
     "reason": "The surface is the result of the call and lives until the tile or text it holds is dropped."
   },
   {
+    "type": "HyperPresentation.Rendering.Cpu.CpuPixelSurface",
+    "frame": "HyperPresentation.Text.TextRuns.Draw",
+    "reason": "The backend surface for a new cached text run, attributed to the caller when the surface factory is inlined. Frames drawing kept labels reuse the surface."
+  },
+  {
     "type": "System.Func\u00602[HyperPdf.Core.Reactive.SequenceStep\u00601[ReactiveUI.Primitives.RxVoid],ReactiveUI.Primitives.RxVoid]",
     "frame": "HyperPresentation.Core.Reactive.LazySequence\u002B\u003C\u003Ec__0\u00601[ReactiveUI.Primitives.RxVoid].\u003CConcat\u003Eb__0_0(class System.Collections.Generic.IEnumerator\u00601\u003Cclass System.IObservable\u00601\u003C!0\u003E\u003E)",
     "reason": "Opening a document prepares the pages beside the one shown, one after another: LazySequence.Concat subscribes to each page\u0027s preparation in turn. This object is part of that ReactiveUI.Primitives chain, made once for each page the reader settles on."

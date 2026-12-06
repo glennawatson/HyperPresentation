@@ -6,8 +6,8 @@ using System.Diagnostics;
 
 namespace HyperPresentation.Text;
 
-/// <summary>What is written into the surface of a piece of text.</summary>
-/// <param name="Coverage">The coverage of the text.</param>
+/// <summary>A coverage buffer and the color written to the surface.</summary>
+/// <param name="Coverage">The per-pixel coverage.</param>
 /// <param name="Color">The colour as ARGB.</param>
-[DebuggerDisplay("TextInk: colour {Color}")]
-internal readonly record struct TextInk(CoverageBuffer Coverage, uint Color);
+[DebuggerDisplay("CoverageInk: colour {Color}")]
+internal readonly record struct CoverageInk(CoverageBuffer Coverage, uint Color);

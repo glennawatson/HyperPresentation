@@ -79,16 +79,8 @@ public abstract class Element : IDisposable
 
     /// <summary>Asks the host of the tree for a new frame, and new layout when <paramref name="layout"/> is set.</summary>
     /// <param name="layout">Whether the change can move or resize elements.</param>
-    public void Invalidate(bool layout)
-    {
-        var top = this;
-        while (top.Parent is { } parent)
-        {
-            top = parent;
-        }
-
-        top.Host?.Invalidate(layout);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public void Invalidate(bool layout) => Owner()?.Invalidate(layout);
 
     /// <inheritdoc/>
     public void Dispose()
@@ -101,6 +93,19 @@ public abstract class Element : IDisposable
 
         Dispose(true);
         GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Gets the host that owns this element, if it is attached.</summary>
+    /// <returns>The current host or null.</returns>
+    internal ElementHost? Owner()
+    {
+        var top = this;
+        while (top.Parent is { } parent)
+        {
+            top = parent;
+        }
+
+        return top.Host;
     }
 
     /// <summary>Completes the element's change signals, and disposes a panel's children.</summary>

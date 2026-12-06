@@ -76,7 +76,7 @@ internal sealed unsafe class EventWake : IDisposable
     /// <summary>Waits until the display connection has data, a wake-up arrives or the time runs out.</summary>
     /// <param name="connection">The descriptor of the display connection.</param>
     /// <param name="timeoutMilliseconds">The longest wait, or -1 for no limit.</param>
-    /// <returns><see langword="true"/> when the display connection has data to read.</returns>
+    /// <returns><see langword="true"/> when the display connection has data or a terminal status to read.</returns>
     internal bool Wait(int connection, int timeoutMilliseconds)
     {
         byte* entries = stackalloc byte[PollEntrySize * PollEntries];
@@ -99,6 +99,6 @@ internal sealed unsafe class EventWake : IDisposable
             _ = NativeMethods.Read(_descriptor, (byte*)&counter, CounterSize);
         }
 
-        return (*(short*)(entries + ReturnedOffset) & Readable) != 0;
+        return *(short*)(entries + ReturnedOffset) != 0;
     }
 }

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Layout;
 using ReactiveUI.Primitives.Signals;
@@ -27,14 +28,29 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>The elements by id.</summary>
     private readonly Dictionary<int, Element> _elements = [];
 
+    /// <summary>Guards native readers of the host element tables.</summary>
+    private readonly Lock _idGate = new();
+
+    /// <summary>The window's mounted canvas trees.</summary>
+    private readonly CanvasAccessibility _canvases = new();
+
     /// <summary>Signals what changed.</summary>
     private readonly Signal<AccessibleChange> _changes = new();
 
     /// <summary>The host.</summary>
     private readonly ElementHost _host;
 
+    /// <summary>The last identifier allocated across the window and every mounted tree.</summary>
+    private int _lastId;
+
+    /// <summary>One once the tree has been disposed.</summary>
+    private int _disposed;
+
     /// <summary>The element the keyboard was on when last told.</summary>
     private Element? _told;
+
+    /// <summary>The focused descendant last reported for a mounted canvas.</summary>
+    private int _toldCanvasFocus = -1;
 
     /// <summary>The state of that element when last told.</summary>
     private AccessibleStates _toldStates;
@@ -54,7 +70,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     public int RootId { get; }
 
     /// <inheritdoc/>
-    public int FocusedId => FocusElement is { } focused ? IdOf(focused) : -1;
+    public int FocusedId => FocusElement is { } focused ? FocusId(focused) : -1;
 
     /// <inheritdoc/>
     public IObservable<AccessibleChange> Changes => _changes;
@@ -70,66 +86,60 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         ArgumentNullException.ThrowIfNull(host);
         var tree = new ElementAccessibility(host);
         host.Reader = tree;
+        tree.AttachBranch(host.Content, false);
+        if (host.Dialog is { } dialog)
+        {
+            tree.AttachBranch(dialog, false);
+        }
+
+        if (host.Popup is { } popup)
+        {
+            tree.AttachBranch(popup, false);
+        }
+
         return tree;
     }
 
     /// <inheritdoc/>
-    public AccessibleNode? Get(int id) => _elements.TryGetValue(id, out var element) ? NodeOf(element) : null;
+    public AccessibleNode? Get(int id)
+    {
+        if (_canvases.TryAddress(id, out var address))
+        {
+            return _canvases.Get(address);
+        }
+
+        return ElementOf(id) is { } element ? NodeOf(element) : null;
+    }
 
     /// <inheritdoc/>
     public int HitTest(int x, int y)
     {
         var hit = _host.IsMenuOpen ? ElementMenus.Hit(_host, x, y) : TabHeaderAt(ElementInput.HitTest(_host, x, y), x);
+        if (hit is Canvas canvas && _canvases.Hit(canvas, x, y) is >= 0 and var id)
+        {
+            return id;
+        }
+
         return hit is null ? -1 : IdOf(hit);
     }
 
     /// <inheritdoc/>
-    public bool DoAction(int id, int action)
-    {
-        if (!_elements.TryGetValue(id, out var element) || action != 0 || !ElementInput.IsUsable(element))
-        {
-            return false;
-        }
-
-        return element switch
-        {
-            Button button => Act(button.Click),
-            MenuItem item => ActivateMenuItem(item),
-            ToolButton tool => Act(tool.Click),
-            TabPage page => ChooseTab(page),
-            CheckBox check => Act(check.Toggle),
-            RadioButton radio => Act(radio.Choose),
-            _ => false,
-        };
-    }
+    public bool DoAction(int id, int action) => _canvases.TryAddress(id, out var address)
+        ? ElementInput.IsUsable(address.Mount.Canvas) && address.Mount.Tree.DoAction(address.Id, action)
+        : DoControlAction(ElementOf(id), action);
 
     /// <inheritdoc/>
-    public bool Focus(int id)
-    {
-        if (!_elements.TryGetValue(id, out var element))
-        {
-            return false;
-        }
-
-        if (element is TabPage { Parent: TabView tabs } page && ChooseTab(page))
-        {
-            _host.Focus(tabs);
-            return true;
-        }
-
-        if (!ElementInput.IsFocusable(element))
-        {
-            return false;
-        }
-
-        _host.Focus(element);
-        return true;
-    }
+    public bool Focus(int id) => _canvases.TryAddress(id, out var address) ? FocusCanvas(address) : FocusControl(ElementOf(id));
 
     /// <inheritdoc/>
     public bool SetCaret(int id, int offset)
     {
-        if (!_elements.TryGetValue(id, out var element) || element is not TextField field)
+        if (_canvases.TryAddress(id, out var address))
+        {
+            return ElementInput.IsUsable(address.Mount.Canvas) && address.Mount.Tree.SetCaret(address.Id, offset);
+        }
+
+        if (ElementOf(id) is not TextField field)
         {
             return false;
         }
@@ -142,20 +152,14 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     public void Sync()
     {
         var focused = FocusElement;
-        if (focused != _told)
+        var canvasFocus = focused is Canvas canvas ? _canvases.FocusOf(canvas) : -1;
+        if (focused != _told || canvasFocus != _toldCanvasFocus)
         {
-            _told = focused;
-            Remember(focused);
-            if (focused is not null)
-            {
-                var node = NodeOf(focused);
-                _changes.OnNext(new(AccessibleChangeKind.Focus, node.Id, null, node));
-            }
-
+            ReportFocus(focused, canvasFocus);
             return;
         }
 
-        if (focused is null)
+        if (focused is null || canvasFocus >= 0)
         {
             return;
         }
@@ -176,11 +180,24 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         if (_host.Reader == this)
         {
             _host.Reader = null;
         }
 
+        _canvases.Dispose();
+        lock (_idGate)
+        {
+            _ids.Clear();
+            _elements.Clear();
+        }
+
+        _told = null;
         _changes.OnCompleted();
         _changes.Dispose();
     }
@@ -205,6 +222,119 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         RadioButton => AccessibleRole.RadioButton,
         _ => FieldRoleOf(element),
     };
+
+    /// <summary>Registers any accessible canvas trees below a branch just added to the host.</summary>
+    /// <param name="element">The new root of the branch.</param>
+    /// <param name="announce">Whether to announce the mounted roots.</param>
+    internal void AttachBranch(Element element, bool announce)
+    {
+        if (element is Canvas { AccessibleContent: { } content } canvas)
+        {
+            _canvases.Set(canvas, content, announce, this);
+        }
+
+        if (element is not Panel panel)
+        {
+            return;
+        }
+
+        for (var i = 0; i < panel.Children.Count; i++)
+        {
+            AttachBranch(panel.Children[i], announce);
+        }
+    }
+
+    /// <summary>Removes a branch and releases all its mounted sources without disposing app-owned trees.</summary>
+    /// <param name="element">The detached branch.</param>
+    internal void DetachBranch(Element element)
+    {
+        if (element is Canvas canvas)
+        {
+            _canvases.Set(canvas, null, true, this);
+        }
+
+        ForgetId(element);
+        if (element is not Panel panel)
+        {
+            return;
+        }
+
+        for (var i = 0; i < panel.Children.Count; i++)
+        {
+            DetachBranch(panel.Children[i]);
+        }
+    }
+
+    /// <summary>Changes a canvas's app-owned subtree.</summary>
+    /// <param name="canvas">The canvas.</param>
+    /// <param name="tree">The replacement source, or null to remove it.</param>
+    internal void ChangeCanvas(Canvas canvas, IAccessibleTree? tree)
+    {
+        if (tree is not null && !IsAttached(canvas))
+        {
+            return;
+        }
+
+        _canvases.Set(canvas, tree, true, this);
+    }
+
+    /// <summary>Records the current canvas viewports after layout.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void UpdateCanvasViewports() => _canvases.UpdateViewports();
+
+    /// <summary>Updates a canvas viewport after its internal scroll bars change.</summary>
+    /// <param name="canvas">The canvas that changed.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void UpdateCanvasViewport(Canvas canvas) => _canvases.UpdateViewport(canvas);
+
+    /// <summary>Forwards an app change after its identifiers and bounds have been translated.</summary>
+    /// <param name="canvas">The canvas mounting the source.</param>
+    /// <param name="change">The translated change.</param>
+    internal void PublishCanvasChange(Canvas canvas, AccessibleChange change)
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        if (change.Kind == AccessibleChangeKind.Focus)
+        {
+            if (FocusElement != canvas)
+            {
+                return;
+            }
+
+            _told = canvas;
+            _toldCanvasFocus = change.NodeId;
+            Remember(canvas);
+        }
+
+        _changes.OnNext(change);
+    }
+
+    /// <summary>Allocates a new identifier that does not collide with any earlier identifier.</summary>
+    /// <returns>The identifier.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal int NextId() => Interlocked.Increment(ref _lastId);
+
+    /// <summary>Gets or assigns an identifier to a host-owned element.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The window-wide identifier.</returns>
+    internal int IdOf(Element element)
+    {
+        lock (_idGate)
+        {
+            if (_ids.TryGetValue(element, out var id))
+            {
+                return id;
+            }
+
+            id = NextId();
+            _ids.Add(element, id);
+            _elements.Add(id, element);
+            return id;
+        }
+    }
 
     /// <summary>Has screen readers speak words that appear without the keyboard moving, such as a toast.</summary>
     /// <param name="message">The words.</param>
@@ -335,6 +465,64 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <returns>Whether a screen reader can focus it.</returns>
     private static bool IsFocusable(Element element) => ElementInput.IsFocusable(element) || (element is TabPage { Parent: TabView } && ElementInput.IsUsable(element));
 
+    /// <summary>Runs the default action of an ordinary control.</summary>
+    /// <param name="element">The control, if it still exists.</param>
+    /// <param name="action">The action index.</param>
+    /// <returns>Whether the control took the action.</returns>
+    private bool DoControlAction(Element? element, int action)
+    {
+        if (element is null || action != 0 || !ElementInput.IsUsable(element))
+        {
+            return false;
+        }
+
+        return element switch
+        {
+            Button button => Act(button.Click),
+            MenuItem item => ActivateMenuItem(item),
+            ToolButton tool => Act(tool.Click),
+            TabPage page => ChooseTab(page),
+            CheckBox check => Act(check.Toggle),
+            RadioButton radio => Act(radio.Choose),
+            _ => false,
+        };
+    }
+
+    /// <summary>Gives the keyboard to a control or the tab strip holding its header.</summary>
+    /// <param name="element">The element to focus.</param>
+    /// <returns>Whether the element took focus.</returns>
+    private bool FocusControl(Element? element)
+    {
+        if (element is TabPage { Parent: TabView tabs } page && ChooseTab(page))
+        {
+            _host.Focus(tabs);
+            return true;
+        }
+
+        if (element is null || !ElementInput.IsFocusable(element))
+        {
+            return false;
+        }
+
+        _host.Focus(element);
+        return true;
+    }
+
+    /// <summary>Moves focus within the source and gives its canvas the host's keyboard focus.</summary>
+    /// <param name="address">The mounted descendant.</param>
+    /// <returns>Whether the source accepted focus.</returns>
+    private bool FocusCanvas(in CanvasAccessibleId address)
+    {
+        var mount = address.Mount;
+        if (!ElementInput.IsUsable(mount.Canvas) || !mount.Tree.Focus(address.Id) || !_canvases.IsCurrent(mount))
+        {
+            return false;
+        }
+
+        _host.Focus(mount.Canvas);
+        return true;
+    }
+
     /// <summary>Opens a menu title or activates an item in the visible menu.</summary>
     /// <param name="item">The item to activate.</param>
     /// <returns>Whether the item handled the action.</returns>
@@ -409,20 +597,78 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         _toldValue = element is null ? null : ValueOf(element);
     }
 
-    /// <summary>Gets an element's id, giving it one the first time.</summary>
-    /// <param name="element">The element.</param>
-    /// <returns>The id.</returns>
-    private int IdOf(Element element)
+    /// <summary>Looks up an ordinary control by its window-wide identifier.</summary>
+    /// <param name="id">The identifier.</param>
+    /// <returns>The control, or null if it was removed.</returns>
+    private Element? ElementOf(int id)
     {
-        if (_ids.TryGetValue(element, out var id))
+        lock (_idGate)
         {
-            return id;
+            return _elements.GetValueOrDefault(id);
+        }
+    }
+
+    /// <summary>Releases references and identifiers for a detached control.</summary>
+    /// <param name="element">The detached control.</param>
+    private void ForgetId(Element element)
+    {
+        lock (_idGate)
+        {
+            if (_ids.Remove(element, out var id))
+            {
+                _ = _elements.Remove(id);
+            }
         }
 
-        id = _ids.Count + 1;
-        _ids.Add(element, id);
-        _elements.Add(id, element);
-        return id;
+        if (_told != element)
+        {
+            return;
+        }
+
+        _told = null;
+        _toldCanvasFocus = -1;
+        Remember(null);
+    }
+
+    /// <summary>Gets focus within a canvas or the identifier of the focused control itself.</summary>
+    /// <param name="focused">The focused host element.</param>
+    /// <returns>The window-wide identifier.</returns>
+    private int FocusId(Element focused) => focused is Canvas canvas && _canvases.FocusOf(canvas) is >= 0 and var id ? id : IdOf(focused);
+
+    /// <summary>Checks membership after a popup or other branch with a placement parent has closed.</summary>
+    /// <param name="element">The element to mount.</param>
+    /// <returns>Whether the element belongs to the published tree.</returns>
+    private bool IsAttached(Element element)
+    {
+        var at = element;
+        while (at != _host.Content && at != _host.Dialog && at != _host.Popup)
+        {
+            if (at.Parent is not Panel panel || !panel.ContainsChild(at))
+            {
+                return false;
+            }
+
+            at = panel;
+        }
+
+        return true;
+    }
+
+    /// <summary>Reports a focus change to an ordinary control or a mounted node.</summary>
+    /// <param name="focused">The host element with focus.</param>
+    /// <param name="canvasFocus">The mounted node with focus, or -1.</param>
+    private void ReportFocus(Element? focused, int canvasFocus)
+    {
+        _told = focused;
+        _toldCanvasFocus = canvasFocus;
+        Remember(focused);
+        if (focused is null)
+        {
+            return;
+        }
+
+        var node = Get(canvasFocus) ?? NodeOf(focused);
+        _changes.OnNext(new(AccessibleChangeKind.Focus, node.Id, null, node));
     }
 
     /// <summary>Describes an element for a reader.</summary>
@@ -466,6 +712,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     private int[]? OnlyChild(Element element) => element switch
     {
         TabPage { Parent: TabView tabs } page when page != tabs.SelectedPage => [],
+        Canvas canvas => _canvases.RootOf(canvas) is >= 0 and var root ? [root] : [],
         DatePicker picker => _host.Popup == picker.Picker ? [IdOf(picker.Picker)] : [],
         TextField { Suggestions.Count: > 0 } field => _host.Popup == field.SuggestionList ? [IdOf(field.SuggestionList)] : [],
         _ => null,

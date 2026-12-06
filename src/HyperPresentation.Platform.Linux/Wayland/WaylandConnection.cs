@@ -4,6 +4,7 @@
 
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Platform.Linux.Wayland;
 
@@ -70,6 +71,9 @@ internal sealed unsafe class WaylandConnection : IDisposable
     /// <summary>How many bytes of <see cref="_received"/> are in use.</summary>
     private int _receivedLength;
 
+    /// <summary>One after a clean end of the stream, observed by the frame backend.</summary>
+    private int _ended;
+
     /// <summary>The next object id to give out.</summary>
     private uint _nextId = 1;
 
@@ -87,9 +91,18 @@ internal sealed unsafe class WaylandConnection : IDisposable
     /// <summary>Gets the descriptor of the socket, so a poller can wait on it.</summary>
     internal Socket Socket => _socket;
 
+    /// <summary>Gets a value indicating whether the compositor has ended the stream at an event boundary.</summary>
+    internal bool Ended => Volatile.Read(ref _ended) != 0;
+
     /// <inheritdoc/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Dispose() => _socket.Dispose();
+    public void Dispose()
+    {
+        _socket.Dispose();
+        while (_descriptors.TryDequeue(out var descriptor))
+        {
+            _ = NativeMethods.Close(descriptor);
+        }
+    }
 
     /// <summary>Connects to the compositor named by the environment.</summary>
     /// <returns>The connection, or <see langword="null"/> when no compositor is reachable.</returns>
@@ -119,7 +132,11 @@ internal sealed unsafe class WaylandConnection : IDisposable
     /// <summary>Sends everything built in the writer.</summary>
     internal void Flush()
     {
-        _ = _socket.Send(Writer.Written);
+        if (!Ended)
+        {
+            _ = _socket.Send(Writer.Written);
+        }
+
         Writer.Clear();
     }
 
@@ -161,19 +178,25 @@ internal sealed unsafe class WaylandConnection : IDisposable
     /// <param name="wake">The wake-up that can end the wait early.</param>
     /// <param name="handler">Receives each event.</param>
     /// <returns><see langword="true"/> when at least one event was handled.</returns>
-    /// <exception cref="IOException">The compositor closed the connection.</exception>
+    /// <exception cref="EndOfStreamException">The compositor closed the connection in the middle of an event.</exception>
     internal bool Pump(int timeoutMilliseconds, EventWake wake, WaylandMessageHandler handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
-        if (!wake.Wait((int)_socket.Handle, timeoutMilliseconds))
+        if (Ended || !wake.Wait((int)_socket.Handle, timeoutMilliseconds))
         {
             return false;
         }
 
         var count = Receive();
-        if (count <= 0)
+        if (count == 0)
         {
-            throw new IOException("The compositor closed the connection.");
+            if (_receivedLength != 0)
+            {
+                throw new EndOfStreamException("The compositor closed the connection in the middle of an event.");
+            }
+
+            Volatile.Write(ref _ended, 1);
+            return false;
         }
 
         _receivedLength += count;
@@ -188,6 +211,7 @@ internal sealed unsafe class WaylandConnection : IDisposable
 
     /// <summary>Reads what has arrived, keeping any file descriptors that came with it in the order they were sent.</summary>
     /// <returns>The bytes read.</returns>
+    /// <exception cref="SocketException">The receive failed for a reason other than orderly EOF.</exception>
     private int Receive()
     {
         byte* header = stackalloc byte[MessageHeaderSize];
@@ -204,6 +228,11 @@ internal sealed unsafe class WaylandConnection : IDisposable
             *(byte**)(header + ControlOffset) = control;
             *(nuint*)(header + ControlLengthOffset) = ReceiveControlSize;
             var count = (int)NativeMethods.ReceiveMessage((int)_socket.Handle, header, 0);
+            if (count < 0)
+            {
+                throw new SocketException(Marshal.GetLastPInvokeError());
+            }
+
             KeepDescriptors(control, (int)*(nuint*)(header + ControlLengthOffset));
             return count;
         }

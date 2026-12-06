@@ -49,6 +49,7 @@ public static class ElementLayout
             ElementMenus.Reflow(host);
         }
 
+        host.Reader?.UpdateCanvasViewports();
         host.LaidOut();
         return true;
     }
