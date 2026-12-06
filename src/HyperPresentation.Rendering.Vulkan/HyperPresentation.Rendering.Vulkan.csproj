@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Vulkan render backend for the HyperPresentation platform layers: tiles are uploaded as images and composited on the GPU, with no managed wrapper library and no reflection.</Description>
+    <RootNamespace>HyperPresentation.Rendering.Vulkan</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
+    <ProjectReference Include="..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Benchmarks" />
+  </ItemGroup>
+</Project>

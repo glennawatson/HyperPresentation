@@ -1,16 +1,16 @@
-# HyperUI against the platform toolkits
+# HyperPresentation against the platform toolkits
 
-HyperUI draws its own controls, so an app looks and behaves the same on Linux, Windows and macOS. This page sets the common
-controls of AppKit (macOS), WinUI and the Win32 common controls (Windows), and Qt/KDE and GTK (Linux) beside HyperUI's
-element, and lists the platform conventions HyperUI follows where the platforms differ.
+HyperPresentation draws its own controls, so an app looks and behaves the same on Linux, Windows and macOS. This page sets the common
+controls of AppKit (macOS), WinUI and the Win32 common controls (Windows), and Qt/KDE and GTK (Linux) beside HyperPresentation's
+element, and lists the platform conventions HyperPresentation follows where the platforms differ.
 
-HyperUI is deliberately opinionated: one calm look, a few styling choices (colour scheme, text size, density), and no
+HyperPresentation is deliberately opinionated: one calm look, a few styling choices (colour scheme, text size, density), and no
 per-control templates. What it trades for that is speed and memory: frames of kept controls allocate nothing, lists and
 tables only draw what shows, and drawn text and shapes are cached on the GPU or CPU backend.
 
 ## Controls
 
-| Control | macOS (AppKit) | Windows (WinUI / Win32) | Linux (Qt / GTK) | HyperUI element |
+| Control | macOS (AppKit) | Windows (WinUI / Win32) | Linux (Qt / GTK) | HyperPresentation element |
 | --- | --- | --- | --- | --- |
 | Text label | `NSTextField` (label) | `TextBlock` / `STATIC` | `QLabel` / `GtkLabel` | `Label` |
 | Push button | `NSButton` | `Button` / `BUTTON` | `QPushButton` / `GtkButton` | `Button` |
@@ -50,7 +50,7 @@ tables only draw what shows, and drawn text and shapes are cached on the GPU or 
 
 ## Containers and windows
 
-| Container | macOS (AppKit) | Windows (WinUI / Win32) | Linux (Qt / GTK) | HyperUI element |
+| Container | macOS (AppKit) | Windows (WinUI / Win32) | Linux (Qt / GTK) | HyperPresentation element |
 | --- | --- | --- | --- | --- |
 | Stack | `NSStackView` | `StackPanel` | `QBoxLayout` / `GtkBox` | `Column`, `Row` |
 | Flexible space | stack gravity | `Grid` star size | `addStretch` / `hexpand` | `Spacer`, `grow` |
@@ -66,9 +66,9 @@ tables only draw what shows, and drawn text and shapes are cached on the GPU or 
 | Context menu | `NSMenu` | `MenuFlyout` | `QMenu` / `GtkPopoverMenu` | `Menu` with `host.ShowMenu` |
 | Modal dialog | sheet / `NSAlert` | `ContentDialog` | `QDialog` / `AdwDialog` | `Dialog` with `host.ShowDialog` |
 
-## Conventions that differ, and what HyperUI does
+## Conventions that differ, and what HyperPresentation does
 
-| Convention | macOS | Windows | Linux (KDE / GNOME) | HyperUI |
+| Convention | macOS | Windows | Linux (KDE / GNOME) | HyperPresentation |
 | --- | --- | --- | --- | --- |
 | Shortcut modifier | Command | Control | Control | The macOS layer reports Command as Control, so `control` in a shortcut is the shortcut key everywhere |
 | Shortcut labels | `⇧⌘S` | `Ctrl+Shift+S` | `Ctrl+Shift+S` | A menu item with a key and no label writes one the platform's way |

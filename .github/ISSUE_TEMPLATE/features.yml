@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest a change to HyperUI.
+description: Suggest a change to HyperPresentation.
 title: "[Feature]: "
 labels: [enhancement]
 body:
@@ -7,15 +7,15 @@ body:
     id: problem
     attributes:
       label: Problem
-      description: Describe what your app needs to do. Explain what in HyperUI gets in the way.
-      placeholder: When my app ..., I need HyperUI to ... because ...
+      description: Describe what your app needs to do. Explain what in HyperPresentation gets in the way.
+      placeholder: When my app ..., I need HyperPresentation to ... because ...
     validations:
       required: true
   - type: textarea
     id: proposed-change
     attributes:
       label: Proposed change
-      description: Describe what HyperUI should do. Give a short code example of how an app would use it.
+      description: Describe what HyperPresentation should do. Give a short code example of how an app would use it.
     validations:
       required: true
   - type: textarea

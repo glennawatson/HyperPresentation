@@ -5,7 +5,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-namespace HyperUI.Scripts;
+namespace HyperPresentation.Scripts;
 
 /// <summary>The HLSL compiler that ships with Windows, and the ID3DBlob calls that read its output.</summary>
 internal static unsafe partial class NativeMethods

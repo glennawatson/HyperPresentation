@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>HyperPresentation platform layer for macOS: a native Cocoa window drawn through the Metal or CPU render backend, with an NSAccessibility bridge and no UI toolkit.</Description>
+    <RootNamespace>HyperPresentation.Platform.MacOS</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
+    <ProjectReference Include="..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+    <ProjectReference Include="..\HyperPresentation.Rendering.Metal\HyperPresentation.Rendering.Metal.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.CocoaWindowRun" />
+  </ItemGroup>
+</Project>

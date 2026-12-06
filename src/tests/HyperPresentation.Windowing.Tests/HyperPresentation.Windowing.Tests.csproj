@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Vulkan\HyperPresentation.Rendering.Vulkan.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Direct3D\HyperPresentation.Rendering.Direct3D.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Direct3D12\HyperPresentation.Rendering.Direct3D12.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Metal\HyperPresentation.Rendering.Metal.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Platform.Linux\HyperPresentation.Platform.Linux.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Platform.Windows\HyperPresentation.Platform.Windows.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Platform.MacOS\HyperPresentation.Platform.MacOS.csproj" />
+    <!-- Built beside the tests so the macOS test can start it; its types are not used here. -->
+    <ProjectReference Include="..\HyperPresentation.CocoaWindowRun\HyperPresentation.CocoaWindowRun.csproj" />
+  </ItemGroup>
+</Project>

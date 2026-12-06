@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Metal render backend for the HyperPresentation macOS platform layer: tiles are textures and each frame is one batch of quads, called through the Objective-C runtime with no wrapper library and no reflection.</Description>
+    <RootNamespace>HyperPresentation.Rendering.Metal</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
+    <ProjectReference Include="..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Benchmarks" />
+  </ItemGroup>
+</Project>

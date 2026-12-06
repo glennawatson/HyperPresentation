@@ -400,7 +400,7 @@ Text that acts when chosen, drawn in the link colour and underlined, as for "Lea
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
-| `target` | text | The address the link stands for, which the app opens; HyperUI only passes it on. |
+| `target` | text | The address the link stands for, which the app opens; HyperPresentation only passes it on. |
 | `text` | text | The text. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |

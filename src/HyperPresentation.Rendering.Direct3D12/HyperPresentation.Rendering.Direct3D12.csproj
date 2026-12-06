@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Direct3D 12 render backend for the HyperPresentation Windows platform layer: tiles are textures and each frame is one batch of quads, called through COM function pointers with no wrapper library and no reflection.</Description>
+    <RootNamespace>HyperPresentation.Rendering.Direct3D12</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
+    <ProjectReference Include="..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+    <ProjectReference Include="..\HyperPresentation.Rendering.Direct3D\HyperPresentation.Rendering.Direct3D.csproj" />
+  </ItemGroup>
+
+  <!-- Direct3D 12 runs the same compiled HLSL as Direct3D 11, so the bytecode table is compiled into both assemblies. -->
+  <ItemGroup>
+    <Compile Include="..\HyperPresentation.Rendering.Direct3D\Direct3DShaderCode.cs" Link="Shared\Direct3DShaderCode.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Benchmarks" />
+  </ItemGroup>
+</Project>

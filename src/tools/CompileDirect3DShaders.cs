@@ -10,12 +10,12 @@
 
 // Compiles the Direct3D compositor shaders with the HLSL compiler that ships with Windows and writes them as byte tables,
 // so the app needs no shader compiler at run time. Run on Windows after changing the HLSL below:
-//   dotnet run --file src/tools/CompileDirect3DShaders.cs -- src/HyperUI.Rendering.Direct3D/Direct3DShaderCode.cs
+//   dotnet run --file src/tools/CompileDirect3DShaders.cs -- src/HyperPresentation.Rendering.Direct3D/Direct3DShaderCode.cs
 
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
-using HyperUI.Scripts;
+using HyperPresentation.Scripts;
 
 const string VertexSource = """
     cbuffer Frame : register(b0)
@@ -94,7 +94,7 @@ var text = $$"""
     // Glenn Watson and Contributors licenses this file to you under the MIT license.
     // See the LICENSE file in the project root for full license information.
 
-    namespace HyperUI.Rendering.Direct3D;
+    namespace HyperPresentation.Rendering.Direct3D;
 
     /// <summary>The compositor's shaders as Direct3D bytecode, compiled once from the HLSL in src/tools/CompileDirect3DShaders.cs, so no shader compiler is needed at run time.</summary>
     internal static class Direct3DShaderCode

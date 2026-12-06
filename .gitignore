@@ -41,7 +41,7 @@ obj/x86/
 
 [Ww][Ii][Nn]32/
 # The Windows platform layer keeps its Win32 window sources in a folder of that name.
-!src/HyperUI.Platform.Windows/Win32/
+!src/HyperPresentation.Platform.Windows/Win32/
 [Aa][Rr][Mm]/
 [Aa][Rr][Mm]64/
 [Aa][Rr][Mm]64[Ee][Cc]/

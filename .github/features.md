@@ -1,8 +1,8 @@
 # Feature requests
 
-Track new work in [GitHub issues](https://github.com/glennawatson/HyperUI/issues). Search open and closed issues before filing one. Add details to an existing issue when it covers the same work.
+Track new work in [GitHub issues](https://github.com/glennawatson/HyperPresentation/issues). Search open and closed issues before filing one. Add details to an existing issue when it covers the same work.
 
-Use the [feature form](https://github.com/glennawatson/HyperUI/issues/new?template=features.yml). Keep one feature in each issue. Give the title a clear action and object. For example, `[Feature]: Report the monitor refresh rate to the render loop`.
+Use the [feature form](https://github.com/glennawatson/HyperPresentation/issues/new?template=features.yml). Keep one feature in each issue. Give the title a clear action and object. For example, `[Feature]: Report the monitor refresh rate to the render loop`.
 
 Fill each field in this order:
 
@@ -15,8 +15,8 @@ Fill each field in this order:
 | Alternatives | Workarounds or other approaches. Write `None known` if there are none. |
 | Context | Related issue links and evidence. Use repo-relative paths for code references. Mark unverified ideas clearly. |
 
-For command-line submissions, use these exact field labels as `###` headings. Keep their order. Write `Not provided` for an optional field you cannot fill. Use `gh issue create --repo glennawatson/HyperUI --title '<title>' --body-file <file>`.
+For command-line submissions, use these exact field labels as `###` headings. Keep their order. Write `Not provided` for an optional field you cannot fill. Use `gh issue create --repo glennawatson/HyperPresentation --title '<title>' --body-file <file>`.
 
 Check a completion item only after verifying its result. Put follow-up work in a linked issue. Keep research and design notes in the local project notes folder. The issue must contain enough detail to work on without those files.
 
-Use the [bug form](https://github.com/glennawatson/HyperUI/issues/new?template=bugs.yml) for broken behavior. See [bug report guidance](bugs.md).
+Use the [bug form](https://github.com/glennawatson/HyperPresentation/issues/new?template=bugs.yml) for broken behavior. See [bug report guidance](bugs.md).

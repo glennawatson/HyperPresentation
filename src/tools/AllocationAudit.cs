@@ -11,7 +11,7 @@
 // See the LICENSE file in the project root for full license information.
 
 // Reads the allocation traces the benchmarks write (alloc-{pid}.nettrace, traced from start-up so every allocation is
-// sampled with its stack) and reports what HyperUI allocates per operation of each measured benchmark. Fails on
+// sampled with its stack) and reports what HyperPresentation allocates per operation of each measured benchmark. Fails on
 // any allocation src/benchmarks/allocations-explained.json does not explain, and, given a baseline, on any growth at all:
 // allocations are deterministic, so memory gets no leeway. dotnet run --file src/tools/AuditAllocations.cs -- and
 // dotnet run --file src/tools/CompareBenchmarks.cs -- run it.
@@ -24,12 +24,12 @@ using Microsoft.Diagnostics.Tracing;
 using Microsoft.Diagnostics.Tracing.Etlx;
 using Microsoft.Diagnostics.Tracing.Parsers.Clr;
 
-return HyperUI.Scripts.AllocationAudit.Run(args);
+return HyperPresentation.Scripts.AllocationAudit.Run(args);
 
-namespace HyperUI.Scripts
+namespace HyperPresentation.Scripts
 {
     /// <summary>
-    /// Attributes the allocations in EventPipe traces to HyperUI methods, per operation of the measured
+    /// Attributes the allocations in EventPipe traces to HyperPresentation methods, per operation of the measured
     /// workload. Only allocations made while BenchmarkDotNet runs its actual workload iterations count; set-up, warm-up
     /// and the harness are left out, and the operations those iterations ran turn the totals into bytes per operation.
     /// </summary>
@@ -45,10 +45,10 @@ namespace HyperUI.Scripts
         private const int Usage = 2;
 
         /// <summary>The namespace prefix of the code under audit.</summary>
-        private const string LibraryPrefix = "HyperUI.";
+        private const string LibraryPrefix = "HyperPresentation.";
 
         /// <summary>The benchmark entry point, which configures the measurement process rather than the workload.</summary>
-        private const string BenchmarkEntryPointPrefix = "HyperUI.Benchmarks.Program.";
+        private const string BenchmarkEntryPointPrefix = "HyperPresentation.Benchmarks.Program.";
 
         /// <summary>How far from a whole count of objects per operation a site may measure and still be that count.</summary>
         private const double WholeSlack = 0.1;
@@ -374,7 +374,7 @@ namespace HyperUI.Scripts
         }
 
         /// <summary>
-        /// Gets the innermost HyperUI method on a stack. A benchmark method counts too: library code inlined into it
+        /// Gets the innermost HyperPresentation method on a stack. A benchmark method counts too: library code inlined into it
         /// allocates under its name, so leaving it out would hide that code's allocations.
         /// </summary>
         /// <param name="stack">The call stack, innermost first.</param>
@@ -413,8 +413,8 @@ namespace HyperUI.Scripts
             /// <summary>BenchmarkDotNet's engine event source.</summary>
             private const string EngineSource = "BenchmarkDotNet.EngineEventSource";
 
-            /// <summary>The allocation harness's event source (src/benchmarks/HyperUI.Benchmarks/AllocationHarness).</summary>
-            private const string HarnessSource = "HyperUI.AllocationHarness";
+            /// <summary>The allocation harness's event source (src/benchmarks/HyperPresentation.Benchmarks/AllocationHarness).</summary>
+            private const string HarnessSource = "HyperPresentation.AllocationHarness";
 
             /// <summary>BenchmarkDotNet's event starting a measured iteration.</summary>
             private const string ActualStart = "WorkloadActual/Start";
@@ -546,7 +546,7 @@ namespace HyperUI.Scripts
 
                 var frame = address.FullMethodName ?? string.Empty;
 
-                // With the build's PDB files named by HYPERUI_SYMBOLS, each site also names its source line.
+                // With the build's PDB files named by HYPERPRESENTATION_SYMBOLS, each site also names its source line.
                 if (_lines?.Find(address) is { } line)
                 {
                     frame = $"{frame} @ {line}";
@@ -580,9 +580,9 @@ namespace HyperUI.Scripts
         [DebuggerDisplay("{Type}: {BytesPerOperation} B/op")]
         internal sealed record TypeAllocations(string Type, double ObjectsPerOperation, double BytesPerOperation, double ResolutionPerOperation, bool IsWhole);
 
-        /// <summary>Allocations of one type made by one HyperUI method.</summary>
+        /// <summary>Allocations of one type made by one HyperPresentation method.</summary>
         /// <param name="Type">The allocated type.</param>
-        /// <param name="Frame">The innermost HyperUI method on the stack.</param>
+        /// <param name="Frame">The innermost HyperPresentation method on the stack.</param>
         /// <param name="ObjectsPerOperation">The objects allocated per operation.</param>
         /// <param name="BytesPerOperation">The bytes allocated per operation.</param>
         /// <param name="IsWhole">Whether the site allocates a whole number of objects every operation.</param>
@@ -592,7 +592,7 @@ namespace HyperUI.Scripts
 
         /// <summary>An allocation that is expected, with the reason it is acceptable.</summary>
         /// <param name="Type">The allocated type name, or a prefix of it.</param>
-        /// <param name="Frame">The HyperUI method that allocates, or a prefix of it.</param>
+        /// <param name="Frame">The HyperPresentation method that allocates, or a prefix of it.</param>
         /// <param name="Reason">Why the allocation is acceptable.</param>
         [DebuggerDisplay("{Type} in {Frame}")]
         internal sealed record ExplainedAllocation(string Type, string Frame, string Reason);

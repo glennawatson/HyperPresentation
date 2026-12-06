@@ -24,9 +24,9 @@ using System.Text;
 using Microsoft.Diagnostics.Tracing;
 using Microsoft.Diagnostics.Tracing.Etlx;
 
-return HyperUI.Scripts.CpuAudit.Run(args);
+return HyperPresentation.Scripts.CpuAudit.Run(args);
 
-namespace HyperUI.Scripts
+namespace HyperPresentation.Scripts
 {
     /// <summary>
     /// Attributes the CPU samples taken while BenchmarkDotNet runs its measured iterations to the methods on their
@@ -44,10 +44,10 @@ namespace HyperUI.Scripts
         private const int Usage = 2;
 
         /// <summary>The namespace prefix of the code under audit.</summary>
-        private const string LibraryPrefix = "HyperUI.";
+        private const string LibraryPrefix = "HyperPresentation.";
 
         /// <summary>The namespace prefix of the benchmark classes.</summary>
-        private const string BenchmarkPrefix = "HyperUI.Benchmarks.";
+        private const string BenchmarkPrefix = "HyperPresentation.Benchmarks.";
 
         /// <summary>The option naming the baseline traces.</summary>
         private const string BaselineOption = "--baseline";
@@ -158,7 +158,7 @@ namespace HyperUI.Scripts
                 return;
             }
 
-            output.WriteLine("  by source line (the innermost HyperUI line on the stack, including the time of the calls it makes):");
+            output.WriteLine("  by source line (the innermost HyperPresentation line on the stack, including the time of the calls it makes):");
             List(output, benchmark.Lines);
         }
 
@@ -242,7 +242,7 @@ namespace HyperUI.Scripts
         }
 
         /// <summary>
-        /// Lists HyperUI methods that grew out of proportion in every pair: more than the leeway beyond the
+        /// Lists HyperPresentation methods that grew out of proportion in every pair: more than the leeway beyond the
         /// benchmark's own change, so a machine that ran slower does not make every method look worse. Runtime methods
         /// are left out: the JIT inlines them differently from build to build, which moves their samples between frames.
         /// </summary>
@@ -316,7 +316,7 @@ namespace HyperUI.Scripts
             return (false, true);
         }
 
-        /// <summary>Gets whether a method is HyperUI code under audit, not a benchmark or the runtime.</summary>
+        /// <summary>Gets whether a method is HyperPresentation code under audit, not a benchmark or the runtime.</summary>
         /// <param name="name">The method.</param>
         /// <returns><see langword="true"/> for library code.</returns>
         private static bool IsLibrary(string name) =>
@@ -439,7 +439,7 @@ namespace HyperUI.Scripts
             /// <summary>Gets the samples each method was the sampled frame for.</summary>
             internal Dictionary<string, long> Self { get; } = [];
 
-            /// <summary>Gets the samples each source line was the innermost HyperUI line for.</summary>
+            /// <summary>Gets the samples each source line was the innermost HyperPresentation line for.</summary>
             internal Dictionary<string, long> Lines { get; } = [];
 
             /// <summary>Reads one event.</summary>
@@ -458,8 +458,8 @@ namespace HyperUI.Scripts
                 }
             }
 
-            /// <summary>Counts a sample for the source line of the innermost HyperUI frame, when the build's PDB files are available.</summary>
-            /// <param name="library">The innermost HyperUI frame, or <see langword="null"/> when there is none.</param>
+            /// <summary>Counts a sample for the source line of the innermost HyperPresentation frame, when the build's PDB files are available.</summary>
+            /// <param name="library">The innermost HyperPresentation frame, or <see langword="null"/> when there is none.</param>
             private void CountLine(TraceCodeAddress? library)
             {
                 if (library is null || _sourceLines?.Find(library) is not { } line)

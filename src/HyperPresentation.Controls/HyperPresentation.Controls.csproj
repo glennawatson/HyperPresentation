@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Toolkit-free controls for HyperPresentation in the KDE Breeze style: colour schemes read from KDE, anti-aliased shapes cached per render backend, control painters, an element tree with observable bindings, and a source generator that turns JSON layouts into C#.</Description>
+    <RootNamespace>HyperPresentation.Controls</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperPresentation.Text\HyperPresentation.Text.csproj" />
+    <!-- Built first so the package can carry it; nothing here references its types. -->
+    <ProjectReference Include="..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- The layout generator and analyzer ship in the package, with the props that hand every *.ui.json layout to them. -->
+  <ItemGroup>
+    <None Include="..\HyperPresentation.Controls.Generator\bin\$(Configuration)\netstandard2.0\HyperPresentation.Controls.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="buildTransitive\HyperPresentation.Controls.props" Pack="true" PackagePath="buildTransitive;build" />
+    <None Include="Declarative\hyperpresentation-layout.schema.json" Pack="true" PackagePath="schema" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.Controls.Tests" />
+  </ItemGroup>
+</Project>

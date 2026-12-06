@@ -1,0 +1,23 @@
+{
+  // The settings form the binding tests drive.
+  "class": "HyperPresentation.Controls.Tests.Layouts.SettingsView",
+  "viewModel": "HyperPresentation.Controls.Tests.Layouts.SettingsViewModel",
+  "root": {
+    "type": "Column",
+    "padding": 10,
+    "children": [
+      { "type": "Label", "name": "title", "kind": "heading", "text": { "bind": "Title", "mode": "oneTime" } },
+      { "type": "CheckBox", "name": "darkMode", "text": "Dark mode", "isChecked": { "bind": "DarkMode", "mode": "twoWay" } },
+      { "type": "Slider", "name": "textSize", "minimum": 8, "maximum": 28, "value": { "bind": "TextSize", "mode": "twoWay" } },
+      { "type": "TextField", "name": "userName", "placeholder": "Your name", "textChanged": "NameEdits" },
+      { "type": "ComboBox", "name": "scheme", "items": [ "Breeze Light", "Breeze Dark" ], "selectedIndex": 0 },
+      {
+        "type": "Row",
+        "children": [
+          { "type": "Button", "name": "save", "text": "Save", "isDefault": true, "clicked": "Save", "isEnabled": { "bind": "CanSave" } },
+          { "type": "Button", "name": "cancel", "text": "Cancel", "toolTip": "Close without saving", "isEnabled": { "bind": "Busy", "invert": true } }
+        ]
+      }
+    ]
+  }
+}

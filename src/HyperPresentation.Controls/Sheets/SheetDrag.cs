@@ -1,0 +1,21 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+namespace HyperPresentation.Controls.Sheets;
+
+/// <summary>What a drag on a sheet view moves.</summary>
+public enum SheetDrag
+{
+    /// <summary>Nothing is dragged.</summary>
+    None = 0,
+
+    /// <summary>The scroll bar down the view.</summary>
+    Down = 1,
+
+    /// <summary>The scroll bar across the view.</summary>
+    Across = 2,
+
+    /// <summary>The sheets, by a grab.</summary>
+    Sheets = 3,
+}
