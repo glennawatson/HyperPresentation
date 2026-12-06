@@ -22,12 +22,61 @@ internal static unsafe partial class NativeMethods
     /// <summary>The kernel library.</summary>
     private const string Kernel32 = "kernel32";
 
+    /// <summary>The OLE automation library.</summary>
+    private const string OleAut32 = "oleaut32";
+
+    /// <summary>Native <c>SafeArrayGetUBound</c>.</summary>
+    /// <param name="array">The array.</param>
+    /// <param name="dimension">The dimension, counted from one.</param>
+    /// <param name="bound">Receives the upper bound.</param>
+    /// <returns>An HRESULT.</returns>
+    [LibraryImport(OleAut32, EntryPoint = "SafeArrayGetUBound")]
+    internal static partial int SafeArrayGetUBound(nint array, uint dimension, out int bound);
+
+    /// <summary>Native <c>SafeArrayAccessData</c>.</summary>
+    /// <param name="array">The array.</param>
+    /// <param name="data">Receives a pointer to the elements.</param>
+    /// <returns>An HRESULT.</returns>
+    [LibraryImport(OleAut32, EntryPoint = "SafeArrayAccessData")]
+    internal static partial int SafeArrayAccessData(nint array, out nint data);
+
+    /// <summary>Native <c>SafeArrayUnaccessData</c>.</summary>
+    /// <param name="array">The array.</param>
+    /// <returns>An HRESULT.</returns>
+    [LibraryImport(OleAut32, EntryPoint = "SafeArrayUnaccessData")]
+    internal static partial int SafeArrayUnaccessData(nint array);
+
+    /// <summary>Native <c>SafeArrayDestroy</c>.</summary>
+    /// <param name="array">The array.</param>
+    /// <returns>An HRESULT.</returns>
+    [LibraryImport(OleAut32, EntryPoint = "SafeArrayDestroy")]
+    internal static partial int SafeArrayDestroy(nint array);
+
     /// <summary>Native <c>UiaNodeFromHandle</c>.</summary>
     /// <param name="window">The window.</param>
     /// <param name="node">Receives the node.</param>
     /// <returns>An HRESULT.</returns>
     [LibraryImport(UiaCore, EntryPoint = "UiaNodeFromHandle")]
     internal static partial int NodeFromHandle(nint window, out nint node);
+
+    /// <summary>Native <c>UiaAddEvent</c>, which makes the process a listener for an event of a node.</summary>
+    /// <param name="node">The node.</param>
+    /// <param name="eventId">The event.</param>
+    /// <param name="callback">Called when the event is raised.</param>
+    /// <param name="scope">The tree scope to listen over.</param>
+    /// <param name="properties">The properties to listen for, for a property change event.</param>
+    /// <param name="propertyCount">The number of properties.</param>
+    /// <param name="request">The UiaCacheRequest describing the data to hand the callback.</param>
+    /// <param name="handle">Receives the handle of the registration.</param>
+    /// <returns>An HRESULT.</returns>
+    [LibraryImport(UiaCore, EntryPoint = "UiaAddEvent")]
+    internal static partial int AddEvent(nint node, int eventId, delegate* unmanaged<nint, nint, nint, void> callback, int scope, int* properties, int propertyCount, byte* request, out nint handle);
+
+    /// <summary>Native <c>UiaRemoveEvent</c>.</summary>
+    /// <param name="handle">The handle of the registration.</param>
+    /// <returns>An HRESULT.</returns>
+    [LibraryImport(UiaCore, EntryPoint = "UiaRemoveEvent")]
+    internal static partial int RemoveEvent(nint handle);
 
     /// <summary>Native <c>UiaGetPropertyValue</c>.</summary>
     /// <param name="node">The node.</param>
@@ -51,6 +100,80 @@ internal static unsafe partial class NativeMethods
     /// <returns>Nonzero on success.</returns>
     [LibraryImport(User32, EntryPoint = "PostMessageW")]
     internal static partial int PostMessage(nint window, uint message, nuint primary, nint secondary);
+
+    /// <summary>Native <c>GetKeyboardState</c>, which copies the calling thread's table of 256 key states.</summary>
+    /// <param name="states">Receives the 256 bytes.</param>
+    /// <returns>Nonzero on success.</returns>
+    [LibraryImport(User32, EntryPoint = "GetKeyboardState")]
+    internal static partial int GetKeyboardState(byte* states);
+
+    /// <summary>Native <c>SetKeyboardState</c>, which replaces the calling thread's table of 256 key states.</summary>
+    /// <param name="states">The 256 bytes.</param>
+    /// <returns>Nonzero on success.</returns>
+    [LibraryImport(User32, EntryPoint = "SetKeyboardState")]
+    internal static partial int SetKeyboardState(byte* states);
+
+    /// <summary>Native <c>GetDlgItem</c>.</summary>
+    /// <param name="dialog">The dialog.</param>
+    /// <param name="id">The control's id.</param>
+    /// <returns>The control, or 0.</returns>
+    [LibraryImport(User32, EntryPoint = "GetDlgItem")]
+    internal static partial nint GetDialogItem(nint dialog, int id);
+
+    /// <summary>Native <c>SendMessageW</c>, which runs the window's procedure and waits for its answer.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="message">The message number.</param>
+    /// <param name="primary">The first parameter.</param>
+    /// <param name="secondary">The second parameter.</param>
+    /// <returns>The window's answer.</returns>
+    [LibraryImport(User32, EntryPoint = "SendMessageW")]
+    internal static partial nint SendMessage(nint window, uint message, nuint primary, nint secondary);
+
+    /// <summary>Native <c>SendMessageW</c> with the text of a window as the second parameter.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="message">The message number.</param>
+    /// <param name="primary">The first parameter.</param>
+    /// <param name="text">The text.</param>
+    /// <returns>The window's answer.</returns>
+    [LibraryImport(User32, EntryPoint = "SendMessageW", StringMarshalling = StringMarshalling.Utf16)]
+    internal static partial nint SendMessageText(nint window, uint message, nuint primary, string text);
+
+    /// <summary>Native <c>PostThreadMessageW</c>.</summary>
+    /// <param name="thread">The thread.</param>
+    /// <param name="message">The message number.</param>
+    /// <param name="primary">The first parameter.</param>
+    /// <param name="secondary">The second parameter.</param>
+    /// <returns>Nonzero on success.</returns>
+    [LibraryImport(User32, EntryPoint = "PostThreadMessageW")]
+    internal static partial int PostThreadMessage(uint thread, uint message, nuint primary, nint secondary);
+
+    /// <summary>Native <c>GetCurrentThreadId</c>.</summary>
+    /// <returns>The thread's id.</returns>
+    [LibraryImport(Kernel32, EntryPoint = "GetCurrentThreadId")]
+    internal static partial uint GetCurrentThreadId();
+
+    /// <summary>Native <c>GetWindow</c>.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="command">Which related window to get.</param>
+    /// <returns>The related window, or 0.</returns>
+    [LibraryImport(User32, EntryPoint = "GetWindow")]
+    internal static partial nint GetWindow(nint window, uint command);
+
+    /// <summary>Native <c>EnumChildWindows</c>.</summary>
+    /// <param name="parent">The parent window.</param>
+    /// <param name="callback">Called with each descendant and the reference value; return nonzero to go on.</param>
+    /// <param name="reference">The reference value.</param>
+    /// <returns>Nonzero on success.</returns>
+    [LibraryImport(User32, EntryPoint = "EnumChildWindows")]
+    internal static partial int EnumChildWindows(nint parent, delegate* unmanaged<nint, nint, int> callback, nint reference);
+
+    /// <summary>Native <c>GetClassNameW</c>.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="name">Receives the class name.</param>
+    /// <param name="capacity">The size of the buffer in characters.</param>
+    /// <returns>The length of the class name.</returns>
+    [LibraryImport(User32, EntryPoint = "GetClassNameW")]
+    internal static partial int GetClassName(nint window, char* name, int capacity);
 
     /// <summary>Native <c>OpenClipboard</c>.</summary>
     /// <param name="window">The window that opens the clipboard.</param>

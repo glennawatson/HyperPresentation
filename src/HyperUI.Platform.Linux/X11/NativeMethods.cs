@@ -271,6 +271,13 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(Library, EntryPoint = "XSetSelectionOwner")]
     internal static partial int XSetSelectionOwner(nint display, nint selection, nint owner, nint time);
 
+    /// <summary>Native <c>XGetSelectionOwner</c>.</summary>
+    /// <param name="display">The display.</param>
+    /// <param name="selection">The selection atom.</param>
+    /// <returns>The window that owns the selection, or 0 when nothing does.</returns>
+    [LibraryImport(Library, EntryPoint = "XGetSelectionOwner")]
+    internal static partial nint XGetSelectionOwner(nint display, nint selection);
+
     /// <summary>Native <c>XConvertSelection</c>.</summary>
     /// <param name="display">The display.</param>
     /// <param name="selection">The selection atom.</param>

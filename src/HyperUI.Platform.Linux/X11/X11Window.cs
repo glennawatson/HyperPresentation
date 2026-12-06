@@ -261,8 +261,11 @@ public sealed unsafe class X11Window : IPlatformWindow
     /// <inheritdoc/>
     public IObservable<string[]> FileDrops => _drops;
 
-    /// <summary>Gets the shape numbers in the standard X cursor font, by <see cref="PointerCursor"/> value: none, left pointer, hand, crosshair, text beam and four arrows.</summary>
-    private static ReadOnlySpan<uint> CursorShapes => [0x00, 0x44, 0x3C, 0x22, 0x98, 0x34];
+    /// <summary>
+    /// Gets the shape numbers in the standard X cursor font, by <see cref="PointerCursor"/> value:
+    /// none, left pointer, hand, crosshair, text beam, four arrows, and the two-headed arrows across and down.
+    /// </summary>
+    private static ReadOnlySpan<uint> CursorShapes => [0x00, 0x44, 0x3C, 0x22, 0x98, 0x34, 0x6C, 0x74];
 
     /// <summary>Gets the name of the property that holds the states the window manager has put on a window.</summary>
     private static ReadOnlySpan<byte> StateName => "_NET_WM_STATE"u8;

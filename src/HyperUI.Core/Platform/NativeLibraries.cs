@@ -55,6 +55,14 @@ public static class NativeLibraries
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryLoad(Assembly assembly, string library) => Load(assembly, library) != 0;
 
+    /// <summary>Resolves a library for an assembly.</summary>
+    /// <param name="library">The requested library.</param>
+    /// <param name="assembly">The requesting assembly.</param>
+    /// <param name="searchPath">The search path flags.</param>
+    /// <returns>The handle, or zero for the default probing.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static nint Resolve(string library, Assembly assembly, DllImportSearchPath? searchPath) => Load(assembly, library);
+
     /// <summary>Installs the single resolver for an assembly.</summary>
     /// <param name="assembly">The importing assembly.</param>
     private static void InstallResolver(Assembly assembly)
@@ -68,14 +76,6 @@ public static class NativeLibraries
             // The assembly installed its own resolver.
         }
     }
-
-    /// <summary>Resolves a library for an assembly.</summary>
-    /// <param name="library">The requested library.</param>
-    /// <param name="assembly">The requesting assembly.</param>
-    /// <param name="searchPath">The search path flags.</param>
-    /// <returns>The handle, or zero for the default probing.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static nint Resolve(string library, Assembly assembly, DllImportSearchPath? searchPath) => Load(assembly, library);
 
     /// <summary>Loads the first candidate found, beside the application first, then from the system.</summary>
     /// <param name="assembly">The importing assembly.</param>

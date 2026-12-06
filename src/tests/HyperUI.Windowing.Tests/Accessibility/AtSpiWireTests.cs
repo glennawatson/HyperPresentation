@@ -182,9 +182,9 @@ public sealed class AtSpiWireTests
 
     /// <summary>Reads one value out of an attribute map reply.</summary>
     /// <param name="message">The reply.</param>
-    /// <param name="key">The attribute's name.</param>
+    /// <param name="attributeName">The attribute's name.</param>
     /// <returns>The value, or an empty string when the map has no such attribute.</returns>
-    private static string ReadAttribute(Message message, string key)
+    private static string ReadAttribute(Message message, string attributeName)
     {
         var reader = message.GetBodyReader();
         var end = reader.ReadDictionaryStart();
@@ -193,7 +193,7 @@ public sealed class AtSpiWireTests
             reader.AlignStruct();
             var name = reader.ReadString();
             var value = reader.ReadString();
-            if (name == key)
+            if (name == attributeName)
             {
                 return value;
             }

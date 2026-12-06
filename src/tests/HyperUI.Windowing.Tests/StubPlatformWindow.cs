@@ -1,0 +1,81 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperUI.Core.Input;
+using HyperUI.Windowing.Accessibility;
+using HyperUI.Windowing.Rendering;
+using HyperUI.Windowing.Windows;
+using ReactiveUI.Primitives.Signals;
+
+namespace HyperUI.Windowing.Tests;
+
+/// <summary>A window that implements only what the interface requires, so the interface's default members can be called, and that notes when it is disposed.</summary>
+internal sealed class StubPlatformWindow : IPlatformWindow
+{
+    /// <summary>The default scale.</summary>
+    private const double UnitScale = 1;
+
+    /// <summary>Gets the names of the required members called, in order.</summary>
+    private readonly List<string> _calls = [];
+
+    /// <inheritdoc/>
+    public SurfaceSize ClientSize => default;
+
+    /// <inheritdoc/>
+    public ScreenPoint ScreenOrigin => default;
+
+    /// <inheritdoc/>
+    public long NativeHandle => 0;
+
+    /// <inheritdoc/>
+    public double Scale => UnitScale;
+
+    /// <inheritdoc/>
+    public IRenderBackend Backend => null!;
+
+    /// <inheritdoc/>
+    public IAccessibilityBridge Accessibility => null!;
+
+    /// <inheritdoc/>
+    public IObservable<WindowEvent> Events { get; } = Signal.Never<WindowEvent>();
+
+    /// <summary>Gets a value indicating whether the window was disposed.</summary>
+    internal bool Disposed { get; private set; }
+
+    /// <summary>Gets the number of members called that the interface requires.</summary>
+    internal int RequiredCalls => _calls.Count;
+
+    /// <inheritdoc/>
+    public void SetTitle(string title) => _calls.Add(nameof(SetTitle));
+
+    /// <inheritdoc/>
+    public void SetFullScreen(bool on) => _calls.Add(nameof(SetFullScreen));
+
+    /// <inheritdoc/>
+    public void SetCursor(PointerCursor cursor) => _calls.Add(nameof(SetCursor));
+
+    /// <inheritdoc/>
+    public void SetClipboardText(string text) => _calls.Add(nameof(SetClipboardText));
+
+    /// <inheritdoc/>
+    public string? GetClipboardText() => null;
+
+    /// <inheritdoc/>
+    public void RequestFrame() => _calls.Add(nameof(RequestFrame));
+
+    /// <inheritdoc/>
+    public void Wake() => _calls.Add(nameof(Wake));
+
+    /// <inheritdoc/>
+    public void PumpEvents(int timeoutMilliseconds) => _calls.Add(nameof(PumpEvents));
+
+    /// <inheritdoc/>
+    public void Show() => _calls.Add(nameof(Show));
+
+    /// <inheritdoc/>
+    public void Close() => _calls.Add(nameof(Close));
+
+    /// <inheritdoc/>
+    public void Dispose() => Disposed = true;
+}

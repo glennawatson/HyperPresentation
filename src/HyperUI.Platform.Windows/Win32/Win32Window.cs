@@ -225,7 +225,19 @@ public sealed unsafe class Win32Window : IPlatformWindow
     public IObservable<string[]> PickPaths(FilePickerRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return Signal.Defer(() => Signal.Return(CommonItemDialog.Choose((nint)_window, request.Folder, request.SaveName, request.Multiple, request.Directories, request.Title)));
+        return Signal.Defer(() => Signal.Return(CommonItemDialog.Choose((nint)_window, request)));
+    }
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public IObservable<uint> PickColor(uint initial) =>
+        Signal.Defer(() => Win32ColorChooser.Choose((nint)_window, initial) is { } chosen ? Signal.Return(chosen) : Signal.Empty<uint>());
+
+    /// <inheritdoc/>
+    public IObservable<MessageResult> ShowMessage(MessageRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return Signal.Defer(() => Signal.Return(Win32MessageBox.Show((nint)_window, request)));
     }
 
     /// <inheritdoc/>

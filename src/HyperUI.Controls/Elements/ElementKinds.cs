@@ -1,0 +1,633 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperUI.Controls.Painting;
+using HyperUI.Core.Accessibility;
+using HyperUI.Core.Input;
+using HyperUI.Windowing.Rendering;
+
+namespace HyperUI.Controls.Elements;
+
+/// <summary>
+/// The behaviour of the elements beyond the first set: how each is measured, drawn, pressed, keyed and published. The core
+/// layout, painter, input and accessibility helpers ask here for any kind they do not know, so each kind's behaviour stays in
+/// one place.
+/// </summary>
+internal static class ElementKinds
+{
+    /// <summary>Gets the kinds kept here that take the keyboard.</summary>
+    private static readonly HashSet<Type> KeyboardKinds =
+    [
+        typeof(Switch), typeof(Link), typeof(NumberBox), typeof(SegmentedControl), typeof(ToolButton), typeof(Expander),
+        typeof(SplitView), typeof(TreeView), typeof(Table), typeof(TileView), typeof(CalendarView), typeof(DatePicker), typeof(ColorPicker), typeof(MenuButton), typeof(TimePicker), typeof(Breadcrumb),
+    ];
+
+    /// <summary>Measures an element of a kind kept here.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <returns>The size, or <see langword="null"/> for a kind not kept here.</returns>
+    internal static ControlSize? Measure(ControlLook look, Element element) => element switch
+    {
+        Spacer => default(ControlSize),
+        Switch toggle => SwitchPainter.Measure(look, toggle.Text),
+        Link link => LinkPainter.Measure(look, link.Text),
+        Breadcrumb crumbs => BreadcrumbPainter.Measure(look, crumbs.Items),
+        InfoBar info => InfoBarPainter.Measure(look, info.Title, info.Message, info.IsClosable),
+        BusyIndicator => BusyPainter.Measure(look),
+        _ => ElementFeedback.Measure(look, element) ?? MeasureInputs(look, element),
+    };
+
+    /// <summary>Measures the input kinds kept here.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <returns>The size, or <see langword="null"/>.</returns>
+    internal static ControlSize? MeasureInputs(ControlLook look, Element element) => element switch
+    {
+        NumberBox number => new ControlSize(TextFieldPainter.Measure(look, number.Columns).Width + StepperPainter.Width(look), look.Metrics.ControlHeight),
+        SegmentedControl segments => SegmentPainter.Measure(look, segments.Items),
+        ToolButton tool => ToolButtonPainter.Measure(look, tool.Text, tool.Glyph != Shapes.GlyphKind.None),
+        RowView view => ElementRows.Measure(look, view),
+        CalendarView => CalendarPainter.Measure(look),
+        DatePicker picker => ElementDates.Measure(look, picker),
+        TimePicker => ElementTimes.Measure(look),
+        ColorPicker colors => ElementColors.Measure(look, colors),
+        ImageView image => ElementImages.Measure(image),
+        Canvas => ElementCanvases.Measure(look),
+        SheetView => ElementSheets.Measure(look),
+        _ => null,
+    };
+
+    /// <summary>Gets whether an element of a kind kept here stretches across a column.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    internal static bool Stretches(Element element) => element is InfoBar or RowView or Canvas or SheetView or Meter or EmptyState;
+
+    /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static bool TakesKeyboard(Element element) => KeyboardKinds.Contains(element.GetType()) || element is Canvas { IsFocusable: true } or SheetView;
+
+    /// <summary>Draws an element of a kind kept here.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="state">Its state.</param>
+    internal static void Draw(IFramePass pass, ElementHost host, Element element, ControlState state)
+    {
+        var look = host.Look;
+        var bounds = element.Bounds;
+        switch (element)
+        {
+            case Switch toggle:
+            {
+                SwitchPainter.Draw(pass, look, bounds, toggle.Text, toggle.IsOn, state);
+                break;
+            }
+
+            case Link link:
+            {
+                LinkPainter.Draw(pass, look, bounds, link.Text, state);
+                break;
+            }
+
+            case Breadcrumb crumbs:
+            {
+                BreadcrumbPainter.Draw(pass, look, bounds, crumbs.Items, crumbs.HoverCrumb, crumbs.FocusCrumb, state);
+                break;
+            }
+
+            case InfoBar info:
+            {
+                InfoBarPainter.Draw(pass, look, bounds, (int)info.Kind, info.Title, info.Message, info.IsClosable);
+                break;
+            }
+
+            case SheetView sheets:
+            {
+                ElementSheetPainter.Draw(pass, host, sheets, state);
+                break;
+            }
+
+            case BusyIndicator { IsActive: true }:
+            {
+                BusyPainter.Draw(pass, look, bounds, host.Clock);
+                host.IsAnimating |= !look.ReduceMotion;
+                break;
+            }
+
+            default:
+            {
+                if (!ElementFeedback.Draw(pass, look, element, state))
+                {
+                    DrawInput(pass, host, element, state);
+                }
+
+                break;
+            }
+        }
+    }
+
+    /// <summary>Draws the input kinds kept here.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="state">Its state.</param>
+    internal static void DrawInput(IFramePass pass, ElementHost host, Element element, ControlState state)
+    {
+        var look = host.Look;
+        var bounds = element.Bounds;
+        switch (element)
+        {
+            case NumberBox number:
+            {
+                var editor = number.Editor;
+                var room = StepperPainter.Width(look);
+                var content = new TextFieldContent(editor.Text, string.Empty, editor.Caret, editor.SelectionStart, editor.SelectionLength, 0) { EndRoom = room };
+                TextFieldPainter.Draw(pass, look, bounds, content, state, host.Clip);
+                StepperPainter.Draw(pass, look, bounds, state);
+                break;
+            }
+
+            case SegmentedControl segments:
+            {
+                SegmentPainter.Draw(pass, look, bounds, segments.Items, segments.SelectedIndex, segments.HoverSegment, state);
+                break;
+            }
+
+            case ToolButton tool:
+            {
+                ToolButtonPainter.Draw(pass, look, bounds, tool.Glyph, tool.Text, tool.IsChecked ? state | ControlState.Checked : state);
+                break;
+            }
+
+            case RowView view:
+            {
+                ElementRowPainter.Draw(pass, host, view, state);
+                break;
+            }
+
+            case CalendarView or DatePicker or TimePicker:
+            {
+                DrawDates(pass, host, element, state);
+                break;
+            }
+
+            case ColorPicker colors:
+            {
+                ElementColors.Draw(pass, host, colors, state);
+                break;
+            }
+
+            case ImageView image:
+            {
+                ElementImages.Draw(pass, look, image);
+                break;
+            }
+
+            case Canvas canvas:
+            {
+                ElementCanvases.Draw(pass, host, canvas, state);
+                break;
+            }
+
+            default:
+            {
+                // A spacer, an idle indicator and kinds this layer does not know draw nothing.
+                break;
+            }
+        }
+    }
+
+    /// <summary>Does what a click on an element of a kind kept here does.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="x">Where the click came up, across.</param>
+    /// <param name="y">Where the click came up, down.</param>
+    internal static void Click(ElementHost host, Element element, double x, double y)
+    {
+        switch (element)
+        {
+            case Switch toggle:
+            {
+                toggle.Toggle();
+                break;
+            }
+
+            case Link link:
+            {
+                link.Click();
+                break;
+            }
+
+            case InfoBar info when InfoBarPainter.CloseBounds(host.Look, info.Bounds).Contains(x, y):
+            {
+                info.Close();
+                break;
+            }
+
+            case NumberBox number:
+            {
+                var direction = StepperPainter.DirectionAt(host.Look, number.Bounds, x, y);
+                number.Change(number.Value + (direction * (number.Step > 0 ? number.Step : 1)));
+                break;
+            }
+
+            case SegmentedControl segments:
+            {
+                segments.Choose(SegmentPainter.SegmentAt(segments.Bounds, segments.Items.Count, x));
+                break;
+            }
+
+            case Breadcrumb crumbs:
+            {
+                ElementBreadcrumbs.Press(host, crumbs, x);
+                break;
+            }
+
+            case ToolButton tool:
+            {
+                tool.Click();
+                break;
+            }
+
+            default:
+            {
+                ClickChooser(host, element, x, y);
+                break;
+            }
+        }
+    }
+
+    /// <summary>Lets an element of a kind kept here use a key.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    internal static bool Key(ElementHost host, Element element, Key key, KeyModifiers held) => element switch
+    {
+        Switch toggle when key == Core.Input.Key.Space => Do(toggle.Toggle),
+        Link link when key is Core.Input.Key.Space or Core.Input.Key.Enter => Do(link.Click),
+        ToolButton tool when key is Core.Input.Key.Space or Core.Input.Key.Enter => Do(tool.Click),
+        NumberBox number => NumberKey(host, number, key, held),
+        SegmentedControl segments => SegmentKey(segments, key),
+        Breadcrumb crumbs => ElementBreadcrumbs.Key(crumbs, key),
+        MenuButton button => ElementPanels.MenuKey(host, button, key),
+        Expander or SplitView => ElementPanels.Key(element, key),
+        RowView view => ElementRows.Key(host, view, key),
+        CalendarView calendar => ElementDates.Key(host, calendar, key),
+        DatePicker picker => ElementDates.Key(host, picker, key, held),
+        TimePicker time => ElementTimes.Key(host, time, key),
+        ColorPicker colors => ElementColors.Key(colors, key),
+        _ => false,
+    };
+
+    /// <summary>Lets an element of a kind kept here take typed text.</summary>
+    /// <param name="element">The element the keyboard is on.</param>
+    /// <param name="character">The character.</param>
+    /// <returns><see langword="true"/> when it took it.</returns>
+    internal static bool Type(Element element, System.Text.Rune character)
+    {
+        if (element is TimePicker time)
+        {
+            return ElementTimes.Type(time, character);
+        }
+
+        if (element is not NumberBox number || !IsNumberCharacter(character))
+        {
+            return false;
+        }
+
+        ElementTextInput.Insert(number.Editor, character);
+        number.ReadTyped();
+        return true;
+    }
+
+    /// <summary>Lights the part of an element of a kind kept here under the pointer.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    /// <returns><see langword="true"/> when the lit part changed.</returns>
+    internal static bool Hover(ElementHost host, Element element, double x, double y)
+    {
+        if (element is Breadcrumb crumbs)
+        {
+            return ElementBreadcrumbs.Hover(host, crumbs, x);
+        }
+
+        if (element is RowView view)
+        {
+            return ElementRows.Hover(host, view, x, y);
+        }
+
+        if (element is CalendarView calendar)
+        {
+            return ElementDates.Hover(host, calendar, x, y);
+        }
+
+        if (element is ColorPicker colors)
+        {
+            return ElementColors.Hover(host, colors, x, y);
+        }
+
+        if (element is not SegmentedControl segments)
+        {
+            return false;
+        }
+
+        var segment = SegmentPainter.SegmentAt(segments.Bounds, segments.Items.Count, x);
+        if (segment == segments.HoverSegment)
+        {
+            return false;
+        }
+
+        segments.HoverSegment = segment;
+        segments.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>Puts out the lit part of an element the pointer left.</summary>
+    /// <param name="element">The element.</param>
+    internal static void Leave(Element element)
+    {
+        if (element is SegmentedControl segments)
+        {
+            segments.HoverSegment = -1;
+        }
+        else if (element is Breadcrumb crumbs)
+        {
+            crumbs.HoverCrumb = -1;
+        }
+        else if (element is RowView view)
+        {
+            ElementRows.Leave(view);
+        }
+        else if (element is CalendarView calendar)
+        {
+            calendar.HoverCell = -1;
+        }
+        else if (element is ColorPicker colors)
+        {
+            colors.HoverSwatch = -1;
+        }
+    }
+
+    /// <summary>Gets the role of an element of a kind kept here.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The role, or <see langword="null"/>.</returns>
+    internal static AccessibleRole? Role(Element element) => element switch
+    {
+        Switch or ToolButton { IsToggle: true } => AccessibleRole.ToggleButton,
+        Link => AccessibleRole.Link,
+        NumberBox or TimePicker => AccessibleRole.SpinButton,
+        SegmentedControl => AccessibleRole.TabList,
+        Breadcrumb => AccessibleRole.Landmark,
+        ToolButton or MenuButton => AccessibleRole.Button,
+        ToolBar => AccessibleRole.ToolBar,
+        StatusBar or InfoBar => AccessibleRole.StatusBar,
+        BusyIndicator => AccessibleRole.ProgressBar,
+        Spacer or Grid => AccessibleRole.Panel,
+        Expander or RadioGroup => AccessibleRole.Group,
+        TreeView => AccessibleRole.Tree,
+        Table => AccessibleRole.Table,
+        DatePicker => AccessibleRole.ComboBox,
+        CalendarView => AccessibleRole.Calendar,
+        ColorPicker or TileView => AccessibleRole.List,
+        ImageView => AccessibleRole.Image,
+        SplitView => AccessibleRole.SplitPane,
+        Canvas canvas => canvas.Role,
+        SheetView => AccessibleRole.Document,
+        _ => ElementFeedback.RoleOf(element),
+    };
+
+    /// <summary>Gets the name a reader speaks for an element of a kind kept here.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The name, or <see langword="null"/>.</returns>
+    internal static string? NameOf(Element element) => element switch
+    {
+        Switch toggle => toggle.Text,
+        Link link => link.Text,
+        Breadcrumb crumbs => string.Join(" › ", crumbs.Items),
+        InfoBar info => string.IsNullOrEmpty(info.Title) ? info.Message : $"{info.Title}: {info.Message}",
+        BusyIndicator busy => busy.Text,
+        SegmentedControl segments => segments.SelectedIndex < segments.Items.Count ? segments.Items[segments.SelectedIndex] : segments.Name,
+        ToolButton tool => string.IsNullOrEmpty(tool.Text) ? tool.ToolTip : tool.Text,
+        Expander expander => expander.Header,
+        MenuButton button => string.IsNullOrEmpty(button.Text) ? button.ToolTip : button.Text,
+        TreeView tree => tree.SelectedNode?.Text ?? tree.Name,
+        TileView { SelectedIndex: >= 0 } tiles => tiles.Tiles[tiles.SelectedIndex].Caption,
+        Table { SelectedIndex: >= 0 } table => string.Join(", ", table.Rows[table.SelectedIndex]),
+        DatePicker picker => picker.Shown.Length > 0 ? picker.Shown : picker.Placeholder,
+        CalendarView calendar => calendar.Title,
+        ColorPicker colors => ElementColors.NameOf(colors),
+        ImageView image => image.Description,
+        Canvas canvas => canvas.Label,
+        SheetView sheets => sheets.Label,
+        _ => ElementFeedback.NameOf(element),
+    };
+
+    /// <summary>Gets the value a reader follows for an element of a kind kept here.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The value, or <see langword="null"/>.</returns>
+    internal static object? ValueOf(Element element) => element switch
+    {
+        Switch toggle => toggle.IsOn,
+        NumberBox number => number.Value,
+        SegmentedControl segments => segments.SelectedIndex,
+        SplitView split => split.Position,
+        Table table => table.SelectedIndex,
+        DatePicker picker => picker.Shown,
+        TimePicker time => time.Shown,
+        CalendarView calendar => calendar.Current.ToString("D", calendar.Culture),
+        ColorPicker colors => ElementColors.Hex(colors.SelectedColor),
+        SheetView sheets => sheets.CurrentSheet + 1,
+        _ => ElementFeedback.ValueOf(element),
+    };
+
+    /// <summary>Gets the states of an element of a kind kept here.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The states.</returns>
+    internal static AccessibleStates States(Element element) => element switch
+    {
+        Switch { IsOn: true } or ToolButton { IsChecked: true } => AccessibleStates.Checked | AccessibleStates.Pressed,
+        NumberBox => AccessibleStates.Editable,
+        BusyIndicator { IsActive: true } => AccessibleStates.Busy,
+        Expander { IsExpanded: true } => AccessibleStates.Expandable | AccessibleStates.Expanded,
+        Expander or MenuButton => AccessibleStates.Expandable,
+        SplitView { IsStacked: true } => AccessibleStates.Vertical,
+        SplitView => AccessibleStates.Horizontal,
+        _ => AccessibleStates.None,
+    };
+
+    /// <summary>Gets the actions of an element of a kind kept here.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The actions, or <see langword="null"/>.</returns>
+    internal static string[]? Actions(Element element) => element switch
+    {
+        Switch => ActionSets.Toggle,
+        Link or ToolButton => ActionSets.Click,
+        Expander { IsExpanded: true } => ActionSets.Collapse,
+        Expander => ActionSets.Expand,
+        _ => null,
+    };
+
+    /// <summary>Does a reader's action on an element of a kind kept here.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns><see langword="true"/> when the element has an action.</returns>
+    internal static bool Act(Element element) => element switch
+    {
+        Switch toggle => Do(toggle.Toggle),
+        Link link => Do(link.Click),
+        ToolButton tool => Do(tool.Click),
+        Expander expander => Do(expander.Toggle),
+        _ => false,
+    };
+
+    /// <summary>Draws a calendar, date picker or time picker.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="state">Its state.</param>
+    private static void DrawDates(IFramePass pass, ElementHost host, Element element, ControlState state)
+    {
+        if (element is CalendarView calendar)
+        {
+            ElementDates.Draw(pass, host, calendar, state);
+        }
+        else if (element is DatePicker picker)
+        {
+            ElementDates.Draw(pass, host, picker, state);
+        }
+        else if (element is TimePicker time)
+        {
+            ElementTimes.Draw(pass, host, time, state);
+        }
+    }
+
+    /// <summary>Does what a click on an expander, calendar or picker does.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="x">Where the click came up, across.</param>
+    /// <param name="y">Where the click came up, down.</param>
+    private static void ClickChooser(ElementHost host, Element element, double x, double y)
+    {
+        switch (element)
+        {
+            case Expander expander:
+            {
+                expander.Toggle();
+                break;
+            }
+
+            case MenuButton button:
+            {
+                ElementPanels.Click(host, button, x);
+                break;
+            }
+
+            case CalendarView calendar:
+            {
+                ElementDates.Click(host, calendar, x, y);
+                break;
+            }
+
+            case DatePicker picker:
+            {
+                ElementDates.Open(host, picker);
+                break;
+            }
+
+            case TimePicker time:
+            {
+                ElementTimes.Click(host, time, x, y);
+                break;
+            }
+
+            case ColorPicker colors:
+            {
+                ElementColors.Click(host, colors, x, y);
+                break;
+            }
+
+            default:
+            {
+                // Other kinds act on the press, or not at all.
+                break;
+            }
+        }
+    }
+
+    /// <summary>Handles a key on a number box: the arrows and page keys step, Home and End go to the ends, Enter tidies, others edit.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="number">The box.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    private static bool NumberKey(ElementHost host, NumberBox number, Key key, KeyModifiers held)
+    {
+        var step = number.Step > 0 ? number.Step : 1;
+        double? value = key switch
+        {
+            Core.Input.Key.Up => number.Value + step,
+            Core.Input.Key.Down => number.Value - step,
+            Core.Input.Key.PageUp => number.Value + number.PageStep,
+            Core.Input.Key.PageDown => number.Value - number.PageStep,
+            Core.Input.Key.Enter => number.Value,
+            _ => null,
+        };
+        if (value is { } chosen)
+        {
+            number.Change(chosen);
+            return true;
+        }
+
+        if (!ElementTextInput.Key(number.Editor, key, held, host.Clipboard))
+        {
+            return false;
+        }
+
+        number.ReadTyped();
+        return true;
+    }
+
+    /// <summary>Handles a key on a segmented control: Left and Right choose the segment beside, Home and End the ends.</summary>
+    /// <param name="segments">The control.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    private static bool SegmentKey(SegmentedControl segments, Key key)
+    {
+        int? segment = key switch
+        {
+            Core.Input.Key.Left => segments.SelectedIndex - 1,
+            Core.Input.Key.Right => segments.SelectedIndex + 1,
+            Core.Input.Key.Home => 0,
+            Core.Input.Key.End => segments.Items.Count - 1,
+            _ => null,
+        };
+        if (segment is not { } chosen)
+        {
+            return false;
+        }
+
+        segments.Choose(Math.Clamp(chosen, 0, Math.Max(0, segments.Items.Count - 1)));
+        return true;
+    }
+
+    /// <summary>Gets whether a character can be part of a typed number: a digit, a sign, or a decimal or group separator.</summary>
+    /// <param name="character">The character.</param>
+    /// <returns><see langword="true"/> when it can.</returns>
+    private static bool IsNumberCharacter(System.Text.Rune character) =>
+        System.Text.Rune.IsDigit(character) || character.Value is '-' or '+' or '.' or ',' or '\'' or ' ';
+
+    /// <summary>Runs an action.</summary>
+    /// <param name="action">The action.</param>
+    /// <returns><see langword="true"/>.</returns>
+    private static bool Do(Action action)
+    {
+        action();
+        return true;
+    }
+}

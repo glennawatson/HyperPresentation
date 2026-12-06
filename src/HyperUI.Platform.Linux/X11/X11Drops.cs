@@ -60,9 +60,6 @@ internal static unsafe class X11Drops
     /// <summary>The flag of a status or finished message that says the window takes the drop.</summary>
     private const long WillAccept = 1;
 
-    /// <summary>The scheme of a dropped file's address.</summary>
-    private const string FileScheme = "file://";
-
     /// <summary>The place of the source window in the values of a message.</summary>
     private const int SourceValue = 0;
 

@@ -5,6 +5,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using HyperUI.Windowing.Windows;
 
 namespace HyperUI.Platform.Windows.Shell;
 
@@ -20,8 +21,18 @@ public static unsafe class CommonItemDialog
     /// <param name="directories">Whether to choose folders.</param>
     /// <param name="title">The dialog title.</param>
     /// <returns>The chosen paths, empty on cancellation.</returns>
-    public static string[] Choose(nint owner, string folder, string? saveName, bool multiple, bool directories, string title)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string[] Choose(nint owner, string folder, string? saveName, bool multiple, bool directories, string title) =>
+        Choose(owner, new(folder, saveName, multiple, directories, title));
+
+    /// <summary>Opens a modal file or folder chooser, offering the request's kinds of file.</summary>
+    /// <param name="owner">The owner window.</param>
+    /// <param name="request">The selection requested.</param>
+    /// <returns>The chosen paths, empty on cancellation.</returns>
+    public static string[] Choose(nint owner, FilePickerRequest request)
     {
+        ArgumentNullException.ThrowIfNull(request);
+        var (folder, saveName, multiple, directories, title) = request;
         const uint apartmentThreaded = 2;
         const int cancelled = unchecked((int)0x800704C7);
         var cls = saveName is null ? new Guid("DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7") : new Guid("C0B4E2F3-BA21-4773-8DBA-335EC946EB8B");
@@ -34,6 +45,7 @@ public static unsafe class CommonItemDialog
             try
             {
                 Configure(dialog, folder, saveName, multiple, directories, title);
+                using var types = FileTypes.Set(dialog, request.Filters);
                 const int show = 3;
                 var result = ((delegate* unmanaged[Stdcall]<nint, nint, int>)Slot(dialog, show))(dialog, owner);
                 if (result == cancelled)

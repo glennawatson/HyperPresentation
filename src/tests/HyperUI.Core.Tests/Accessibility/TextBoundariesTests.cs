@@ -137,6 +137,28 @@ public sealed class TextBoundariesTests
         await Assert.That(TextBoundaries.At(Page, Page.Length, TextGranularity.Character).IsEmpty).IsTrue();
     }
 
+    /// <summary>Verifies the stretch found in text with runs of spaces, text that ends without a mark, closing quotes, and line feeds.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="offset">The offset.</param>
+    /// <param name="granularity">The size of stretch.</param>
+    /// <param name="expected">The text the stretch holds.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("ab  cd", 3, TextGranularity.Word, "ab  ")]
+    [Arguments("ab", 0, TextGranularity.Word, "ab")]
+    [Arguments("abc def", 0, TextGranularity.Sentence, "abc def")]
+    [Arguments("abc\ndef", 1, TextGranularity.Sentence, "abc\n")]
+    [Arguments("Hi!", 0, TextGranularity.Sentence, "Hi!")]
+    [Arguments("Hi.   \nNext", 0, TextGranularity.Sentence, "Hi.   \n")]
+    [Arguments("He said \"go.\" Next one.", 3, TextGranularity.Sentence, "He said \"go.\" ")]
+    [Arguments("One. Two.", 6, TextGranularity.Sentence, "Two.")]
+    public async Task Stretch_HandlesSpacesEndsAndClosers(string text, int offset, TextGranularity granularity, string expected)
+    {
+        var span = TextBoundaries.At(text, offset, granularity);
+
+        await Assert.That(text[span.Start..span.End]).IsEqualTo(expected);
+    }
+
     /// <summary>Verifies that a character stretch is one character.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

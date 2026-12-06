@@ -43,6 +43,12 @@ internal static unsafe class Win32Cursors
     /// <summary>The system four arrow cursor id.</summary>
     private const nint SizeAll = 32_646;
 
+    /// <summary>The system left and right arrow cursor id.</summary>
+    private const nint SizeAcross = 32_644;
+
+    /// <summary>The system up and down arrow cursor id.</summary>
+    private const nint SizeDown = 32_645;
+
     /// <summary>The system hand cursor id.</summary>
     private const nint Hand = 32_649;
 
@@ -94,6 +100,8 @@ internal static unsafe class Win32Cursors
         PointerCursor.Cross => Cross,
         PointerCursor.Text => IBeam,
         PointerCursor.Move => SizeAll,
+        PointerCursor.ResizeAcross => SizeAcross,
+        PointerCursor.ResizeDown => SizeDown,
         _ => Arrow,
     };
 

@@ -1,0 +1,187 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Text;
+using HyperUI.Text.Fonts;
+using HyperUI.Text.Shaping;
+
+namespace HyperUI.Text;
+
+/// <summary>
+/// One face of a TrueType or OpenType font, read from its bytes: which characters it has, how wide they are, and their
+/// outlines drawn into a coverage buffer. The glyphs of the first few hundred characters, which nearly all interface text
+/// uses, are kept once looked up, so measuring a label is a table read per character.
+/// </summary>
+[DebuggerDisplay("FontFace: {Program.GlyphCount} glyphs")]
+public sealed class FontFace
+{
+    /// <summary>The characters whose glyph is kept once looked up: Latin, Latin-1 and Latin Extended-A and -B.</summary>
+    private const int KeptCharacters = 0x250;
+
+    /// <summary>A kept slot not looked up yet.</summary>
+    private const int Unknown = int.MinValue;
+
+    /// <summary>The kept glyph of each common character.</summary>
+    private readonly int[] _glyphs = CreateGlyphSlots();
+
+    /// <summary>The shaper of the face, made the first time text needs shaping.</summary>
+    private OpenTypeShaper? _shaper;
+
+    /// <summary>Initializes a new instance of the <see cref="FontFace"/> class.</summary>
+    /// <param name="program">The font program.</param>
+    private FontFace(TrueTypeProgram program) => Program = program;
+
+    /// <summary>Gets the font program.</summary>
+    internal TrueTypeProgram Program { get; }
+
+    /// <summary>Gets the number of faces in font data: the faces of a collection, or 1 for a single font.</summary>
+    /// <param name="font">The font file's bytes.</param>
+    /// <returns>The number of faces.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int FaceCount(ReadOnlySpan<byte> font) => SfntDirectory.FaceCount(font);
+
+    /// <summary>Reads a face of a font file.</summary>
+    /// <param name="font">The font file's bytes; the face keeps them.</param>
+    /// <param name="face">The face of a collection; 0 for a single font.</param>
+    /// <returns>The face, or <see langword="null"/> when the bytes are not a TrueType or OpenType font with that face.</returns>
+    public static FontFace? Open(byte[] font, int face)
+    {
+        ArgumentNullException.ThrowIfNull(font);
+        try
+        {
+            return TrueTypeProgram.TryParse(font, face, out var program) ? new FontFace(program) : null;
+        }
+        catch (FontFormatException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Gets how far the face rises above the baseline at a size.</summary>
+    /// <param name="size">The size in pixels per em.</param>
+    /// <returns>The ascent in pixels.</returns>
+    public float Ascent(float size) => Program.Ascent * size / Program.UnitsPerEm;
+
+    /// <summary>Gets how far the face hangs below the baseline at a size.</summary>
+    /// <param name="size">The size in pixels per em.</param>
+    /// <returns>The descent in pixels, positive.</returns>
+    public float Descent(float size) => MathF.Abs(Program.Descent) * size / Program.UnitsPerEm;
+
+    /// <summary>Gets whether the face has a glyph for a character.</summary>
+    /// <param name="rune">The character.</param>
+    /// <returns><see langword="true"/> when it has.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool Has(Rune rune) => Lookup(rune) > 0;
+
+    /// <summary>Gets whether the face has a glyph for every character of a text.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns><see langword="true"/> when it has.</returns>
+    public bool HasAll(ReadOnlySpan<char> text)
+    {
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (!Has(rune))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Measures a text in this face alone.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="size">The size in pixels per em.</param>
+    /// <returns>The width in pixels.</returns>
+    public float Measure(ReadOnlySpan<char> text, float size)
+    {
+        var units = 0F;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            units += Program.GetAdvanceWidth(GlyphOf(rune));
+        }
+
+        return units * size / Program.UnitsPerEm;
+    }
+
+    /// <summary>Shapes a text with the face's OpenType layout tables: joining, reordering, ligatures, marks and kerning.</summary>
+    /// <param name="text">The text, all in this face.</param>
+    /// <param name="glyphs">Receives the glyphs in visual order, with advances and offsets as shares of an em.</param>
+    internal void Shape(ReadOnlySpan<char> text, List<ShapedGlyph> glyphs) =>
+        _ = (_shaper ??= new(new ShapingFont(Program))).Shape(text, ShapingOptions.Default, glyphs);
+
+    /// <summary>Gets how far a glyph moves the pen.</summary>
+    /// <param name="glyph">The glyph.</param>
+    /// <param name="size">The size in pixels per em.</param>
+    /// <returns>The advance in pixels.</returns>
+    internal float Advance(int glyph, float size) => Program.GetAdvanceWidth(glyph) * size / Program.UnitsPerEm;
+
+    /// <summary>Gets the glyph of a character, or the missing glyph.</summary>
+    /// <param name="rune">The character.</param>
+    /// <returns>The glyph.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal int GlyphOf(Rune rune) => Math.Max(Lookup(rune), 0);
+
+    /// <summary>Draws a text in this face alone into a coverage buffer.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="size">The size in pixels per em.</param>
+    /// <param name="origin">Where the text starts on its baseline.</param>
+    /// <param name="buffer">The buffer.</param>
+    internal void Draw(ReadOnlySpan<char> text, float size, TextOrigin origin, CoverageBuffer buffer)
+    {
+        var x = origin.X;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            var glyph = GlyphOf(rune);
+            DrawGlyph(glyph, size, new(x, origin.Baseline), buffer);
+            x += Advance(glyph, size);
+        }
+    }
+
+    /// <summary>Draws one glyph into a coverage buffer.</summary>
+    /// <param name="glyph">The glyph.</param>
+    /// <param name="size">The size in pixels per em.</param>
+    /// <param name="origin">Where the glyph's origin goes on the baseline.</param>
+    /// <param name="buffer">The buffer.</param>
+    internal void DrawGlyph(int glyph, float size, TextOrigin origin, CoverageBuffer buffer)
+    {
+        var pen = new OutlinePen(buffer, size / Program.UnitsPerEm, origin.X, origin.Baseline);
+        Program.DecodeGlyph(glyph, ref pen);
+        pen.Close();
+    }
+
+    /// <summary>Makes the kept glyph slots, none looked up yet.</summary>
+    /// <returns>The slots.</returns>
+    private static int[] CreateGlyphSlots()
+    {
+        var slots = new int[KeptCharacters];
+        Array.Fill(slots, Unknown);
+        return slots;
+    }
+
+    /// <summary>Looks a character's glyph up, from the kept slots for common characters.</summary>
+    /// <param name="rune">The character.</param>
+    /// <returns>The glyph, or 0 or less when the face has none.</returns>
+    private int Lookup(Rune rune)
+    {
+        var value = rune.Value;
+        if ((uint)value >= KeptCharacters)
+        {
+            return Program.GetGlyphByUnicode(value);
+        }
+
+        // Two threads that look up the same character store the same glyph, so a race only repeats the search.
+        ref var slot = ref _glyphs[value];
+        var glyph = Volatile.Read(ref slot);
+        if (glyph == Unknown)
+        {
+            glyph = Program.GetGlyphByUnicode(value);
+            Volatile.Write(ref slot, glyph);
+        }
+
+        return glyph;
+    }
+}

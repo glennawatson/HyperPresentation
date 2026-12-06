@@ -1,0 +1,26 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperUI.Windowing.Rendering;
+using HyperUI.Windowing.Windows;
+
+namespace HyperUI.Controls.Sheets;
+
+/// <summary>
+/// What an app draws over its sheets and how it takes the pointer on them, such as a text selection, marks or links. The sheet view
+/// keeps the scrolling, the zoom and the tiles; the overlay only works in sheet units through the places and points it is given.
+/// </summary>
+public interface ISheetOverlay
+{
+    /// <summary>Draws over one sheet in view once its tiles are down. Runs on the UI thread in the frame, so it must not allocate.</summary>
+    /// <param name="pass">The frame, clipped to the view.</param>
+    /// <param name="place">Where the sheet is.</param>
+    void Paint(IFramePass pass, in SheetPlace place);
+
+    /// <summary>Offers an input event before the view scrolls with it: a press, move or release with the point under the pointer, or a key with no point.</summary>
+    /// <param name="windowEvent">The event.</param>
+    /// <param name="point">The point on the sheet under the pointer, or a point on no sheet.</param>
+    /// <returns><see langword="true"/> when the overlay used it, so the view does not pan or scroll with it.</returns>
+    bool Handle(in WindowEvent windowEvent, in SheetPoint point);
+}

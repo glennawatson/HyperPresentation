@@ -13,4 +13,8 @@ namespace HyperUI.Windowing.Windows;
 /// <param name="Directories">Whether to select a directory.</param>
 /// <param name="Title">The localised dialog title.</param>
 [DebuggerDisplay("{Title} in {Folder}")]
-public sealed record FilePickerRequest(string Folder, string? SaveName, bool Multiple, bool Directories, string Title);
+public sealed record FilePickerRequest(string Folder, string? SaveName, bool Multiple, bool Directories, string Title)
+{
+    /// <summary>Gets the kinds of file the chooser offers, the first chosen at the start; empty offers every file.</summary>
+    public IReadOnlyList<FileFilter> Filters { get; init; } = [];
+}

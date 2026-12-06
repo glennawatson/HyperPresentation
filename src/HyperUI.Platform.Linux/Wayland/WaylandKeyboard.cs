@@ -96,7 +96,7 @@ internal sealed class WaylandKeyboard
 
             _keymap = XkbKeymap.Parse(text.AsSpan(0, read));
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or DllNotFoundException or EntryPointNotFoundException)
+        catch (Exception error) when (IsMapFailure(error))
         {
             // Without the map, or without libX11 to name its symbols, keys are mapped by position.
             _keymap = null;
@@ -171,4 +171,11 @@ internal sealed class WaylandKeyboard
     /// <param name="symbol">The key symbol.</param>
     /// <returns>The Unicode scalar value, or 0.</returns>
     private static uint ToCharacter(uint symbol) => IsPad(symbol) ? symbol - PadSymbolOffset : X11.X11Input.ToScalar(symbol);
+
+    /// <summary>Tells whether an error means the key map could not be read or named, so keys fall back to their positions.</summary>
+    /// <param name="error">The error.</param>
+    /// <returns><see langword="true"/> for a file that cannot be read or a missing libX11.</returns>
+    /// <remarks>.NET 10 reports a file that cannot be read at a position, such as a pipe, as not supported rather than as an I/O error.</remarks>
+    private static bool IsMapFailure(Exception error) =>
+        error is IOException or UnauthorizedAccessException or NotSupportedException or DllNotFoundException or EntryPointNotFoundException;
 }

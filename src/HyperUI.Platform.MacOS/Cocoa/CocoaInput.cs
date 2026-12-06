@@ -33,6 +33,9 @@ internal static class CocoaInput
     /// <summary>The key code of the V key.</summary>
     private const ushort LetterV = 9;
 
+    /// <summary>The key code of the X key.</summary>
+    private const ushort LetterX = 7;
+
     /// <summary>The key code of the equals key, which is plus with Shift.</summary>
     private const ushort EqualsKey = 24;
 
@@ -193,6 +196,7 @@ internal static class CocoaInput
         LetterS => Key.S,
         LetterW => Key.W,
         LetterV => Key.V,
+        LetterX => Key.X,
         _ => MoreKeys.GetValueOrDefault(keyCode),
     };
 }

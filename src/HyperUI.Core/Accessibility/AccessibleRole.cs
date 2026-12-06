@@ -132,4 +132,10 @@ public enum AccessibleRole
 
     /// <summary>A section of a document.</summary>
     Section = 41,
+
+    /// <summary>Two panes with a divider between them that moves to share the space.</summary>
+    SplitPane = 42,
+
+    /// <summary>A month of days to choose a date from.</summary>
+    Calendar = 43,
 }

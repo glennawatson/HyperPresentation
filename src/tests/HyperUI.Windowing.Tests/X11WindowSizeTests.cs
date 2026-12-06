@@ -29,47 +29,25 @@ public sealed class X11WindowSizeTests
     [Test]
     public async Task WindowTakesTheSizeItIsAskedFor()
     {
-        if (!OperatingSystem.IsLinux() || FindServer() is not { } program)
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(TimeoutSeconds));
+        if (await XServerHost.GetDisplayAsync(limit.Token) is not { } name)
         {
             Skip.Test("No X server program is available.");
             return;
         }
 
-        var start = new ProcessStartInfo(program, ["-displayfd", "1", "-screen", "0", "1280x800x24", "-nolisten", "tcp"]) { UseShellExecute = false, RedirectStandardOutput = true };
-        using var server = Process.Start(start);
-        var width = 0;
-        var height = 0;
-        try
-        {
-            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(TimeoutSeconds));
-            var line = await server!.StandardOutput.ReadLineAsync(limit.Token);
-            using var window = new X11Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), null, $":{line?.Trim()}");
-            window.Show();
-            window.SetSize(WantedWidth, WantedHeight);
+        using var window = new X11Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), null, name);
+        window.Show();
+        window.SetSize(WantedWidth, WantedHeight);
 
-            // The server answers with a configure event, which the window takes while it pumps its events.
-            var deadline = Stopwatch.GetTimestamp() + (long)(Stopwatch.Frequency * TimeoutSeconds);
-            while (window.ClientSize.Width != (int)Math.Round(WantedWidth * window.Scale) && Stopwatch.GetTimestamp() < deadline)
-            {
-                window.PumpEvents(PumpMilliseconds);
-            }
-
-            width = (int)Math.Round(window.ClientSize.Width / window.Scale);
-            height = (int)Math.Round(window.ClientSize.Height / window.Scale);
-        }
-        finally
+        // The server answers with a configure event, which the window takes while it pumps its events.
+        var deadline = Stopwatch.GetTimestamp() + (long)(Stopwatch.Frequency * TimeoutSeconds);
+        while (window.ClientSize.Width != (int)Math.Round(WantedWidth * window.Scale) && Stopwatch.GetTimestamp() < deadline)
         {
-            server?.Kill();
+            window.PumpEvents(PumpMilliseconds);
         }
 
-        await Assert.That(width).IsEqualTo(WantedWidth);
-        await Assert.That(height).IsEqualTo(WantedHeight);
+        await Assert.That((int)Math.Round(window.ClientSize.Width / window.Scale)).IsEqualTo(WantedWidth);
+        await Assert.That((int)Math.Round(window.ClientSize.Height / window.Scale)).IsEqualTo(WantedHeight);
     }
-
-    /// <summary>Finds an X server program on the path.</summary>
-    /// <returns>The program, or <see langword="null"/> when there is none.</returns>
-    private static string? FindServer() => (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
-        .Split(':', StringSplitOptions.RemoveEmptyEntries)
-        .Select(static folder => Path.Combine(folder, "Xvfb"))
-        .FirstOrDefault(File.Exists);
 }

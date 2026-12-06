@@ -104,6 +104,7 @@ jobs:
             src/tools/*.cs
             !src/tools/ScriptProcess.cs
             !src/tools/SourceLines.cs
+            !src/tools/TracePaths.cs
             !src/tools/NativeMethods.cs
             .github/scripts/*.cs
   # The branch ruleset requires only this check. It waits for every other job and fails when any of them

@@ -12,6 +12,21 @@ namespace HyperUI.Windowing.Tests.Accessibility;
 [DebuggerDisplay("PrivateBus: {Address}")]
 internal sealed class PrivateBus : IAsyncDisposable
 {
+    /// <summary>The settings of the daemon: a session bus on a socket in the temporary folder, open to every program of the user, with no services to start.</summary>
+    private const string BusConfiguration =
+        """
+        <busconfig>
+          <type>session</type>
+          <listen>unix:tmpdir=/tmp</listen>
+          <auth>EXTERNAL</auth>
+          <policy context="default">
+            <allow send_destination="*" eavesdrop="true"/>
+            <allow eavesdrop="true"/>
+            <allow own="*"/>
+          </policy>
+        </busconfig>
+        """;
+
     /// <summary>How long the daemon may take to print its address.</summary>
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(15);
 
@@ -46,7 +61,11 @@ internal sealed class PrivateBus : IAsyncDisposable
     /// <returns>The bus, or <see langword="null"/> when <c>dbus-daemon</c> is not installed.</returns>
     internal static async Task<PrivateBus?> TryStartAsync()
     {
-        var info = new ProcessStartInfo("dbus-daemon", ["--session", "--nofork", "--print-address=1"]) { RedirectStandardOutput = true, UseShellExecute = false };
+        // The bus gets its own settings, which list no folders of services to start, so a request to a name nobody owns is an error and
+        // never starts the desktop's real accessibility bus launcher.
+        var configuration = Path.Combine(Path.GetTempPath(), $"hyperui-bus-{Guid.NewGuid():N}.conf");
+        await File.WriteAllTextAsync(configuration, BusConfiguration).ConfigureAwait(false);
+        var info = new ProcessStartInfo("dbus-daemon", ["--config-file", configuration, "--nofork", "--print-address=1"]) { RedirectStandardOutput = true, UseShellExecute = false };
         Process? daemon;
         try
         {
@@ -54,16 +73,21 @@ internal sealed class PrivateBus : IAsyncDisposable
         }
         catch (Win32Exception)
         {
+            File.Delete(configuration);
             return null;
         }
 
         if (daemon is null)
         {
+            File.Delete(configuration);
             return null;
         }
 
         using var timeout = new CancellationTokenSource(StartTimeout);
         var address = await daemon.StandardOutput.ReadLineAsync(timeout.Token).ConfigureAwait(false);
+
+        // The daemon prints its address once it has read its settings.
+        File.Delete(configuration);
         if (string.IsNullOrWhiteSpace(address))
         {
             daemon.Kill(true);

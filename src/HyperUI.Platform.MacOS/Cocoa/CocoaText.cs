@@ -51,5 +51,5 @@ internal static unsafe class CocoaText
     /// <summary>Tells whether a character a key reports is text. Arrow and function keys report characters from a private range, which are not.</summary>
     /// <param name="scalar">The Unicode scalar value.</param>
     /// <returns><see langword="true"/> for a character that can be typed into a box.</returns>
-    private static bool IsText(int scalar) => scalar >= FirstPrinting && scalar != DeleteCharacter && scalar is < FirstFunctionKey or > LastFunctionKey;
+    internal static bool IsText(int scalar) => scalar >= FirstPrinting && scalar != DeleteCharacter && scalar is < FirstFunctionKey or > LastFunctionKey;
 }

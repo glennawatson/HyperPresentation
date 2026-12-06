@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperUI.Controls.Generator\HyperUI.Controls.Generator.csproj" />
+    <!-- Referenced so its assembly sits beside the tests, where the compilations under test find it. -->
+    <ProjectReference Include="..\..\HyperUI.Controls\HyperUI.Controls.csproj" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+</Project>
