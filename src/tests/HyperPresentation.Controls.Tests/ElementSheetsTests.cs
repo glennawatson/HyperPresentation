@@ -686,7 +686,7 @@ public sealed class ElementSheetsTests
         using var fixture = new SheetViewFixture(Sheets);
         fixture.Host.Focus(fixture.View);
         using var panel = new Column();
-        fixture.Host.Menus.Add(new(panel, default));
+        fixture.Host.Menus.Add(new(panel, default, null));
         var withMenu = ElementSheets.Offer(fixture.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
         fixture.Host.Menus.Clear();
         fixture.Host.Focus(null);

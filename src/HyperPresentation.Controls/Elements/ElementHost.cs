@@ -40,6 +40,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>The control the keyboard goes back to when the popup closes.</summary>
     private Element? _popupReturn;
 
+    /// <summary>The Back row shared by replacement submenus.</summary>
+    private MenuItem? _menuBack;
+
     /// <summary>1 while a frame has been asked for and not drawn yet, else 0.</summary>
     private int _pending;
 
@@ -104,7 +107,23 @@ public sealed class ElementHost : IDisposable
     public bool IsMenuOpen => Menus.Count > 0;
 
     /// <summary>Gets the item the keyboard or pointer is on in the innermost open menu, which screen readers follow.</summary>
-    public Element? MenuFocus => Menus.Count > 0 && Menus[^1] is { Highlight: >= 0 } open ? open.Source.Children[open.Highlight] : null;
+    public Element? MenuFocus => Menus.Count > 0 && Menus[^1] is { Highlight: >= 0 } open && open.Highlight < open.Count ? open.At(open.Highlight) : null;
+
+    /// <summary>Gets or sets whether pointing opens submenus or switches open menu bar titles.</summary>
+    public bool OpenMenusOnHover
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            CloseMenus();
+        }
+    } = true;
 
     /// <summary>Gets the combo box whose list is open.</summary>
     public ComboBox? OpenList { get; internal set; }
@@ -151,6 +170,9 @@ public sealed class ElementHost : IDisposable
 
     /// <summary>Gets the menus open on the screen, the first opened first; a submenu follows the menu it opened from.</summary>
     internal List<OpenMenu> Menus { get; } = [];
+
+    /// <summary>Gets the shared Back row used by replacement submenus in this host.</summary>
+    internal MenuItem MenuBack => _menuBack ??= new() { Text = "Back", Glyph = Shapes.GlyphKind.ChevronLeft };
 
     /// <summary>Gets or sets the menu bar the open menus were opened from, or <see langword="null"/> for a menu shown on its own.</summary>
     internal MenuBar? MenuBarOpen { get; set; }
@@ -265,6 +287,7 @@ public sealed class ElementHost : IDisposable
     public void Dispose()
     {
         Content.Host = null;
+        _menuBack?.Dispose();
         _invalidated.OnCompleted();
         _invalidated.Dispose();
     }

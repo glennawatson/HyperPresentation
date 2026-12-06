@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Windowing.Rendering;
@@ -95,5 +96,31 @@ public static class ToolButtonPainter
         }
 
         Labels.Leading(pass, look, new(left, bounds.Y, Math.Max(0, bounds.Right - left), bounds.Height), text, colors.Text, look.Body);
+    }
+
+    /// <summary>Draws the tool button's custom icon or built-in glyph.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="tool">The button.</param>
+    /// <param name="state">The button's state.</param>
+    internal static void Draw(IFramePass pass, ControlLook look, ToolButton tool, ControlState state)
+    {
+        var bounds = tool.Bounds;
+        var label = tool.VisibleText;
+        if (tool.Icon is not { } icon)
+        {
+            Draw(pass, look, bounds, tool.Glyph, label, state);
+            return;
+        }
+
+        var colors = Shades.ToolButton(look, state);
+        var metrics = look.Metrics;
+        ShapePainter.Box(pass, look.Shapes, bounds, metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+        var size = Math.Min(metrics.IconSize, Math.Min(bounds.Width, bounds.Height));
+        var inset = label.Length == 0 ? (bounds.Width - size) * Ink.Half : Math.Min(metrics.Padding, bounds.Width - size);
+        var box = new LayoutRect(Math.Round(bounds.X + inset), Math.Round(bounds.Y + ((bounds.Height - size) * Ink.Half)), size, size);
+        icon.Paint(pass, box, colors.Text);
+        var left = box.Right + metrics.Spacing;
+        Labels.Leading(pass, look, new(left, bounds.Y, Math.Max(0, bounds.Right - left), bounds.Height), label, colors.Text, look.Body);
     }
 }

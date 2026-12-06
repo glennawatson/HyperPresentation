@@ -45,7 +45,7 @@ public static class ElementInput
             WindowEventKind.PointerLeft => PointerLeft(host),
             WindowEventKind.KeyDown => KeyDown(host, windowEvent.Key, windowEvent.Held),
             WindowEventKind.TextInput => TextInput(host, windowEvent.Code),
-            WindowEventKind.Scrolled => ElementScrolling.Wheel(host, windowEvent.Y, windowEvent.Held),
+            WindowEventKind.Scrolled => TabStrip.Wheel(host, windowEvent) || ElementScrolling.Wheel(host, windowEvent.Y, windowEvent.Held),
             _ => false,
         };
     }
@@ -112,6 +112,7 @@ public static class ElementInput
         WindowEventKind.PointerMoved => ElementMenus.PointerMoved(host, windowEvent.X, windowEvent.Y),
         WindowEventKind.PointerDown => ElementMenus.PointerDown(host, windowEvent.X, windowEvent.Y),
         WindowEventKind.KeyDown => ElementMenus.Key(host, windowEvent.Key),
+        WindowEventKind.Scrolled => ElementMenus.ScrollWheel(host, windowEvent.Y),
         WindowEventKind.PointerUp or WindowEventKind.TextInput => true,
         _ => null,
     };
@@ -137,6 +138,11 @@ public static class ElementInput
             {
                 ElementPanels.Drag(host.Look, split, x, y);
                 return true;
+            }
+
+            case TabView tabs:
+            {
+                return TabStrip.Drag(host.Look, tabs, x, y);
             }
 
             case Table { Resizing: >= 0 } table:
@@ -344,6 +350,11 @@ public static class ElementInput
         }
 
         host.Pressed = null;
+        if (pressed is TabView tabs && TabStrip.Release(host.Look, tabs, x, y))
+        {
+            return true;
+        }
+
         if (pressed is Table { Resizing: >= 0 } resized)
         {
             resized.Resizing = -1;

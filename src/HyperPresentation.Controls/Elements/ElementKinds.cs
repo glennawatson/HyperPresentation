@@ -46,7 +46,7 @@ internal static class ElementKinds
     {
         NumberBox number => new ControlSize(TextFieldPainter.Measure(look, number.Columns).Width + StepperPainter.Width(look), look.Metrics.ControlHeight),
         SegmentedControl segments => SegmentPainter.Measure(look, segments.Items),
-        ToolButton tool => ToolButtonPainter.Measure(look, tool.Text, tool.Glyph != Shapes.GlyphKind.None),
+        ToolButton tool => ToolButtonPainter.Measure(look, tool.VisibleText, tool.Icon is not null || tool.Glyph != Shapes.GlyphKind.None),
         RowView view => ElementRows.Measure(look, view),
         CalendarView => CalendarPainter.Measure(look),
         DatePicker picker => ElementDates.Measure(look, picker),
@@ -158,7 +158,7 @@ internal static class ElementKinds
 
             case ToolButton tool:
             {
-                ToolButtonPainter.Draw(pass, look, bounds, tool.Glyph, tool.Text, tool.IsChecked ? state | ControlState.Checked : state);
+                ToolButtonPainter.Draw(pass, look, tool, tool.IsChecked ? state | ControlState.Checked : state);
                 break;
             }
 
@@ -414,7 +414,7 @@ internal static class ElementKinds
         InfoBar info => string.IsNullOrEmpty(info.Title) ? info.Message : $"{info.Title}: {info.Message}",
         BusyIndicator busy => busy.Text,
         SegmentedControl segments => segments.SelectedIndex < segments.Items.Count ? segments.Items[segments.SelectedIndex] : segments.Name,
-        ToolButton tool => string.IsNullOrEmpty(tool.Text) ? tool.ToolTip : tool.Text,
+        ToolButton tool => tool.SpokenName,
         Expander expander => expander.Header,
         MenuButton button => string.IsNullOrEmpty(button.Text) ? button.ToolTip : button.Text,
         TreeView tree => tree.SelectedNode?.Text ?? tree.Name,

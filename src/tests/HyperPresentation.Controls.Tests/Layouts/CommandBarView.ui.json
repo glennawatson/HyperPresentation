@@ -1,0 +1,20 @@
+{
+  "class": "HyperPresentation.Controls.Tests.Layouts.CommandBarView",
+  "viewModel": "HyperPresentation.Controls.Tests.Layouts.CommandBarModel",
+  "root": {
+    "type": "Column",
+    "children": [
+      {
+        "type": "ToolBar",
+        "name": "tools",
+        "wrap": true,
+        "children": [
+          { "type": "ToolButton", "name": "save", "text": "Save a copy", "accessibleName": "Save document copy", "icon": { "bind": "Icon", "mode": "oneTime" } },
+          { "type": "ToolButton", "name": "share", "text": "Share a link", "glyph": "plus" },
+          { "type": "ToolButton", "name": "print", "text": "Print a copy" }
+        ]
+      },
+      { "type": "Label", "name": "below", "text": "Content below the commands" }
+    ]
+  }
+}

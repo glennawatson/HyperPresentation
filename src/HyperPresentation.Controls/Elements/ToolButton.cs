@@ -34,6 +34,27 @@ public sealed class ToolButton : Element
         set => SetLayout(ref field, value);
     } = GlyphKind.None;
 
+    /// <summary>Gets or sets the app-owned icon, which takes precedence over the built-in glyph.</summary>
+    public IToolIcon? Icon
+    {
+        get;
+        set => SetLayout(ref field, value);
+    }
+
+    /// <summary>Gets or sets whether to draw the text beside the icon without changing the accessible name.</summary>
+    public bool ShowText
+    {
+        get;
+        set => SetLayout(ref field, value);
+    } = true;
+
+    /// <summary>Gets or sets the name spoken by screen readers, or empty to use the text or tool tip.</summary>
+    public string AccessibleName
+    {
+        get;
+        set => SetPaint(ref field, value ?? string.Empty);
+    } = string.Empty;
+
     /// <summary>Gets or sets a value indicating whether the button stays pressed while on, as an option.</summary>
     public bool IsToggle { get; set; }
 
@@ -50,6 +71,23 @@ public sealed class ToolButton : Element
 
     /// <summary>Gets the changes the user makes to a toggle.</summary>
     public IObservable<bool> CheckedChanged => _checkedChanged;
+
+    /// <summary>Gets the label drawn beside the icon.</summary>
+    internal string VisibleText => ShowText ? Text : string.Empty;
+
+    /// <summary>Gets the name announced even when the visual label is hidden.</summary>
+    internal string SpokenName
+    {
+        get
+        {
+            if (AccessibleName.Length > 0)
+            {
+                return AccessibleName;
+            }
+
+            return Text.Length > 0 ? Text : ToolTip;
+        }
+    }
 
     /// <summary>Presses the button as the user would: turns a toggle over, and signals.</summary>
     public void Click()

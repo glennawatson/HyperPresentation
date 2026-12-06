@@ -314,6 +314,6 @@ public sealed class UiWindow : IDisposable
         }
 
         _scale = scale;
-        return new(Options.Palette, ControlMetrics.For(scale, Options.TextPoints), _shapes, _text) { ReduceMotion = Options.ReduceMotion };
+        return new(Options.Palette, ControlMetrics.For(scale, Options.TextPoints), _shapes, _text) { ReduceMotion = Options.ReduceMotion, ScrollBars = Options.ScrollBars };
     }
 }

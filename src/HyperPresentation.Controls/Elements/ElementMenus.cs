@@ -20,31 +20,21 @@ public static class ElementMenus
     /// <summary>The parts of the narrowest button a menu is at least as wide as.</summary>
     private const int NarrowestParts = 2;
 
+    /// <summary>The rows scrolled by one wheel notch.</summary>
+    private const int RowsPerNotch = 3;
+
+    /// <summary>Subpixel wheel changes smaller than this do not move the popup.</summary>
+    private const double Still = 0.01;
+
     /// <summary>Draws the open menus over the window, the first opened first.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
     public static void Draw(IFramePass pass, ElementHost host)
     {
         ArgumentNullException.ThrowIfNull(host);
-        var look = host.Look;
-        foreach (var open in host.Menus)
+        for (var i = FirstShown(host); i < host.Menus.Count; i++)
         {
-            MenuPainter.Popup(pass, look, open.Bounds);
-            var items = open.Source.Children;
-            for (var i = 0; i < items.Count; i++)
-            {
-                var row = RowBounds(look, open, i);
-                if (items[i] is not MenuItem item)
-                {
-                    MenuPainter.Separator(pass, look, row);
-                    continue;
-                }
-
-                var state = ElementInput.IsUsable(item) ? ControlState.None : ControlState.Disabled;
-                state |= i == open.Highlight ? ControlState.Hovered : ControlState.None;
-                state |= item.IsChecked ? ControlState.Checked : ControlState.None;
-                MenuPainter.Row(pass, look, row, RowOf(host, item), state);
-            }
+            DrawPopup(pass, host, host.Menus[i]);
         }
     }
 
@@ -96,10 +86,11 @@ public static class ElementMenus
     public static bool PointerMoved(ElementHost host, double x, double y)
     {
         ArgumentNullException.ThrowIfNull(host);
+        host.PointerAt = new(x, y, 0, 0);
         var depth = MenuAt(host, x, y);
         if (depth < 0)
         {
-            SwitchBarAt(host, x, y);
+            _ = host.OpenMenusOnHover && SwitchBarAt(host, x, y);
             return true;
         }
 
@@ -111,7 +102,7 @@ public static class ElementMenus
         }
 
         CloseBelow(host, depth);
-        Light(host, open, row);
+        Light(host, open, row, true);
         return true;
     }
 
@@ -123,10 +114,15 @@ public static class ElementMenus
     public static bool PointerDown(ElementHost host, double x, double y)
     {
         ArgumentNullException.ThrowIfNull(host);
+        host.PointerAt = new(x, y, 0, 0);
         var depth = MenuAt(host, x, y);
         if (depth < 0)
         {
-            host.CloseMenus();
+            if (host.OpenMenusOnHover || !SwitchBarAt(host, x, y))
+            {
+                host.CloseMenus();
+            }
+
             return true;
         }
 
@@ -154,6 +150,12 @@ public static class ElementMenus
             case Core.Input.Key.Down or Core.Input.Key.Up:
             {
                 Light(host, open, NextRow(open, open.Highlight, key == Core.Input.Key.Down ? 1 : -1), false);
+                break;
+            }
+
+            case Core.Input.Key.Home or Core.Input.Key.End:
+            {
+                Light(host, open, NextRow(open, -1, key == Core.Input.Key.Home ? 1 : -1), false);
                 break;
             }
 
@@ -217,6 +219,33 @@ public static class ElementMenus
         return true;
     }
 
+    /// <summary>Scrolls the visible menu at the pointer without moving the tree beneath it.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="amount">Wheel movement, positive up.</param>
+    /// <returns>Whether the popup scrolled.</returns>
+    internal static bool ScrollWheel(ElementHost host, int amount)
+    {
+        var at = host.PointerAt;
+        var depth = MenuAt(host, at.X, at.Y);
+        if (depth < 0)
+        {
+            return false;
+        }
+
+        var open = host.Menus[depth];
+        var step = amount * (double)host.Look.Metrics.RowHeight * RowsPerNotch / Windowing.Windows.WindowEvent.ScrollNotch;
+        var next = Math.Clamp(open.Scroll - step, 0, Most(host.Look, open));
+        if (Math.Abs(next - open.Scroll) < Still)
+        {
+            return false;
+        }
+
+        CloseBelow(host, depth);
+        open.Scroll = next;
+        SetHighlight(host, open, RowAt(host.Look, open, at.X, at.Y));
+        return true;
+    }
+
     /// <summary>Opens a menu of a panel's children with its top left corner at a point, kept inside the viewport.</summary>
     /// <param name="host">The host.</param>
     /// <param name="source">The menu or item.</param>
@@ -224,12 +253,86 @@ public static class ElementMenus
     /// <param name="y">The point's y.</param>
     internal static void Open(ElementHost host, Panel source, double x, double y)
     {
-        var size = SizeOf(host, source);
-        var viewport = host.Viewport;
-        var left = Math.Max(viewport.X, Math.Min(x, viewport.Right - size.Width));
-        var top = Math.Max(viewport.Y, Math.Min(y, viewport.Bottom - size.Height));
-        host.Menus.Add(new(source, new(Math.Round(left), Math.Round(top), size.Width, size.Height)));
+        var back = !host.OpenMenusOnHover && host.Menus.Count > 0 ? host.MenuBack : null;
+        var open = new OpenMenu(source, new(x, y, 0, 0), back);
+        ResizePopup(host, open, x, y);
+        host.Menus.Add(open);
         host.Invalidate(false);
+    }
+
+    /// <summary>Fits the open popup chain to the current window and text size.</summary>
+    /// <param name="host">The host.</param>
+    internal static void Reflow(ElementHost host)
+    {
+        var root = host.Menus[0];
+        var anchor = RootAnchor(host, root);
+        ResizePopup(host, root, anchor.X, anchor.Bottom);
+        FitFocus(host.Look, root);
+        for (var i = 1; i < host.Menus.Count; i++)
+        {
+            var parent = host.Menus[i - 1];
+            var open = host.Menus[i];
+            if (Item(parent, parent.Highlight) != open.Source)
+            {
+                CloseBelow(host, i - 1);
+                return;
+            }
+
+            var at = SubmenuAnchor(host, parent, open.Source);
+            ResizePopup(host, open, at.X, at.Y);
+            FitFocus(host.Look, open);
+        }
+    }
+
+    /// <summary>Finds the popup item under a screen reader's hit test.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="x">The window x position.</param>
+    /// <param name="y">The window y position.</param>
+    /// <returns>The item, or null outside the actionable rows.</returns>
+    internal static MenuItem? Hit(ElementHost host, double x, double y)
+    {
+        var depth = MenuAt(host, x, y);
+        return depth < 0 ? null : Item(host.Menus[depth], RowAt(host.Look, host.Menus[depth], x, y));
+    }
+
+    /// <summary>Activates a menu row through the same path as the pointer and keyboard.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="item">The item a screen reader chose.</param>
+    /// <returns>Whether it belongs to a visible popup.</returns>
+    internal static bool Activate(ElementHost host, MenuItem item)
+    {
+        for (var depth = FirstShown(host); depth < host.Menus.Count; depth++)
+        {
+            var row = IndexOf(host.Menus[depth], item);
+            if (row < 0)
+            {
+                continue;
+            }
+
+            Choose(host, depth, row);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Finds the clipped bounds of a menu item for an accessibility node.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>The clipped row bounds, or the ordinary bounds when not in an open popup.</returns>
+    internal static LayoutRect AccessibleBounds(ElementHost host, MenuItem item)
+    {
+        for (var depth = FirstShown(host); depth < host.Menus.Count; depth++)
+        {
+            var open = host.Menus[depth];
+            var row = IndexOf(open, item);
+            if (row >= 0)
+            {
+                return RowBounds(host.Look, open, row).Intersect(RowsArea(host.Look, open));
+            }
+        }
+
+        return item.Bounds;
     }
 
     /// <summary>Gets the box of a row of an open menu.</summary>
@@ -239,15 +342,14 @@ public static class ElementMenus
     /// <returns>The row's box.</returns>
     internal static LayoutRect RowBounds(ControlLook look, OpenMenu open, int index)
     {
-        var gap = ElementLayout.ListGap(look);
-        var y = open.Bounds.Y + gap;
-        var items = open.Source.Children;
+        var area = RowsArea(look, open);
+        var y = area.Y - open.Scroll;
         for (var i = 0; i < index; i++)
         {
-            y += HeightOf(look, items[i]);
+            y += HeightOf(look, open.At(i));
         }
 
-        return new(open.Bounds.X + gap, y, open.Bounds.Width - gap - gap, HeightOf(look, items[index]));
+        return new(area.X, y, area.Width, HeightOf(look, open.At(index)));
     }
 
     /// <summary>Gets the shortcut label a menu item shows: its own, or one written from its key the platform's way, kept on the item.</summary>
@@ -272,6 +374,135 @@ public static class ElementMenus
         return item.WrittenShortcut;
     }
 
+    /// <summary>Draws one popup, clipping rows to the viewport and skipping rows that do not show.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="open">The open popup.</param>
+    private static void DrawPopup(IFramePass pass, ElementHost host, OpenMenu open)
+    {
+        var look = host.Look;
+        MenuPainter.Popup(pass, look, open.Bounds);
+        var area = RowsArea(look, open);
+        if (area.Width <= 0 || area.Height <= 0)
+        {
+            return;
+        }
+
+        pass.SetClip(area);
+        DrawRows(pass, host, open, area);
+        ListPainter.Restore(pass, host.Clip);
+        if (open.Extent <= area.Height)
+        {
+            return;
+        }
+
+        var bar = new LayoutRect(area.Right, area.Y, Math.Min(look.Metrics.ScrollBarWidth, open.Bounds.Right - area.Right), area.Height);
+        ScrollPainter.Draw(pass, look, bar, open.Scroll / open.Extent, area.Height / open.Extent, ControlState.None, true);
+    }
+
+    /// <summary>Walks the visible rows in paint order without remeasuring preceding rows.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="open">The open popup.</param>
+    /// <param name="area">The row viewport.</param>
+    private static void DrawRows(IFramePass pass, ElementHost host, OpenMenu open, in LayoutRect area)
+    {
+        var look = host.Look;
+        var y = area.Y - open.Scroll;
+        for (var i = 0; i < open.Count && y < area.Bottom; i++)
+        {
+            var child = open.At(i);
+            var height = HeightOf(look, child);
+            var row = new LayoutRect(area.X, y, area.Width, height);
+            y += height;
+            if (height <= 0 || y <= area.Y)
+            {
+                continue;
+            }
+
+            if (child is not MenuItem item)
+            {
+                MenuPainter.Separator(pass, look, row);
+                continue;
+            }
+
+            var state = ElementInput.IsUsable(item) ? ControlState.None : ControlState.Disabled;
+            state |= i == open.Highlight ? ControlState.Hovered : ControlState.None;
+            state |= item.IsChecked ? ControlState.Checked : ControlState.None;
+            MenuPainter.Row(pass, look, row, RowOf(host, item), state);
+        }
+    }
+
+    /// <summary>Places the popup inside the window, preserving its scroll offset where it still fits.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="open">The popup.</param>
+    /// <param name="x">The requested left edge.</param>
+    /// <param name="y">The requested top edge.</param>
+    private static void ResizePopup(ElementHost host, OpenMenu open, double x, double y)
+    {
+        var size = SizeOf(host, open.Source);
+        var back = open.Back is null ? 0 : host.Look.Metrics.RowHeight;
+        var gap = ElementLayout.ListGap(host.Look);
+        var viewport = host.Viewport;
+        var width = Math.Min(size.Width, viewport.Width);
+        var height = Math.Min(size.Height + back, viewport.Height);
+        var left = Math.Clamp(Math.Round(x), viewport.X, viewport.Right - width);
+        var top = Math.Clamp(Math.Round(y), viewport.Y, viewport.Bottom - height);
+        open.Extent = size.Height + back - gap - gap;
+        open.Bounds = new(left, top, width, height);
+        open.Scroll = Math.Clamp(open.Scroll, 0, Most(host.Look, open));
+    }
+
+    /// <summary>Reanchors a popup after its opening control moves.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="root">The top popup.</param>
+    /// <returns>The opening control's bounds, or the original point for a standalone popup.</returns>
+    private static LayoutRect RootAnchor(ElementHost host, OpenMenu root) => root.Source switch
+    {
+        MenuButton button => button.Bounds with { Height = button.Bounds.Height + ElementLayout.ListGap(host.Look) },
+        MenuItem title when host.MenuBarOpen is not null => title.Bounds,
+        _ => root.Anchor,
+    };
+
+    /// <summary>Gets the rows' viewport inside the popup and its overflow indicator.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="open">The popup.</param>
+    /// <returns>The rows' viewport.</returns>
+    private static LayoutRect RowsArea(ControlLook look, OpenMenu open)
+    {
+        var bounds = open.Bounds;
+        var gap = ElementLayout.ListGap(look);
+        var side = Math.Min(gap, bounds.Width * Ink.Half * Ink.Half);
+        var edge = Math.Min(gap, bounds.Height * Ink.Half * Ink.Half);
+        var height = bounds.Height - edge - edge;
+        var bar = open.Extent > height ? Math.Min(look.Metrics.ScrollBarWidth, bounds.Width * Ink.Half) : 0;
+        return new(bounds.X + side, bounds.Y + edge, Math.Max(0, bounds.Width - side - side - bar), height);
+    }
+
+    /// <summary>Gets the greatest valid offset in the popup.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="open">The popup.</param>
+    /// <returns>The offset at the end of the rows.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static double Most(ControlLook look, OpenMenu open) => Math.Max(0, open.Extent - RowsArea(look, open).Height);
+
+    /// <summary>Scrolls the selected row into view after keyboard navigation or reflow.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="open">The popup.</param>
+    private static void FitFocus(ControlLook look, OpenMenu open)
+    {
+        if (Item(open, open.Highlight) is null)
+        {
+            open.Highlight = -1;
+            return;
+        }
+
+        var area = RowsArea(look, open);
+        var row = RowBounds(look, open, open.Highlight);
+        var by = row.Y < area.Y || row.Height > area.Height ? row.Y - area.Y : Math.Max(0, row.Bottom - area.Bottom);
+        open.Scroll = Math.Clamp(open.Scroll + by, 0, Most(look, open));
+    }
+
     /// <summary>Measures a menu.</summary>
     /// <param name="host">The host.</param>
     /// <param name="source">The menu or item.</param>
@@ -282,10 +513,12 @@ public static class ElementMenus
         var gap = ElementLayout.ListGap(look);
         var width = (double)look.Metrics.ButtonMinWidth * NarrowestParts;
         var height = 0.0;
-        foreach (var child in source.Children)
+        var children = source.Children;
+        for (var i = 0; i < children.Count; i++)
         {
+            var child = children[i];
             height += HeightOf(look, child);
-            if (child is MenuItem item)
+            if (child is MenuItem { IsVisible: true } item)
             {
                 width = Math.Max(width, MenuPainter.MeasureRow(look, RowOf(host, item)).Width);
             }
@@ -298,14 +531,22 @@ public static class ElementMenus
     /// <param name="look">The look.</param>
     /// <param name="child">The row's element.</param>
     /// <returns>The height.</returns>
-    private static double HeightOf(ControlLook look, Element child) => child is MenuItem ? look.Metrics.RowHeight : MenuPainter.SeparatorHeight(look);
+    private static double HeightOf(ControlLook look, Element child)
+    {
+        if (!child.IsVisible)
+        {
+            return 0;
+        }
+
+        return child is MenuItem ? look.Metrics.RowHeight : MenuPainter.SeparatorHeight(look);
+    }
 
     /// <summary>Gets the item of a row, or <see langword="null"/> for a separator.</summary>
     /// <param name="open">The menu.</param>
     /// <param name="index">The row.</param>
     /// <returns>The item.</returns>
     private static MenuItem? Item(OpenMenu open, int index) =>
-        index >= 0 && index < open.Source.Children.Count && open.Source.Children[index] is MenuItem { IsHeading: false } item ? item : null;
+        index >= 0 && index < open.Count && open.At(index) is MenuItem { IsHeading: false, IsVisible: true } item ? item : null;
 
     /// <summary>Gets what an item's row shows.</summary>
     /// <param name="host">The host.</param>
@@ -321,7 +562,8 @@ public static class ElementMenus
     /// <returns>The menu's depth, or -1 outside every menu.</returns>
     private static int MenuAt(ElementHost host, double x, double y)
     {
-        for (var i = host.Menus.Count - 1; i >= 0; i--)
+        var first = FirstShown(host);
+        for (var i = host.Menus.Count - 1; i >= first; i--)
         {
             if (host.Menus[i].Bounds.Contains(x, y))
             {
@@ -332,6 +574,11 @@ public static class ElementMenus
         return -1;
     }
 
+    /// <summary>Gets the first visible popup, skipping replaced menus in explicit-activation mode.</summary>
+    /// <param name="host">The host.</param>
+    /// <returns>The first visible depth.</returns>
+    private static int FirstShown(ElementHost host) => host.OpenMenusOnHover ? 0 : Math.Max(0, host.Menus.Count - 1);
+
     /// <summary>Gets the item row under a point of an open menu.</summary>
     /// <param name="look">The look.</param>
     /// <param name="open">The menu.</param>
@@ -340,34 +587,50 @@ public static class ElementMenus
     /// <returns>The row, or -1 for none or a separator.</returns>
     private static int RowAt(ControlLook look, OpenMenu open, double x, double y)
     {
-        for (var i = 0; i < open.Source.Children.Count; i++)
+        var area = RowsArea(look, open);
+        if (!area.Contains(x, y))
         {
-            if (RowBounds(look, open, i).Contains(x, y))
+            return -1;
+        }
+
+        var bottom = area.Y - open.Scroll;
+        for (var i = 0; i < open.Count; i++)
+        {
+            bottom += HeightOf(look, open.At(i));
+            if (y < bottom)
             {
-                return open.Source.Children[i] is MenuItem { IsHeading: false } ? i : -1;
+                return Item(open, i) is not null ? i : -1;
             }
         }
 
         return -1;
     }
 
-    /// <summary>Lights a row from the pointer, opening its submenu.</summary>
+    /// <summary>Sets the highlight without opening a submenu or changing the scroll.</summary>
     /// <param name="host">The host.</param>
     /// <param name="open">The menu.</param>
     /// <param name="row">The row.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Light(ElementHost host, OpenMenu open, int row) => Light(host, open, row, true);
+    private static void SetHighlight(ElementHost host, OpenMenu open, int row)
+    {
+        open.Highlight = row;
+        host.Invalidate(false);
+    }
 
     /// <summary>Lights a row, opening its submenu when asked.</summary>
     /// <param name="host">The host.</param>
     /// <param name="open">The menu.</param>
     /// <param name="row">The row.</param>
-    /// <param name="openSubmenu">Whether to open the row's submenu, as pointing at it does.</param>
-    private static void Light(ElementHost host, OpenMenu open, int row, bool openSubmenu)
+    /// <param name="fromPointer">Whether the pointer, rather than keyboard navigation, chose the highlight.</param>
+    private static void Light(ElementHost host, OpenMenu open, int row, bool fromPointer)
     {
-        open.Highlight = row;
-        host.Invalidate(false);
-        if (openSubmenu && Item(open, row) is { HasSubmenu: true } && ElementInput.IsUsable(open.Source.Children[row]))
+        SetHighlight(host, open, row);
+        if (!fromPointer)
+        {
+            FitFocus(host.Look, open);
+            return;
+        }
+
+        if (host.OpenMenusOnHover && Item(open, row) is { HasSubmenu: true } item && ElementInput.IsUsable(item))
         {
             OpenSubmenu(host, open, false);
         }
@@ -379,21 +642,37 @@ public static class ElementMenus
     /// <param name="lightFirst">Whether to light the submenu's first row, as the keyboard does.</param>
     private static void OpenSubmenu(ElementHost host, OpenMenu open, bool lightFirst)
     {
-        if (Item(open, open.Highlight) is not { HasSubmenu: true } item)
+        if (Item(open, open.Highlight) is not { HasSubmenu: true } item || !ElementInput.IsUsable(item))
         {
             return;
         }
 
-        var row = RowBounds(host.Look, open, open.Highlight);
-        var gap = ElementLayout.ListGap(host.Look);
-        var width = SizeOf(host, item).Width;
-        var right = open.Bounds.Right - gap;
-        var x = right + width <= host.Viewport.Right ? right : open.Bounds.X + gap - width;
-        Open(host, item, x, row.Y - gap);
+        var at = SubmenuAnchor(host, open, item);
+        Open(host, item, at.X, at.Y);
         if (lightFirst)
         {
             Light(host, host.Menus[^1], NextRow(host.Menus[^1], -1, 1), false);
         }
+    }
+
+    /// <summary>Anchors a cascade beside its row or a replacement at the root popup's position.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="parent">The originating popup.</param>
+    /// <param name="source">The submenu's children.</param>
+    /// <returns>The popup's origin.</returns>
+    private static LayoutRect SubmenuAnchor(ElementHost host, OpenMenu parent, Panel source)
+    {
+        if (!host.OpenMenusOnHover)
+        {
+            return host.Menus[0].Bounds;
+        }
+
+        var row = parent.Highlight >= 0 ? RowBounds(host.Look, parent, parent.Highlight) : parent.Bounds;
+        var gap = ElementLayout.ListGap(host.Look);
+        var width = SizeOf(host, source).Width;
+        var right = parent.Bounds.Right - gap;
+        var x = right + width <= host.Viewport.Right ? right : parent.Bounds.X + gap - width;
+        return new(x, row.Y - gap, 0, 0);
     }
 
     /// <summary>Closes the menus opened from a menu, leaving that menu open.</summary>
@@ -419,6 +698,12 @@ public static class ElementMenus
         var open = host.Menus[depth];
         if (Item(open, row) is not { } item || !ElementInput.IsUsable(item))
         {
+            return;
+        }
+
+        if (item == open.Back)
+        {
+            CloseBelow(host, depth - 1);
             return;
         }
 
@@ -484,23 +769,26 @@ public static class ElementMenus
     /// <param name="host">The host.</param>
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
-    private static void SwitchBarAt(ElementHost host, double x, double y)
+    /// <returns>Whether a different title opened.</returns>
+    private static bool SwitchBarAt(ElementHost host, double x, double y)
     {
         if (host.MenuBarOpen is not { } bar || !bar.Bounds.Contains(x, y))
         {
-            return;
+            return false;
         }
 
         foreach (var child in bar.Children)
         {
-            if (child is not MenuItem title || !title.Bounds.Contains(x, y) || host.Menus[0].Source == title)
+            if (child is not MenuItem { HasSubmenu: true } title || !title.Bounds.Contains(x, y) || host.Menus[0].Source == title || !ElementInput.IsUsable(title))
             {
                 continue;
             }
 
             OpenFromBar(host, bar, title);
-            return;
+            return true;
         }
+
+        return false;
     }
 
     /// <summary>Gets the next usable item row in a direction, wrapping, skipping separators and disabled items.</summary>
@@ -510,10 +798,11 @@ public static class ElementMenus
     /// <returns>The row, or -1 when the menu has none.</returns>
     private static int NextRow(OpenMenu open, int from, int step)
     {
-        var count = open.Source.Children.Count;
+        var count = open.Count;
+        var start = from < 0 && step < 0 ? 0 : from;
         for (var n = 1; n <= count; n++)
         {
-            var i = (((from + (n * step)) % count) + count) % count;
+            var i = (((start + (n * step)) % count) + count) % count;
             if (Item(open, i) is { } item && ElementInput.IsUsable(item))
             {
                 return i;
@@ -558,6 +847,23 @@ public static class ElementMenus
         }
 
         return 0;
+    }
+
+    /// <summary>Gets an item's row index in a popup.</summary>
+    /// <param name="open">The open popup.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>The row, or -1 when the item is not in the popup.</returns>
+    private static int IndexOf(OpenMenu open, MenuItem item)
+    {
+        for (var row = 0; row < open.Count; row++)
+        {
+            if (open.At(row) == item)
+            {
+                return row;
+            }
+        }
+
+        return -1;
     }
 
     /// <summary>Finds the first menu bar of a tree.</summary>

@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Layout;
 
@@ -31,7 +32,7 @@ public static class ElementLayout
             return false;
         }
 
-        _ = Measure(host.Look, host.Content);
+        _ = MeasureWithin(host.Look, host.Content, host.Viewport.Width);
         Arrange(host.Look, host.Content, host.Viewport);
         if (host.Dialog is { } dialog)
         {
@@ -43,6 +44,11 @@ public static class ElementLayout
             ArrangePopup(host, popup);
         }
 
+        if (host.IsMenuOpen)
+        {
+            ElementMenus.Reflow(host);
+        }
+
         host.LaidOut();
         return true;
     }
@@ -51,23 +57,8 @@ public static class ElementLayout
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
     /// <returns>The size the element asks for.</returns>
-    public static ControlSize Measure(ControlLook look, Element element)
-    {
-        ArgumentNullException.ThrowIfNull(look);
-        ArgumentNullException.ThrowIfNull(element);
-        var measured = element.IsVisible ? MeasureCore(look, element) : default;
-        if (element is ScrollView scroll)
-        {
-            // A scrolled view asks for a few rows of its content; it is given more by its height or a grow share.
-            scroll.Extent = measured.Height;
-            scroll.ExtentAcross = measured.Width;
-            measured = measured with { Height = Math.Min(measured.Height, look.Metrics.RowHeight * ScrollRows) };
-        }
-
-        var size = element.IsVisible ? Asked(element, measured) : default;
-        element.Desired = size;
-        return size;
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ControlSize Measure(ControlLook look, Element element) => MeasureWithin(look, element, double.PositiveInfinity);
 
     /// <summary>Places an element and everything in it, from the sizes <see cref="Measure"/> kept.</summary>
     /// <param name="look">The look.</param>
@@ -97,7 +88,15 @@ public static class ElementLayout
         else if (element is Panel panel and not MenuItem and not MenuButton && !ElementPanels.Arrange(look, panel, bounds))
         {
             // An item's children are its menu, which opens on its own, so they are never placed in the tree.
-            ArrangeChildren(look, panel, ContentOf(look, panel, bounds));
+            var content = ContentOf(look, panel, bounds);
+            if (ElementCommandBars.Wraps(panel))
+            {
+                _ = ElementCommandBars.Flow(look, panel, content, true);
+            }
+            else
+            {
+                ArrangeChildren(look, panel, content);
+            }
         }
     }
 
@@ -196,17 +195,28 @@ public static class ElementLayout
     /// <param name="look">The look.</param>
     /// <param name="panel">The panel.</param>
     /// <returns>The size.</returns>
-    internal static ControlSize MeasurePanel(ControlLook look, Panel panel)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static ControlSize MeasurePanel(ControlLook look, Panel panel) => MeasurePanel(look, panel, double.PositiveInfinity);
+
+    /// <summary>Measures a panel's children, including the height required by wrapped bars.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="panel">The panel.</param>
+    /// <param name="width">The available width.</param>
+    /// <returns>The size the panel asks for.</returns>
+    internal static ControlSize MeasurePanel(ControlLook look, Panel panel, double width)
     {
         var vertical = panel.Orientation == Orientation.Vertical;
         var spacing = SpacingOf(look, panel);
+        var edge = PaddingOf(look, panel);
+        var padding = edge + edge;
+        var childWidth = vertical && panel is not ScrollView ? Math.Max(0, width - padding) : double.PositiveInfinity;
         var along = 0.0;
         var across = 0.0;
         var shown = 0;
         var children = panel.Children;
         for (var i = 0; i < children.Count; i++)
         {
-            var child = Measure(look, children[i]);
+            var child = MeasureWithin(look, children[i], childWidth);
             if (!children[i].IsVisible)
             {
                 continue;
@@ -218,16 +228,8 @@ public static class ElementLayout
         }
 
         along += Math.Max(0, shown - 1) * spacing;
-        var edge = PaddingOf(look, panel);
-        var padding = edge + edge;
         var size = vertical ? new ControlSize(across + padding, along + padding) : new ControlSize(along + padding, across + padding);
-        if (panel is Dialog dialog)
-        {
-            var heading = LabelPainter.Measure(look, dialog.Title, LabelKind.Heading);
-            return new(Math.Max(size.Width, heading.Width + edge + edge), size.Height + DialogHeading(look, dialog));
-        }
-
-        return panel is Group group ? WithHeading(look, group, size) : size;
+        return MeasurePanelFrame(look, panel, size, width, padding);
     }
 
     /// <summary>Places a panel's children along its direction.</summary>
@@ -289,6 +291,54 @@ public static class ElementLayout
     /// <returns>The space.</returns>
     internal static double PaddingOf(ControlLook look, Panel panel) => double.IsNaN(panel.Padding) ? DefaultPadding(look, panel) : panel.Padding;
 
+    /// <summary>Measures a tree with a width constraint for wrapping command bars.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="width">The available width.</param>
+    /// <returns>The size the element asks for.</returns>
+    private static ControlSize MeasureWithin(ControlLook look, Element element, double width)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(element);
+        var available = double.IsNaN(element.Width) ? width : Math.Min(width, element.Width);
+        var measured = element.IsVisible ? MeasureCore(look, element, available) : default;
+        if (element is ScrollView scroll)
+        {
+            // The view asks for a few rows of its content; a height or grow share can give it more.
+            scroll.Extent = measured.Height;
+            scroll.ExtentAcross = measured.Width;
+            measured = measured with { Height = Math.Min(measured.Height, look.Metrics.RowHeight * ScrollRows) };
+        }
+
+        var size = element.IsVisible ? Asked(element, measured) : default;
+        element.Desired = size;
+        return size;
+    }
+
+    /// <summary>Accounts for wrapping or headings after measuring a panel's children.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="panel">The panel.</param>
+    /// <param name="size">The unconstrained frame size.</param>
+    /// <param name="width">The available width.</param>
+    /// <param name="padding">The sum of the two frame edges.</param>
+    /// <returns>The size the panel asks for.</returns>
+    private static ControlSize MeasurePanelFrame(ControlLook look, Panel panel, in ControlSize size, double width, double padding)
+    {
+        if (size.Width > width && ElementCommandBars.Wraps(panel))
+        {
+            var usable = Math.Max(0, width - padding);
+            return new(width, ElementCommandBars.Flow(look, panel, new(0, 0, usable, 0), false) + padding);
+        }
+
+        if (panel is Dialog dialog)
+        {
+            var heading = LabelPainter.Measure(look, dialog.Title, LabelKind.Heading);
+            return new(Math.Max(size.Width, heading.Width + padding), size.Height + DialogHeading(look, dialog));
+        }
+
+        return panel is Group group ? WithHeading(look, group, size) : size;
+    }
+
     /// <summary>
     /// Gets a child's share of a panel's spare room by its grow weight. Short of room, the growing children give it up, down to
     /// nothing, so a list or a tab view shrinks and scrolls rather than pushing a bar out of the window.
@@ -311,12 +361,13 @@ public static class ElementLayout
     /// <summary>Measures one element by its kind.</summary>
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
+    /// <param name="width">The space available for wrapping.</param>
     /// <returns>The size.</returns>
-    private static ControlSize MeasureCore(ControlLook look, Element element) => element switch
+    private static ControlSize MeasureCore(ControlLook look, Element element, double width) => element switch
     {
         TabView tabs => MeasureTabs(look, tabs),
         MenuItem item => ToolButtonPainter.Measure(look, item.Text),
-        Panel panel => ElementPanels.Measure(look, panel) ?? MeasurePanel(look, panel),
+        Panel panel => ElementPanels.Measure(look, panel) ?? MeasurePanel(look, panel, width),
         Label label => LabelPainter.Measure(look, label.Text, label.Kind),
         Button button => ButtonPainter.Measure(look, button.Text, button.Glyph != Shapes.GlyphKind.None),
         CheckBox check => CheckPainter.Measure(look, check.Text),
@@ -377,6 +428,7 @@ public static class ElementLayout
     /// <param name="bounds">The view's bounds.</param>
     private static void ArrangeTabs(ControlLook look, TabView tabs, in LayoutRect bounds)
     {
+        TabStrip.ShowSelected(look, tabs);
         var strip = TabStrip.Height(look);
         var margin = look.Metrics.Margin;
         var page = new LayoutRect(bounds.X + margin, bounds.Y + strip + margin, Math.Max(0, bounds.Width - margin - margin), Math.Max(0, bounds.Height - strip - margin - margin));
@@ -401,7 +453,7 @@ public static class ElementLayout
         var look = host.Look;
         var viewport = host.Viewport;
         var margin = look.Metrics.Margin;
-        var size = Measure(look, dialog);
+        var size = MeasureWithin(look, dialog, Math.Max(0, viewport.Width - margin - margin));
         var width = Math.Min(Math.Max(size.Width, look.Metrics.ButtonMinWidth * DialogButtons), Math.Max(0, viewport.Width - margin - margin));
         var height = Math.Min(size.Height, Math.Max(0, viewport.Height - margin - margin));
         var x = Math.Round(viewport.X + ((viewport.Width - width) * Ink.Half));
