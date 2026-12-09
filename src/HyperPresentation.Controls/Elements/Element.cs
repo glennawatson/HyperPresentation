@@ -21,7 +21,11 @@ public abstract class Element : IDisposable
     private int _disposed;
 
     /// <summary>Gets the element's name, by which code finds it.</summary>
-    public string Name { get; init; } = string.Empty;
+    public string Name
+    {
+        get;
+        init => field = value ?? string.Empty;
+    } = string.Empty;
 
     /// <summary>Gets or sets a value indicating whether the element can be used. A disabled element keeps its place and fades.</summary>
     public bool IsEnabled

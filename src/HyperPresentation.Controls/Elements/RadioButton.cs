@@ -23,7 +23,11 @@ public sealed class RadioButton : Element
     } = string.Empty;
 
     /// <summary>Gets or sets the name of the set the option belongs to among the radio buttons of its panel; empty is a set too.</summary>
-    public string GroupName { get; set; } = string.Empty;
+    public string GroupName
+    {
+        get;
+        set => field = value ?? string.Empty;
+    } = string.Empty;
 
     /// <summary>Gets or sets a value indicating whether the option is chosen. Setting it from code signals nothing.</summary>
     [UserChanges(nameof(CheckedChanged))]

@@ -108,6 +108,48 @@ internal static class PropertyValues
         };
     }
 
+    /// <summary>Gets the edge values of a property type: the extremes, zero, values outside an enumeration, null and empty.</summary>
+    /// <param name="type">The property type.</param>
+    /// <returns>The values; the type's default alone when it has no listed edges.</returns>
+    internal static object?[] Edges(Type type)
+    {
+        if (type.IsEnum)
+        {
+            var defined = Enum.GetValuesAsUnderlyingType(type).Cast<object>().Select(value => Enum.ToObject(type, value));
+            return [.. defined, Enum.ToObject(type, IndexLimit), Enum.ToObject(type, -IndexLimit)];
+        }
+
+        return type switch
+        {
+            _ when type == typeof(bool) => [true, false],
+            _ when type == typeof(double) => [double.NaN, double.NegativeInfinity, double.PositiveInfinity, -1D, 0D, 1D, double.MaxValue],
+            _ when type == typeof(float) => [float.NaN, float.NegativeInfinity, float.PositiveInfinity, -1F, 0F, 1F, float.MaxValue],
+            _ when type == typeof(int) => [int.MinValue, -1, 0, 1, IndexLimit, int.MaxValue],
+            _ when type == typeof(long) => [long.MinValue, -1L, 0L, 1L, long.MaxValue],
+            _ when type == typeof(short) => [short.MinValue, (short)-1, (short)0, (short)1, short.MaxValue],
+            _ when type == typeof(uint) => [0U, 1U, uint.MaxValue],
+            _ when type == typeof(uint?) => [null, 0U, uint.MaxValue],
+            _ when type == typeof(string) => [null, string.Empty, " ", "‮😀", new string('x', IndexLimit)],
+            _ when type == typeof(TimeSpan) => [TimeSpan.MinValue, TimeSpan.Zero, TimeSpan.FromMilliseconds(-1), TimeSpan.MaxValue],
+            _ when type == typeof(DateOnly) => [DateOnly.MinValue, DateOnly.MaxValue],
+            _ when type == typeof(DateOnly?) => [null, DateOnly.MinValue, DateOnly.MaxValue],
+            _ when type == typeof(TimeOnly?) => [null, TimeOnly.MinValue, TimeOnly.MaxValue],
+            _ when type == typeof(LayoutRect) => [default(LayoutRect), new LayoutRect(double.NaN, double.NaN, double.NaN, double.NaN), new LayoutRect(-1, -1, -1, -1)],
+            _ when type == typeof(ImagePixels) => [null, new ImagePixels(0, 0, Array.Empty<byte>()), new ImagePixels(1, 1, new byte[sizeof(uint)])],
+            _ when type == typeof(IReadOnlyList<string>) => [null, Array.Empty<string>(), new[] { string.Empty, "x" }],
+            _ when type == typeof(IReadOnlyList<int>) => [null, Array.Empty<int>(), new[] { -1, int.MaxValue }],
+            _ when type == typeof(IReadOnlyList<uint>) => [null, Array.Empty<uint>(), new[] { 0U, uint.MaxValue }],
+            _ when type == typeof(IReadOnlySet<int>) => [null, new HashSet<int>(), new HashSet<int> { -1, int.MaxValue }],
+            _ when type == typeof(IReadOnlyList<IReadOnlyList<string>>) => [null, Array.Empty<IReadOnlyList<string>>(), new IReadOnlyList<string>[] { [], ["a", "b", "c"] }],
+            _ when type == typeof(IReadOnlyList<TreeNode>) => [null, Array.Empty<TreeNode>(), new[] { new TreeNode("a", [new TreeNode("b")]) }],
+            _ when type == typeof(TreeNode) => [null, new TreeNode(string.Empty)],
+            _ when type == typeof(Sheets.SheetTone) => [null, Sheets.SheetTone.None, new Sheets.SheetTone(0, uint.MaxValue)],
+            _ when type == typeof(Core.Accessibility.IAccessibleTree) => [null, new RecordingAccessibleCanvas()],
+            _ when type.IsValueType => [Activator.CreateInstance(type)],
+            _ => [null],
+        };
+    }
+
     /// <summary>Boxes a generator's values.</summary>
     /// <typeparam name="T">The value type.</typeparam>
     /// <param name="values">The values.</param>

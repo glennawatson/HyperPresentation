@@ -575,7 +575,7 @@ public static class ElementInput
             Key.Up => -1,
             _ => 0,
         };
-        if (step == 0)
+        if (step == 0 || combo.Items.Count == 0)
         {
             return false;
         }
@@ -595,7 +595,8 @@ public static class ElementInput
         {
             case Key.Down or Key.Up:
             {
-                host.ListHighlight = Math.Clamp(host.ListHighlight + (key == Key.Down ? 1 : -1), 0, combo.Items.Count - 1);
+                // An empty list has no item to highlight.
+                host.ListHighlight = combo.Items.Count == 0 ? -1 : Math.Clamp(host.ListHighlight + (key == Key.Down ? 1 : -1), 0, combo.Items.Count - 1);
                 break;
             }
 

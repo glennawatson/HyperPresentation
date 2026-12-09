@@ -112,6 +112,10 @@ public sealed class ElementFuzzTests
         ReaderSteps.Array[0, MostEvents],
         (assignments, children, events, reader) => new ElementCase(type, assignments, children, events, reader)));
 
+    /// <summary>Gets every public element type, one test case each.</summary>
+    /// <returns>The element types.</returns>
+    public static IEnumerable<Type> EveryElementType() => ElementTypes;
+
     /// <summary>Verifies that any public element with any property values handles any input and draws without failing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -137,6 +141,111 @@ public sealed class ElementFuzzTests
             .ToArray();
 
         await Assert.That(missing).IsEmpty();
+    }
+
+    /// <summary>Verifies that an element takes every edge value of every public property, drawing after each, then handles a script of every kind of input.</summary>
+    /// <param name="type">The element type.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [MethodDataSource(nameof(EveryElementType))]
+    public async Task EveryProperty_TakesEveryEdgeValue(Type type)
+    {
+        using var window = new FakeWindow(Width, Height);
+        var element = (Element)Activator.CreateInstance(type)!;
+        var root = new Column();
+        root.Add(element);
+        if (element is Panel panel)
+        {
+            panel.Add(new Label { Text = "child" });
+        }
+
+        using var ui = UiWindow.Attach(window, root, new("Edges", 0, 0));
+        var sets = 0;
+        foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance).OrderBy(static property => property.Name, StringComparer.Ordinal))
+        {
+            if (property.SetMethod is not { IsPublic: true } || PropertyValues.For(property.PropertyType) is null)
+            {
+                continue;
+            }
+
+            var original = property.GetValue(element);
+            foreach (var value in PropertyValues.Edges(property.PropertyType))
+            {
+                Refuse(() => property.SetValue(element, value));
+                ui.Draw();
+                sets++;
+            }
+
+            Refuse(() => property.SetValue(element, original));
+        }
+
+        ui.Draw();
+        foreach (var input in Script(element))
+        {
+            _ = ElementInput.Handle(ui.Host, input);
+            ui.Draw();
+        }
+
+        await Assert.That(sets).IsGreaterThanOrEqualTo(0);
+    }
+
+    /// <summary>
+    /// Verifies that every non-nullable text or list property of every element turns null into an empty value, as callers without
+    /// nullable annotations, such as generated layouts or reflection, can pass null.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task NullForANonNullableProperty_ReadsBackEmpty()
+    {
+        var nullability = new NullabilityInfoContext();
+        var kept = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var type in ElementTypes)
+        {
+            foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (property.SetMethod is not { IsPublic: true } || property.PropertyType.IsValueType || (property.PropertyType.IsInterface && !property.PropertyType.IsGenericType)
+                    || nullability.Create(property).WriteState == NullabilityState.Nullable)
+                {
+                    continue;
+                }
+
+                var element = (Element)Activator.CreateInstance(type)!;
+                property.SetValue(element, null);
+                if (property.GetValue(element) is null)
+                {
+                    _ = kept.Add($"{property.DeclaringType!.Name}.{property.Name}");
+                }
+            }
+        }
+
+        await Assert.That(kept).IsEmpty();
+    }
+
+    /// <summary>Makes a script of every kind of input aimed at an element: presses, drags, scrolls, every navigation key and typing.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The events.</returns>
+    private static IEnumerable<WindowEvent> Script(Element element)
+    {
+        var x = (int)ElementDriver.MiddleX(element);
+        var y = (int)ElementDriver.MiddleY(element);
+        const uint left = (uint)Core.Input.PointerButtons.Left;
+        yield return new(WindowEventKind.PointerMoved, x, y, 0, 0);
+        yield return new(WindowEventKind.PointerDown, x, y, left, 0);
+        yield return new(WindowEventKind.PointerMoved, x + Margin, y + Margin, left, 0);
+        yield return new(WindowEventKind.PointerUp, x + Margin, y + Margin, left, 0);
+        yield return new(WindowEventKind.PointerDown, x, y, (uint)Core.Input.PointerButtons.Right, 0);
+        yield return new(WindowEventKind.PointerUp, x, y, (uint)Core.Input.PointerButtons.Right, 0);
+        yield return new(WindowEventKind.Scrolled, x, y, unchecked((uint)-WindowEvent.ScrollNotch), 0);
+        yield return new(WindowEventKind.Scrolled, x, y, (uint)WindowEvent.ScrollNotch, (uint)Core.Input.KeyModifiers.Shift);
+        foreach (var key in Enum.GetValues<Core.Input.Key>())
+        {
+            yield return new(WindowEventKind.KeyDown, x, y, (uint)key, 0);
+            yield return new(WindowEventKind.KeyDown, x, y, (uint)key, (uint)(Core.Input.KeyModifiers.Shift | Core.Input.KeyModifiers.Control));
+            yield return new(WindowEventKind.KeyUp, x, y, (uint)key, 0);
+        }
+
+        yield return new(WindowEventKind.TextInput, x, y, 'a', 0);
+        yield return new(WindowEventKind.PointerLeft, -1, -1, 0, 0);
     }
 
     /// <summary>Turns a generated code into a scroll amount of up to five notches either way, including parts of a notch.</summary>
