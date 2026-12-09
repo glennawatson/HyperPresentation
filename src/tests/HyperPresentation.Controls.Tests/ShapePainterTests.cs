@@ -93,6 +93,20 @@ public sealed class ShapePainterTests
         await Assert.That(frame.Shapes.Count).IsEqualTo(Enum.GetValues<Corner>().Length);
     }
 
+    /// <summary>Verifies that a glyph kind with no strokes, such as none or an undefined value, makes a transparent tile.</summary>
+    /// <param name="kind">The glyph kind.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(GlyphKind.None)]
+    [Arguments((GlyphKind)412)]
+    public async Task Glyph_WithoutStrokes_DrawsNothing(GlyphKind kind)
+    {
+        // The element fuzz tests found that an undefined glyph read past the end of the stroke table.
+        using var frame = Draw(Black, (pass, shapes) => pass.DrawSurface(shapes.Glyph(new(kind, BoxHeight, Radius >> 2, White)), Bounds, false));
+
+        await Assert.That(frame.Pixel(MiddleX, MiddleY)).IsEqualTo(Black);
+    }
+
     /// <summary>Verifies that a box with no radius is drawn square from rectangles alone.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

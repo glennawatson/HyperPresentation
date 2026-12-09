@@ -74,20 +74,51 @@ internal sealed class VideoPresentation(Action requestFrame) : IDisposable
         }
     }
 
+    /// <summary>Selects the colour matrix: full-range BT.601 for codecs that store JPEG-style colour, otherwise the matrix for the picture height.</summary>
+    /// <param name="codec">The video codec.</param>
+    /// <param name="height">The picture height.</param>
+    /// <returns>The matrix that turns the picture into RGB.</returns>
+    internal static ColorMatrix MatrixFor(MediaCodec codec, int height) =>
+        codec is MediaCodec.MotionJpeg or MediaCodec.MotionJpeg2000 or MediaCodec.ScreenVideo or MediaCodec.ScreenVideo2
+            ? ColorMatrix.Bt601Full
+            : ColorMatrix.For(height);
+
+    /// <summary>Applies the video opacity plane to packed colours.</summary>
+    /// <param name="pixels">The colour pixels.</param>
+    /// <param name="alpha">The optional opacity plane.</param>
+    /// <param name="cancellationToken">Cancels conversion.</param>
+    internal static void ApplyAlpha(Span<byte> pixels, ReadOnlySpan<byte> alpha, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        const int redOffset = 1 + 1;
+        const int alphaOffset = redOffset + 1;
+        for (var index = 0; index < alpha.Length; index++)
+        {
+            var offset = index * sizeof(uint);
+            var opacity = alpha[index];
+            pixels[offset] = (byte)PremultipliedColor.DivideBy255(pixels[offset] * opacity);
+            pixels[offset + 1] = (byte)PremultipliedColor.DivideBy255(pixels[offset + 1] * opacity);
+            pixels[offset + redOffset] = (byte)PremultipliedColor.DivideBy255(pixels[offset + redOffset] * opacity);
+            pixels[offset + alphaOffset] = opacity;
+        }
+    }
+
     /// <summary>Starts decoding without blocking the window thread.</summary>
     /// <param name="path">The video file.</param>
     /// <param name="cancellationToken">Cancels playback.</param>
     /// <returns>The playback task.</returns>
     internal Task StartAsync(string path, CancellationToken cancellationToken)
     {
-        CancellationToken token;
+        var playback = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+        // The token is read now because Dispose may release the source before the worker starts.
+        var token = playback.Token;
         lock (_gate)
         {
-            _playback = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            token = _playback.Token;
+            _playback = playback;
         }
 
-        return Task.Run(() => RunAsync(path, token), CancellationToken.None);
+        return Task.Run(() => RunAsync(path, playback, token), CancellationToken.None);
     }
 
     /// <summary>Replaces the pending frame with the latest decoded picture and requests a draw.</summary>
@@ -102,10 +133,7 @@ internal sealed class VideoPresentation(Action requestFrame) : IDisposable
         try
         {
             var pixels = buffer.AsSpan(0, length);
-            var matrix = codec is MediaCodec.MotionJpeg or MediaCodec.MotionJpeg2000 or MediaCodec.ScreenVideo or MediaCodec.ScreenVideo2
-                ? ColorMatrix.Bt601Full
-                : ColorMatrix.For(picture.Height);
-            LumaChromaConverter.ToBlueGreenRedAlpha(picture, matrix, pixels);
+            LumaChromaConverter.ToBlueGreenRedAlpha(picture, MatrixFor(codec, picture.Height), pixels);
             ApplyAlpha(pixels, picture.Alpha, cancellationToken);
             lock (_gate)
             {
@@ -158,26 +186,6 @@ internal sealed class VideoPresentation(Action requestFrame) : IDisposable
         }
     }
 
-    /// <summary>Applies the video opacity plane to packed colours.</summary>
-    /// <param name="pixels">The colour pixels.</param>
-    /// <param name="alpha">The optional opacity plane.</param>
-    /// <param name="cancellationToken">Cancels conversion.</param>
-    private static void ApplyAlpha(Span<byte> pixels, ReadOnlySpan<byte> alpha, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        const int redOffset = 1 + 1;
-        const int alphaOffset = redOffset + 1;
-        for (var index = 0; index < alpha.Length; index++)
-        {
-            var offset = index * sizeof(uint);
-            var opacity = alpha[index];
-            pixels[offset] = (byte)PremultipliedColor.DivideBy255(pixels[offset] * opacity);
-            pixels[offset + 1] = (byte)PremultipliedColor.DivideBy255(pixels[offset + 1] * opacity);
-            pixels[offset + redOffset] = (byte)PremultipliedColor.DivideBy255(pixels[offset + redOffset] * opacity);
-            pixels[offset + alphaOffset] = opacity;
-        }
-    }
-
     /// <summary>Returns a picture buffer when there is one.</summary>
     /// <param name="pixels">The buffer to release.</param>
     private static void Return(byte[]? pixels)
@@ -190,9 +198,10 @@ internal sealed class VideoPresentation(Action requestFrame) : IDisposable
 
     /// <summary>Decodes the file and releases the linked cancellation source.</summary>
     /// <param name="path">The video file.</param>
-    /// <param name="cancellationToken">Cancels playback.</param>
+    /// <param name="playback">The linked source that stops this playback.</param>
+    /// <param name="cancellationToken">The source's token.</param>
     /// <returns>The playback task.</returns>
-    private async Task RunAsync(string path, CancellationToken cancellationToken)
+    private async Task RunAsync(string path, CancellationTokenSource playback, CancellationToken cancellationToken)
     {
         try
         {
@@ -202,9 +211,12 @@ internal sealed class VideoPresentation(Action requestFrame) : IDisposable
         {
             lock (_gate)
             {
-                _playback?.Dispose();
+                // Dispose cancels the source only while it is still stored, so clearing it here stops a later cancel of a disposed source.
                 _playback = null;
             }
+
+            // Disposing twice is harmless when Dispose already released the source.
+            playback.Dispose();
         }
     }
 }

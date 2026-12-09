@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Input;
 
 namespace HyperPresentation.Controls.Conventions;
@@ -36,14 +37,22 @@ public readonly record struct InputConventions(KeyModifiers Word, bool CommandAr
     /// <summary>Finds the conventions for the running platform and, on Linux, its desktop.</summary>
     /// <param name="desktop">The desktop's name, as XDG_CURRENT_DESKTOP gives it, or <see langword="null"/>.</param>
     /// <returns>The conventions.</returns>
-    public static InputConventions Detect(string? desktop)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static InputConventions Detect(string? desktop) => Detect(desktop, OperatingSystem.IsMacOS(), OperatingSystem.IsWindows());
+
+    /// <summary>Finds the conventions for a platform and, on Linux, its desktop.</summary>
+    /// <param name="desktop">The desktop's name, as XDG_CURRENT_DESKTOP gives it, or <see langword="null"/>.</param>
+    /// <param name="isMacOS">Whether the platform is macOS.</param>
+    /// <param name="isWindows">Whether the platform is Windows.</param>
+    /// <returns>The conventions.</returns>
+    internal static InputConventions Detect(string? desktop, bool isMacOS, bool isWindows)
     {
-        if (OperatingSystem.IsMacOS())
+        if (isMacOS)
         {
             return MacOS;
         }
 
-        if (OperatingSystem.IsWindows())
+        if (isWindows)
         {
             return Windows;
         }

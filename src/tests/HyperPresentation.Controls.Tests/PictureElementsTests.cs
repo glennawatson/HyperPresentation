@@ -68,6 +68,31 @@ public sealed class PictureElementsTests
         await Assert.That(view.Surface).IsNotSameReferenceAs(first);
     }
 
+    /// <summary>Verifies that views without a complete picture draw nothing, and a picture squeezed only in height still draws.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Image_SkipsMissingPicturesAndFitsTallOnes(CancellationToken cancellationToken)
+    {
+        using var frame = new CpuFrame(Width, Height);
+        var tall = new ImageView { Image = Solid(1, PictureWidth, Red), Height = PictureHeight };
+        var partial = new ImageView { Image = new(PictureWidth, PictureHeight, new byte[sizeof(uint)]), Bounds = new(0, 0, PictureWidth, PictureHeight) };
+        var empty = new ImageView { Bounds = new(0, 0, PictureWidth, PictureHeight) };
+        var root = new Column();
+        root.Add(tall);
+
+        using var host = await ElementsGallery.DrawAsync(frame, Theming.SoftPalettes.Light, "elements-image-missing.png", root, cancellationToken);
+        using (var pass = frame.Backend.BeginFrame())
+        {
+            ElementImages.Draw(pass, host.Look, partial);
+            ElementImages.Draw(pass, host.Look, empty);
+        }
+
+        await Assert.That(tall.Surface).IsNotNull();
+        await Assert.That(partial.Surface).IsNull();
+        await Assert.That(empty.Surface).IsNull();
+    }
+
     /// <summary>Verifies that a colour picker chooses by click and by the arrows, signals each choice, and names it for readers.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

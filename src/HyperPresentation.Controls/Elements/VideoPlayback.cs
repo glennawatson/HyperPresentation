@@ -23,33 +23,24 @@ internal static class VideoPlayback
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var media = MediaContainers.Open(path) ?? throw new NotSupportedException("HyperCodecs cannot open this media format.");
-        using var decoder = CreateDecoder(media, out var track);
-        var presentationClock = new VideoClock(media.Tracks[track].Codec);
+        using var decoder = CreateDecoder(media.Tracks, out var track);
+        var session = new VideoSession(decoder, track, presentation, new(media.Tracks[track].Codec));
         var packet = new MediaPacket();
-        var pictures = new List<VideoFrame>();
         while (Read(media, packet, cancellationToken))
         {
-            if (packet.Track != track)
-            {
-                continue;
-            }
-
-            decoder.Decode(packet, pictures);
-            await PresentAsync(decoder, pictures, presentation, presentationClock, cancellationToken).ConfigureAwait(false);
+            await DecodeAsync(session, packet, cancellationToken).ConfigureAwait(false);
         }
 
-        decoder.Flush(pictures);
-        await PresentAsync(decoder, pictures, presentation, presentationClock, cancellationToken).ConfigureAwait(false);
+        await FlushAsync(session, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Finds the first video track with a decoder.</summary>
-    /// <param name="media">The media container.</param>
+    /// <param name="tracks">The container's tracks.</param>
     /// <param name="index">Receives the selected track index.</param>
     /// <returns>The decoder, owned by the caller.</returns>
     /// <exception cref="NotSupportedException">There is no supported video track.</exception>
-    private static VideoDecoder CreateDecoder(MediaContainer media, out int index)
+    internal static VideoDecoder CreateDecoder(IReadOnlyList<MediaTrack> tracks, out int index)
     {
-        var tracks = media.Tracks;
         for (index = 0; index < tracks.Count; index++)
         {
             var track = tracks[index];
@@ -60,6 +51,32 @@ internal static class VideoPlayback
         }
 
         throw new NotSupportedException("HyperCodecs cannot decode any of the video's tracks.");
+    }
+
+    /// <summary>Decodes one container packet when it belongs to the selected track, then presents its pictures.</summary>
+    /// <param name="session">The playback session.</param>
+    /// <param name="packet">The packet read from the container.</param>
+    /// <param name="cancellationToken">Cancels presentation.</param>
+    /// <returns>A task that completes once the packet's pictures are handled.</returns>
+    internal static ValueTask DecodeAsync(VideoSession session, MediaPacket packet, CancellationToken cancellationToken)
+    {
+        if (packet.Track != session.Track)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        session.Decoder.Decode(packet, session.Pictures);
+        return PresentAsync(session, cancellationToken);
+    }
+
+    /// <summary>Drains the decoder's delayed pictures at the end of the stream and presents them.</summary>
+    /// <param name="session">The playback session.</param>
+    /// <param name="cancellationToken">Cancels presentation.</param>
+    /// <returns>A task that completes once the remaining pictures are handled.</returns>
+    internal static ValueTask FlushAsync(VideoSession session, CancellationToken cancellationToken)
+    {
+        session.Decoder.Flush(session.Pictures);
+        return PresentAsync(session, cancellationToken);
     }
 
     /// <summary>Reads the next container packet, checking for cancellation before synchronous codec work.</summary>
@@ -74,73 +91,44 @@ internal static class VideoPlayback
     }
 
     /// <summary>Publishes decoded pictures when due, then returns their planes to the decoder.</summary>
-    /// <param name="decoder">The picture decoder.</param>
-    /// <param name="pictures">Decoded pictures in presentation order.</param>
-    /// <param name="presentation">The video display.</param>
-    /// <param name="clock">The session's playback timing and colour information.</param>
+    /// <param name="session">The playback session holding the decoded pictures in presentation order.</param>
     /// <param name="cancellationToken">Cancels presentation.</param>
     /// <returns>A task that completes once all pictures in this batch are handled.</returns>
-    private static async ValueTask PresentAsync(
-        VideoDecoder decoder,
-        List<VideoFrame> pictures,
-        VideoPresentation presentation,
-        VideoClock clock,
-        CancellationToken cancellationToken)
+    private static async ValueTask PresentAsync(VideoSession session, CancellationToken cancellationToken)
     {
+        var clock = session.Clock;
         try
         {
-            foreach (var picture in pictures)
+            foreach (var picture in session.Pictures)
             {
-                var time = double.IsFinite(picture.Time) ? picture.Time : clock.Start;
-                if (!clock.Elapsed.IsRunning)
-                {
-                    clock.Start = time;
-                    clock.Elapsed.Start();
-                }
-
-                await WaitAsync(clock.Elapsed, time - clock.Start, cancellationToken).ConfigureAwait(false);
-                presentation.Publish(picture, clock.Codec, cancellationToken);
+                await WaitAsync(clock.Elapsed, clock.SecondsFromStart(picture.Time), cancellationToken).ConfigureAwait(false);
+                session.Presentation.Publish(picture, clock.Codec, cancellationToken);
             }
         }
         finally
         {
-            foreach (var picture in pictures)
+            foreach (var picture in session.Pictures)
             {
-                decoder.Recycle(picture);
+                session.Decoder.Recycle(picture);
             }
 
-            pictures.Clear();
+            session.Pictures.Clear();
         }
     }
 
     /// <summary>Waits only until the next picture is due, checking the monotonic clock after each wait.</summary>
     /// <param name="clock">The clock that began on the first picture.</param>
-    /// <param name="seconds">The picture's time relative to the first.</param>
+    /// <param name="seconds">The picture's time relative to the first; always finite because unknown times reuse the start.</param>
     /// <param name="cancellationToken">Cancels waiting.</param>
     /// <returns>A task that completes when the picture is due.</returns>
     private static async ValueTask WaitAsync(Stopwatch clock, double seconds, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var remaining = seconds - clock.Elapsed.TotalSeconds;
-        while (double.IsFinite(remaining) && remaining > 0)
+        while (remaining > 0)
         {
             await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(remaining, MinimumWait, 1)), cancellationToken).ConfigureAwait(false);
             remaining = seconds - clock.Elapsed.TotalSeconds;
         }
-    }
-
-    /// <summary>The current video's format and playback origin.</summary>
-    /// <param name="codec">The selected video track's codec.</param>
-    [DebuggerDisplay("VideoClock {Codec}: {Start}")]
-    private sealed class VideoClock(MediaCodec codec)
-    {
-        /// <summary>Gets the selected video codec.</summary>
-        internal MediaCodec Codec { get; } = codec;
-
-        /// <summary>Gets the monotonic clock that starts with the first picture.</summary>
-        internal Stopwatch Elapsed { get; } = new();
-
-        /// <summary>Gets or sets the timestamp of the first picture.</summary>
-        internal double Start { get; set; }
     }
 }

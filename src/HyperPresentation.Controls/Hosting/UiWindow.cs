@@ -6,12 +6,10 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
-using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Text;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
@@ -52,14 +50,8 @@ public sealed class UiWindow : IDisposable
     /// <summary>The published tree, or <see langword="null"/> when the window has no accessibility bridge.</summary>
     private readonly ElementAccessibility? _readers;
 
-    /// <summary>The backend the shapes and text were made for.</summary>
-    private IRenderBackend? _backend;
-
-    /// <summary>The cached shapes of the backend.</summary>
-    private ShapeCache? _shapes;
-
-    /// <summary>The text of the backend.</summary>
-    private FontTextPainter? _text;
+    /// <summary>The shapes and text made for the backend the look was made for.</summary>
+    private BackendResources _resources;
 
     /// <summary>The scale the look was made for.</summary>
     private double _scale;
@@ -77,6 +69,7 @@ public sealed class UiWindow : IDisposable
         _window = window;
         _owned = owned;
         Options = options;
+        _resources = BackendResources.Create(window.Backend);
         Host = ElementHost.Attach(content, MakeLook(window.Backend, window.Scale));
         Host.Clipboard = new WindowClipboard(window);
         if (window.Accessibility is not { } bridge)
@@ -221,7 +214,7 @@ public sealed class UiWindow : IDisposable
         }
 
         // Animated or changing colours can leave shapes no frame draws any more; they are let go once the frame is presented.
-        _ = _shapes?.Trim();
+        _ = _resources.Shapes.Trim();
     }
 
     /// <inheritdoc/>
@@ -234,9 +227,24 @@ public sealed class UiWindow : IDisposable
         _owned?.Dispose();
         _readers?.Dispose();
         Host.Dispose();
-        _text?.Dispose();
-        _shapes?.Dispose();
+        _resources.Dispose();
     }
+
+    /// <summary>Gets the pointer shape for what is under the pointer or held: the text beam over a usable field, the two-headed arrow over a divider, otherwise the arrow.</summary>
+    /// <param name="under">The element under the pointer, or held.</param>
+    /// <param name="host">The element host.</param>
+    /// <returns>The shape.</returns>
+    internal static PointerCursor CursorFor(Element? under, ElementHost host) => under switch
+    {
+        null => PointerCursor.Arrow,
+        _ when !ElementInput.IsUsable(under) => PointerCursor.Arrow,
+        TextField => PointerCursor.Text,
+        Canvas canvas => CanvasCursor(host, canvas),
+        SheetView { Dragging: SheetDrag.Sheets } => PointerCursor.Move,
+        SplitView { IsStacked: true } => PointerCursor.ResizeDown,
+        SplitView or Table { Resizing: >= 0 } or Table { HoverEdge: >= 0 } => PointerCursor.ResizeAcross,
+        _ => PointerCursor.Arrow,
+    };
 
     /// <summary>Releases this window's video without disturbing newer playback started in another window.</summary>
     /// <param name="view">The video view.</param>
@@ -252,22 +260,6 @@ public sealed class UiWindow : IDisposable
             video.Dispose();
         }
     }
-
-    /// <summary>Gets the pointer shape for what is under the pointer or held: the text beam over a usable field, the two-headed arrow over a divider, otherwise the arrow.</summary>
-    /// <param name="under">The element under the pointer, or held.</param>
-    /// <param name="host">The element host.</param>
-    /// <returns>The shape.</returns>
-    private static PointerCursor CursorFor(Element? under, ElementHost host) => under switch
-    {
-        null => PointerCursor.Arrow,
-        _ when !ElementInput.IsUsable(under) => PointerCursor.Arrow,
-        TextField => PointerCursor.Text,
-        Canvas canvas => CanvasCursor(host, canvas),
-        SheetView { Dragging: SheetDrag.Sheets } => PointerCursor.Move,
-        SplitView { IsStacked: true } => PointerCursor.ResizeDown,
-        SplitView or Table { Resizing: >= 0 } or Table { HoverEdge: >= 0 } => PointerCursor.ResizeAcross,
-        _ => PointerCursor.Arrow,
-    };
 
     /// <summary>Keeps the app's cursor over its content or during its drag, and uses the arrow over the bars.</summary>
     /// <param name="host">The element host.</param>
@@ -312,8 +304,10 @@ public sealed class UiWindow : IDisposable
     /// <summary>Follows the window's events and the tree's requests for frames.</summary>
     private void Follow()
     {
-        _subscriptions.Add(_window.Events.SubscribeSafe(OnEvent, UiLog.Error));
-        _subscriptions.Add(Host.Invalidated.SubscribeSafe(_ => _window.RequestFrame(), UiLog.Error));
+        // One delegate serves both subscriptions, so the compiler's cached method-group conversion is checked once.
+        Action<Exception> onError = UiLog.Error;
+        _subscriptions.Add(_window.Events.SubscribeSafe(OnEvent, onError));
+        _subscriptions.Add(Host.Invalidated.SubscribeSafe(_ => _window.RequestFrame(), onError));
     }
 
     /// <summary>Handles one window event.</summary>
@@ -367,7 +361,7 @@ public sealed class UiWindow : IDisposable
     private void KeepLook()
     {
         var backend = _window.Backend;
-        if (backend != _backend || Math.Abs(_window.Scale - _scale) > double.Epsilon)
+        if (backend != _resources.Backend || Math.Abs(_window.Scale - _scale) > double.Epsilon)
         {
             Host.Look = MakeLook(backend, _window.Scale);
         }
@@ -379,17 +373,14 @@ public sealed class UiWindow : IDisposable
     /// <returns>The look.</returns>
     private ControlLook MakeLook(IRenderBackend backend, double scale)
     {
-        if (backend != _backend || _shapes is null || _text is null)
+        if (backend != _resources.Backend)
         {
             // Cached shapes and text are surfaces of one backend, so a backend that changed, as after a GPU fallback, needs new ones.
-            _shapes?.Dispose();
-            _text?.Dispose();
-            _shapes = new(backend.Surfaces);
-            _text = new(backend.Surfaces);
-            _backend = backend;
+            _resources.Dispose();
+            _resources = BackendResources.Create(backend);
         }
 
         _scale = scale;
-        return new(Options.Palette, ControlMetrics.For(scale, Options.TextPoints), _shapes, _text) { ReduceMotion = Options.ReduceMotion, ScrollBars = Options.ScrollBars };
+        return new(Options.Palette, ControlMetrics.For(scale, Options.TextPoints), _resources.Shapes, _resources.Text) { ReduceMotion = Options.ReduceMotion, ScrollBars = Options.ScrollBars };
     }
 }

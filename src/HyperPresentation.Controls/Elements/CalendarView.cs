@@ -55,13 +55,13 @@ public sealed class CalendarView : Element
         set => SetPaint(ref field, value);
     }
 
-    /// <summary>Gets or sets the month shown; any day in it will do.</summary>
+    /// <summary>Gets or sets the month shown; any day in it will do. The first and last months there are show their neighbours, so the six-week grid fits.</summary>
     public DateOnly Month
     {
         get;
         set
         {
-            var first = new DateOnly(value.Year, value.Month, 1);
+            var first = CalendarDates.ShownMonth(value);
             if (SetPaint(ref field, first))
             {
                 Title = first.ToString("Y", Culture);

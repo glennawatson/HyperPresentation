@@ -92,7 +92,7 @@ A month of days to choose a date from, its weeks starting on the culture's first
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
-| `month` | ISO date | The month shown; any day in it will do. |
+| `month` | ISO date | The month shown; any day in it will do. The first and last months there are show their neighbours, so the six-week grid fits. |
 | `selectedDate` | ISO date | The chosen date, or null. Setting it from code signals nothing. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |

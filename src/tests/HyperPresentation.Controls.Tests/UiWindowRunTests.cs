@@ -179,6 +179,35 @@ public sealed class UiWindowRunTests
         await Assert.That(window.Cursor).IsEqualTo(PointerCursor.Arrow);
     }
 
+    /// <summary>Verifies the pointer shape chosen for every kind of element, held canvas and table edge.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CursorFor_CoversEveryKindOfElement()
+    {
+        using var window = new FakeWindow(Width, Height);
+        var canvas = new Canvas { Cursor = PointerCursor.Hand };
+        canvas.SetScrollExtent(new(0, Height + Height));
+        using var ui = UiWindow.Attach(window, canvas, new("Form", 0, 0));
+        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        var host = ui.Host;
+
+        host.Pressed = canvas;
+        var heldContent = UiWindow.CursorFor(canvas, host);
+        canvas.BarPress = new(Orientation.Vertical, null);
+        var heldBar = UiWindow.CursorFor(canvas, host);
+        host.Pressed = null;
+
+        await Assert.That(heldContent).IsEqualTo(PointerCursor.Hand);
+        await Assert.That(heldBar).IsEqualTo(PointerCursor.Arrow);
+        await Assert.That(UiWindow.CursorFor(null, host)).IsEqualTo(PointerCursor.Arrow);
+        await Assert.That(UiWindow.CursorFor(new TextField(), host)).IsEqualTo(PointerCursor.Text);
+        await Assert.That(UiWindow.CursorFor(new Canvas { Cursor = PointerCursor.Move }, host)).IsEqualTo(PointerCursor.Move);
+        await Assert.That(UiWindow.CursorFor(new SheetView(), host)).IsEqualTo(PointerCursor.Arrow);
+        await Assert.That(UiWindow.CursorFor(new Table { Resizing = 0 }, host)).IsEqualTo(PointerCursor.ResizeAcross);
+        await Assert.That(UiWindow.CursorFor(new Table { HoverEdge = 0 }, host)).IsEqualTo(PointerCursor.ResizeAcross);
+        await Assert.That(UiWindow.CursorFor(new Table(), host)).IsEqualTo(PointerCursor.Arrow);
+    }
+
     /// <summary>Verifies that disposing a window disposes what it owns, and that it can be disposed once.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
