@@ -121,14 +121,15 @@ public sealed class BasicElementsTests
 
     /// <summary>Draws every element in the soft schemes, light and dark.</summary>
     /// <param name="dark">Whether to draw the dark scheme.</param>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task Gallery_DrawsEveryElement(bool dark)
+    public async Task Gallery_DrawsEveryElement(bool dark, CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width + Width, Height + Height);
-        using var host = ElementsGallery.Draw(frame, SoftPalettes.For(dark), dark ? "elements-dark.png" : "elements-light.png");
+        using var host = await ElementsGallery.DrawAsync(frame, SoftPalettes.For(dark), dark ? "elements-dark.png" : "elements-light.png", cancellationToken);
 
         await Assert.That(host.Content.Bounds.Width).IsGreaterThan(0);
     }

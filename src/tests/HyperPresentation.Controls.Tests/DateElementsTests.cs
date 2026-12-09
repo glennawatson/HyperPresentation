@@ -133,9 +133,10 @@ public sealed class DateElementsTests
     }
 
     /// <summary>Draws a calendar beside a date picker with its calendar open, today stopped on a fixed day.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Gallery_DrawsDates()
+    public async Task Gallery_DrawsDates(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width + Width, Height + Height);
         var calendar = new CalendarView(British) { SelectedDate = Start.AddDays(1 + 1) };
@@ -146,12 +147,18 @@ public sealed class DateElementsTests
         row.Add(picker);
         var root = new Column();
         root.Add(row);
-        using var host = ElementsGallery.Draw(frame, Theming.SoftPalettes.Light, "elements-dates.png", root, static host =>
-        {
-            host.Time = new FixedTime(new(Year, March, Ides, 0, 0, 0, TimeSpan.Zero));
-            var open = (DatePicker)((Row)((Column)host.Content).Children[0]).Children[1];
-            ElementDates.Open(host, open);
-        });
+        using var host = await ElementsGallery.DrawAsync(
+            frame,
+            Theming.SoftPalettes.Light,
+            "elements-dates.png",
+            root,
+            static host =>
+            {
+                host.Time = new FixedTime(new(Year, March, Ides, 0, 0, 0, TimeSpan.Zero));
+                var open = (DatePicker)((Row)((Column)host.Content).Children[0]).Children[1];
+                ElementDates.Open(host, open);
+            },
+            cancellationToken);
 
         await Assert.That(host.Popup).IsEqualTo(picker.Picker);
         await Assert.That(picker.Picker.Bounds.Width).IsGreaterThan(0);

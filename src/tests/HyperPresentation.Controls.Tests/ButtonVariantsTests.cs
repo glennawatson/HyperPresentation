@@ -130,9 +130,10 @@ public sealed class ButtonVariantsTests
     }
 
     /// <summary>Draws the button variants in the soft light scheme.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Gallery_DrawsButtons()
+    public async Task Gallery_DrawsButtons(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width, Height);
         var row = new Row { Padding = Width >> 1 >> 1 >> 1 >> 1 >> 1 };
@@ -151,7 +152,7 @@ public sealed class ButtonVariantsTests
         root.Add(row);
         root.Add(new CheckBox { Text = "All pages", IsIndeterminate = true });
         root.Add(group);
-        using var host = ElementsGallery.Draw(frame, Theming.SoftPalettes.Light, "elements-button-variants.png", root);
+        using var host = await ElementsGallery.DrawAsync(frame, Theming.SoftPalettes.Light, "elements-button-variants.png", root, cancellationToken);
 
         await Assert.That(export.Bounds.Width).IsGreaterThan(0);
     }

@@ -187,12 +187,13 @@ public sealed class PanelElementsTests
     }
 
     /// <summary>Draws the panels in the soft light scheme.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Gallery_DrawsPanels()
+    public async Task Gallery_DrawsPanels(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width + Width, Height + Height);
-        using var host = ElementsGallery.Draw(frame, Theming.SoftPalettes.Light, "elements-panels.png", ElementsGallery.BuildPanels());
+        using var host = await ElementsGallery.DrawAsync(frame, Theming.SoftPalettes.Light, "elements-panels.png", ElementsGallery.BuildPanels(), cancellationToken);
         var split = (SplitView)((Column)host.Content).Children[0];
 
         await Assert.That(split.Divider.Width).IsGreaterThan(0);
@@ -200,12 +201,13 @@ public sealed class PanelElementsTests
     }
 
     /// <summary>Draws the navigation, feedback and display parts in the soft light scheme, every one given room.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Gallery_DrawsExtras()
+    public async Task Gallery_DrawsExtras(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width + Width, Height + Height + Height);
-        using var host = ElementsGallery.Draw(frame, Theming.SoftPalettes.Light, "elements-extras.png", ElementsGallery.BuildExtras());
+        using var host = await ElementsGallery.DrawAsync(frame, Theming.SoftPalettes.Light, "elements-extras.png", ElementsGallery.BuildExtras(), cancellationToken);
         var children = ((Column)host.Content).Children;
 
         foreach (var child in children)

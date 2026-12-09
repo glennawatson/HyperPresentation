@@ -126,12 +126,13 @@ public sealed class InputElementsTests
     }
 
     /// <summary>Draws every element, with a tool bar and a status bar, in the soft light scheme.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Gallery_HasBars()
+    public async Task Gallery_HasBars(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width + Width, Height + Height);
-        using var host = ElementsGallery.Draw(frame, Theming.SoftPalettes.Light, "elements-bars.png");
+        using var host = await ElementsGallery.DrawAsync(frame, Theming.SoftPalettes.Light, "elements-bars.png", cancellationToken);
         var children = ((Column)host.Content).Children;
 
         await Assert.That(children[0]).IsTypeOf<ToolBar>();

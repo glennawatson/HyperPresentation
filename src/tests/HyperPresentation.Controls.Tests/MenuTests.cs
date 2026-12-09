@@ -128,9 +128,10 @@ public sealed class MenuTests
     }
 
     /// <summary>Draws a menu bar with a menu and its submenu open, with real text, beside the test binaries.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Menus_Draw()
+    public async Task Menus_Draw(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width, Height);
         using var text = new FontTextPainter(frame.Backend.Surfaces);
@@ -148,7 +149,7 @@ public sealed class MenuTests
             ElementPainter.Paint(pass, host);
         }
 
-        PngFile.Write(Path.Combine(AppContext.BaseDirectory, "gallery-menus.png"), frame.Backend.FramePixels, Width, Height);
+        await frame.SaveAsync("gallery-menus.png", cancellationToken);
         await Assert.That(host.Menus.Count).IsEqualTo(1 + 1);
     }
 

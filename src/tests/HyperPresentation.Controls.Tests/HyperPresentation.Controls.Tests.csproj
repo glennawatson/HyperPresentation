@@ -4,6 +4,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="HyperCodecs" />
     <ProjectReference Include="..\..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
     <!-- The layout generator runs here as it does for a package consumer. -->

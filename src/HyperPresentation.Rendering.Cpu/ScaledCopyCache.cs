@@ -6,6 +6,7 @@ using System.Buffers;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using HyperCodecs.Images;
 
 namespace HyperPresentation.Rendering.Cpu;
 
@@ -80,9 +81,24 @@ internal sealed class ScaledCopyCache : IDisposable
         {
             // A new surface, or one written again, which shows other pixels: it is scaled once here, for this frame and for the
             // frames after it. Scaling it straight into the frame would mean scaling it again for the next one.
-            Return(pixels);
-            pixels = ArrayPool<byte>.Shared.Rent(length);
-            CpuBlit.Draw(pixels.AsSpan(0, length), grid, surface.Pixels, surface.Grid, new(0, 0, grid.Width, grid.Height, true, true));
+            pixels ??= ArrayPool<byte>.Shared.Rent(length);
+            try
+            {
+                ImageEdits.ResizeBilinear(
+                    surface.Pixels,
+                    new(surface.Width, surface.Height),
+                    new(grid.Width, grid.Height),
+                    ImageResampleLayout.PremultipliedBlueGreenRedAlpha8,
+                    pixels.AsSpan(0, length),
+                    CancellationToken.None);
+            }
+            catch
+            {
+                Return(pixels);
+                copy = default;
+                throw;
+            }
+
             copy = new(pixels, version, _frame, false);
         }
         else
@@ -91,8 +107,7 @@ internal sealed class ScaledCopyCache : IDisposable
             copy = new(pixels, version, _frame, copy.Confirmed || copy.Frame != _frame);
         }
 
-        // Scaling writes over what is in the frame, so the kept scaling is copied the same way.
-        CpuBlit.Draw(frame, frameGrid, pixels.AsSpan(0, length), grid, request with { Opaque = true });
+        CpuBlit.Draw(frame, frameGrid, pixels.AsSpan(0, length), grid, request);
         return true;
     }
 

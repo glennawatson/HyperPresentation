@@ -46,15 +46,16 @@ public sealed class PictureElementsTests
     }
 
     /// <summary>Verifies that a picture's pixels reach the frame, and its surface is made once until the picture changes.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Image_DrawsAndKeepsItsSurface()
+    public async Task Image_DrawsAndKeepsItsSurface(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width, Height);
         var view = new ImageView { Image = Solid(PictureWidth, PictureHeight, Red), Description = "A red block" };
         var root = new Column();
         root.Add(view);
-        using var host = ElementsGallery.Draw(frame, Theming.SoftPalettes.Light, "elements-image.png", root);
+        using var host = await ElementsGallery.DrawAsync(frame, Theming.SoftPalettes.Light, "elements-image.png", root, cancellationToken);
         var first = view.Surface;
         var middle = PixelAt(frame, (int)(view.Bounds.X + (PictureWidth >> 1)), (int)(view.Bounds.Y + (PictureHeight >> 1)));
         Paint(frame, host);
@@ -88,9 +89,10 @@ public sealed class PictureElementsTests
     }
 
     /// <summary>Draws a colour picker beside a picture in the soft light scheme.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Gallery_DrawsPictures()
+    public async Task Gallery_DrawsPictures(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width, Height);
         var picker = new ColorPicker { SelectedColor = ColorPicker.CalmColors[1 + 1] };
@@ -100,7 +102,7 @@ public sealed class PictureElementsTests
         row.Add(view);
         var root = new Column();
         root.Add(row);
-        using var host = ElementsGallery.Draw(frame, Theming.SoftPalettes.Light, "elements-pictures.png", root);
+        using var host = await ElementsGallery.DrawAsync(frame, Theming.SoftPalettes.Light, "elements-pictures.png", root, cancellationToken);
 
         await Assert.That(picker.Bounds.Width).IsGreaterThan(0);
         await Assert.That(view.Bounds.Width).IsEqualTo(PictureWidth + PictureWidth);

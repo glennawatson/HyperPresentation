@@ -138,12 +138,13 @@ public sealed class RowViewTests
     }
 
     /// <summary>Draws a tree beside a table in the soft light scheme.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Gallery_DrawsData()
+    public async Task Gallery_DrawsData(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width + Width, Height + Height);
-        using var host = ElementsGallery.Draw(frame, Theming.SoftPalettes.Light, "elements-data.png", ElementsGallery.BuildData());
+        using var host = await ElementsGallery.DrawAsync(frame, Theming.SoftPalettes.Light, "elements-data.png", ElementsGallery.BuildData(), cancellationToken);
         var split = (SplitView)((Column)host.Content).Children[0];
 
         await Assert.That(split.Children[0]).IsTypeOf<TreeView>();

@@ -52,6 +52,39 @@ public sealed class ScaledCopyCacheTests
     /// <summary>Opaque white.</summary>
     private const uint White = 0xFFFFFFFF;
 
+    /// <summary>Verifies that resizing premultiplied pixels preserves transparency on both fresh and cached draws.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SmoothTranslucentScalingBlendsOverTheFrame()
+    {
+        const int sourceWidth = 1 + 1;
+        const int redOffset = AlphaOffset - 1;
+        const uint blue = 0xFF0000FF;
+        byte[] expected = [0x40, 0x00, 0xBF, 0xFF, 0xBF, 0x00, 0x40, 0xFF];
+        using var backend = NewBackend();
+        using var picture = backend.Surfaces.Create(sourceWidth, 1);
+        _ = picture.Write(0, static (target, in _) =>
+        {
+            target.Pixels[redOffset] = Full;
+            target.Pixels[AlphaOffset] = Full;
+            return true;
+        });
+
+        for (var frame = 0; frame < Frames; frame++)
+        {
+            using (var pass = backend.BeginFrame())
+            {
+                pass.Clear(frame % sourceWidth == 0 ? blue : White);
+                pass.DrawSurface(picture, new(0, 0, sourceWidth + sourceWidth, 1), true);
+            }
+
+            if (frame % sourceWidth == 0)
+            {
+                await Assert.That(backend.FramePixels.Slice(BytesPerPixel, expected.Length).SequenceEqual(expected)).IsTrue();
+            }
+        }
+    }
+
     /// <summary>Every frame of the same scaled picture is the same, whether it was scaled for the frame or copied from the kept scaling.</summary>
     /// <returns>A task.</returns>
     [Test]

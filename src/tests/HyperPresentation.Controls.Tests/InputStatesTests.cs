@@ -165,16 +165,17 @@ public sealed class InputStatesTests
     }
 
     /// <summary>Draws a read-only field, a field with an error and a time picker in the soft light scheme.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Gallery_DrawsStates()
+    public async Task Gallery_DrawsStates(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width, Height);
         var column = new Column { Padding = Width >> 1 >> 1 >> 1 >> 1 >> 1 };
         column.Add(new TextField { Text = Reference, IsReadOnly = true });
         column.Add(new TextField { Text = "ab12", Error = LettersOnly });
         column.Add(new TimePicker(CultureInfo.GetCultureInfo("en-US")) { Time = new(Afternoon, Minutes) });
-        using var host = ElementsGallery.Draw(frame, Theming.SoftPalettes.Light, "elements-input-states.png", column);
+        using var host = await ElementsGallery.DrawAsync(frame, Theming.SoftPalettes.Light, "elements-input-states.png", column, cancellationToken);
 
         await Assert.That(column.Children[1].Bounds.Height).IsGreaterThan(column.Children[0].Bounds.Height);
     }

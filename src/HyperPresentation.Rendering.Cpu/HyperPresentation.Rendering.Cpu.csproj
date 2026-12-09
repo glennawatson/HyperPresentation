@@ -5,6 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="HyperCodecs" />
     <ProjectReference Include="..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
   </ItemGroup>
 

@@ -140,9 +140,10 @@ public sealed class CollectionsTests
     }
 
     /// <summary>Draws a checklist, a ticked slider and tiles in the soft light scheme.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Gallery_DrawsCollections()
+    public async Task Gallery_DrawsCollections(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width, Height);
         var list = new ListView { Items = ["Colours", "Spacing", "Sounds"], IsMultiSelect = true, VisibleRows = 1 + 1 + 1 };
@@ -154,7 +155,7 @@ public sealed class CollectionsTests
         var column = new Column { Padding = Side >> 1 >> 1 };
         column.Add(row);
         column.Add(tiles);
-        using var host = ElementsGallery.Draw(frame, Theming.SoftPalettes.Light, "elements-collections.png", column);
+        using var host = await ElementsGallery.DrawAsync(frame, Theming.SoftPalettes.Light, "elements-collections.png", column, cancellationToken);
 
         await Assert.That(tiles.Columns).IsGreaterThan(1);
     }

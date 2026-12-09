@@ -83,9 +83,10 @@ public sealed class DialogTests
     }
 
     /// <summary>Draws a dialog over a window with real text and writes it out beside the test binaries.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Dialog_Draws()
+    public async Task Dialog_Draws(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width, Height);
         using var text = new FontTextPainter(frame.Backend.Surfaces);
@@ -99,7 +100,7 @@ public sealed class DialogTests
             ElementPainter.Paint(pass, host);
         }
 
-        PngFile.Write(Path.Combine(AppContext.BaseDirectory, "gallery-dialog.png"), frame.Backend.FramePixels, Width, Height);
+        await frame.SaveAsync("gallery-dialog.png", cancellationToken);
         await Assert.That(parts.Dialog.Bounds.Width).IsGreaterThan(0);
         await Assert.That(parts.Dialog.Bounds.X).IsGreaterThan(0);
     }
