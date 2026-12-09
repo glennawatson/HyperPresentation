@@ -10,9 +10,6 @@ namespace HyperPresentation.Controls.Tests;
 [NotInParallel]
 public sealed class KdeColorSchemeFileTests
 {
-    /// <summary>The variable that names the configuration folder.</summary>
-    private const string ConfigVariable = "XDG_CONFIG_HOME";
-
     /// <summary>A scheme file with a name and a dark window.</summary>
     private const string Scheme = "[General]\nName=From file\n[Colors:Window]\nBackgroundNormal=5,5,5\n";
 
@@ -95,20 +92,16 @@ public sealed class KdeColorSchemeFileTests
     [Test]
     public async Task UserGlobalsPath_FollowsTheConfigFolder()
     {
-        var saved = Environment.GetEnvironmentVariable(ConfigVariable);
-        try
-        {
-            Environment.SetEnvironmentVariable(ConfigVariable, "/custom/config");
-            var custom = KdeColorScheme.UserGlobalsPath();
-            Environment.SetEnvironmentVariable(ConfigVariable, string.Empty);
-            var home = KdeColorScheme.UserGlobalsPath();
+        const string reader = "/home/reader";
+        const string globals = "kdeglobals";
+        var custom = KdeColorScheme.UserGlobalsPath("/custom/config", reader);
+        var home = KdeColorScheme.UserGlobalsPath(string.Empty, reader);
+        var nowhere = KdeColorScheme.UserGlobalsPath(null, null);
+        var current = KdeColorScheme.UserGlobalsPath();
 
-            await Assert.That(custom).IsEqualTo(Path.Combine("/custom/config", "kdeglobals"));
-            await Assert.That(home).EndsWith("kdeglobals");
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(ConfigVariable, saved);
-        }
+        await Assert.That(custom).IsEqualTo(Path.Combine("/custom/config", globals));
+        await Assert.That(home).IsEqualTo(Path.Combine(reader, ".config", globals));
+        await Assert.That(nowhere).IsEmpty();
+        await Assert.That(current.Length == 0 || current.EndsWith(globals, StringComparison.Ordinal)).IsTrue();
     }
 }

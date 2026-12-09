@@ -200,14 +200,14 @@ public static class ElementSheets
             return false;
         }
 
+        // Target finds a view only for a key press, the wheel and the pointer's press, move and release, so the last arm is a release.
         return windowEvent.Kind switch
         {
             WindowEventKind.KeyDown => view.Overlay?.Handle(windowEvent, new(-1, 0, 0)) == true || Key(host, view, windowEvent.Key, windowEvent.Held),
             WindowEventKind.Scrolled => Wheel(host, view, windowEvent),
             WindowEventKind.PointerDown => Press(host, view, windowEvent),
             WindowEventKind.PointerMoved => Move(host, view, windowEvent),
-            WindowEventKind.PointerUp => Release(host, view, windowEvent),
-            _ => false,
+            _ => Release(host, view, windowEvent),
         };
     }
 

@@ -261,6 +261,8 @@ public sealed class NeighbourPagePreparerTests
         using var preparer = new NeighbourPagePreparer(static () => false, static () => false, Debounce, clock);
         using var source = new ScriptedSource(Sheets);
 
+        // A reset before any visit has nothing to stop.
+        preparer.Reset();
         preparer.Visit(source, Visited, Scale);
         preparer.Reset();
         clock.AdvanceBy(Debounce);

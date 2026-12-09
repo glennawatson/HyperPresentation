@@ -107,6 +107,43 @@ public sealed class ShapePainterTests
         await Assert.That(frame.Pixel(MiddleX, MiddleY)).IsEqualTo(Black);
     }
 
+    /// <summary>Verifies that a shadow piece of an undefined part is drawn as the bottom right corner.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Shadow_UndefinedPart_IsTheLastCorner()
+    {
+        const ShadowPart undefined = (ShadowPart)99;
+        using var frame = new CpuFrame(FrameSide, FrameSide);
+
+        var piece = frame.Shapes.Shadow(new(Reach, Radius, Shade, undefined));
+        var corner = frame.Shapes.Shadow(new(Reach, Radius, Shade, ShadowPart.BottomRight));
+
+        await Assert.That(piece.Width).IsEqualTo(corner.Width);
+        await Assert.That(piece.Height).IsEqualTo(corner.Height);
+    }
+
+    /// <summary>Verifies that trimming keeps a steady set of tiles and lets every tile go once there are more than any set of looks needs.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Trim_LetsGoOnlyPastTheLimit()
+    {
+        const int pastLimit = 1025;
+        using var frame = new CpuFrame(FrameSide, FrameSide);
+        var shapes = frame.Shapes;
+        _ = shapes.Glyph(new(GlyphKind.Dot, 1, 1, White));
+        var kept = shapes.Trim();
+        for (var color = 0U; color < pastLimit; color++)
+        {
+            _ = shapes.Glyph(new(GlyphKind.Dot, 1, 1, color));
+        }
+
+        var trimmed = shapes.Trim();
+
+        await Assert.That(kept).IsFalse();
+        await Assert.That(trimmed).IsTrue();
+        await Assert.That(shapes.Count).IsEqualTo(0);
+    }
+
     /// <summary>Verifies that a box with no radius is drawn square from rectangles alone.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

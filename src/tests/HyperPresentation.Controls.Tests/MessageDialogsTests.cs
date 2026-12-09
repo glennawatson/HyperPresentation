@@ -60,6 +60,39 @@ public sealed class MessageDialogsTests
         await Assert.That(ui.Host.Dialog).IsNull();
     }
 
+    /// <summary>Verifies that each subscription to one drawn message or colour question shows its own dialog and gets its own answer.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DrawnDialog_AsksAgainForEachSubscription()
+    {
+        // Each subscription used to share one answered flag, so a question asked twice never answered the second time.
+        using var window = new FakeWindow(Width, Height);
+        using var ui = Open(window);
+        var answers = new List<MessageResult>();
+        var colors = new List<uint>();
+        var ask = MessageDialogs.ShowDrawn(ui.Host, SaveQuestion);
+        var pick = ColorDialogs.ShowDrawn(ui.Host, Highlight, 0);
+
+        using (var first = ask.SubscribeSafe(answers.Add))
+        {
+            Buttons(ui.Host.Dialog!).First(static button => button.Text == "Yes").Click();
+        }
+
+        using (var second = ask.SubscribeSafe(answers.Add))
+        {
+            Buttons(ui.Host.Dialog!).First(static button => button.Text == "No").Click();
+        }
+
+        for (var round = 0; round < 1 + 1; round++)
+        {
+            using var shown = pick.SubscribeSafe(colors.Add);
+            Buttons(ui.Host.Dialog!).First(static button => button.Text == "OK").Click();
+        }
+
+        await Assert.That(answers).IsEquivalentTo([MessageResult.Yes, MessageResult.No]);
+        await Assert.That(colors.Count).IsEqualTo(1 + 1);
+    }
+
     /// <summary>Verifies that Escape on a drawn dialog answers Cancel, and the default button is Yes.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

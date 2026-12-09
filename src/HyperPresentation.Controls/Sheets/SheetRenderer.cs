@@ -92,5 +92,6 @@ public sealed class SheetRenderer : IDisposable
 
     /// <summary>Gets whether memory is short, so nothing is prepared ahead.</summary>
     /// <returns><see langword="true"/> when it is.</returns>
-    private bool UnderPressure() => MemoryPressure.IsCacheFull(Cache) || MemoryPressure.IsSystemHigh();
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private bool UnderPressure() => MemoryPressure.IsShort(Cache, MemoryPressure.IsSystemHigh);
 }

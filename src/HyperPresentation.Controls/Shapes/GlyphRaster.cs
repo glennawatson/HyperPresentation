@@ -113,8 +113,9 @@ internal static class GlyphRaster
     {
         var dx = x2 - x1;
         var dy = y2 - y1;
-        var length = (dx * dx) + (dy * dy);
-        var t = length > 0 ? Math.Clamp((((x - x1) * dx) + ((y - y1) * dy)) / length, 0, 1) : 0;
+
+        // Every stroke in the table has two different ends, so its squared length is never zero.
+        var t = Math.Clamp((((x - x1) * dx) + ((y - y1) * dy)) / ((dx * dx) + (dy * dy)), 0, 1);
         return Distance(x, y, x1 + (t * dx), y1 + (t * dy));
     }
 

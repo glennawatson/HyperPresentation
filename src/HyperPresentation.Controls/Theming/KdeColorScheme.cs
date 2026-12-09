@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers.Text;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace HyperPresentation.Controls.Theming;
@@ -105,12 +106,18 @@ public static class KdeColorScheme
 
     /// <summary>Gets the path of the <c>kdeglobals</c> file that holds the scheme the user chose in Plasma.</summary>
     /// <returns>The path, or empty when there is no home folder to look in.</returns>
-    public static string UserGlobalsPath()
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string UserGlobalsPath() =>
+        UserGlobalsPath(Environment.GetEnvironmentVariable("XDG_CONFIG_HOME"), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+
+    /// <summary>Gets the path of the <c>kdeglobals</c> file under a configuration folder, or under the home folder's <c>.config</c>.</summary>
+    /// <param name="config">The XDG configuration folder, or empty when unset.</param>
+    /// <param name="home">The user's home folder, or empty when there is none.</param>
+    /// <returns>The path, or empty when there is neither folder to look in.</returns>
+    internal static string UserGlobalsPath(string? config, string? home)
     {
-        var config = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
         if (string.IsNullOrEmpty(config))
         {
-            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             if (string.IsNullOrEmpty(home))
             {
                 return string.Empty;
