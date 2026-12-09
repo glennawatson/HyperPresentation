@@ -133,6 +133,28 @@ public sealed class CanvasScrollTests
         await Assert.That(driver.Host.Pressed).IsNull();
     }
 
+    /// <summary>Checks that a thumb grabbed before the canvas is disabled no longer drags, and that a canvas that takes no focus is pressed without focus.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Pointer_ThumbOfADisabledCanvas_StaysPut()
+    {
+        const int trackAcross = Side - 1;
+        var content = new RecordingCanvasContent();
+        using var canvas = new Canvas { Content = content, IsFocusable = false };
+        using var driver = new ElementDriver(canvas, Side, Side);
+        canvas.SetScrollExtent(new(Extent, Extent));
+
+        _ = driver.Down(trackAcross, 1);
+        var focused = driver.Host.Focused;
+        canvas.IsEnabled = false;
+        _ = driver.Move(Extent, Extent);
+        var scroll = canvas.Scroll;
+        _ = driver.Up(Extent, Extent);
+
+        await Assert.That(focused).IsNull();
+        await Assert.That(scroll.Y).IsEqualTo(0);
+    }
+
     /// <summary>Checks that a canvas with an accessible tree resizes its viewport without a screen reader, and after leaving its window.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

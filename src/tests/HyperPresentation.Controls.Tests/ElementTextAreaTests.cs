@@ -150,24 +150,27 @@ public sealed class ElementTextAreaTests
         await Assert.That(between).IsGreaterThanOrEqualTo(0);
     }
 
-    /// <summary>Verifies that a field too narrow for one emoji puts each emoji whole on its own line rather than splitting its surrogate pair.</summary>
+    /// <summary>Verifies that a field too narrow for one character puts each on its own line, keeping an emoji's surrogate pair whole.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Lines_TooNarrowForOneCharacter_KeepPairsWhole()
     {
         const string emoji = "😀😀😀";
+        const string plain = "abc";
         var area = new TextField { Kind = TextFieldKind.MultiLine, Rows = Rows, Text = emoji };
         var column = new Column();
         column.Add(area);
         using var driver = new ElementDriver(column);
         var look = driver.Host.Look;
 
-        // One pixel of text room: narrower than any emoji, but not empty.
+        // One pixel of text room: narrower than any character, but not empty.
         area.Bounds = area.Bounds with { Width = (look.Metrics.Padding << 1) + 1 };
-        var lines = ElementTextArea.Lines(look, area);
+        var lines = ElementTextArea.Lines(look, area).Texts.ToArray();
+        area.Text = plain;
+        var plainLines = ElementTextArea.Lines(look, area);
 
-        await Assert.That(lines.Count).IsEqualTo(emoji.Length >> 1);
-        await Assert.That(lines.Texts).IsEquivalentTo(["😀", "😀", "😀"]);
+        await Assert.That(lines).IsEquivalentTo(["😀", "😀", "😀"]);
+        await Assert.That(plainLines.Texts).IsEquivalentTo(["a", "b", "c"]);
     }
 
     /// <summary>Makes a multi-line field with wrapping text in a column, in a driver.</summary>

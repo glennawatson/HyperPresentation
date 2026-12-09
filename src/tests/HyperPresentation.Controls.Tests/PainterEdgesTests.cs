@@ -75,7 +75,7 @@ public sealed class PainterEdgesTests
         await Assert.That(SliderPainter.FractionAt(look, bounds, 0, 0, true)).IsEqualTo(0);
     }
 
-    /// <summary>Verifies that a disabled vertical slider, an icon-only tool button and a disabled list with a choice all draw.</summary>
+    /// <summary>Verifies that a disabled vertical slider, an icon-only tool button, and a disabled and an enabled list with a hovered row all draw.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Draw_DisabledAndIconOnly_Paints()
@@ -88,6 +88,7 @@ public sealed class PainterEdgesTests
             SliderPainter.Draw(pass, look, box, 1, ControlState.Disabled, true, 0);
             ToolButtonPainter.Draw(pass, look, box, GlyphKind.Check, string.Empty, ControlState.None);
             ListPainter.Draw(pass, look, box, new(["a", "b"], 0, 1, 0), ControlState.Disabled, default);
+            ListPainter.Draw(pass, look, box with { Y = Side >> 1 }, new(["a", "b"], 0, 1, 0), ControlState.None, default);
         }
 
         await Assert.That(frame.Backend.FramePixels.ToArray().Any(static value => value != 0)).IsTrue();
