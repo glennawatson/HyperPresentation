@@ -93,4 +93,120 @@ public sealed class CanvasAccessibilityTests
         await Assert.That(reader.DoAction(newId, 0)).IsFalse();
         await Assert.That(changed.Select(static change => change.Kind)).IsEquivalentTo([AccessibleChangeKind.Removed, AccessibleChangeKind.Added, AccessibleChangeKind.Removed]);
     }
+
+    /// <summary>
+    /// Verifies that a registry answers nothing for a canvas it has not mounted or a point outside the canvas, keeps a mount set again
+    /// with the same tree, refuses a tree the canvas no longer shows, and takes nothing once disposed.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Registry_AnswersOnlyForCurrentMounts()
+    {
+        var tree = new RecordingAccessibleCanvas();
+        var stranger = new RecordingAccessibleCanvas();
+        var canvas = new Canvas { Height = PaneHeight, AccessibleContent = tree };
+        using var column = new Column();
+        column.Add(canvas);
+        using var driver = new ElementDriver(column);
+        using var owner = ElementAccessibility.Attach(driver.Host);
+        var registry = new CanvasAccessibility();
+
+        registry.UpdateViewport(canvas);
+        var unmounted = (registry.FocusOf(canvas), registry.Hit(canvas, 1, 1), registry.RootOf(canvas));
+        registry.Set(canvas, tree, false, owner);
+        registry.Set(canvas, tree, true, owner);
+        var root = registry.RootOf(canvas);
+        var outside = registry.Hit(canvas, -1, -1);
+        registry.Set(canvas, stranger, false, owner);
+        var refused = registry.RootOf(canvas);
+        registry.Dispose();
+        registry.Dispose();
+        registry.Set(canvas, tree, true, owner);
+
+        await Assert.That(unmounted).IsEqualTo((-1, -1, -1));
+        await Assert.That(root).IsGreaterThanOrEqualTo(0);
+        await Assert.That(outside).IsEqualTo(-1);
+        await Assert.That(refused).IsEqualTo(-1);
+        await Assert.That(stranger.HasSubscriber).IsFalse();
+        await Assert.That(registry.RootOf(canvas)).IsEqualTo(-1);
+    }
+
+    /// <summary>Verifies that a change for the whole document is reported on its root, and one a faulty document sends after the window let go is dropped.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Forward_DropsChangesFromALetGoDocument()
+    {
+        var tree = new RecordingAccessibleCanvas { KeepsTalking = true };
+        var canvas = new Canvas { Height = PaneHeight, AccessibleContent = tree };
+        using var column = new Column();
+        column.Add(canvas);
+        using var driver = new ElementDriver(column);
+        using var reader = ElementAccessibility.Attach(driver.Host);
+        var changed = new List<AccessibleChange>();
+        using var watch = reader.Changes.SubscribeSafe(changed.Add);
+
+        tree.Raise(AccessibleChangeKind.Name, -1);
+        var whole = changed.Count;
+        canvas.AccessibleContent = null;
+        var afterLetGo = changed.Count;
+        tree.Raise(AccessibleChangeKind.Name);
+
+        await Assert.That(whole).IsEqualTo(1);
+        await Assert.That(changed.Count).IsEqualTo(afterLetGo);
+    }
+
+    /// <summary>
+    /// Verifies that a document that swaps the canvas's tree while it is being mounted, or as the window subscribes, leaves only the
+    /// tree the canvas shows mounted, and no subscription to the one it replaced.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Set_WhenTheDocumentChangesTheTree_KeepsOnlyTheCurrentOne()
+    {
+        var first = new RecordingAccessibleCanvas();
+        var second = new RecordingAccessibleCanvas();
+        var canvas = new Canvas { Height = PaneHeight };
+        using var column = new Column();
+        column.Add(canvas);
+        using var driver = new ElementDriver(column);
+        using var reader = ElementAccessibility.Attach(driver.Host);
+
+        first.WhenSubscribed = () => canvas.AccessibleContent = null;
+        canvas.AccessibleContent = first;
+        var droppedOnSubscribe = first.HasSubscriber;
+        canvas.AccessibleContent = null;
+        second.WhenRootRead = () => canvas.AccessibleContent = first;
+        canvas.AccessibleContent = second;
+
+        await Assert.That(droppedOnSubscribe).IsFalse();
+        await Assert.That(canvas.AccessibleContent).IsSameReferenceAs(first);
+        await Assert.That(first.HasSubscriber).IsTrue();
+        await Assert.That(second.HasSubscriber).IsFalse();
+    }
+
+    /// <summary>Verifies that a node clipped out of a canvas with no width or no height is not shown.</summary>
+    /// <param name="width">The canvas width.</param>
+    /// <param name="height">The canvas height.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(0, PaneHeight)]
+    [Arguments(PaneHeight, 0)]
+    public async Task Get_InAnEmptyViewport_IsNotShowing(int width, int height)
+    {
+        var tree = new RecordingAccessibleCanvas();
+        var canvas = new Canvas { Height = PaneHeight, AccessibleContent = tree };
+        using var column = new Column();
+        column.Add(canvas);
+        using var driver = new ElementDriver(column);
+        using var owner = ElementAccessibility.Attach(driver.Host);
+        using var registry = new CanvasAccessibility();
+        canvas.Bounds = new(0, 0, width, height);
+        registry.Set(canvas, tree, false, owner);
+        _ = registry.TryAddress(registry.RootOf(canvas), out var address);
+
+        var node = registry.Get(address);
+
+        await Assert.That(node).IsNotNull();
+        await Assert.That(node!.States & AccessibleStates.Showing).IsEqualTo(AccessibleStates.None);
+    }
 }

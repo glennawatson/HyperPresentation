@@ -61,8 +61,8 @@ internal sealed class CanvasAccessibilityMount
     /// <summary>Starts following the source's changes.</summary>
     internal void Start()
     {
-        var subscription = Tree.Changes.SubscribeSafe(Forward, UiLog.Error);
-        Interlocked.Exchange(ref _subscription, subscription)?.Dispose();
+        // A mount starts once, so nothing is stored yet; a stop that runs meanwhile finds nothing, and the check below stops this one.
+        Volatile.Write(ref _subscription, Tree.Changes.SubscribeSafe(Forward, UiLog.Error));
         if (!_registry.IsCurrent(this))
         {
             Stop();

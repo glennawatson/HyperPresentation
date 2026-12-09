@@ -21,7 +21,17 @@ internal sealed class RecordingAccessibleCanvas : IAccessibleTree
     private readonly ChangeStream _changes = new();
 
     /// <inheritdoc/>
-    public int RootId => 1;
+    public int RootId
+    {
+        get
+        {
+            // App code runs here, so a test can change the window's trees while a mount is being made.
+            var hook = WhenRootRead;
+            WhenRootRead = null;
+            hook?.Invoke();
+            return 1;
+        }
+    }
 
     /// <inheritdoc/>
     public int FocusedId { get; private set; } = -1;
@@ -37,6 +47,23 @@ internal sealed class RecordingAccessibleCanvas : IAccessibleTree
 
     /// <summary>Gets the last forwarded caret offset.</summary>
     internal int Caret { get; private set; } = -1;
+
+    /// <summary>Gets or sets what runs once the next time the root is read.</summary>
+    internal Action? WhenRootRead { get; set; }
+
+    /// <summary>Gets or sets what runs once the window subscribes to the changes.</summary>
+    internal Action? WhenSubscribed
+    {
+        get => _changes.WhenSubscribed;
+        set => _changes.WhenSubscribed = value;
+    }
+
+    /// <summary>Gets or sets a value indicating whether the document keeps reporting changes after the window stops listening, as a faulty app might.</summary>
+    internal bool KeepsTalking
+    {
+        get => _changes.KeepsTalking;
+        set => _changes.KeepsTalking = value;
+    }
 
     /// <inheritdoc/>
     public AccessibleNode? Get(int id) => id switch
@@ -89,22 +116,36 @@ internal sealed class RecordingAccessibleCanvas : IAccessibleTree
 
     /// <summary>Reports one change on the text node with local identifiers.</summary>
     /// <param name="kind">The change kind.</param>
-    internal void Raise(AccessibleChangeKind kind) => _changes.Observer?.OnNext(new(kind, TextId, null, Get(TextId)));
+    internal void Raise(AccessibleChangeKind kind) => Raise(kind, TextId);
 
-    /// <summary>A tracked subscription that stops listening on disposal.</summary>
+    /// <summary>Reports one change on a node, or on the whole document for a negative identifier.</summary>
+    /// <param name="kind">The change kind.</param>
+    /// <param name="id">The local identifier, or negative for the root.</param>
+    internal void Raise(AccessibleChangeKind kind, int id) => _changes.Observer?.OnNext(new(kind, id, null, Get(id)));
+
+    /// <summary>A tracked subscription that stops listening on disposal, unless told to keep talking.</summary>
     private sealed class ChangeStream : IObservable<AccessibleChange>, IDisposable
     {
         /// <summary>Gets the current subscriber.</summary>
         internal IObserver<AccessibleChange>? Observer { get; private set; }
 
+        /// <summary>Gets or sets what runs once after the next subscription.</summary>
+        internal Action? WhenSubscribed { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether disposal leaves the subscriber in place.</summary>
+        internal bool KeepsTalking { get; set; }
+
         /// <inheritdoc/>
         public IDisposable Subscribe(IObserver<AccessibleChange> observer)
         {
             Observer = observer;
+            var hook = WhenSubscribed;
+            WhenSubscribed = null;
+            hook?.Invoke();
             return this;
         }
 
         /// <inheritdoc/>
-        public void Dispose() => Observer = null;
+        public void Dispose() => Observer = KeepsTalking ? Observer : null;
     }
 }
