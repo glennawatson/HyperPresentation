@@ -85,6 +85,28 @@ public sealed class ComboBoxTests
         await Assert.That(combo.SelectedIndex).IsEqualTo(-1);
     }
 
+    /// <summary>Verifies that a press in an open list's top gap, or on a row whose item has since gone, closes the list without choosing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Press_OffTheRows_ClosesWithoutChoosing()
+    {
+        var combo = new ComboBox { Items = ["a", "b"] };
+        var column = new Column();
+        column.Add(combo);
+        using var driver = new ElementDriver(column, Width, Height);
+        driver.Click(combo);
+        var list = ElementLayout.ListOf(driver.Host, combo);
+        driver.ClickAt(list.X + 1, list.Y);
+        var gapOpen = driver.Host.OpenList;
+        driver.Click(combo);
+        combo.Items = [];
+        driver.ClickAt(list.X + 1, list.Y + ElementLayout.ListGap(driver.Host.Look) + 1);
+
+        await Assert.That(gapOpen).IsNull();
+        await Assert.That(driver.Host.OpenList).IsNull();
+        await Assert.That(combo.SelectedIndex).IsEqualTo(-1);
+    }
+
     /// <summary>Makes a key press with no modifiers.</summary>
     /// <param name="key">The key.</param>
     /// <returns>The event.</returns>

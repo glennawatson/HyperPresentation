@@ -164,7 +164,7 @@ internal static class ElementTextArea
         var area = Area(look, ElementTextInput.BoxOf(look, field));
         KeepCaretInView(look, field, lines, area);
         var clip = host.Clip;
-        pass.SetClip(clip.Width > 0 ? area.Intersect(clip) : area);
+        pass.SetClip(Clipping.Within(area, clip));
         if (field.Text.Length == 0)
         {
             look.Text.Draw(pass, field.Placeholder, area.X, area.Y + Leading(look), look.Palette.View.InactiveForeground, look.Body);
@@ -179,7 +179,7 @@ internal static class ElementTextArea
             DrawCaret(pass, look, field, lines, area, colors.Text);
         }
 
-        ListPainter.Restore(pass, in clip);
+        Clipping.Restore(pass, in clip);
     }
 
     /// <summary>Gets the distance from one line to the next: the font's line with a little extra leading, which keeps long text easy to follow.</summary>
@@ -441,7 +441,8 @@ internal static class ElementTextArea
 
     /// <summary>Moves a break off the middle of a surrogate pair.</summary>
     /// <param name="text">The text.</param>
-    /// <param name="at">The break.</param>
-    /// <returns>The break, before the pair when it would split one.</returns>
-    private static int KeepPair(string text, int at) => at > 0 && at < text.Length && char.IsLowSurrogate(text[at]) ? at - 1 : at;
+    /// <param name="at">The break, a character inside the text.</param>
+    /// <returns>The break, before the pair when it would split one; the caller keeps at least one character on the line.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int KeepPair(string text, int at) => char.IsLowSurrogate(text[at]) ? at - 1 : at;
 }

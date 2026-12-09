@@ -516,7 +516,14 @@ public static class ElementInput
     private static RadioButton? SiblingRadio(Panel panel, RadioButton radio, int step)
     {
         var children = panel.Children;
-        var start = IndexOf(children, radio);
+
+        // The radio button is the panel's child, so the search always stops on it.
+        var start = 0;
+        while (children[start] != radio)
+        {
+            start++;
+        }
+
         for (var n = 1; n < children.Count; n++)
         {
             var i = (((start + (n * step)) % children.Count) + children.Count) % children.Count;
@@ -956,23 +963,6 @@ public static class ElementInput
         }
 
         return used;
-    }
-
-    /// <summary>Gets the place of an element among its siblings.</summary>
-    /// <param name="children">The siblings.</param>
-    /// <param name="element">The element.</param>
-    /// <returns>The place, or 0 when it is not there.</returns>
-    private static int IndexOf(IReadOnlyList<Element> children, Element element)
-    {
-        for (var i = 0; i < children.Count; i++)
-        {
-            if (children[i] == element)
-            {
-                return i;
-            }
-        }
-
-        return 0;
     }
 
     /// <summary>Runs an action and reports the key used.</summary>

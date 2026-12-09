@@ -70,7 +70,7 @@ public static class TextFieldPainter
         var colors = Shades.View(look, state);
         ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
         var area = TextArea(look, bounds, content.EndRoom);
-        pass.SetClip(clip.Width > 0 ? area.Intersect(clip) : area);
+        pass.SetClip(Clipping.Within(area, clip));
         var x = area.X - content.Scroll;
         if (string.IsNullOrEmpty(content.Text))
         {
@@ -87,7 +87,7 @@ public static class TextFieldPainter
             Caret(pass, look, area, in content, x, colors.Text);
         }
 
-        ListPainter.Restore(pass, in clip);
+        Clipping.Restore(pass, in clip);
     }
 
     /// <summary>Draws the selection behind the text.</summary>

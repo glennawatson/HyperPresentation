@@ -390,7 +390,7 @@ public static class ElementMenus
 
         pass.SetClip(area);
         DrawRows(pass, host, open, area);
-        ListPainter.Restore(pass, host.Clip);
+        Clipping.Restore(pass, host.Clip);
         if (open.Extent <= area.Height)
         {
             return;

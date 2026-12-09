@@ -92,11 +92,7 @@ public class Panel : Element
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        if (!disposing)
-        {
-            return;
-        }
-
+        // Element has no finalizer and its Dispose passes true, so this always runs from Dispose and may release the children.
         for (var i = 0; i < _children.Count; i++)
         {
             _children[i].Dispose();

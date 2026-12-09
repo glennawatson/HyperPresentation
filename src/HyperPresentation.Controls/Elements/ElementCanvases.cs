@@ -31,12 +31,12 @@ internal static class ElementCanvases
     {
         var bounds = ElementCanvasScrolling.VisibleBox(canvas);
         var outer = host.Clip;
-        var clip = outer.Width > 0 ? bounds.Intersect(outer) : bounds;
+        var clip = Clipping.Within(bounds, outer);
         if (canvas.Content is { } content && clip.Width > 0 && clip.Height > 0)
         {
             pass.SetClip(clip);
             host.IsAnimating |= content.Paint(pass, new(bounds, clip, host.Look, host.Clock, host.Focused == canvas));
-            ListPainter.Restore(pass, in outer);
+            Clipping.Restore(pass, in outer);
         }
 
         if (canvas.HasScrollExtent)

@@ -51,6 +51,8 @@ public sealed class ElementTextAreaTests
         var lineStart = area.Caret;
         var whole = ElementTextArea.Key(host.Look, area, Key.Home, KeyModifiers.Control, kde);
         var other = ElementTextArea.Key(host.Look, area, Key.A, KeyModifiers.None, kde);
+        var across = ElementTextArea.Key(host.Look, area, Key.Left, KeyModifiers.None, kde) || ElementTextArea.Key(host.Look, area, Key.Right, KeyModifiers.Control, kde);
+        var wholeEnd = ElementTextArea.Key(host.Look, area, Key.End, KeyModifiers.Control, kde);
         area.MoveCaret(area.Text.Length);
         _ = ElementTextArea.Key(host.Look, area, Key.Down, KeyModifiers.None, kde);
 
@@ -62,6 +64,8 @@ public sealed class ElementTextAreaTests
         await Assert.That(lineStart).IsEqualTo(0);
         await Assert.That(whole).IsFalse();
         await Assert.That(other).IsFalse();
+        await Assert.That(across).IsFalse();
+        await Assert.That(wholeEnd).IsFalse();
         await Assert.That(area.Caret).IsEqualTo(area.Text.Length);
     }
 
@@ -113,6 +117,10 @@ public sealed class ElementTextAreaTests
         area.Select(0, 0);
         driver.Paint();
         area.Select(Rows, 1);
+        driver.Paint();
+
+        // A selection that starts at a line's end and runs over it still shows a sliver past the end.
+        area.Select(area.Text.IndexOf('\n', StringComparison.Ordinal), Rows);
         driver.Paint();
 
         await Assert.That(followed).IsGreaterThan(0);

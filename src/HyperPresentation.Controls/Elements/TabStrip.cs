@@ -167,7 +167,7 @@ public static class TabStrip
     {
         ArgumentNullException.ThrowIfNull(view);
         var strip = Bounds(look, view);
-        var clip = outer.Width > 0 ? strip.Intersect(outer) : strip;
+        var clip = Clipping.Within(strip, outer);
         if (clip.Width <= 0 || clip.Height <= 0)
         {
             return;
@@ -177,7 +177,7 @@ public static class TabStrip
         TabPainter.Strip(pass, look, strip);
         DrawHeaders(pass, look, view, state, strip, clip);
         DrawDropMark(pass, look, view);
-        ListPainter.Restore(pass, outer);
+        Clipping.Restore(pass, outer);
     }
 
     /// <summary>Fits the selected header inside the current strip after layout or a tab drag.</summary>

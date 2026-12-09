@@ -51,7 +51,7 @@ internal static class ElementSheetPainter
         var look = host.Look;
         var bounds = view.Bounds;
         var outer = host.Clip;
-        var clip = outer.Width > 0 ? bounds.Intersect(outer) : bounds;
+        var clip = Clipping.Within(bounds, outer);
         if (clip.Width <= 0 || clip.Height <= 0)
         {
             return;
@@ -79,7 +79,7 @@ internal static class ElementSheetPainter
         }
 
         DrawBars(pass, host, view);
-        ListPainter.Restore(pass, in outer);
+        Clipping.Restore(pass, in outer);
         if (!Shades.Has(state, ControlState.Focused) || !host.FocusVisible)
         {
             return;

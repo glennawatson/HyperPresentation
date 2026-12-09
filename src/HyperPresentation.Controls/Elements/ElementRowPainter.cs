@@ -32,7 +32,7 @@ internal static class ElementRowPainter
         }
 
         var area = ElementRows.RowArea(look, view);
-        var inside = clip.Width > 0 ? area.Intersect(clip) : area;
+        var inside = Clipping.Within(area, clip);
         pass.SetClip(inside);
         DrawRows(pass, look, view, area, inside, state);
         if (view is TileView shown)
@@ -41,7 +41,7 @@ internal static class ElementRowPainter
         }
 
         DrawScrollBar(pass, look, view, area);
-        ListPainter.Restore(pass, in clip);
+        Clipping.Restore(pass, in clip);
     }
 
     /// <summary>Draws the rows in view, lighting the current row and the one under the pointer.</summary>
@@ -182,9 +182,9 @@ internal static class ElementRowPainter
             return;
         }
 
-        pass.SetClip(clip.Width > 0 ? inner.Intersect(clip) : inner);
+        pass.SetClip(Clipping.Within(inner, clip));
         Labels.Leading(pass, look, inner, text, ink, style);
-        ListPainter.Restore(pass, in clip);
+        Clipping.Restore(pass, in clip);
     }
 
     /// <summary>Draws the scroll bar when the rows run past the view.</summary>

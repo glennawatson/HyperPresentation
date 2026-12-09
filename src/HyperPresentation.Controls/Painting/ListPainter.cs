@@ -73,25 +73,10 @@ public static class ListPainter
         var colors = Shades.View(look, state);
         ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
         var area = RowArea(look, bounds);
-        pass.SetClip(clip.Width > 0 ? area.Intersect(clip) : area);
+        pass.SetClip(Clipping.Within(area, clip));
         Rows(pass, look, area, in content, state);
         ScrollBar(pass, look, area, in content);
-        Restore(pass, in clip);
-    }
-
-    /// <summary>Puts back the clip that was in force, or lifts the clip.</summary>
-    /// <param name="pass">The frame.</param>
-    /// <param name="clip">The clip, or empty for none.</param>
-    internal static void Restore(IFramePass pass, in LayoutRect clip)
-    {
-        if (clip.Width > 0)
-        {
-            pass.SetClip(clip);
-        }
-        else
-        {
-            pass.ClearClip();
-        }
+        Clipping.Restore(pass, in clip);
     }
 
     /// <summary>Draws the rows in view.</summary>

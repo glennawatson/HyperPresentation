@@ -133,6 +133,24 @@ public sealed class CanvasScrollTests
         await Assert.That(driver.Host.Pressed).IsNull();
     }
 
+    /// <summary>Checks that a canvas with an accessible tree resizes its viewport without a screen reader, and after leaving its window.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Resize_WithAnAccessibleTreeButNoReader_KeepsTheViewport()
+    {
+        using var canvas = new Canvas { AccessibleContent = new RecordingAccessibleCanvas() };
+        using var root = new Column();
+        root.Add(canvas);
+        using var driver = new ElementDriver(root, Side, Side);
+        canvas.SetScrollExtent(new(Extent, Extent));
+        var attached = canvas.Scroll.Viewport;
+        _ = root.Remove(canvas);
+        canvas.SetScrollExtent(default);
+
+        await Assert.That(attached.Width).IsLessThan(canvas.Bounds.Width);
+        await Assert.That(canvas.Scroll.Viewport).IsEqualTo(new(canvas.Bounds.Width, canvas.Bounds.Height));
+    }
+
     /// <summary>Checks that invalid ranges cannot poison the viewport or offsets.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

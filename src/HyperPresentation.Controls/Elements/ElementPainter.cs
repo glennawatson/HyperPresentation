@@ -267,7 +267,7 @@ public static class ElementPainter
     {
         var outer = host.Clip;
         var shown = ElementLayout.ScrolledArea(host.Look, scroll, scroll.Bounds);
-        var inner = outer.Width > 0 ? shown.Intersect(outer) : shown;
+        var inner = Clipping.Within(shown, outer);
         host.Clip = inner;
         pass.SetClip(inner);
         var children = scroll.Children;
@@ -277,7 +277,7 @@ public static class ElementPainter
         }
 
         host.Clip = outer;
-        ListPainter.Restore(pass, outer);
+        Clipping.Restore(pass, outer);
         var bounds = scroll.Bounds;
         var view = ElementLayout.ScrolledArea(host.Look, scroll, bounds);
         var width = host.Look.Metrics.ScrollBarWidth;
