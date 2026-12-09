@@ -53,7 +53,6 @@ jobs:
         src-folder: 'src'
         solution-file: HyperPresentation.slnx
         stamp-version: 'false'
-        dotnet-versions: 11.0.x
     - name: Validate version inputs
       uses: glennawatson/actions-common/.github/actions/release-inputs-validate@1466373ee76126c7728eec3a39829b77f917071d # main
       with:
@@ -85,14 +84,12 @@ jobs:
         minimum-major-minor: '0.1'
         auto-increment: patch
         version-override: ${{ inputs.versionOverride != '' && inputs.versionOverride || steps.bump.outputs.version }}
-    - name: Build
+    - name: Build and pack NuGet packages
       uses: glennawatson/actions-common/.github/actions/dotnet-build@1466373ee76126c7728eec3a39829b77f917071d # main
       with:
         solution-file: HyperPresentation.slnx
-    - name: Pack NuGet packages
-      shell: bash
-      working-directory: src
-      run: dotnet pack HyperPresentation.slnx --no-build --configuration Release -o "${GITHUB_WORKSPACE}/packages"
+        create-packages: 'true'
+        package-output: packages
     - name: Upload unsigned packages
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
@@ -115,8 +112,7 @@ jobs:
     - name: Setup .NET Environment
       uses: glennawatson/actions-common/.github/actions/dotnet-environment@1466373ee76126c7728eec3a39829b77f917071d # main
       with:
-        stamp-version: false
-        dotnet-versions: 11.0.x
+        stamp-version: 'false'
     - name: Download unsigned packages
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
@@ -146,10 +142,10 @@ jobs:
       with:
         sparse-checkout: .github/scripts
         persist-credentials: false
-    - name: Setup .NET
-      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+    - name: Setup .NET Environment
+      uses: glennawatson/actions-common/.github/actions/dotnet-environment@1466373ee76126c7728eec3a39829b77f917071d # main
       with:
-        dotnet-version: 11.0.x
+        stamp-version: 'false'
     - name: Download signed packages
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
