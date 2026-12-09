@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using HyperPresentation.Core.Rendering;
+using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -18,7 +19,16 @@ public sealed class ImageView : Element
     public ImagePixels? Image
     {
         get;
-        set => SetLayout(ref field, value);
+        set
+        {
+            if (Video is not null)
+            {
+                ReleaseVideo();
+                Invalidate(true);
+            }
+
+            _ = SetLayout(ref field, value);
+        }
     }
 
     /// <summary>Gets or sets what the picture shows, which screen readers speak; empty marks a picture as decoration.</summary>
@@ -37,9 +47,24 @@ public sealed class ImageView : Element
     /// <summary>Gets or sets the backend the surface was made by.</summary>
     internal IRenderSurfaceFactory? SurfaceMaker { get; set; }
 
+    /// <summary>Gets or sets the video displayed over the still picture.</summary>
+    internal VideoPresentation? Video { get; set; }
+
+    /// <summary>Gets or sets the size used to lay out the current video.</summary>
+    internal SurfaceSize VideoSize { get; set; }
+
+    /// <summary>Stops playback and releases its picture.</summary>
+    internal void ReleaseVideo()
+    {
+        Video?.Dispose();
+        Video = null;
+        VideoSize = default;
+    }
+
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
+        ReleaseVideo();
         Surface?.Dispose();
         Surface = null;
     }

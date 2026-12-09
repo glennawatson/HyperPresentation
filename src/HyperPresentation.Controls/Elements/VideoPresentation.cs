@@ -1,0 +1,210 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Buffers;
+using System.Diagnostics;
+using HyperCodecs;
+using HyperCodecs.Images;
+using HyperCodecs.Video;
+using HyperPresentation.Core.Rendering;
+using HyperPresentation.Windowing.Rendering;
+
+namespace HyperPresentation.Controls.Elements;
+
+/// <summary>Keeps only the latest video picture and its reusable render surface.</summary>
+/// <param name="requestFrame">Wakes the native window when a picture arrives.</param>
+[DebuggerDisplay("VideoPresentation {_size}")]
+internal sealed class VideoPresentation(Action requestFrame) : IDisposable
+{
+    /// <summary>Protects the handoff from the decoder to the rendering thread.</summary>
+    private readonly Lock _gate = new();
+
+    /// <summary>The current picture, retained for backend changes.</summary>
+    private byte[]? _pixels;
+
+    /// <summary>The current picture's size.</summary>
+    private SurfaceSize _size;
+
+    /// <summary>The surface's factory.</summary>
+    private IRenderSurfaceFactory? _factory;
+
+    /// <summary>The surface containing the last upload.</summary>
+    private IRenderSurface? _surface;
+
+    /// <summary>Whether the latest picture still needs an upload.</summary>
+    private bool _changed;
+
+    /// <summary>Stops playback when the window or view ends.</summary>
+    private CancellationTokenSource? _playback;
+
+    /// <summary>Whether the presentation no longer accepts pictures.</summary>
+    private bool _disposed;
+
+    /// <summary>Gets the decoded picture size, or the empty size before playback produces a picture.</summary>
+    internal SurfaceSize Size
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _size;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _playback?.Cancel();
+            _playback?.Dispose();
+            _playback = null;
+            Return(_pixels);
+            _pixels = null;
+            _surface?.Dispose();
+            _surface = null;
+        }
+    }
+
+    /// <summary>Starts decoding without blocking the window thread.</summary>
+    /// <param name="path">The video file.</param>
+    /// <param name="cancellationToken">Cancels playback.</param>
+    /// <returns>The playback task.</returns>
+    internal Task StartAsync(string path, CancellationToken cancellationToken)
+    {
+        CancellationToken token;
+        lock (_gate)
+        {
+            _playback = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            token = _playback.Token;
+        }
+
+        return Task.Run(() => RunAsync(path, token), CancellationToken.None);
+    }
+
+    /// <summary>Replaces the pending frame with the latest decoded picture and requests a draw.</summary>
+    /// <param name="picture">The decoder's picture.</param>
+    /// <param name="codec">The codec, used to select the picture's colour range.</param>
+    /// <param name="cancellationToken">Cancels colour conversion or delivery.</param>
+    internal void Publish(VideoFrame picture, MediaCodec codec, CancellationToken cancellationToken)
+    {
+        var size = new ImageSize(picture.Width, picture.Height);
+        var length = size.RedGreenBlueAlphaByteCount;
+        var buffer = ArrayPool<byte>.Shared.Rent(length);
+        try
+        {
+            var pixels = buffer.AsSpan(0, length);
+            var matrix = codec is MediaCodec.MotionJpeg or MediaCodec.MotionJpeg2000 or MediaCodec.ScreenVideo or MediaCodec.ScreenVideo2
+                ? ColorMatrix.Bt601Full
+                : ColorMatrix.For(picture.Height);
+            LumaChromaConverter.ToBlueGreenRedAlpha(picture, matrix, pixels);
+            ApplyAlpha(pixels, picture.Alpha, cancellationToken);
+            lock (_gate)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                var previous = _pixels;
+                _pixels = buffer;
+                buffer = previous;
+                _size = new(size.Width, size.Height);
+                _changed = true;
+                requestFrame();
+            }
+        }
+        finally
+        {
+            Return(buffer);
+        }
+    }
+
+    /// <summary>Gets the latest picture as a surface on the current backend.</summary>
+    /// <param name="factory">The current surface factory.</param>
+    /// <returns>A surface, or null before the first picture.</returns>
+    internal IRenderSurface? GetSurface(IRenderSurfaceFactory factory)
+    {
+        lock (_gate)
+        {
+            if (_pixels is not { } pixels)
+            {
+                return null;
+            }
+
+            if (_surface is not { } surface || surface.Width != _size.Width || surface.Height != _size.Height || !ReferenceEquals(_factory, factory))
+            {
+                var replacement = factory.Create(_size.Width, _size.Height);
+                _surface?.Dispose();
+                _surface = replacement;
+                _factory = factory;
+                _changed = true;
+            }
+
+            if (_changed)
+            {
+                _changed = !_surface.Write(pixels, static (target, in bytes) => ElementImages.CopyRows(target, bytes));
+            }
+
+            return _surface;
+        }
+    }
+
+    /// <summary>Applies the video opacity plane to packed colours.</summary>
+    /// <param name="pixels">The colour pixels.</param>
+    /// <param name="alpha">The optional opacity plane.</param>
+    /// <param name="cancellationToken">Cancels conversion.</param>
+    private static void ApplyAlpha(Span<byte> pixels, ReadOnlySpan<byte> alpha, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        const int redOffset = 1 + 1;
+        const int alphaOffset = redOffset + 1;
+        for (var index = 0; index < alpha.Length; index++)
+        {
+            var offset = index * sizeof(uint);
+            var opacity = alpha[index];
+            pixels[offset] = (byte)PremultipliedColor.DivideBy255(pixels[offset] * opacity);
+            pixels[offset + 1] = (byte)PremultipliedColor.DivideBy255(pixels[offset + 1] * opacity);
+            pixels[offset + redOffset] = (byte)PremultipliedColor.DivideBy255(pixels[offset + redOffset] * opacity);
+            pixels[offset + alphaOffset] = opacity;
+        }
+    }
+
+    /// <summary>Returns a picture buffer when there is one.</summary>
+    /// <param name="pixels">The buffer to release.</param>
+    private static void Return(byte[]? pixels)
+    {
+        if (pixels is not null)
+        {
+            ArrayPool<byte>.Shared.Return(pixels);
+        }
+    }
+
+    /// <summary>Decodes the file and releases the linked cancellation source.</summary>
+    /// <param name="path">The video file.</param>
+    /// <param name="cancellationToken">Cancels playback.</param>
+    /// <returns>The playback task.</returns>
+    private async Task RunAsync(string path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await VideoPlayback.PlayAsync(path, this, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                _playback?.Dispose();
+                _playback = null;
+            }
+        }
+    }
+}

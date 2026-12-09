@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" />
+    <PackageReference Include="HyperCodecs" />
   </ItemGroup>
 
   <!-- The stand-in font the control tests draw with, so the benchmarks measure the controls and not a font engine. -->

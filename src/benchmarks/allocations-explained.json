@@ -1,6 +1,31 @@
 [
   {
     "type": "System.Byte[]",
+    "frame": "HyperPresentation.Benchmarks.MediaPresentationBenchmarks.DecodePng",
+    "reason": "The decoded pixels are the result and stay with the image. They are converted in place rather than copied into a second image buffer."
+  },
+  {
+    "type": "HyperPresentation.Controls.Elements.ImagePixels",
+    "frame": "HyperPresentation.Controls.Elements.ImagePixels.Convert",
+    "reason": "The returned image owns the decoded pixel buffer and carries its dimensions."
+  },
+  {
+    "type": "ZLibStreamHandle",
+    "frame": "HyperPresentation.Benchmarks.MediaPresentationBenchmarks.DecodePng",
+    "reason": "The runtime handle for the independent PNG decompression stream created inside HyperCodecs."
+  },
+  {
+    "type": "System.IO.Compression.ZLibDecoder",
+    "frame": "HyperPresentation.Benchmarks.MediaPresentationBenchmarks.DecodePng",
+    "reason": "HyperCodecs uses the runtime's ZLib decoder to unpack the PNG."
+  },
+  {
+    "type": "System.IO.Compression.DeflateDecoder",
+    "frame": "HyperPresentation.Benchmarks.MediaPresentationBenchmarks.DecodePng",
+    "reason": "The runtime's ZLib decoder owns the deflate state for this PNG."
+  },
+  {
+    "type": "System.Byte[]",
     "frame": "HyperPresentation.Rendering.Cpu.CpuPixelSurface..ctor",
     "reason": "The array is the pixels of a new surface, which is the result. A tile or a piece of window text is drawn into it once and kept, so frames that show it again allocate nothing."
   },

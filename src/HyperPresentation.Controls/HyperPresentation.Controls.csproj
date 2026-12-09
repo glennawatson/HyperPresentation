@@ -5,6 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="HyperCodecs" />
     <ProjectReference Include="..\HyperPresentation.Text\HyperPresentation.Text.csproj" />
     <!-- Built first so the package can carry it; nothing here references its types. -->
     <ProjectReference Include="..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
@@ -19,5 +20,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="HyperPresentation.Controls.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Benchmarks" />
   </ItemGroup>
 </Project>

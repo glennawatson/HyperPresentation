@@ -40,6 +40,9 @@ public sealed class UiWindow : IDisposable
     /// <summary>The subscriptions to the window and the tree.</summary>
     private readonly MultipleDisposable _subscriptions = [];
 
+    /// <summary>The image views with a video frame or active playback.</summary>
+    private readonly Dictionary<ImageView, VideoPresentation> _videoViews = [];
+
     /// <summary>Measures the time moving pictures follow.</summary>
     private readonly Stopwatch _clock = Stopwatch.StartNew();
 
@@ -140,7 +143,41 @@ public sealed class UiWindow : IDisposable
     }
 
     /// <summary>Ends <see cref="Run"/> after the events being read, as when a view model's Close is chosen; dispose the window after.</summary>
-    public void Close() => IsOpen = false;
+    public void Close()
+    {
+        IsOpen = false;
+        foreach (var pair in _videoViews)
+        {
+            ReleaseVideo(pair.Key, pair.Value);
+        }
+
+        _videoViews.Clear();
+    }
+
+    /// <summary>Plays the first decodable video track in an image view while the window pumps events. Audio is not played.</summary>
+    /// <param name="view">An image view attached to this window.</param>
+    /// <param name="path">The media file to open.</param>
+    /// <param name="cancellationToken">Cancels playback. The most recent picture stays on screen until replaced.</param>
+    /// <returns>A task that completes when decoding and presenting the video ends.</returns>
+    /// <exception cref="InvalidOperationException">The window is closed or the view belongs to another window.</exception>
+    /// <exception cref="NotSupportedException">HyperCodecs does not support the file or its video track.</exception>
+    public Task PlayVideoAsync(ImageView view, string path, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!IsOpen || !ReferenceEquals(view.Owner(), Host))
+        {
+            throw new InvalidOperationException("The image view must belong to this open window.");
+        }
+
+        view.ReleaseVideo();
+        var presentation = new VideoPresentation(_window.RequestFrame);
+        view.Video = presentation;
+        _videoViews[view] = presentation;
+        view.Invalidate(true);
+        return presentation.StartAsync(path, cancellationToken);
+    }
 
     /// <summary>Reads the window's events until it closes.</summary>
     public void Run()
@@ -167,6 +204,7 @@ public sealed class UiWindow : IDisposable
     public void Draw()
     {
         KeepLook();
+        UpdateVideoSizes();
         var size = _window.ClientSize;
         Host.Resize(new(0, 0, size.Width, size.Height));
         Host.Clock = _clock.Elapsed.TotalSeconds;
@@ -189,7 +227,7 @@ public sealed class UiWindow : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        IsOpen = false;
+        Close();
         _subscriptions.Dispose();
 
         // The window unpublishes the tree through its bridge as it closes, so it goes before the tree and the surfaces it drew.
@@ -198,6 +236,21 @@ public sealed class UiWindow : IDisposable
         Host.Dispose();
         _text?.Dispose();
         _shapes?.Dispose();
+    }
+
+    /// <summary>Releases this window's video without disturbing newer playback started in another window.</summary>
+    /// <param name="view">The video view.</param>
+    /// <param name="video">The playback this window owns.</param>
+    private static void ReleaseVideo(ImageView view, VideoPresentation video)
+    {
+        if (ReferenceEquals(view.Video, video))
+        {
+            view.ReleaseVideo();
+        }
+        else
+        {
+            video.Dispose();
+        }
     }
 
     /// <summary>Gets the pointer shape for what is under the pointer or held: the text beam over a usable field, the two-headed arrow over a divider, otherwise the arrow.</summary>
@@ -233,6 +286,29 @@ public sealed class UiWindow : IDisposable
         return content ? canvas.Cursor : PointerCursor.Arrow;
     }
 
+    /// <summary>Applies newly decoded dimensions before the next layout and releases detached videos.</summary>
+    private void UpdateVideoSizes()
+    {
+        foreach (var (view, video) in _videoViews)
+        {
+            if (!ReferenceEquals(view.Video, video) || !ReferenceEquals(view.Owner(), Host))
+            {
+                ReleaseVideo(view, video);
+                _ = _videoViews.Remove(view);
+                continue;
+            }
+
+            var size = video.Size;
+            if (size == view.VideoSize)
+            {
+                continue;
+            }
+
+            view.VideoSize = size;
+            view.Invalidate(true);
+        }
+    }
+
     /// <summary>Follows the window's events and the tree's requests for frames.</summary>
     private void Follow()
     {
@@ -248,7 +324,7 @@ public sealed class UiWindow : IDisposable
         {
             case WindowEventKind.CloseRequested:
             {
-                IsOpen = false;
+                Close();
                 return;
             }
 

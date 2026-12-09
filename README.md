@@ -299,7 +299,7 @@ Every element below works both in C# (`HyperPresentation.Controls.Elements`) and
 | `Table` | Virtualised multi-column table with click-to-sort headers and draggable column dividers. |
 | `TileView` | Virtualised responsive grid of thumbnails or icons that releases off-screen surfaces automatically. |
 | `SheetView` | Multi-threaded tiled document and page viewer with smooth zoom, pan, spreads and overlays. |
-| `ImageView` | Aspect-preserving image view backed by a cached render surface that never stretches past 1:1 pixels. |
+| `ImageView` | Aspect-preserving still image or video view backed by a render surface. Never stretches past 1:1 pixels. |
 | `Canvas` | Focusable custom-drawn box (`ICanvasContent`) with pointer capture, cursor shapes and screen reader role/label. |
 
 - **Command bars:** Set `wrap: true` in a JSON `ToolBar` or `MenuBar` to keep commands on screen as the bar narrows. Let the bar take its measured height so it has room for extra rows. Bind a `ToolButton`'s `icon` to an app-owned `IToolIcon`, and set `showText: false` to hide the label without changing its accessible name. Use `accessibleName` to name icon-only commands that have no text.
@@ -319,6 +319,12 @@ Set `canvas.AccessibleContent` to an app-owned `IAccessibleTree` to publish its 
 | `InfoBar` | Dismissible banner tinted with a leading accent stripe for `information`, `success`, `warning` or `error` notices. |
 | `EmptyState` | Centred glyph, heading and help line for views with no items yet. |
 | `Popover` | Lightweight popup panel anchored under a button via `host.ShowPopover(popover, anchor)`. |
+
+### Images and video
+
+Set `ImageView.Image` to the output of `ImagePixels.LoadAsync(path, cancellationToken)` or `ImagePixels.Decode(bytes, cancellationToken)`. These methods use the HyperCodecs 2.0 format registry, not a list of extensions maintained by HyperPresentation. For SVG and SVGZ, use `LoadSvgAsync` or `RenderSvg` with the viewport size. `DecodeFrame` selects a composited GIF, APNG or WebP frame. Use `SaveAsync` with an extension that HyperCodecs can encode.
+
+To play a local video, attach an `ImageView` to a `UiWindow` and call `window.PlayVideoAsync(view, path, cancellationToken)` from the window thread. Keep pumping the window while playback runs and observe the returned task for errors. HyperCodecs opens the file and decodes the first supported video track on a worker. Cancelling leaves the latest picture on screen. Closing the window or assigning a still image stops playback and releases it. This API plays the picture only, without audio.
 
 ### Host overlays, keyboard navigation and painters
 
