@@ -185,6 +185,7 @@ public sealed class ElementScrollingTests
         _ = driver.Move(list.Bounds.X + Near, below);
         var unlit = list.HoverRow;
         driver.ClickAt(list.Bounds.X + Near, below);
+        ElementScrolling.Press(driver.Host, list, list.Bounds.Y - Near);
 
         await Assert.That(lit).IsEqualTo(0);
         await Assert.That(unlit).IsEqualTo(-1);
@@ -220,6 +221,30 @@ public sealed class ElementScrollingTests
         await Assert.That(back).IsEqualTo(0);
         await Assert.That(() => ElementScrolling.IntoView(null!, first)).Throws<ArgumentNullException>();
         await Assert.That(() => ElementScrolling.IntoView(driver.Host, null!)).Throws<ArgumentNullException>();
+    }
+
+    /// <summary>Verifies that showing a control past a scrolled view's right edge scrolls across to it, and showing one to the left scrolls back.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task IntoView_ScrollsAcrossBothWays()
+    {
+        var label = new Label { Text = "Name" };
+        var field = new TextField { Width = WideField };
+        var row = new Row();
+        row.Add(label);
+        row.Add(field);
+        var scroll = new ScrollView { Grow = 1 };
+        scroll.Add(row);
+        var column = new Column();
+        column.Add(scroll);
+        using var driver = new ElementDriver(column, Side, Side);
+
+        ElementScrolling.IntoView(driver.Host, field);
+        var right = scroll.ScrollAcross;
+        ElementScrolling.IntoView(driver.Host, label);
+
+        await Assert.That(right).IsGreaterThan(0);
+        await Assert.That(scroll.ScrollAcross).IsEqualTo(0);
     }
 
     /// <summary>Makes a scrolled view with many fields and one wider than itself.</summary>

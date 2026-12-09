@@ -433,7 +433,8 @@ internal static class ElementTextArea
                 continue;
             }
 
-            return lastBreak > from ? lastBreak : Math.Max(from + 1, KeepPair(paragraph, i - 1));
+            // A line keeps at least its first code point, whole, even when that alone is too wide.
+            return lastBreak > from ? lastBreak : Math.Max(from + ElementTextInput.StepForward(paragraph, from), KeepPair(paragraph, i - 1));
         }
 
         return paragraph.Length;

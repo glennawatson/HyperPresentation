@@ -68,7 +68,7 @@ public sealed class ElementMenusTests
         await Assert.That(driver.Host.Menus[^1].Source).IsSameReferenceAs(parts.ViewMenu);
     }
 
-    /// <summary>Verifies that an open menu swallows typing and releases, and leaves key releases and the pointer leaving to the tree.</summary>
+    /// <summary>Verifies that an open menu swallows typing and releases, and leaves key releases and the pointer leaving the window to the tree, staying open.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task OpenMenu_TakesTypingAndReleasesOnly()
@@ -80,10 +80,12 @@ public sealed class ElementMenusTests
         var typed = driver.Send(WindowEventKind.TextInput, 0, 0, 'a', KeyModifiers.None);
         var released = driver.Send(WindowEventKind.PointerUp, 0, 0, (uint)PointerButtons.Left, KeyModifiers.None);
         var keyUp = driver.Send(WindowEventKind.KeyUp, 0, 0, (uint)Key.A, KeyModifiers.None);
+        var left = driver.Leave();
 
         await Assert.That(typed).IsTrue();
         await Assert.That(released).IsTrue();
         await Assert.That(keyUp).IsFalse();
+        await Assert.That(left).IsTrue();
         await Assert.That(driver.Host.IsMenuOpen).IsTrue();
     }
 

@@ -150,6 +150,26 @@ public sealed class ElementTextAreaTests
         await Assert.That(between).IsGreaterThanOrEqualTo(0);
     }
 
+    /// <summary>Verifies that a field too narrow for one emoji puts each emoji whole on its own line rather than splitting its surrogate pair.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Lines_TooNarrowForOneCharacter_KeepPairsWhole()
+    {
+        const string emoji = "😀😀😀";
+        var area = new TextField { Kind = TextFieldKind.MultiLine, Rows = Rows, Text = emoji };
+        var column = new Column();
+        column.Add(area);
+        using var driver = new ElementDriver(column);
+        var look = driver.Host.Look;
+
+        // One pixel of text room: narrower than any emoji, but not empty.
+        area.Bounds = area.Bounds with { Width = (look.Metrics.Padding << 1) + 1 };
+        var lines = ElementTextArea.Lines(look, area);
+
+        await Assert.That(lines.Count).IsEqualTo(emoji.Length >> 1);
+        await Assert.That(lines.Texts).IsEquivalentTo(["😀", "😀", "😀"]);
+    }
+
     /// <summary>Makes a multi-line field with wrapping text in a column, in a driver.</summary>
     /// <returns>The field and its driver.</returns>
     private static AreaWindow Area()

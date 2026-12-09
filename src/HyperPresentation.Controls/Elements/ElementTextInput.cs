@@ -156,6 +156,13 @@ public static class ElementTextInput
         return Move(field, key, held, conventions) || Delete(field, key);
     }
 
+    /// <summary>Gets the characters of the code point after the caret: two for a surrogate pair, else one.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="caret">The caret.</param>
+    /// <returns>The characters.</returns>
+    internal static int StepForward(string text, int caret) =>
+        caret + 1 < text.Length && char.IsHighSurrogate(text[caret]) && char.IsLowSurrogate(text[caret + 1]) ? 1 + 1 : 1;
+
     /// <summary>Handles the Control shortcuts: select all, copy, cut and paste.</summary>
     /// <param name="field">The field.</param>
     /// <param name="key">The key.</param>
@@ -338,11 +345,4 @@ public static class ElementTextInput
     /// <returns>The characters.</returns>
     private static int StepBack(string text, int caret) =>
         caret > 1 && char.IsLowSurrogate(text[caret - 1]) && char.IsHighSurrogate(text[caret - 1 - 1]) ? 1 + 1 : 1;
-
-    /// <summary>Gets the characters of the code point after the caret: two for a surrogate pair, else one.</summary>
-    /// <param name="text">The text.</param>
-    /// <param name="caret">The caret.</param>
-    /// <returns>The characters.</returns>
-    private static int StepForward(string text, int caret) =>
-        caret + 1 < text.Length && char.IsHighSurrogate(text[caret]) && char.IsLowSurrogate(text[caret + 1]) ? 1 + 1 : 1;
 }

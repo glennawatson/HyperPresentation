@@ -30,14 +30,20 @@ public sealed class ElementCanvasScrollingTests
         canvas.BarPress = new(Orientation.Vertical, 0);
 
         var held = ElementCanvasScrolling.OfferPointer(driver.Host, canvas, moved, false);
+        var releasedOwn = ElementCanvasScrolling.OfferPointer(driver.Host, canvas, moved with { Kind = WindowEventKind.PointerUp }, false);
         canvas.BarPress = null;
         var unpressed = ElementCanvasScrolling.OfferPointer(driver.Host, canvas, moved, false);
         driver.Host.Pressed = null;
         var elsewhere = ElementCanvasScrolling.OfferPointer(driver.Host, canvas, moved, false);
+        var pressed = ElementCanvasScrolling.OfferPointer(driver.Host, canvas, moved with { Kind = WindowEventKind.PointerDown }, false);
+        var released = ElementCanvasScrolling.OfferPointer(driver.Host, canvas, moved with { Kind = WindowEventKind.PointerUp }, false);
 
         await Assert.That(held).IsTrue();
+        await Assert.That(releasedOwn).IsTrue();
         await Assert.That(unpressed).IsFalse();
         await Assert.That(elsewhere).IsFalse();
+        await Assert.That(pressed).IsFalse();
+        await Assert.That(released).IsFalse();
         await Assert.That(canvas.Scroll.Y).IsEqualTo(0);
     }
 
