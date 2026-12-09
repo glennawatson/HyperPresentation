@@ -36,6 +36,12 @@ internal static class PropertyValues
     /// <summary>The last minute of a day.</summary>
     private const int LastMinute = (24 * 60) - 1;
 
+    /// <summary>A typical size or position, used as the last edge so a swept member stays usable.</summary>
+    private const double Typical = 120;
+
+    /// <summary>The year of the typical date.</summary>
+    private const int TypicalYear = 2026;
+
     /// <summary>Gets edge doubles, including the values arithmetic gets wrong.</summary>
     internal static Gen<double> Double { get; } = Gen.Frequency(
         (FuzzInputs.Common, Gen.Double[Low, Ordinary]),
@@ -45,6 +51,12 @@ internal static class PropertyValues
     internal static Gen<int> Int { get; } = Gen.Frequency(
         (FuzzInputs.Common, Gen.Int[-1, IndexLimit]),
         (FuzzInputs.Rare, Gen.OneOf(int.MinValue, int.MaxValue, FarNegative, 0)));
+
+    /// <summary>Gets any minute of the day.</summary>
+    private static Gen<TimeOnly> Time { get; } = Gen.Int[0, LastMinute].Select(static minutes => TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(minutes)));
+
+    /// <summary>Gets a typical date: a fixed day, so sweeps replay the same way.</summary>
+    private static DateOnly Today { get; } = new(TypicalYear, 1, 1);
 
     /// <summary>Gets dates across the calendar, including its ends.</summary>
     private static Gen<DateOnly> Date { get; } = Gen.Frequency(
@@ -88,7 +100,9 @@ internal static class PropertyValues
             _ when type == typeof(TimeSpan) => Box(Gen.Int[-Milliseconds, Milliseconds].Select(static value => TimeSpan.FromMilliseconds(value))),
             _ when type == typeof(DateOnly) => Box(Date),
             _ when type == typeof(DateOnly?) => Box(Date.Nullable()),
-            _ when type == typeof(TimeOnly?) => Box(Gen.Int[0, LastMinute].Select(static minutes => TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(minutes))).Nullable()),
+            _ when type == typeof(TimeOnly?) => Box(Time.Nullable()),
+            _ when type == typeof(TimeOnly) => Box(Time),
+            _ when type == typeof(Painting.ControlSize) => Box(Gen.Select(Double, Double, static (width, height) => new Painting.ControlSize(width, height))),
             _ when type == typeof(Key) => Box(FuzzInputs.Key),
             _ when type == typeof(KeyModifiers) => Box(FuzzInputs.Modifiers),
             _ when type == typeof(Conventions.InputConventions) => Box(FuzzInputs.Conventions),
@@ -108,42 +122,55 @@ internal static class PropertyValues
         };
     }
 
-    /// <summary>Gets the edge values of a property type: the extremes, zero, values outside an enumeration, null and empty.</summary>
-    /// <param name="type">The property type.</param>
+    /// <summary>
+    /// Gets the edge values of a type: the extremes, zero, values outside an enumeration, null and empty. The last value is the most
+    /// typical one, so a sweep leaves each member usable for the members swept after it.
+    /// </summary>
+    /// <param name="type">The type.</param>
     /// <returns>The values; the type's default alone when it has no listed edges.</returns>
     internal static object?[] Edges(Type type)
     {
         if (type.IsEnum)
         {
-            var defined = Enum.GetValuesAsUnderlyingType(type).Cast<object>().Select(value => Enum.ToObject(type, value));
-            return [.. defined, Enum.ToObject(type, IndexLimit), Enum.ToObject(type, -IndexLimit)];
+            var defined = Enum.GetValuesAsUnderlyingType(type).Cast<object>().Select(value => Enum.ToObject(type, value)).ToArray();
+            return [Enum.ToObject(type, IndexLimit), Enum.ToObject(type, -IndexLimit), .. defined.Reverse()];
         }
 
         return type switch
         {
-            _ when type == typeof(bool) => [true, false],
-            _ when type == typeof(double) => [double.NaN, double.NegativeInfinity, double.PositiveInfinity, -1D, 0D, 1D, double.MaxValue],
-            _ when type == typeof(float) => [float.NaN, float.NegativeInfinity, float.PositiveInfinity, -1F, 0F, 1F, float.MaxValue],
-            _ when type == typeof(int) => [int.MinValue, -1, 0, 1, IndexLimit, int.MaxValue],
-            _ when type == typeof(long) => [long.MinValue, -1L, 0L, 1L, long.MaxValue],
-            _ when type == typeof(short) => [short.MinValue, (short)-1, (short)0, (short)1, short.MaxValue],
-            _ when type == typeof(uint) => [0U, 1U, uint.MaxValue],
+            _ when type == typeof(bool) => [false, true],
+            _ when type == typeof(double) => [double.NaN, double.NegativeInfinity, double.PositiveInfinity, -1D, 0D, double.MaxValue, Typical],
+            _ when type == typeof(float) => [float.NaN, float.NegativeInfinity, float.PositiveInfinity, -1F, 0F, float.MaxValue, (float)Typical],
+            _ when type == typeof(int) => [int.MinValue, -1, int.MaxValue, IndexLimit, 0, 1],
+            _ when type == typeof(long) => [long.MinValue, -1L, long.MaxValue, 0L, 1L],
+            _ when type == typeof(short) => [short.MinValue, (short)-1, short.MaxValue, (short)0, (short)1],
+            _ when type == typeof(uint) => [0U, uint.MaxValue, 1U],
             _ when type == typeof(uint?) => [null, 0U, uint.MaxValue],
-            _ when type == typeof(string) => [null, string.Empty, " ", "‮😀", new string('x', IndexLimit)],
-            _ when type == typeof(TimeSpan) => [TimeSpan.MinValue, TimeSpan.Zero, TimeSpan.FromMilliseconds(-1), TimeSpan.MaxValue],
-            _ when type == typeof(DateOnly) => [DateOnly.MinValue, DateOnly.MaxValue],
-            _ when type == typeof(DateOnly?) => [null, DateOnly.MinValue, DateOnly.MaxValue],
-            _ when type == typeof(TimeOnly?) => [null, TimeOnly.MinValue, TimeOnly.MaxValue],
-            _ when type == typeof(LayoutRect) => [default(LayoutRect), new LayoutRect(double.NaN, double.NaN, double.NaN, double.NaN), new LayoutRect(-1, -1, -1, -1)],
-            _ when type == typeof(ImagePixels) => [null, new ImagePixels(0, 0, Array.Empty<byte>()), new ImagePixels(1, 1, new byte[sizeof(uint)])],
-            _ when type == typeof(IReadOnlyList<string>) => [null, Array.Empty<string>(), new[] { string.Empty, "x" }],
-            _ when type == typeof(IReadOnlyList<int>) => [null, Array.Empty<int>(), new[] { -1, int.MaxValue }],
+            _ when type == typeof(string) => [null, string.Empty, " ", "‮😀", new string('x', IndexLimit), "text"],
+            _ when type == typeof(TimeSpan) => [TimeSpan.MinValue, TimeSpan.Zero, TimeSpan.FromMilliseconds(-1), TimeSpan.MaxValue, TimeSpan.FromSeconds(1)],
+            _ when type == typeof(DateOnly) => [DateOnly.MinValue, DateOnly.MaxValue, Today],
+            _ when type == typeof(DateOnly?) => [null, DateOnly.MinValue, DateOnly.MaxValue, Today],
+            _ when type == typeof(TimeOnly?) => [null, TimeOnly.MinValue, TimeOnly.MaxValue, TimeOnly.FromTimeSpan(TimeSpan.FromHours(Typical / Ordinary))],
+            _ when type == typeof(TimeOnly) => [TimeOnly.MinValue, TimeOnly.MaxValue, TimeOnly.FromTimeSpan(TimeSpan.FromHours(Typical / Ordinary))],
+            _ when type == typeof(Painting.ControlSize) =>
+                [new Painting.ControlSize(double.NaN, double.PositiveInfinity), new Painting.ControlSize(-1, -1), default(Painting.ControlSize), new Painting.ControlSize(Typical, Ordinary)],
+            _ when type == typeof(Key) => [(Key)IndexLimit, Key.Other, .. Enum.GetValues<Key>()],
+            _ when type == typeof(KeyModifiers) => [(KeyModifiers)(-1), KeyModifiers.None, KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt | KeyModifiers.Meta, KeyModifiers.Control],
+            _ when type == typeof(Conventions.InputConventions) => [default(Conventions.InputConventions), Conventions.InputConventions.MacOS, Conventions.InputConventions.Gnome],
+            _ when type == typeof(LayoutRect) =>
+                [new LayoutRect(double.NaN, double.NaN, double.NaN, double.NaN), new LayoutRect(-1, -1, -1, -1), default(LayoutRect), new LayoutRect(0, 0, Typical, Typical)],
+            _ when type == typeof(ImagePixels) =>
+                [null, new ImagePixels(0, 0, Array.Empty<byte>()), new ImagePixels(PictureSide, PictureSide, new byte[sizeof(uint)]), new ImagePixels(1, 1, new byte[sizeof(uint)])],
+            _ when type == typeof(ReadOnlyMemory<byte>) => [ReadOnlyMemory<byte>.Empty, new ReadOnlyMemory<byte>(new byte[IndexLimit])],
+            _ when type == typeof(IReadOnlyList<string>) => [null, Array.Empty<string>(), new[] { string.Empty, "a", "b" }],
+            _ when type == typeof(IReadOnlyList<int>) => [null, Array.Empty<int>(), new[] { -1, int.MaxValue }, new[] { 0, 1 }],
             _ when type == typeof(IReadOnlyList<uint>) => [null, Array.Empty<uint>(), new[] { 0U, uint.MaxValue }],
-            _ when type == typeof(IReadOnlySet<int>) => [null, new HashSet<int>(), new HashSet<int> { -1, int.MaxValue }],
-            _ when type == typeof(IReadOnlyList<IReadOnlyList<string>>) => [null, Array.Empty<IReadOnlyList<string>>(), new IReadOnlyList<string>[] { [], ["a", "b", "c"] }],
-            _ when type == typeof(IReadOnlyList<TreeNode>) => [null, Array.Empty<TreeNode>(), new[] { new TreeNode("a", [new TreeNode("b")]) }],
+            _ when type == typeof(IReadOnlySet<int>) => [null, new HashSet<int>(), new HashSet<int> { -1, int.MaxValue }, new HashSet<int> { 0 }],
+            _ when type == typeof(IReadOnlyList<IReadOnlyList<string>>) =>
+                [null, Array.Empty<IReadOnlyList<string>>(), new IReadOnlyList<string>[] { [], ["a", "b", "c"] }, new IReadOnlyList<string>[] { ["a", "b"], ["c", "d"] }],
+            _ when type == typeof(IReadOnlyList<TreeNode>) => [null, Array.Empty<TreeNode>(), new[] { new TreeNode("a", [new TreeNode("b")]), new TreeNode("c") }],
             _ when type == typeof(TreeNode) => [null, new TreeNode(string.Empty)],
-            _ when type == typeof(Sheets.SheetTone) => [null, Sheets.SheetTone.None, new Sheets.SheetTone(0, uint.MaxValue)],
+            _ when type == typeof(Sheets.SheetTone) => [null, new Sheets.SheetTone(0, uint.MaxValue), Sheets.SheetTone.None],
             _ when type == typeof(Core.Accessibility.IAccessibleTree) => [null, new RecordingAccessibleCanvas()],
             _ when type.IsValueType => [Activator.CreateInstance(type)],
             _ => [null],
