@@ -56,12 +56,14 @@ public sealed class ElementMenusTests
         _ = driver.Key(Key.Enter);
         var submenu = driver.Host.Menus[^1];
         var back = reader.Get(reader.FocusedId);
+        var firstRow = reader.Get(reader.IdOf(submenu.Source))!.Children[0];
         var returned = reader.DoAction(reader.FocusedId, 0);
 
         await Assert.That(afterTitleHover).IsSameReferenceAs(parts.File);
         await Assert.That(afterRowHover).IsEqualTo(1);
         await Assert.That(submenu.Bounds.X).IsEqualTo(root.Bounds.X);
         await Assert.That(back?.Name).IsEqualTo("Back");
+        await Assert.That(firstRow).IsEqualTo(back?.Id);
         await Assert.That(returned).IsTrue();
         await Assert.That(driver.Host.Menus[^1]).IsSameReferenceAs(root);
         driver.Click(parts.ViewMenu);

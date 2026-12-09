@@ -250,6 +250,115 @@ public sealed class ElementAccessibilityKindsTests
         await Assert.That(Node(tree, empty).Name).IsEqualTo("Tip only");
     }
 
+    /// <summary>Verifies that a tree attached while a dialog and a popup are open shows the dialog on the window and the popup under its owner.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Attach_WithADialogAndAPopupOpen_IncludesThem()
+    {
+        var picker = new DatePicker();
+        var column = new Column();
+        column.Add(picker);
+        using var driver = new ElementDriver(column, Side, Side);
+        var dialog = new Dialog();
+        driver.Host.ShowDialog(dialog);
+        driver.Host.OpenPopup(picker.Picker);
+        var both = driver.Host.Dialog is not null && driver.Host.Popup is not null;
+        using var tree = ElementAccessibility.Attach(driver.Host);
+
+        var children = tree.Get(tree.RootId)!.Children;
+
+        await Assert.That(both).IsTrue();
+        await Assert.That(children).Contains(tree.IdOf(dialog));
+        await Assert.That(tree.Get(tree.IdOf(picker))!.Children).IsEquivalentTo([tree.IdOf(picker.Picker)]);
+    }
+
+    /// <summary>
+    /// Verifies a reader's action on tool buttons, tab pages and menu items: a bar title opens its menu, an open menu's item runs,
+    /// and a submenu or heading outside an open menu, a disabled page or a page outside a tab view refuses.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DoAction_OnToolsTabsAndMenuItems()
+    {
+        var parts = Window();
+        var tool = new ToolButton { Text = "Cut" };
+        var second = new TabPage { Header = "Page two" };
+        var off = new TabPage { Header = "Off", IsEnabled = false };
+        var loose = new TabPage { Header = "Loose" };
+        var nested = new MenuItem { Text = "More" };
+        nested.Add(new MenuItem { Text = "Inner" });
+        var heading = new MenuItem { Text = "Group", IsHeading = true };
+        var file = (MenuItem)parts.Bar.Children[0];
+        file.Add(nested);
+        file.Add(heading);
+        parts.Tabs.Add(second);
+        parts.Tabs.Add(off);
+        parts.Window.Add(tool);
+        parts.Window.Add(loose);
+        using var driver = new ElementDriver(parts.Window, Side, Side);
+        using var tree = ElementAccessibility.Attach(driver.Host);
+        var cuts = 0;
+        using var watch = tool.Clicked.SubscribeSafe(_ => cuts++);
+
+        var acted = (tree.DoAction(tree.IdOf(tool), 0), tree.DoAction(tree.IdOf(second), 0));
+        var refused = (tree.DoAction(tree.IdOf(off), 0), tree.DoAction(tree.IdOf(loose), 0), tree.DoAction(tree.IdOf(nested), 0), tree.DoAction(tree.IdOf(heading), 0));
+        var opened = tree.DoAction(tree.IdOf(file), 0);
+        var open = driver.Host.IsMenuOpen;
+        var chosen = tree.DoAction(tree.IdOf(parts.MenuItem), 0);
+        var headingNode = tree.Get(tree.IdOf(heading))!;
+
+        await Assert.That(acted).IsEqualTo((true, true));
+        await Assert.That(cuts).IsEqualTo(1);
+        await Assert.That(parts.Tabs.SelectedPage).IsSameReferenceAs(second);
+        await Assert.That(refused).IsEqualTo((false, false, false, false));
+        await Assert.That(opened && open && chosen).IsTrue();
+        await Assert.That(headingNode.Actions).IsEmpty();
+    }
+
+    /// <summary>Verifies that a page not chosen is not selected and shows no children, and a point over an open menu finds its row.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Nodes_DescribeHiddenPagesAndOpenMenus()
+    {
+        var parts = Window();
+        var second = new TabPage { Header = "Page two" };
+        second.Add(new Label { Text = "y" });
+        parts.Tabs.Add(second);
+        using var driver = new ElementDriver(parts.Window, Side, Side);
+        using var tree = ElementAccessibility.Attach(driver.Host);
+        var file = (MenuItem)parts.Bar.Children[0];
+        var page = tree.Get(tree.IdOf(second))!;
+
+        ElementMenus.OpenFromBar(driver.Host, parts.Bar, file);
+        var row = ElementMenus.RowBounds(driver.Host.Look, driver.Host.Menus[0], 0);
+        var hit = tree.HitTest((int)row.X + 1, (int)row.Y + 1);
+
+        await Assert.That(page.States & AccessibleStates.Selected).IsEqualTo(AccessibleStates.None);
+        await Assert.That(page.Children).IsEmpty();
+        await Assert.That(hit).IsEqualTo(tree.IdOf(parts.MenuItem));
+    }
+
+    /// <summary>Verifies that Sync tells readers when a focused progress bar's level changes and when it is hidden.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Sync_FollowsAFocusedProgressBar()
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Side, Side);
+        using var tree = ElementAccessibility.Attach(driver.Host);
+        var told = new List<AccessibleChangeKind>();
+        using var watch = tree.Changes.SubscribeSafe(change => told.Add(change.Kind));
+        driver.Host.Focus(parts.Progress);
+        tree.Sync();
+
+        parts.Progress.Value = 0;
+        tree.Sync();
+        parts.Progress.IsVisible = false;
+        tree.Sync();
+
+        await Assert.That(told).IsEquivalentTo([AccessibleChangeKind.Focus, AccessibleChangeKind.Text, AccessibleChangeKind.States]);
+    }
+
     /// <summary>Verifies that disposing a tree detaches it from the host and a second tree is not detached by the first.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

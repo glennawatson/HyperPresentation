@@ -61,6 +61,9 @@ internal sealed class RecordingAccessibleCanvas : IAccessibleTree
         set => _changes.WhenSubscribed = value;
     }
 
+    /// <summary>Gets or sets what runs once the next time a node is focused.</summary>
+    internal Action? WhenFocused { get; set; }
+
     /// <summary>Gets or sets what runs once the next time a node is read.</summary>
     internal Action? WhenRead { get; set; }
 
@@ -87,6 +90,9 @@ internal sealed class RecordingAccessibleCanvas : IAccessibleTree
     /// <inheritdoc/>
     public bool Focus(int id)
     {
+        var hook = WhenFocused;
+        WhenFocused = null;
+        hook?.Invoke();
         FocusedId = id;
         Raise(AccessibleChangeKind.Focus);
         return id == TextId;

@@ -192,6 +192,69 @@ public sealed class CanvasAccessibilityTests
         await Assert.That(second.HasSubscriber).IsFalse();
     }
 
+    /// <summary>
+    /// Verifies that a disabled canvas refuses a reader's actions, caret and focus; that focus fails when the document refuses it or
+    /// swaps its tree meanwhile; and that the document's own focus is told only while its canvas has the keyboard.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Reader_GoesThroughOnlyToAUsableCurrentCanvas()
+    {
+        var tree = new RecordingAccessibleCanvas();
+        var canvas = new Canvas { Height = PaneHeight, AccessibleContent = tree };
+        using var column = new Column();
+        column.Add(canvas);
+        using var driver = new ElementDriver(column);
+        using var reader = ElementAccessibility.Attach(driver.Host);
+        var changed = new List<AccessibleChange>();
+        using var watch = reader.Changes.SubscribeSafe(changed.Add);
+        var text = reader.HitTest((int)canvas.Bounds.X + 1, (int)canvas.Bounds.Y + 1);
+        var root = reader.Get(text)!.ParentId;
+
+        canvas.IsEnabled = false;
+        var disabled = (reader.DoAction(text, 0), reader.SetCaret(text, 1), reader.Focus(text));
+        canvas.IsEnabled = true;
+        var refused = reader.Focus(root);
+        tree.WhenFocused = () => canvas.AccessibleContent = new RecordingAccessibleCanvas();
+        var swapped = reader.Focus(text);
+        var replacement = (RecordingAccessibleCanvas)canvas.AccessibleContent!;
+        var unfocused = changed.Count(static change => change.Kind == AccessibleChangeKind.Focus);
+        driver.Host.Focus(canvas);
+        replacement.Raise(AccessibleChangeKind.Focus);
+
+        await Assert.That(disabled).IsEqualTo((false, false, false));
+        await Assert.That(refused).IsFalse();
+        await Assert.That(swapped).IsFalse();
+        await Assert.That(unfocused).IsEqualTo(0);
+        await Assert.That(changed.Count(static change => change.Kind == AccessibleChangeKind.Focus)).IsEqualTo(1);
+        await Assert.That(reader.FocusedId).IsNotEqualTo(-1);
+    }
+
+    /// <summary>Verifies that a window's tree ignores a canvas outside the window, and changes told to it once disposed, even when disposed twice.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Reader_IgnoresOutsideCanvasesAndChangesAfterDisposal()
+    {
+        var tree = new RecordingAccessibleCanvas();
+        var outside = new Canvas();
+        using var column = new Column();
+        column.Add(new Label { Text = "x" });
+        using var driver = new ElementDriver(column);
+        var reader = ElementAccessibility.Attach(driver.Host);
+        var changed = new List<AccessibleChange>();
+        using var watch = reader.Changes.SubscribeSafe(changed.Add);
+
+        reader.ChangeCanvas(outside, tree);
+        var mounted = tree.HasSubscriber;
+        reader.Dispose();
+        reader.Dispose();
+        reader.PublishCanvasChange(outside, new(AccessibleChangeKind.Name, 1, null, null));
+
+        await Assert.That(mounted).IsFalse();
+        await Assert.That(changed).IsEmpty();
+        await Assert.That(driver.Host.Reader).IsNull();
+    }
+
     /// <summary>Verifies that a node clipped out of a canvas with no width or no height is not shown.</summary>
     /// <param name="width">The canvas width.</param>
     /// <param name="height">The canvas height.</param>
