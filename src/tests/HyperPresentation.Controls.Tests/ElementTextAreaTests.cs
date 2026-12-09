@@ -173,6 +173,17 @@ public sealed class ElementTextAreaTests
         await Assert.That(plainLines.Texts).IsEquivalentTo(["a", "b", "c"]);
     }
 
+    /// <summary>Verifies that a break inside a surrogate pair moves before the pair, and any other break stays.</summary>
+    /// <param name="at">The break.</param>
+    /// <param name="expected">Where the break should be.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(0, 0)]
+    [Arguments(1, 1)]
+    [Arguments(2, 1)]
+    public async Task KeepPair_MovesABreakOffAPair(int at, int expected) =>
+        await Assert.That(ElementTextArea.KeepPair("a😀", at)).IsEqualTo(expected);
+
     /// <summary>Makes a multi-line field with wrapping text in a column, in a driver.</summary>
     /// <returns>The field and its driver.</returns>
     private static AreaWindow Area()

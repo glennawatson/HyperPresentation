@@ -211,7 +211,7 @@ public sealed class ElementAccessibilityKindsTests
         await Assert.That(menuFocus).IsNotEqualTo(-1);
     }
 
-    /// <summary>Verifies the nodes of elements in their plain states: headings, empty lists and tabs, closed pickers and unchecked marks.</summary>
+    /// <summary>Verifies the nodes of elements in their plain states: headings, empty lists and tabs, closed pickers, unchecked marks and a canvas with no document.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Nodes_DescribePlainStates()
@@ -227,7 +227,8 @@ public sealed class ElementAccessibilityKindsTests
         var combo = new ComboBox { Items = ["a", "b"] };
         var disabled = new Button { Text = "Off", IsEnabled = false };
         var empty = new Button { ToolTip = "Tip only" };
-        foreach (var element in new Element[] { heading, body, tabs, picker, list, check, radio, combo, disabled, empty })
+        var canvas = new Canvas();
+        foreach (var element in new Element[] { heading, body, tabs, picker, list, check, radio, combo, disabled, empty, canvas })
         {
             column.Add(element);
         }
@@ -248,6 +249,7 @@ public sealed class ElementAccessibilityKindsTests
         await Assert.That(Node(tree, combo).States & AccessibleStates.Expanded).IsEqualTo(AccessibleStates.None);
         await Assert.That(Node(tree, disabled).States & AccessibleStates.Enabled).IsEqualTo(AccessibleStates.None);
         await Assert.That(Node(tree, empty).Name).IsEqualTo("Tip only");
+        await Assert.That(Node(tree, canvas).Children).IsEmpty();
     }
 
     /// <summary>Verifies that a tree attached while a dialog and a popup are open shows the dialog on the window and the popup under its owner.</summary>

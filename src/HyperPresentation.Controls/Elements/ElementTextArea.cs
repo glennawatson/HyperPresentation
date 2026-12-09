@@ -182,6 +182,13 @@ internal static class ElementTextArea
         Clipping.Restore(pass, in clip);
     }
 
+    /// <summary>Moves a break off the middle of a surrogate pair.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="at">The break, a character inside the text.</param>
+    /// <returns>The break, before the pair when it would split one; the caller keeps at least one character on the line.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int KeepPair(string text, int at) => char.IsLowSurrogate(text[at]) ? at - 1 : at;
+
     /// <summary>Gets the distance from one line to the next: the font's line with a little extra leading, which keeps long text easy to follow.</summary>
     /// <param name="look">The look.</param>
     /// <returns>The distance.</returns>
@@ -439,11 +446,4 @@ internal static class ElementTextArea
 
         return paragraph.Length;
     }
-
-    /// <summary>Moves a break off the middle of a surrogate pair.</summary>
-    /// <param name="text">The text.</param>
-    /// <param name="at">The break, a character inside the text.</param>
-    /// <returns>The break, before the pair when it would split one; the caller keeps at least one character on the line.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int KeepPair(string text, int at) => char.IsLowSurrogate(text[at]) ? at - 1 : at;
 }

@@ -133,7 +133,10 @@ public sealed class CanvasScrollTests
         await Assert.That(driver.Host.Pressed).IsNull();
     }
 
-    /// <summary>Checks that a thumb grabbed before the canvas is disabled no longer drags, and that a canvas that takes no focus is pressed without focus.</summary>
+    /// <summary>
+    /// Checks that a thumb grabbed before the canvas is disabled no longer drags, a press on the track does not drag as the pointer
+    /// moves, and a canvas that takes no focus is pressed without focus.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Pointer_ThumbOfADisabledCanvas_StaysPut()
@@ -146,11 +149,20 @@ public sealed class CanvasScrollTests
 
         _ = driver.Down(trackAcross, 1);
         var focused = driver.Host.Focused;
+        var grabbed = canvas.BarPress?.ThumbGrab is not null && driver.Host.Pressed == canvas;
         canvas.IsEnabled = false;
         _ = driver.Move(Extent, Extent);
         var scroll = canvas.Scroll;
         _ = driver.Up(Extent, Extent);
+        canvas.IsEnabled = true;
+        _ = driver.Down(trackAcross, Side >> 1);
+        var paged = canvas.Scroll;
+        _ = driver.Move(trackAcross, Side - 1);
+        var afterTrackMove = canvas.Scroll;
+        _ = driver.Up(trackAcross, Side - 1);
 
+        await Assert.That(afterTrackMove).IsEqualTo(paged);
+        await Assert.That(grabbed).IsTrue();
         await Assert.That(focused).IsNull();
         await Assert.That(scroll.Y).IsEqualTo(0);
     }
