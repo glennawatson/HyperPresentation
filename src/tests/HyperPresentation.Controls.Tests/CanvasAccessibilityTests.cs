@@ -131,12 +131,15 @@ public sealed class CanvasAccessibilityTests
         await Assert.That(registry.RootOf(canvas)).IsEqualTo(-1);
     }
 
-    /// <summary>Verifies that a change for the whole document is reported on its root, and one a faulty document sends after the window let go is dropped.</summary>
+    /// <summary>
+    /// Verifies that a change for the whole document is reported on its root, one from a mount the window no longer holds is dropped,
+    /// and a document that takes itself off its canvas while being read is removed once.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Forward_DropsChangesFromALetGoDocument()
+    public async Task Forward_DropsChangesFromAMountLetGo()
     {
-        var tree = new RecordingAccessibleCanvas { KeepsTalking = true };
+        var tree = new RecordingAccessibleCanvas();
         var canvas = new Canvas { Height = PaneHeight, AccessibleContent = tree };
         using var column = new Column();
         column.Add(canvas);
@@ -144,15 +147,20 @@ public sealed class CanvasAccessibilityTests
         using var reader = ElementAccessibility.Attach(driver.Host);
         var changed = new List<AccessibleChange>();
         using var watch = reader.Changes.SubscribeSafe(changed.Add);
+        using var registry = new CanvasAccessibility();
+        var stale = new CanvasAccessibilityMount(registry, reader, canvas, tree);
 
         tree.Raise(AccessibleChangeKind.Name, -1);
         var whole = changed.Count;
-        canvas.AccessibleContent = null;
-        var afterLetGo = changed.Count;
-        tree.Raise(AccessibleChangeKind.Name);
+        registry.Forward(stale, new(AccessibleChangeKind.Name, RecordingAccessibleCanvas.TextId, null, null));
+        var afterStale = changed.Count;
+        tree.WhenRead = () => canvas.AccessibleContent = null;
+        canvas.AccessibleContent = new RecordingAccessibleCanvas();
 
         await Assert.That(whole).IsEqualTo(1);
-        await Assert.That(changed.Count).IsEqualTo(afterLetGo);
+        await Assert.That(afterStale).IsEqualTo(whole);
+        await Assert.That(tree.HasSubscriber).IsFalse();
+        await Assert.That(changed.Count(static change => change.Kind == AccessibleChangeKind.Removed)).IsEqualTo(1);
     }
 
     /// <summary>

@@ -200,15 +200,7 @@ public static class ElementSheets
             return false;
         }
 
-        // Target finds a view only for a key press, the wheel and the pointer's press, move and release, so the last arm is a release.
-        return windowEvent.Kind switch
-        {
-            WindowEventKind.KeyDown => view.Overlay?.Handle(windowEvent, new(-1, 0, 0)) == true || Key(host, view, windowEvent.Key, windowEvent.Held),
-            WindowEventKind.Scrolled => Wheel(host, view, windowEvent),
-            WindowEventKind.PointerDown => Press(host, view, windowEvent),
-            WindowEventKind.PointerMoved => Move(host, view, windowEvent),
-            _ => Release(host, view, windowEvent),
-        };
+        return Route(host, view, windowEvent);
     }
 
     /// <summary>Scrolls a view by the wheel, across with Shift held or a sideways wheel, or zooms around the pointer with Control held.</summary>
@@ -353,6 +345,33 @@ public static class ElementSheets
         var bounds = view.Bounds;
         view.Reached(view.Layout.NearestTo(view.ScrollX + (bounds.Width * Half), view.ScrollY + (bounds.Height * Half)));
         view.Invalidate(false);
+    }
+
+    /// <summary>Gives an event to the part of a view that handles its kind.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="view">The view the event is aimed at.</param>
+    /// <param name="windowEvent">The event: a key press, the wheel, or the pointer's press, move or release.</param>
+    /// <returns><see langword="true"/> when the view used it.</returns>
+    private static bool Route(ElementHost host, SheetView view, in WindowEvent windowEvent)
+    {
+        // Target finds a view only for a key press, the wheel and the pointer's press, move and release, so what is left is a release.
+        var kind = windowEvent.Kind;
+        if (kind == WindowEventKind.KeyDown)
+        {
+            return view.Overlay?.Handle(windowEvent, new(-1, 0, 0)) == true || Key(host, view, windowEvent.Key, windowEvent.Held);
+        }
+
+        if (kind == WindowEventKind.Scrolled)
+        {
+            return Wheel(host, view, windowEvent);
+        }
+
+        if (kind == WindowEventKind.PointerDown)
+        {
+            return Press(host, view, windowEvent);
+        }
+
+        return kind == WindowEventKind.PointerMoved ? Move(host, view, windowEvent) : Release(host, view, windowEvent);
     }
 
     /// <summary>Moves a zoom easing one frame on, and settles it at its target once its time is up.</summary>

@@ -86,9 +86,11 @@ public static class CalendarPainter
             return -1;
         }
 
+        // The grid is exactly six weeks of square cells, so a point inside it is in a cell; the clamps keep rounding at the far edges in the last one.
         var side = grid.Width / Days;
-        var cell = ((int)((y - grid.Y) / side) * Days) + (int)((x - grid.X) / side);
-        return cell < Days * Weeks ? cell : -1;
+        var row = Math.Min((int)((y - grid.Y) / side), Weeks - 1);
+        var column = Math.Min((int)((x - grid.X) / side), Days - 1);
+        return (row * Days) + column;
     }
 
     /// <summary>Draws the month's name, the page-turn buttons and the day initials.</summary>

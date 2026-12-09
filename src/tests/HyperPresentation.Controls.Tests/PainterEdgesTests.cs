@@ -18,6 +18,9 @@ public sealed class PainterEdgesTests
     /// <summary>A height much taller than a calendar needs.</summary>
     private const int Tall = 2000;
 
+    /// <summary>How far in from a box's far edge a pixel is read, past its outline.</summary>
+    private const int InsideEdge = 4;
+
     /// <summary>Three segments.</summary>
     private const int Segments = 3;
 
@@ -88,5 +91,24 @@ public sealed class PainterEdgesTests
         }
 
         await Assert.That(frame.Backend.FramePixels.ToArray().Any(static value => value != 0)).IsTrue();
+    }
+
+    /// <summary>Verifies that a tool button with an app icon and no label centres the icon, and one with a label puts it first.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Draw_AppIcon_CentresWithoutALabel()
+    {
+        using var frame = new CpuFrame(Side, Side);
+        var look = TestLook.For(frame.Shapes);
+        var bare = new Elements.ToolButton { Icon = new PaintedIcon(), Text = "Save", ShowText = false, Bounds = new(0, 0, Side, Side >> 1) };
+        var labelled = new Elements.ToolButton { Icon = new PaintedIcon(), Text = "Save", ShowText = true, Bounds = new(0, Side >> 1, Side, Side >> 1) };
+        using (var pass = frame.Backend.BeginFrame())
+        {
+            ToolButtonPainter.Draw(pass, look, bare, ControlState.None);
+            ToolButtonPainter.Draw(pass, look, labelled, ControlState.None);
+        }
+
+        await Assert.That(frame.Pixel(Side >> 1, Side >> 2)).IsNotEqualTo(frame.Pixel(1, Side >> 2));
+        await Assert.That(frame.Pixel(look.Metrics.Padding + 1, (Side >> 1) + (Side >> 2))).IsNotEqualTo(frame.Pixel(Side - InsideEdge, (Side >> 1) + (Side >> 2)));
     }
 }

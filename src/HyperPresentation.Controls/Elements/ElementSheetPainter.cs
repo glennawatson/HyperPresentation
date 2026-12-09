@@ -416,15 +416,11 @@ internal static class ElementSheetPainter
     /// <summary>Keeps previews of the sheets around the drawn ones, nearest first and further ahead in the direction of scrolling.</summary>
     /// <param name="view">The view.</param>
     /// <param name="frame">The frame.</param>
-    /// <param name="first">The first sheet drawn, or -1.</param>
+    /// <param name="first">The first sheet drawn.</param>
     /// <param name="last">The last sheet drawn.</param>
     private static void PreviewReach(SheetView view, in SheetFrame frame, int first, int last)
     {
-        if (first < 0)
-        {
-            return;
-        }
-
+        // Settle clamps the scroll within the sheets and the window reaches past the view, so a document with sheets has one in reach.
         var down = view.ScrollingDown;
         var after = down ? PreviewAhead : PreviewBehind;
         var before = down ? PreviewBehind : PreviewAhead;

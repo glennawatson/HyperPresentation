@@ -36,7 +36,7 @@ public sealed class ElementSuggestionsTests
         await Assert.That(driver.Host.Popup).IsNull();
     }
 
-    /// <summary>Verifies that taking a suggestion whose match has since gone leaves the text alone and closes the list.</summary>
+    /// <summary>Verifies that taking a suggestion with none lit, or one whose match has since gone, leaves the text alone and closes the list.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Take_AfterTheMatchesEmptied_KeepsTheText()
@@ -48,11 +48,15 @@ public sealed class ElementSuggestionsTests
         using var driver = new ElementDriver(column);
         field.Text = "ap";
         ElementSuggestions.Update(driver.Host, field);
+        ElementSuggestions.Take(driver.Host, field);
+        var unlit = field.Text;
+        ElementSuggestions.Update(driver.Host, field);
         field.SuggestionList.SelectedIndex = 1;
         field.Matches.Clear();
 
         ElementSuggestions.Take(driver.Host, field);
 
+        await Assert.That(unlit).IsEqualTo("ap");
         await Assert.That(field.Text).IsEqualTo("ap");
         await Assert.That(driver.Host.Popup).IsNull();
     }

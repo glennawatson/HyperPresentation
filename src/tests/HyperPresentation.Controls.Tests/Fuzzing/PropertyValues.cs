@@ -118,6 +118,7 @@ internal static class PropertyValues
             _ when type == typeof(TreeNode) => OrNull(Node),
             _ when type == typeof(Sheets.SheetTone) => OrNull(Gen.Select(Gen.UInt, Gen.UInt, static (paper, ink) => new Sheets.SheetTone(paper, ink))),
             _ when type == typeof(Core.Accessibility.IAccessibleTree) => OrNull(Gen.Const(0).Select(static _ => new RecordingAccessibleCanvas())),
+            _ when type == typeof(IToolIcon) => OrNull(Gen.Const(new PaintedIcon())),
             _ => null,
         };
     }
@@ -172,6 +173,7 @@ internal static class PropertyValues
             _ when type == typeof(TreeNode) => [null, new TreeNode(string.Empty)],
             _ when type == typeof(Sheets.SheetTone) => [null, new Sheets.SheetTone(0, uint.MaxValue), Sheets.SheetTone.None],
             _ when type == typeof(Core.Accessibility.IAccessibleTree) => [null, new RecordingAccessibleCanvas()],
+            _ when type == typeof(IToolIcon) => [null, new PaintedIcon()],
             _ when type.IsValueType => [Activator.CreateInstance(type)],
             _ => [null],
         };

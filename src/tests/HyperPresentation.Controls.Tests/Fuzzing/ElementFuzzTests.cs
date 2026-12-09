@@ -77,7 +77,6 @@ public sealed class ElementFuzzTests
     [
         typeof(ICanvasContent),
         typeof(ITextClipboard),
-        typeof(IToolIcon),
         typeof(Sheets.ISheetSource),
         typeof(Sheets.ISheetOverlay),
         typeof(Sheets.SheetRenderer),

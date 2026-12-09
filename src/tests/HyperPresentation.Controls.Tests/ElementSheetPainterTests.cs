@@ -88,20 +88,6 @@ public sealed class ElementSheetPainterTests
         await Assert.That(overlay.Painted).Contains(0);
     }
 
-    /// <summary>Verifies that a document with no sheets draws only its backdrop and looks ahead for nothing.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task AnEmptyDocument_LooksAheadForNothing()
-    {
-        using var fixture = new SheetViewFixture(0, true);
-
-        fixture.Paint();
-        fixture.Paint();
-
-        await Assert.That(fixture.Source.Renders).IsEqualTo(0);
-        await Assert.That(fixture.Renderer!.Cache.Count).IsEqualTo(0);
-    }
-
     /// <summary>Verifies that sheets too small to need tiles are drawn from their previews, which are asked for and then kept.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

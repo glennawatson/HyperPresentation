@@ -133,19 +133,28 @@ public sealed class ElementHostTests
         host.Focus(kept);
         _ = branch.Remove(inner);
         var keptAll = host.Hovered == kept && host.Pressed == kept && host.Focused == kept;
+
+        // A popup opened from a control in the branch would give the keyboard back to it.
         branch.Add(inner);
-        host.Hovered = inner;
-        host.Pressed = inner;
         host.Focus(inner);
         host.OpenPopup(new Label { Text = "Popup" });
+        host.Hovered = inner;
+        host.Pressed = inner;
+        _ = root.Remove(branch);
+        var dropped = host.Hovered is null && host.Pressed is null;
+        host.ClosePopup();
+        var afterPopup = host.Focused;
+
+        // So would a dialog.
+        root.Add(branch);
+        host.Focus(inner);
         host.ShowDialog(new());
         _ = root.Remove(branch);
         host.CloseDialog();
-        host.ClosePopup();
 
         await Assert.That(keptAll).IsTrue();
-        await Assert.That(host.Hovered).IsNull();
-        await Assert.That(host.Pressed).IsNull();
+        await Assert.That(dropped).IsTrue();
+        await Assert.That(afterPopup).IsNull();
         await Assert.That(host.Focused).IsNull();
     }
 }
