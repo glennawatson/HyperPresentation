@@ -804,8 +804,9 @@ public sealed class RenderScheduler : IDisposable
     {
         lock (_gate)
         {
-            // Only the entry this render started is removed; a newer request queued after an invalidation stays.
-            if (!IsInvalidated(key, epoch) && _pending.TryGetValue(key, out var pending) && pending.Started && pending.Epoch == epoch)
+            // Only the entry this render started is removed; a newer request queued after an invalidation stays. An invalidation
+            // removes every started entry of its document, so a started entry of this epoch was not invalidated since.
+            if (_pending.TryGetValue(key, out var pending) && pending.Started && pending.Epoch == epoch)
             {
                 RemovePending(key);
             }

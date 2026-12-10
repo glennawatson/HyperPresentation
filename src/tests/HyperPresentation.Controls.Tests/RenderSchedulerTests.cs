@@ -609,6 +609,70 @@ public sealed class RenderSchedulerTests
         await Assert.That(tiles.Single().Key.Column).IsEqualTo((short)ColumnTwo);
     }
 
+    /// <summary>
+    /// Verifies that a failed render forgets only the work it started: not a tile its document dropped meanwhile, and not a newer
+    /// request for the same tile from another client, which still renders.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Render_Failing_ForgetsOnlyItsOwnWork()
+    {
+        using var source = new ScriptedSource(Sheets) { RenderSucceeds = false };
+        using var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var client = new RenderClient();
+        var other = new RenderClient();
+        var request = Ask(source, client, 0, RenderPriority.Visible);
+        source.WhenRendering = _ => scheduler.Invalidate(source.Id);
+
+        _ = scheduler.Request(request);
+        var dropped = await Condition.MetAsync(() => scheduler.IsIdle && source.Renders == 1);
+        source.WhenRendering = rendering =>
+        {
+            source.WhenRendering = null;
+            _ = scheduler.Request(Ask(source, other, 0, RenderPriority.Visible));
+        };
+        _ = scheduler.Request(request);
+        var both = await Condition.MetAsync(() => scheduler.IsIdle && source.Renders == ColumnThree);
+
+        await Assert.That(dropped).IsTrue();
+        await Assert.That(both).IsTrue();
+    }
+
+    /// <summary>Verifies that a page that fails to prepare after its document changed leaves the newer request for the tile to render.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Preparation_FailingAfterAChange_LeavesTheNewerRequest()
+    {
+        using var source = new ScriptedSource(Sheets);
+        var first = new Signal<RxVoid>();
+        var second = new Signal<RxVoid>();
+
+        // The page is ready once both waits are over, as a source that finished preparing it would say.
+        source.Preparing = _ => source.Prepares switch
+        {
+            1 => first,
+            ColumnTwo => second,
+            _ => Signal.Return(RxVoid.Default),
+        };
+        using var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var client = new RenderClient();
+        var request = Ask(source, client, 0, RenderPriority.Visible);
+
+        _ = scheduler.Request(request);
+        await Condition.MetAsync(() => source.Prepares == 1);
+        scheduler.Invalidate(source.Id);
+        _ = scheduler.Request(request);
+        await Condition.MetAsync(() => source.Prepares == ColumnTwo);
+        first.OnError(new InvalidOperationException("The old page could not be read."));
+        var kept = scheduler.IsPending(request.Key);
+        second.OnNext(RxVoid.Default);
+        second.OnCompleted();
+        var tiles = await TakeAsync(scheduler, 1);
+
+        await Assert.That(kept).IsTrue();
+        await Assert.That(tiles.Length).IsEqualTo(1);
+    }
+
     /// <summary>Verifies that a released signal refuses as its owner, and a released semaphore wakes nothing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
