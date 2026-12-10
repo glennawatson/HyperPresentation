@@ -16,11 +16,10 @@
     <LinkMode>None</LinkMode>
   </PropertyGroup>
 
-  <!-- The .NET 11 macOS SDK runs the test app as an app bundle, which the generated console entry point never connects back from,
-       so MacTestProgram runs AppKit on the main thread and MacTestAppDelegate runs the tests on the thread pool, from where
-       MainThread hands AppKit work back. On .NET 10 the generated entry point runs the tests, as in HyperCodecs' Apple tests: an
-       AppKit host there failed AppKit's own check that it was on the main thread. -->
-  <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">
+  <!-- AppKit only answers on the main thread, so MacTestProgram runs AppKit there and MacTestAppDelegate runs the tests on the
+       thread pool, from where MainThread hands AppKit work back. The .NET 11 macOS SDK also needs this: it runs the test app as an
+       app bundle, which the generated console entry point never connects back from. -->
+  <PropertyGroup>
     <GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>
     <DefineConstants>$(DefineConstants);APPKIT_TEST_HOST</DefineConstants>
   </PropertyGroup>

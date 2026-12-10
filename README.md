@@ -116,6 +116,8 @@ See [platform comparison](docs/platform-comparison.md) for how each HyperPresent
    <TargetFrameworks>net11.0;net11.0-macos</TargetFrameworks>
    ```
 
+   On `net10.0-macos`, call `NSApplication.Init()` at the start of `Main`, as the .NET 10 macOS template does. The .NET 10 bindings refuse AppKit calls until it has run; on .NET 11 it is not needed.
+
 2. Add a `SettingsView.ui.json` file to your project (compiled to C# automatically at build time), then open and run it:
 
    ```csharp

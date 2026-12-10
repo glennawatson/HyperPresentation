@@ -25,6 +25,9 @@ internal sealed class MacTestAppDelegate : NSApplicationDelegate
     /// <summary>Starts AppKit with this delegate and runs its loop until the tests exit the process.</summary>
     internal static void RunApplication()
     {
+        // The .NET 10 bindings take this thread as AppKit's main thread here, and refuse every AppKit call until then. The .NET 11
+        // bindings find the main thread themselves, and this call does nothing.
+        NSApplication.Init();
         var application = NSApplication.SharedApplication;
         application.Delegate = new MacTestAppDelegate();
         application.Run();

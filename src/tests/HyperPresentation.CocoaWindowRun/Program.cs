@@ -43,6 +43,9 @@ internal static class Program
     /// <returns>0 when every step worked, 1 when one did not.</returns>
     internal static int Main(string[] arguments)
     {
+        // The .NET 10 bindings take this thread as AppKit's main thread here, and refuse every AppKit call until then. The .NET 11
+        // bindings find the main thread themselves, and this call does nothing.
+        NSApplication.Init();
         var dialogs = arguments.Length > 0 && string.Equals(arguments[0], DialogsArgument, StringComparison.Ordinal);
         return Check(Console.Out, dialogs);
     }

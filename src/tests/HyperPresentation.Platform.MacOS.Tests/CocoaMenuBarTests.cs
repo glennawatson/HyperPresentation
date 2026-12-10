@@ -21,12 +21,6 @@ public sealed class CocoaMenuBarTests
     [Test]
     public async Task TargetHandsOnlyKnownCallsToTheBar()
     {
-        if (!MainThread.HasAppKitLoop)
-        {
-            Skip.Test("Menus are made on the main thread, which runs AppKit only in the .NET 11 test app.");
-            return;
-        }
-
         var quits = await MainThread.RunAsync(static () =>
         {
             var asked = new int[1];

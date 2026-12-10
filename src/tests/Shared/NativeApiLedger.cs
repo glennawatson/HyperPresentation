@@ -84,13 +84,17 @@ internal static class NativeApiLedger
             : null;
     }
 
-    /// <summary>Tells whether a type has code to drive: it is not compiler made, an interface, an enum, a delegate or an attribute.</summary>
+    /// <summary>
+    /// Tells whether a type has code to drive: it is not made by the compiler or the SDK, an interface, an enum, a delegate or an
+    /// attribute. The .NET 10 macOS SDK adds a public <c>ObjCRuntime.__Registrar__</c> to each library it builds.
+    /// </summary>
     /// <param name="metadata">The library's metadata.</param>
     /// <param name="type">The type.</param>
     /// <returns><see langword="true"/> when the type needs a reason.</returns>
     private static bool HasCode(MetadataReader metadata, TypeDefinition type)
     {
-        if (metadata.GetString(type.Name).StartsWith('<') || (type.Attributes & TypeAttributes.Interface) != 0)
+        var name = metadata.GetString(type.Name);
+        if (name.StartsWith('<') || name.StartsWith("__", StringComparison.Ordinal) || (type.Attributes & TypeAttributes.Interface) != 0)
         {
             return false;
         }
