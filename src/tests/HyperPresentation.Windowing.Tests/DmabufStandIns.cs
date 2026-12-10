@@ -45,6 +45,25 @@ internal static unsafe class DmabufStandIns
         return WaylandNative.Pipe(ends, 0) == 0 ? (ends[0], ends[1]) : (-1, -1);
     }
 
+    /// <summary>Tells whether a pipe's read end is closed, by writing to its write end, which fails once nothing can read it.</summary>
+    /// <param name="write">The pipe's write descriptor, still open.</param>
+    /// <returns><see langword="true"/> when the write failed.</returns>
+    /// <remarks>The runtime ignores SIGPIPE, so the write fails with EPIPE rather than ending the process.</remarks>
+    internal static bool ReadEndClosed(int write)
+    {
+        byte one = 1;
+        return WaylandNative.Write(write, &one, 1) < 0;
+    }
+
+    /// <summary>Tells whether a pipe's write end is closed, by reading its read end, which reaches the end at once when nothing can write to it.</summary>
+    /// <param name="read">The pipe's read descriptor, still open, with nothing written to the pipe.</param>
+    /// <returns><see langword="true"/> when the read reached the end.</returns>
+    internal static bool WriteEndClosed(int read)
+    {
+        byte one;
+        return WaylandNative.Read(read, &one, 1) == 0;
+    }
+
     /// <summary>Refuses to create an image.</summary>
     /// <param name="device">The device.</param>
     /// <param name="info">The VkImageCreateInfo.</param>

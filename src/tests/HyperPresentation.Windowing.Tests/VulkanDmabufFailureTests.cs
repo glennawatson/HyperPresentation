@@ -84,14 +84,22 @@ public sealed class VulkanDmabufFailureTests
             return;
         }
 
-        var (read, write) = DmabufStandIns.OpenPipe();
+        var first = DmabufStandIns.OpenPipe();
+        var second = DmabufStandIns.OpenPipe();
 
-        VulkanDmabufChain.CloseAll([new(read, Width, Height, Width, 0), new(write, Width, Height, Width, 0)]);
+        VulkanDmabufChain.CloseAll([new(first.Read, Width, Height, Width, 0), new(second.Write, Width, Height, Width, 0)]);
 
-        // Closing a descriptor that is already closed fails, which shows the chain closed both.
-        await Assert.That(read).IsGreaterThanOrEqualTo(0);
-        await Assert.That(WaylandNative.Close(read)).IsEqualTo(-1);
-        await Assert.That(WaylandNative.Close(write)).IsEqualTo(-1);
+        // The closed descriptors are checked through the ends the test kept, never by number: tests run in parallel, and a freed
+        // number can be handed to another test's descriptor at once.
+        var readClosed = DmabufStandIns.ReadEndClosed(first.Write);
+        var writeClosed = DmabufStandIns.WriteEndClosed(second.Read);
+        _ = WaylandNative.Close(first.Write);
+        _ = WaylandNative.Close(second.Read);
+
+        await Assert.That(first.Read).IsGreaterThanOrEqualTo(0);
+        await Assert.That(second.Read).IsGreaterThanOrEqualTo(0);
+        await Assert.That(readClosed).IsTrue();
+        await Assert.That(writeClosed).IsTrue();
     }
 
     /// <summary>Makes a context whose GPU can share images, or skips the test.</summary>
