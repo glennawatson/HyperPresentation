@@ -23,6 +23,12 @@ public sealed class Win32WindowLifecycleTests
     /// <summary>Text a clipboard that cannot take it is given.</summary>
     private const string Refused = "refused";
 
+    /// <summary>The <c>GMEM_MOVEABLE</c> flag the clipboard needs its memory made with.</summary>
+    private const uint Movable = 2;
+
+    /// <summary>The size of the memory the clipboard is said to refuse.</summary>
+    private const nuint RefusedBytes = 16;
+
     /// <summary>Why a test is skipped when the session has no desktop.</summary>
     private const string NeedsADesktop = "This session has no desktop, so the window cannot be shown or take the clipboard.";
 
@@ -181,17 +187,20 @@ public sealed class Win32WindowLifecycleTests
         var handle = (nint)window.WindowHandle;
         var copied = CopyUntilRead(window, $"{ClipboardText} {Guid.NewGuid():N}");
 
-        // The locked read goes first, while the clipboard holds text; opening it without an owner empties it.
+        // The locked read goes first, while the clipboard still holds the copied text.
         var lockedRead = Win32Clipboard.GetText(handle, Win32ClipboardStandIns.NoLock());
         var noMemory = Win32Clipboard.SetText(handle, Refused, Win32ClipboardStandIns.NoMemory());
         var noLock = Win32Clipboard.SetText(handle, Refused, Win32ClipboardStandIns.NoLock());
-        var unowned = Win32Clipboard.SetText(0, Refused);
+
+        // Windows takes text from a caller with no window, so the refusal is handed to the step that reads it.
+        var memory = Win32ClipboardMemory.Native();
+        var refused = Win32Clipboard.Taken(0, memory.Alloc(Movable, RefusedBytes));
 
         await Assert.That(copied).IsNotNull();
         await Assert.That(lockedRead).IsNull();
         await Assert.That(noMemory).IsFalse();
         await Assert.That(noLock).IsFalse();
-        await Assert.That(unowned).IsFalse();
+        await Assert.That(refused).IsFalse();
     }
 
     /// <summary>Verifies that a closed window ignores frame requests and wakes, closing twice is harmless and the screen origin is empty.</summary>

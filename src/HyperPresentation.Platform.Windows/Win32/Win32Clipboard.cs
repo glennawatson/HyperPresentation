@@ -88,14 +88,24 @@ internal static unsafe class Win32Clipboard
         }
 
         _ = NativeMethods.EmptyClipboard();
-        var taken = NativeMethods.SetClipboardData(UnicodeText, data) != 0;
+        var placed = NativeMethods.SetClipboardData(UnicodeText, data);
         _ = NativeMethods.CloseClipboard();
-        if (!taken)
+        return Taken(placed, data);
+    }
+
+    /// <summary>Tells whether the clipboard took the data, freeing the memory when it did not.</summary>
+    /// <param name="placed">What <c>SetClipboardData</c> returned: the data, or 0 when it refused it.</param>
+    /// <param name="data">The global memory holding the text.</param>
+    /// <returns><see langword="true"/> when the clipboard took the data.</returns>
+    internal static bool Taken(nint placed, nint data)
+    {
+        if (placed != 0)
         {
-            // The system only owns the memory once it has taken the data.
-            _ = NativeMethods.GlobalFree(data);
+            return true;
         }
 
-        return taken;
+        // The system only owns the memory once it has taken the data.
+        _ = NativeMethods.GlobalFree(data);
+        return false;
     }
 }
