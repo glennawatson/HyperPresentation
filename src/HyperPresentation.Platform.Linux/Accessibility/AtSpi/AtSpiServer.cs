@@ -238,7 +238,7 @@ internal sealed class AtSpiServer : IDisposable
                 // The D-Bus library's own async call, awaited once here; unsubscribing stops waiting for the answer.
                 return Signal.FromAsync(async token =>
                 {
-                    await bus.CallMethodAsync(message).WaitAsync(token).ConfigureAwait(false);
+                    await DBusCalls.ObserveFailure(bus.CallMethodAsync(message)).WaitAsync(token).ConfigureAwait(false);
                     return true;
                 });
             })
