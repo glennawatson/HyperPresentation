@@ -83,6 +83,67 @@ public static class CpuBlit
         ScaleRowsNearest(frame, frameGrid, source, sourceGrid, request, rows);
     }
 
+    /// <summary>Stretches one source row sideways into a line, blending the two nearest source pixels for each.</summary>
+    /// <param name="line">The destination line.</param>
+    /// <param name="source">The source pixels.</param>
+    /// <param name="sourceGrid">The source shape.</param>
+    /// <param name="sourceRow">The source row.</param>
+    /// <param name="walk">Where the line starts in the source and how it steps.</param>
+    /// <param name="gather">Whether to stretch eight pixels at a time with AVX2 gathers first.</param>
+    /// <param name="narrow">Whether to stretch four pixels at a time next.</param>
+    internal static void StretchLine(Span<byte> line, ReadOnlySpan<byte> source, in PixelGrid sourceGrid, int sourceRow, in SampleWalk walk, bool gather, bool narrow)
+    {
+        var target = MemoryMarshal.Cast<byte, uint>(line);
+        var row = MemoryMarshal.Cast<byte, uint>(source.Slice(sourceRow * sourceGrid.Stride, sourceGrid.Width * BytesPerPixel));
+        var (position, step) = walk;
+        var last = row.Length - 1;
+        var i = 0;
+        if (gather)
+        {
+            i = GatherSmooth(target, row, position, step);
+            position += step * i;
+        }
+
+        if (narrow)
+        {
+            for (; i <= target.Length - PixelsPerVector; i += PixelsPerVector)
+            {
+                StretchFour(target.Slice(i, PixelsPerVector), row, position, step);
+                position += step * PixelsPerVector;
+            }
+        }
+
+        for (; i < target.Length; i++)
+        {
+            var x0 = Math.Min(position >> FixedShift, last);
+            var first = row[x0];
+            var second = row[Math.Min(x0 + 1, last)];
+            var weight = (uint)((position & FractionMask) >> WeightShift);
+
+            // Flat areas such as paper need no mixing, which is most of a page.
+            target[i] = first == second ? first : Pack(Mix(Spread(first), Spread(second), weight));
+            position += step;
+        }
+    }
+
+    /// <summary>Fills one destination line by picking the nearest source pixel for each.</summary>
+    /// <param name="line">The destination line.</param>
+    /// <param name="sourceRow">The source row.</param>
+    /// <param name="start">The 16.16 source position of the first pixel.</param>
+    /// <param name="step">The 16.16 source step per destination pixel.</param>
+    /// <param name="gather">Whether to pick eight pixels at a time with AVX2 gathers first.</param>
+    internal static void SampleLineNearest(Span<uint> line, ReadOnlySpan<uint> sourceRow, int start, int step, bool gather)
+    {
+        var i = gather ? GatherNearest(line, sourceRow, start, step) : 0;
+        var position = start + (step * i);
+        var last = sourceRow.Length - 1;
+        for (; i < line.Length; i++)
+        {
+            line[i] = sourceRow[Math.Min(position >> FixedShift, last)];
+            position += step;
+        }
+    }
+
     /// <summary>Copies unscaled rows, blending only when a source row is not opaque.</summary>
     /// <param name="frame">The frame pixels.</param>
     /// <param name="frameGrid">The frame shape.</param>
@@ -146,7 +207,8 @@ public static class CpuBlit
                 MemoryMarshal.Cast<byte, uint>(line),
                 MemoryMarshal.Cast<byte, uint>(source.Slice(sourceRow * sourceGrid.Stride, sourceGrid.Width * BytesPerPixel)),
                 start,
-                stepX);
+                stepX,
+                Avx2.IsSupported);
         }
     }
 
@@ -178,7 +240,7 @@ public static class CpuBlit
                 if (sourceRow != sampledRow)
                 {
                     var from = source.Slice(sourceRow * sourceGrid.Stride, sourceGrid.Width * BytesPerPixel);
-                    SampleLineNearest(MemoryMarshal.Cast<byte, uint>(sampled), MemoryMarshal.Cast<byte, uint>(from), start, stepX);
+                    SampleLineNearest(MemoryMarshal.Cast<byte, uint>(sampled), MemoryMarshal.Cast<byte, uint>(from), start, stepX, Avx2.IsSupported);
                     sampledRow = sourceRow;
                 }
 
@@ -248,7 +310,7 @@ public static class CpuBlit
             var stretched = y0 != upperRow || y1 != lowerRow;
             if (y0 != upperRow)
             {
-                StretchLine(upper, source, sourceGrid, y0, walk);
+                StretchLine(upper, source, sourceGrid, y0, walk, Avx2.IsSupported, Vector128.IsHardwareAccelerated);
                 upperRow = y0;
             }
 
@@ -303,7 +365,7 @@ public static class CpuBlit
             return;
         }
 
-        StretchLine(lower, source, sourceGrid, pair.Below, walk);
+        StretchLine(lower, source, sourceGrid, pair.Below, walk, Avx2.IsSupported, Vector128.IsHardwareAccelerated);
     }
 
     /// <summary>Tells whether two source rows hold the same pixels.</summary>
@@ -321,47 +383,6 @@ public static class CpuBlit
 
         var width = sourceGrid.Width * BytesPerPixel;
         return source.Slice(above * sourceGrid.Stride, width).SequenceEqual(source.Slice(below * sourceGrid.Stride, width));
-    }
-
-    /// <summary>Stretches one source row sideways into a line, blending the two nearest source pixels for each.</summary>
-    /// <param name="line">The destination line.</param>
-    /// <param name="source">The source pixels.</param>
-    /// <param name="sourceGrid">The source shape.</param>
-    /// <param name="sourceRow">The source row.</param>
-    /// <param name="walk">Where the line starts in the source and how it steps.</param>
-    private static void StretchLine(Span<byte> line, ReadOnlySpan<byte> source, in PixelGrid sourceGrid, int sourceRow, in SampleWalk walk)
-    {
-        var target = MemoryMarshal.Cast<byte, uint>(line);
-        var row = MemoryMarshal.Cast<byte, uint>(source.Slice(sourceRow * sourceGrid.Stride, sourceGrid.Width * BytesPerPixel));
-        var (position, step) = walk;
-        var last = row.Length - 1;
-        var i = 0;
-        if (Avx2.IsSupported)
-        {
-            i = GatherSmooth(target, row, position, step);
-            position += step * i;
-        }
-
-        if (Vector128.IsHardwareAccelerated)
-        {
-            for (; i <= target.Length - PixelsPerVector; i += PixelsPerVector)
-            {
-                StretchFour(target.Slice(i, PixelsPerVector), row, position, step);
-                position += step * PixelsPerVector;
-            }
-        }
-
-        for (; i < target.Length; i++)
-        {
-            var x0 = Math.Min(position >> FixedShift, last);
-            var first = row[x0];
-            var second = row[Math.Min(x0 + 1, last)];
-            var weight = (uint)((position & FractionMask) >> WeightShift);
-
-            // Flat areas such as paper need no mixing, which is most of a page.
-            target[i] = first == second ? first : Pack(Mix(Spread(first), Spread(second), weight));
-            position += step;
-        }
     }
 
     /// <summary>Stretches four destination pixels at once, giving the same values as the pixel by pixel loop.</summary>
@@ -419,23 +440,6 @@ public static class CpuBlit
     /// <returns>The step.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int Step(int sourceLength, int targetLength) => (int)(((long)sourceLength << FixedShift) / targetLength);
-
-    /// <summary>Fills one destination line by picking the nearest source pixel for each.</summary>
-    /// <param name="line">The destination line.</param>
-    /// <param name="sourceRow">The source row.</param>
-    /// <param name="start">The 16.16 source position of the first pixel.</param>
-    /// <param name="step">The 16.16 source step per destination pixel.</param>
-    private static void SampleLineNearest(Span<uint> line, ReadOnlySpan<uint> sourceRow, int start, int step)
-    {
-        var i = Avx2.IsSupported ? GatherNearest(line, sourceRow, start, step) : 0;
-        var position = start + (step * i);
-        var last = sourceRow.Length - 1;
-        for (; i < line.Length; i++)
-        {
-            line[i] = sourceRow[Math.Min(position >> FixedShift, last)];
-            position += step;
-        }
-    }
 
     /// <summary>Picks the nearest source pixel for eight destination pixels at once, for as many whole eights as the line has.</summary>
     /// <param name="line">The destination pixels.</param>

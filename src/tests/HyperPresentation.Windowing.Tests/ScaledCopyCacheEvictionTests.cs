@@ -141,6 +141,24 @@ public sealed class ScaledCopyCacheEvictionTests
         await Assert.That(cache.Count).IsEqualTo(0);
     }
 
+    /// <summary>Verifies that a picture that cannot be scaled, because it was let go, fails the draw and leaves nothing kept, the second time too.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task APictureLetGo_FailsAndIsNotKept()
+    {
+        using var cache = new ScaledCopyCache();
+        var picture = new CpuPixelSurface(PictureSize, PictureSize);
+        Draw(cache, picture, LargeScaling);
+        var kept = cache.Count;
+        picture.Dispose();
+
+        await Assert.That(kept).IsEqualTo(1);
+        await Assert.That(() => Draw(cache, picture, LargeScaling)).Throws<ObjectDisposedException>();
+        await Assert.That(cache.Count).IsEqualTo(0);
+        await Assert.That(() => Draw(cache, picture, PictureSize + 1)).Throws<ObjectDisposedException>();
+        await Assert.That(cache.Count).IsEqualTo(0);
+    }
+
     /// <summary>Draws a picture scaled into the frame.</summary>
     /// <param name="cache">The cache.</param>
     /// <param name="picture">The picture.</param>

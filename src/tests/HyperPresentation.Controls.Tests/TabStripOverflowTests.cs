@@ -266,6 +266,26 @@ public sealed class TabStripOverflowTests
         await Assert.That(TabStrip.Key(tabs, key)).IsFalse();
     }
 
+    /// <summary>Checks that of every key, and values past them, only the arrows, Home and End move between a view's pages.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Key_OnlyArrowsHomeAndEnd_MoveThePage()
+    {
+        var parts = Reorderable();
+        using var tabs = parts.Tabs;
+        Key[] keys = [.. Enum.GetValues<Key>(), (Key)(-1), (Key)int.MaxValue];
+        var used = new List<Key>();
+        foreach (var key in keys)
+        {
+            if (TabStrip.Key(tabs, key))
+            {
+                used.Add(key);
+            }
+        }
+
+        await Assert.That(used).IsEquivalentTo([Key.Left, Key.Right, Key.Home, Key.End]);
+    }
+
     /// <summary>Makes a view with more tabs than a narrow window shows, and room kept after the strip for title-bar buttons.</summary>
     /// <returns>The view.</returns>
     private static TabView ManyTabs()
