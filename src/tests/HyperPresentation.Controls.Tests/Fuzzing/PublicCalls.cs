@@ -4,6 +4,7 @@
 
 using System.Reflection;
 using CsCheck;
+using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 

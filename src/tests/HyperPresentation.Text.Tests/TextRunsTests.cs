@@ -191,4 +191,26 @@ public sealed class TextRunsTests
         await Assert.That(sans.HasAll(thai)).IsFalse();
         await Assert.That(runs.Measure(thai, Style)).IsGreaterThan(0);
     }
+
+    /// <summary>
+    /// Verifies that text of no size measures nothing, and that text too large for one surface is not drawn and has a line height
+    /// that does not wrap round, where each used to give a negative width or fail sizing the run.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SizesOutsideTheScreen_MeasureAndDrawNothing()
+    {
+        using var backend = new CpuRenderBackend(static (_, _, _) => { });
+        using var runs = new TextRuns(backend.Surfaces);
+        var negative = new TextStyle(-1, TextWeight.Normal);
+        var huge = new TextStyle(int.MaxValue, TextWeight.Strong) { Family = TextFamily.Mono };
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(runs.Measure(Word, negative)).IsEqualTo(0);
+            await Assert.That(TextRuns.LineHeight(negative)).IsGreaterThanOrEqualTo(0);
+            await Assert.That(runs.Get(Word, huge, Black).Surface).IsNull();
+            await Assert.That(TextRuns.LineHeight(huge)).IsEqualTo(int.MaxValue);
+        }
+    }
 }

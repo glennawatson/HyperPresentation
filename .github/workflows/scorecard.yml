@@ -12,7 +12,7 @@ cache-mode: none
 jobs:
   analysis:
     permissions:
-      contents: read
-      id-token: write
-      security-events: write
+      contents: read # reads the repository settings Scorecard checks
+      id-token: write # publishes the results to the OpenSSF API
+      security-events: write # uploads the results to code scanning
     uses: glennawatson/actions-common/.github/workflows/workflow-common-scorecard.yml@1466373ee76126c7728eec3a39829b77f917071d # main

@@ -24,6 +24,9 @@ public sealed class TextRuns : IDisposable
     /// <summary>The pixels of room left around a run, so anti-aliased edges are not cut.</summary>
     private const int Padding = 1;
 
+    /// <summary>The most pixels a run's surface holds: as many as a surface of four-byte pixels can.</summary>
+    private static readonly double MostRunPixels = (double)Array.MaxLength / sizeof(uint);
+
     /// <summary>The run of empty text.</summary>
     private static readonly TextRun Empty = new(null, 0, 0);
 
@@ -52,17 +55,17 @@ public sealed class TextRuns : IDisposable
 
     /// <summary>Gets the height of a line of text, from the top of its run to the bottom.</summary>
     /// <param name="style">The style.</param>
-    /// <returns>The height in pixels, with a pixel of room above and below.</returns>
+    /// <returns>The height in pixels, with a pixel of room above and below; never negative, and at most <see cref="int.MaxValue"/>.</returns>
     public static int LineHeight(in TextStyle style) =>
-        FaceOf(style) is { } face ? (int)MathF.Ceiling(face.Ascent(style.Size) + face.Descent(style.Size)) + Padding + Padding : 0;
+        FaceOf(style) is { } face ? (int)Math.Clamp(Math.Ceiling((double)face.Ascent(style.Size) + face.Descent(style.Size)) + Padding + Padding, 0, int.MaxValue) : 0;
 
     /// <summary>Measures text without keeping or drawing anything; it allocates nothing.</summary>
     /// <param name="text">The text.</param>
     /// <param name="style">The style.</param>
-    /// <returns>The width in pixels, rounded up.</returns>
+    /// <returns>The width in pixels, rounded up; nothing for text of no size, as such text is not drawn.</returns>
     public int Measure(ReadOnlySpan<char> text, in TextStyle style)
     {
-        if (FaceOf(style) is not { } face || text.IsEmpty)
+        if (FaceOf(style) is not { } face || text.IsEmpty || style.Size <= 0)
         {
             return 0;
         }
@@ -98,7 +101,7 @@ public sealed class TextRuns : IDisposable
     /// <param name="text">The text.</param>
     /// <param name="style">The style.</param>
     /// <param name="color">The colour as 0xAARRGGBB.</param>
-    /// <returns>The run.</returns>
+    /// <returns>The run; one without a surface for text of no size, or too large for one surface to hold.</returns>
     public TextRun Get(string text, in TextStyle style, uint color)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -155,8 +158,16 @@ public sealed class TextRuns : IDisposable
             }
         }
 
-        var width = (int)MathF.Ceiling(measured) + Padding + Padding;
-        var height = (int)MathF.Ceiling(ascent + descent) + Padding + Padding;
+        // A run is one surface, so text too large for any surface to hold is not drawn, as text of no size is not.
+        var wide = Math.Ceiling((double)measured) + Padding + Padding;
+        var high = Math.Ceiling((double)ascent + descent) + Padding + Padding;
+        if (!(wide * high <= MostRunPixels))
+        {
+            return Empty;
+        }
+
+        var width = (int)wide;
+        var height = (int)high;
         _coverage.Reset(width, height);
         var baseline = Padding + ascent;
         if (plain)

@@ -1,0 +1,54 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using CsCheck;
+using HyperPresentation.Testing;
+using HyperPresentation.Windowing.Rendering;
+
+namespace HyperPresentation.Windowing.Tests;
+
+/// <summary>Checks the colour helpers against plain rounded arithmetic over every input they document.</summary>
+public sealed class PremultipliedColorFuzzTests
+{
+    /// <summary>The largest channel value.</summary>
+    private const int ChannelMax = 255;
+
+    /// <summary>Verifies that dividing any product of two channels by 255 rounds to the nearest whole number, as plain division does.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DivideBy255_EveryProduct_RoundsToNearest()
+    {
+        var wrong = Enumerable.Range(0, (ChannelMax * ChannelMax) + 1).Where(static product => PremultipliedColor.DivideBy255(product) != Rounded(product)).ToArray();
+
+        await Assert.That(wrong).IsEmpty();
+    }
+
+    /// <summary>Verifies that premultiplying any colour scales each channel by its alpha, and that the vertex form only swaps red and blue.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FromArgb_AnyColour_ScalesEachChannelByAlpha()
+    {
+        var checkedCases = 0;
+        Gen.UInt.Sample(
+            argb =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var alpha = (int)(argb >> 24);
+                var expected = ((uint)alpha << 24)
+                    | ((uint)Rounded((int)((argb >> 16) & ChannelMax) * alpha) << 16)
+                    | ((uint)Rounded((int)((argb >> 8) & ChannelMax) * alpha) << 8)
+                    | (uint)Rounded((int)(argb & ChannelMax) * alpha);
+                var swapped = (expected & 0xFF00FF00) | ((expected >> 16) & ChannelMax) | ((expected & ChannelMax) << 16);
+                return PremultipliedColor.FromArgb(argb) == expected && PremultipliedColor.ToVertexColor(argb) == swapped;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Divides by 255 the plain way, rounding to the nearest; a product of whole numbers never lands on a half.</summary>
+    /// <param name="product">The product.</param>
+    /// <returns>The rounded quotient.</returns>
+    private static int Rounded(int product) => (int)Math.Round(product / (double)ChannelMax);
+}

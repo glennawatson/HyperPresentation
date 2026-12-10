@@ -14,9 +14,9 @@ jobs:
   build:
     name: Build and test
     permissions:
-      contents: read
-      actions: write
-      pull-requests: write
+      contents: read # checks out the code
+      actions: write # deletes the temporary test artifacts of each system once the coverage is merged
+      pull-requests: write # comments the Snyk results on the pull request
     uses: glennawatson/actions-common/.github/workflows/workflow-common-setup-and-build.yml@1466373ee76126c7728eec3a39829b77f917071d # main
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

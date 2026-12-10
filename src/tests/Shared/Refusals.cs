@@ -4,7 +4,7 @@
 
 using System.Reflection;
 
-namespace HyperPresentation.Controls.Tests.Fuzzing;
+namespace HyperPresentation.Testing;
 
 /// <summary>Runs fuzzed calls that may refuse input outside their contract, and lets every other failure escape.</summary>
 internal static class Refusals
@@ -27,8 +27,8 @@ internal static class Refusals
         }
     }
 
-    /// <summary>Gets whether an exception is a documented refusal.</summary>
+    /// <summary>Gets whether an exception is a documented refusal: bad input or state, or a cancellation the caller already asked for.</summary>
     /// <param name="exception">The exception.</param>
-    /// <returns>Whether it refuses bad input or state.</returns>
-    private static bool IsRefusal(Exception? exception) => exception is ArgumentException or InvalidOperationException;
+    /// <returns>Whether it refuses bad input or state, or stops for a cancelled token.</returns>
+    private static bool IsRefusal(Exception? exception) => exception is ArgumentException or InvalidOperationException or OperationCanceledException;
 }

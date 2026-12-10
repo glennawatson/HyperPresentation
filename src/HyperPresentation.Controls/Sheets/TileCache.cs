@@ -192,12 +192,13 @@ public sealed class TileCache : IDisposable
         return null;
     }
 
-    /// <summary>Gets the newest tile when it is still in a list, the last thing to evict when nothing else is left.</summary>
+    /// <summary>
+    /// Gets the newest tile when it is still cached, the last thing to evict when nothing else is left. When the previews are over
+    /// their share and no other preview can go, the newest tile is the one preview left, so it never names a full tile there.
+    /// </summary>
     /// <param name="newest">The tile being added, or <see langword="null"/>.</param>
-    /// <param name="list">The list to look in, or <see langword="null"/> for either.</param>
     /// <returns>The newest tile, or <see langword="null"/>.</returns>
-    private static LinkedListNode<CacheEntry>? Itself(LinkedListNode<CacheEntry>? newest, LinkedList<CacheEntry>? list) =>
-        newest?.List is { } holder && (list is null || holder == list) ? newest : null;
+    private static LinkedListNode<CacheEntry>? Itself(LinkedListNode<CacheEntry>? newest) => newest?.List is null ? null : newest;
 
     /// <summary>Removes the entries of a list that belong to one of two documents, or to one page of them.</summary>
     /// <param name="list">The list.</param>
@@ -228,7 +229,7 @@ public sealed class TileCache : IDisposable
     /// <param name="newest">The node just added, or <see langword="null"/>.</param>
     private void Trim(LinkedListNode<CacheEntry>? newest)
     {
-        while (PreviewBytes > BudgetBytes / PreviewShare && (Victim(_previews, newest) ?? Itself(newest, _previews)) is { } excess)
+        while (PreviewBytes > BudgetBytes / PreviewShare && (Victim(_previews, newest) ?? Itself(newest)) is { } excess)
         {
             _ = _entries.Remove(excess.Value.Key);
             Release(excess);
@@ -236,7 +237,7 @@ public sealed class TileCache : IDisposable
 
         while (CurrentBytes > BudgetBytes)
         {
-            var victim = Victim(_recency, newest) ?? Victim(_previews, newest) ?? Itself(newest, null);
+            var victim = Victim(_recency, newest) ?? Victim(_previews, newest) ?? Itself(newest);
             if (victim is null)
             {
                 return;

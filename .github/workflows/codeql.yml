@@ -18,10 +18,10 @@ concurrency:
 jobs:
   analyze:
     permissions:
-      contents: read
-      actions: read
-      packages: read
-      security-events: write
+      contents: read # checks out the code
+      actions: read # reads the workflow run CodeQL reports against
+      packages: read # reads the CodeQL query packs
+      security-events: write # uploads the CodeQL results to code scanning
     uses: glennawatson/actions-common/.github/workflows/workflow-common-codeql.yml@1466373ee76126c7728eec3a39829b77f917071d # main
     with:
       solutionFile: HyperPresentation.slnx

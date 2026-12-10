@@ -15,6 +15,12 @@ namespace HyperPresentation.Text;
 /// outlines drawn into a coverage buffer. The glyphs of the first few hundred characters, which nearly all interface text
 /// uses, are kept once looked up, so measuring a label is a table read per character.
 /// </summary>
+/// <remarks>
+/// The tables of a font are read as they are first needed, and fallback fonts come from the system's font folders, so a damaged
+/// table can surface long after the face opened. Every read here treats a damaged table as a font without that part: a character it
+/// cannot look up is missing, a glyph whose width it cannot read takes no room, text it cannot shape is laid out one glyph per
+/// character, and an outline it cannot read draws what it read before the damage.
+/// </remarks>
 [DebuggerDisplay("FontFace: {Program.GlyphCount} glyphs")]
 public sealed class FontFace
 {
@@ -29,6 +35,9 @@ public sealed class FontFace
 
     /// <summary>The shaper of the face, made the first time text needs shaping.</summary>
     private OpenTypeShaper? _shaper;
+
+    /// <summary>1 once shaping has met a damaged layout table, after which text is laid out one glyph per character.</summary>
+    private int _unshaped;
 
     /// <summary>Initializes a new instance of the <see cref="FontFace"/> class.</summary>
     /// <param name="program">The font program.</param>
@@ -101,7 +110,7 @@ public sealed class FontFace
         var units = 0F;
         foreach (var rune in text.EnumerateRunes())
         {
-            units += Program.GetAdvanceWidth(GlyphOf(rune));
+            units += AdvanceUnits(GlyphOf(rune));
         }
 
         return units * size / Program.UnitsPerEm;
@@ -110,14 +119,44 @@ public sealed class FontFace
     /// <summary>Shapes a text with the face's OpenType layout tables: joining, reordering, ligatures, marks and kerning.</summary>
     /// <param name="text">The text, all in this face.</param>
     /// <param name="glyphs">Receives the glyphs in visual order, with advances and offsets as shares of an em.</param>
-    internal void Shape(ReadOnlySpan<char> text, List<ShapedGlyph> glyphs) =>
-        _ = (_shaper ??= new(new ShapingFont(Program))).Shape(text, ShapingOptions.Default, glyphs);
+    internal void Shape(ReadOnlySpan<char> text, List<ShapedGlyph> glyphs)
+    {
+        if (Volatile.Read(ref _unshaped) == 0)
+        {
+            try
+            {
+                _ = (_shaper ??= new(new ShapingFont(Program))).Shape(text, ShapingOptions.Default, glyphs);
+                return;
+            }
+            catch (FontFormatException)
+            {
+                Volatile.Write(ref _unshaped, 1);
+            }
+        }
+
+        Unshaped(text, glyphs);
+    }
 
     /// <summary>Gets how far a glyph moves the pen.</summary>
     /// <param name="glyph">The glyph.</param>
     /// <param name="size">The size in pixels per em.</param>
     /// <returns>The advance in pixels.</returns>
-    internal float Advance(int glyph, float size) => Program.GetAdvanceWidth(glyph) * size / Program.UnitsPerEm;
+    internal float Advance(int glyph, float size) => AdvanceUnits(glyph) * size / Program.UnitsPerEm;
+
+    /// <summary>Gets the glyph of a code point from the character map, or none when the map is damaged.</summary>
+    /// <param name="codePoint">The code point.</param>
+    /// <returns>The glyph, or 0 or less when the face has none.</returns>
+    internal int GlyphOfCodePoint(int codePoint)
+    {
+        try
+        {
+            return Program.GetGlyphByUnicode(codePoint);
+        }
+        catch (FontFormatException)
+        {
+            return 0;
+        }
+    }
 
     /// <summary>Gets the glyph of a character, or the missing glyph.</summary>
     /// <param name="rune">The character.</param>
@@ -149,7 +188,15 @@ public sealed class FontFace
     internal void DrawGlyph(int glyph, float size, TextOrigin origin, CoverageBuffer buffer)
     {
         var pen = new OutlinePen(buffer, size / Program.UnitsPerEm, origin.X, origin.Baseline);
-        Program.DecodeGlyph(glyph, ref pen);
+        try
+        {
+            Program.DecodeGlyph(glyph, ref pen);
+        }
+        catch (FontFormatException)
+        {
+            // A damaged outline keeps what was read before the damage, closed like any other.
+        }
+
         pen.Close();
     }
 
@@ -170,7 +217,7 @@ public sealed class FontFace
         var value = rune.Value;
         if ((uint)value >= KeptCharacters)
         {
-            return Program.GetGlyphByUnicode(value);
+            return GlyphOfCodePoint(value);
         }
 
         // Two threads that look up the same character store the same glyph, so a race only repeats the search.
@@ -178,10 +225,40 @@ public sealed class FontFace
         var glyph = Volatile.Read(ref slot);
         if (glyph == Unknown)
         {
-            glyph = Program.GetGlyphByUnicode(value);
+            glyph = GlyphOfCodePoint(value);
             Volatile.Write(ref slot, glyph);
         }
 
         return glyph;
+    }
+
+    /// <summary>Gets how far a glyph moves the pen in font units, or nothing when the metrics are damaged.</summary>
+    /// <param name="glyph">The glyph.</param>
+    /// <returns>The advance in font units.</returns>
+    private float AdvanceUnits(int glyph)
+    {
+        try
+        {
+            return Program.GetAdvanceWidth(glyph);
+        }
+        catch (FontFormatException)
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>Lays a text out one glyph per character, in the order of the text, for a face whose layout tables are damaged.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="glyphs">Receives the glyphs, with advances as shares of an em.</param>
+    private void Unshaped(ReadOnlySpan<char> text, List<ShapedGlyph> glyphs)
+    {
+        glyphs.Clear();
+        var cluster = 0;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            var glyph = GlyphOf(rune);
+            glyphs.Add(new(glyph, cluster, AdvanceUnits(glyph) / Program.UnitsPerEm, 0, 0));
+            cluster += rune.Utf16SequenceLength;
+        }
     }
 }

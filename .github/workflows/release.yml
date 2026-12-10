@@ -28,6 +28,11 @@ on:
         default: ''
 permissions:
   contents: read
+
+# Two releases at once would race for the same tag; a second waits, and a release under way is never cancelled.
+concurrency:
+  group: release
+  cancel-in-progress: false
 jobs:
   build:
     name: Build and pack the NuGet libraries
@@ -97,13 +102,13 @@ jobs:
         path: packages/*.nupkg
         if-no-files-found: error
   sign:
+    name: Sign the NuGet packages
     needs: build
     runs-on: ubuntu-latest
     environment:
       name: release
     permissions:
-      contents: read
-      packages: read
+      contents: read # reads the repository the run belongs to
     env:
       CERTUM_USER_ID: ${{ secrets.CERTUM_USER_ID }}
       CERTUM_OTP_URI: ${{ secrets.CERTUM_OTP_URI }}
@@ -129,13 +134,14 @@ jobs:
         path: signed/*.nupkg
         if-no-files-found: error
   publish-nuget:
+    name: Publish the signed packages to NuGet
     needs: [build, sign]
     runs-on: ubuntu-latest
     environment:
       name: release
     permissions:
-      contents: read
-      id-token: write
+      contents: read # checks out the publishing script
+      id-token: write # signs in to NuGet with trusted publishing
     steps:
     - name: Checkout publishing script
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -167,7 +173,7 @@ jobs:
     - build
     - publish-nuget
     permissions:
-      contents: write
+      contents: write # creates the tag and the GitHub release
     uses: glennawatson/actions-common/.github/workflows/workflow-common-create-release.yml@1466373ee76126c7728eec3a39829b77f917071d # main
     with:
       version: ${{ needs.build.outputs.semver2 }}

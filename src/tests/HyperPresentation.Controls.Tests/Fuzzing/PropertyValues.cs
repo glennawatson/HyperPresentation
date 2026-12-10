@@ -14,25 +14,16 @@ namespace HyperPresentation.Controls.Tests.Fuzzing;
 internal static class PropertyValues
 {
     /// <summary>The longest list generated for a list property.</summary>
-    private const int ListLength = 6;
+    private const int ListLength = FuzzValues.ListLength;
 
     /// <summary>The largest side of a generated picture.</summary>
     private const int PictureSide = 6;
 
-    /// <summary>The largest ordinary number generated for a size or position.</summary>
+    /// <summary>The largest ordinary number used in a typical time.</summary>
     private const int Ordinary = 2_000;
 
-    /// <summary>The lowest ordinary number generated, a little below zero.</summary>
-    private const int Low = -50;
-
     /// <summary>The largest index-like number generated.</summary>
-    private const int IndexLimit = 400;
-
-    /// <summary>A negative index further below the usual "none" marker.</summary>
-    private const int FarNegative = -2;
-
-    /// <summary>The longest generated time span, in milliseconds.</summary>
-    private const int Milliseconds = 100_000;
+    private const int IndexLimit = FuzzValues.IndexLimit;
 
     /// <summary>The last minute of a day.</summary>
     private const int LastMinute = (24 * 60) - 1;
@@ -44,14 +35,10 @@ internal static class PropertyValues
     private const int TypicalYear = 2026;
 
     /// <summary>Gets edge doubles, including the values arithmetic gets wrong.</summary>
-    internal static Gen<double> Double { get; } = Gen.Frequency(
-        (FuzzCounts.Common, Gen.Double[Low, Ordinary]),
-        (FuzzCounts.Rare, Gen.OneOf(double.NaN, double.PositiveInfinity, double.NegativeInfinity, 0D, -1D, double.MaxValue, double.MinValue, double.Epsilon)));
+    internal static Gen<double> Double => FuzzValues.Double;
 
     /// <summary>Gets edge integers, including the extremes and negative indexes.</summary>
-    internal static Gen<int> Int { get; } = Gen.Frequency(
-        (FuzzCounts.Common, Gen.Int[-1, IndexLimit]),
-        (FuzzCounts.Rare, Gen.OneOf(int.MinValue, int.MaxValue, FarNegative, 0)));
+    internal static Gen<int> Int => FuzzValues.Int;
 
     /// <summary>Gets any minute of the day.</summary>
     private static Gen<TimeOnly> Time { get; } = Gen.Int[0, LastMinute].Select(static minutes => TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(minutes)));
@@ -78,51 +65,7 @@ internal static class PropertyValues
     /// <summary>Gets the generator for a property type, or <see langword="null"/> when the type cannot be generated.</summary>
     /// <param name="type">The property type.</param>
     /// <returns>The generator.</returns>
-    internal static Gen<object?>? For(Type type)
-    {
-        if (type.IsEnum)
-        {
-            var values = Enum.GetValuesAsUnderlyingType(type);
-            var count = values.Length;
-            return Gen.Int[-1, count + 1].Select(index => (object?)Enum.ToObject(type, index >= 0 && index < count ? values.GetValue(index)! : index + IndexLimit));
-        }
-
-        return type switch
-        {
-            _ when type == typeof(bool) => Box(Gen.Bool),
-            _ when type == typeof(double) => Box(Double),
-            _ when type == typeof(float) => Box(Double.Select(static value => (float)value)),
-            _ when type == typeof(int) => Box(Int),
-            _ when type == typeof(long) => Box(Int.Select(static value => (long)value)),
-            _ when type == typeof(short) => Box(Int.Select(static value => (short)Math.Clamp(value, short.MinValue, short.MaxValue))),
-            _ when type == typeof(uint) => Box(Gen.UInt),
-            _ when type == typeof(uint?) => Box(Gen.UInt.Nullable()),
-            _ when type == typeof(string) => Box(FuzzInputs.Text),
-            _ when type == typeof(TimeSpan) => Box(Gen.Int[-Milliseconds, Milliseconds].Select(static value => TimeSpan.FromMilliseconds(value))),
-            _ when type == typeof(DateOnly) => Box(Date),
-            _ when type == typeof(DateOnly?) => Box(Date.Nullable()),
-            _ when type == typeof(TimeOnly?) => Box(Time.Nullable()),
-            _ when type == typeof(TimeOnly) => Box(Time),
-            _ when type == typeof(Painting.ControlSize) => Box(Gen.Select(Double, Double, static (width, height) => new Painting.ControlSize(width, height))),
-            _ when type == typeof(Key) => Box(FuzzInputs.Key),
-            _ when type == typeof(KeyModifiers) => Box(FuzzInputs.Modifiers),
-            _ when type == typeof(Conventions.InputConventions) => Box(FuzzInputs.Conventions),
-            _ when type == typeof(LayoutRect) => Box(Gen.Select(Double, Double, Double, Double, static (x, y, width, height) => new LayoutRect(x, y, width, height))),
-            _ when type == typeof(ImagePixels) => OrNull(Picture),
-            _ when type == typeof(ReadOnlyMemory<byte>) => Box(Gen.Byte.Array[0, IndexLimit].Select(static bytes => new ReadOnlyMemory<byte>(bytes))),
-            _ when type == typeof(IReadOnlyList<string>) => OrNull(FuzzInputs.Text.Select(static text => text ?? string.Empty).Array[0, ListLength]),
-            _ when type == typeof(IReadOnlyList<int>) => OrNull(Int.Array[0, ListLength]),
-            _ when type == typeof(IReadOnlyList<uint>) => OrNull(Gen.UInt.Array[0, ListLength]),
-            _ when type == typeof(IReadOnlySet<int>) => OrNull(Int.Array[0, ListLength].Select(static values => new HashSet<int>(values))),
-            _ when type == typeof(IReadOnlyList<IReadOnlyList<string>>) => OrNull(Gen.String.Array[0, ListLength].Select(static row => (IReadOnlyList<string>)row).Array[0, ListLength]),
-            _ when type == typeof(IReadOnlyList<TreeNode>) => OrNull(Node.Array[0, ListLength]),
-            _ when type == typeof(TreeNode) => OrNull(Node),
-            _ when type == typeof(Sheets.SheetTone) => OrNull(Gen.Select(Gen.UInt, Gen.UInt, static (paper, ink) => new Sheets.SheetTone(paper, ink))),
-            _ when type == typeof(Core.Accessibility.IAccessibleTree) => OrNull(Gen.Const(0).Select(static _ => new RecordingAccessibleCanvas())),
-            _ when type == typeof(IToolIcon) => OrNull(Gen.Const(new PaintedIcon())),
-            _ => null,
-        };
-    }
+    internal static Gen<object?>? For(Type type) => Controls(type) ?? FuzzValues.For(type);
 
     /// <summary>
     /// Gets the edge values of a type: the extremes, zero, values outside an enumeration, null and empty. The last value is the most
@@ -180,15 +123,40 @@ internal static class PropertyValues
         };
     }
 
+    /// <summary>Gets the generator for a type only this library has, such as a date, a key or a picture.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns>The generator, or <see langword="null"/> for any other type.</returns>
+    private static Gen<object?>? Controls(Type type) =>
+        type switch
+        {
+            _ when type == typeof(DateOnly) => Box(Date),
+            _ when type == typeof(DateOnly?) => Box(Date.Nullable()),
+            _ when type == typeof(TimeOnly?) => Box(Time.Nullable()),
+            _ when type == typeof(TimeOnly) => Box(Time),
+            _ when type == typeof(Painting.ControlSize) => Box(Gen.Select(Double, Double, static (width, height) => new Painting.ControlSize(width, height))),
+            _ when type == typeof(Key) => Box(FuzzInputs.Key),
+            _ when type == typeof(KeyModifiers) => Box(FuzzInputs.Modifiers),
+            _ when type == typeof(Conventions.InputConventions) => Box(FuzzInputs.Conventions),
+            _ when type == typeof(LayoutRect) => Box(Gen.Select(Double, Double, Double, Double, static (x, y, width, height) => new LayoutRect(x, y, width, height))),
+            _ when type == typeof(ImagePixels) => OrNull(Picture),
+            _ when type == typeof(IReadOnlyList<IReadOnlyList<string>>) => OrNull(Gen.String.Array[0, ListLength].Select(static row => (IReadOnlyList<string>)row).Array[0, ListLength]),
+            _ when type == typeof(IReadOnlyList<TreeNode>) => OrNull(Node.Array[0, ListLength]),
+            _ when type == typeof(TreeNode) => OrNull(Node),
+            _ when type == typeof(Sheets.SheetTone) => OrNull(Gen.Select(Gen.UInt, Gen.UInt, static (paper, ink) => new Sheets.SheetTone(paper, ink))),
+            _ when type == typeof(Core.Accessibility.IAccessibleTree) => OrNull(Gen.Const(0).Select(static _ => new RecordingAccessibleCanvas())),
+            _ when type == typeof(IToolIcon) => OrNull(Gen.Const(new PaintedIcon())),
+            _ => null,
+        };
+
     /// <summary>Boxes a generator's values.</summary>
     /// <typeparam name="T">The value type.</typeparam>
     /// <param name="values">The values.</param>
     /// <returns>The boxed generator.</returns>
-    private static Gen<object?> Box<T>(Gen<T> values) => values.Select(static value => (object?)value);
+    private static Gen<object?> Box<T>(Gen<T> values) => FuzzValues.Box(values);
 
     /// <summary>Boxes a generator's values and sometimes yields null instead.</summary>
     /// <typeparam name="T">The value type.</typeparam>
     /// <param name="values">The values.</param>
     /// <returns>The generator.</returns>
-    private static Gen<object?> OrNull<T>(Gen<T> values) => Gen.Frequency((FuzzCounts.Common, Box(values)), (FuzzCounts.Rare, Gen.Const((object?)null)));
+    private static Gen<object?> OrNull<T>(Gen<T> values) => FuzzValues.OrNull(values);
 }

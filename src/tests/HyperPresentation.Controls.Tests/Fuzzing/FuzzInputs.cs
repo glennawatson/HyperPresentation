@@ -18,9 +18,6 @@ internal static class FuzzInputs
     /// <summary>The largest value that sets only defined modifier bits.</summary>
     private const int ModifierBits = 15;
 
-    /// <summary>Text fragments known to trip up parsers and label builders.</summary>
-    private static readonly string[] Hostile = [string.Empty, " ", "KDE", "kde", "GNOME", "plasma:KDE", "\0", "\u202e", "..", "%00", "C:\\", "😀", new('x', KeyLimit)];
-
     /// <summary>Gets any defined key, the reserved Other, or a value outside the enumeration.</summary>
     internal static Gen<Key> Key { get; } = Gen.Frequency((FuzzCounts.Common, Gen.Enum<Key>()), (FuzzCounts.Rare, Gen.Int[-1, KeyLimit].Select(static value => (Key)value)));
 
@@ -35,8 +32,5 @@ internal static class FuzzInputs
         (FuzzCounts.Rare, Gen.Select(Modifiers, Gen.Bool, Gen.Enum<DialogButtonOrder>(), Gen.Bool, static (word, arrows, order, symbols) => new InputConventions(word, arrows, order, symbols))));
 
     /// <summary>Gets text mixing hostile fragments with random strings, or null.</summary>
-    internal static Gen<string?> Text { get; } = Gen.Frequency(
-        (FuzzCounts.Common, Gen.OneOf(Hostile).Select(static text => (string?)text)),
-        (FuzzCounts.Common, Gen.String.Select(static text => (string?)text)),
-        (FuzzCounts.Rare, Gen.Const((string?)null)));
+    internal static Gen<string?> Text => FuzzValues.Text;
 }
