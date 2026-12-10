@@ -5,6 +5,11 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using AppKit;
+using CoreAnimation;
+using CoreGraphics;
+using Foundation;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Rendering.Metal;
@@ -17,10 +22,11 @@ namespace HyperPresentation.Platform.MacOS.Cocoa;
 
 /// <summary>
 /// A native Cocoa window that draws the app's canvas through a render backend and reports its input as <see cref="WindowEvent"/>
-/// values. It pulls events from the application's queue itself, so no subclass or delegate is registered with the Objective-C
-/// runtime. Apart from <see cref="Wake"/> and <see cref="RequestFrame"/>, every member runs on the thread that made the window.
+/// values. It pulls events from the application's queue itself, so it needs no window delegate. Apart from <see cref="Wake"/> and
+/// <see cref="RequestFrame"/>, every member runs on the thread that made the window.
 /// </summary>
 [DebuggerDisplay("CocoaWindow: {ClientSize}")]
+[SupportedOSPlatform("macos15.0")]
 public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
 {
     /// <summary>The first window width in points.</summary>
@@ -30,61 +36,10 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     private const double InitialHeight = 768;
 
     /// <summary>The style of a window with a title, a close button, a minimise button and a resizable frame.</summary>
-    private const nuint WindowStyle = 15;
-
-    /// <summary>The backing store type every modern window uses.</summary>
-    private const nuint BufferedBacking = 2;
+    private const NSWindowStyle WindowStyle = NSWindowStyle.Titled | NSWindowStyle.Closable | NSWindowStyle.Miniaturizable | NSWindowStyle.Resizable;
 
     /// <summary>The milliseconds in a second.</summary>
     private const double MillisecondsPerSecond = 1000;
-
-    /// <summary>The event type of an application defined event, which <see cref="Wake"/> posts.</summary>
-    private const nuint ApplicationDefined = 15;
-
-    /// <summary>The event type of the left button going down.</summary>
-    private const nuint LeftDown = 1;
-
-    /// <summary>The event type of the left button coming up.</summary>
-    private const nuint LeftUp = 2;
-
-    /// <summary>The event type of the right button going down.</summary>
-    private const nuint RightDown = 3;
-
-    /// <summary>The event type of the right button coming up.</summary>
-    private const nuint RightUp = 4;
-
-    /// <summary>The event type of the pointer moving with no button held.</summary>
-    private const nuint MouseMoved = 5;
-
-    /// <summary>The NSEvent type for leaving a tracking area.</summary>
-    private const nuint MouseExited = 9;
-
-    /// <summary>The event type of the pointer moving with the left button held.</summary>
-    private const nuint LeftDragged = 6;
-
-    /// <summary>The event type of the pointer moving with the right button held.</summary>
-    private const nuint RightDragged = 7;
-
-    /// <summary>The pasteboard type of plain text.</summary>
-    private const string PlainTextType = "public.utf8-plain-text";
-
-    /// <summary>The event type of a key going down.</summary>
-    private const nuint KeyDown = 10;
-
-    /// <summary>The event type of a key coming up.</summary>
-    private const nuint KeyUp = 11;
-
-    /// <summary>The event type of the wheel or a two finger scroll.</summary>
-    private const nuint ScrollWheel = 22;
-
-    /// <summary>The event type of another button going down.</summary>
-    private const nuint OtherDown = 25;
-
-    /// <summary>The event type of another button coming up.</summary>
-    private const nuint OtherUp = 26;
-
-    /// <summary>The event type of the pointer moving with another button held.</summary>
-    private const nuint OtherDragged = 27;
 
     /// <summary>The button number of the middle button.</summary>
     private const nint MiddleButtonNumber = 2;
@@ -95,6 +50,9 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     /// <summary>The scroll units of one point of a trackpad scroll.</summary>
     private const double UnitsPerPoint = 3;
 
+    /// <summary>The pasteboard type of plain text.</summary>
+    private const string PlainTextType = "public.utf8-plain-text";
+
     /// <summary>The bits per colour channel of a frame.</summary>
     private const nuint BitsPerChannel = 8;
 
@@ -102,28 +60,40 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     private const nuint BitsPerPixel = 32;
 
     /// <summary>The Core Graphics bitmap layout of premultiplied BGRA: alpha first in a little endian 32 bit pixel.</summary>
-    private const uint PremultipliedBgra = 0x2002;
+    private const uint PremultipliedBgra = (uint)CGBitmapFlags.PremultipliedFirst | (uint)CGBitmapFlags.ByteOrder32Little;
+
+    /// <summary>The selector that sets a layer's contents, sent with the handle of a frame's image.</summary>
+    private static readonly nint SetContents = ObjCRuntime.Selector.GetHandle("setContents:");
 
     /// <summary>The application object.</summary>
-    private readonly ulong _application;
+    private readonly NSApplication _application;
 
     /// <summary>The window.</summary>
-    private readonly ulong _window;
+    private readonly NSWindow _window;
 
     /// <summary>The window's content view.</summary>
-    private readonly ulong _view;
+    private readonly NSView _view;
 
-    /// <summary>The tracking area retained by the content view.</summary>
-    private readonly ulong _trackingArea;
+    /// <summary>The tracking area that reports the pointer leaving the view.</summary>
+    private readonly NSTrackingArea _trackingArea;
 
-    /// <summary>The run loop mode events are taken in.</summary>
-    private readonly ulong _mode;
+    /// <summary>The event <see cref="Wake"/> posts. AppKit only makes events on the window thread, and posting one is safe from any thread.</summary>
+    private readonly NSEvent _wakeEvent;
+
+    /// <summary>The date long past, which makes a wait for events return at once.</summary>
+    private readonly NSDate _distantPast = NSDate.DistantPast;
+
+    /// <summary>The date far off, which makes a wait for events last until one comes.</summary>
+    private readonly NSDate _distantFuture = NSDate.DistantFuture;
+
+    /// <summary>The colour space of the CPU frames.</summary>
+    private readonly CGColorSpace _colors = CGColorSpace.CreateDeviceRGB();
 
     /// <summary>Carries the window's events to whoever follows the window.</summary>
     private readonly Signal<WindowEvent> _events = new();
 
     /// <summary>The layer frames are shown in.</summary>
-    private ulong _layer;
+    private CALayer? _layer;
 
     /// <summary>The size of the drawing area in device pixels.</summary>
     private SurfaceSize _size;
@@ -159,46 +129,27 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     {
         ArgumentNullException.ThrowIfNull(accessibility);
         Accessibility = accessibility;
+        _application = NSApplication.SharedApplication;
+        _application.ActivationPolicy = NSApplicationActivationPolicy.Regular;
+        _application.FinishLaunching();
+        _window = new(new CGRect(0, 0, InitialWidth, InitialHeight), WindowStyle, NSBackingStore.Buffered, false) { AcceptsMouseMovedEvents = true };
 
-        // The window and layer classes exist only once their frameworks are loaded.
-        _ = NativeLibrary.Load(NativeMethods.AppKit);
-        _ = NativeLibrary.Load(NativeMethods.QuartzCore);
-        var pool = NativeMethods.AutoreleasePoolPush();
-        try
-        {
-            var application = NativeMethods.Send(NativeMethods.GetClass("NSApplication"), Selectors.SharedApplication);
-            _application = (ulong)application;
-            NativeMethods.SendVoid(application, Selectors.SetActivationPolicy, 0);
-            NativeMethods.SendVoid(application, Selectors.FinishLaunching);
-            var window = NativeMethods.SendInitWindow(
-                NativeMethods.Send(NativeMethods.GetClass("NSWindow"), Selectors.Alloc),
-                Selectors.InitWindow,
-                new(0, 0, InitialWidth, InitialHeight),
-                WindowStyle,
-                BufferedBacking,
-                0);
-            _window = (ulong)window;
-
-            // Closing hides the window instead of freeing it, so the platform layer can see the close and release the window itself.
-            NativeMethods.SendVoidFlag(window, Selectors.SetReleasedWhenClosed, 0);
-            NativeMethods.SendVoidFlag(window, Selectors.SetAcceptsMouseMoved, 1);
-            NativeMethods.SendVoid(window, Selectors.Center);
-            var view = NativeMethods.Send(window, Selectors.ContentView);
-            _view = (ulong)view;
-            _trackingArea = (ulong)TrackPointerExit(view);
-            NativeMethods.SendVoidFlag(view, Selectors.SetWantsLayer, 1);
-
-            // Run loop modes are compared as text, and this is the text of the default mode.
-            _mode = (ulong)NativeMethods.Send(Cocoa.Text("kCFRunLoopDefaultMode"), NativeMethods.Selector("retain"));
-            Backend = RenderBackendSelector.Choose(preference, this, static window => window.StartMetal(), static window => window.StartCpu()).Backend;
-            ReadSize();
-            Backend.Resize(_size);
-            (accessibility as MacAccessibilityBridge)?.AttachView(view);
-        }
-        finally
-        {
-            NativeMethods.AutoreleasePoolPop(pool);
-        }
+        // Closing hides the window instead of freeing it, so the platform layer can see the close and release the window itself.
+        _window.ReleaseWhenClosed(false);
+        _window.Center();
+        _view = _window.ContentView!;
+        _trackingArea = new(
+            CGRect.Empty,
+            NSTrackingAreaOptions.MouseEnteredAndExited | NSTrackingAreaOptions.ActiveAlways | NSTrackingAreaOptions.InVisibleRect,
+            _view,
+            null);
+        _view.AddTrackingArea(_trackingArea);
+        _view.WantsLayer = true;
+        _wakeEvent = NSEvent.OtherEvent(NSEventType.ApplicationDefined, CGPoint.Empty, 0, 0, 0, null, 0, 0, 0)!;
+        Backend = RenderBackendSelector.Choose(preference, this, static window => window.StartMetal(), static window => window.StartCpu()).Backend;
+        ReadSize();
+        Backend.Resize(_size);
+        (accessibility as MacAccessibilityBridge)?.AttachView(_view);
     }
 
     /// <inheritdoc/>
@@ -215,23 +166,21 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
             }
 
             // Cocoa measures the screen in points from its bottom left corner, and the app measures in pixels from the top left.
-            var window = (nint)_window;
-            var content = Cocoa.Rect(window, Selectors.ContentRectForFrameRect, Cocoa.Rect(window, Selectors.Frame));
-            var screen = NativeMethods.Send(window, Selectors.Screen);
-            var screenHeight = ScreenFrame.HeightOf(screen, content.Y + content.Height);
+            var content = _window.ContentRectFor(_window.Frame);
+            var screenHeight = ScreenFrame.HeightOf(_window.Screen, content.Y + content.Height);
             var scale = Scale;
             return new((int)Math.Round(content.X * scale), (int)Math.Round((screenHeight - content.Y - content.Height) * scale));
         }
     }
 
     /// <inheritdoc/>
-    public long NativeHandle => Volatile.Read(ref _disposed) == 0 ? NativeMethods.Send((nint)_window, Selectors.WindowNumber) : 0;
+    public long NativeHandle => Volatile.Read(ref _disposed) == 0 ? _window.WindowNumber : 0;
 
     /// <inheritdoc/>
     public double Scale { get; private set; } = 1;
 
     /// <inheritdoc/>
-    public bool IsMaximized => NativeMethods.SendFlag((nint)_window, Selectors.IsZoomed) != 0;
+    public bool IsMaximized => _window.IsZoomed;
 
     /// <inheritdoc/>
     public IRenderBackend Backend { get; }
@@ -254,46 +203,34 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     public void SetTitle(string title)
     {
         ArgumentNullException.ThrowIfNull(title);
-        var pool = NativeMethods.AutoreleasePoolPush();
-        NativeMethods.SendVoid((nint)_window, Selectors.SetTitle, Cocoa.Text(title));
-        NativeMethods.AutoreleasePoolPop(pool);
+        _window.Title = title;
     }
 
     /// <inheritdoc/>
     public void Raise()
     {
-        var pool = NativeMethods.AutoreleasePoolPush();
-        NativeMethods.SendVoidFlag((nint)_application, Selectors.Activate, 1);
-        NativeMethods.SendVoid((nint)_window, Selectors.MakeKeyAndOrderFront, 0);
-        NativeMethods.AutoreleasePoolPop(pool);
+        _application.Activate();
+        _window.MakeKeyAndOrderFront(null);
     }
 
     /// <inheritdoc/>
     public void SetMaximized(bool on)
     {
         // Zooming only toggles, so the window is zoomed when it is not in the state asked for.
-        if (on == IsMaximized)
+        if (on != IsMaximized)
         {
-            return;
+            _window.Zoom(null);
         }
-
-        var pool = NativeMethods.AutoreleasePoolPush();
-        NativeMethods.SendVoid((nint)_window, Selectors.Zoom, 0);
-        NativeMethods.AutoreleasePoolPop(pool);
     }
 
     /// <inheritdoc/>
     public void SetSize(int width, int height)
     {
-        if (width <= 0 || height <= 0)
-        {
-            return;
-        }
-
         // A Cocoa window is sized in points, which are already the logical units, and the resize reaches the view as a size change.
-        var pool = NativeMethods.AutoreleasePoolPush();
-        NativeMethods.SendSize((nint)_window, Selectors.SetContentSize, new(width, height));
-        NativeMethods.AutoreleasePoolPop(pool);
+        if (width > 0 && height > 0)
+        {
+            _window.SetContentSize(new(width, height));
+        }
     }
 
     /// <inheritdoc/>
@@ -306,50 +243,25 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
         }
 
         _fullScreen = on;
-        var pool = NativeMethods.AutoreleasePoolPush();
-        NativeMethods.SendVoid((nint)_window, Selectors.ToggleFullScreen, 0);
-        NativeMethods.AutoreleasePoolPop(pool);
+        _window.ToggleFullScreen(null);
     }
 
     /// <inheritdoc/>
     public void SetClipboardText(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        var pool = NativeMethods.AutoreleasePoolPush();
-        var pasteboard = NativeMethods.Send(NativeMethods.GetClass("NSPasteboard"), Selectors.GeneralPasteboard);
-        _ = NativeMethods.Send(pasteboard, Selectors.ClearContents);
-        _ = NativeMethods.SendFlag(pasteboard, Selectors.SetStringForType, Cocoa.Text(text), Cocoa.Text(PlainTextType));
-        NativeMethods.AutoreleasePoolPop(pool);
+        var pasteboard = NSPasteboard.GeneralPasteboard;
+        _ = pasteboard.ClearContents();
+        _ = pasteboard.SetStringForType(text, PlainTextType);
     }
 
     /// <inheritdoc/>
-    public string? GetClipboardText()
-    {
-        var pool = NativeMethods.AutoreleasePoolPush();
-        var pasteboard = NativeMethods.Send(NativeMethods.GetClass("NSPasteboard"), Selectors.GeneralPasteboard);
-        var text = NativeMethods.Send(pasteboard, Selectors.StringForType, Cocoa.Text(PlainTextType));
-
-        // The string belongs to the pool, so it is copied into managed memory before the pool is drained.
-        var read = text == 0 ? null : Marshal.PtrToStringUTF8(NativeMethods.Send(text, Selectors.Utf8String));
-        NativeMethods.AutoreleasePoolPop(pool);
-        return read;
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public string? GetClipboardText() => NSPasteboard.GeneralPasteboard.GetStringForType(PlainTextType);
 
     /// <inheritdoc/>
-    public void SetCursor(PointerCursor cursor)
-    {
-        var shape = cursor switch
-        {
-            PointerCursor.Hand => Selectors.PointingHandCursor,
-            PointerCursor.Cross => Selectors.CrosshairCursor,
-            PointerCursor.Text => Selectors.BeamCursor,
-            PointerCursor.Move => Selectors.OpenHandCursor,
-            PointerCursor.ResizeAcross => Selectors.ResizeLeftRightCursor,
-            PointerCursor.ResizeDown => Selectors.ResizeUpDownCursor,
-            _ => Selectors.ArrowCursor,
-        };
-        NativeMethods.SendVoid(NativeMethods.Send(NativeMethods.GetClass("NSCursor"), shape), Selectors.Set);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void SetCursor(PointerCursor cursor) => CursorOf(cursor).Set();
 
     /// <inheritdoc/>
     public void RequestFrame()
@@ -361,16 +273,11 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     /// <inheritdoc/>
     public void Wake()
     {
-        if (Volatile.Read(ref _disposed) != 0)
+        // An application defined event ends the wait in PumpEvents. The same event is posted each time, so waking allocates nothing.
+        if (Volatile.Read(ref _disposed) == 0)
         {
-            return;
+            _application.PostEvent(_wakeEvent, true);
         }
-
-        // An empty application defined event ends the wait in PumpEvents. Posting an event is safe from any thread.
-        var pool = NativeMethods.AutoreleasePoolPush();
-        var wake = NativeMethods.SendOtherEvent(NativeMethods.GetClass("NSEvent"), Selectors.OtherEvent, ApplicationDefined, default, 0, 0, 0, 0, 0, 0, 0);
-        NativeMethods.SendPostEvent((nint)_application, Selectors.PostEvent, wake, 1);
-        NativeMethods.AutoreleasePoolPop(pool);
     }
 
     /// <inheritdoc/>
@@ -381,37 +288,27 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
             return;
         }
 
-        // Events and dates are autoreleased, so each pump has its own pool.
-        var pool = NativeMethods.AutoreleasePoolPush();
-        try
+        var wait = Volatile.Read(ref _frameWanted) != 0 ? 0 : timeoutMilliseconds;
+        var next = NextEvent(wait);
+        while (next is not null)
         {
-            var application = (nint)_application;
-            var wait = Volatile.Read(ref _frameWanted) != 0 ? 0 : timeoutMilliseconds;
-            var next = NativeMethods.SendNextEvent(application, Selectors.NextEvent, nuint.MaxValue, Until(wait), (nint)_mode, 1);
-            while (next != 0)
-            {
-                Dispatch(next);
-                next = NativeMethods.SendNextEvent(application, Selectors.NextEvent, nuint.MaxValue, Until(0), (nint)_mode, 1);
-            }
-
-            ReportWindowChanges();
-            (Accessibility as MacAccessibilityBridge)?.FollowVoiceOver();
-            if (Interlocked.Exchange(ref _frameWanted, 0) != 0)
-            {
-                _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
-            }
+            Dispatch(next);
+            next = NextEvent(0);
         }
-        finally
+
+        ReportWindowChanges();
+        (Accessibility as MacAccessibilityBridge)?.FollowVoiceOver();
+        if (Interlocked.Exchange(ref _frameWanted, 0) != 0)
         {
-            NativeMethods.AutoreleasePoolPop(pool);
+            _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
         }
     }
 
     /// <inheritdoc/>
     public void Show()
     {
-        NativeMethods.SendVoid((nint)_window, Selectors.MakeKeyAndOrderFront, 0);
-        NativeMethods.SendVoidFlag((nint)_application, Selectors.Activate, 1);
+        _window.MakeKeyAndOrderFront(null);
+        _application.Activate();
         _shown = true;
     }
 
@@ -426,7 +323,7 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
         ArgumentNullException.ThrowIfNull(build);
         ArgumentNullException.ThrowIfNull(application);
         _menuBar ??= new(RequestClose);
-        _menuBar.Show((nint)_application, titles, build, application);
+        _menuBar.Show(_application, titles, build, application);
     }
 
     /// <inheritdoc/>
@@ -441,50 +338,71 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
         Accessibility.Dispose();
         _menuBar?.Dispose();
         _events.Dispose();
-        NativeMethods.SendVoid((nint)_window, Selectors.Close);
-        NativeMethods.SendVoid((nint)_mode, Selectors.Release);
-        NativeMethods.SendVoid((nint)_window, Selectors.Release);
+        _window.Close();
+        _trackingArea.Dispose();
+        _layer?.Dispose();
+        _colors.Dispose();
+        _wakeEvent.Dispose();
+        _distantPast.Dispose();
+        _distantFuture.Dispose();
+        _window.Dispose();
     }
 
     /// <summary>Tells whether a finished CPU frame can be shown.</summary>
     /// <param name="disposed">Not 0 once the window is disposed.</param>
     /// <param name="size">The frame size.</param>
-    /// <param name="layer">The window's layer, or 0 before it has one.</param>
+    /// <param name="layer">The window's layer, or <see langword="null"/> before it has one.</param>
     /// <returns><see langword="true"/> when the window is open, the frame has pixels and there is a layer to show it in.</returns>
-    internal static bool CanPresent(int disposed, SurfaceSize size, ulong layer) => disposed == 0 && !size.IsEmpty && layer != 0;
+    internal static bool CanPresent(int disposed, SurfaceSize size, CALayer? layer) => disposed == 0 && !size.IsEmpty && layer is not null;
 
     /// <summary>Turns the pointer leaving a tracking area into a window event; only the window's own area means the pointer left the window.</summary>
-    /// <param name="area">The tracking area the pointer left.</param>
-    /// <param name="windowArea">The window's own tracking area.</param>
+    /// <param name="area">The handle of the tracking area the pointer left.</param>
+    /// <param name="windowArea">The handle of the window's own tracking area.</param>
     /// <returns>A pointer-left event, or the default for another area.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static WindowEvent Exited(ulong area, ulong windowArea) => area == windowArea ? new(WindowEventKind.PointerLeft, 0, 0, 0, 0) : default;
+    internal static WindowEvent Exited(nint area, nint windowArea) => area == windowArea ? new(WindowEventKind.PointerLeft, 0, 0, 0, 0) : default;
 
     /// <summary>Finds what a Cocoa pointer event changes. Only the left, right and middle buttons are used; others, such as back, are not.</summary>
+    /// <typeparam name="TEvent">The type of the event the button number is read from.</typeparam>
     /// <param name="type">The event type.</param>
-    /// <param name="cocoaEvent">The NSEvent.</param>
+    /// <param name="cocoaEvent">The event.</param>
     /// <param name="buttonNumber">Reads the event's button number, asked only for a button past the right one, as only those events have one to give.</param>
     /// <returns>The change, or none for an event the app does not use.</returns>
-    internal static CocoaPointerChange PointerChangeOf(nuint type, nint cocoaEvent, Func<nint, nint> buttonNumber)
+    internal static CocoaPointerChange PointerChangeOf<TEvent>(NSEventType type, TEvent cocoaEvent, Func<TEvent, nint> buttonNumber)
     {
         // The other-button types are handled before the switch: a guarded arm that fails makes the compiler test the other arms
         // again for a type it already knows, a branch no event can take.
-        if (type is OtherDown or OtherUp)
+        if (type is NSEventType.OtherMouseDown or NSEventType.OtherMouseUp)
         {
-            var kind = type == OtherDown ? WindowEventKind.PointerDown : WindowEventKind.PointerUp;
+            var kind = type == NSEventType.OtherMouseDown ? WindowEventKind.PointerDown : WindowEventKind.PointerUp;
             return buttonNumber(cocoaEvent) == MiddleButtonNumber ? new(kind, PointerButtons.Middle) : default;
         }
 
         return type switch
         {
-            LeftDown => new(WindowEventKind.PointerDown, PointerButtons.Left),
-            LeftUp => new(WindowEventKind.PointerUp, PointerButtons.Left),
-            RightDown => new(WindowEventKind.PointerDown, PointerButtons.Right),
-            RightUp => new(WindowEventKind.PointerUp, PointerButtons.Right),
-            MouseMoved or LeftDragged or RightDragged or OtherDragged => new(WindowEventKind.PointerMoved, PointerButtons.None),
+            NSEventType.LeftMouseDown => new(WindowEventKind.PointerDown, PointerButtons.Left),
+            NSEventType.LeftMouseUp => new(WindowEventKind.PointerUp, PointerButtons.Left),
+            NSEventType.RightMouseDown => new(WindowEventKind.PointerDown, PointerButtons.Right),
+            NSEventType.RightMouseUp => new(WindowEventKind.PointerUp, PointerButtons.Right),
+            NSEventType.MouseMoved or NSEventType.LeftMouseDragged or NSEventType.RightMouseDragged or NSEventType.OtherMouseDragged =>
+                new(WindowEventKind.PointerMoved, PointerButtons.None),
             _ => default,
         };
     }
+
+    /// <summary>Gets the system cursor of a pointer shape.</summary>
+    /// <param name="cursor">The shape.</param>
+    /// <returns>The cursor.</returns>
+    internal static NSCursor CursorOf(PointerCursor cursor) => cursor switch
+    {
+        PointerCursor.Hand => NSCursor.PointingHandCursor,
+        PointerCursor.Cross => NSCursor.CrosshairCursor,
+        PointerCursor.Text => NSCursor.IBeamCursor,
+        PointerCursor.Move => NSCursor.OpenHandCursor,
+        PointerCursor.ResizeAcross => NSCursor.ResizeLeftRightCursor,
+        PointerCursor.ResizeDown => NSCursor.ResizeUpDownCursor,
+        _ => NSCursor.ArrowCursor,
+    };
 
     /// <summary>Shows a finished CPU frame as the contents of the window's layer.</summary>
     /// <param name="pixels">The premultiplied BGRA frame.</param>
@@ -505,43 +423,25 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
         }
 
         var provider = NativeMethods.DataProviderCreate(data);
-        var colors = NativeMethods.ColorSpaceCreateDeviceRgb();
-        var image = NativeMethods.ImageCreate((nuint)size.Width, (nuint)size.Height, BitsPerChannel, BitsPerPixel, (nuint)stride, colors, PremultipliedBgra, provider, null, 0, 0);
-        NativeMethods.SendVoid((nint)_layer, Selectors.SetContents, image);
+        var image = NativeMethods.ImageCreate((nuint)size.Width, (nuint)size.Height, BitsPerChannel, BitsPerPixel, (nuint)stride, _colors.Handle, PremultipliedBgra, provider, null, 0, 0);
+        NativeMethods.SendVoid(_layer!.Handle, SetContents, image);
         NativeMethods.Release(image);
-        NativeMethods.Release(colors);
         NativeMethods.Release(provider);
         NativeMethods.Release(data);
     }
 
-    /// <summary>Gets the date a wait for events ends.</summary>
+    /// <summary>Takes the next event from the queue, waiting for one at most as long as given.</summary>
     /// <param name="timeoutMilliseconds">The longest wait, 0 for none or a negative number for no limit.</param>
-    /// <returns>The autoreleased date.</returns>
-    private static nint Until(int timeoutMilliseconds)
+    /// <returns>The event, or <see langword="null"/> when none came in time.</returns>
+    private NSEvent? NextEvent(int timeoutMilliseconds)
     {
-        var dates = NativeMethods.GetClass("NSDate");
-        return timeoutMilliseconds switch
+        if (timeoutMilliseconds <= 0)
         {
-            0 => NativeMethods.Send(dates, Selectors.DistantPast),
-            < 0 => NativeMethods.Send(dates, Selectors.DistantFuture),
-            _ => NativeMethods.SendDateSinceNow(dates, Selectors.DateSinceNow, timeoutMilliseconds / MillisecondsPerSecond),
-        };
-    }
+            return _application.NextEvent(NSEventMask.AnyEvent, timeoutMilliseconds == 0 ? _distantPast : _distantFuture, NSRunLoopMode.Default, true);
+        }
 
-    /// <summary>Tracks exits across the entire visible view, including after a resize.</summary>
-    /// <param name="view">The content view.</param>
-    /// <returns>The tracking area owned by the view.</returns>
-    private static nint TrackPointerExit(nint view)
-    {
-        const nuint enteredAndExited = 0x01;
-        const nuint activeAlways = 0x80;
-        const nuint inVisibleRect = 0x200;
-        var allocated = NativeMethods.Send(NativeMethods.GetClass("NSTrackingArea"), Selectors.Alloc);
-        var selector = NativeMethods.Selector("initWithRect:options:owner:userInfo:");
-        var area = NativeMethods.SendInitTrackingArea(allocated, selector, default, enteredAndExited | activeAlways | inVisibleRect, view, 0);
-        NativeMethods.SendVoid(view, NativeMethods.Selector("addTrackingArea:"), area);
-        NativeMethods.SendVoid(area, Selectors.Release);
-        return area;
+        using var until = NSDate.FromTimeIntervalSinceNow(timeoutMilliseconds / MillisecondsPerSecond);
+        return _application.NextEvent(NSEventMask.AnyEvent, until, NSRunLoopMode.Default, true);
     }
 
     /// <summary>Starts the Metal backend on a Metal layer in the window.</summary>
@@ -549,9 +449,9 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     /// <exception cref="InvalidOperationException">The machine has no GPU Metal can use.</exception>
     private MetalRenderBackend StartMetal()
     {
-        var layer = NativeMethods.Send(NativeMethods.GetClass("CAMetalLayer"), Selectors.Layer);
-        NativeMethods.SendVoid((nint)_view, Selectors.SetLayer, layer);
-        _layer = (ulong)layer;
+        var layer = new CAMetalLayer();
+        _view.Layer = layer;
+        _layer = layer;
         return new(layer);
     }
 
@@ -559,23 +459,20 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     /// <returns>The backend.</returns>
     private CpuRenderBackend StartCpu()
     {
-        var layer = NativeMethods.Send(NativeMethods.GetClass("CALayer"), Selectors.Layer);
-        NativeMethods.SendVoid((nint)_view, Selectors.SetLayer, layer);
-        _layer = (ulong)layer;
+        var layer = new CALayer();
+        _view.Layer = layer;
+        _layer = layer;
         return new(Present);
     }
 
     /// <summary>Reads the size of the drawing area and the display scale.</summary>
     private void ReadSize()
     {
-        var bounds = Cocoa.Rect((nint)_view, Selectors.Bounds);
-        Scale = Math.Max(1, NativeMethods.SendDouble((nint)_window, Selectors.BackingScaleFactor));
+        var bounds = _view.Bounds;
+        Scale = Math.Max(1, _window.BackingScaleFactor);
         _heightInPoints = bounds.Height;
         _size = new((int)Math.Round(bounds.Width * Scale), (int)Math.Round(bounds.Height * Scale));
-        if (_layer != 0)
-        {
-            NativeMethods.SendVoidDouble((nint)_layer, Selectors.SetContentsScale, Scale);
-        }
+        _layer?.ContentsScale = (nfloat)Scale;
     }
 
     /// <summary>Reports a new size and a close, which Cocoa tells a delegate about and this platform layer finds by looking.</summary>
@@ -590,52 +487,48 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
             _events.OnNext(new(WindowEventKind.Resized, _size.Width, _size.Height, 0, 0));
         }
 
-        if (!_shown || NativeMethods.SendFlag((nint)_window, Selectors.IsVisible) != 0)
+        if (_shown && !_window.IsVisible)
         {
-            return;
+            RequestClose();
         }
-
-        RequestClose();
     }
 
     /// <summary>Reports an event to the app and passes it on to Cocoa, which moves, resizes and closes the window.</summary>
-    /// <param name="next">The NSEvent.</param>
-    private void Dispatch(nint next)
+    /// <param name="next">The event.</param>
+    private void Dispatch(NSEvent next)
     {
-        var type = NativeMethods.SendCount(next, Selectors.Type);
-        if (type is KeyDown or KeyUp)
+        var type = next.Type;
+        if (type is NSEventType.KeyDown or NSEventType.KeyUp)
         {
             // Key events stay with the app: passed on with nothing to take them, Cocoa answers each with the alert sound.
-            ReportKey(next, type == KeyDown);
+            ReportKey(next, type == NSEventType.KeyDown);
             return;
         }
 
-        if (type != ApplicationDefined && Translate(next, type) is { Kind: not WindowEventKind.None } windowEvent)
+        if (type != NSEventType.ApplicationDefined && Translate(next, type) is { Kind: not WindowEventKind.None } windowEvent)
         {
             _events.OnNext(windowEvent);
         }
 
-        NativeMethods.SendVoid((nint)_application, Selectors.SendEvent, next);
+        _application.SendEvent(next);
     }
 
     /// <summary>Asks the app to close the window, once, as Command and Q and Quit in the application menu do; it asks about unsaved work first.</summary>
     private void RequestClose()
     {
-        if (Interlocked.Exchange(ref _closeReported, 1) != 0)
+        if (Interlocked.Exchange(ref _closeReported, 1) == 0)
         {
-            return;
+            _events.OnNext(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
         }
-
-        _events.OnNext(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
     }
 
     /// <summary>Reports a key event. Command and Q asks to close the window, as it does in every Mac application.</summary>
-    /// <param name="next">The NSEvent.</param>
+    /// <param name="next">The event.</param>
     /// <param name="down">Whether the key went down.</param>
-    private void ReportKey(nint next, bool down)
+    private void ReportKey(NSEvent next, bool down)
     {
-        var keyCode = NativeMethods.SendKeyCode(next, Selectors.KeyCode);
-        var modifiers = CocoaInput.ToModifiers(NativeMethods.SendCount(next, Selectors.ModifierFlags));
+        var keyCode = next.KeyCode;
+        var modifiers = CocoaInput.ToModifiers((ulong)next.ModifierFlags);
         if (down && keyCode == QuitKey && (modifiers & KeyModifiers.Control) != 0)
         {
             RequestClose();
@@ -645,35 +538,35 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
         _events.OnNext(new(down ? WindowEventKind.KeyDown : WindowEventKind.KeyUp, 0, 0, (uint)CocoaInput.ToKey(keyCode), (uint)modifiers));
         if (down && (modifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0)
         {
-            CocoaText.Report(next, (uint)modifiers, _events);
+            CocoaText.Report(next.Characters, (uint)modifiers, _events);
         }
     }
 
     /// <summary>Turns a pointer or scroll event into a window event.</summary>
-    /// <param name="next">The NSEvent.</param>
+    /// <param name="next">The event.</param>
     /// <param name="type">The event type.</param>
     /// <returns>The window event, or the default for an event the app has no use for.</returns>
-    private WindowEvent Translate(nint next, nuint type)
+    private WindowEvent Translate(NSEvent next, NSEventType type)
     {
-        if (type == MouseExited)
+        if (type == NSEventType.MouseExited)
         {
-            return Exited((ulong)NativeMethods.Send(next, NativeMethods.Selector("trackingArea")), _trackingArea);
+            return Exited(next.TrackingArea?.Handle ?? 0, _trackingArea.Handle);
         }
 
-        var modifiers = (uint)CocoaInput.ToModifiers(NativeMethods.SendCount(next, Selectors.ModifierFlags));
-        if (type == ScrollWheel)
+        var modifiers = (uint)CocoaInput.ToModifiers((ulong)next.ModifierFlags);
+        if (type == NSEventType.ScrollWheel)
         {
             // A trackpad reports points and a wheel reports lines, and a line is one notch.
-            var perUnit = NativeMethods.SendFlag(next, Selectors.HasPreciseScrollingDeltas) != 0 ? UnitsPerPoint : WindowEvent.ScrollNotch;
-            var sideways = NativeMethods.SendDouble(next, Selectors.ScrollingDeltaX) * perUnit;
-            var upward = NativeMethods.SendDouble(next, Selectors.ScrollingDeltaY) * perUnit;
+            var perUnit = next.HasPreciseScrollingDeltas ? UnitsPerPoint : WindowEvent.ScrollNotch;
+            var sideways = next.ScrollingDeltaX * perUnit;
+            var upward = next.ScrollingDeltaY * perUnit;
             return new(WindowEventKind.Scrolled, (int)Math.Round(sideways), (int)Math.Round(upward), 0, modifiers);
         }
 
-        var location = NativeMethods.SendPoint(next, Selectors.LocationInWindow);
+        var location = next.LocationInWindow;
         var x = (int)Math.Round(location.X * Scale);
         var y = (int)Math.Round((_heightInPoints - location.Y) * Scale);
-        var change = PointerChangeOf(type, next, static cocoaEvent => NativeMethods.Send(cocoaEvent, Selectors.ButtonNumber));
+        var change = PointerChangeOf(type, next, static cocoaEvent => cocoaEvent.ButtonNumber);
         if (change.Kind == WindowEventKind.PointerMoved)
         {
             return new(WindowEventKind.PointerMoved, x, y, (uint)_held, modifiers);

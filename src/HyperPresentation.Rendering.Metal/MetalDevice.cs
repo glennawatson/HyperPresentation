@@ -5,10 +5,12 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using CoreAnimation;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Rendering.Metal.Interop;
 using HyperPresentation.Windowing;
 using HyperPresentation.Windowing.Rendering;
+using Metal;
 
 namespace HyperPresentation.Rendering.Metal;
 
@@ -17,44 +19,19 @@ namespace HyperPresentation.Rendering.Metal;
 /// blending, the two samplers, a white texture for solid fills, the vertex buffer and where frames go, which is a CAMetalLayer or
 /// a texture that tests read back.
 /// </summary>
+/// <remarks>
+/// Everything made once, or once a tile, goes through the macOS bindings. Drawing a frame does not: each frame Metal hands out a new
+/// drawable, command buffer and encoder, and the bindings make a managed object for each, so the frame is encoded through the
+/// handles of the objects made here, and draws without allocating.
+/// </remarks>
 [DebuggerDisplay("MetalDevice: {Width} x {Height}")]
 internal sealed unsafe class MetalDevice : IDisposable
 {
-    /// <summary>The pixel format of 8 bit BGRA.</summary>
-    private const nuint FormatBgra = 80;
-
-    /// <summary>The blend factor one.</summary>
-    private const nuint BlendOne = 1;
-
-    /// <summary>The blend factor one minus the source alpha.</summary>
-    private const nuint BlendOneMinusSourceAlpha = 5;
-
-    /// <summary>The sampler filter that blends the four nearest texels.</summary>
-    private const nuint FilterLinear = 1;
-
-    /// <summary>The texture usage of a texture that is drawn into and read by shaders.</summary>
-    private const nuint UsageRenderTargetAndRead = 5;
-
-    /// <summary>The load action that keeps what the frame held.</summary>
-    private const nuint LoadActionLoad = 1;
-
-    /// <summary>The load action that clears the frame.</summary>
-    private const nuint LoadActionClear = 2;
-
-    /// <summary>The store action that keeps what was drawn.</summary>
-    private const nuint StoreActionStore = 1;
-
-    /// <summary>The primitive type of a triangle list.</summary>
-    private const nuint PrimitiveTriangle = 3;
-
-    /// <summary>The storage mode of a texture with a CPU copy the GPU must be asked to refresh.</summary>
-    private const nuint StorageManaged = 1;
+    /// <summary>The size of the frame constants: the two scale floats and two unused floats.</summary>
+    private const int FrameConstantsFloats = 4;
 
     /// <summary>The buffer index of the frame constants in the vertex function.</summary>
     private const nuint FrameConstantsIndex = 1;
-
-    /// <summary>The size of the frame constants: the two scale floats and two unused floats.</summary>
-    private const int FrameConstantsFloats = 4;
 
     /// <summary>The width and height of clip space, which runs from -1 to 1.</summary>
     private const float ClipSpan = 2F;
@@ -80,43 +57,51 @@ internal sealed unsafe class MetalDevice : IDisposable
     /// <summary>The vertices the first vertex buffer holds, enough for a few hundred quads.</summary>
     private const int FirstVertexCapacity = 4096;
 
-    /// <summary>The CAMetalLayer frames are shown in, or 0 when they go to a texture.</summary>
-    private readonly ulong _layer;
+    /// <summary>The CAMetalLayer frames are shown in, or <see langword="null"/> when they go to a texture.</summary>
+    private readonly CAMetalLayer? _layer;
 
-    /// <summary>The MTLDevice.</summary>
-    private ulong _device;
+    /// <summary>The GPU.</summary>
+    private readonly IMTLDevice _device;
 
-    /// <summary>The MTLCommandQueue.</summary>
-    private ulong _queue;
+    /// <summary>The render pass every frame uses, with only its target and load action changed each frame.</summary>
+    private readonly MTLRenderPassDescriptor _pass = new();
 
-    /// <summary>The MTLRenderPipelineState.</summary>
-    private ulong _pipeline;
+    /// <summary>The colour attachment of <see cref="_pass"/>.</summary>
+    private readonly MTLRenderPassColorAttachmentDescriptor _attachment;
+
+    /// <summary>The command queue.</summary>
+    private IMTLCommandQueue? _queue;
+
+    /// <summary>The pipeline with premultiplied alpha blending.</summary>
+    private IMTLRenderPipelineState? _pipeline;
 
     /// <summary>The sampler that picks the nearest texel.</summary>
-    private ulong _nearest;
+    private IMTLSamplerState? _nearest;
 
     /// <summary>The sampler that blends the four nearest texels.</summary>
-    private ulong _linear;
+    private IMTLSamplerState? _linear;
 
     /// <summary>The white texture solid fills sample.</summary>
-    private ulong _white;
+    private IMTLTexture? _white;
 
     /// <summary>The vertex buffer.</summary>
-    private ulong _vertices;
+    private IMTLBuffer? _vertices;
 
     /// <summary>The texture frames go to when there is no layer.</summary>
-    private ulong _frameTexture;
+    private IMTLTexture? _frameTexture;
 
     /// <summary>The number of vertices the vertex buffer holds.</summary>
     private int _vertexCapacity;
 
     /// <summary>Initializes a new instance of the <see cref="MetalDevice"/> class, with none of its objects made yet.</summary>
-    /// <param name="layer">The CAMetalLayer, or 0 to draw into a texture.</param>
-    /// <param name="device">The MTLDevice.</param>
-    private MetalDevice(nint layer, nint device)
+    /// <param name="layer">The CAMetalLayer, or <see langword="null"/> to draw into a texture.</param>
+    /// <param name="device">The GPU.</param>
+    private MetalDevice(CAMetalLayer? layer, IMTLDevice device)
     {
-        _layer = (ulong)layer;
-        _device = (ulong)device;
+        _layer = layer;
+        _device = device;
+        _attachment = _pass.ColorAttachments[0];
+        _attachment.StoreAction = MTLStoreAction.Store;
     }
 
     /// <summary>Gets the frame width in pixels.</summary>
@@ -128,31 +113,33 @@ internal sealed unsafe class MetalDevice : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        Release(ref _frameTexture);
-        Release(ref _vertices);
-        Release(ref _white);
-        Release(ref _linear);
-        Release(ref _nearest);
-        Release(ref _pipeline);
-        Release(ref _queue);
-        Release(ref _device);
+        _frameTexture?.Dispose();
+        _vertices?.Dispose();
+        _white?.Dispose();
+        _linear?.Dispose();
+        _nearest?.Dispose();
+        _pipeline?.Dispose();
+        _queue?.Dispose();
+        _attachment.Dispose();
+        _pass.Dispose();
+        _device.Dispose();
     }
 
     /// <summary>Makes a device on the machine's GPU.</summary>
-    /// <param name="layer">The CAMetalLayer, or 0 to draw into a texture.</param>
+    /// <param name="layer">The CAMetalLayer, or <see langword="null"/> to draw into a texture.</param>
     /// <returns>The device.</returns>
     /// <exception cref="InvalidOperationException">The machine has no GPU Metal can use, or Metal rejected the shaders.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static MetalDevice Create(nint layer) => Create(layer, NativeMethods.CreateSystemDefaultDevice());
+    internal static MetalDevice Create(CAMetalLayer? layer) => Create(layer, MTLDevice.SystemDefault);
 
     /// <summary>Makes a device on a given GPU, releasing what was made when Metal rejects one of its objects.</summary>
-    /// <param name="layer">The CAMetalLayer, or 0 to draw into a texture.</param>
-    /// <param name="device">The MTLDevice, or 0 when the machine has none.</param>
+    /// <param name="layer">The CAMetalLayer, or <see langword="null"/> to draw into a texture.</param>
+    /// <param name="device">The GPU, or <see langword="null"/> when the machine has none.</param>
     /// <returns>The device.</returns>
     /// <exception cref="InvalidOperationException">There is no GPU, or Metal rejected the shaders.</exception>
-    internal static MetalDevice Create(nint layer, nint device)
+    internal static MetalDevice Create(CAMetalLayer? layer, IMTLDevice? device)
     {
-        if (device == 0)
+        if (device is null)
         {
             throw new InvalidOperationException("The machine has no GPU Metal can use.");
         }
@@ -170,58 +157,55 @@ internal sealed unsafe class MetalDevice : IDisposable
 
     /// <summary>Releases the textures of tiles that were disposed since the last frame.</summary>
     /// <param name="retired">The textures.</param>
-    internal static void ReleaseRetired(ConcurrentQueue<ulong> retired)
+    internal static void ReleaseRetired(ConcurrentQueue<IMTLTexture> retired)
     {
         while (retired.TryDequeue(out var texture))
         {
-            NativeMethods.SendVoid((nint)texture, Selectors.Release);
+            texture.Dispose();
         }
     }
 
     /// <summary>Compiles the shaders and makes the pipeline with premultiplied alpha blending.</summary>
     /// <param name="device">The GPU.</param>
-    /// <param name="shaders">The shader source, as null-terminated UTF-8, with a vertexMain and a fragmentMain function.</param>
+    /// <param name="shaders">The shader source, with a vertexMain and a fragmentMain function.</param>
     /// <returns>The pipeline state.</returns>
     /// <exception cref="InvalidOperationException">Metal rejected the shaders or the pipeline.</exception>
-    internal static nint CreatePipeline(nint device, ReadOnlySpan<byte> shaders)
+    internal static IMTLRenderPipelineState CreatePipeline(IMTLDevice device, string shaders)
     {
-        nint error;
-        nint library;
-        fixed (byte* source = shaders)
-        {
-            library = NativeMethods.SendCompile(device, Selectors.NewLibraryWithSource, Text(source), 0, &error);
-        }
-
-        if (library == 0)
-        {
-            throw new InvalidOperationException("Metal rejected the compositor shaders.");
-        }
-
-        var vertex = NewFunction(library, "vertexMain\0"u8);
-        var fragment = NewFunction(library, "fragmentMain\0"u8);
-        var descriptor = NativeMethods.Send(NativeMethods.Send(NativeMethods.GetClass("MTLRenderPipelineDescriptor"), Selectors.Alloc), Selectors.Init);
-        NativeMethods.SendVoid(descriptor, Selectors.SetVertexFunction, vertex);
-        NativeMethods.SendVoid(descriptor, Selectors.SetFragmentFunction, fragment);
-        var attachment = NativeMethods.SendIndex(NativeMethods.Send(descriptor, Selectors.ColorAttachments), Selectors.ObjectAtIndexedSubscript, 0);
-        NativeMethods.SendVoidIndex(attachment, Selectors.SetPixelFormat, FormatBgra);
-        NativeMethods.SendVoidFlag(attachment, Selectors.SetBlendingEnabled, 1);
-        NativeMethods.SendVoidIndex(attachment, Selectors.SetSourceRgbBlendFactor, BlendOne);
-        NativeMethods.SendVoidIndex(attachment, Selectors.SetSourceAlphaBlendFactor, BlendOne);
-        NativeMethods.SendVoidIndex(attachment, Selectors.SetDestinationRgbBlendFactor, BlendOneMinusSourceAlpha);
-        NativeMethods.SendVoidIndex(attachment, Selectors.SetDestinationAlphaBlendFactor, BlendOneMinusSourceAlpha);
-        var pipeline = NativeMethods.SendWithError(device, Selectors.NewRenderPipelineState, descriptor, &error);
-        NativeMethods.SendVoid(descriptor, Selectors.Release);
-        NativeMethods.SendVoid(fragment, Selectors.Release);
-        NativeMethods.SendVoid(vertex, Selectors.Release);
-        NativeMethods.SendVoid(library, Selectors.Release);
-        return Made(pipeline);
+        using var options = new MTLCompileOptions();
+        using var library = device.CreateLibrary(shaders, options, out _) ?? throw new InvalidOperationException("Metal rejected the compositor shaders.");
+        using var vertex = library.CreateFunction(MetalShaderSource.VertexFunction);
+        using var fragment = library.CreateFunction(MetalShaderSource.FragmentFunction);
+        using var descriptor = new MTLRenderPipelineDescriptor { VertexFunction = vertex, FragmentFunction = fragment };
+        using var attachment = descriptor.ColorAttachments[0];
+        attachment.PixelFormat = MTLPixelFormat.BGRA8Unorm;
+        attachment.BlendingEnabled = true;
+        attachment.SourceRgbBlendFactor = MTLBlendFactor.One;
+        attachment.SourceAlphaBlendFactor = MTLBlendFactor.One;
+        attachment.DestinationRgbBlendFactor = MTLBlendFactor.OneMinusSourceAlpha;
+        attachment.DestinationAlphaBlendFactor = MTLBlendFactor.OneMinusSourceAlpha;
+        return Made(device.CreateRenderPipelineState(descriptor, out _));
     }
 
     /// <summary>Checks that Metal made the pipeline.</summary>
-    /// <param name="pipeline">The pipeline state, or 0 when Metal rejected it.</param>
+    /// <param name="pipeline">The pipeline state, or <see langword="null"/> when Metal rejected it.</param>
     /// <returns>The pipeline state.</returns>
     /// <exception cref="InvalidOperationException">Metal rejected the pipeline.</exception>
-    internal static nint Made(nint pipeline) => pipeline != 0 ? pipeline : throw new InvalidOperationException("Metal rejected the compositor pipeline.");
+    internal static IMTLRenderPipelineState Made(IMTLRenderPipelineState? pipeline) =>
+        pipeline ?? throw new InvalidOperationException("Metal rejected the compositor pipeline.");
+
+    /// <summary>Gets the clear colour of the first run, as Metal takes it, from a colour in 0xAARRGGBB.</summary>
+    /// <param name="argb">The colour.</param>
+    /// <returns>The premultiplied colour with each channel from 0 to 1.</returns>
+    internal static MTLClearColor ClearColorOf(uint argb)
+    {
+        var color = PremultipliedColor.FromArgb(argb);
+        return new(
+            ((color >> RedShift) & ChannelMask) / ChannelMax,
+            ((color >> GreenShift) & ChannelMask) / ChannelMax,
+            (color & ChannelMask) / ChannelMax,
+            (color >> AlphaShift) / ChannelMax);
+    }
 
     /// <summary>Makes the frame target again for a new size.</summary>
     /// <param name="width">The width in pixels.</param>
@@ -230,20 +214,21 @@ internal sealed unsafe class MetalDevice : IDisposable
     {
         Width = width;
         Height = height;
-        Release(ref _frameTexture);
+        _frameTexture?.Dispose();
+        _frameTexture = null;
         if (width <= 0 || height <= 0)
         {
             return;
         }
 
-        if (_layer != 0)
+        if (_layer is not null)
         {
-            NativeMethods.SendSize((nint)_layer, Selectors.SetDrawableSize, new(width, height));
+            _layer.DrawableSize = new(width, height);
             return;
         }
 
         var pool = NativeMethods.AutoreleasePoolPush();
-        _frameTexture = (ulong)CreateTexture((nint)_device, width, height, renderTarget: true);
+        _frameTexture = CreateTexture(_device, width, height, renderTarget: true);
         NativeMethods.AutoreleasePoolPop(pool);
     }
 
@@ -251,12 +236,12 @@ internal sealed unsafe class MetalDevice : IDisposable
     /// <param name="quads">The quads of the frame.</param>
     internal void DrawFrame(QuadBatcher<MetalTileSurface> quads)
     {
-        // The command buffer, the pass descriptor and the drawable are autoreleased, so each frame has its own pool.
+        // The drawable and the command buffer are autoreleased, so each frame has its own pool.
         var pool = NativeMethods.AutoreleasePoolPush();
         try
         {
-            var drawable = _layer != 0 ? NativeMethods.Send((nint)_layer, Selectors.NextDrawable) : 0;
-            var target = drawable != 0 ? NativeMethods.Send(drawable, Selectors.Texture) : (nint)_frameTexture;
+            var drawable = _layer is not null ? NativeMethods.Send(_layer.Handle, Selectors.NextDrawable) : 0;
+            var target = drawable != 0 ? NativeMethods.Send(drawable, Selectors.Texture) : HandleOf(_frameTexture);
             if (target == 0)
             {
                 return;
@@ -264,8 +249,9 @@ internal sealed unsafe class MetalDevice : IDisposable
 
             UploadTiles(quads.Batches);
             UploadVertices(quads.Vertices);
-            var commands = NativeMethods.Send((nint)_queue, Selectors.CommandBuffer);
-            var encoder = NativeMethods.Send(commands, Selectors.RenderCommandEncoder, DescribePass(target, quads.Batches));
+            DescribePass(target, quads.Batches);
+            var commands = NativeMethods.Send(_queue!.Handle, Selectors.CommandBuffer);
+            var encoder = NativeMethods.Send(commands, Selectors.RenderCommandEncoder, _pass.Handle);
             Encode(encoder, quads.Batches);
             NativeMethods.SendVoid(encoder, Selectors.EndEncoding);
             if (drawable != 0)
@@ -286,7 +272,7 @@ internal sealed unsafe class MetalDevice : IDisposable
     /// <exception cref="InvalidOperationException">The frame goes to a layer.</exception>
     internal void ReadPixels(Span<byte> destination)
     {
-        if (_frameTexture == 0)
+        if (_frameTexture is null)
         {
             throw new InvalidOperationException("Only a frame drawn without a layer can be read back.");
         }
@@ -295,19 +281,19 @@ internal sealed unsafe class MetalDevice : IDisposable
         try
         {
             // Waiting on an empty command buffer waits for the frame before it, because the queue runs its buffers in order.
-            var commands = NativeMethods.Send((nint)_queue, Selectors.CommandBuffer);
-            if (NativeMethods.SendCount((nint)_frameTexture, Selectors.StorageMode) == StorageManaged)
+            using var commands = _queue!.CommandBuffer()!;
+            if (_frameTexture.StorageMode == MTLStorageMode.Managed)
             {
-                var blit = NativeMethods.Send(commands, Selectors.BlitCommandEncoder);
-                NativeMethods.SendVoid(blit, Selectors.SynchronizeResource, (nint)_frameTexture);
-                NativeMethods.SendVoid(blit, Selectors.EndEncoding);
+                using var blit = commands.BlitCommandEncoder!;
+                blit.Synchronize(_frameTexture);
+                blit.EndEncoding();
             }
 
-            NativeMethods.SendVoid(commands, Selectors.Commit);
-            NativeMethods.SendVoid(commands, Selectors.WaitUntilCompleted);
+            commands.Commit();
+            commands.WaitUntilCompleted();
             fixed (byte* pixels = destination)
             {
-                NativeMethods.SendGetBytes((nint)_frameTexture, Selectors.GetBytes, pixels, (nuint)(Width * BytesPerPixel), new(0, 0, 0, (nuint)Width, (nuint)Height, 1), 0);
+                _frameTexture.GetBytes((nint)pixels, (nuint)(Width * BytesPerPixel), Region(Width, Height), 0);
             }
         }
         finally
@@ -316,36 +302,27 @@ internal sealed unsafe class MetalDevice : IDisposable
         }
     }
 
-    /// <summary>Gets a function of a shader library.</summary>
-    /// <param name="library">The library.</param>
-    /// <param name="name">The null terminated function name.</param>
-    /// <returns>The function.</returns>
-    private static nint NewFunction(nint library, ReadOnlySpan<byte> name)
-    {
-        fixed (byte* text = name)
-        {
-            return NativeMethods.Send(library, Selectors.NewFunctionWithName, Text(text));
-        }
-    }
-
-    /// <summary>Makes an autoreleased NSString.</summary>
-    /// <param name="text">The null terminated UTF-8 text.</param>
-    /// <returns>The string.</returns>
+    /// <summary>Gets the region of a whole texture.</summary>
+    /// <param name="width">The width in pixels.</param>
+    /// <param name="height">The height in pixels.</param>
+    /// <returns>The region.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static nint Text(byte* text) => NativeMethods.SendText(NativeMethods.GetClass("NSString"), Selectors.StringWithUtf8, text);
+    private static MTLRegion Region(int width, int height) => new(new MTLOrigin(0, 0, 0), new MTLSize(width, height, 1));
+
+    /// <summary>Gets the handle of an object for a call that takes one, or 0 for none.</summary>
+    /// <param name="value">The object.</param>
+    /// <returns>The handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static nint HandleOf(ObjCRuntime.INativeObject? value) => value is null ? 0 : value.Handle;
 
     /// <summary>Makes a sampler that clamps at the edges, which is Metal's default.</summary>
     /// <param name="device">The GPU.</param>
-    /// <param name="filter">The filter, 0 for the nearest texel.</param>
+    /// <param name="filter">How texels are picked.</param>
     /// <returns>The sampler state.</returns>
-    private static nint CreateSampler(nint device, nuint filter)
+    private static IMTLSamplerState? CreateSampler(IMTLDevice device, MTLSamplerMinMagFilter filter)
     {
-        var descriptor = NativeMethods.Send(NativeMethods.Send(NativeMethods.GetClass("MTLSamplerDescriptor"), Selectors.Alloc), Selectors.Init);
-        NativeMethods.SendVoidIndex(descriptor, Selectors.SetMinFilter, filter);
-        NativeMethods.SendVoidIndex(descriptor, Selectors.SetMagFilter, filter);
-        var sampler = NativeMethods.Send(device, Selectors.NewSamplerState, descriptor);
-        NativeMethods.SendVoid(descriptor, Selectors.Release);
-        return sampler;
+        using var descriptor = new MTLSamplerDescriptor { MinFilter = filter, MagFilter = filter };
+        return device.CreateSamplerState(descriptor);
     }
 
     /// <summary>Makes a BGRA texture.</summary>
@@ -354,78 +331,55 @@ internal sealed unsafe class MetalDevice : IDisposable
     /// <param name="height">The height in pixels.</param>
     /// <param name="renderTarget">Whether frames are drawn into the texture.</param>
     /// <returns>The texture.</returns>
-    private static nint CreateTexture(nint device, int width, int height, bool renderTarget)
+    private static IMTLTexture? CreateTexture(IMTLDevice device, int width, int height, bool renderTarget)
     {
-        var descriptor = NativeMethods.SendTextureDescriptor(NativeMethods.GetClass("MTLTextureDescriptor"), Selectors.Texture2DDescriptor, FormatBgra, (nuint)width, (nuint)height, 0);
+        using var descriptor = MTLTextureDescriptor.CreateTexture2DDescriptor(MTLPixelFormat.BGRA8Unorm, (nuint)width, (nuint)height, false);
         if (renderTarget)
         {
-            NativeMethods.SendVoidIndex(descriptor, Selectors.SetUsage, UsageRenderTargetAndRead);
+            descriptor.Usage = MTLTextureUsage.RenderTarget | MTLTextureUsage.ShaderRead;
         }
 
-        return NativeMethods.Send(device, Selectors.NewTexture, descriptor);
+        return device.CreateTexture(descriptor);
     }
 
-    /// <summary>Releases an object and forgets it.</summary>
-    /// <param name="handle">The object, or 0.</param>
-    private static void Release(ref ulong handle)
+    /// <summary>Points the render pass at the frame's target and says whether it starts from a clear.</summary>
+    /// <param name="target">The handle of the texture drawn into.</param>
+    /// <param name="batches">The runs of the frame.</param>
+    private void DescribePass(nint target, ReadOnlySpan<QuadBatch<MetalTileSurface>> batches)
     {
-        if (handle == 0)
+        // The target is a raw handle the frame was handed: setting it through the bindings would make a managed object for it.
+        NativeMethods.SendVoid(_attachment.Handle, Selectors.SetTexture, target);
+        if (batches.IsEmpty || !batches[0].IsClear)
         {
+            _attachment.LoadAction = MTLLoadAction.Load;
             return;
         }
 
-        NativeMethods.SendVoid((nint)handle, Selectors.Release);
-        handle = 0;
-    }
-
-    /// <summary>Describes the render pass of a frame: where it draws and whether it starts from a clear.</summary>
-    /// <param name="target">The texture drawn into.</param>
-    /// <param name="batches">The runs of the frame.</param>
-    /// <returns>The autoreleased pass descriptor.</returns>
-    private static nint DescribePass(nint target, ReadOnlySpan<QuadBatch<MetalTileSurface>> batches)
-    {
-        var pass = NativeMethods.Send(NativeMethods.GetClass("MTLRenderPassDescriptor"), Selectors.RenderPassDescriptor);
-        var attachment = NativeMethods.SendIndex(NativeMethods.Send(pass, Selectors.ColorAttachments), Selectors.ObjectAtIndexedSubscript, 0);
-        NativeMethods.SendVoid(attachment, Selectors.SetTexture, target);
-        NativeMethods.SendVoidIndex(attachment, Selectors.SetStoreAction, StoreActionStore);
-        if (batches.IsEmpty || !batches[0].IsClear)
-        {
-            NativeMethods.SendVoidIndex(attachment, Selectors.SetLoadAction, LoadActionLoad);
-            return pass;
-        }
-
-        var color = PremultipliedColor.FromArgb(batches[0].Color);
-        NativeMethods.SendVoidIndex(attachment, Selectors.SetLoadAction, LoadActionClear);
-        NativeMethods.SendClearColor(
-            attachment,
-            Selectors.SetClearColor,
-            new(((color >> RedShift) & ChannelMask) / ChannelMax, ((color >> GreenShift) & ChannelMask) / ChannelMax, (color & ChannelMask) / ChannelMax, (color >> AlphaShift) / ChannelMax));
-        return pass;
+        _attachment.LoadAction = MTLLoadAction.Clear;
+        _attachment.ClearColor = ClearColorOf(batches[0].Color);
     }
 
     /// <summary>Makes the queue, the pipeline, the samplers, the white texture and the vertex buffer, and points the layer at the GPU.</summary>
     /// <exception cref="InvalidOperationException">Metal rejected the shaders or the pipeline.</exception>
     private void Build()
     {
-        var device = (nint)_device;
-        _queue = (ulong)NativeMethods.Send(device, Selectors.NewCommandQueue);
-        _pipeline = (ulong)CreatePipeline(device, MetalShaderSource.Text);
-        _nearest = (ulong)CreateSampler(device, 0);
-        _linear = (ulong)CreateSampler(device, FilterLinear);
-        _white = (ulong)CreateTexture(device, 1, 1, renderTarget: false);
+        _queue = _device.CreateCommandQueue();
+        _pipeline = CreatePipeline(_device, MetalShaderSource.Text);
+        _nearest = CreateSampler(_device, MTLSamplerMinMagFilter.Nearest);
+        _linear = CreateSampler(_device, MTLSamplerMinMagFilter.Linear);
+        _white = CreateTexture(_device, 1, 1, renderTarget: false);
         var white = uint.MaxValue;
-        NativeMethods.SendReplaceRegion((nint)_white, Selectors.ReplaceRegion, new(0, 0, 0, 1, 1, 1), 0, &white, sizeof(uint));
+        _white?.ReplaceRegion(Region(1, 1), 0, (nint)(&white), sizeof(uint));
         _vertexCapacity = FirstVertexCapacity;
-        _vertices = (ulong)NativeMethods.SendNewBuffer(device, Selectors.NewBuffer, (nuint)(FirstVertexCapacity * sizeof(QuadVertex)), 0);
-        if (_layer == 0)
+        _vertices = _device.CreateBuffer((nuint)(FirstVertexCapacity * sizeof(QuadVertex)), MTLResourceOptions.CpuCacheModeDefault);
+        if (_layer is null)
         {
             return;
         }
 
-        var layer = (nint)_layer;
-        NativeMethods.SendVoid(layer, Selectors.SetDevice, device);
-        NativeMethods.SendVoidIndex(layer, Selectors.SetPixelFormat, FormatBgra);
-        NativeMethods.SendVoidFlag(layer, Selectors.SetFramebufferOnly, 1);
+        _layer.Device = _device;
+        _layer.PixelFormat = MTLPixelFormat.BGRA8Unorm;
+        _layer.FramebufferOnly = true;
     }
 
     /// <summary>Makes the texture of every tile in the frame that has none and uploads the pixels of the tiles that changed.</summary>
@@ -439,17 +393,14 @@ internal sealed unsafe class MetalDevice : IDisposable
                 continue;
             }
 
-            if (tile.Texture == 0)
-            {
-                tile.Texture = (ulong)CreateTexture((nint)_device, tile.Width, tile.Height, renderTarget: false);
-            }
+            tile.Texture ??= CreateTexture(_device, tile.Width, tile.Height, renderTarget: false);
 
             // Taking the dirty flag clears it, so a tile drawn twice in one frame is uploaded only the first time.
-            if (tile.Texture != 0 && tile.TakeDirty())
+            if (tile.Texture is { } texture && tile.TakeDirty())
             {
                 fixed (byte* pixels = tile.Pixels)
                 {
-                    NativeMethods.SendReplaceRegion((nint)tile.Texture, Selectors.ReplaceRegion, new(0, 0, 0, (nuint)tile.Width, (nuint)tile.Height, 1), 0, pixels, (nuint)tile.Stride);
+                    texture.ReplaceRegion(Region(tile.Width, tile.Height), 0, (nint)pixels, (nuint)tile.Stride);
                 }
             }
         }
@@ -461,14 +412,14 @@ internal sealed unsafe class MetalDevice : IDisposable
     {
         if (vertices.Length > _vertexCapacity)
         {
-            Release(ref _vertices);
+            _vertices?.Dispose();
             _vertexCapacity = Math.Max(vertices.Length, _vertexCapacity + _vertexCapacity);
-            _vertices = (ulong)NativeMethods.SendNewBuffer((nint)_device, Selectors.NewBuffer, (nuint)(_vertexCapacity * sizeof(QuadVertex)), 0);
+            _vertices = _device.CreateBuffer((nuint)(_vertexCapacity * sizeof(QuadVertex)), MTLResourceOptions.CpuCacheModeDefault);
         }
 
-        if (!vertices.IsEmpty && _vertices != 0)
+        if (!vertices.IsEmpty && _vertices is not null)
         {
-            vertices.CopyTo(new((void*)NativeMethods.Send((nint)_vertices, Selectors.Contents), vertices.Length));
+            vertices.CopyTo(new((void*)_vertices.Contents, vertices.Length));
         }
     }
 
@@ -478,7 +429,7 @@ internal sealed unsafe class MetalDevice : IDisposable
     private void SetScissor(nint encoder, LayoutRect? clip)
     {
         var pixels = clip is { } area ? PixelClip.Of(area, Width, Height) : new PixelClip(0, 0, Width, Height);
-        NativeMethods.SendScissor(encoder, Selectors.SetScissorRect, new((ulong)pixels.Left, (ulong)pixels.Top, (ulong)pixels.Width, (ulong)pixels.Height));
+        NativeMethods.SendScissor(encoder, Selectors.SetScissorRect, new((nuint)pixels.Left, (nuint)pixels.Top, (nuint)pixels.Width, (nuint)pixels.Height));
     }
 
     /// <summary>Encodes every run in order, changing the texture and sampler only when a run needs a different one.</summary>
@@ -489,11 +440,14 @@ internal sealed unsafe class MetalDevice : IDisposable
         var scale = stackalloc float[FrameConstantsFloats];
         scale[0] = ClipSpan / Width;
         scale[1] = ClipSpan / Height;
-        NativeMethods.SendVoid(encoder, Selectors.SetRenderPipelineState, (nint)_pipeline);
-        NativeMethods.SendVertexBuffer(encoder, Selectors.SetVertexBuffer, (nint)_vertices, 0, 0);
+        NativeMethods.SendVoid(encoder, Selectors.SetRenderPipelineState, HandleOf(_pipeline));
+        NativeMethods.SendVertexBuffer(encoder, Selectors.SetVertexBuffer, HandleOf(_vertices), 0, 0);
         NativeMethods.SendVertexBytes(encoder, Selectors.SetVertexBytes, scale, FrameConstantsFloats * sizeof(float), FrameConstantsIndex);
-        ulong boundTexture = 0;
-        ulong boundSampler = 0;
+        var white = HandleOf(_white);
+        var linear = HandleOf(_linear);
+        var nearest = HandleOf(_nearest);
+        nint boundTexture = 0;
+        nint boundSampler = 0;
         LayoutRect? boundClip = null;
         foreach (ref readonly var batch in batches)
         {
@@ -510,21 +464,21 @@ internal sealed unsafe class MetalDevice : IDisposable
                 boundClip = batch.Clip;
             }
 
-            var texture = batch.Tile is { } tile ? tile.Texture : _white;
+            var texture = batch.Tile?.Texture is { } tileTexture ? (nint)tileTexture.Handle : white;
             if (texture != boundTexture)
             {
-                NativeMethods.SendVoidAtIndex(encoder, Selectors.SetFragmentTexture, (nint)texture, 0);
+                NativeMethods.SendVoidAtIndex(encoder, Selectors.SetFragmentTexture, texture, 0);
                 boundTexture = texture;
             }
 
-            var sampler = batch.Smooth ? _linear : _nearest;
+            var sampler = batch.Smooth ? linear : nearest;
             if (sampler != boundSampler)
             {
-                NativeMethods.SendVoidAtIndex(encoder, Selectors.SetFragmentSamplerState, (nint)sampler, 0);
+                NativeMethods.SendVoidAtIndex(encoder, Selectors.SetFragmentSamplerState, sampler, 0);
                 boundSampler = sampler;
             }
 
-            NativeMethods.SendDraw(encoder, Selectors.DrawPrimitives, PrimitiveTriangle, (nuint)batch.First, (nuint)batch.Count);
+            NativeMethods.SendDraw(encoder, Selectors.DrawPrimitives, (nuint)MTLPrimitiveType.Triangle, (nuint)batch.First, (nuint)batch.Count);
         }
     }
 }

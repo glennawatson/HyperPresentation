@@ -3,6 +3,12 @@
     <!-- Libraries and tests build for .NET 10 (LTS) and .NET 11. -->
     <LibraryTargetFrameworks>net10.0;net11.0</LibraryTargetFrameworks>
     <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+
+    <!-- The Cocoa and Metal code runs only on macOS, so it builds only for the macOS target frameworks, which need the macos workload. -->
+    <MacOSTargetFrameworks>net10.0-macos;net11.0-macos</MacOSTargetFrameworks>
+
+    <!-- .NET 10 and 11 run on macOS 15 and later, so the macOS code needs nothing older. -->
+    <SupportedOSPlatformVersion Condition="'$([MSBuild]::GetTargetPlatformIdentifier($(TargetFramework)))' == 'macos'">15.0</SupportedOSPlatformVersion>
     <MinVerTagPrefix></MinVerTagPrefix>
     <MinVerMinimumMajorMinor>0.1</MinVerMinimumMajorMinor>
     <MinVerAutoIncrement>patch</MinVerAutoIncrement>
@@ -37,6 +43,9 @@
 
     <IsTestProject Condition="'$(IsTestProject)' == ''">$([System.Text.RegularExpressions.Regex]::IsMatch('$(MSBuildProjectName)', '(^|\.)Tests$'))</IsTestProject>
     <IsBenchmarkProject Condition="'$(IsBenchmarkProject)' == ''">$(MSBuildProjectName.EndsWith('Benchmarks'))</IsBenchmarkProject>
+
+    <!-- The macOS tests and the window program they start are macOS apps, which build as apps and run only on a Mac; Directory.Build.targets makes them libraries elsewhere. -->
+    <IsMacOSAppProject Condition="'$(MSBuildProjectName)' == 'HyperPresentation.Platform.MacOS.Tests' or '$(MSBuildProjectName)' == 'HyperPresentation.CocoaWindowRun'">true</IsMacOSAppProject>
   </PropertyGroup>
 
   <!-- .NET 11 compiles async methods to runtime async state machines. -->

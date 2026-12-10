@@ -36,8 +36,8 @@ concurrency:
 jobs:
   build:
     name: Build and pack the NuGet libraries
-    # macOS can build every target, including the Cocoa and Metal libraries.
-    runs-on: macos-latest
+    # macOS can build every target, including the Cocoa and Metal libraries, whose .NET 11 workload needs Xcode 27.2 from the xcode-27 image.
+    runs-on: xcode-27
     permissions:
       contents: read
     outputs:
@@ -58,6 +58,8 @@ jobs:
         src-folder: 'src'
         solution-file: HyperPresentation.slnx
         stamp-version: 'false'
+        install-workloads: 'true'
+        xcode-version: '27.2'
     - name: Validate version inputs
       uses: glennawatson/actions-common/.github/actions/release-inputs-validate@dd5b829e53744a691663344a75759f0a2f0edccb # main
       with:

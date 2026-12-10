@@ -6,6 +6,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using HyperPresentation.Core.Rendering;
 using HyperPresentation.Rendering.Cpu;
+using Metal;
 
 namespace HyperPresentation.Rendering.Metal;
 
@@ -17,7 +18,7 @@ internal sealed class MetalTileSurface : IRenderSurface
     private readonly CpuPixelSurface _pixels;
 
     /// <summary>The queue the render thread empties to release the textures of disposed tiles, because a frame may still use them.</summary>
-    private readonly ConcurrentQueue<ulong> _retired;
+    private readonly ConcurrentQueue<IMTLTexture> _retired;
 
     /// <summary>One when the pixels changed since the last upload.</summary>
     private int _dirty = 1;
@@ -26,7 +27,7 @@ internal sealed class MetalTileSurface : IRenderSurface
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
     /// <param name="retired">The queue of textures to release.</param>
-    internal MetalTileSurface(int width, int height, ConcurrentQueue<ulong> retired)
+    internal MetalTileSurface(int width, int height, ConcurrentQueue<IMTLTexture> retired)
     {
         _pixels = new(width, height);
         _retired = retired;
@@ -42,7 +43,7 @@ internal sealed class MetalTileSurface : IRenderSurface
     public long ByteSize => _pixels.ByteSize;
 
     /// <summary>Gets or sets the texture, or 0 before the first upload. Only the render thread touches it.</summary>
-    internal ulong Texture { get; set; }
+    internal IMTLTexture? Texture { get; set; }
 
     /// <summary>Gets the pixels to upload.</summary>
     internal ReadOnlySpan<byte> Pixels => _pixels.Pixels;
@@ -61,10 +62,10 @@ internal sealed class MetalTileSurface : IRenderSurface
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (Texture != 0)
+        if (Texture is { } texture)
         {
-            _retired.Enqueue(Texture);
-            Texture = 0;
+            _retired.Enqueue(texture);
+            Texture = null;
         }
 
         _pixels.Dispose();

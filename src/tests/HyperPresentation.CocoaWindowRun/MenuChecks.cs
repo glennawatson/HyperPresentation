@@ -2,7 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.Versioning;
+using AppKit;
 using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Windowing.Windows;
 
@@ -12,7 +12,6 @@ namespace HyperPresentation.CocoaWindowRun;
 /// Gives the window menus and then does what a user does: opens a menu, so AppKit asks for its entries, and chooses entries, so AppKit
 /// sends their actions to the receiving object.
 /// </summary>
-[SupportedOSPlatform("macos")]
 internal static class MenuChecks
 {
     /// <summary>The entries of the application menu: Hide, Hide Others, Show All, a separator and Quit.</summary>
@@ -83,30 +82,32 @@ internal static class MenuChecks
 
     /// <summary>Gets the main menu.</summary>
     /// <returns>The menu.</returns>
-    private static nint MainMenu() =>
-        NativeMethods.Send(NativeMethods.Send(NativeMethods.GetClass("NSApplication"), Selectors.SharedApplication), NativeMethods.Selector("mainMenu"));
+    private static NSMenu MainMenu() => NSApplication.SharedApplication.MainMenu!;
 
     /// <summary>Gets the menu an item opens.</summary>
     /// <param name="menu">The menu the item is in.</param>
     /// <param name="index">The item's place.</param>
     /// <returns>The submenu.</returns>
-    private static nint SubmenuAt(nint menu, nint index) =>
-        NativeMethods.Send(NativeMethods.Send(menu, NativeMethods.Selector("itemAtIndex:"), index), NativeMethods.Selector("submenu"));
+    private static NSMenu SubmenuAt(NSMenu menu, nint index) => menu.ItemAt(index)!.Submenu!;
 
     /// <summary>Counts a menu's items.</summary>
     /// <param name="menu">The menu.</param>
     /// <returns>The count.</returns>
-    private static nuint CountOf(nint menu) => NativeMethods.SendCount(menu, NativeMethods.Selector("numberOfItems"));
+    private static nint CountOf(NSMenu menu) => menu.Count;
 
     /// <summary>Chooses an item as a click does.</summary>
     /// <param name="menu">The menu.</param>
     /// <param name="index">The item's place.</param>
-    private static void Choose(nint menu, nint index) => NativeMethods.SendVoid(menu, NativeMethods.Selector("performActionForItemAtIndex:"), index);
+    private static void Choose(NSMenu menu, nint index) => menu.PerformActionForItem(index);
 
     /// <summary>Opens a menu, which AppKit does by asking the menu's delegate to fill it.</summary>
     /// <param name="menu">The menu.</param>
-    private static void Open(nint menu) =>
-        NativeMethods.SendVoid(NativeMethods.Send(menu, NativeMethods.Selector("delegate")), Selectors.MenuNeedsUpdate, menu);
+    private static void Open(NSMenu menu) => TargetOf(menu).MenuNeedsUpdate(menu);
+
+    /// <summary>Gets the object that receives a menu's delegate calls and its items' actions.</summary>
+    /// <param name="menu">One of the app's menus.</param>
+    /// <returns>The receiving object.</returns>
+    private static CocoaMenuTarget TargetOf(NSMenu menu) => (CocoaMenuTarget)menu.Delegate!;
 
     /// <summary>Makes a call and tells whether it was refused for a missing argument.</summary>
     /// <param name="call">The call.</param>
@@ -170,14 +171,11 @@ internal static class MenuChecks
     private static bool Stray(MenuState state)
     {
         var file = SubmenuAt(MainMenu(), 1);
-        var target = NativeMethods.Send(file, NativeMethods.Selector("delegate"));
-        var strangerMenu = NativeMethods.Send(NativeMethods.GetClass("NSMenu"), NativeMethods.Selector("new"));
-        NativeMethods.SendVoid(target, Selectors.MenuNeedsUpdate, strangerMenu);
-        NativeMethods.SendVoid(strangerMenu, Selectors.Release);
-        var item = NativeMethods.Send(NativeMethods.GetClass("NSMenuItem"), NativeMethods.Selector("new"));
-        NativeMethods.SendVoid(item, Selectors.SetTag, StrayTag);
-        NativeMethods.SendVoid(target, Selectors.ItemChosen, item);
-        NativeMethods.SendVoid(item, Selectors.Release);
+        var target = TargetOf(file);
+        using var strangerMenu = new NSMenu();
+        target.MenuNeedsUpdate(strangerMenu);
+        using var item = new NSMenuItem { Tag = StrayTag };
+        target.ItemChosen(item);
         return state.Counts.Opened == 1;
     }
 

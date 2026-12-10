@@ -1,7 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+    <TargetFrameworks>$(MacOSTargetFrameworks)</TargetFrameworks>
     <OutputType>Exe</OutputType>
+    <ApplicationId>com.glennawatson.hyperpresentation.cocoawindowrun</ApplicationId>
+    <!-- Each macOS SDK asks for the exact Xcode it was built with, and one build selects one Xcode. -->
+    <ValidateXcodeVersion>false</ValidateXcodeVersion>
+    <!-- The tests start the bundle's executable and read its output, which launching through 'open' loses. -->
+    <RunWithOpen>false</RunWithOpen>
+    <UseHardenedRuntime>false</UseHardenedRuntime>
     <IsTestProject>false</IsTestProject>
     <IsBenchmarkProject>true</IsBenchmarkProject>
     <IsPackable>false</IsPackable>

@@ -4,6 +4,7 @@
 
 using System.Runtime.Versioning;
 using HyperPresentation.Rendering.Direct3D12;
+using HyperPresentation.Testing;
 
 namespace HyperPresentation.Windowing.Tests;
 

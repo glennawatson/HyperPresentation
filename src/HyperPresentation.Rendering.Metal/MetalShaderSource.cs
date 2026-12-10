@@ -7,8 +7,14 @@ namespace HyperPresentation.Rendering.Metal;
 /// <summary>The compositor's shaders in the Metal Shading Language. Metal compiles them once when the backend starts, which is how Metal takes shaders that are not built with Xcode.</summary>
 internal static class MetalShaderSource
 {
-    /// <summary>Gets the null terminated source: a vertex function that turns pixels into clip space and a fragment function that multiplies the tile by the vertex colour.</summary>
-    internal static ReadOnlySpan<byte> Text =>
+    /// <summary>The name of the vertex function in <see cref="Text"/>.</summary>
+    internal const string VertexFunction = "vertexMain";
+
+    /// <summary>The name of the fragment function in <see cref="Text"/>.</summary>
+    internal const string FragmentFunction = "fragmentMain";
+
+    /// <summary>The source: a vertex function that turns pixels into clip space and a fragment function that multiplies the tile by the vertex colour.</summary>
+    internal const string Text =
         """
         #include <metal_stdlib>
         using namespace metal;
@@ -47,5 +53,5 @@ internal static class MetalShaderSource
         {
             return tile.sample(tileSampler, in.uv) * in.color;
         }
-        """u8 + "\0"u8;
+        """;
 }

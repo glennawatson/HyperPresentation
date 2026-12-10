@@ -2,14 +2,13 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.Versioning;
+using AppKit;
 using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.CocoaWindowRun;
 
 /// <summary>Checks the end of a window's life: the user closing it, and every member answering safely after it is disposed.</summary>
-[SupportedOSPlatform("macos")]
 internal static class LifecycleChecks
 {
     /// <summary>How long a pump waits, in milliseconds.</summary>
@@ -35,9 +34,7 @@ internal static class LifecycleChecks
     private static bool Hide(HiddenState state)
     {
         state.Log.Events.Clear();
-        var application = NativeMethods.Send(NativeMethods.GetClass("NSApplication"), Selectors.SharedApplication);
-        var native = NativeMethods.Send(application, NativeMethods.Selector("windowWithWindowNumber:"), (nint)state.Window.NativeHandle);
-        NativeMethods.SendVoid(native, NativeMethods.Selector("orderOut:"), 0);
+        NSApplication.SharedApplication.WindowWithWindowNumber((nint)state.Window.NativeHandle)!.OrderOut(null);
         state.Window.PumpEvents(PumpMilliseconds);
         state.Window.PumpEvents(PumpMilliseconds);
         return state.Log.Count(WindowEventKind.CloseRequested) == 1;

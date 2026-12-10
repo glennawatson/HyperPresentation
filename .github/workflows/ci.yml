@@ -27,6 +27,11 @@ jobs:
       minverTagPrefix: ''
       testTimeout: '45m'
       uploadCodecov: false
+      # The Cocoa and Metal libraries target net10.0-macos and net11.0-macos, which need the macOS workload on every leg.
+      installWorkloads: true
+      # The .NET 11 macOS workload needs Xcode 27.2, which only the xcode-27 image has.
+      macosRunner: xcode-27
+      xcodeVersion: '27.2'
       # The Linux runner has no Vulkan driver, so the Vulkan backend's tests, and the Linux windows' GPU parts in their *.Vulkan.cs files,
       # skip there; they run on a machine with a GPU.
       # The benchmarks, the example app and the macOS window-run harness are tools, not library code. The helpers in tests/Shared are

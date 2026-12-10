@@ -2,10 +2,11 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.Versioning;
+using AppKit;
+using Foundation;
 using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Windowing.Windows;
-using EventNativeMethods = HyperPresentation.CocoaWindowRun.Events.NativeMethods;
+using ObjCRuntime;
 
 namespace HyperPresentation.CocoaWindowRun;
 
@@ -13,7 +14,6 @@ namespace HyperPresentation.CocoaWindowRun;
 /// Shows alerts and file panels, which run their own modal loop and wait for a person. A timer on another thread ends each modal
 /// session as a click would, by asking the main thread to press a button or to abort the session.
 /// </summary>
-[SupportedOSPlatform("macos")]
 internal static class DialogChecks
 {
     /// <summary>The wait before a modal session is ended, in milliseconds.</summary>
@@ -43,8 +43,8 @@ internal static class DialogChecks
     /// <returns><see langword="true"/> when every step worked.</returns>
     internal static bool Run(TextWriter report)
     {
-        // The frameworks must be loaded and the application made before an alert exists.
-        _ = NativeMethods.Send(NativeMethods.GetClass("NSApplication"), Selectors.SharedApplication);
+        // The application must be made before an alert exists.
+        _ = NSApplication.SharedApplication;
         var worked = CheckReport.Step(report, "alerts", string.Empty, static _ => Alerts());
         worked &= CheckReport.Step(report, "open panels", Path.GetTempPath(), OpenPanels);
         worked &= CheckReport.Step(report, "save panels", Path.GetTempPath(), SavePanels);
@@ -76,11 +76,8 @@ internal static class DialogChecks
     /// <returns>The timers, which the caller disposes when the session is over.</returns>
     private static EndTimers EndModalLater(Ending ending)
     {
-        var application = NativeMethods.Send(NativeMethods.GetClass("NSApplication"), Selectors.SharedApplication);
-        var modes = NativeMethods.Send(NativeMethods.GetClass("NSMutableArray"), Selectors.Array);
-        NativeMethods.SendVoid(modes, Selectors.AddObject, Cocoa.Text("NSModalPanelRunLoopMode"));
-        NativeMethods.SendVoid(modes, Selectors.AddObject, Cocoa.Text("kCFRunLoopCommonModes"));
-        _ = NativeMethods.Send(modes, NativeMethods.Selector("retain"));
+        var application = NSApplication.SharedApplication;
+        NSString[] modes = [new("NSModalPanelRunLoopMode"), new("kCFRunLoopCommonModes")];
         EndRequest asked = new(application, modes, ending);
         EndRequest backstop = new(application, modes, Ending.Abort);
         return new(
@@ -126,20 +123,15 @@ internal static class DialogChecks
     /// <param name="application">The application object.</param>
     /// <param name="modes">The run loop modes the call is made in.</param>
     /// <param name="ending">How the session ends.</param>
-    private sealed class EndRequest(nint application, nint modes, Ending ending)
+    private sealed class EndRequest(NSApplication application, NSString[] modes, Ending ending)
     {
         /// <summary>Asks the main thread to end the session. The call is made from the timer's thread, which is what the main thread's run loop is for.</summary>
         internal void Send()
         {
-            var receiver = ending is Ending.PanelOk ? NativeMethods.Send(application, NativeMethods.Selector("modalWindow")) : application;
-            var action = ending is Ending.PanelOk ? "ok:" : "abortModal";
-            EventNativeMethods.SendOnMainThread(
-                receiver,
-                NativeMethods.Selector("performSelectorOnMainThread:withObject:waitUntilDone:modes:"),
-                NativeMethods.Selector(action),
-                0,
-                0,
-                modes);
+            // The timer runs on a pool thread, and AppKit takes the ending on the main thread while the modal loop runs.
+            NSObject receiver = ending is Ending.PanelOk ? application.ModalWindow! : application;
+            var action = new Selector(ending is Ending.PanelOk ? "ok:" : "abortModal");
+            receiver.PerformSelector(action, NSThread.MainThread, null, false, modes);
         }
     }
 

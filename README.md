@@ -110,6 +110,12 @@ See [platform comparison](docs/platform-comparison.md) for how each HyperPresent
    dotnet add package HyperPresentation.Platform.MacOS
    ```
 
+   The macOS packages are built for `net10.0-macos` and `net11.0-macos`, so an app that runs on macOS adds one of those to its targets:
+
+   ```xml
+   <TargetFrameworks>net11.0;net11.0-macos</TargetFrameworks>
+   ```
+
 2. Add a `SettingsView.ui.json` file to your project (compiled to C# automatically at build time), then open and run it:
 
    ```csharp
@@ -139,18 +145,19 @@ Apps that render custom graphics can use the platform packages directly without 
 ```csharp
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
-using HyperPresentation.Platform.Linux;
-using HyperPresentation.Platform.MacOS;
-using HyperPresentation.Platform.Windows;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 const RenderBackendPreference Preference = RenderBackendPreference.Gpu;
 
-using var opened = OperatingSystem.IsWindows() ? WindowsPlatform.Open(Preference)
-    : OperatingSystem.IsMacOS() ? MacOSPlatform.Open(Preference)
-    : LinuxPlatform.Open("my-app", Preference);
+// The macOS target (net11.0-macos) defines MACOS; the plain target (net11.0) serves Windows and Linux.
+#if MACOS
+using var opened = HyperPresentation.Platform.MacOS.MacOSPlatform.Open(Preference);
+#else
+using var opened = OperatingSystem.IsWindows() ? HyperPresentation.Platform.Windows.WindowsPlatform.Open(Preference)
+    : HyperPresentation.Platform.Linux.LinuxPlatform.Open("my-app", Preference);
+#endif
 
 var window = opened.Window;
 var running = true;

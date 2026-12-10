@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs on a Mac; elsewhere it only compiles (see Directory.Build.targets). -->
+  <PropertyGroup>
+    <TargetFrameworks>$(MacOSTargetFrameworks)</TargetFrameworks>
+    <ApplicationId>com.glennawatson.hyperpresentation.platform.macos.tests</ApplicationId>
+    <!-- Each macOS SDK asks for the exact Xcode it was built with, and one build selects one Xcode. These tests use no API newer than either SDK. -->
+    <ValidateXcodeVersion>false</ValidateXcodeVersion>
+    <!-- dotnet test talks to the app over its command line and a pipe, which launching through 'open' loses. -->
+    <RunWithOpen>false</RunWithOpen>
+    <!-- Hardened runtime signs with Apple's timestamp server, which fails when the runner's clock drifts. -->
+    <UseHardenedRuntime>false</UseHardenedRuntime>
+    <!-- A test app is not shipped, and trimming it reports the trim warnings of TUnit and the testing platform. -->
+    <LinkMode>None</LinkMode>
+  </PropertyGroup>
+
+  <!-- AppKit only answers on the main thread, so MacTestProgram runs AppKit there and MacTestAppDelegate runs the tests on the
+       thread pool, from where MainThread hands AppKit work back. The .NET 11 macOS SDK also needs this: it runs the test app as an
+       app bundle, which the generated console entry point never connects back from. -->
+  <PropertyGroup>
+    <GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>
+    <DefineConstants>$(DefineConstants);APPKIT_TEST_HOST</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Not private: app bundles drop private package assemblies. -->
+    <PackageReference Include="CsCheck" />
+    <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
+    <Compile Include="..\Shared\NativeApiLedger.cs" Link="Shared\NativeApiLedger.cs" />
+    <Compile Include="..\Shared\RecordingAccessibilityBridge.cs" Link="Shared\RecordingAccessibilityBridge.cs" />
+    <Compile Include="..\Shared\GpuBackendChecks.cs" Link="Shared\GpuBackendChecks.cs" />
+    <Compile Include="..\Shared\GpuBackendUnderTest.cs" Link="Shared\GpuBackendUnderTest.cs" />
+    <Compile Include="..\Shared\PixelReader.cs" Link="Shared\PixelReader.cs" />
+    <Compile Include="..\Shared\BackendParityFrame.cs" Link="Shared\BackendParityFrame.cs" />
+    <Compile Include="..\Shared\GpuEdgeFrames.cs" Link="Shared\GpuEdgeFrames.cs" />
+    <Compile Include="..\Shared\FakeAccessibleTree.cs" Link="Shared\FakeAccessibleTree.cs" />
+    <Compile Include="..\Shared\AccessibleHits.cs" Link="Shared\AccessibleHits.cs" />
+    <!-- Needs the testing platform's generated registration, which exists only for a test run. -->
+    <Compile Remove="MacTestProgram.cs;MacTestAppDelegate.cs;MacTestRunner.cs;MacTestOutputReporter.cs" Condition="'$(IsTestProject)' != 'true'" />
+    <ProjectReference Include="..\..\HyperPresentation.Platform.MacOS\HyperPresentation.Platform.MacOS.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Metal\HyperPresentation.Rendering.Metal.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+    <!-- Built first so the window tests can start it; its types are not used here. -->
+    <ProjectReference Include="..\HyperPresentation.CocoaWindowRun\HyperPresentation.CocoaWindowRun.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- The window tests start the window program's app bundle, which builds beside this one's under the same framework and runtime. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="CocoaWindowRun" Value="$(MSBuildThisFileDirectory)..\HyperPresentation.CocoaWindowRun\bin\$(Configuration)\$(TargetFramework)\$(RuntimeIdentifier)\HyperPresentation.CocoaWindowRun.app\Contents\MacOS\HyperPresentation.CocoaWindowRun" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The launcher reads the results from the app's output, so print no banner. -->
+    <RuntimeEnvironmentVariable Include="NO_COLOR" Value="1" />
+    <RuntimeEnvironmentVariable Include="TESTINGPLATFORM_TELEMETRY_OPTOUT" Value="1" />
+  </ItemGroup>
+</Project>

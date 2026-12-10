@@ -12,7 +12,7 @@ using HyperPresentation.Windowing.Windows;
 namespace HyperPresentation.Platform.MacOS;
 
 /// <summary>Opens an app's window on macOS, published to screen readers through NSAccessibility.</summary>
-[SupportedOSPlatform("macos")]
+[SupportedOSPlatform("macos15.0")]
 public static class MacOSPlatform
 {
     /// <summary>Opens a Cocoa window on the main thread, drawn by the render backend the app chose unless the environment overrides it.</summary>

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Rendering.Vulkan;
+using HyperPresentation.Testing;
 
 namespace HyperPresentation.Windowing.Tests;
 
