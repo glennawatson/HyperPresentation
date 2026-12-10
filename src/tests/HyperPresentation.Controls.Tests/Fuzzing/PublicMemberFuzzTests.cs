@@ -33,6 +33,16 @@ public sealed class PublicMemberFuzzTests
         "Takes a cancellation token, and some a file path that random text would write files at; "
         + "ImagePixelsFuzzTests fuzzes each with encoded, damaged and random images in a folder of its own.";
 
+    /// <summary>Why the hosting types are left to the element test.</summary>
+    private const string HostTest =
+        "Hosts elements for a window; ElementFuzzTests attaches every element to a UiWindow, sends it any input through its ElementHost, "
+        + "and asks its ElementAccessibility tree what a screen reader would.";
+
+    /// <summary>Why the rendering types are left to the sheet view test.</summary>
+    private const string SheetViewTest =
+        "Renders sheets on worker threads, made and fed by a sheet view; SheetViewFuzzTests drives a view of real documents through a real renderer "
+        + "with any input, and checks no render thread fails.";
+
     /// <summary>Why the layout members are left to their own test.</summary>
     private const string SheetLayoutTest = "Takes a sheet source; SheetLayoutFuzzTests lays out sheets of any sizes and arrangements through it and checks the result.";
 
@@ -79,6 +89,22 @@ public sealed class PublicMemberFuzzTests
         ["SheetLayout.Matches"] = SheetLayoutTest,
         ["SheetLayout.Measure"] = SheetLayoutTest,
         ["SheetTone.Apply"] = "Takes a span or a render target, which reflection cannot pass; SheetToneFuzzTests checks every path of it against a plain loop.",
+    };
+
+    /// <summary>Gets the public types other tests fuzz, each with the test that does and how.</summary>
+    private static Dictionary<Type, string> FuzzedElsewhere { get; } = new()
+    {
+        [typeof(ElementAccessibility)] = HostTest,
+        [typeof(ElementHost)] = HostTest,
+        [typeof(UiWindow)] = HostTest,
+        [typeof(ShapeCache)] = "ShapeCacheFuzzTests looks up any corners, glyphs and shadows and trims, and every painter call here draws through a real cache.",
+        [typeof(Sheets.TileCache)] = "TileCacheFuzzTests runs any adds, lookups, removals and budget changes against the cache's promises.",
+        [typeof(Sheets.NeighbourPagePreparer)] = SheetViewTest,
+        [typeof(Sheets.RenderRequest)] = SheetViewTest,
+        [typeof(Sheets.RenderScheduler)] = SheetViewTest,
+        [typeof(Sheets.RenderedTile)] = SheetViewTest,
+        [typeof(Sheets.SheetFrame)] = SheetViewTest,
+        [typeof(Sheets.SheetRenderer)] = SheetViewTest,
     };
 
     /// <summary>Gets every public static helper class of the library.</summary>
@@ -160,6 +186,27 @@ public sealed class PublicMemberFuzzTests
             await Assert.That(stale).IsEmpty();
             await Assert.That(Fuzzed.Length).IsGreaterThan(HelperTypes.Length + ValueTypes.Length);
         }
+    }
+
+    /// <summary>
+    /// Verifies that every public type of the library is fuzzed: an element by <see cref="ElementFuzzTests"/>, a static helper or a
+    /// value by this test, any other type by the test its entry names, or else has no code of its own to fuzz, as an enum, an
+    /// interface, a delegate or an attribute that marks code for the source generators.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task EveryPublicType_IsFuzzedOrHasNoCode()
+    {
+        var left = typeof(IElement).Assembly.GetExportedTypes()
+            .Where(static type => !type.Name.StartsWith('<')
+                && !type.IsEnum && !type.IsInterface && !type.IsSubclassOf(typeof(Delegate)) && !type.IsSubclassOf(typeof(Attribute))
+                && !type.IsAssignableTo(typeof(IElement))
+                && !HelperTypes.Contains(type) && !ValueTypes.Contains(type) && !FuzzedElsewhere.ContainsKey(type))
+            .Select(static type => type.FullName)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        await Assert.That(left).IsEmpty();
     }
 
     /// <summary>Gets a generator of the value a member is called on.</summary>

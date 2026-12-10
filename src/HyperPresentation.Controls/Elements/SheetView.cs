@@ -264,6 +264,10 @@ public sealed partial class SheetView
         Invalidate(false);
     }
 
+    /// <summary>Records the sheet a jump from code ended on, which signals nothing, as the jump itself does not.</summary>
+    /// <param name="sheet">The sheet.</param>
+    internal void Arrived(int sheet) => _sheet = sheet;
+
     /// <summary>Records the sheet in the middle of the view as the user reached it, and signals.</summary>
     /// <param name="sheet">The sheet.</param>
     internal void Reached(int sheet)

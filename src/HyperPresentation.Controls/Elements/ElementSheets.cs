@@ -74,8 +74,11 @@ public static class ElementSheets
         var layout = view.Layout;
         if (view.PendingSheet >= 0 && layout.Count > 0)
         {
-            GoTo(view, Math.Min(view.PendingSheet, layout.Count - 1));
+            // A sheet past the document's end goes to its last sheet, and the view says it is there.
+            var sheet = Math.Min(view.PendingSheet, layout.Count - 1);
+            GoTo(view, sheet);
             view.PendingSheet = -1;
+            view.Arrived(sheet);
         }
 
         Clamp(view);

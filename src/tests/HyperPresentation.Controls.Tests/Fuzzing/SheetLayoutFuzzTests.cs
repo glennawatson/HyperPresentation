@@ -5,7 +5,6 @@
 using CsCheck;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Layout;
-using HyperPresentation.Core.Rendering;
 using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
@@ -147,7 +146,7 @@ public sealed class SheetLayoutFuzzTests
     /// <returns>The layout.</returns>
     private static Laid Lay(SheetSize[] sizes, in SheetLayoutOptions options, (double A, double B, double C, double D)[] points)
     {
-        var source = new SizedSource(sizes);
+        using var source = new ScriptedSource(sizes.Length) { Sizes = sizes };
         var layout = new SheetLayout();
         layout.Measure(source, options.Arrangement);
         layout.Arrange(source, options);
@@ -171,26 +170,6 @@ public sealed class SheetLayoutFuzzTests
     /// <param name="last">The last sheet.</param>
     /// <returns><see langword="true"/> when it is.</returns>
     private static bool Real(SheetLayout layout, int first, int last) => last < first || (first >= 0 && last < layout.Count);
-
-    /// <summary>A document whose sheets have the given sizes.</summary>
-    /// <param name="sizes">The sheet sizes.</param>
-    private sealed class SizedSource(SheetSize[] sizes) : ISheetSource
-    {
-        /// <inheritdoc/>
-        public int Id => 1;
-
-        /// <inheritdoc/>
-        public int SheetCount => sizes.Length;
-
-        /// <inheritdoc/>
-        public bool IsDisposed => false;
-
-        /// <inheritdoc/>
-        public SheetSize SizeOf(int sheet) => sizes[sheet];
-
-        /// <inheritdoc/>
-        public bool Render(in SheetRender render, RenderTarget target) => false;
-    }
 
     /// <summary>A layout and the points to check it at.</summary>
     /// <param name="Sizes">The sheet sizes.</param>
