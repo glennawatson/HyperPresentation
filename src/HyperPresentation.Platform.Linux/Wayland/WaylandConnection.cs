@@ -131,6 +131,38 @@ internal sealed unsafe class WaylandConnection : IDisposable
         }
     }
 
+    /// <summary>Keeps the file descriptors in the control data of a received message, in the order they were sent.</summary>
+    /// <param name="control">The control data the kernel wrote.</param>
+    /// <param name="descriptors">Receives the descriptors.</param>
+    internal static void ReadDescriptors(ReadOnlySpan<byte> control, Queue<int> descriptors)
+    {
+        var size = 0;
+
+        // Control messages are padded to the size of a pointer.
+        for (var offset = 0; offset + DataOffset <= control.Length; offset += (size + sizeof(nuint) - 1) & ~(sizeof(nuint) - 1))
+        {
+            var message = control[offset..];
+            size = (int)MemoryMarshal.Read<nuint>(message);
+            if (size < DataOffset)
+            {
+                return;
+            }
+
+            if (MemoryMarshal.Read<int>(message[LevelOffset..]) != SocketLevel || MemoryMarshal.Read<int>(message[TypeOffset..]) != RightsType)
+            {
+                continue;
+            }
+
+            // The kernel keeps each message within the control data it wrote, but the bound is checked here too, as a read past it would
+            // leave the buffer.
+            var end = Math.Min(size, message.Length);
+            for (var at = DataOffset; at + sizeof(int) <= end; at += sizeof(int))
+            {
+                descriptors.Enqueue(MemoryMarshal.Read<int>(message[at..]));
+            }
+        }
+    }
+
     /// <summary>Gives out the next object id for a new object.</summary>
     /// <returns>The id.</returns>
     internal uint NewId() => ++_nextId;
@@ -265,39 +297,8 @@ internal sealed unsafe class WaylandConnection : IDisposable
                 throw new SocketException(Marshal.GetLastPInvokeError());
             }
 
-            KeepDescriptors(control, (int)*(nuint*)(header + ControlLengthOffset));
+            ReadDescriptors(new(control, Math.Min((int)*(nuint*)(header + ControlLengthOffset), ReceiveControlSize)), _descriptors);
             return count;
-        }
-    }
-
-    /// <summary>Keeps the file descriptors in the control data of a received message.</summary>
-    /// <param name="control">The control data.</param>
-    /// <param name="length">The bytes of control data the kernel wrote.</param>
-    private void KeepDescriptors(byte* control, int length)
-    {
-        var size = 0;
-
-        // Control messages are padded to the size of a pointer.
-        for (var offset = 0; offset + DataOffset <= length; offset += (size + sizeof(nuint) - 1) & ~(sizeof(nuint) - 1))
-        {
-            size = (int)*(nuint*)(control + offset);
-            if (size < DataOffset)
-            {
-                return;
-            }
-
-            if (*(int*)(control + offset + LevelOffset) != SocketLevel || *(int*)(control + offset + TypeOffset) != RightsType)
-            {
-                continue;
-            }
-
-            // The kernel keeps each message within the control data it wrote, but the bound is checked here too, as a read past it would
-            // leave the buffer.
-            var end = Math.Min(size, length - offset);
-            for (var at = DataOffset; at + sizeof(int) <= end; at += sizeof(int))
-            {
-                _descriptors.Enqueue(*(int*)(control + offset + at));
-            }
         }
     }
 

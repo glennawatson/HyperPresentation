@@ -77,6 +77,32 @@ public sealed class WaylandKeyboardTests
         await Assert.That(cyrillic).IsNotEqualTo(Key.Other);
     }
 
+    /// <summary>Verifies that errors reading or naming a key map fall back to key positions, and other errors are not taken as such.</summary>
+    /// <param name="kind">Which error.</param>
+    /// <param name="expected">Whether it is a key map failure.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("io", true)]
+    [Arguments("access", true)]
+    [Arguments("unsupported", true)]
+    [Arguments("library", true)]
+    [Arguments("entry", true)]
+    [Arguments("other", false)]
+    public async Task IsMapFailure_KnowsTheErrorsOfAKeyMap(string kind, bool expected)
+    {
+        Exception error = kind switch
+        {
+            "io" => new IOException(),
+            "access" => new UnauthorizedAccessException(),
+            "unsupported" => new NotSupportedException(),
+            "library" => new DllNotFoundException(),
+            "entry" => new EntryPointNotFoundException(),
+            _ => new InvalidOperationException(),
+        };
+
+        await Assert.That(WaylandKeyboard.IsMapFailure(error)).IsEqualTo(expected);
+    }
+
     /// <summary>Makes a memory file that holds a layout.</summary>
     /// <param name="text">The layout text.</param>
     /// <returns>The descriptor, which the keyboard closes.</returns>

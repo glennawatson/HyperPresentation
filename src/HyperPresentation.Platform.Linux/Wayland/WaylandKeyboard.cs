@@ -71,6 +71,13 @@ internal sealed class WaylandKeyboard
     /// <summary>Gets the modifier keys held, as <see cref="KeyModifiers"/> bits.</summary>
     internal uint Modifiers { get; private set; }
 
+    /// <summary>Tells whether an error means the key map could not be read or named, so keys fall back to their positions.</summary>
+    /// <param name="error">The error.</param>
+    /// <returns><see langword="true"/> for a file that cannot be read or a missing libX11.</returns>
+    /// <remarks>.NET 10 reports a file that cannot be read at a position, such as a pipe, as not supported rather than as an I/O error.</remarks>
+    internal static bool IsMapFailure(Exception error) =>
+        error is IOException or UnauthorizedAccessException or NotSupportedException or DllNotFoundException or EntryPointNotFoundException;
+
     /// <summary>Reads the layout from the file the compositor sent, and closes the file.</summary>
     /// <param name="descriptor">The file descriptor.</param>
     /// <param name="format">The wl_keyboard key map format.</param>
@@ -171,11 +178,4 @@ internal sealed class WaylandKeyboard
     /// <param name="symbol">The key symbol.</param>
     /// <returns>The Unicode scalar value, or 0.</returns>
     private static uint ToCharacter(uint symbol) => IsPad(symbol) ? symbol - PadSymbolOffset : X11.X11Input.ToScalar(symbol);
-
-    /// <summary>Tells whether an error means the key map could not be read or named, so keys fall back to their positions.</summary>
-    /// <param name="error">The error.</param>
-    /// <returns><see langword="true"/> for a file that cannot be read or a missing libX11.</returns>
-    /// <remarks>.NET 10 reports a file that cannot be read at a position, such as a pipe, as not supported rather than as an I/O error.</remarks>
-    private static bool IsMapFailure(Exception error) =>
-        error is IOException or UnauthorizedAccessException or NotSupportedException or DllNotFoundException or EntryPointNotFoundException;
 }

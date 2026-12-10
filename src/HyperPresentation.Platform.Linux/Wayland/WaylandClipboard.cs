@@ -131,13 +131,13 @@ internal sealed unsafe class WaylandClipboard(WaylandConnection connection) : ID
     }
 
     /// <summary>Handles an event when it is for one of the clipboard's objects.</summary>
-    /// <param name="objectId">The object the event is for.</param>
+    /// <param name="objectId">The object the event is for, never 0, so objects the clipboard has not made match nothing.</param>
     /// <param name="opcode">The event.</param>
     /// <param name="reader">The event arguments.</param>
     /// <returns><see langword="true"/> when the event was the clipboard's.</returns>
     internal bool TryHandle(uint objectId, int opcode, ref WaylandMessageReader reader)
     {
-        if (objectId == _device && _device != 0)
+        if (objectId == _device)
         {
             HandleDevice(opcode, ref reader);
             return true;
@@ -149,7 +149,7 @@ internal sealed unsafe class WaylandClipboard(WaylandConnection connection) : ID
             return true;
         }
 
-        if (objectId == _described && _described != 0)
+        if (objectId == _described)
         {
             // Each offer event names one kind of data. Only text can be pasted, and only a list of files can be dropped.
             var type = opcode == WaylandProtocol.DataOfferOffer ? reader.ReadString() : null;
@@ -158,7 +158,7 @@ internal sealed unsafe class WaylandClipboard(WaylandConnection connection) : ID
             return true;
         }
 
-        return objectId == _selection && _selection != 0;
+        return objectId == _selection;
     }
 
     /// <summary>Reads the text on the clipboard. The owning application is given a short time to write it.</summary>
@@ -303,13 +303,10 @@ internal sealed unsafe class WaylandClipboard(WaylandConnection connection) : ID
     private void Drop()
     {
         var offer = _dragOffer;
-        if (offer == 0 || !_dragHasFiles)
-        {
-            return;
-        }
-
         int* ends = stackalloc int[PipeEnds];
-        if (NativeMethods.Pipe(ends, CloseOnExec) != 0)
+
+        // A pipe fails only when the process is out of descriptors; the drop is then let go, like one with nothing to read.
+        if (offer == 0 || !_dragHasFiles || NativeMethods.Pipe(ends, CloseOnExec) != 0)
         {
             return;
         }

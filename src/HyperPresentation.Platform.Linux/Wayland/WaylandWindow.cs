@@ -678,6 +678,14 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     private void Dispatch(ref WaylandMessageReader reader)
     {
         var (objectId, opcode, _) = reader.Header;
+
+        // Object 0 is the null object, which never receives events. The window's objects that are not made yet hold 0, so an event for it
+        // would be read as one of theirs, with arguments it does not carry.
+        if (objectId == 0)
+        {
+            return;
+        }
+
         if (objectId == DisplayId)
         {
             HandleDisplay(opcode, ref reader);

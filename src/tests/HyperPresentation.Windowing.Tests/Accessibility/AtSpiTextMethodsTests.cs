@@ -337,6 +337,25 @@ public sealed class AtSpiTextMethodsTests
         await Assert.That(appVersion.Length).IsGreaterThan(0);
     }
 
+    /// <summary>Verifies that an assembly version is written out in full, and an assembly without one reads as 0.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task VersionText_WritesTheVersionOrZero()
+    {
+        await Assert.That(AtSpiApplicationMethods.VersionText(new(1, 2, 3, 4))).IsEqualTo("1.2.3.4");
+        await Assert.That(AtSpiApplicationMethods.VersionText(null)).IsEqualTo("0");
+    }
+
+    /// <summary>Verifies that an element without text reads as empty text.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ValueOf_ElementWithoutText_IsEmpty()
+    {
+        var tree = new FakeAccessibleTree();
+
+        await Assert.That(AtSpiTextMethods.ValueOf(tree.Get(tree.RootId)!)).IsEmpty();
+    }
+
     /// <summary>Calls a text method on the text box.</summary>
     /// <typeparam name="T">The type of the result.</typeparam>
     /// <param name="harness">The harness.</param>

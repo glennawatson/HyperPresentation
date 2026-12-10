@@ -207,8 +207,9 @@ internal sealed class WaylandDmabufPool(WaylandConnection connection, uint manag
     /// <returns>Whether the event was a release of one of the pool's buffers.</returns>
     private DmabufEvent Free(uint objectId, int opcode)
     {
+        // The window passes no events for object 0, so only a buffer in use matches: let-go slots are all 0.
         var released = opcode == 0 ? Array.IndexOf(_buffers, objectId) : -1;
-        if (released < 0 || released >= _count)
+        if (released < 0)
         {
             return DmabufEvent.None;
         }

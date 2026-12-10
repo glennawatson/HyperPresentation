@@ -17,34 +17,47 @@ internal static class SessionBus
 
     /// <summary>Connects to the session bus, returning <see langword="null"/> when none is available.</summary>
     /// <returns>The connection, owned by the caller.</returns>
+    /// <remarks>The library reads the variable once for the whole process, so the variable is read again here to see a session started or changed later.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<DBusConnection?> TryConnect() =>
-        Signal.Defer(static () =>
+        Signal.Defer(static () => TryConnect(AddressOf(Environment.GetEnvironmentVariable(SessionAddressVariable), DBusAddress.Session)));
+
+    /// <summary>Connects to a session bus, returning <see langword="null"/> when there is no address or the bus cannot be reached.</summary>
+    /// <param name="address">The address, or <see langword="null"/>.</param>
+    /// <returns>The connection, owned by the caller.</returns>
+    internal static IObservable<DBusConnection?> TryConnect(string? address)
+    {
+        if (address is null)
         {
-            // The library reads the variable once for the whole process, so a session that is started or changed later would not be seen.
-            var address = Environment.GetEnvironmentVariable(SessionAddressVariable);
-            if (string.IsNullOrEmpty(address))
-            {
-                address = DBusAddress.Session;
-            }
+            return Signal.Return<DBusConnection?>(null);
+        }
 
-            if (string.IsNullOrEmpty(address))
+        var connection = new DBusConnection(address);
+
+        // The D-Bus library's own async connect, awaited once here.
+        return Signal.FromAsync(async () =>
             {
+                await connection.ConnectAsync().ConfigureAwait(false);
+                return (DBusConnection?)connection;
+            })
+            .Catch<DBusConnection?, DBusConnectionException>(_ =>
+            {
+                connection.Dispose();
                 return Signal.Return<DBusConnection?>(null);
-            }
+            });
+    }
 
-            var connection = new DBusConnection(address);
+    /// <summary>Picks the session bus address: the variable as it is now, else the address the library read when the process started.</summary>
+    /// <param name="variable">The variable's value, or <see langword="null"/>.</param>
+    /// <param name="atStart">The address the library read, or <see langword="null"/>.</param>
+    /// <returns>The address, or <see langword="null"/> when there is none.</returns>
+    internal static string? AddressOf(string? variable, string? atStart)
+    {
+        if (!string.IsNullOrEmpty(variable))
+        {
+            return variable;
+        }
 
-            // The D-Bus library's own async connect, awaited once here.
-            return Signal.FromAsync(async () =>
-                {
-                    await connection.ConnectAsync().ConfigureAwait(false);
-                    return (DBusConnection?)connection;
-                })
-                .Catch<DBusConnection?, DBusConnectionException>(_ =>
-                {
-                    connection.Dispose();
-                    return Signal.Return<DBusConnection?>(null);
-                });
-        });
+        return string.IsNullOrEmpty(atStart) ? null : atStart;
+    }
 }

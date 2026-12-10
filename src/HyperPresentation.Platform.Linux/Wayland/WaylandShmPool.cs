@@ -73,11 +73,7 @@ internal sealed unsafe class WaylandShmPool : IDisposable
         Stride = width * BytesPerPixel;
         _bufferBytes = Stride * height;
         var total = _bufferBytes * BufferCount;
-        var descriptor = NativeMethods.MemfdCreate("hyperpresentation-frame", 0);
-        if (descriptor < 0)
-        {
-            throw new IOException("The system could not create a shared memory file.");
-        }
+        var descriptor = NativeResult.Descriptor(NativeMethods.MemfdCreate("hyperpresentation-frame", 0), "The system could not create a shared memory file.");
 
         _file = new(descriptor, ownsHandle: true);
         RandomAccess.SetLength(_file, total);

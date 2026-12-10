@@ -102,6 +102,21 @@ public sealed class WaylandClipboardTests
         await Assert.That(harness.Window.GetClipboardText()).IsEqualTo(OwnText);
     }
 
+    /// <summary>Verifies that empty copied text reaches another program as an empty pipe that is closed, which the fake reads as no text.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SetClipboardText_EmptyText_IsReadAsEmpty()
+    {
+        using var harness = WaylandWindowHarness.Start();
+
+        harness.Window.SetClipboardText(string.Empty);
+        await Assert.That(harness.Flush()).IsTrue();
+        var reading = Task.Run(() => harness.Compositor.ReadSource(TextType));
+        await Assert.That(harness.PumpUntil(() => reading.IsCompleted)).IsTrue();
+
+        await Assert.That(await reading).IsNull();
+    }
+
     /// <summary>Verifies a compositor with no clipboard leaves copying and pasting as no-ops.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -199,6 +214,8 @@ public sealed class WaylandClipboardTests
         using var harness = WaylandWindowHarness.Start();
         var compositor = harness.Compositor;
 
+        // Object 0 is never a real object, so an event for it matches no clipboard object, even before there is a selection.
+        compositor.SendTo(0, 0);
         compositor.OfferClipboard(OutsideText);
         compositor.SendTo(compositor.IdOf(DataDevice), DeviceMotion, 0, 0, 0);
         compositor.SendTo(UnknownObject, 0);

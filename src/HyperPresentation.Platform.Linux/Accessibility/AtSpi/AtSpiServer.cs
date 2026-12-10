@@ -105,12 +105,6 @@ internal sealed class AtSpiServer : IDisposable
             .Catch<bool, TimeoutException>(ex => NotAcceptedYet(ex, logger))
             .Catch<bool, IOException>(ex => NotAcceptedYet(ex, logger));
 
-    /// <summary>Gets the name a bus gave the connection.</summary>
-    /// <param name="bus">The connection.</param>
-    /// <returns>The unique name, or empty text for a connection the bus has not named.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static string NameOf(DBusConnection bus) => bus.UniqueName ?? string.Empty;
-
     /// <summary>Asks the session bus for the address of the accessibility bus.</summary>
     /// <param name="logger">The logger problems are reported to.</param>
     /// <returns>A cold signal giving once the address, or <see langword="null"/> when the session has no accessibility bus.</returns>
@@ -186,7 +180,8 @@ internal sealed class AtSpiServer : IDisposable
     /// <returns>The server.</returns>
     private static AtSpiServer Serve(DBusConnection bus, IAccessibleTree tree, ILogger logger)
     {
-        var session = new AtSpiSession(tree, NameOf(bus), logger);
+        // A connected bus always has the unique name the bus gave it in its reply to Hello; the property throws, not gives null, before that.
+        var session = new AtSpiSession(tree, bus.UniqueName!, logger);
         bus.AddMethodHandler(new AtSpiObjectHandler(session));
         var server = new AtSpiServer(bus, session);
 
@@ -224,7 +219,7 @@ internal sealed class AtSpiServer : IDisposable
                 {
                     writer.WriteMethodCallHeader(AtSpiNames.RegistryService, AtSpiNames.RootPath, AtSpiNames.SocketInterface, AtSpiNames.EmbedMethod, "(so)");
                     writer.WriteStructureStart();
-                    writer.WriteString(NameOf(bus));
+                    writer.WriteString(bus.UniqueName!);
                     writer.WriteObjectPath(AtSpiNames.RootPath);
                     message = writer.CreateMessage();
                 }

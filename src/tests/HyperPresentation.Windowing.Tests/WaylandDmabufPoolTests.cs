@@ -42,6 +42,9 @@ public sealed class WaylandDmabufPoolTests
     /// <summary>The name of the request that lets go of a buffer.</summary>
     private const string BufferDestroyRequest = "wl_buffer.destroy";
 
+    /// <summary>An object number the window never made.</summary>
+    private const uint UnknownObject = 0xFFFFFF00;
+
     /// <summary>Verifies buffers are asked for, shown, and handed back when the compositor is done with them.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -132,6 +135,42 @@ public sealed class WaylandDmabufPoolTests
 
         await Assert.That(harness.Compositor.Count(BufferDestroyRequest)).IsGreaterThanOrEqualTo(1);
         await Assert.That(window.TakeFreeFrame()).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies frames replaced before the compositor refused them are cleaned up when the refusals arrive.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Frames_ReplacedBeforeARefusal_AreDiscarded()
+    {
+        using var harness = WaylandWindowHarness.Start(new() { HasDmabuf = true, DmabufAnswer = FakeDmabufAnswer.Failed });
+        IDmabufWindow window = harness.Window;
+
+        _ = SetFrames(window, 1);
+        _ = SetFrames(window, 1);
+        await Assert.That(harness.PumpUntil(() => harness.Compositor.Count(DestroyRequest) >= 2)).IsTrue();
+
+        await Assert.That(harness.Compositor.Count(BufferDestroyRequest)).IsEqualTo(0);
+        await Assert.That(window.TakeFreeFrame()).IsEqualTo(-1);
+    }
+
+    /// <summary>Verifies events for objects that are not buffers, or that are not a release, leave the frames as they are.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Frames_IgnoreEventsThatAreNotARelease()
+    {
+        using var harness = WaylandWindowHarness.Start(new() { HasDmabuf = true });
+        IDmabufWindow window = harness.Window;
+        _ = SetFrames(window, 1);
+        await Assert.That(harness.PumpUntil(() => harness.Events.Any(static found => found.Kind == WindowEventKind.Exposed))).IsTrue();
+        var taken = window.TakeFreeFrame();
+
+        // Object 0 matches the empty slots past the frames in use, and an event other than 0 is not a release.
+        harness.Compositor.SendTo(0, 0);
+        harness.Compositor.SendTo(UnknownObject, 1);
+        await Assert.That(harness.Flush()).IsTrue();
+
+        await Assert.That(taken).IsEqualTo(0);
+        await Assert.That(window.TakeFreeFrame()).IsEqualTo(-1);
     }
 
     /// <summary>Verifies the window keeps no more frames than it has room for, and that no frames at all is fine.</summary>

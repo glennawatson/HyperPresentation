@@ -84,12 +84,9 @@ public sealed class AtSpiAccessibilityBridge : IAccessibilityBridge
         }
 
         _server.Add(server);
-        Volatile.Write(ref _running, 1);
 
-        // Disposal that raced with the line above has already emptied the holder, which stops what was just added.
-        if (Volatile.Read(ref _disposed) != 0)
-        {
-            Volatile.Write(ref _running, 0);
-        }
+        // Disposal that raced with the line above has already emptied the holder, which stops what was just added, so the bridge
+        // runs only while it is not disposed.
+        Volatile.Write(ref _running, Volatile.Read(ref _disposed) ^ 1);
     }
 }

@@ -47,14 +47,8 @@ internal sealed unsafe class EventWake : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="EventWake"/> class.</summary>
     /// <exception cref="IOException">The kernel could not make the wake-up descriptor.</exception>
-    internal EventWake()
-    {
-        _descriptor = NativeMethods.EventDescriptor(0, CloseOnExec | NonBlocking);
-        if (_descriptor < 0)
-        {
-            throw new IOException("The wake-up descriptor could not be made.");
-        }
-    }
+    internal EventWake() =>
+        _descriptor = NativeResult.Descriptor(NativeMethods.EventDescriptor(0, CloseOnExec | NonBlocking), "The wake-up descriptor could not be made.");
 
     /// <inheritdoc/>
     public void Dispose()
