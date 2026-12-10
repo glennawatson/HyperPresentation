@@ -649,6 +649,44 @@ public sealed class RenderSchedulerTests
         await Assert.That(completed[0]).IsEqualTo(1);
     }
 
+    /// <summary>
+    /// Verifies that a page that becomes ready as its request is cancelled, or as the scheduler stops, queues nothing: the request's
+    /// and the scheduler's tokens tell the app first, and the app makes the page ready from there.
+    /// </summary>
+    /// <param name="stopScheduler">Whether the scheduler stops, rather than the request being cancelled.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Preparation_ReadyAsItsWorkEnds_QueuesNothing(bool stopScheduler)
+    {
+        using var source = new ScriptedSource(Sheets);
+        var gate = new Signal<RxVoid>();
+        source.Preparing = _ => gate;
+        using var cancelled = new CancellationTokenSource();
+        var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var client = new RenderClient();
+        _ = scheduler.Request(Ask(source, client, 0, RenderPriority.Visible) with { CancellationToken = cancelled.Token });
+        await Condition.MetAsync(() => source.Prepares == 1);
+        var token = stopScheduler ? scheduler.ShutdownToken : cancelled.Token;
+
+        // Registered after the scheduler's own, so it runs before them.
+        await using var ready = token.UnsafeRegister(static state => ((Signal<RxVoid>)state!).OnNext(RxVoid.Default), gate);
+        if (stopScheduler)
+        {
+            scheduler.Dispose();
+        }
+        else
+        {
+            await cancelled.CancelAsync();
+        }
+
+        var rendered = await Condition.HeldWithinAsync(() => source.Renders > 0, QuietBeats);
+        scheduler.Dispose();
+
+        await Assert.That(rendered).IsFalse();
+    }
+
     /// <summary>Verifies that a page that is not ready is prepared off the render thread, and its tile renders once the page is ready.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

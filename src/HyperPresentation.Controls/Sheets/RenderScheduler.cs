@@ -309,7 +309,7 @@ public sealed class RenderScheduler : IDisposable
         }
         catch (ObjectDisposedException)
         {
-            ObjectDisposedException.ThrowIf(true, owner);
+            throw new ObjectDisposedException(owner.GetType().FullName);
         }
     }
 

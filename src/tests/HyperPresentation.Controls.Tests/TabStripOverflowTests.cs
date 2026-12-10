@@ -6,6 +6,7 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -36,11 +37,7 @@ public sealed class TabStripOverflowTests
     [Test]
     public async Task Wheel_RevealsBackgroundTabsWithoutSelecting()
     {
-        using var tabs = new TabView { TabStripTrailingSpace = Reserved };
-        for (var i = 0; i < Many; i++)
-        {
-            tabs.Add(new TabPage { Header = "Document tab" });
-        }
+        using var tabs = ManyTabs();
 
         using var driver = new ElementDriver(tabs, Narrow, Height);
         var strip = TabStrip.Bounds(driver.Host.Look, tabs);
@@ -53,16 +50,31 @@ public sealed class TabStripOverflowTests
         await Assert.That(TabStrip.VisibleTabBounds(driver.Host.Look, tabs, Many - 1).Width).IsGreaterThan(0);
     }
 
+    /// <summary>Checks that a sideways wheel pans the strip too, and a wheel that cannot move it further is left to the tree.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Wheel_PansSidewaysAndStopsAtTheStart()
+    {
+        using var tabs = ManyTabs();
+
+        using var driver = new ElementDriver(tabs, Narrow, Height);
+        var strip = TabStrip.Bounds(driver.Host.Look, tabs);
+        _ = driver.Move(strip.X + 1, strip.Y + 1);
+
+        var atStart = TabStrip.Wheel(driver.Host, new(WindowEventKind.Scrolled, 0, WindowEvent.ScrollNotch, 0, 0));
+        var sideways = TabStrip.Wheel(driver.Host, new(WindowEventKind.Scrolled, -WindowEvent.ScrollNotch, 0, 0, 0));
+
+        await Assert.That(atStart).IsFalse();
+        await Assert.That(sideways).IsTrue();
+        await Assert.That(tabs.StripOffset).IsGreaterThan(0);
+    }
+
     /// <summary>Checks that selecting a far tab reveals it and that pointer and accessibility geometry exclude the trailing space.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task KeyboardSelection_RevealsHeaderInsideReservedStrip()
     {
-        using var tabs = new TabView { TabStripTrailingSpace = Reserved };
-        for (var i = 0; i < Many; i++)
-        {
-            tabs.Add(new TabPage { Header = "Document tab" });
-        }
+        using var tabs = ManyTabs();
 
         using var driver = new ElementDriver(tabs, Narrow, Height);
         using var reader = ElementAccessibility.Attach(driver.Host);
@@ -238,6 +250,11 @@ public sealed class TabStripOverflowTests
     [Test]
     [Arguments(Key.Delete)]
     [Arguments(Key.A)]
+    [Arguments(Key.Up)]
+    [Arguments(Key.Down)]
+    [Arguments(Key.PageUp)]
+    [Arguments(Key.Tab)]
+    [Arguments(Key.Escape)]
     [Arguments((Key)ushort.MaxValue)]
     public async Task Key_OtherKeys_AreLeft(Key key)
     {
@@ -247,6 +264,19 @@ public sealed class TabStripOverflowTests
 
         await Assert.That(TabStrip.Key(empty, key)).IsFalse();
         await Assert.That(TabStrip.Key(tabs, key)).IsFalse();
+    }
+
+    /// <summary>Makes a view with more tabs than a narrow window shows, and room kept after the strip for title-bar buttons.</summary>
+    /// <returns>The view.</returns>
+    private static TabView ManyTabs()
+    {
+        var tabs = new TabView { TabStripTrailingSpace = Reserved };
+        for (var i = 0; i < Many; i++)
+        {
+            tabs.Add(new TabPage { Header = "Document tab" });
+        }
+
+        return tabs;
     }
 
     /// <summary>Makes a view of three pages that can be reordered.</summary>

@@ -545,6 +545,59 @@ public sealed class ElementMenusTests
         await Assert.That(driver.Host.Menus[0].Source).IsSameReferenceAs(parts.ViewMenu);
     }
 
+    /// <summary>Verifies that Enter, Space and Right open a lit submenu, Enter and Space with nothing lit choose nothing, and Right on a plain row moves along the bar.</summary>
+    /// <param name="key">The key.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(Key.Enter)]
+    [Arguments(Key.Space)]
+    [Arguments(Key.Right)]
+    public async Task Keys_OpenOnlyALitSubmenu(Key key)
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        driver.Host.OpenMenusOnHover = false;
+        ElementMenus.OpenFromBar(driver.Host, parts.Bar, parts.File);
+        driver.Host.Menus[0].Highlight = -1;
+
+        _ = driver.Key(key);
+        var unlit = driver.Host.Menus.Count > 0 ? driver.Host.Menus[0].Source : null;
+        ElementMenus.OpenFromBar(driver.Host, parts.Bar, parts.File);
+        driver.Host.Menus[0].Highlight = 0;
+        _ = driver.Key(key);
+        var plain = driver.Host.IsMenuOpen ? driver.Host.Menus[0].Source : null;
+        ElementMenus.OpenFromBar(driver.Host, parts.Bar, parts.File);
+        driver.Host.Menus[0].Highlight = ExportRow;
+        _ = driver.Key(key);
+
+        await Assert.That(unlit).IsSameReferenceAs(key == Key.Right ? parts.ViewMenu : parts.File);
+        await Assert.That(plain).IsSameReferenceAs(key == Key.Right ? parts.ViewMenu : null);
+        await Assert.That(driver.Host.Menus[^1].Source).IsSameReferenceAs(parts.File.Children[ExportRow]);
+    }
+
+    /// <summary>Verifies that pointing at a disabled row with a submenu lights it but keeps its submenu shut, and moving off a menu shown on its own keeps it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Pointer_OnADisabledSubmenu_KeepsItShut()
+    {
+        var column = new Column();
+        column.Add(new Label { Text = "Body" });
+        using var driver = new ElementDriver(column, Width, Height);
+        var menu = new Menu();
+        var off = new MenuItem { Text = "More", IsEnabled = false };
+        off.Add(new MenuItem { Text = "Inner" });
+        menu.Add(off);
+        driver.Host.ShowMenu(menu, 1, 1);
+        var row = ElementMenus.RowBounds(driver.Host.Look, driver.Host.Menus[0], 0);
+
+        _ = driver.Move(row.X + 1, row.Y + 1);
+        var lit = driver.Host.Menus[0].Highlight;
+        _ = driver.Move(Width - 1, Height - 1);
+
+        await Assert.That(lit).IsEqualTo(0);
+        await Assert.That(driver.Host.Menus.Count).IsEqualTo(1);
+    }
+
     /// <summary>Builds a window with a File menu of every kind of row and a View menu.</summary>
     /// <returns>The parts.</returns>
     private static MenuWindow Window()
