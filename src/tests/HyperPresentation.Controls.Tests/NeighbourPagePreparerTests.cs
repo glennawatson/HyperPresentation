@@ -291,28 +291,4 @@ public sealed class NeighbourPagePreparerTests
 
         await Assert.That(source.Prepares).IsEqualTo(0);
     }
-
-    /// <summary>A failure that the preparer treats as the process failing, as running out of memory is.</summary>
-    private sealed class MemoryShortageException : OutOfMemoryException
-    {
-        /// <summary>Initializes a new instance of the <see cref="MemoryShortageException"/> class.</summary>
-        public MemoryShortageException()
-        {
-        }
-
-        /// <summary>Initializes a new instance of the <see cref="MemoryShortageException"/> class.</summary>
-        /// <param name="message">The message.</param>
-        public MemoryShortageException(string message)
-            : base(message)
-        {
-        }
-
-        /// <summary>Initializes a new instance of the <see cref="MemoryShortageException"/> class.</summary>
-        /// <param name="message">The message.</param>
-        /// <param name="innerException">The inner failure.</param>
-        public MemoryShortageException(string message, Exception innerException)
-            : base(message, innerException)
-        {
-        }
-    }
 }

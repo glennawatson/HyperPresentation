@@ -568,6 +568,87 @@ public sealed class RenderSchedulerTests
         await Assert.That(tiles.Length).IsEqualTo(1);
     }
 
+    /// <summary>
+    /// Verifies that a factory that fails before it makes a surface, because it was disposed or because the request was cancelled,
+    /// loses the tile quietly and the render thread goes on.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SurfaceFactory_FailingBeforeASurface_LosesTheTile()
+    {
+        using var source = new ScriptedSource(Sheets);
+        using var cancelled = new CancellationTokenSource();
+        var made = new int[1];
+        var factory = new FakeSurfaceFactory(
+            (width, height) =>
+            {
+                var call = Interlocked.Increment(ref made[0]);
+                if (call == 1)
+                {
+                    throw new ObjectDisposedException("factory");
+                }
+
+                if (call == ColumnTwo)
+                {
+                    cancelled.Cancel();
+                    throw new OperationCanceledException(cancelled.Token);
+                }
+
+                return new CpuPixelSurface(width, height);
+            });
+        using var scheduler = new RenderScheduler(factory);
+        var client = new RenderClient();
+
+        _ = scheduler.Request(Ask(source, client, 0, RenderPriority.Visible));
+        await Condition.MetAsync(() => scheduler.IsIdle);
+        _ = scheduler.Request(Ask(source, client, 1, RenderPriority.Visible) with { CancellationToken = cancelled.Token });
+        await Condition.MetAsync(() => scheduler.IsIdle);
+        _ = scheduler.Request(Ask(source, client, ColumnTwo, RenderPriority.Visible));
+        var tiles = await TakeAsync(scheduler, 1);
+
+        await Assert.That(tiles.Single().Key.Column).IsEqualTo((short)ColumnTwo);
+    }
+
+    /// <summary>Verifies that a released signal refuses as its owner, and a released semaphore wakes nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SharedResources_OnceReleased_RefuseQuietly()
+    {
+        var signal = new Signal<RxVoid>();
+        var raised = new int[1];
+        using (signal.SubscribeSafe(_ => raised[0]++))
+        {
+            RenderScheduler.Raise(signal, this);
+        }
+
+        signal.Dispose();
+        var semaphore = new SemaphoreSlim(0);
+        var woken = RenderScheduler.TryRelease(semaphore, 1);
+        semaphore.Dispose();
+
+        await Assert.That(raised[0]).IsEqualTo(1);
+        await Assert.That(() => RenderScheduler.Raise(signal, this)).Throws<ObjectDisposedException>();
+        await Assert.That(woken).IsTrue();
+        await Assert.That(RenderScheduler.TryRelease(semaphore, 1)).IsFalse();
+    }
+
+    /// <summary>Verifies that disposing with several render threads releases what they share once the last of them stops.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Dispose_WithSeveralThreads_CompletesOnce()
+    {
+        var scheduler = new RenderScheduler(new CpuSurfaceFactory(), Workers);
+        var completed = new int[1];
+        using var done = scheduler.Completed.SubscribeSafe(static _ => { }, static _ => { }, () => Interlocked.Increment(ref completed[0]));
+
+        scheduler.Dispose();
+        scheduler.Dispose();
+        var finished = await Condition.MetAsync(() => Volatile.Read(ref completed[0]) > 0);
+
+        await Assert.That(finished).IsTrue();
+        await Assert.That(completed[0]).IsEqualTo(1);
+    }
+
     /// <summary>Verifies that a page that is not ready is prepared off the render thread, and its tile renders once the page is ready.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -867,28 +948,4 @@ public sealed class RenderSchedulerTests
     /// <param name="tile">The tile, rendered on the CPU.</param>
     /// <returns>The pixel as 0xAARRGGBB.</returns>
     private static uint PixelOf(in RenderedTile tile) => BitConverter.ToUInt32(((CpuPixelSurface)tile.Surface).Pixels);
-
-    /// <summary>A failure that the scheduler treats as the process failing, as running out of memory is.</summary>
-    private sealed class MemoryShortageException : OutOfMemoryException
-    {
-        /// <summary>Initializes a new instance of the <see cref="MemoryShortageException"/> class.</summary>
-        public MemoryShortageException()
-        {
-        }
-
-        /// <summary>Initializes a new instance of the <see cref="MemoryShortageException"/> class.</summary>
-        /// <param name="message">The message.</param>
-        public MemoryShortageException(string message)
-            : base(message)
-        {
-        }
-
-        /// <summary>Initializes a new instance of the <see cref="MemoryShortageException"/> class.</summary>
-        /// <param name="message">The message.</param>
-        /// <param name="innerException">The inner failure.</param>
-        public MemoryShortageException(string message, Exception innerException)
-            : base(message, innerException)
-        {
-        }
-    }
 }
