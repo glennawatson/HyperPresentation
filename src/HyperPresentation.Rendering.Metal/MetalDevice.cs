@@ -210,6 +210,7 @@ internal sealed unsafe class MetalDevice : IDisposable
     /// <summary>Makes the frame target again for a new size.</summary>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
+    /// <exception cref="InvalidOperationException">Metal made no texture to draw the frame into.</exception>
     internal void Resize(int width, int height)
     {
         Width = width;
@@ -228,7 +229,8 @@ internal sealed unsafe class MetalDevice : IDisposable
         }
 
         var pool = NativeMethods.AutoreleasePoolPush();
-        _frameTexture = CreateTexture(_device, width, height, renderTarget: true);
+        _frameTexture = CreateTexture(_device, width, height, renderTarget: true)
+            ?? throw new InvalidOperationException($"Metal made no {width} by {height} frame texture.");
         NativeMethods.AutoreleasePoolPop(pool);
     }
 
