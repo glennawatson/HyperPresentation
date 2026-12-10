@@ -38,6 +38,8 @@ public sealed class PublicMemberFuzzTests
             ["RenderTargetShapes.Fill"] = $"{TargetTest}RenderTargetShapesFuzzTests fills any rectangle into any target against a per-pixel model.",
             ["RenderTargetShapes.LayoutOf"] = $"{TargetTest}RenderTargetShapesFuzzTests checks the layout of targets of any size and padding.",
             ["RenderBackendSelector.Choose"] = "Generic over the state its factories take; RenderBackendSelectorTests and RenderBackendSelectorFallbackTests cover every fallback.",
+            ["DisposeOnFailure.Make"] = "Generic over what it owns and makes; DisposeOnFailureTests checks any value and any failing step against a model.",
+            ["DisposeOnFailure.Run"] = "Generic over what it owns; DisposeOnFailureTests checks any succeeding or failing step against a model.",
         },
         new Dictionary<Type, string>
         {

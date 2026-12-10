@@ -22,7 +22,7 @@ internal static unsafe class Win32Drops
             // The length does not count the terminator.
             var length = (int)NativeMethods.DragQueryFile(drop, i, null, 0);
             var buffer = new char[length + 1];
-            fixed (char* name = buffer)
+            fixed (char* name = buffer.AsSpan())
             {
                 _ = NativeMethods.DragQueryFile(drop, i, name, (uint)buffer.Length);
             }

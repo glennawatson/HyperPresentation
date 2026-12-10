@@ -94,6 +94,24 @@ public sealed class MessageDialogsTests
         await Assert.That(colors.Count).IsEqualTo(1 + 1);
     }
 
+    /// <summary>Verifies that a colour dialog given no title opens with no heading and still answers.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DrawnColorDialog_WithoutATitle_Answers()
+    {
+        using var window = new FakeWindow(Width, Height);
+        using var ui = Open(window);
+        var colors = new List<uint>();
+
+        using (ColorDialogs.ShowDrawn(ui.Host, null!, ColorPicker.CalmColors[0]).SubscribeSafe(colors.Add))
+        {
+            await Assert.That(ui.Host.Dialog).IsNotNull();
+            Buttons(ui.Host.Dialog!).First(static button => button.Text == "OK").Click();
+        }
+
+        await Assert.That(colors).IsEquivalentTo([ColorPicker.CalmColors[0]]);
+    }
+
     /// <summary>Verifies that Escape on a drawn dialog answers Cancel, and the default button is Yes.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

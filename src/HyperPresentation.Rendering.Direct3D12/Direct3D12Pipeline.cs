@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using HyperPresentation.Rendering.Direct3D;
 using HyperPresentation.Rendering.Direct3D12.Interop;
+using HyperPresentation.Windowing;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Rendering.Direct3D12;
@@ -187,28 +188,12 @@ internal sealed unsafe class Direct3D12Pipeline : IDisposable
     /// <summary>True until the white texture has its pixel.</summary>
     private bool _whitePending = true;
 
-    /// <summary>Initializes a new instance of the <see cref="Direct3D12Pipeline"/> class.</summary>
+    /// <summary>Initializes a new instance of the <see cref="Direct3D12Pipeline"/> class, with none of its objects made yet.</summary>
     /// <param name="device">The device.</param>
-    /// <exception cref="InvalidOperationException">Direct3D 12 rejected one of the objects.</exception>
-    internal Direct3D12Pipeline(Direct3D12Device device)
+    private Direct3D12Pipeline(Direct3D12Device device)
     {
         _device = device;
         _vertices = new(device);
-        try
-        {
-            CreateRootSignature();
-            CreatePipelineState();
-            CreateSamplers();
-            CreateViewHeap(FirstDescriptorCapacity);
-            _vertices.Ensure(FirstVertexCapacity * sizeof(QuadVertex));
-            _white = (ulong)device.CreateTexture(1, 1, 0, Direct3D12Device.StateCopyDestination);
-            WriteView(0, _white);
-        }
-        catch (InvalidOperationException)
-        {
-            Dispose();
-            throw;
-        }
     }
 
     /// <summary>Gets a value indicating whether the white texture still waits for its pixel.</summary>
@@ -232,6 +217,14 @@ internal sealed unsafe class Direct3D12Pipeline : IDisposable
         _state = 0;
         _signature = 0;
     }
+
+    /// <summary>Makes a pipeline and all its objects, releasing what was made when Direct3D 12 rejects one.</summary>
+    /// <param name="device">The device.</param>
+    /// <returns>The pipeline.</returns>
+    /// <exception cref="InvalidOperationException">Direct3D 12 rejected one of the objects.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static Direct3D12Pipeline Create(Direct3D12Device device) =>
+        DisposeOnFailure.Run(new Direct3D12Pipeline(device), static pipeline => pipeline.Build());
 
     /// <summary>Marks the white texture as written, once the frame has recorded its upload.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -302,6 +295,19 @@ internal sealed unsafe class Direct3D12Pipeline : IDisposable
     /// <returns>The address of the first byte.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ulong StaticAddress(ReadOnlySpan<byte> data) => (ulong)Unsafe.AsPointer(ref MemoryMarshal.GetReference(data));
+
+    /// <summary>Makes the root signature, the pipeline state, the samplers, the view heap, the vertex buffer and the white texture.</summary>
+    /// <exception cref="InvalidOperationException">Direct3D 12 rejected one of the objects.</exception>
+    private void Build()
+    {
+        CreateRootSignature();
+        CreatePipelineState();
+        CreateSamplers();
+        CreateViewHeap(FirstDescriptorCapacity);
+        _vertices.Ensure(FirstVertexCapacity * sizeof(QuadVertex));
+        _white = (ulong)_device.CreateTexture(1, 1, 0, Direct3D12Device.StateCopyDestination);
+        WriteView(0, _white);
+    }
 
     /// <summary>Makes the root signature: four constants for the vertex shader, one texture and one sampler for the pixel shader.</summary>
     private void CreateRootSignature()

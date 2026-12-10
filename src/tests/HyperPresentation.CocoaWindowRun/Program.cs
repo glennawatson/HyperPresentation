@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using HyperPresentation.Platform.MacOS;
 using HyperPresentation.Platform.MacOS.Cocoa;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.CocoaWindowRun;
@@ -124,14 +125,16 @@ internal static class Program
         return worked;
     }
 
-    /// <summary>Opens a window and gives it menus, which the steps open and choose from.</summary>
+    /// <summary>
+    /// Opens a window and gives it menus, which the steps open and choose from. It is given a bridge that is not the macOS one, so the
+    /// window is also run with an accessibility bridge it has nothing extra to tell.
+    /// </summary>
     /// <param name="report">Receives one line for each step.</param>
     /// <returns><see langword="true"/> when every step worked.</returns>
     [SupportedOSPlatform("macos")]
     private static bool MenuWindow(TextWriter report)
     {
-        using var opened = MacOSPlatform.Open(RenderBackendPreference.Cpu);
-        var window = (CocoaWindow)opened.Window;
+        using var window = new CocoaWindow(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
         var log = new WindowEventLog();
         using var subscription = window.Events.Subscribe(log);
         window.Show();

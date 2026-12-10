@@ -77,6 +77,12 @@ internal static class InputChecks
     /// <summary>The event type of the pointer moving with another button held.</summary>
     private const nuint OtherDragged = 27;
 
+    /// <summary>The number of a mouse's back button, the fourth, counted from 0 for the left.</summary>
+    private const uint BackButton = 3;
+
+    /// <summary>The number of the middle button, counted from 0 for the left.</summary>
+    private const uint MiddleButton = 2;
+
     /// <summary>The modifier flag of Command.</summary>
     private const nuint CommandFlag = 1 << 20;
 
@@ -110,6 +116,7 @@ internal static class InputChecks
     {
         var state = new InputState(window, log);
         var worked = CheckReport.Step(report, "pointer", state, Pointer);
+        worked &= CheckReport.Step(report, "middle and back buttons", state, MiddleAndBackButtons);
         worked &= CheckReport.Step(report, "scroll", state, Scroll);
         worked &= CheckReport.Step(report, "pointer exit", state, Exit);
         worked &= CheckReport.Step(report, "unused events", state, Unused);
@@ -213,6 +220,38 @@ internal static class InputChecks
             && log.Count(WindowEventKind.PointerMoved) >= 2
             && down.Code == (uint)PointerButtons.Left
             && Math.Abs(down.X - expectedX) <= 1;
+    }
+
+    /// <summary>
+    /// Checks that the middle button is reported and a button past it, such as a mouse's back button, is not, since the app has no use
+    /// for it. Both are posted the same way, so the middle button's press shows the events reach the window.
+    /// </summary>
+    /// <param name="state">The window and its log.</param>
+    /// <returns><see langword="true"/> when only the middle button's press and release were reported.</returns>
+    private static bool MiddleAndBackButtons(InputState state)
+    {
+        state.Log.Events.Clear();
+        OtherButton(state.Window, MiddleButton);
+        OtherButton(state.Window, BackButton);
+        return state.Log.Count(WindowEventKind.PointerDown) == 1
+            && state.Log.Count(WindowEventKind.PointerUp) == 1
+            && state.Log.First(WindowEventKind.PointerDown).Code == (uint)PointerButtons.Middle;
+    }
+
+    /// <summary>Posts a press and a release of a button other than the left and right ones, and lets the window report them.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="button">The button number, counted from 0 for the left.</param>
+    private static void OtherButton(CocoaWindow window, uint button)
+    {
+        foreach (var type in new[] { OtherDown, OtherUp })
+        {
+            var pool = NativeMethods.AutoreleasePoolPush();
+            var core = EventNativeMethods.MouseEvent(0, (uint)type, new(PointerX, PointerY), button);
+            Post(NativeMethods.Send(EventClass(), NativeMethods.Selector("eventWithCGEvent:"), core));
+            NativeMethods.AutoreleasePoolPop(pool);
+            NativeMethods.Release(core);
+            window.PumpEvents(PumpMilliseconds);
+        }
     }
 
     /// <summary>Checks that a trackpad scroll and a wheel scroll are both reported.</summary>

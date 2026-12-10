@@ -17,6 +17,7 @@
     <Compile Include="..\Shared\IFuzzScope.cs" Link="Shared\IFuzzScope.cs" />
     <Compile Include="..\Shared\PlainScope.cs" Link="Shared\PlainScope.cs" />
     <Compile Include="..\Shared\NativeApiLedger.cs" Link="Shared\NativeApiLedger.cs" />
+    <Compile Include="..\Shared\RecordingAccessibilityBridge.cs" Link="Shared\RecordingAccessibilityBridge.cs" />
     <ProjectReference Include="..\..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Vulkan\HyperPresentation.Rendering.Vulkan.csproj" />

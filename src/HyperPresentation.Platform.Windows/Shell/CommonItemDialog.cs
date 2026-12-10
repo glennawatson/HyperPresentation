@@ -68,6 +68,13 @@ public static unsafe class CommonItemDialog
         }
     }
 
+    /// <summary>Reads the path the Shell wrote, which a Shell that succeeded may still leave empty.</summary>
+    /// <param name="text">The UTF-16 text the Shell allocated, or 0.</param>
+    /// <returns>The path.</returns>
+    /// <exception cref="IOException">The Shell returned no path.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static string PathText(nint text) => Marshal.PtrToStringUni(text) ?? throw new IOException("The Shell returned no path.");
+
     /// <summary>Configures filesystem selection while keeping the Shell's validation and overwrite prompts.</summary>
     /// <param name="dialog">The dialog interface.</param>
     /// <param name="folder">The initial directory.</param>
@@ -96,7 +103,7 @@ public static unsafe class CommonItemDialog
 
         if (saveName is not null)
         {
-            fixed (char* name = saveName)
+            fixed (char* name = saveName.AsSpan())
             {
                 Marshal.ThrowExceptionForHR(((delegate* unmanaged[Stdcall]<nint, char*, int>)Slot(dialog, setName))(dialog, name));
             }
@@ -169,7 +176,7 @@ public static unsafe class CommonItemDialog
         try
         {
             Marshal.ThrowExceptionForHR(((delegate* unmanaged[Stdcall]<nint, uint, nint*, int>)Slot(item, getDisplayName))(item, filesystemPath, &text));
-            return Marshal.PtrToStringUni(text) ?? throw new IOException("The Shell returned no path.");
+            return PathText(text);
         }
         finally
         {

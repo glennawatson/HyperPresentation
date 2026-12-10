@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -32,31 +33,48 @@ internal static unsafe class Cocoa
     /// <param name="receiver">The object.</param>
     /// <param name="selector">The selector of a method that returns a rectangle.</param>
     /// <returns>The rectangle.</returns>
-    internal static CocoaRect Rect(nint receiver, nint selector)
-    {
-        if (RuntimeInformation.ProcessArchitecture == Architecture.Arm64)
-        {
-            return NativeMethods.SendRect(receiver, selector);
-        }
-
-        // Intel returns a structure this large through memory the caller passes, with a different entry point.
-        CocoaRect rect;
-        NativeMethods.SendRectIntel(&rect, receiver, selector);
-        return rect;
-    }
+    /// <remarks>
+    /// Excluded from coverage: the Intel arm of the choice runs only on an Intel Mac, and the CI macOS runners are Apple silicon. The
+    /// method holds nothing but the choice of entry point.
+    /// </remarks>
+    [ExcludeFromCodeCoverage]
+    internal static CocoaRect Rect(nint receiver, nint selector) =>
+        RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? NativeMethods.SendRect(receiver, selector) : RectIntel(receiver, selector);
 
     /// <summary>Asks an object to turn one rectangle into another.</summary>
     /// <param name="receiver">The object.</param>
     /// <param name="selector">The selector of a method that takes and returns a rectangle.</param>
     /// <param name="argument">The rectangle argument.</param>
     /// <returns>The rectangle.</returns>
-    internal static CocoaRect Rect(nint receiver, nint selector, in CocoaRect argument)
-    {
-        if (RuntimeInformation.ProcessArchitecture == Architecture.Arm64)
-        {
-            return NativeMethods.SendRectFromRect(receiver, selector, argument);
-        }
+    /// <remarks>Excluded from coverage for the reason <see cref="Rect(nint, nint)"/> is.</remarks>
+    [ExcludeFromCodeCoverage]
+    internal static CocoaRect Rect(nint receiver, nint selector, in CocoaRect argument) =>
+        RuntimeInformation.ProcessArchitecture == Architecture.Arm64
+            ? NativeMethods.SendRectFromRect(receiver, selector, argument)
+            : RectFromRectIntel(receiver, selector, argument);
 
+    /// <summary>Asks an object for a rectangle on an Intel Mac, which returns a structure this large through memory the caller passes.</summary>
+    /// <param name="receiver">The object.</param>
+    /// <param name="selector">The selector of a method that returns a rectangle.</param>
+    /// <returns>The rectangle.</returns>
+    /// <remarks>Excluded from coverage: it runs only on an Intel Mac, and the CI macOS runners are Apple silicon.</remarks>
+    [ExcludeFromCodeCoverage]
+    private static CocoaRect RectIntel(nint receiver, nint selector)
+    {
+        CocoaRect rect;
+        NativeMethods.SendRectIntel(&rect, receiver, selector);
+        return rect;
+    }
+
+    /// <summary>Asks an object to turn one rectangle into another on an Intel Mac.</summary>
+    /// <param name="receiver">The object.</param>
+    /// <param name="selector">The selector of a method that takes and returns a rectangle.</param>
+    /// <param name="argument">The rectangle argument.</param>
+    /// <returns>The rectangle.</returns>
+    /// <remarks>Excluded from coverage: it runs only on an Intel Mac, and the CI macOS runners are Apple silicon.</remarks>
+    [ExcludeFromCodeCoverage]
+    private static CocoaRect RectFromRectIntel(nint receiver, nint selector, in CocoaRect argument)
+    {
         CocoaRect rect;
         NativeMethods.SendRectFromRectIntel(&rect, receiver, selector, argument);
         return rect;

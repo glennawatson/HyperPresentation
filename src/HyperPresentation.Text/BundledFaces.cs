@@ -64,6 +64,11 @@ public sealed class BundledFaces
         return output.ToArray();
     }
 
+    /// <summary>Opens the face a compressed font resource of this assembly holds.</summary>
+    /// <param name="name">The resource's name.</param>
+    /// <returns>The face, or <see langword="null"/> when there is no such resource or it is not a font.</returns>
+    internal static FontFace? OpenResource(string name) => Unpack(name) is { } file ? FontFace.Open(file, 0) : null;
+
     /// <summary>Makes the lazy slot of every family and style.</summary>
     /// <returns>The slots.</returns>
     private static Lazy<FontFace?>[] CreateSlots()
@@ -72,7 +77,7 @@ public sealed class BundledFaces
         for (var i = 0; i < slots.Length; i++)
         {
             var name = $"{ResourcePrefix}{Families[i / Styles]}-{Suffixes[i % Styles]}.ttf.z";
-            slots[i] = new(() => Unpack(name) is { } file ? FontFace.Open(file, 0) : null, LazyThreadSafetyMode.ExecutionAndPublication);
+            slots[i] = new(() => OpenResource(name), LazyThreadSafetyMode.ExecutionAndPublication);
         }
 
         return slots;

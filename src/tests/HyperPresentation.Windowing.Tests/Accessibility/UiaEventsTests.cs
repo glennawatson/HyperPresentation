@@ -5,6 +5,7 @@
 using System.Runtime.Versioning;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Platform.Windows.Accessibility;
+using HyperPresentation.Platform.Windows.Accessibility.Uia;
 using HyperPresentation.Platform.Windows.Win32;
 using HyperPresentation.Windowing.Rendering;
 
@@ -142,6 +143,68 @@ public sealed class UiaEventsTests
 
         await Assert.That(tree.LookupsOf(ScriptedUiaTree.CheckBoxId)).IsGreaterThan(0);
         await Assert.That(tree.LookupsOf(ScriptedUiaTree.ListItemId)).IsGreaterThan(0);
+    }
+
+    /// <summary>
+    /// Verifies that with no client listening only a removal is acted on, and that changes no client hears about, or that carry nothing to
+    /// say, raise nothing. None of these reach UI Automation, so they run on every operating system.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ChangesWithNothingToRaise_ReachNoClient()
+    {
+        const AccessibleChangeKind unknownKind = (AccessibleChangeKind)99;
+        using var tree = new ScriptedUiaTree();
+        var elements = new UiaElements(tree);
+        var button = elements.Get(ScriptedUiaTree.ButtonId);
+        using var events = UiaEvents.Start(elements);
+
+        events.Apply(new(AccessibleChangeKind.Name, ScriptedUiaTree.ButtonId, null, null), listening: false);
+        var keptWhileQuiet = ReferenceEquals(elements.Get(ScriptedUiaTree.ButtonId), button);
+        events.Apply(new(AccessibleChangeKind.Removed, ScriptedUiaTree.ButtonId, null, null), listening: false);
+        var forgotten = !ReferenceEquals(elements.Get(ScriptedUiaTree.ButtonId), button);
+        foreach (var kind in new[] { AccessibleChangeKind.Children, AccessibleChangeKind.Bounds, AccessibleChangeKind.Announcement, unknownKind })
+        {
+            events.Apply(new(kind, ScriptedUiaTree.ButtonId, null, null), listening: true);
+        }
+
+        await Assert.That(keptWhileQuiet).IsTrue();
+        await Assert.That(forgotten).IsTrue();
+        await Assert.That(tree.LookupsOf(ScriptedUiaTree.ButtonId)).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies that stopping and gathering skip what was never made, and act on what was.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task StopAndGather_ActOnlyOnWhatWasMade()
+    {
+        var subscription = new MemoryStream();
+        var flush = new Timer(static _ => { }, null, System.Threading.Timeout.Infinite, System.Threading.Timeout.Infinite);
+
+        UiaEvents.Gather(null);
+        UiaEvents.Gather(flush);
+        UiaEvents.Stop(null, null);
+        UiaEvents.Stop(subscription, flush);
+
+        await Assert.That(subscription.CanRead).IsFalse();
+
+        // A disposed timer refuses to be changed.
+        await Assert.That(flush.Change(System.Threading.Timeout.Infinite, System.Threading.Timeout.Infinite)).IsFalse();
+    }
+
+    /// <summary>Verifies that a notification this Windows cannot raise is skipped, and that one it can is raised.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RaiseIfSupported_SkipsAMissingEntryPoint()
+    {
+        var raised = 0;
+
+        var supported = UiaEvents.RaiseIfSupported(1, value => raised += value);
+        var unsupported = UiaEvents.RaiseIfSupported(1, static _ => throw new EntryPointNotFoundException("UiaRaiseNotificationEvent"));
+
+        await Assert.That(supported).IsTrue();
+        await Assert.That(raised).IsEqualTo(1);
+        await Assert.That(unsupported).IsFalse();
     }
 
     /// <summary>Publishes a change of the tree that carries neither version of the element.</summary>

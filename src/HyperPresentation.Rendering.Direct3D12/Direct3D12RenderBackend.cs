@@ -8,6 +8,7 @@ using HyperPresentation.Core.Layout;
 using HyperPresentation.Core.Rendering;
 using HyperPresentation.Rendering.Direct3D;
 using HyperPresentation.Rendering.Direct3D12.Interop;
+using HyperPresentation.Windowing;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Rendering.Direct3D12;
@@ -57,15 +58,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
     public Direct3D12RenderBackend(nint window)
     {
         _device = new(window);
-        try
-        {
-            _pipeline = new(_device);
-        }
-        catch (InvalidOperationException)
-        {
-            _device.Dispose();
-            throw;
-        }
+        _pipeline = DisposeOnFailure.Make(_device, Direct3D12Pipeline.Create);
 
         _uploads = new(_device);
         Surfaces = new Direct3D12SurfaceFactory(_retired);
@@ -164,10 +157,22 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
             }
 
             views++;
-            if (tile.Texture == 0 || tile.IsDirty)
+            if (tile.UploadPending)
             {
-                bytes += Direct3D12Textures.UploadSize(tile.Width, tile.Height);
+                // The tile is drawn more than once this frame and already has room.
+                continue;
             }
+
+            // Taking the flag here, not at the copy, means pixels written after this point wait for the next frame, so the copy never
+            // needs more room than was sized.
+            var dirty = tile.TakeDirty();
+            if (tile.Texture != 0 && !dirty)
+            {
+                continue;
+            }
+
+            tile.UploadPending = true;
+            bytes += Direct3D12Textures.UploadSize(tile.Width, tile.Height);
         }
 
         _pipeline.Reserve(_quads.Vertices.Length, views);
@@ -207,26 +212,14 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
             tile.Texture = (ulong)_device.CreateTexture(tile.Width, tile.Height, 0, Direct3D12Device.StateCopyDestination);
         }
 
-        // Taking the dirty flag clears it, so a tile drawn twice in one frame is uploaded only the first time.
-        var dirty = tile.TakeDirty();
-        if (!isNew && !dirty)
+        // Clearing the flag means a tile drawn twice in one frame is uploaded only the first time.
+        if (!tile.UploadPending)
         {
             return cursor;
         }
 
+        tile.UploadPending = false;
         var size = Direct3D12Textures.UploadSize(tile.Width, tile.Height);
-        if (cursor + size > _uploads.Capacity)
-        {
-            // The pixels changed again after the frame was sized. They go up with the next frame.
-            tile.MarkDirty();
-            if (isNew)
-            {
-                _device.Transition(tile.Texture, Direct3D12Device.StateCopyDestination, Direct3D12Device.StatePixelResource);
-            }
-
-            return cursor;
-        }
-
         Direct3D12Textures.Copy(_device, _uploads, cursor, new(tile.Texture, tile.Width, tile.Height, tile.Stride, isNew), tile.Pixels);
         return cursor + size;
     }
@@ -248,7 +241,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
             }
 
             // The scissor of the whole frame is set as the frame starts, so a run is only limited when its clip differs from the last.
-            if (batch.Clip != boundClip)
+            if (PixelClip.Changed(boundClip, batch.Clip))
             {
                 SetScissor(batch.Clip);
                 boundClip = batch.Clip;

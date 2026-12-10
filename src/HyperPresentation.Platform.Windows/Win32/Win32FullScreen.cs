@@ -47,15 +47,26 @@ internal static unsafe class Win32FullScreen
         new Span<byte>(info, MonitorInfoSize).Clear();
         *(int*)info = MonitorInfoSize;
         var monitor = NativeMethods.MonitorFromWindow(window, NearestMonitor);
-        if (NativeMethods.GetMonitorInfo(monitor, info) == 0)
+        _ = FillScreen(window, style, NativeMethods.GetMonitorInfo(monitor, info), (int*)(info + MonitorRectOffset));
+        return before;
+    }
+
+    /// <summary>Takes the window's frame away and stretches it over its screen, when the screen's size was read.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="style">The window's style before.</param>
+    /// <param name="read">What GetMonitorInfo returned: 0 when it could not read the screen.</param>
+    /// <param name="screen">The screen's left, top, right and bottom, read only when <paramref name="read"/> is not 0.</param>
+    /// <returns><see langword="true"/> when the window now fills its screen.</returns>
+    internal static bool FillScreen(nint window, nint style, int read, int* screen)
+    {
+        if (read == 0)
         {
-            return before;
+            return false;
         }
 
-        var screen = (int*)(info + MonitorRectOffset);
         _ = NativeMethods.SetWindowLongPtr(window, StyleIndex, style & ~Frame);
         _ = NativeMethods.SetWindowPos(window, 0, screen[0], screen[1], screen[RightIndex] - screen[0], screen[BottomIndex] - screen[1], FrameChanged);
-        return before;
+        return true;
     }
 
     /// <summary>Puts the window back as it was before it filled the screen.</summary>

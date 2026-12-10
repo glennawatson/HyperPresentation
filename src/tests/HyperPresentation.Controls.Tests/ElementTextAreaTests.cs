@@ -2,9 +2,11 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using CsCheck;
 using HyperPresentation.Controls.Conventions;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -24,6 +26,9 @@ public sealed class ElementTextAreaTests
 
     /// <summary>The width of the field.</summary>
     private const int FieldWidth = 200;
+
+    /// <summary>The largest size the scroll property generates, small enough that boxes shorter than a line and ties come up often.</summary>
+    private const int MostScroll = 60;
 
     /// <summary>Verifies the vertical keys: up and down keep the column, pages move by rows, and past the ends they go to the text's ends.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -125,6 +130,42 @@ public sealed class ElementTextAreaTests
 
         await Assert.That(followed).IsGreaterThan(0);
         await Assert.That(scrolled).IsGreaterThanOrEqualTo(0);
+    }
+
+    /// <summary>Verifies that a box shorter than a line, as the fuzz tests drew one, scrolls to the top of the caret's line instead of failing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CaretScroll_BoxShorterThanALine_ShowsTheLineTop()
+    {
+        const double LineHeight = 21;
+        const double LineTop = 42;
+        const double Furthest = 100;
+
+        await Assert.That(ElementTextArea.CaretScroll(0, LineTop, LineHeight, 0, Furthest)).IsEqualTo(LineTop);
+    }
+
+    /// <summary>
+    /// Verifies that the scroll that follows the caret stays between 0 and the furthest the text scrolls, for any box, and that a box
+    /// at least a line tall shows all of the caret's line whenever the text scrolls far enough to.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CaretScroll_KeepsTheCaretLineInView()
+    {
+        var checkedCases = 0;
+        var size = Gen.Int[0, MostScroll].Select(static value => (double)value);
+        Gen.Select(size, size, Gen.Int[1, MostScroll], Gen.Int[-MostScroll, MostScroll], size).Sample(
+            (scrollTop, top, height, shown, most) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var scroll = ElementTextArea.CaretScroll(scrollTop, top, height, shown, most);
+                var inRange = scroll >= 0 && scroll <= most;
+                var lineInView = shown < height || top > most || (scroll <= top && scroll >= top + height - shown);
+                return inRange && lineInView;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
     /// <summary>Verifies the nearest position for a point on a line, before, after and between characters, and at the end of a wrapped line.</summary>

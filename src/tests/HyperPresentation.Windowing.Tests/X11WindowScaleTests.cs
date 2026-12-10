@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using HyperPresentation.Platform.Linux.X11;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 

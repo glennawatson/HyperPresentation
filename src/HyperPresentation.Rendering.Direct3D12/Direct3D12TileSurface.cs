@@ -51,8 +51,11 @@ internal sealed class Direct3D12TileSurface : IRenderSurface
     /// <summary>Gets the bytes per line of the pixels.</summary>
     internal int Stride => _pixels.Stride;
 
-    /// <summary>Gets a value indicating whether the pixels changed since the last upload, without taking the flag.</summary>
-    internal bool IsDirty => Volatile.Read(ref _dirty) != 0;
+    /// <summary>
+    /// Gets or sets a value indicating whether the frame being drawn sized the upload buffer for this tile and has yet to copy it. Only the
+    /// render thread touches it.
+    /// </summary>
+    internal bool UploadPending { get; set; }
 
     /// <inheritdoc/>
     public bool Write<TState>(in TState state, SurfaceWriter<TState> writer)
@@ -76,9 +79,6 @@ internal sealed class Direct3D12TileSurface : IRenderSurface
 
     /// <summary>Takes the dirty flag, so the caller uploads once per change.</summary>
     /// <returns><see langword="true"/> when the pixels changed since the last call.</returns>
-    internal bool TakeDirty() => Interlocked.Exchange(ref _dirty, 0) != 0;
-
-    /// <summary>Puts the dirty flag back, for pixels that could not be uploaded this frame.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void MarkDirty() => Volatile.Write(ref _dirty, 1);
+    internal bool TakeDirty() => Interlocked.Exchange(ref _dirty, 0) != 0;
 }

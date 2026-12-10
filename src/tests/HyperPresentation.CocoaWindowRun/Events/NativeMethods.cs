@@ -122,4 +122,13 @@ internal static partial class NativeMethods
     /// <returns>The CGEvent, which the caller releases.</returns>
     [LibraryImport(CoreGraphics, EntryPoint = "CGEventCreateScrollWheelEvent2")]
     internal static partial nint ScrollEvent(nint source, uint units, uint wheelCount, int vertical, int horizontal, int third);
+
+    /// <summary>Native <c>CGEventCreateMouseEvent</c>, which can press any button, where an NSEvent can only press the middle one as "other".</summary>
+    /// <param name="source">The event source, or 0.</param>
+    /// <param name="type">The CGEventType.</param>
+    /// <param name="location">The place on the screen, in points from its top left.</param>
+    /// <param name="button">The button number, counted from 0 for the left button.</param>
+    /// <returns>The CGEvent, which the caller releases.</returns>
+    [LibraryImport(CoreGraphics, EntryPoint = "CGEventCreateMouseEvent")]
+    internal static partial nint MouseEvent(nint source, uint type, CocoaPoint location, uint button);
 }

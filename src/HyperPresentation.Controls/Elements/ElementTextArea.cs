@@ -188,6 +188,20 @@ internal static class ElementTextArea
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int KeepPair(string text, int at) => char.IsLowSurrogate(text[at]) ? at - 1 : at;
 
+    /// <summary>Gives the scroll that puts the caret's line in view, moving no further than it has to.</summary>
+    /// <param name="scrollTop">The scroll now.</param>
+    /// <param name="top">The top of the caret's line.</param>
+    /// <param name="height">The height of a line.</param>
+    /// <param name="shown">The height of the text box.</param>
+    /// <param name="most">The furthest the text can scroll.</param>
+    /// <returns>The scroll, between 0 and the furthest.</returns>
+    internal static double CaretScroll(double scrollTop, double top, double height, double shown, double most)
+    {
+        // A box shorter than a line cannot show all of it, so it shows the line's top.
+        var lowest = Math.Min(top + height - shown, top);
+        return Math.Clamp(Math.Clamp(scrollTop, lowest, top), 0, most);
+    }
+
     /// <summary>Gets the distance from one line to the next: the font's line with a little extra leading, which keeps long text easy to follow.</summary>
     /// <param name="look">The look.</param>
     /// <returns>The distance.</returns>
@@ -288,8 +302,7 @@ internal static class ElementTextArea
         }
 
         field.KeptCaret = field.Caret;
-        var top = LineOf(lines, field.Caret) * height;
-        field.ScrollTop = Math.Clamp(Math.Clamp(field.ScrollTop, top + height - area.Height, top), 0, most);
+        field.ScrollTop = CaretScroll(field.ScrollTop, LineOf(lines, field.Caret) * height, height, area.Height, most);
     }
 
     /// <summary>Finds the position a line up or down from the caret, as near across as the caret is; past the first or last line it goes to the text's start or end.</summary>

@@ -29,4 +29,14 @@ public sealed class ScreenFrameTests
 
         await Assert.That(rect).IsEqualTo(want);
     }
+
+    /// <summary>A window on no screen takes the height it is given, without asking AppKit, so this runs on every operating system.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task NoScreenTakesTheGivenHeight()
+    {
+        const double givenHeight = 640;
+
+        await Assert.That(ScreenFrame.HeightOf(0, givenHeight)).IsEqualTo(givenHeight);
+    }
 }

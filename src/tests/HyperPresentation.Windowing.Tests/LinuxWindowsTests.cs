@@ -6,6 +6,7 @@ using HyperPresentation.Platform.Linux;
 using HyperPresentation.Platform.Linux.Wayland;
 using HyperPresentation.Platform.Linux.X11;
 using HyperPresentation.Rendering.Cpu;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Windowing.Tests;

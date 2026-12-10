@@ -59,4 +59,17 @@ public sealed class X11PropertyTests
         await Assert.That(missingProperty).IsNull();
         await Assert.That(missingWindow).IsNull();
     }
+
+    /// <summary>Verifies a read gives a value only when the request succeeded and returned an address, which a failed request may leave unset.</summary>
+    /// <param name="read">What the read returned.</param>
+    /// <param name="data">The address it gave.</param>
+    /// <param name="expected">Whether there is a value.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(0, 8, true)]
+    [Arguments(0, 0, false)]
+    [Arguments(1, 8, false)]
+    [Arguments(1, 0, false)]
+    public async Task Succeeded_NeedsSuccessAndAnAddress(int read, int data, bool expected) =>
+        await Assert.That(X11Property.Succeeded(read, data)).IsEqualTo(expected);
 }

@@ -30,8 +30,7 @@ internal static unsafe class X11Property
         int bits;
         var read = NativeMethods.XGetWindowProperty(display, window, property, 0, length, delete ? 1 : 0, requestType, &type, &bits, &count, &remaining, &data);
 
-        // A failed request may leave the outputs unset; a property the window does not have gives no value.
-        if (read != 0 || data is null)
+        if (!Succeeded(read, (nint)data))
         {
             return null;
         }
@@ -41,4 +40,14 @@ internal static unsafe class X11Property
         _ = NativeMethods.XFree(data);
         return new(bits, value);
     }
+
+    /// <summary>Tells whether a property read gave a value.</summary>
+    /// <param name="read">What XGetWindowProperty returned: 0 when the request succeeded.</param>
+    /// <param name="data">The value's address, 0 when the window does not have the property.</param>
+    /// <returns><see langword="true"/> when there is a value to copy.</returns>
+    /// <remarks>
+    /// A failed request may leave the outputs unset, so its address is not looked at. Whether Xlib reports a failed request through
+    /// its result depends on the error handler installed for the whole process, so the rule is tested here rather than through a server.
+    /// </remarks>
+    internal static bool Succeeded(int read, nint data) => read == 0 && data != 0;
 }

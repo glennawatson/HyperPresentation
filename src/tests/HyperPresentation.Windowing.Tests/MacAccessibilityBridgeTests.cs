@@ -87,8 +87,38 @@ public sealed class MacAccessibilityBridgeTests
         using var bridge = new MacAccessibilityBridge();
 
         bridge.FollowVoiceOver();
+        bridge.FollowVoiceOver(readerOn: true);
 
         await Assert.That(bridge).IsNotNull();
+    }
+
+    /// <summary>
+    /// A reader turning on asks the tree for its root once, so the tree builds itself, and asks again only after a new tree is attached.
+    /// With no reader on, the tree is left alone.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ReaderTurningOnBuildsTheTreeOnce()
+    {
+        using var bridge = new MacAccessibilityBridge();
+        using var first = new ScriptedTree();
+        using var second = new ScriptedTree();
+        bridge.Attach(first);
+
+        bridge.FollowVoiceOver(readerOn: false);
+        var whileOff = first.RootLookups;
+        bridge.FollowVoiceOver(readerOn: true);
+        bridge.FollowVoiceOver(readerOn: true);
+        bridge.FollowVoiceOver();
+        bridge.Attach(second);
+        bridge.FollowVoiceOver(readerOn: true);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(whileOff).IsEqualTo(0);
+            await Assert.That(first.RootLookups).IsEqualTo(1);
+            await Assert.That(second.RootLookups).IsEqualTo(1);
+        }
     }
 
     /// <summary>A tree whose changes the test controls.</summary>
@@ -99,6 +129,9 @@ public sealed class MacAccessibilityBridgeTests
 
         /// <summary>Gets the changes, which the test sends.</summary>
         internal Signal<AccessibleChange> Changes { get; } = new();
+
+        /// <summary>Gets how many times the root was asked for.</summary>
+        internal int RootLookups { get; private set; }
 
         /// <inheritdoc/>
         int IAccessibleTree.RootId => _nodes.RootId;
@@ -113,7 +146,11 @@ public sealed class MacAccessibilityBridgeTests
         public void Dispose() => Changes.Dispose();
 
         /// <inheritdoc/>
-        public AccessibleNode? Get(int id) => _nodes.Get(id);
+        public AccessibleNode? Get(int id)
+        {
+            RootLookups += id == _nodes.RootId ? 1 : 0;
+            return _nodes.Get(id);
+        }
 
         /// <inheritdoc/>
         public int HitTest(int x, int y) => _nodes.HitTest(x, y);

@@ -93,6 +93,34 @@ internal sealed unsafe class UiaWindowHook : IDisposable
         return hook;
     }
 
+    /// <summary>Gets the logger of the hook a subclass call carries, or one that writes nothing when the hook is gone.</summary>
+    /// <param name="referenceData">The hook's handle.</param>
+    /// <returns>The logger.</returns>
+    internal static ILogger LoggerOf(nuint referenceData) =>
+        referenceData != 0 && GCHandle.FromIntPtr((nint)referenceData).Target is UiaWindowHook hook ? hook._elements.Logger : NullLogger.Instance;
+
+    /// <summary>Handles a message this hook cares about.</summary>
+    /// <param name="message">The message.</param>
+    /// <param name="wordParameter">The first parameter.</param>
+    /// <param name="longParameter">The second parameter.</param>
+    /// <param name="referenceData">The hook's handle.</param>
+    /// <returns>The result when the hook answered, or 0 to leave the message to the window's own procedure.</returns>
+    internal static nint Handle(uint message, nuint wordParameter, nint longParameter, nuint referenceData)
+    {
+        if (GCHandle.FromIntPtr((nint)referenceData).Target is not UiaWindowHook hook)
+        {
+            return 0;
+        }
+
+        if (message == NcDestroyMessage)
+        {
+            hook.Forget();
+            return 0;
+        }
+
+        return message == GetObjectMessage && (int)longParameter == UiaRootObjectId ? hook.Answer(wordParameter, longParameter) : 0;
+    }
+
     /// <summary>The window procedure that sees each message before the window's own.</summary>
     /// <param name="window">The window.</param>
     /// <param name="message">The message.</param>
@@ -119,34 +147,6 @@ internal sealed unsafe class UiaWindowHook : IDisposable
         }
 
         return NativeMethods.DefSubclassProc(window, message, wordParameter, longParameter);
-    }
-
-    /// <summary>Gets the logger of the hook a subclass call carries, or one that writes nothing when the hook is gone.</summary>
-    /// <param name="referenceData">The hook's handle.</param>
-    /// <returns>The logger.</returns>
-    private static ILogger LoggerOf(nuint referenceData) =>
-        referenceData != 0 && GCHandle.FromIntPtr((nint)referenceData).Target is UiaWindowHook hook ? hook._elements.Logger : NullLogger.Instance;
-
-    /// <summary>Handles a message this hook cares about.</summary>
-    /// <param name="message">The message.</param>
-    /// <param name="wordParameter">The first parameter.</param>
-    /// <param name="longParameter">The second parameter.</param>
-    /// <param name="referenceData">The hook's handle.</param>
-    /// <returns>The result when the hook answered, or 0 to leave the message to the window's own procedure.</returns>
-    private static nint Handle(uint message, nuint wordParameter, nint longParameter, nuint referenceData)
-    {
-        if (GCHandle.FromIntPtr((nint)referenceData).Target is not UiaWindowHook hook)
-        {
-            return 0;
-        }
-
-        if (message == NcDestroyMessage)
-        {
-            hook.Forget();
-            return 0;
-        }
-
-        return message == GetObjectMessage && (int)longParameter == UiaRootObjectId ? hook.Answer(wordParameter, longParameter) : 0;
     }
 
     /// <summary>Answers a request for the window's root element.</summary>

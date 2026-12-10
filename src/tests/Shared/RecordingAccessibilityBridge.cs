@@ -5,7 +5,7 @@
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Windowing.Accessibility;
 
-namespace HyperPresentation.Windowing.Tests;
+namespace HyperPresentation.Testing;
 
 /// <summary>An accessibility bridge for tests that remembers what a window published.</summary>
 internal sealed class RecordingAccessibilityBridge : IAccessibilityBridge

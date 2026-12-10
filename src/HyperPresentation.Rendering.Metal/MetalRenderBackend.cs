@@ -43,7 +43,7 @@ public sealed class MetalRenderBackend : IRenderBackend
     /// <exception cref="InvalidOperationException">The machine has no GPU Metal can use, or Metal rejected the shaders.</exception>
     public MetalRenderBackend(nint layer)
     {
-        _device = new(layer);
+        _device = MetalDevice.Create(layer);
         Surfaces = new MetalSurfaceFactory(_retired);
     }
 

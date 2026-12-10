@@ -4,6 +4,7 @@
 
 using System.Runtime.CompilerServices;
 using System.Text;
+using HyperPresentation.Platform.Linux.DBus;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
@@ -67,7 +68,7 @@ internal static class PortalFileChooser
             emitOnCapturedContext: false,
             flags: ObserverFlags.EmitOnConnectionFailed | ObserverFlags.EmitOnReaderFailed).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
-        await bus.CallMethodAsync(Open(bus, parent, request, id)).WaitAsync(token).ConfigureAwait(false);
+        await DBusCalls.ObserveFailure(bus.CallMethodAsync(Open(bus, parent, request, id))).WaitAsync(token).ConfigureAwait(false);
         return await answer.Task.WaitAsync(token).ConfigureAwait(false);
     }
 

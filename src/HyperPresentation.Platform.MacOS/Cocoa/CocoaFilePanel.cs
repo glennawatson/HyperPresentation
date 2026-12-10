@@ -32,17 +32,33 @@ internal static class CocoaFilePanel
         }
 
         AllowTypes(panel, request.Filters);
-        if (NativeMethods.Send(panel, NativeMethods.Selector("runModal")) != 1)
+        return Answered(NativeMethods.Send(panel, NativeMethods.Selector("runModal")), panel, saving);
+    }
+
+    /// <summary>Reads what a person chose in the panel, once it closed.</summary>
+    /// <param name="response">What runModal returned: 1 when the person chose, anything else when they cancelled.</param>
+    /// <param name="panel">The panel.</param>
+    /// <param name="saving">Whether the panel saves, so it holds one URL rather than a list.</param>
+    /// <returns>The chosen paths, empty on cancellation.</returns>
+    /// <exception cref="IOException">A chosen URL has no path.</exception>
+    internal static string[] Answered(nint response, nint panel, bool saving)
+    {
+        if (response != 1)
         {
             return [];
         }
 
-        if (saving)
-        {
-            return [ReadPath(NativeMethods.Send(panel, NativeMethods.Selector("URL")))];
-        }
+        return saving
+            ? [ReadPath(NativeMethods.Send(panel, NativeMethods.Selector("URL")))]
+            : PathsOf(NativeMethods.Send(panel, NativeMethods.Selector("URLs")));
+    }
 
-        var urls = NativeMethods.Send(panel, NativeMethods.Selector("URLs"));
+    /// <summary>Reads the paths of a list of file URLs.</summary>
+    /// <param name="urls">The NSArray of NSURL, or 0 for none.</param>
+    /// <returns>The local paths.</returns>
+    /// <exception cref="IOException">A URL has no path.</exception>
+    internal static string[] PathsOf(nint urls)
+    {
         var paths = new string[checked((int)NativeMethods.SendCount(urls, NativeMethods.Selector("count")))];
         for (var i = 0; i < paths.Length; i++)
         {
@@ -75,6 +91,13 @@ internal static class CocoaFilePanel
         return extensions;
     }
 
+    /// <summary>Reads the path of a selected file URL.</summary>
+    /// <param name="url">The URL.</param>
+    /// <returns>The local path.</returns>
+    /// <exception cref="IOException">The selected URL has no path.</exception>
+    internal static string ReadPath(nint url) =>
+        Marshal.PtrToStringUTF8(NativeMethods.Send(NativeMethods.Send(url, NativeMethods.Selector("path")), Selectors.Utf8String)) ?? throw new IOException("The file panel returned no path.");
+
     /// <summary>Limits the panel to the request's kinds of file, by their extensions; a pattern such as "*" leaves it open.</summary>
     /// <param name="panel">The panel.</param>
     /// <param name="filters">The kinds of file.</param>
@@ -94,11 +117,4 @@ internal static class CocoaFilePanel
 
         NativeMethods.SendVoid(panel, NativeMethods.Selector("setAllowedFileTypes:"), extensions);
     }
-
-    /// <summary>Reads the path of a selected file URL.</summary>
-    /// <param name="url">The URL.</param>
-    /// <returns>The local path.</returns>
-    /// <exception cref="IOException">The selected URL has no path.</exception>
-    private static string ReadPath(nint url) =>
-        Marshal.PtrToStringUTF8(NativeMethods.Send(NativeMethods.Send(url, NativeMethods.Selector("path")), Selectors.Utf8String)) ?? throw new IOException("The file panel returned no path.");
 }

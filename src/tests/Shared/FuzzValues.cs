@@ -80,7 +80,7 @@ internal static class FuzzValues
     /// <summary>Gives null now and then among a nullable value type's values.</summary>
     /// <param name="values">The underlying type's values, or <see langword="null"/> when it has none.</param>
     /// <returns>The generator, or <see langword="null"/> when the underlying type has none.</returns>
-    private static Gen<object?>? OrNone(Gen<object?>? values) =>
+    internal static Gen<object?>? OrNone(Gen<object?>? values) =>
         values is null ? null : Gen.Frequency((FuzzCounts.Common, values), (FuzzCounts.Rare, Gen.Const((object?)null)));
 
     /// <summary>Gets an enumeration's defined values, and now and then a value it does not define.</summary>

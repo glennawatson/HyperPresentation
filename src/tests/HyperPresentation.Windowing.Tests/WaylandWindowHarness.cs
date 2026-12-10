@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using HyperPresentation.Platform.Linux.Wayland;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;

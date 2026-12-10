@@ -39,7 +39,9 @@ internal static class ViewModelMembers
     internal static bool IsWritable(LayoutContext context, ISymbol member) => member switch
     {
         IPropertySymbol { SetMethod: { IsInitOnly: false } setter } => context.Symbols.Compilation.IsSymbolAccessibleWithin(setter, context.Symbols.Compilation.Assembly),
-        IFieldSymbol { IsReadOnly: false, IsConst: false } => true,
+
+        // Members come from Named, which gives instance members only, so a field here is never a constant.
+        IFieldSymbol { IsReadOnly: false } => true,
         _ => false,
     };
 

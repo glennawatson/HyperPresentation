@@ -104,13 +104,12 @@ internal sealed class KnownSymbols
             return -1;
         }
 
+        // The attribute is allowed once on a class, so the first one found is the only one.
         foreach (var attribute in type.GetAttributes())
         {
-            if (SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, marker)
-                && !attribute.ConstructorArguments.IsEmpty
-                && attribute.ConstructorArguments[0].Value is int shape)
+            if (SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, marker))
             {
-                return shape;
+                return AttributeArguments.Number(attribute.ConstructorArguments, 0, -1);
             }
         }
 

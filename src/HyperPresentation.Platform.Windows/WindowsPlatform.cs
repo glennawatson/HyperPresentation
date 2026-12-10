@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 using HyperPresentation.Platform.Windows.Accessibility;
 using HyperPresentation.Platform.Windows.Win32;
+using HyperPresentation.Windowing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using Microsoft.Extensions.Logging;
@@ -27,17 +28,10 @@ public static class WindowsPlatform
     /// <param name="preference">The render backend the app's settings ask for.</param>
     /// <param name="logger">The logger accessibility problems are reported to.</param>
     /// <returns>The window and its accessibility bridge, owned by the caller.</returns>
-    public static AccessibleWindow Open(RenderBackendPreference preference, ILogger logger)
-    {
-        var accessibility = new UiaAccessibilityBridge(logger);
-        try
-        {
-            return new(new Win32Window(RenderBackendChoices.Choose(preference), accessibility), accessibility);
-        }
-        catch
-        {
-            accessibility.Dispose();
-            throw;
-        }
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static AccessibleWindow Open(RenderBackendPreference preference, ILogger logger) =>
+        DisposeOnFailure.Make(
+            new UiaAccessibilityBridge(logger),
+            RenderBackendChoices.Choose(preference),
+            static (accessibility, chosen) => new AccessibleWindow(new Win32Window(chosen, accessibility), accessibility));
 }

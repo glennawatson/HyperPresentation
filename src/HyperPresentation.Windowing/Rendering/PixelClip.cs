@@ -34,4 +34,13 @@ public readonly record struct PixelClip(int Left, int Top, int Right, int Bottom
         var bottom = Math.Clamp((int)Math.Ceiling(area.Y + area.Height), top, height);
         return new(left, top, right, bottom);
     }
+
+    /// <summary>
+    /// Tells whether a run's clip differs from the clip already set on the GPU, so the scissor has to be set again. A pass starts with
+    /// no clip, which covers the whole target.
+    /// </summary>
+    /// <param name="bound">The clip set, or <see langword="null"/> for none.</param>
+    /// <param name="next">The run's clip, or <see langword="null"/> for none.</param>
+    /// <returns><see langword="true"/> when the scissor has to change.</returns>
+    public static bool Changed(LayoutRect? bound, LayoutRect? next) => bound != next;
 }

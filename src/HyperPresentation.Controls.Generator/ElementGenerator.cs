@@ -41,8 +41,8 @@ public sealed class ElementGenerator : IIncrementalGenerator
         token.ThrowIfCancellationRequested();
         var symbol = target.TargetSymbol;
         var arguments = target.Attributes[0].ConstructorArguments;
-        var shape = !arguments.IsEmpty && arguments[0].Value is int value ? value : 0;
-        var orientation = arguments.Length > 1 && arguments[1].Value is int direction ? direction : 0;
+        var shape = AttributeArguments.Number(arguments, 0, 0);
+        var orientation = AttributeArguments.Number(arguments, 1, 0);
         var space = symbol.ContainingNamespace;
         return new(space.IsGlobalNamespace ? string.Empty : space.ToDisplayString(), symbol.Name, shape, orientation, Uses((ClassDeclarationSyntax)target.TargetNode));
     }

@@ -5,6 +5,7 @@
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Windows.Accessibility;
 using HyperPresentation.Platform.Windows.Win32;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
@@ -13,7 +14,7 @@ namespace HyperPresentation.Windowing.Tests;
 
 /// <summary>Uses the Windows desktop, clipboard and graphics backends without overlapping other tests.</summary>
 [NotInParallel]
-public sealed class Win32WindowTests
+public sealed partial class Win32WindowTests
 {
     /// <summary>The white used to clear the frame.</summary>
     private const uint White = 0xFFFFFFFF;

@@ -55,7 +55,7 @@ internal sealed unsafe class CocoaMenuBar : IDisposable
     internal CocoaMenuBar(Action quit) => _quit = quit;
 
     /// <summary>Gets the class of the receiving object, registered with the runtime once.</summary>
-    private static nint TargetClass { get; } = RegisterTargetClass();
+    internal static nint TargetClass { get; } = RegisterTargetClass();
 
     /// <inheritdoc/>
     public void Dispose()
@@ -76,6 +76,25 @@ internal sealed unsafe class CocoaMenuBar : IDisposable
         {
             _self.Free();
         }
+    }
+
+    /// <summary>Registers the class whose object receives the menus' calls.</summary>
+    /// <returns>The class.</returns>
+    internal static nint RegisterTargetClass()
+    {
+        // A window made a second time in the process finds the class already registered.
+        var existing = NativeMethods.GetClass(TargetClassName);
+        if (existing != 0)
+        {
+            return existing;
+        }
+
+        var cls = NativeMethods.AllocateClassPair(NativeMethods.GetClass("NSObject"), TargetClassName, 0);
+        _ = NativeMethods.AddMethod(cls, Selectors.MenuNeedsUpdate, (nint)(delegate* unmanaged<nint, nint, nint, void>)&MenuNeedsUpdate, ObjectArgument);
+        _ = NativeMethods.AddMethod(cls, Selectors.ItemChosen, (nint)(delegate* unmanaged<nint, nint, nint, void>)&ItemChosen, ObjectArgument);
+        _ = NativeMethods.AddMethod(cls, Selectors.QuitChosen, (nint)(delegate* unmanaged<nint, nint, nint, void>)&QuitChosen, ObjectArgument);
+        NativeMethods.RegisterClassPair(cls);
+        return cls;
     }
 
     /// <summary>Shows the application menu and the app's menus on the menu bar.</summary>
@@ -113,25 +132,6 @@ internal sealed unsafe class CocoaMenuBar : IDisposable
         {
             NativeMethods.AutoreleasePoolPop(pool);
         }
-    }
-
-    /// <summary>Registers the class whose object receives the menus' calls.</summary>
-    /// <returns>The class.</returns>
-    private static nint RegisterTargetClass()
-    {
-        // A window made a second time in the process finds the class already registered.
-        var existing = NativeMethods.GetClass(TargetClassName);
-        if (existing != 0)
-        {
-            return existing;
-        }
-
-        var cls = NativeMethods.AllocateClassPair(NativeMethods.GetClass("NSObject"), TargetClassName, 0);
-        _ = NativeMethods.AddMethod(cls, Selectors.MenuNeedsUpdate, (nint)(delegate* unmanaged<nint, nint, nint, void>)&MenuNeedsUpdate, ObjectArgument);
-        _ = NativeMethods.AddMethod(cls, Selectors.ItemChosen, (nint)(delegate* unmanaged<nint, nint, nint, void>)&ItemChosen, ObjectArgument);
-        _ = NativeMethods.AddMethod(cls, Selectors.QuitChosen, (nint)(delegate* unmanaged<nint, nint, nint, void>)&QuitChosen, ObjectArgument);
-        NativeMethods.RegisterClassPair(cls);
-        return cls;
     }
 
     /// <summary>Fills a menu just before it opens.</summary>

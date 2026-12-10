@@ -149,7 +149,7 @@ public sealed unsafe class Win32Window : IPlatformWindow
         _ = NativeMethods.SetProcessDpiAwarenessContext(PerMonitorAware);
 
         // The window starts untitled; the app names it with SetTitle.
-        _window = NativeMethods.CreateWindow(
+        var made = NativeMethods.CreateWindow(
             0,
             ClassName,
             string.Empty,
@@ -162,11 +162,7 @@ public sealed unsafe class Win32Window : IPlatformWindow
             0,
             instance,
             GCHandle.ToIntPtr(_self));
-        if (_window == 0)
-        {
-            _self.Free();
-            throw new PlatformNotSupportedException("Windows could not create the window.");
-        }
+        _window = Created(made, _self);
 
         // Files dropped on the window arrive as messages once the window says it takes them.
         NativeMethods.DragAcceptFiles((nint)_window, 1);
@@ -207,7 +203,7 @@ public sealed unsafe class Win32Window : IPlatformWindow
     }
 
     /// <inheritdoc/>
-    public IRenderBackend Backend => _backend ?? throw new InvalidOperationException("The window is not open yet.");
+    public IRenderBackend Backend => Opened(_backend);
 
     /// <inheritdoc/>
     public IAccessibilityBridge Accessibility { get; }
@@ -362,7 +358,7 @@ public sealed unsafe class Win32Window : IPlatformWindow
             return;
         }
 
-        _backend?.Dispose();
+        Release(_backend);
         Accessibility.Dispose();
         _events.Dispose();
         _drops.Dispose();
@@ -370,6 +366,40 @@ public sealed unsafe class Win32Window : IPlatformWindow
         _ = NativeMethods.DestroyWindow((nint)_window);
         _self.Free();
     }
+
+    /// <summary>Checks that Windows made the window, releasing the handle that would have found it when it did not.</summary>
+    /// <param name="window">What CreateWindowEx returned: 0 when it failed.</param>
+    /// <param name="self">The handle the window procedure would have used to find the window.</param>
+    /// <returns>The window.</returns>
+    /// <exception cref="PlatformNotSupportedException">Windows could not create the window.</exception>
+    internal static long Created(nint window, GCHandle self)
+    {
+        if (window != 0)
+        {
+            return window;
+        }
+
+        self.Free();
+        throw new PlatformNotSupportedException("Windows could not create the window.");
+    }
+
+    /// <summary>Gets the backend of a window that finished opening.</summary>
+    /// <param name="backend">The backend, which is <see langword="null"/> only while Windows still sends messages from inside CreateWindowEx.</param>
+    /// <returns>The backend.</returns>
+    /// <exception cref="InvalidOperationException">The window is not open yet.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IRenderBackend Opened(IRenderBackend? backend) => backend ?? throw new InvalidOperationException("The window is not open yet.");
+
+    /// <summary>Resizes the backend, when there is one yet: Windows sends the first size from inside CreateWindowEx, before it exists.</summary>
+    /// <param name="backend">The backend, or <see langword="null"/>.</param>
+    /// <param name="size">The new size.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Resize(IRenderBackend? backend, SurfaceSize size) => backend?.Resize(size);
+
+    /// <summary>Disposes the backend, when the window got as far as making one.</summary>
+    /// <param name="backend">The backend, or <see langword="null"/>.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Release(IRenderBackend? backend) => backend?.Dispose();
 
     /// <summary>The window procedure shared by every window of the class.</summary>
     /// <param name="window">The window.</param>
@@ -483,7 +513,7 @@ public sealed unsafe class Win32Window : IPlatformWindow
         {
             // Windows sends the first size while the window is being created, before there is a backend to resize.
             _size = new(windowEvent.X, windowEvent.Y);
-            _backend?.Resize(_size);
+            Resize(_backend, _size);
         }
         else if (windowEvent.Kind == WindowEventKind.Exposed)
         {

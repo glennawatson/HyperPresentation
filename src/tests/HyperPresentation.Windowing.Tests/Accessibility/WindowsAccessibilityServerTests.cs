@@ -6,6 +6,7 @@ using System.Runtime.Versioning;
 using HyperPresentation.Platform.Windows.Accessibility;
 using HyperPresentation.Platform.Windows.Accessibility.Uia;
 using HyperPresentation.Platform.Windows.Win32;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using PlatformNative = HyperPresentation.Platform.Windows.NativeMethods;
 
@@ -52,6 +53,67 @@ public sealed class WindowsAccessibilityServerTests
         var expected = flag != 0 || PlatformNative.UiaClientsAreListening() != 0;
 
         await Assert.That(WindowsAccessibilityServer.IsAssistiveTechnologyListening()).IsEqualTo(expected);
+        await Assert.That(WindowsAccessibilityServer.IsScreenReaderFlagSet()).IsEqualTo(flag != 0);
+    }
+
+    /// <summary>
+    /// Verifies that a listening client is enough without reading the screen reader setting, that the setting is read otherwise, and that
+    /// a setting counts only when Windows read it. These touch no system setting, so they run on every operating system.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Listening_NeedsAClientOrAReadFlag()
+    {
+        var flagReads = 0;
+        Func<bool> flag = () =>
+        {
+            flagReads++;
+            return true;
+        };
+
+        var withClient = WindowsAccessibilityServer.IsListening(1, flag);
+        var readsWithClient = flagReads;
+        var withFlag = WindowsAccessibilityServer.IsListening(0, flag);
+        var withNeither = WindowsAccessibilityServer.IsListening(0, static () => false);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(withClient).IsTrue();
+            await Assert.That(readsWithClient).IsEqualTo(0);
+            await Assert.That(withFlag).IsTrue();
+            await Assert.That(withNeither).IsFalse();
+            await Assert.That(WindowsAccessibilityServer.FlagSet(1, 1)).IsTrue();
+            await Assert.That(WindowsAccessibilityServer.FlagSet(1, 0)).IsFalse();
+            await Assert.That(WindowsAccessibilityServer.FlagSet(0, 1)).IsFalse();
+        }
+    }
+
+    /// <summary>
+    /// Verifies that off Windows nothing is asked and nothing listens, and that on Windows a listening client is enough. Stand-ins
+    /// answer for UI Automation, so this runs everywhere.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Listening_AsksWindowsOnlyOnWindows()
+    {
+        var asked = 0;
+        Func<int> clients = () =>
+        {
+            asked++;
+            return 1;
+        };
+
+        var offWindows = WindowsAccessibilityServer.IsListening(onWindows: false, clients, static () => true);
+        var askedOffWindows = asked;
+        var onWindows = WindowsAccessibilityServer.IsListening(onWindows: true, clients, static () => false);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(offWindows).IsFalse();
+            await Assert.That(askedOffWindows).IsEqualTo(0);
+            await Assert.That(onWindows).IsTrue();
+            await Assert.That(asked).IsEqualTo(1);
+        }
     }
 
     /// <summary>Verifies that an attached window is answered for from the tree, and that a window the tree lacks or a tree that fails is passed on.</summary>

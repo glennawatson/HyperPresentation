@@ -5,6 +5,7 @@
 using System.Runtime.Versioning;
 using HyperPresentation.Platform.Windows.Win32;
 using HyperPresentation.Rendering.Direct3D12;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Windowing.Tests;
@@ -82,6 +83,28 @@ public sealed class Direct3D12DeviceTests
 
         await Assert.That(device.HasWindow).IsTrue();
         await Assert.That(unreadable).IsTrue();
+    }
+
+    /// <summary>
+    /// Verifies that a fence event Windows would not make and a wait that ended without the GPU are refused, and that a wait given up
+    /// while disposing reports it. These touch no GPU, so they run on every operating system.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FenceFailures_AreRefusedOrGivenUp()
+    {
+        const nint madeEvent = 0x40;
+        const uint timedOut = 0x102;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(Direct3D12Device.FenceEvent(madeEvent)).IsEqualTo(madeEvent);
+            await Assert.That(static () => Direct3D12Device.FenceEvent(0)).Throws<InvalidOperationException>();
+            await Assert.That(static () => Direct3D12Device.Waited(0)).ThrowsNothing();
+            await Assert.That(static () => Direct3D12Device.Waited(timedOut)).Throws<InvalidOperationException>();
+            await Assert.That(Direct3D12Device.WaitOrGiveUp(0, static _ => { })).IsTrue();
+            await Assert.That(Direct3D12Device.WaitOrGiveUp(0, static _ => throw new InvalidOperationException("The GPU hung."))).IsFalse();
+        }
     }
 
     /// <summary>Runs an action and says whether it threw the exception a refused read gives.</summary>
