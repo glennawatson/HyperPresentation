@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Platform.Linux;
 using HyperPresentation.Platform.Linux.X11;
 using HyperPresentation.Windowing.Rendering;
@@ -50,7 +49,7 @@ public sealed class X11FileDropTests
 
         string[] received = [];
         using var window = new X11Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), null, name);
-        using var following = window.FileDrops.SubscribeSafe(files => received = [.. files], UiLog.Error);
+        using var following = window.FileDrops.SubscribeSafe(files => received = [.. files], static error => throw new InvalidOperationException("A window signal failed.", error));
         window.Show();
         X11DragSource.Drag(name, window, () => received.Length > 0);
 

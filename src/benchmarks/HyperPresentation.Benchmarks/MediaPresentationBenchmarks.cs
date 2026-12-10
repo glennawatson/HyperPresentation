@@ -1,0 +1,74 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Buffers;
+using BenchmarkDotNet.Attributes;
+using HyperCodecs;
+using HyperCodecs.Images;
+using HyperPresentation.Controls.Elements;
+using HyperPresentation.Core.Rendering;
+using HyperPresentation.Rendering.Cpu;
+
+namespace HyperPresentation.Benchmarks;
+
+/// <summary>Measures encoded image import and the recurring video picture upload.</summary>
+public class MediaPresentationBenchmarks
+{
+    /// <summary>The input width.</summary>
+    private const int Width = 640;
+
+    /// <summary>The input height.</summary>
+    private const int Height = 360;
+
+    /// <summary>The encoded still image.</summary>
+    private ReadOnlyMemory<byte> _image;
+
+    /// <summary>The video decoder's output plane buffers.</summary>
+    private VideoFrame _picture = null!;
+
+    /// <summary>The video buffer handoff and surface.</summary>
+    private VideoPresentation _video = null!;
+
+    /// <summary>The backend that accepts the frame upload.</summary>
+    private CpuRenderBackend _backend = null!;
+
+    /// <summary>Creates the inputs and warms the video buffer and surface.</summary>
+    [GlobalSetup]
+    public void Setup()
+    {
+        var size = new ImageSize(Width, Height);
+        var pixelBytes = new byte[size.RedGreenBlueAlphaByteCount];
+        pixelBytes.AsSpan().Fill(byte.MaxValue);
+        var encoded = new ArrayBufferWriter<byte>();
+        ImageEncoders.Encode(ImageFileFormat.Png, pixelBytes, size, encoded, CancellationToken.None);
+        _image = encoded.WrittenMemory;
+
+        _picture = new(Width, Height, 0);
+        _video = new(static () => { });
+        _backend = new(static (_, _, _) => { });
+        _ = PresentVideoPicture();
+    }
+
+    /// <summary>Releases the video surface and its backing buffer.</summary>
+    [GlobalCleanup]
+    public void Cleanup()
+    {
+        _video.Dispose();
+        _backend.Dispose();
+    }
+
+    /// <summary>Decodes a PNG into the renderer's pixel layout.</summary>
+    /// <returns>The decoded picture.</returns>
+    [Benchmark]
+    public ImagePixels DecodePng() => ImagePixels.Decode(_image, CancellationToken.None);
+
+    /// <summary>Converts a decoded video picture and uploads it onto the retained surface.</summary>
+    /// <returns>The updated render surface.</returns>
+    [Benchmark]
+    public IRenderSurface? PresentVideoPicture()
+    {
+        _video.Publish(_picture, MediaCodec.H264, CancellationToken.None);
+        return _video.GetSurface(_backend.Surfaces);
+    }
+}

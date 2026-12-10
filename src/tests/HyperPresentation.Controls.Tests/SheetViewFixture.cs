@@ -7,6 +7,8 @@ using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Windowing.Windows;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -33,10 +35,19 @@ internal sealed class SheetViewFixture : IDisposable
     /// <param name="sheets">The sheets of the source.</param>
     /// <param name="rendered">Whether the view gets a renderer, so its sheets are drawn from tiles.</param>
     internal SheetViewFixture(int sheets, bool rendered)
+        : this(sheets, rendered, NullLogger.Instance)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="SheetViewFixture"/> class.</summary>
+    /// <param name="sheets">The sheets of the source.</param>
+    /// <param name="rendered">Whether the view gets a renderer, so its sheets are drawn from tiles.</param>
+    /// <param name="logger">Where the renderer logs the failures of its render threads.</param>
+    internal SheetViewFixture(int sheets, bool rendered, ILogger logger)
     {
         Frame = new(Side, Side);
         Source = new(sheets);
-        Renderer = rendered ? new(new CpuSurfaceFactory(), Budget, Workers) : null;
+        Renderer = rendered ? new(new CpuSurfaceFactory(), Budget, Workers, logger) : null;
         View = new() { Source = Source, Renderer = Renderer, Grow = 1 };
         var column = new Column();
         column.Add(View);

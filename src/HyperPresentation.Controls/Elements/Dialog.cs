@@ -13,17 +13,12 @@ namespace HyperPresentation.Controls.Elements;
 /// While it is open the window behind is dimmed and takes no input, the keyboard moves only among the dialog's controls,
 /// Enter presses its default button and Escape closes it.
 /// </summary>
+[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("Dialog {Name}: {Title}")]
-public sealed class Dialog : Panel
+public sealed partial class Dialog
 {
     /// <summary>Signals that the dialog closed.</summary>
     private readonly Signal<RxVoid> _closed = new();
-
-    /// <summary>Initializes a new instance of the <see cref="Dialog"/> class.</summary>
-    public Dialog()
-        : base(Orientation.Vertical)
-    {
-    }
 
     /// <summary>Gets or sets the heading.</summary>
     public string Title
@@ -38,7 +33,7 @@ public sealed class Dialog : Panel
     /// <summary>Closes the dialog if it is shown.</summary>
     public void Close()
     {
-        if (Host is not { } host || host.Dialog != this)
+        if (ElementState.Host is not { } host || host.Dialog != this)
         {
             return;
         }
@@ -47,11 +42,9 @@ public sealed class Dialog : Panel
         _closed.OnNext(RxVoid.Default);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
-        base.Dispose(disposing);
-
         _closed.OnCompleted();
         _closed.Dispose();
     }

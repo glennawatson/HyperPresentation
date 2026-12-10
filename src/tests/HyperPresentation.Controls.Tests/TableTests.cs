@@ -56,6 +56,42 @@ public sealed class TableTests
         await Assert.That(table.CurrentRow).IsEqualTo(0);
     }
 
+    /// <summary>Verifies that pressing a table's row chooses it, and a disabled table still draws its chosen row.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Press_OnARow_ChoosesIt()
+    {
+        var table = new Table { Columns = ["Name"], Rows = [["a"], ["b"], ["c"]] };
+        var column = new Column();
+        column.Add(table);
+        using var driver = new ElementDriver(column);
+        var area = ElementRows.RowArea(driver.Host.Look, table);
+
+        ElementRows.Press(driver.Host, table, area.X + 1, area.Y + 1);
+        table.IsEnabled = false;
+        driver.Paint();
+
+        await Assert.That(table.CurrentRow).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies that clicking the header of a table with no columns sorts nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Click_OnTheHeaderWithNoColumns_SortsNothing()
+    {
+        var table = new Table { Rows = [["a"]] };
+        var sorts = new List<TableSort>();
+        using var watchSorted = table.Sorted.SubscribeSafe(sorts.Add);
+        var column = new Column();
+        column.Add(table);
+        using var driver = new ElementDriver(column);
+        var header = ElementRows.HeaderBounds(driver.Host.Look, table);
+
+        driver.ClickAt((int)header.X + 1, (int)header.Y + 1);
+
+        await Assert.That(sorts).IsEmpty();
+    }
+
     /// <summary>Verifies the selection follows the rows when they are replaced with fewer.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

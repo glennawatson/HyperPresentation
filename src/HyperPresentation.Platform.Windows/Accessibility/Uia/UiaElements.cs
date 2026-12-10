@@ -5,6 +5,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using HyperPresentation.Core.Accessibility;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
@@ -21,12 +23,27 @@ internal sealed class UiaElements
     /// <summary>Guards the providers.</summary>
     private readonly Lock _gate = new();
 
+    /// <summary>Initializes a new instance of the <see cref="UiaElements"/> class that reports nothing.</summary>
+    /// <param name="tree">The elements to serve.</param>
+    internal UiaElements(IAccessibleTree tree)
+        : this(tree, NullLogger.Instance)
+    {
+    }
+
     /// <summary>Initializes a new instance of the <see cref="UiaElements"/> class.</summary>
     /// <param name="tree">The elements to serve.</param>
-    internal UiaElements(IAccessibleTree tree) => Tree = tree;
+    /// <param name="logger">The logger problems are reported to.</param>
+    internal UiaElements(IAccessibleTree tree, ILogger logger)
+    {
+        Tree = tree;
+        Logger = logger;
+    }
 
     /// <summary>Gets the elements being served.</summary>
     internal IAccessibleTree Tree { get; }
+
+    /// <summary>Gets the logger problems are reported to.</summary>
+    internal ILogger Logger { get; }
 
     /// <summary>Gets the provider of an element, making it the first time.</summary>
     /// <param name="id">The element's number.</param>

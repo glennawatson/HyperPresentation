@@ -6,6 +6,8 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Core.Reactive;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Concurrency;
 using ReactiveUI.Primitives.Signals;
@@ -80,6 +82,17 @@ public sealed class NeighbourPagePreparer : IDisposable
 
     /// <summary>Gets the delay before neighbours are prepared.</summary>
     public static TimeSpan DefaultDebounce { get; } = TimeSpan.FromMilliseconds(DefaultDebounceMilliseconds);
+
+    /// <summary>Gets the logger failures are reported to; nothing is written unless one is given.</summary>
+    public ILogger Logger
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+        }
+    } = NullLogger.Instance;
 
     /// <summary>Gets a signal that gives one value when the latest run has finished or stopped, even to a watcher that comes late. Meant for tests.</summary>
     public IObservable<RxVoid> Latest
@@ -167,8 +180,9 @@ public sealed class NeighbourPagePreparer : IDisposable
     /// <summary>Notes a failed run, which is not worth a failure the reader would see.</summary>
     /// <param name="exception">The failure.</param>
     /// <param name="page">The page the run was for.</param>
+    /// <param name="logger">The logger the failure is reported to.</param>
     /// <returns>A signal that ends, or fails with the same error when it is one that must not be hidden.</returns>
-    private static IObservable<RxVoid> Failed(Exception exception, int page)
+    private static IObservable<RxVoid> Failed(Exception exception, int page, ILogger logger)
     {
         if (exception is OutOfMemoryException or AccessViolationException)
         {
@@ -176,7 +190,7 @@ public sealed class NeighbourPagePreparer : IDisposable
         }
 
         // A damaged page is drawn, and reported, when the reader reaches it.
-        UiLog.Warning(exception, $"Neighbour preparation failed for page {page}.");
+        LogMessages.CarriedOn(logger, exception, $"Neighbour preparation failed for page {page}.");
         return Signal.Empty<RxVoid>();
     }
 
@@ -189,7 +203,7 @@ public sealed class NeighbourPagePreparer : IDisposable
     private IObservable<RxVoid> Run(ISheetSource document, SheetRender template, bool movedBackward) =>
         Signal.Timer(_debounce, _sequencer)
             .SwitchMap(_ => LazySequence.Concat(Neighbours(document, template, movedBackward)).Count().Select(static _ => RxVoid.Default))
-            .Catch<RxVoid, Exception>(exception => Failed(exception, template.Sheet));
+            .Catch<RxVoid, Exception>(exception => Failed(exception, template.Sheet, Logger));
 
     /// <summary>Makes the preparation of each neighbour, one at a time as the run moves along, stopping at memory pressure or a closed document.</summary>
     /// <param name="document">The document.</param>

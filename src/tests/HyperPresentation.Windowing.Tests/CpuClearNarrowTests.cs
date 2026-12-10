@@ -155,7 +155,7 @@ public sealed class CpuClearNarrowTests
             Draw(pass, place, overlays);
         }
 
-        await Assert.That(CountDifferences(waiting.FramePixels, immediate.FramePixels)).IsEqualTo(0);
+        await Assert.That(FrameBytes.CountDifferences(waiting.FramePixels, immediate.FramePixels)).IsEqualTo(0);
     }
 
     /// <summary>A frame cleared and not drawn on is all the colour it was cleared to.</summary>
@@ -177,7 +177,7 @@ public sealed class CpuClearNarrowTests
             pass.FillRect(new(0, 0, 1, 1), 0);
         }
 
-        await Assert.That(CountDifferences(waiting.FramePixels, immediate.FramePixels)).IsEqualTo(0);
+        await Assert.That(FrameBytes.CountDifferences(waiting.FramePixels, immediate.FramePixels)).IsEqualTo(0);
     }
 
     /// <summary>A second clear in a frame replaces the first, whatever was drawn between them.</summary>
@@ -205,7 +205,7 @@ public sealed class CpuClearNarrowTests
             pass.FillRect(new(0, 0, 1, 1), 0);
         }
 
-        await Assert.That(CountDifferences(waiting.FramePixels, immediate.FramePixels)).IsEqualTo(0);
+        await Assert.That(FrameBytes.CountDifferences(waiting.FramePixels, immediate.FramePixels)).IsEqualTo(0);
     }
 
     /// <summary>Draws the paper and, when asked, what lies over it.</summary>
@@ -244,28 +244,5 @@ public sealed class CpuClearNarrowTests
         var backend = new CpuRenderBackend(static (_, _, _) => { });
         backend.Resize(new(Width, Height));
         return backend;
-    }
-
-    /// <summary>Counts the bytes that differ between two frames.</summary>
-    /// <param name="first">One frame.</param>
-    /// <param name="second">The other.</param>
-    /// <returns>The number of bytes that differ, counting a difference in length as every byte.</returns>
-    private static int CountDifferences(ReadOnlySpan<byte> first, ReadOnlySpan<byte> second)
-    {
-        if (first.Length != second.Length)
-        {
-            return Math.Max(first.Length, second.Length);
-        }
-
-        var differences = 0;
-        for (var i = 0; i < first.Length; i++)
-        {
-            if (first[i] != second[i])
-            {
-                differences++;
-            }
-        }
-
-        return differences;
     }
 }

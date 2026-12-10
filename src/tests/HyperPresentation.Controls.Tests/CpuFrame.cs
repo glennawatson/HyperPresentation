@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using HyperCodecs.Images;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Rendering.Cpu;
 
@@ -49,6 +50,17 @@ internal sealed class CpuFrame : IDisposable
     {
         Shapes.Dispose();
         Backend.Dispose();
+    }
+
+    /// <summary>Saves the last frame beside the test binaries.</summary>
+    /// <param name="file">The image file name.</param>
+    /// <param name="cancellationToken">Cancels conversion, encoding or writing.</param>
+    /// <returns>A task that completes when the image is saved.</returns>
+    internal ValueTask SaveAsync(string file, CancellationToken cancellationToken)
+    {
+        var size = Backend.Size;
+        var image = RedGreenBlueAlphaImage.CopyFromPremultipliedBlueGreenRedAlpha(new(size.Width, size.Height), Backend.FramePixels, Backend.Stride, cancellationToken);
+        return ImageFiles.SaveAsync(Path.Combine(AppContext.BaseDirectory, file), image, cancellationToken);
     }
 
     /// <summary>Reads a pixel of the last frame.</summary>

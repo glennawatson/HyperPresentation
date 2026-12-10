@@ -14,6 +14,14 @@ namespace HyperPresentation.Controls.Painting;
 [DebuggerDisplay("ListContent: {Items.Count} rows")]
 public readonly record struct ListContent(IReadOnlyList<string> Items, int Selected, int Hovered, double Scroll)
 {
+    /// <summary>Gets the rows' text; a default value, or one made with none, has no rows.</summary>
+    public IReadOnlyList<string> Items
+    {
+        // A default value never runs the initializer, so the field can hold null whatever its type says.
+        get => field ?? [];
+        init;
+    } = Items;
+
     /// <summary>Gets the rows that are checked, or <see langword="null"/> for a list without check boxes.</summary>
     public IReadOnlySet<int>? Checked { get; init; }
 }

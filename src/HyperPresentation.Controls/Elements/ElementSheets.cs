@@ -74,8 +74,11 @@ public static class ElementSheets
         var layout = view.Layout;
         if (view.PendingSheet >= 0 && layout.Count > 0)
         {
-            GoTo(view, Math.Min(view.PendingSheet, layout.Count - 1));
+            // A sheet past the document's end goes to its last sheet, and the view says it is there.
+            var sheet = Math.Min(view.PendingSheet, layout.Count - 1);
+            GoTo(view, sheet);
             view.PendingSheet = -1;
+            view.Arrived(sheet);
         }
 
         Clamp(view);
@@ -200,15 +203,7 @@ public static class ElementSheets
             return false;
         }
 
-        return windowEvent.Kind switch
-        {
-            WindowEventKind.KeyDown => view.Overlay?.Handle(windowEvent, new(-1, 0, 0)) == true || Key(host, view, windowEvent.Key, windowEvent.Held),
-            WindowEventKind.Scrolled => Wheel(host, view, windowEvent),
-            WindowEventKind.PointerDown => Press(host, view, windowEvent),
-            WindowEventKind.PointerMoved => Move(host, view, windowEvent),
-            WindowEventKind.PointerUp => Release(host, view, windowEvent),
-            _ => false,
-        };
+        return Route(host, view, windowEvent);
     }
 
     /// <summary>Scrolls a view by the wheel, across with Shift held or a sideways wheel, or zooms around the pointer with Control held.</summary>
@@ -353,6 +348,33 @@ public static class ElementSheets
         var bounds = view.Bounds;
         view.Reached(view.Layout.NearestTo(view.ScrollX + (bounds.Width * Half), view.ScrollY + (bounds.Height * Half)));
         view.Invalidate(false);
+    }
+
+    /// <summary>Gives an event to the part of a view that handles its kind.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="view">The view the event is aimed at.</param>
+    /// <param name="windowEvent">The event: a key press, the wheel, or the pointer's press, move or release.</param>
+    /// <returns><see langword="true"/> when the view used it.</returns>
+    private static bool Route(ElementHost host, SheetView view, in WindowEvent windowEvent)
+    {
+        // Target finds a view only for a key press, the wheel and the pointer's press, move and release, so what is left is a release.
+        var kind = windowEvent.Kind;
+        if (kind == WindowEventKind.KeyDown)
+        {
+            return view.Overlay?.Handle(windowEvent, new(-1, 0, 0)) == true || Key(host, view, windowEvent.Key, windowEvent.Held);
+        }
+
+        if (kind == WindowEventKind.Scrolled)
+        {
+            return Wheel(host, view, windowEvent);
+        }
+
+        if (kind == WindowEventKind.PointerDown)
+        {
+            return Press(host, view, windowEvent);
+        }
+
+        return kind == WindowEventKind.PointerMoved ? Move(host, view, windowEvent) : Release(host, view, windowEvent);
     }
 
     /// <summary>Moves a zoom easing one frame on, and settles it at its target once its time is up.</summary>
@@ -532,8 +554,9 @@ public static class ElementSheets
             return ScrollBy(view, direction * line, 0);
         }
 
+        // A view with no sheets has nowhere to go, whatever sheet it last reached.
         var sheet = Math.Clamp(view.CurrentSheet + direction, 0, Math.Max(0, view.Layout.Count - 1));
-        if (sheet == view.CurrentSheet)
+        if (view.Layout.Count == 0 || sheet == view.CurrentSheet)
         {
             return false;
         }

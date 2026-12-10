@@ -65,7 +65,7 @@ public static class ElementPainter
     /// <param name="host">The host.</param>
     /// <param name="element">The element.</param>
     /// <returns>The state.</returns>
-    public static ControlState StateOf(ElementHost host, Element element)
+    public static ControlState StateOf(ElementHost host, IElement element)
     {
         ArgumentNullException.ThrowIfNull(host);
         if (!ElementInput.IsUsable(element))
@@ -91,7 +91,7 @@ public static class ElementPainter
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
     /// <param name="element">The element.</param>
-    private static void Draw(IFramePass pass, ElementHost host, Element element)
+    private static void Draw(IFramePass pass, ElementHost host, IElement element)
     {
         // A control scrolled out of view is not drawn at all, so a long scrolled form costs only what shows.
         if (!element.IsVisible || (host.Clip.Width > 0 && !host.Clip.Intersects(element.Bounds)))
@@ -104,7 +104,7 @@ public static class ElementPainter
             return;
         }
 
-        if (element is not Panel panel)
+        if (element is not IPanel panel)
         {
             DrawControl(pass, host, element, StateOf(host, element));
             return;
@@ -131,7 +131,7 @@ public static class ElementPainter
     /// <param name="host">The host.</param>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when the element was one of them and is drawn.</returns>
-    private static bool DrawSpecial(IFramePass pass, ElementHost host, Element element)
+    private static bool DrawSpecial(IFramePass pass, ElementHost host, IElement element)
     {
         switch (element)
         {
@@ -149,14 +149,14 @@ public static class ElementPainter
 
             case Expander or SplitView or MenuButton:
             {
-                DrawParts(pass, host, (Panel)element);
+                DrawParts(pass, host, (IPanel)element);
                 return true;
             }
 
             case ToolBar or StatusBar:
             {
                 SurfacePainter.HeaderBar(pass, host.Look, element.Bounds);
-                DrawChildren(pass, host, (Panel)element);
+                DrawChildren(pass, host, (IPanel)element);
                 return true;
             }
 
@@ -182,7 +182,7 @@ public static class ElementPainter
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
     /// <param name="panel">The panel.</param>
-    private static void DrawChildren(IFramePass pass, ElementHost host, Panel panel)
+    private static void DrawChildren(IFramePass pass, ElementHost host, IPanel panel)
     {
         var children = panel.Children;
         for (var i = 0; i < children.Count; i++)
@@ -209,7 +209,7 @@ public static class ElementPainter
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
     /// <param name="panel">The expander or split view.</param>
-    private static void DrawParts(IFramePass pass, ElementHost host, Panel panel)
+    private static void DrawParts(IFramePass pass, ElementHost host, IPanel panel)
     {
         var state = StateOf(host, panel);
         if (panel is MenuButton button)
@@ -267,7 +267,7 @@ public static class ElementPainter
     {
         var outer = host.Clip;
         var shown = ElementLayout.ScrolledArea(host.Look, scroll, scroll.Bounds);
-        var inner = outer.Width > 0 ? shown.Intersect(outer) : shown;
+        var inner = Clipping.Within(shown, outer);
         host.Clip = inner;
         pass.SetClip(inner);
         var children = scroll.Children;
@@ -277,7 +277,7 @@ public static class ElementPainter
         }
 
         host.Clip = outer;
-        ListPainter.Restore(pass, outer);
+        Clipping.Restore(pass, outer);
         var bounds = scroll.Bounds;
         var view = ElementLayout.ScrolledArea(host.Look, scroll, bounds);
         var width = host.Look.Metrics.ScrollBarWidth;
@@ -317,7 +317,7 @@ public static class ElementPainter
     /// <param name="host">The host.</param>
     /// <param name="element">The control.</param>
     /// <param name="state">Its state.</param>
-    private static void DrawControl(IFramePass pass, ElementHost host, Element element, ControlState state)
+    private static void DrawControl(IFramePass pass, ElementHost host, IElement element, ControlState state)
     {
         var look = host.Look;
         var bounds = element.Bounds;
@@ -360,7 +360,7 @@ public static class ElementPainter
     /// <param name="host">The host.</param>
     /// <param name="element">The control.</param>
     /// <param name="state">Its state.</param>
-    private static void DrawField(IFramePass pass, ElementHost host, Element element, ControlState state)
+    private static void DrawField(IFramePass pass, ElementHost host, IElement element, ControlState state)
     {
         var look = host.Look;
         var bounds = element.Bounds;
@@ -489,7 +489,7 @@ public static class ElementPainter
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
     /// <param name="element">The element.</param>
-    private static void DrawToolTip(IFramePass pass, ElementHost host, Element element)
+    private static void DrawToolTip(IFramePass pass, ElementHost host, IElement element)
     {
         var look = host.Look;
         var size = TooltipPainter.Measure(look, element.ToolTip);

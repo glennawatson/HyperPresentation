@@ -36,10 +36,19 @@ public sealed class CpuPixelSurface : IRenderSurface
     /// <summary>Initializes a new instance of the <see cref="CpuPixelSurface"/> class.</summary>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A side is not positive, or the surface is larger than one array can hold.</exception>
     public CpuPixelSurface(int width, int height)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+
+        // A surface no array can hold is refused: its size in 32 bits would wrap and rent a buffer smaller than the surface,
+        // which the blits, reading by unchecked reference, would run past.
+        if ((long)width * height > Array.MaxLength / BytesPerPixel)
+        {
+            throw new ArgumentOutOfRangeException(nameof(width), width, "The surface is larger than one array can hold.");
+        }
+
         Width = width;
         Height = height;
         _pixels = ArrayPool<byte>.Shared.Rent(Stride * height);

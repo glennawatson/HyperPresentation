@@ -4,6 +4,8 @@
 
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Rendering.Cpu;
+using HyperPresentation.Testing;
+using Microsoft.Extensions.Logging;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 using TUnit.Assertions.Enums;
@@ -405,7 +407,8 @@ public sealed class RenderSchedulerTests
                 throw new InvalidOperationException("A damaged page.");
             }
         };
-        using var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var logger = new RecordingLogger();
+        using var scheduler = new RenderScheduler(new CpuSurfaceFactory()) { Logger = logger };
         var client = new RenderClient();
 
         _ = scheduler.Request(Ask(source, client, 0, RenderPriority.Visible));
@@ -414,6 +417,7 @@ public sealed class RenderSchedulerTests
         var tiles = await TakeAsync(scheduler, 1);
 
         await Assert.That(tiles[0].Key.Column).IsEqualTo((short)1);
+        await Assert.That(logger.Entries).Contains(static entry => entry.Level == LogLevel.Warning && entry.Message.StartsWith("Render failed", StringComparison.Ordinal));
     }
 
     /// <summary>Verifies that a render stopped by its own cancellation, or by a disposed surface, ends quietly.</summary>
@@ -568,6 +572,189 @@ public sealed class RenderSchedulerTests
         await Assert.That(tiles.Length).IsEqualTo(1);
     }
 
+    /// <summary>
+    /// Verifies that a factory that fails before it makes a surface, because it was disposed or because the request was cancelled,
+    /// loses the tile quietly and the render thread goes on.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SurfaceFactory_FailingBeforeASurface_LosesTheTile()
+    {
+        using var source = new ScriptedSource(Sheets);
+        using var cancelled = new CancellationTokenSource();
+        var made = new int[1];
+        var factory = new FakeSurfaceFactory(
+            (width, height) =>
+            {
+                var call = Interlocked.Increment(ref made[0]);
+                if (call == 1)
+                {
+                    throw new ObjectDisposedException("factory");
+                }
+
+                if (call == ColumnTwo)
+                {
+                    cancelled.Cancel();
+                    throw new OperationCanceledException(cancelled.Token);
+                }
+
+                return new CpuPixelSurface(width, height);
+            });
+        using var scheduler = new RenderScheduler(factory);
+        var client = new RenderClient();
+
+        _ = scheduler.Request(Ask(source, client, 0, RenderPriority.Visible));
+        await Condition.MetAsync(() => scheduler.IsIdle);
+        _ = scheduler.Request(Ask(source, client, 1, RenderPriority.Visible) with { CancellationToken = cancelled.Token });
+        await Condition.MetAsync(() => scheduler.IsIdle);
+        _ = scheduler.Request(Ask(source, client, ColumnTwo, RenderPriority.Visible));
+        var tiles = await TakeAsync(scheduler, 1);
+
+        await Assert.That(tiles.Single().Key.Column).IsEqualTo((short)ColumnTwo);
+    }
+
+    /// <summary>
+    /// Verifies that a failed render forgets only the work it started: not a tile its document dropped meanwhile, and not a newer
+    /// request for the same tile from another client, which still renders.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Render_Failing_ForgetsOnlyItsOwnWork()
+    {
+        using var source = new ScriptedSource(Sheets) { RenderSucceeds = false };
+        using var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var client = new RenderClient();
+        var other = new RenderClient();
+        var request = Ask(source, client, 0, RenderPriority.Visible);
+        source.WhenRendering = _ => scheduler.Invalidate(source.Id);
+
+        _ = scheduler.Request(request);
+        var dropped = await Condition.MetAsync(() => scheduler.IsIdle && source.Renders == 1);
+        source.WhenRendering = rendering =>
+        {
+            source.WhenRendering = null;
+            _ = scheduler.Request(Ask(source, other, 0, RenderPriority.Visible));
+        };
+        _ = scheduler.Request(request);
+        var both = await Condition.MetAsync(() => scheduler.IsIdle && source.Renders == ColumnThree);
+
+        await Assert.That(dropped).IsTrue();
+        await Assert.That(both).IsTrue();
+    }
+
+    /// <summary>Verifies that a page that fails to prepare after its document changed leaves the newer request for the tile to render.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Preparation_FailingAfterAChange_LeavesTheNewerRequest()
+    {
+        using var source = new ScriptedSource(Sheets);
+        var first = new Signal<RxVoid>();
+        var second = new Signal<RxVoid>();
+
+        // The page is ready once both waits are over, as a source that finished preparing it would say.
+        source.Preparing = _ => source.Prepares switch
+        {
+            1 => first,
+            ColumnTwo => second,
+            _ => Signal.Return(RxVoid.Default),
+        };
+        using var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var client = new RenderClient();
+        var request = Ask(source, client, 0, RenderPriority.Visible);
+
+        _ = scheduler.Request(request);
+        await Condition.MetAsync(() => source.Prepares == 1);
+        scheduler.Invalidate(source.Id);
+        _ = scheduler.Request(request);
+        await Condition.MetAsync(() => source.Prepares == ColumnTwo);
+        first.OnError(new InvalidOperationException("The old page could not be read."));
+        var kept = scheduler.IsPending(request.Key);
+        second.OnNext(RxVoid.Default);
+        second.OnCompleted();
+        var tiles = await TakeAsync(scheduler, 1);
+
+        await Assert.That(kept).IsTrue();
+        await Assert.That(tiles.Length).IsEqualTo(1);
+    }
+
+    /// <summary>Verifies that a released signal refuses as its owner, and a released semaphore wakes nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SharedResources_OnceReleased_RefuseQuietly()
+    {
+        var signal = new Signal<RxVoid>();
+        var raised = new int[1];
+        using (signal.SubscribeSafe(_ => raised[0]++))
+        {
+            RenderScheduler.Raise(signal, this);
+        }
+
+        signal.Dispose();
+        var semaphore = new SemaphoreSlim(0);
+        var woken = RenderScheduler.TryRelease(semaphore, 1);
+        semaphore.Dispose();
+
+        await Assert.That(raised[0]).IsEqualTo(1);
+        await Assert.That(() => RenderScheduler.Raise(signal, this)).Throws<ObjectDisposedException>();
+        await Assert.That(woken).IsTrue();
+        await Assert.That(RenderScheduler.TryRelease(semaphore, 1)).IsFalse();
+    }
+
+    /// <summary>Verifies that disposing with several render threads releases what they share once the last of them stops.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Dispose_WithSeveralThreads_CompletesOnce()
+    {
+        var scheduler = new RenderScheduler(new CpuSurfaceFactory(), Workers);
+        var completed = new int[1];
+        using var done = scheduler.Completed.SubscribeSafe(static _ => { }, static _ => { }, () => Interlocked.Increment(ref completed[0]));
+
+        scheduler.Dispose();
+        scheduler.Dispose();
+        var finished = await Condition.MetAsync(() => Volatile.Read(ref completed[0]) > 0);
+
+        await Assert.That(finished).IsTrue();
+        await Assert.That(completed[0]).IsEqualTo(1);
+    }
+
+    /// <summary>
+    /// Verifies that a page that becomes ready as its request is cancelled, or as the scheduler stops, queues nothing: the request's
+    /// and the scheduler's tokens tell the app first, and the app makes the page ready from there.
+    /// </summary>
+    /// <param name="stopScheduler">Whether the scheduler stops, rather than the request being cancelled.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Preparation_ReadyAsItsWorkEnds_QueuesNothing(bool stopScheduler)
+    {
+        using var source = new ScriptedSource(Sheets);
+        var gate = new Signal<RxVoid>();
+        source.Preparing = _ => gate;
+        using var cancelled = new CancellationTokenSource();
+        var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var client = new RenderClient();
+        _ = scheduler.Request(Ask(source, client, 0, RenderPriority.Visible) with { CancellationToken = cancelled.Token });
+        await Condition.MetAsync(() => source.Prepares == 1);
+        var token = stopScheduler ? scheduler.ShutdownToken : cancelled.Token;
+
+        // Registered after the scheduler's own, so it runs before them.
+        await using var ready = token.UnsafeRegister(static state => ((Signal<RxVoid>)state!).OnNext(RxVoid.Default), gate);
+        if (stopScheduler)
+        {
+            scheduler.Dispose();
+        }
+        else
+        {
+            await cancelled.CancelAsync();
+        }
+
+        var rendered = await Condition.HeldWithinAsync(() => source.Renders > 0, QuietBeats);
+        scheduler.Dispose();
+
+        await Assert.That(rendered).IsFalse();
+    }
+
     /// <summary>Verifies that a page that is not ready is prepared off the render thread, and its tile renders once the page is ready.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -604,7 +791,8 @@ public sealed class RenderSchedulerTests
     {
         using var source = new ScriptedSource(Sheets);
         source.Preparing = static _ => throw new InvalidOperationException("The page could not be read.");
-        using var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var logger = new RecordingLogger();
+        using var scheduler = new RenderScheduler(new CpuSurfaceFactory()) { Logger = logger };
         var client = new RenderClient();
 
         _ = scheduler.Request(Ask(source, client, 0, RenderPriority.Visible));
@@ -612,6 +800,7 @@ public sealed class RenderSchedulerTests
 
         await Assert.That(idle).IsTrue();
         await Assert.That(source.Renders).IsEqualTo(0);
+        await Assert.That(logger.Entries).Contains(static entry => entry.Level == LogLevel.Warning && entry.Message.StartsWith("Page preparation failed", StringComparison.Ordinal));
     }
 
     /// <summary>Verifies that a failure that means the process is failing is reported, not hidden, and the other tiles still render.</summary>
@@ -622,16 +811,19 @@ public sealed class RenderSchedulerTests
         using var broken = new ScriptedSource(Sheets);
         using var healthy = new ScriptedSource(Sheets);
         broken.Preparing = static _ => throw new MemoryShortageException();
-        using var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var logger = new RecordingLogger();
+        using var scheduler = new RenderScheduler(new CpuSurfaceFactory()) { Logger = logger };
         var client = new RenderClient();
 
         _ = scheduler.Request(Ask(broken, client, 0, RenderPriority.Visible));
         await Condition.MetAsync(() => broken.Prepares == 1);
         _ = scheduler.Request(Ask(healthy, client, 0, RenderPriority.Visible));
         var tiles = await TakeAsync(scheduler, 1);
+        var reported = await Condition.MetAsync(() => Array.Exists(logger.Entries, static entry => entry is { Level: LogLevel.Error, Exception: MemoryShortageException }));
 
         await Assert.That(tiles.Length).IsEqualTo(1);
         await Assert.That(broken.Renders).IsEqualTo(0);
+        await Assert.That(reported).IsTrue();
     }
 
     /// <summary>Verifies that a request cancelled while its page is preparing is dropped.</summary>
@@ -867,28 +1059,4 @@ public sealed class RenderSchedulerTests
     /// <param name="tile">The tile, rendered on the CPU.</param>
     /// <returns>The pixel as 0xAARRGGBB.</returns>
     private static uint PixelOf(in RenderedTile tile) => BitConverter.ToUInt32(((CpuPixelSurface)tile.Surface).Pixels);
-
-    /// <summary>A failure that the scheduler treats as the process failing, as running out of memory is.</summary>
-    private sealed class MemoryShortageException : OutOfMemoryException
-    {
-        /// <summary>Initializes a new instance of the <see cref="MemoryShortageException"/> class.</summary>
-        public MemoryShortageException()
-        {
-        }
-
-        /// <summary>Initializes a new instance of the <see cref="MemoryShortageException"/> class.</summary>
-        /// <param name="message">The message.</param>
-        public MemoryShortageException(string message)
-            : base(message)
-        {
-        }
-
-        /// <summary>Initializes a new instance of the <see cref="MemoryShortageException"/> class.</summary>
-        /// <param name="message">The message.</param>
-        /// <param name="innerException">The inner failure.</param>
-        public MemoryShortageException(string message, Exception innerException)
-            : base(message, innerException)
-        {
-        }
-    }
 }

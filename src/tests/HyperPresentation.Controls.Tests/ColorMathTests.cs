@@ -40,6 +40,28 @@ public sealed class ColorMathTests
     {
         await Assert.That(ColorMath.Readable(0xFFEEEEEE, 0xFFFFFFFF, TextContrast)).IsEqualTo(0xFF000000U);
         await Assert.That(ColorMath.Readable(0xFF202020, 0xFFFFFFFF, TextContrast)).IsEqualTo(0xFF202020U);
+        await Assert.That(ColorMath.Readable(0xFF111111, 0xFF000000, TextContrast)).IsEqualTo(0xFFFFFFFFU);
+    }
+
+    /// <summary>Verifies that a colour made solid keeps its channels with full alpha, and the alpha reads back.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Solid_KeepsTheChannelsWithFullAlpha()
+    {
+        await Assert.That(ColorMath.Solid(0x12345678)).IsEqualTo(0xFF345678U);
+        await Assert.That(ColorMath.AlphaOf(0x80FFFFFF)).IsEqualTo(0x80U);
+    }
+
+    /// <summary>Verifies that sizes for text that is not a number, or a scale that is not usable, fall back to the defaults.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task For_UnusableScaleOrText_FallsBack()
+    {
+        var plain = ControlMetrics.For(1);
+
+        await Assert.That(ControlMetrics.For(1, double.NaN)).IsEqualTo(plain);
+        await Assert.That(ControlMetrics.For(0).DisplayScale).IsEqualTo(1);
+        await Assert.That(ControlMetrics.For(double.PositiveInfinity, double.PositiveInfinity).DisplayScale).IsEqualTo(1);
     }
 
     /// <summary>Verifies that every Breeze text colour reads on its own background.</summary>

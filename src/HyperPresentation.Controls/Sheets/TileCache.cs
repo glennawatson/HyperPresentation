@@ -169,22 +169,30 @@ public sealed class TileCache : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => Clear();
 
+    /// <summary>
+    /// Gets the newest tile when it is still cached, the last thing to evict when nothing else is left. When the previews are over
+    /// their share and no other preview can go, the newest tile is the one preview left, so it never names a full tile there.
+    /// </summary>
+    /// <typeparam name="T">The value the list holds.</typeparam>
+    /// <param name="newest">The tile being added, or <see langword="null"/>.</param>
+    /// <returns>The newest tile, or <see langword="null"/> when there is none or it was already evicted.</returns>
+    internal static LinkedListNode<T>? StillListed<T>(LinkedListNode<T>? newest) => newest?.List is null ? null : newest;
+
     /// <summary>Finds the entry to evict from a list. Entries looked up since they were last passed get a second chance.</summary>
     /// <param name="list">The list.</param>
-    /// <param name="newest">The tile being added, which counts as just used so it is passed over once.</param>
-    /// <returns>The node to evict, or <see langword="null"/> when the list is empty.</returns>
+    /// <param name="newest">The tile being added, which is never chosen: the tiles already there go before it.</param>
+    /// <returns>The node to evict, or <see langword="null"/> when the list holds nothing but the newest tile.</returns>
     private static LinkedListNode<CacheEntry>? Victim(LinkedList<CacheEntry> list, LinkedListNode<CacheEntry>? newest)
     {
-        // A marked entry has its mark cleared and moves to the front, so the loop ends within one lap of the list.
-        while (list.Last is { } last)
+        // A marked entry has its mark cleared and moves to the front, and so does the newest tile, so the loop ends within one
+        // lap of the list once any other entry is in it.
+        while (list.Last is { } last && (last != newest || list.Count > 1))
         {
             if (!last.Value.Referenced && last != newest)
             {
                 return last;
             }
 
-            // The newest tile is passed over once only, so a tile bigger than the budget still evicts itself.
-            newest = last == newest ? null : newest;
             last.ValueRef.Referenced = false;
             list.Remove(last);
             list.AddFirst(last);
@@ -215,11 +223,14 @@ public sealed class TileCache : IDisposable
         }
     }
 
-    /// <summary>Evicts until within budget: previews beyond their share first, then least recently used tiles, then previews.</summary>
+    /// <summary>
+    /// Evicts until within budget: previews beyond their share first, then least recently used tiles, then previews. The node just
+    /// added goes last, so it is evicted only when it alone is over the budget or its share.
+    /// </summary>
     /// <param name="newest">The node just added, or <see langword="null"/>.</param>
     private void Trim(LinkedListNode<CacheEntry>? newest)
     {
-        while (PreviewBytes > BudgetBytes / PreviewShare && Victim(_previews, newest) is { } excess)
+        while (PreviewBytes > BudgetBytes / PreviewShare && (Victim(_previews, newest) ?? StillListed(newest)) is { } excess)
         {
             _ = _entries.Remove(excess.Value.Key);
             Release(excess);
@@ -227,7 +238,7 @@ public sealed class TileCache : IDisposable
 
         while (CurrentBytes > BudgetBytes)
         {
-            var victim = Victim(_recency, newest) ?? Victim(_previews, newest);
+            var victim = Victim(_recency, newest) ?? Victim(_previews, newest) ?? StillListed(newest);
             if (victim is null)
             {
                 return;

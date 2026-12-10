@@ -87,6 +87,9 @@ internal sealed class ScriptedSource(int sheets) : ISheetSource, IDisposable
     /// <summary>Gets or sets the size every sheet reports, or <see langword="null"/> for a letter sheet.</summary>
     internal SheetSize? Size { get; set; }
 
+    /// <summary>Gets or sets the size of each sheet, which wins over <see cref="Size"/> for the sheets it holds.</summary>
+    internal IReadOnlyList<SheetSize>? Sizes { get; set; }
+
     /// <summary>Gets or sets what a render reports; <see langword="false"/> makes the tile fail without a fault.</summary>
     internal bool RenderSucceeds { get; set; } = true;
 
@@ -100,7 +103,7 @@ internal sealed class ScriptedSource(int sheets) : ISheetSource, IDisposable
     internal Func<int, IObservable<RxVoid>>? Preparing { get; set; }
 
     /// <inheritdoc/>
-    public SheetSize SizeOf(int sheet) => Size ?? new(LetterWidth, LetterHeight);
+    public SheetSize SizeOf(int sheet) => Sizes is { } sizes && (uint)sheet < (uint)sizes.Count ? sizes[sheet] : Size ?? new(LetterWidth, LetterHeight);
 
     /// <inheritdoc/>
     public IObservable<RxVoid> Prepare(int sheet)

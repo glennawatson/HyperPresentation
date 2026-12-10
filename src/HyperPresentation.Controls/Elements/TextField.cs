@@ -10,8 +10,9 @@ using ReactiveUI.Primitives.Signals;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A one-line text field.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("TextField {Name}: {Text}")]
-public sealed class TextField : Element
+public sealed partial class TextField
 {
     /// <summary>The width of a field, in average characters, when none is asked for.</summary>
     private const int DefaultColumns = 24;
@@ -157,7 +158,7 @@ public sealed class TextField : Element
     internal int KeptCaret { get; set; } = -1;
 
     /// <summary>Gets the list the matching suggestions open in, under the field.</summary>
-    internal ListView SuggestionList => field ??= new() { Parent = this };
+    internal ListView SuggestionList => field ??= ElementChanges.Adopt(new ListView(), this);
 
     /// <summary>Gets the suggestions that match the text now, kept so typing reuses one list.</summary>
     internal List<string> Matches { get; } = [];
@@ -211,8 +212,8 @@ public sealed class TextField : Element
         Invalidate(false);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _textChanged.OnCompleted();
         _textChanged.Dispose();

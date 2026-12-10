@@ -6,6 +6,7 @@ using System.Buffers;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using HyperCodecs.Images;
 
 namespace HyperPresentation.Rendering.Cpu;
 
@@ -72,17 +73,33 @@ internal sealed class ScaledCopyCache : IDisposable
         }
 
         var version = surface.Version;
-        ref var copy = ref CollectionsMarshal.GetValueRefOrAddDefault(_copies, new(surface, request.Width, request.Height), out var known);
+        var key = new ScaledCopyKey(surface, request.Width, request.Height);
+        ref var copy = ref CollectionsMarshal.GetValueRefOrAddDefault(_copies, key, out var known);
         var grid = new PixelGrid(request.Width, request.Height, request.Width * BytesPerPixel);
         var length = grid.Stride * grid.Height;
-        var pixels = copy.Pixels;
-        if (!known || copy.Version != version || pixels is null)
+        var pixels = known ? copy.Pixels : ArrayPool<byte>.Shared.Rent(length);
+        if (!known || copy.Version != version)
         {
             // A new surface, or one written again, which shows other pixels: it is scaled once here, for this frame and for the
             // frames after it. Scaling it straight into the frame would mean scaling it again for the next one.
-            Return(pixels);
-            pixels = ArrayPool<byte>.Shared.Rent(length);
-            CpuBlit.Draw(pixels.AsSpan(0, length), grid, surface.Pixels, surface.Grid, new(0, 0, grid.Width, grid.Height, true, true));
+            try
+            {
+                ImageEdits.ResizeBilinear(
+                    surface.Pixels,
+                    new(surface.Width, surface.Height),
+                    new(grid.Width, grid.Height),
+                    ImageResampleLayout.PremultipliedBlueGreenRedAlpha8,
+                    pixels.AsSpan(0, length),
+                    CancellationToken.None);
+            }
+            catch
+            {
+                // Every kept scaling has its pixels, so one that failed is not kept at all.
+                Return(pixels);
+                _ = _copies.Remove(key);
+                throw;
+            }
+
             copy = new(pixels, version, _frame, false);
         }
         else
@@ -91,8 +108,7 @@ internal sealed class ScaledCopyCache : IDisposable
             copy = new(pixels, version, _frame, copy.Confirmed || copy.Frame != _frame);
         }
 
-        // Scaling writes over what is in the frame, so the kept scaling is copied the same way.
-        CpuBlit.Draw(frame, frameGrid, pixels.AsSpan(0, length), grid, request with { Opaque = true });
+        CpuBlit.Draw(frame, frameGrid, pixels.AsSpan(0, length), grid, request);
         return true;
     }
 
@@ -145,14 +161,9 @@ internal sealed class ScaledCopyCache : IDisposable
     private static long SizeOf(in ScaledCopyKey key) => (long)key.Width * key.Height * BytesPerPixel;
 
     /// <summary>Gives scaled pixels back to the pool.</summary>
-    /// <param name="pixels">The pixels, or <see langword="null"/> when none were kept.</param>
-    private static void Return(byte[]? pixels)
-    {
-        if (pixels is not null)
-        {
-            ArrayPool<byte>.Shared.Return(pixels);
-        }
-    }
+    /// <param name="pixels">The pixels.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Return(byte[] pixels) => ArrayPool<byte>.Shared.Return(pixels);
 
     /// <summary>Drops the kept scaling that has gone longest without being drawn, leaving the ones the frame drew.</summary>
     /// <param name="freed">The bytes it held.</param>
@@ -164,7 +175,7 @@ internal sealed class ScaledCopyCache : IDisposable
         var oldestFrame = _frame;
         foreach (var pair in _copies)
         {
-            if (pair.Value.Pixels is null || pair.Value.Frame >= oldestFrame)
+            if (pair.Value.Frame >= oldestFrame)
             {
                 continue;
             }

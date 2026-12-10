@@ -16,6 +16,21 @@ namespace HyperPresentation.Controls.Painting;
 [DebuggerDisplay("TextFieldContent: {Text}")]
 public readonly record struct TextFieldContent(string Text, string Placeholder, int Caret, int SelectionStart, int SelectionLength, double Scroll)
 {
+    /// <summary>Gets the text; a default value, or one made with none, has none.</summary>
+    public string Text
+    {
+        // A default value never runs the initializer, so the field can hold null whatever its type says.
+        get => field ?? string.Empty;
+        init;
+    } = Text;
+
+    /// <summary>Gets the hint shown while the field is empty; a default value, or one made with none, has none.</summary>
+    public string Placeholder
+    {
+        get => field ?? string.Empty;
+        init;
+    } = Placeholder;
+
     /// <summary>Gets the room kept clear at the field's end for a button, such as a search field's clear button, in device pixels.</summary>
     public double EndRoom { get; init; }
 }

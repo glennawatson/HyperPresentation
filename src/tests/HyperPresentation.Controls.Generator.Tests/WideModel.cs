@@ -44,14 +44,15 @@ internal static class WideModel
             public void Send(string text) { }
         }
 
-        public sealed class NeedsOrientation : HyperPresentation.Controls.Elements.Panel
+        [HyperPresentation.Controls.Elements.GeneratedElement(HyperPresentation.Controls.Elements.ElementShape.Children)]
+        public sealed partial class NeedsOrientation
         {
-            public NeedsOrientation(int unused) : base(HyperPresentation.Controls.Elements.Orientation.Vertical) { }
+            public NeedsOrientation(int unused) { }
         }
 
-        public sealed class Sticky : HyperPresentation.Controls.Elements.Panel
+        [HyperPresentation.Controls.Elements.GeneratedElement(HyperPresentation.Controls.Elements.ElementShape.Children)]
+        public sealed partial class Sticky
         {
-            public Sticky() : base(HyperPresentation.Controls.Elements.Orientation.Vertical) { }
             public static string Shared { get; set; } = "";
             internal string Hidden { get; set; } = "";
             public string this[int index] { get => ""; set { } }
@@ -63,9 +64,10 @@ internal static class WideModel
             public System.IObservable<string> Edited { get; } = null!;
         }
 
-        public sealed class PrivateConstructor : HyperPresentation.Controls.Elements.Panel
+        [HyperPresentation.Controls.Elements.GeneratedElement(HyperPresentation.Controls.Elements.ElementShape.Children)]
+        public sealed partial class PrivateConstructor
         {
-            private PrivateConstructor() : base(HyperPresentation.Controls.Elements.Orientation.Vertical) { }
+            private PrivateConstructor() { }
         }
         """;
 

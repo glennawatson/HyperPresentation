@@ -40,13 +40,13 @@ public sealed class ElementRowPainterTests
 
         table.SortColumn = 0;
         table.SelectedIndex = 0;
-        table.HoverRow = 1;
+        table.RowViewState.HoverRow = 1;
         table.HoverColumn = 1;
         driver.Paint();
         table.SortDescending = true;
         table.HoverColumn = 0;
         driver.Paint();
-        table.Scroll = double.MaxValue;
+        table.RowViewState.Scroll = double.MaxValue;
         driver.Paint();
         table.IsEnabled = false;
         driver.Paint();
@@ -68,9 +68,9 @@ public sealed class ElementRowPainterTests
 
         tree.Expand(branch, true);
         tree.SelectedNode = leaf;
-        tree.HoverRow = 0;
+        tree.RowViewState.HoverRow = 0;
         driver.Paint();
-        tree.HoverRow = Pair;
+        tree.RowViewState.HoverRow = Pair;
         tree.Expand(branch, false);
         driver.Paint();
         tree.IsEnabled = false;

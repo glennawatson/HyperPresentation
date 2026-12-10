@@ -7,6 +7,8 @@ using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Platform.Windows.Accessibility;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HyperPresentation.Platform.Windows.Accessibility;
 
@@ -22,11 +24,28 @@ public sealed class UiaAccessibilityBridge : IWin32AccessibilityBridge
     /// <summary>Guards the server and the window.</summary>
     private readonly Lock _gate = new();
 
+    /// <summary>The logger problems are reported to.</summary>
+    private readonly ILogger _logger;
+
     /// <summary>The server, once a tree is attached.</summary>
     private WindowsAccessibilityServer? _server;
 
     /// <summary>The window, once the platform layer created it; zero before that.</summary>
     private long _window;
+
+    /// <summary>Initializes a new instance of the <see cref="UiaAccessibilityBridge"/> class that reports nothing.</summary>
+    public UiaAccessibilityBridge()
+        : this(NullLogger.Instance)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="UiaAccessibilityBridge"/> class.</summary>
+    /// <param name="logger">The logger problems are reported to.</param>
+    public UiaAccessibilityBridge(ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+        _logger = logger;
+    }
 
     /// <inheritdoc/>
     public bool IsAssistiveTechnologyActive => WindowsAccessibilityServer.IsAssistiveTechnologyListening();
@@ -39,7 +58,7 @@ public sealed class UiaAccessibilityBridge : IWin32AccessibilityBridge
         lock (_gate)
         {
             old = _server;
-            _server = WindowsAccessibilityServer.Start(tree);
+            _server = WindowsAccessibilityServer.Start(tree, _logger);
             if (_window != 0)
             {
                 _server.AttachWindow(_window);

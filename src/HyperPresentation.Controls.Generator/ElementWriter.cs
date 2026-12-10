@@ -1,0 +1,268 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Text;
+
+namespace HyperPresentation.Controls.Generator;
+
+/// <summary>
+/// Writes the element members of one marked class as ordinary, documented source that the project's analyzers check like any other
+/// file, so rules such as "dispose every disposable field" see the generated <c>Dispose</c>.
+/// </summary>
+internal static class ElementWriter
+{
+    /// <summary>The shape of a panel of children.</summary>
+    internal const int ChildrenShape = 1;
+
+    /// <summary>The shape of a scrolled view of rows.</summary>
+    internal const int RowsShape = 2;
+
+    /// <summary>The file header every source file in the repository carries.</summary>
+    private const string Header = """
+        // Copyright (c) Glenn Watson and Contributors. All rights reserved.
+        // Glenn Watson and Contributors licenses this file to you under the MIT license.
+        // See the LICENSE file in the project root for full license information.
+
+        """;
+
+    /// <summary>The members every element has.</summary>
+    private const string Common = """
+            /// <summary>The settings every element keeps.</summary>
+            private readonly ElementState _elementState = new();
+
+            /// <inheritdoc/>
+            public ElementState ElementState => _elementState;
+
+            /// <inheritdoc/>
+            public string Name
+            {
+                get => _elementState.Name;
+                init => _elementState.Name = ElementChanges.OrEmpty(value);
+            }
+
+            /// <inheritdoc/>
+            public bool IsEnabled
+            {
+                get => _elementState.IsEnabled;
+                set => _elementState.IsEnabled = ElementChanges.Paint(this, _elementState.IsEnabled, value);
+            }
+
+            /// <inheritdoc/>
+            public bool IsVisible
+            {
+                get => _elementState.IsVisible;
+                set => _elementState.IsVisible = ElementChanges.Layout(this, _elementState.IsVisible, value);
+            }
+
+            /// <inheritdoc/>
+            public double Width
+            {
+                get => _elementState.Width;
+                set => _elementState.Width = ElementChanges.Layout(this, _elementState.Width, value);
+            }
+
+            /// <inheritdoc/>
+            public double Height
+            {
+                get => _elementState.Height;
+                set => _elementState.Height = ElementChanges.Layout(this, _elementState.Height, value);
+            }
+
+            /// <inheritdoc/>
+            public double Grow
+            {
+                get => _elementState.Grow;
+                set => _elementState.Grow = ElementChanges.Layout(this, _elementState.Grow, Math.Max(0, value));
+            }
+
+            /// <inheritdoc/>
+            public string ToolTip
+            {
+                get => _elementState.ToolTip;
+                set => _elementState.ToolTip = ElementChanges.Paint(this, _elementState.ToolTip, ElementChanges.OrEmpty(value));
+            }
+
+            /// <inheritdoc/>
+            public IElement? Parent => _elementState.Parent;
+
+            /// <inheritdoc/>
+            public LayoutRect Bounds => _elementState.Bounds;
+
+        """;
+
+    /// <summary>The members of a panel of children.</summary>
+    private const string Children = """
+            /// <inheritdoc/>
+            public PanelState PanelState => _panelState;
+
+            /// <inheritdoc/>
+            public Orientation Orientation => _panelState.Orientation;
+
+            /// <inheritdoc/>
+            public IReadOnlyList<IElement> Children => _panelState.Children;
+
+            /// <inheritdoc/>
+            public double Spacing
+            {
+                get => _panelState.Spacing;
+                set => _panelState.Spacing = ElementChanges.Layout(this, _panelState.Spacing, value);
+            }
+
+            /// <inheritdoc/>
+            public double Padding
+            {
+                get => _panelState.Padding;
+                set => _panelState.Padding = ElementChanges.Layout(this, _panelState.Padding, value);
+            }
+
+        """;
+
+    /// <summary>The members of a scrolled view of rows.</summary>
+    private const string Rows = """
+            /// <inheritdoc/>
+            public RowViewState RowViewState => _rowViewState;
+
+            /// <inheritdoc/>
+            public int VisibleRows
+            {
+                get => _rowViewState.VisibleRows;
+                set => _rowViewState.VisibleRows = ElementChanges.Layout(this, _rowViewState.VisibleRows, Math.Max(1, value));
+            }
+
+        """;
+
+    /// <summary>The methods of a panel of children.</summary>
+    private const string ChildMethods = """
+
+            /// <inheritdoc/>
+            public void Add(IElement child) => Panels.Add(this, child);
+
+            /// <inheritdoc/>
+            public bool Remove(IElement child) => Panels.Remove(this, child);
+
+        """;
+
+    /// <summary>The forward of a paint-only field change.</summary>
+    private const string SetPaint = """
+
+            /// <summary>Sets a field and asks for a new frame when it changed.</summary>
+            /// <typeparam name="T">The field's type.</typeparam>
+            /// <param name="field">The field.</param>
+            /// <param name="value">The new value.</param>
+            /// <returns><see langword="true"/> when the value changed.</returns>
+            private bool SetPaint<T>(ref T field, T value) => ElementChanges.SetPaint(this, ref field, value);
+
+        """;
+
+    /// <summary>The forward of a field change that can move elements.</summary>
+    private const string SetLayout = """
+
+            /// <summary>Sets a field and asks for new layout when it changed.</summary>
+            /// <typeparam name="T">The field's type.</typeparam>
+            /// <param name="field">The field.</param>
+            /// <param name="value">The new value.</param>
+            /// <returns><see langword="true"/> when the value changed.</returns>
+            private bool SetLayout<T>(ref T field, T value) => ElementChanges.SetLayout(this, ref field, value);
+
+        """;
+
+    /// <summary>Writes the members of one element.</summary>
+    /// <param name="model">The element.</param>
+    /// <returns>The source.</returns>
+    internal static string Write(ElementModel model)
+    {
+        var text = new StringBuilder(Header)
+            .AppendLine("#nullable enable")
+            .AppendLine()
+            .AppendLine("using System;")
+            .Append(model.Shape == ChildrenShape ? "using System.Collections.Generic;\n" : string.Empty)
+            .AppendLine("using HyperPresentation.Controls.Elements;")
+            .AppendLine("using HyperPresentation.Core.Layout;")
+            .AppendLine();
+        if (!string.IsNullOrEmpty(model.Namespace))
+        {
+            _ = text.Append("namespace ").Append(model.Namespace).AppendLine(";").AppendLine();
+        }
+
+        _ = text.Append("/// <content>The element members of <see cref=\"").Append(model.Name).AppendLine("\"/>, written by the build.</content>")
+            .Append("public partial class ").Append(model.Name).Append(" : ").AppendLine(Interface(model.Shape))
+            .AppendLine("{");
+        AppendFields(text, model);
+        _ = text.Append(Common).AppendLine().Append(model.Shape switch
+        {
+            ChildrenShape => Children,
+            RowsShape => Rows,
+            _ => string.Empty,
+        });
+        if (model.Shape is ChildrenShape or RowsShape)
+        {
+            _ = text.AppendLine();
+        }
+
+        AppendMethods(text, model);
+        return text.AppendLine("}").ToString();
+    }
+
+    /// <summary>Names the interface of an element shape.</summary>
+    /// <param name="shape">The shape.</param>
+    /// <returns>The interface.</returns>
+    private static string Interface(int shape) => shape switch
+    {
+        ChildrenShape => "IPanel",
+        RowsShape => "IRowView",
+        _ => "IElement",
+    };
+
+    /// <summary>Writes the state fields of a panel or a row view; the element's own field comes with the common members.</summary>
+    /// <param name="text">The source so far.</param>
+    /// <param name="model">The element.</param>
+    private static void AppendFields(StringBuilder text, ElementModel model)
+    {
+        if (model.Shape == ChildrenShape)
+        {
+            _ = text.AppendLine("    /// <summary>The panel's direction, children and spacing.</summary>")
+                .Append("    private readonly PanelState _panelState = new(Orientation.").Append(model.Orientation == 1 ? "Horizontal" : "Vertical").AppendLine(");")
+                .AppendLine();
+        }
+        else if (model.Shape == RowsShape)
+        {
+            _ = text.AppendLine("    /// <summary>The view's rows, scroll and pointer.</summary>")
+                .AppendLine("    private readonly RowViewState _rowViewState = new();")
+                .AppendLine();
+        }
+    }
+
+    /// <summary>Writes the methods: invalidating, disposing, a panel's children, and the private forwards the class uses.</summary>
+    /// <param name="text">The source so far.</param>
+    /// <param name="model">The element.</param>
+    private static void AppendMethods(StringBuilder text, ElementModel model)
+    {
+        _ = text.AppendLine("    /// <inheritdoc/>")
+            .AppendLine("    public void Invalidate(bool layout) => ElementChanges.Invalidate(this, layout);")
+            .AppendLine()
+            .AppendLine("    /// <inheritdoc/>")
+            .AppendLine("    public void Dispose()")
+            .AppendLine("    {");
+        var panel = model.Shape == ChildrenShape;
+        if (panel || model.Uses.Release)
+        {
+            _ = text.AppendLine("        if (_elementState.Retire())")
+                .AppendLine("        {")
+                .Append(panel ? "            Panels.DisposeChildren(this);\n" : string.Empty)
+                .Append(model.Uses.Release ? "            Release();\n" : string.Empty)
+                .AppendLine("        }");
+        }
+        else
+        {
+            _ = text.AppendLine("        _ = _elementState.Retire();");
+        }
+
+        // A sealed class has no finalizer to skip, and the analyzers flag the call there.
+        _ = text.Append(model.Uses.Sealed ? string.Empty : "\n        GC.SuppressFinalize(this);\n")
+            .AppendLine("    }")
+            .Append(panel ? ChildMethods : string.Empty)
+            .Append(model.Uses.SetPaint ? SetPaint : string.Empty)
+            .Append(model.Uses.SetLayout ? SetLayout : string.Empty);
+    }
+}

@@ -14,8 +14,9 @@ namespace HyperPresentation.Controls.Elements;
 /// <see cref="ICanvasContent"/> draws straight into the frame and is offered the canvas's input first: a press it takes holds the
 /// pointer until release, for drags. The canvas takes the keyboard in Tab order and shows the focus ring around itself.
 /// </summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Canvas {Name}: {Label}")]
-public sealed class Canvas : Element
+public sealed partial class Canvas
 {
     /// <summary>Reports changes to the scroll state.</summary>
     private readonly Signal<CanvasScrollState> _scrollChanged = new();
@@ -46,7 +47,7 @@ public sealed class Canvas : Element
             }
 
             field = value;
-            Owner()?.Reader?.ChangeCanvas(this, value);
+            ElementChanges.Owner(this)?.Reader?.ChangeCanvas(this, value);
             Redraw();
         }
     }
@@ -134,15 +135,15 @@ public sealed class Canvas : Element
         Scroll = state;
         if (resized && AccessibleContent is not null)
         {
-            Owner()?.Reader?.UpdateCanvasViewport(this);
+            ElementChanges.Owner(this)?.Reader?.UpdateCanvasViewport(this);
         }
 
         _scrollChanged.OnNext(state);
         return true;
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         // The app owns both content objects; release them without disposing them.
         AccessibleContent = null;

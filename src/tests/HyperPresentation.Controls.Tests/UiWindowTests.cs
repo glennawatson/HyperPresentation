@@ -11,7 +11,7 @@ using HyperPresentation.Windowing.Windows;
 namespace HyperPresentation.Controls.Tests;
 
 /// <summary>Checks that a window of controls draws, takes input, follows its tree and publishes it to screen readers.</summary>
-public sealed class UiWindowTests
+public sealed partial class UiWindowTests
 {
     /// <summary>The window's width.</summary>
     private const int Width = 400;

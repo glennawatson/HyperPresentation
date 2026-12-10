@@ -7,6 +7,8 @@ using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Platform.Linux.Accessibility;
 using HyperPresentation.Windowing.Accessibility;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 
@@ -19,11 +21,28 @@ public sealed class AtSpiAccessibilityBridge : IAccessibilityBridge
     /// <summary>Holds the server once it has started, so disposing the bridge stops it; a server that arrives after disposal is stopped at once.</summary>
     private readonly MultipleDisposable _server = new();
 
+    /// <summary>The logger problems are reported to.</summary>
+    private readonly ILogger _logger;
+
     /// <summary>One when the AT-SPI server is running.</summary>
     private int _running;
 
     /// <summary>One once the bridge has been disposed.</summary>
     private int _disposed;
+
+    /// <summary>Initializes a new instance of the <see cref="AtSpiAccessibilityBridge"/> class that reports nothing.</summary>
+    public AtSpiAccessibilityBridge()
+        : this(NullLogger.Instance)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="AtSpiAccessibilityBridge"/> class.</summary>
+    /// <param name="logger">The logger problems are reported to.</param>
+    public AtSpiAccessibilityBridge(ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+        _logger = logger;
+    }
 
     /// <inheritdoc/>
     public bool IsAssistiveTechnologyActive => Volatile.Read(ref _running) != 0;
@@ -34,7 +53,7 @@ public sealed class AtSpiAccessibilityBridge : IAccessibilityBridge
         ArgumentNullException.ThrowIfNull(tree);
 
         // The signal ends by itself once the server has started, so nothing needs to hold the subscription.
-        _ = LinuxAccessibility.Start(tree).SubscribeSafe(Started, static error => UiLog.Error(error, "The AT-SPI server could not start."));
+        _ = LinuxAccessibility.Start(tree, _logger).SubscribeSafe(Started, error => LogMessages.Failed(_logger, error, "Starting the AT-SPI server"));
     }
 
     /// <inheritdoc/>

@@ -42,7 +42,7 @@ internal sealed class AtSpiObjectHandler : IPathMethodHandler
         catch (Exception ex)
         {
             // One request that goes wrong must not close the connection, which would silence the app for every screen reader.
-            UiLog.Error(ex, $"An AT-SPI request failed: {context.Request.InterfaceAsString}.{context.Request.MemberAsString}");
+            LogMessages.Failed(_session.Logger, ex, $"The AT-SPI request {context.Request.InterfaceAsString}.{context.Request.MemberAsString}");
             if (!context.ReplySent)
             {
                 context.ReplyError("org.freedesktop.DBus.Error.Failed", ex.Message);

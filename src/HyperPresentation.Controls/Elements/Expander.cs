@@ -10,17 +10,12 @@ using ReactiveUI.Primitives.Signals;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A heading that shows or hides the controls under it, as a disclosure group does on macOS and an expander does on Windows and KDE.</summary>
+[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("Expander {Name}: {Header} {IsExpanded}")]
-public sealed class Expander : Panel
+public sealed partial class Expander
 {
     /// <summary>Signals each change the user makes.</summary>
     private readonly Signal<bool> _expandedChanged = new();
-
-    /// <summary>Initializes a new instance of the <see cref="Expander"/> class.</summary>
-    public Expander()
-        : base(Orientation.Vertical)
-    {
-    }
 
     /// <summary>Gets or sets the heading the user clicks.</summary>
     public string Header
@@ -61,11 +56,9 @@ public sealed class Expander : Panel
         }
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
-        base.Dispose(disposing);
-
         _expandedChanged.OnCompleted();
         _expandedChanged.Dispose();
     }

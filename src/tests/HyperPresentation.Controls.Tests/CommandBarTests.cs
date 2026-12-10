@@ -6,6 +6,7 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Tests.Layouts;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Core.Layout;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -55,6 +56,30 @@ public sealed class CommandBarTests
         await Assert.That(view.Save.Icon).IsSameReferenceAs(model);
         await Assert.That(ElementKinds.NameOf(view.Save)).IsEqualTo("Save document copy");
         await Assert.That(driver.Host.Focused).IsSameReferenceAs(view.Print);
+    }
+
+    /// <summary>Checks that a wrapping tool bar gives a hidden command no room and no place.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Flow_SkipsAHiddenCommand()
+    {
+        var shown = new ToolButton { Text = "Shown" };
+        var hidden = new ToolButton { Text = "Hidden" };
+        using var bar = new ToolBar { Wrap = true };
+        bar.Add(shown);
+        bar.Add(hidden);
+        using var driver = new ElementDriver(bar, Wide, Height);
+        var look = driver.Host.Look;
+        var area = new LayoutRect(0, 0, Wide, Height);
+        var both = ElementCommandBars.Flow(look, bar, area, false);
+        hidden.IsVisible = false;
+
+        var one = ElementCommandBars.Flow(look, bar, area, false);
+        _ = ElementCommandBars.Flow(look, bar, area, true);
+
+        await Assert.That(one).IsEqualTo(both);
+        await Assert.That(hidden.Bounds).IsEqualTo(default(LayoutRect));
+        await Assert.That(shown.Bounds.Width).IsGreaterThan(0);
     }
 
     /// <summary>Checks that a title on a wrapped menu bar can still open its menu by click or keyboard.</summary>

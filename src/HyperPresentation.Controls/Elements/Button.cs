@@ -9,8 +9,9 @@ using ReactiveUI.Primitives.Signals;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A push button.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Button {Name}: {Text}")]
-public sealed class Button : Element
+public sealed partial class Button
 {
     /// <summary>Signals each press.</summary>
     private readonly Signal<RxVoid> _clicked = new();
@@ -53,8 +54,8 @@ public sealed class Button : Element
         _clicked.OnNext(RxVoid.Default);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _clicked.OnCompleted();
         _clicked.Dispose();

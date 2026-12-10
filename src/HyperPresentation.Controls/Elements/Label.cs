@@ -8,8 +8,9 @@ using HyperPresentation.Controls.Painting;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Plain text.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Label {Name}: {Text}")]
-public sealed class Label : Element
+public sealed partial class Label
 {
     /// <summary>Gets or sets the text.</summary>
     public string Text
@@ -23,11 +24,5 @@ public sealed class Label : Element
     {
         get;
         set => SetLayout(ref field, value);
-    }
-
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
-    {
-        // A label signals nothing.
     }
 }

@@ -79,11 +79,16 @@ public sealed class ElementCanvasesTests
         _ = driver.Move(inside, canvas.Bounds.Y + Near);
         var wheel = driver.Wheel(1);
         var keyUp = driver.Send(WindowEventKind.KeyUp, 0, 0, 0, KeyModifiers.None);
+        var last = content.LastKind;
+        var again = driver.Down(inside, canvas.Bounds.Y + Near);
+        _ = driver.Up(inside, canvas.Bounds.Y + Near);
 
+        await Assert.That(again).IsTrue();
+        await Assert.That(driver.Host.Focused).IsEqualTo(canvas);
         await Assert.That(down).IsTrue();
         await Assert.That(pressed).IsEqualTo(canvas);
         await Assert.That(focused).IsEqualTo(canvas);
-        await Assert.That(content.LastKind).IsEqualTo(WindowEventKind.KeyUp);
+        await Assert.That(last).IsEqualTo(WindowEventKind.KeyUp);
         await Assert.That(up).IsTrue();
         await Assert.That(released).IsNull();
         await Assert.That(key).IsTrue();

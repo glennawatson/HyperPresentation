@@ -6,12 +6,10 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
-using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Text;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
@@ -40,6 +38,9 @@ public sealed class UiWindow : IDisposable
     /// <summary>The subscriptions to the window and the tree.</summary>
     private readonly MultipleDisposable _subscriptions = [];
 
+    /// <summary>The image views with a video frame or active playback.</summary>
+    private readonly Dictionary<ImageView, VideoPresentation> _videoViews = [];
+
     /// <summary>Measures the time moving pictures follow.</summary>
     private readonly Stopwatch _clock = Stopwatch.StartNew();
 
@@ -49,14 +50,8 @@ public sealed class UiWindow : IDisposable
     /// <summary>The published tree, or <see langword="null"/> when the window has no accessibility bridge.</summary>
     private readonly ElementAccessibility? _readers;
 
-    /// <summary>The backend the shapes and text were made for.</summary>
-    private IRenderBackend? _backend;
-
-    /// <summary>The cached shapes of the backend.</summary>
-    private ShapeCache? _shapes;
-
-    /// <summary>The text of the backend.</summary>
-    private FontTextPainter? _text;
+    /// <summary>The shapes and text made for the backend the look was made for.</summary>
+    private BackendResources _resources;
 
     /// <summary>The scale the look was made for.</summary>
     private double _scale;
@@ -69,12 +64,14 @@ public sealed class UiWindow : IDisposable
     /// <param name="content">The tree.</param>
     /// <param name="options">How the window looks.</param>
     /// <param name="owned">What the window disposes with itself.</param>
-    private UiWindow(IPlatformWindow window, Element content, UiWindowOptions options, IDisposable? owned)
+    private UiWindow(IPlatformWindow window, IElement content, UiWindowOptions options, IDisposable? owned)
     {
         _window = window;
         _owned = owned;
         Options = options;
+        _resources = BackendResources.Create(window.Backend);
         Host = ElementHost.Attach(content, MakeLook(window.Backend, window.Scale));
+        Host.Logger = options.Logger;
         Host.Clipboard = new WindowClipboard(window);
         if (window.Accessibility is not { } bridge)
         {
@@ -103,15 +100,15 @@ public sealed class UiWindow : IDisposable
     /// <param name="options">How the window opens and looks.</param>
     /// <returns>The running window; dispose it to stop following the window.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static UiWindow Attach(IPlatformWindow window, Element content, UiWindowOptions options) => Attach(window, content, options, null);
+    public static UiWindow Attach(IPlatformWindow window, IElement content, UiWindowOptions options) => Attach(window, content, options, null);
 
-    /// <summary>Runs a tree in a window it owns: as <see cref="Attach(IPlatformWindow, Element, UiWindowOptions)"/>, and disposes <paramref name="owned"/> with itself.</summary>
+    /// <summary>Runs a tree in a window it owns: as <see cref="Attach(IPlatformWindow, IElement, UiWindowOptions)"/>, and disposes <paramref name="owned"/> with itself.</summary>
     /// <param name="window">The window.</param>
     /// <param name="content">The tree, which must not be in another host.</param>
     /// <param name="options">How the window opens and looks.</param>
     /// <param name="owned">What the window disposes with itself, such as the platform window and its bridge.</param>
     /// <returns>The running window.</returns>
-    public static UiWindow Attach(IPlatformWindow window, Element content, UiWindowOptions options, IDisposable? owned)
+    public static UiWindow Attach(IPlatformWindow window, IElement content, UiWindowOptions options, IDisposable? owned)
     {
         ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(content);
@@ -135,12 +132,47 @@ public sealed class UiWindow : IDisposable
     {
         ArgumentNullException.ThrowIfNull(options);
         Options = options;
+        Host.Logger = options.Logger;
         _window.SetTitle(options.Title);
         Host.Look = MakeLook(_window.Backend, _window.Scale);
     }
 
     /// <summary>Ends <see cref="Run"/> after the events being read, as when a view model's Close is chosen; dispose the window after.</summary>
-    public void Close() => IsOpen = false;
+    public void Close()
+    {
+        IsOpen = false;
+        foreach (var pair in _videoViews)
+        {
+            ReleaseVideo(pair.Key, pair.Value);
+        }
+
+        _videoViews.Clear();
+    }
+
+    /// <summary>Plays the first decodable video track in an image view while the window pumps events. Audio is not played.</summary>
+    /// <param name="view">An image view attached to this window.</param>
+    /// <param name="path">The media file to open.</param>
+    /// <param name="cancellationToken">Cancels playback. The most recent picture stays on screen until replaced.</param>
+    /// <returns>A task that completes when decoding and presenting the video ends.</returns>
+    /// <exception cref="InvalidOperationException">The window is closed or the view belongs to another window.</exception>
+    /// <exception cref="NotSupportedException">HyperCodecs does not support the file or its video track.</exception>
+    public Task PlayVideoAsync(ImageView view, string path, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!IsOpen || !ReferenceEquals(ElementChanges.Owner(view), Host))
+        {
+            throw new InvalidOperationException("The image view must belong to this open window.");
+        }
+
+        view.ReleaseVideo();
+        var presentation = new VideoPresentation(_window.RequestFrame);
+        view.Video = presentation;
+        _videoViews[view] = presentation;
+        view.Invalidate(true);
+        return presentation.StartAsync(path, cancellationToken);
+    }
 
     /// <summary>Reads the window's events until it closes.</summary>
     public void Run()
@@ -167,6 +199,7 @@ public sealed class UiWindow : IDisposable
     public void Draw()
     {
         KeepLook();
+        UpdateVideoSizes();
         var size = _window.ClientSize;
         Host.Resize(new(0, 0, size.Width, size.Height));
         Host.Clock = _clock.Elapsed.TotalSeconds;
@@ -183,28 +216,27 @@ public sealed class UiWindow : IDisposable
         }
 
         // Animated or changing colours can leave shapes no frame draws any more; they are let go once the frame is presented.
-        _ = _shapes?.Trim();
+        _ = _resources.Shapes.Trim();
     }
 
     /// <inheritdoc/>
     public void Dispose()
     {
-        IsOpen = false;
+        Close();
         _subscriptions.Dispose();
 
         // The window unpublishes the tree through its bridge as it closes, so it goes before the tree and the surfaces it drew.
         _owned?.Dispose();
         _readers?.Dispose();
         Host.Dispose();
-        _text?.Dispose();
-        _shapes?.Dispose();
+        _resources.Dispose();
     }
 
     /// <summary>Gets the pointer shape for what is under the pointer or held: the text beam over a usable field, the two-headed arrow over a divider, otherwise the arrow.</summary>
     /// <param name="under">The element under the pointer, or held.</param>
     /// <param name="host">The element host.</param>
     /// <returns>The shape.</returns>
-    private static PointerCursor CursorFor(Element? under, ElementHost host) => under switch
+    internal static PointerCursor CursorFor(IElement? under, ElementHost host) => under switch
     {
         null => PointerCursor.Arrow,
         _ when !ElementInput.IsUsable(under) => PointerCursor.Arrow,
@@ -215,6 +247,21 @@ public sealed class UiWindow : IDisposable
         SplitView or Table { Resizing: >= 0 } or Table { HoverEdge: >= 0 } => PointerCursor.ResizeAcross,
         _ => PointerCursor.Arrow,
     };
+
+    /// <summary>Releases this window's video without disturbing newer playback started in another window.</summary>
+    /// <param name="view">The video view.</param>
+    /// <param name="video">The playback this window owns.</param>
+    private static void ReleaseVideo(ImageView view, VideoPresentation video)
+    {
+        if (ReferenceEquals(view.Video, video))
+        {
+            view.ReleaseVideo();
+        }
+        else
+        {
+            video.Dispose();
+        }
+    }
 
     /// <summary>Keeps the app's cursor over its content or during its drag, and uses the arrow over the bars.</summary>
     /// <param name="host">The element host.</param>
@@ -233,11 +280,35 @@ public sealed class UiWindow : IDisposable
         return content ? canvas.Cursor : PointerCursor.Arrow;
     }
 
+    /// <summary>Applies newly decoded dimensions before the next layout and releases detached videos.</summary>
+    private void UpdateVideoSizes()
+    {
+        foreach (var (view, video) in _videoViews)
+        {
+            if (!ReferenceEquals(view.Video, video) || !ReferenceEquals(ElementChanges.Owner(view), Host))
+            {
+                ReleaseVideo(view, video);
+                _ = _videoViews.Remove(view);
+                continue;
+            }
+
+            var size = video.Size;
+            if (size == view.VideoSize)
+            {
+                continue;
+            }
+
+            view.VideoSize = size;
+            view.Invalidate(true);
+        }
+    }
+
     /// <summary>Follows the window's events and the tree's requests for frames.</summary>
     private void Follow()
     {
-        _subscriptions.Add(_window.Events.SubscribeSafe(OnEvent, UiLog.Error));
-        _subscriptions.Add(Host.Invalidated.SubscribeSafe(_ => _window.RequestFrame(), UiLog.Error));
+        var onError = LogMessages.SignalFailures(Options.Logger);
+        _subscriptions.Add(_window.Events.SubscribeSafe(OnEvent, onError));
+        _subscriptions.Add(Host.Invalidated.SubscribeSafe(_ => _window.RequestFrame(), onError));
     }
 
     /// <summary>Handles one window event.</summary>
@@ -248,7 +319,7 @@ public sealed class UiWindow : IDisposable
         {
             case WindowEventKind.CloseRequested:
             {
-                IsOpen = false;
+                Close();
                 return;
             }
 
@@ -291,7 +362,7 @@ public sealed class UiWindow : IDisposable
     private void KeepLook()
     {
         var backend = _window.Backend;
-        if (backend != _backend || Math.Abs(_window.Scale - _scale) > double.Epsilon)
+        if (backend != _resources.Backend || Math.Abs(_window.Scale - _scale) > double.Epsilon)
         {
             Host.Look = MakeLook(backend, _window.Scale);
         }
@@ -303,17 +374,14 @@ public sealed class UiWindow : IDisposable
     /// <returns>The look.</returns>
     private ControlLook MakeLook(IRenderBackend backend, double scale)
     {
-        if (backend != _backend || _shapes is null || _text is null)
+        if (backend != _resources.Backend)
         {
             // Cached shapes and text are surfaces of one backend, so a backend that changed, as after a GPU fallback, needs new ones.
-            _shapes?.Dispose();
-            _text?.Dispose();
-            _shapes = new(backend.Surfaces);
-            _text = new(backend.Surfaces);
-            _backend = backend;
+            _resources.Dispose();
+            _resources = BackendResources.Create(backend);
         }
 
         _scale = scale;
-        return new(Options.Palette, ControlMetrics.For(scale, Options.TextPoints), _shapes, _text) { ReduceMotion = Options.ReduceMotion, ScrollBars = Options.ScrollBars };
+        return new(Options.Palette, ControlMetrics.For(scale, Options.TextPoints), _resources.Shapes, _resources.Text) { ReduceMotion = Options.ReduceMotion, ScrollBars = Options.ScrollBars };
     }
 }

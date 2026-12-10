@@ -60,17 +60,26 @@ internal static class GlyphRaster
             var row = target.Pixels.Slice(y * target.Stride, target.Width * Ink.PixelBytes);
             for (var x = 0; x < target.Width; x++)
             {
-                var px = (x + Ink.Half) / size;
-                var py = (y + Ink.Half) / size;
-                var inside = key.Kind == GlyphKind.Dot
-                    ? (DotRadius - Distance(px, py, Middle, Middle)) * size
-                    : ((half / size) - NearestStroke(key.Kind, px, py)) * size;
+                var inside = Inside(key.Kind, (x + Ink.Half) / size, (y + Ink.Half) / size, half / size) * size;
                 Ink.Put(row.Slice(x * Ink.PixelBytes, Ink.PixelBytes), key.Color, Ink.Coverage(inside));
             }
         }
 
         return true;
     }
+
+    /// <summary>Gets how far a point lies inside a glyph's ink, negative outside; a kind with no strokes, such as none or an undefined value, has no ink.</summary>
+    /// <param name="kind">The glyph.</param>
+    /// <param name="x">The point's x on the unit square.</param>
+    /// <param name="y">The point's y on the unit square.</param>
+    /// <param name="half">Half the stroke width on the unit square.</param>
+    /// <returns>The signed distance on the unit square.</returns>
+    internal static double Inside(GlyphKind kind, double x, double y, double half) => kind switch
+    {
+        GlyphKind.Dot => DotRadius - Distance(x, y, Middle, Middle),
+        >= GlyphKind.Check and <= GlyphKind.Minus => half - NearestStroke(kind, x, y),
+        _ => -1,
+    };
 
     /// <summary>Gets the distance from a point to the nearest stroke of a glyph.</summary>
     /// <param name="kind">The glyph.</param>
@@ -104,8 +113,9 @@ internal static class GlyphRaster
     {
         var dx = x2 - x1;
         var dy = y2 - y1;
-        var length = (dx * dx) + (dy * dy);
-        var t = length > 0 ? Math.Clamp((((x - x1) * dx) + ((y - y1) * dy)) / length, 0, 1) : 0;
+
+        // Every stroke in the table has two different ends, so its squared length is never zero.
+        var t = Math.Clamp((((x - x1) * dx) + ((y - y1) * dy)) / ((dx * dx) + (dy * dy)), 0, 1);
         return Distance(x, y, x1 + (t * dx), y1 + (t * dy));
     }
 

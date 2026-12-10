@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using HyperPresentation.Platform.Linux.Accessibility.AtSpi;
+using Microsoft.Extensions.Logging.Abstractions;
 using Tmds.DBus.Protocol;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
@@ -43,10 +44,6 @@ public sealed class AtSpiWireTests
 
     /// <summary>How long a tool may take to answer.</summary>
     private static readonly TimeSpan ToolTimeout = TimeSpan.FromSeconds(20);
-
-    /// <summary>Writes the arguments of a call.</summary>
-    /// <param name="writer">The writer, which the call's header has already been written to.</param>
-    private delegate void WriteArguments(ref MessageWriter writer);
 
     /// <summary>Verifies the role name and the attributes of a heading, which is where a screen reader finds its level.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -282,7 +279,7 @@ public sealed class AtSpiWireTests
 
             var server = await bus.ConnectAsync().ConfigureAwait(false);
             var client = await bus.ConnectAsync().ConfigureAwait(false);
-            server.AddMethodHandler(new AtSpiObjectHandler(new(new FakeAccessibleTree(), server.UniqueName ?? string.Empty)));
+            server.AddMethodHandler(new AtSpiObjectHandler(new(new FakeAccessibleTree(), server.UniqueName ?? string.Empty, NullLogger.Instance)));
             return new(bus, server, client);
         }
 
@@ -295,22 +292,7 @@ public sealed class AtSpiWireTests
         /// <param name="arguments">Writes the arguments, or <see langword="null"/> for none.</param>
         /// <param name="reader">Reads the result.</param>
         /// <returns>The result.</returns>
-        internal async Task<T> CallAsync<T>(string path, string interfaceName, string member, string? signature, WriteArguments? arguments, MessageValueReader<T> reader)
-        {
-            var writer = _client.GetMessageWriter();
-            MessageBuffer message;
-            try
-            {
-                writer.WriteMethodCallHeader(ServerName, path, interfaceName, member, signature);
-                arguments?.Invoke(ref writer);
-                message = writer.CreateMessage();
-            }
-            finally
-            {
-                writer.Dispose();
-            }
-
-            return await _client.CallMethodAsync(message, reader).ConfigureAwait(false);
-        }
+        internal Task<T> CallAsync<T>(string path, string interfaceName, string member, string? signature, WriteCallArguments? arguments, MessageValueReader<T> reader) =>
+            AtSpiCalls.CallAsync(new(_client, ServerName), path, interfaceName, member, signature, arguments, reader);
     }
 }

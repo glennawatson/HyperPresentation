@@ -7,12 +7,6 @@ using System.Diagnostics;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A menu of items and separators shown where it is asked for, such as under the pointer for a right click, with <see cref="ElementHost.ShowMenu"/>.</summary>
+[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("Menu {Name}: {Children.Count} items")]
-public sealed class Menu : Panel
-{
-    /// <summary>Initializes a new instance of the <see cref="Menu"/> class.</summary>
-    public Menu()
-        : base(Orientation.Vertical)
-    {
-    }
-}
+public sealed partial class Menu : IPanel;

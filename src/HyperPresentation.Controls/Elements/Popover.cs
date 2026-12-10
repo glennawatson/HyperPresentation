@@ -13,17 +13,12 @@ namespace HyperPresentation.Controls.Elements;
 /// <see cref="ElementHost.ShowPopover"/>. It takes the keyboard while open; a press outside it or Escape closes it, and the keyboard
 /// goes back where it was. It is not placed in a layout's tree itself.
 /// </summary>
+[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("Popover {Name}: {Children.Count} children")]
-public sealed class Popover : Panel
+public sealed partial class Popover
 {
     /// <summary>Signals each time the popover closes.</summary>
     private readonly Signal<RxVoid> _closed = new();
-
-    /// <summary>Initializes a new instance of the <see cref="Popover"/> class.</summary>
-    public Popover()
-        : base(Orientation.Vertical)
-    {
-    }
 
     /// <summary>Gets the times the popover closes, by the user or from code.</summary>
     public IObservable<RxVoid> Closed => _closed;
@@ -32,11 +27,9 @@ public sealed class Popover : Panel
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal void SignalClosed() => _closed.OnNext(RxVoid.Default);
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
-        base.Dispose(disposing);
-
         _closed.OnCompleted();
         _closed.Dispose();
     }

@@ -13,7 +13,7 @@ internal static class ElementCommandBars
     /// <summary>Gets whether commands should wrap instead of using the normal horizontal layout.</summary>
     /// <param name="panel">The panel.</param>
     /// <returns>Whether wrapping is enabled.</returns>
-    internal static bool Wraps(Panel panel) => panel is ToolBar { Wrap: true } or MenuBar { Wrap: true };
+    internal static bool Wraps(IPanel panel) => panel is ToolBar { Wrap: true } or MenuBar { Wrap: true };
 
     /// <summary>Uses the same row breaks to measure and place the bar's visible commands.</summary>
     /// <param name="look">The look.</param>
@@ -21,7 +21,7 @@ internal static class ElementCommandBars
     /// <param name="area">The area inside the bar's padding.</param>
     /// <param name="arrange">Whether to place the children as well as measure.</param>
     /// <returns>The height of the rows, including the gaps between them.</returns>
-    internal static double Flow(ControlLook look, Panel panel, in LayoutRect area, bool arrange)
+    internal static double Flow(ControlLook look, IPanel panel, in LayoutRect area, bool arrange)
     {
         var spacing = ElementLayout.SpacingOf(look, panel);
         var right = area.X;
@@ -35,13 +35,13 @@ internal static class ElementCommandBars
             {
                 if (arrange)
                 {
-                    child.Bounds = default;
+                    child.ElementState.Bounds = default;
                 }
 
                 continue;
             }
 
-            var size = child.Desired;
+            var size = child.ElementState.Desired;
             var width = Math.Min(size.Width, area.Width);
             if (right > area.X && right + spacing + width > area.Right)
             {

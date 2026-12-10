@@ -17,6 +17,9 @@ public sealed class TimePickerTests
     /// <summary>The minute of the time the tests start from.</summary>
     private const int Minute = 30;
 
+    /// <summary>The morning hour typed as two ones.</summary>
+    private const int Eleven = 11;
+
     /// <summary>The hour of a time just before midnight.</summary>
     private const int LateHour = 23;
 
@@ -121,5 +124,18 @@ public sealed class TimePickerTests
         await Assert.That(midnight).Contains(picker.Morning);
         await Assert.That(afternoon).Contains(picker.Afternoon);
         await Assert.That(typed!.Value.Hour).IsGreaterThanOrEqualTo(Hour + Hour);
+    }
+
+    /// <summary>Verifies that an hour typed into a morning time on the 12 hour clock stays in the morning.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TwelveHourClock_TypedHourStaysInTheMorning()
+    {
+        var picker = new TimePicker(new CultureInfo("en-US")) { Time = new TimeOnly(Hour, Minute), Part = 0 };
+
+        picker.TypeDigit(new(Hour, Minute), 1);
+        picker.TypeDigit(new(Hour, Minute), 1);
+
+        await Assert.That(picker.Time!.Value.Hour).IsEqualTo(Eleven);
     }
 }

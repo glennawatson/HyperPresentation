@@ -198,17 +198,20 @@ internal static class ElementsGallery
     /// <param name="frame">The frame.</param>
     /// <param name="palette">The colours.</param>
     /// <param name="file">The picture's file name.</param>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>The host, laid out and drawn.</returns>
-    internal static ElementHost Draw(CpuFrame frame, ControlPalette palette, string file) => Draw(frame, palette, file, Build());
+    internal static ValueTask<ElementHost> DrawAsync(CpuFrame frame, ControlPalette palette, string file, CancellationToken cancellationToken) =>
+        DrawAsync(frame, palette, file, Build(), cancellationToken);
 
     /// <summary>Draws a window into a frame and writes it as a picture beside the test binaries.</summary>
     /// <param name="frame">The frame.</param>
     /// <param name="palette">The colours.</param>
     /// <param name="file">The picture's file name.</param>
     /// <param name="root">The window's tree.</param>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>The host, laid out and drawn.</returns>
-    internal static ElementHost Draw(CpuFrame frame, ControlPalette palette, string file, Element root) =>
-        Draw(frame, palette, file, root, static _ => { });
+    internal static ValueTask<ElementHost> DrawAsync(CpuFrame frame, ControlPalette palette, string file, IElement root, CancellationToken cancellationToken) =>
+        DrawAsync(frame, palette, file, root, static _ => { }, cancellationToken);
 
     /// <summary>Draws a window into a frame, after setting its host up, and writes it as a picture beside the test binaries.</summary>
     /// <param name="frame">The frame.</param>
@@ -216,23 +219,38 @@ internal static class ElementsGallery
     /// <param name="file">The picture's file name.</param>
     /// <param name="root">The window's tree.</param>
     /// <param name="prepare">Sets the laid-out host up before it is drawn, such as opening a popup.</param>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>The host, laid out and drawn.</returns>
-    internal static ElementHost Draw(CpuFrame frame, ControlPalette palette, string file, Element root, Action<ElementHost> prepare)
+    internal static async ValueTask<ElementHost> DrawAsync(
+        CpuFrame frame,
+        ControlPalette palette,
+        string file,
+        IElement root,
+        Action<ElementHost> prepare,
+        CancellationToken cancellationToken)
     {
         var text = new FontTextPainter(frame.Backend.Surfaces);
         var look = new ControlLook(palette, ControlMetrics.Default, frame.Shapes, text);
         var host = ElementHost.Attach(root, look);
-        var size = frame.Backend.Size;
-        host.Resize(new(0, 0, size.Width, size.Height));
-        _ = ElementLayout.Update(host);
-        prepare(host);
-        using (var pass = frame.Backend.BeginFrame())
+        try
         {
-            pass.Clear(palette.Window.Background);
-            ElementPainter.Paint(pass, host);
-        }
+            var size = frame.Backend.Size;
+            host.Resize(new(0, 0, size.Width, size.Height));
+            _ = ElementLayout.Update(host);
+            prepare(host);
+            using (var pass = frame.Backend.BeginFrame())
+            {
+                pass.Clear(palette.Window.Background);
+                ElementPainter.Paint(pass, host);
+            }
 
-        PngFile.Write(Path.Combine(AppContext.BaseDirectory, file), frame.Backend.FramePixels, size.Width, size.Height);
-        return host;
+            await frame.SaveAsync(file, cancellationToken);
+            return host;
+        }
+        catch
+        {
+            host.Dispose();
+            throw;
+        }
     }
 }

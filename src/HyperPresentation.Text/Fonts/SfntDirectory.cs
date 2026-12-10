@@ -125,14 +125,14 @@ internal readonly record struct SfntDirectory(int Offset, int TableCount)
         var count = FontBytes.U16(data, offset + TableCountOffset);
         var available = (data.Length - offset - HeaderSize) / RecordSize;
         directory = new(offset, Math.Min(count, Math.Max(available, 0)));
+        CheckRanges(data, directory);
         return directory.TableCount > 0;
     }
 
     /// <summary>Finds a table.</summary>
     /// <param name="data">The font data.</param>
     /// <param name="tag">The table tag.</param>
-    /// <returns>The table's range, clamped to the data; empty when missing.</returns>
-    /// <exception cref="FontFormatException">The parsed range exceeds the available data or its numeric width.</exception>
+    /// <returns>The table's range, which <see cref="TryRead"/> checked lies within the data; empty when missing.</returns>
     internal TableRange Find(ReadOnlySpan<byte> data, uint tag)
     {
         for (var i = 0; i < TableCount; i++)
@@ -143,16 +143,30 @@ internal readonly record struct SfntDirectory(int Offset, int TableCount)
                 continue;
             }
 
+            return new((int)FontBytes.U32(data, record + RecordOffset), (int)FontBytes.U32(data, record + RecordLength));
+        }
+
+        return default;
+    }
+
+    /// <summary>
+    /// Checks every table of a directory lies within the data, so a damaged font is refused when it is opened rather than failing the
+    /// first time a table is looked up, which for the shaping tables is while text is drawn.
+    /// </summary>
+    /// <param name="data">The font data.</param>
+    /// <param name="directory">The directory.</param>
+    /// <exception cref="FontFormatException">A table's range exceeds the data.</exception>
+    private static void CheckRanges(ReadOnlySpan<byte> data, SfntDirectory directory)
+    {
+        for (var i = 0; i < directory.TableCount; i++)
+        {
+            var record = directory.Offset + HeaderSize + (i * RecordSize);
             var offset = FontBytes.U32(data, record + RecordOffset);
             var length = FontBytes.U32(data, record + RecordLength);
             if (offset > data.Length || length > data.Length - offset)
             {
                 throw new FontFormatException("The font table range exceeds its data.");
             }
-
-            return new((int)offset, (int)length);
         }
-
-        return default;
     }
 }

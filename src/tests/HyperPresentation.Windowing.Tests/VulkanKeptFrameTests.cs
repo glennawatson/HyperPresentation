@@ -74,32 +74,32 @@ public sealed class VulkanKeptFrameTests
         var differences = 0;
         for (var repeat = 0; repeat < Repeats; repeat++)
         {
-            differences += CountDifferences(first, DrawAndRead(gpu, tile, FirstCanvas));
+            differences += FrameBytes.CountDifferences(first, DrawAndRead(gpu, tile, FirstCanvas));
         }
 
         var keptAfterRepeats = gpu.KeptFrames;
 
         var changed = DrawAndRead(gpu, tile, SecondCanvas);
-        var changedMatches = CountDifferences(changed, DrawFresh(SecondCanvas, FirstInk));
+        var changedMatches = FrameBytes.CountDifferences(changed, DrawFresh(SecondCanvas, FirstInk));
         var keptAfterChange = gpu.KeptFrames;
 
         var back = DrawAndRead(gpu, tile, FirstCanvas);
-        var backDifferences = CountDifferences(first, back);
+        var backDifferences = FrameBytes.CountDifferences(first, back);
 
         Write(tile, SecondInk);
         var written = DrawAndRead(gpu, tile, FirstCanvas);
-        var writtenMatches = CountDifferences(written, DrawFresh(FirstCanvas, SecondInk));
+        var writtenMatches = FrameBytes.CountDifferences(written, DrawFresh(FirstCanvas, SecondInk));
         var keptAfterWrite = gpu.KeptFrames;
 
         using (Assert.Multiple())
         {
             await Assert.That(differences).IsEqualTo(0);
             await Assert.That(keptAfterRepeats).IsEqualTo(Repeats);
-            await Assert.That(CountDifferences(first, changed)).IsGreaterThan(0);
+            await Assert.That(FrameBytes.CountDifferences(first, changed)).IsGreaterThan(0);
             await Assert.That(changedMatches).IsEqualTo(0);
             await Assert.That(keptAfterChange).IsEqualTo(Repeats);
             await Assert.That(backDifferences).IsEqualTo(0);
-            await Assert.That(CountDifferences(first, written)).IsGreaterThan(0);
+            await Assert.That(FrameBytes.CountDifferences(first, written)).IsGreaterThan(0);
             await Assert.That(writtenMatches).IsEqualTo(0);
             await Assert.That(keptAfterWrite).IsEqualTo(Repeats);
         }
@@ -184,27 +184,4 @@ public sealed class VulkanKeptFrameTests
 
             return true;
         });
-
-    /// <summary>Counts the bytes that differ between two frames.</summary>
-    /// <param name="first">One frame.</param>
-    /// <param name="second">The other.</param>
-    /// <returns>The number of bytes that differ.</returns>
-    private static int CountDifferences(ReadOnlySpan<byte> first, ReadOnlySpan<byte> second)
-    {
-        if (first.Length != second.Length)
-        {
-            return Math.Max(first.Length, second.Length);
-        }
-
-        var differences = 0;
-        for (var i = 0; i < first.Length; i++)
-        {
-            if (first[i] != second[i])
-            {
-                differences++;
-            }
-        }
-
-        return differences;
-    }
 }

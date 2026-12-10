@@ -6,9 +6,8 @@ using System.Globalization;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Core.Layout;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.WindowInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -133,9 +132,10 @@ public sealed class DateElementsTests
     }
 
     /// <summary>Draws a calendar beside a date picker with its calendar open, today stopped on a fixed day.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Gallery_DrawsDates()
+    public async Task Gallery_DrawsDates(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width + Width, Height + Height);
         var calendar = new CalendarView(British) { SelectedDate = Start.AddDays(1 + 1) };
@@ -146,49 +146,20 @@ public sealed class DateElementsTests
         row.Add(picker);
         var root = new Column();
         root.Add(row);
-        using var host = ElementsGallery.Draw(frame, Theming.SoftPalettes.Light, "elements-dates.png", root, static host =>
-        {
-            host.Time = new FixedTime(new(Year, March, Ides, 0, 0, 0, TimeSpan.Zero));
-            var open = (DatePicker)((Row)((Column)host.Content).Children[0]).Children[1];
-            ElementDates.Open(host, open);
-        });
+        using var host = await ElementsGallery.DrawAsync(
+            frame,
+            Theming.SoftPalettes.Light,
+            "elements-dates.png",
+            root,
+            static host =>
+            {
+                host.Time = new FixedTime(new(Year, March, Ides, 0, 0, 0, TimeSpan.Zero));
+                var open = (DatePicker)((Row)((Column)host.Content).Children[0]).Children[1];
+                ElementDates.Open(host, open);
+            },
+            cancellationToken);
 
         await Assert.That(host.Popup).IsEqualTo(picker.Picker);
         await Assert.That(picker.Picker.Bounds.Width).IsGreaterThan(0);
     }
-
-    /// <summary>Opens a window on one element in a column.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="element">The element.</param>
-    /// <returns>The running window.</returns>
-    private static Hosting.UiWindow Open(FakeWindow window, Element element)
-    {
-        var column = new Column();
-        column.Add(element);
-        var ui = Hosting.UiWindow.Attach(window, column, new("Dates", 0, 0));
-        Draw(window);
-        return ui;
-    }
-
-    /// <summary>Asks the window to draw.</summary>
-    /// <param name="window">The window.</param>
-    private static void Draw(FakeWindow window) => window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
-
-    /// <summary>Clicks the middle of a box.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="bounds">The box.</param>
-    private static void Click(FakeWindow window, in LayoutRect bounds)
-    {
-        var x = (int)(bounds.X + (bounds.Width / (1 + 1)));
-        var y = (int)(bounds.Y + (bounds.Height / (1 + 1)));
-        window.Raise(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-        window.Raise(new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
-    }
-
-    /// <summary>Presses a key.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="key">The key.</param>
-    /// <param name="held">The modifiers.</param>
-    private static void Press(FakeWindow window, Key key, KeyModifiers held) =>
-        window.Raise(new(WindowEventKind.KeyDown, 0, 0, (uint)key, (uint)held));
 }

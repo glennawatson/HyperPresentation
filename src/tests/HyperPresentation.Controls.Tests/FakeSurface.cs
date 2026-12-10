@@ -18,7 +18,7 @@ internal sealed class FakeSurface : IRenderSurface
     /// <summary>The reads of the size so far.</summary>
     private int _reads;
 
-    /// <summary>1 once disposed.</summary>
+    /// <summary>The times the surface was disposed.</summary>
     private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="FakeSurface"/> class.</summary>
@@ -49,6 +49,9 @@ internal sealed class FakeSurface : IRenderSurface
     /// <summary>Gets a value indicating whether the surface was disposed.</summary>
     internal bool IsDisposed => Volatile.Read(ref _disposed) != 0;
 
+    /// <summary>Gets the times the surface was disposed, so an owner that disposes twice shows.</summary>
+    internal int Disposals => Volatile.Read(ref _disposed);
+
     /// <inheritdoc/>
     public bool Write<TState>(in TState state, SurfaceWriter<TState> writer)
     {
@@ -57,5 +60,5 @@ internal sealed class FakeSurface : IRenderSurface
     }
 
     /// <inheritdoc/>
-    public void Dispose() => _ = Interlocked.Exchange(ref _disposed, 1);
+    public void Dispose() => _ = Interlocked.Increment(ref _disposed);
 }

@@ -19,13 +19,16 @@ using var view = new SettingsView();
 
 using var window = UiApp.Open("hyperpresentation-example", view.Content, new("Reading comfort", Width, Height));
 
-using var bindings = view.Bind(model);
+using var bindings = view.Bind(model, window.Options.Logger);
+
+// A failure that ends one of the subscriptions below goes to the window's logger.
+var onError = LogMessages.SignalFailures(window.Options.Logger);
 
 // The view model's choices restyle the window as they change: its colours and its text size.
-using var colours = model.DarkMode.SubscribeSafe(dark => window.Restyle(window.Options with { Palette = SoftPalettes.For(dark) }), UiLog.Error);
+using var colours = model.DarkMode.SubscribeSafe(dark => window.Restyle(window.Options with { Palette = SoftPalettes.For(dark) }), onError);
 
-using var sizes = model.TextSize.SubscribeSafe(points => window.Restyle(window.Options with { TextPoints = points }), UiLog.Error);
+using var sizes = model.TextSize.SubscribeSafe(points => window.Restyle(window.Options with { TextPoints = points }), onError);
 
-using var closing = model.Closing.SubscribeSafe(_ => window.Close(), UiLog.Error);
+using var closing = model.Closing.SubscribeSafe(_ => window.Close(), onError);
 
 window.Run();

@@ -14,8 +14,9 @@ namespace HyperPresentation.Controls.Elements;
 /// A number typed or stepped: a field with arrows at its end. The arrow keys, the page keys and the arrows step it; typed text
 /// that reads as a number in range sets it as it is typed, and Enter tidies the text.
 /// </summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("NumberBox {Name}: {Value}")]
-public sealed class NumberBox : Element
+public sealed partial class NumberBox
 {
     /// <summary>The most value when none is set.</summary>
     private const double DefaultMaximum = 100;
@@ -32,7 +33,7 @@ public sealed class NumberBox : Element
     /// <summary>Initializes a new instance of the <see cref="NumberBox"/> class.</summary>
     public NumberBox()
     {
-        Editor = new() { Columns = Columns, Parent = this };
+        Editor = ElementChanges.Adopt(new TextField { Columns = Columns }, this);
         Editor.Text = Format(_value);
     }
 
@@ -140,8 +141,8 @@ public sealed class NumberBox : Element
         }
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         Editor.Dispose();
         _valueChanged.OnCompleted();

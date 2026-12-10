@@ -22,8 +22,10 @@ public readonly ref struct RenderTarget
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
-        ArgumentOutOfRangeException.ThrowIfLessThan(stride, width * BytesPerPixel);
-        ArgumentOutOfRangeException.ThrowIfLessThan(pixels.Length, stride * height);
+
+        // The products are taken in 64 bits: in 32 they can wrap negative and let sizes through that the pixels cannot hold.
+        ArgumentOutOfRangeException.ThrowIfLessThan(stride, (long)width * BytesPerPixel);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pixels.Length, (long)stride * height);
         Pixels = pixels;
         Width = width;
         Height = height;

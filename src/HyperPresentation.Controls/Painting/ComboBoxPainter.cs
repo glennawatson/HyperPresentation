@@ -33,7 +33,7 @@ public static class ComboBoxPainter
     {
         var colors = Shades.Button(look, state);
         var metrics = look.Metrics;
-        ShapePainter.Box(pass, look.Shapes, bounds, metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+        Frames.Draw(pass, look, bounds, colors);
         var arrow = new LayoutRect(bounds.Right - metrics.Padding - metrics.IconSize, bounds.Y, metrics.IconSize, bounds.Height);
         var glyph = Shades.Has(state, ControlState.Checked) ? GlyphKind.ChevronUp : GlyphKind.ChevronDown;
         ButtonPainter.GlyphIn(pass, look, arrow, glyph, colors.Text);

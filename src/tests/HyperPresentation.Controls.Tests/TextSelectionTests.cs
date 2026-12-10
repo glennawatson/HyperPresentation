@@ -6,6 +6,7 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
+using static HyperPresentation.Controls.Tests.WindowInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -115,23 +116,5 @@ public sealed class TextSelectionTests
         window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
         ui.Host.Focus(field);
         return ui;
-    }
-
-    /// <summary>Presses a key.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="key">The key.</param>
-    /// <param name="held">The modifiers.</param>
-    private static void Press(FakeWindow window, Key key, KeyModifiers held) =>
-        window.Raise(new(WindowEventKind.KeyDown, 0, 0, (uint)key, (uint)held));
-
-    /// <summary>Types text.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="text">The text.</param>
-    private static void Type(FakeWindow window, string text)
-    {
-        foreach (var character in text)
-        {
-            window.Raise(new(WindowEventKind.TextInput, 0, 0, character, 0));
-        }
     }
 }

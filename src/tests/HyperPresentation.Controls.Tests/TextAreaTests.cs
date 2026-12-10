@@ -6,6 +6,7 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.WindowInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -132,50 +133,5 @@ public sealed class TextAreaTests
 
         await Assert.That(clicked).IsEqualTo("line\n".Length);
         await Assert.That(area.ScrollTop).IsGreaterThan(0);
-    }
-
-    /// <summary>Opens a window on one element in a column.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="element">The element.</param>
-    /// <returns>The running window.</returns>
-    private static Hosting.UiWindow Open(FakeWindow window, Element element)
-    {
-        var column = new Column();
-        column.Add(element);
-        var ui = Hosting.UiWindow.Attach(window, column, new("Text", 0, 0));
-        Draw(window);
-        return ui;
-    }
-
-    /// <summary>Asks the window to draw.</summary>
-    /// <param name="window">The window.</param>
-    private static void Draw(FakeWindow window) => window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
-
-    /// <summary>Clicks a point.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="x">The x.</param>
-    /// <param name="y">The y.</param>
-    private static void Click(FakeWindow window, int x, int y)
-    {
-        window.Raise(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-        window.Raise(new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
-    }
-
-    /// <summary>Presses a key.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="key">The key.</param>
-    /// <param name="held">The modifiers.</param>
-    private static void Press(FakeWindow window, Key key, KeyModifiers held) =>
-        window.Raise(new(WindowEventKind.KeyDown, 0, 0, (uint)key, (uint)held));
-
-    /// <summary>Types text.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="text">The text.</param>
-    private static void Type(FakeWindow window, string text)
-    {
-        foreach (var character in text)
-        {
-            window.Raise(new(WindowEventKind.TextInput, 0, 0, character, 0));
-        }
     }
 }

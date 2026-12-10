@@ -57,7 +57,7 @@ public sealed class TextRunsTests
         await Assert.That(again.Surface).IsSameReferenceAs(first.Surface);
         await Assert.That(first.Surface).IsNotNull();
         await Assert.That(first.Width).IsEqualTo(runs.Width(Label, Style) + 1 + 1);
-        await Assert.That(first.Height).IsEqualTo(TextRuns.LineHeight(Style));
+        await Assert.That(first.Height).IsEqualTo(runs.LineHeight(Style));
     }
 
     /// <summary>Verifies that placed text puts dark ink on a white frame.</summary>
@@ -151,9 +151,9 @@ public sealed class TextRunsTests
         runs.Dispose();
 
         await Assert.That(runs.Get(Word, Style, Black).Surface).IsNotNull();
-        await Assert.That(TextRuns.LineHeight(new(Size, TextWeight.Strong) { Family = TextFamily.Mono })).IsGreaterThan(0);
-        await Assert.That(TextRuns.LineHeight(new(Size, TextWeight.Normal) { Family = TextFamily.Serif })).IsGreaterThan(0);
-        await Assert.That(TextRuns.LineHeight(new(Size, TextWeight.Normal) { Family = (TextFamily)NoFamily })).IsEqualTo(TextRuns.LineHeight(Style));
+        await Assert.That(runs.LineHeight(new(Size, TextWeight.Strong) { Family = TextFamily.Mono })).IsGreaterThan(0);
+        await Assert.That(runs.LineHeight(new(Size, TextWeight.Normal) { Family = TextFamily.Serif })).IsGreaterThan(0);
+        await Assert.That(runs.LineHeight(new(Size, TextWeight.Normal) { Family = (TextFamily)NoFamily })).IsEqualTo(runs.LineHeight(Style));
     }
 
     /// <summary>Verifies that the painter measures nothing for no text, and measures prefixes, and that drawing nothing draws nothing.</summary>
@@ -164,6 +164,7 @@ public sealed class TextRunsTests
         using var backend = new CpuRenderBackend(static (_, _, _) => { });
         backend.Resize(new(Side, Side));
         using var painter = new FontTextPainter(backend.Surfaces);
+        using var runs = new TextRuns(backend.Surfaces, painter.Faces);
         using var pass = backend.BeginFrame();
 
         painter.Draw(pass, string.Empty, 0, 0, Black, Style);
@@ -173,7 +174,8 @@ public sealed class TextRunsTests
         await Assert.That(painter.Measure(string.Empty, 1, Style)).IsEqualTo(0);
         await Assert.That(painter.Measure(Word, 0, Style)).IsEqualTo(0);
         await Assert.That(painter.Measure(Word, Word.Length + 1, Style)).IsEqualTo(painter.Measure(Word, Style));
-        await Assert.That(painter.LineHeight(Style)).IsEqualTo(TextRuns.LineHeight(Style));
+        await Assert.That(painter.LineHeight(Style)).IsEqualTo(runs.LineHeight(Style));
+        await Assert.That(runs.Faces).IsSameReferenceAs(painter.Faces);
         await Assert.That(() => painter.Draw(null!, Word, 0, 0, Black, Style)).Throws<ArgumentNullException>();
     }
 
@@ -186,9 +188,31 @@ public sealed class TextRunsTests
         using var runs = new TextRuns(backend.Surfaces);
         const string thai = "สวัสดี";
 
-        var sans = BundledFaces.Get(TextFamily.Sans, false, false)!;
+        var sans = new BundledFaces().Get(TextFamily.Sans, false, false)!;
 
         await Assert.That(sans.HasAll(thai)).IsFalse();
         await Assert.That(runs.Measure(thai, Style)).IsGreaterThan(0);
+    }
+
+    /// <summary>
+    /// Verifies that text of no size measures nothing, and that text too large for one surface is not drawn and has a line height
+    /// that does not wrap round, where each used to give a negative width or fail sizing the run.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SizesOutsideTheScreen_MeasureAndDrawNothing()
+    {
+        using var backend = new CpuRenderBackend(static (_, _, _) => { });
+        using var runs = new TextRuns(backend.Surfaces);
+        var negative = new TextStyle(-1, TextWeight.Normal);
+        var huge = new TextStyle(int.MaxValue, TextWeight.Strong) { Family = TextFamily.Mono };
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(runs.Measure(Word, negative)).IsEqualTo(0);
+            await Assert.That(runs.LineHeight(negative)).IsGreaterThanOrEqualTo(0);
+            await Assert.That(runs.Get(Word, huge, Black).Surface).IsNull();
+            await Assert.That(runs.LineHeight(huge)).IsEqualTo(int.MaxValue);
+        }
     }
 }

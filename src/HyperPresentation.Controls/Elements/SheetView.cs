@@ -18,8 +18,9 @@ namespace HyperPresentation.Controls.Elements;
 /// until they arrive. The app only renders sheet regions through its <see cref="ISheetSource"/>, and draws over sheets through an
 /// <see cref="ISheetOverlay"/>.
 /// </summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("SheetView {Name}: sheet {CurrentSheet} at {Zoom}")]
-public sealed class SheetView : Element
+public sealed partial class SheetView
 {
     /// <summary>The least zoom.</summary>
     private const double LeastZoom = 0.1;
@@ -82,7 +83,7 @@ public sealed class SheetView : Element
 
             _arrivals?.Dispose();
             field = value;
-            _arrivals = value?.Scheduler.Completed.SubscribeSafe(_ => Invalidate(false), UiLog.Error);
+            _arrivals = value?.Scheduler.Completed.SubscribeSafe(_ => Invalidate(false), LogMessages.SignalFailures(value.Logger));
             Invalidate(false);
         }
     }
@@ -263,6 +264,10 @@ public sealed class SheetView : Element
         Invalidate(false);
     }
 
+    /// <summary>Records the sheet a jump from code ended on, which signals nothing, as the jump itself does not.</summary>
+    /// <param name="sheet">The sheet.</param>
+    internal void Arrived(int sheet) => _sheet = sheet;
+
     /// <summary>Records the sheet in the middle of the view as the user reached it, and signals.</summary>
     /// <param name="sheet">The sheet.</param>
     internal void Reached(int sheet)
@@ -288,8 +293,8 @@ public sealed class SheetView : Element
     /// <param name="zoom">The zoom.</param>
     internal void Follow(double zoom) => _zoom = Math.Clamp(zoom, LeastZoom, MostZoom);
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _arrivals?.Dispose();
         _arrivals = null;

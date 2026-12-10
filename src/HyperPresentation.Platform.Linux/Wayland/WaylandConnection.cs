@@ -291,7 +291,10 @@ internal sealed unsafe class WaylandConnection : IDisposable
                 continue;
             }
 
-            for (var at = DataOffset; at + sizeof(int) <= size; at += sizeof(int))
+            // The kernel keeps each message within the control data it wrote, but the bound is checked here too, as a read past it would
+            // leave the buffer.
+            var end = Math.Min(size, length - offset);
+            for (var at = DataOffset; at + sizeof(int) <= end; at += sizeof(int))
             {
                 _descriptors.Enqueue(*(int*)(control + offset + at));
             }

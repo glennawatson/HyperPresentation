@@ -6,9 +6,8 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Core.Layout;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.HostInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -121,14 +120,15 @@ public sealed class BasicElementsTests
 
     /// <summary>Draws every element in the soft schemes, light and dark.</summary>
     /// <param name="dark">Whether to draw the dark scheme.</param>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task Gallery_DrawsEveryElement(bool dark)
+    public async Task Gallery_DrawsEveryElement(bool dark, CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width + Width, Height + Height);
-        using var host = ElementsGallery.Draw(frame, SoftPalettes.For(dark), dark ? "elements-dark.png" : "elements-light.png");
+        using var host = await ElementsGallery.DrawAsync(frame, SoftPalettes.For(dark), dark ? "elements-dark.png" : "elements-light.png", cancellationToken);
 
         await Assert.That(host.Content.Bounds.Width).IsGreaterThan(0);
     }
@@ -137,30 +137,5 @@ public sealed class BasicElementsTests
     /// <param name="frame">The frame.</param>
     /// <param name="element">The element.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Host(CpuFrame frame, Element element)
-    {
-        var column = new Column();
-        column.Add(element);
-        var host = ElementHost.Attach(column, TestLook.For(frame.Shapes));
-        host.Resize(new(0, 0, Width, Height));
-        _ = ElementLayout.Update(host);
-        return host;
-    }
-
-    /// <summary>Clicks the middle of a box.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="bounds">The box.</param>
-    private static void Click(ElementHost host, in LayoutRect bounds)
-    {
-        var x = (int)(bounds.X + (bounds.Width / (1 + 1)));
-        var y = (int)(bounds.Y + (bounds.Height / (1 + 1)));
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
-    }
-
-    /// <summary>Presses a key.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="key">The key.</param>
-    /// <returns>Whether it was used.</returns>
-    private static bool Press(ElementHost host, Key key) => ElementInput.Handle(host, new(WindowEventKind.KeyDown, 0, 0, (uint)key, 0));
+    private static ElementHost Host(CpuFrame frame, IElement element) => HostInput.InColumn(frame, element, Width, Height);
 }

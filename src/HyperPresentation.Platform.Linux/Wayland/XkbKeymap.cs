@@ -51,7 +51,7 @@ internal sealed class XkbKeymap
     internal static XkbKeymap? Parse(ReadOnlySpan<byte> text)
     {
         // Key symbol names and the characters they type come from libX11's tables.
-        X11.NativeMethods.Register();
+        LinuxLibraries.Register();
         var codes = new Dictionary<string, int>(StringComparer.Ordinal);
         var symbols = new uint[Keys * Groups * Levels];
         var groups = 0;

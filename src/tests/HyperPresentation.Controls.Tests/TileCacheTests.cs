@@ -299,6 +299,27 @@ public sealed class TileCacheTests
         await Assert.That(cache.PreviewBytes).IsEqualTo(0);
     }
 
+    /// <summary>
+    /// Verifies that the newest tile is offered for eviction only while it is still listed: not when there is no newest tile, as
+    /// when the budget shrinks, and not once it was evicted already.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task StillListed_OffersOnlyAListedTile()
+    {
+        var list = new LinkedList<int>();
+        var listed = list.AddFirst(Sheet);
+        var evicted = list.AddFirst(Document);
+        list.Remove(evicted);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(TileCache.StillListed<int>(null)).IsNull();
+            await Assert.That(TileCache.StillListed(evicted)).IsNull();
+            await Assert.That(TileCache.StillListed(listed)).IsSameReferenceAs(listed);
+        }
+    }
+
     /// <summary>Makes a tile key.</summary>
     /// <param name="document">The document.</param>
     /// <param name="sheet">The sheet.</param>

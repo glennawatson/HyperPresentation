@@ -8,6 +8,8 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Core.Rendering;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Advanced;
 using ReactiveUI.Primitives.Signals;
@@ -68,7 +70,7 @@ public sealed class RenderScheduler : IDisposable
     /// <summary>Cancels the render thread.</summary>
     private readonly CancellationTokenSource _shutdown = new();
 
-    /// <summary>The render threads still running. The last one to stop releases what they share.</summary>
+    /// <summary>The render threads still running, and one for the dispose. The last to let go releases what they share.</summary>
     private int _liveWorkers;
 
     /// <summary>Monotonic counter preserving FIFO order within a priority.</summary>
@@ -85,9 +87,6 @@ public sealed class RenderScheduler : IDisposable
 
     /// <summary>1 once disposed.</summary>
     private int _disposed;
-
-    /// <summary>1 once the worker's synchronization resources have been released.</summary>
-    private int _resourcesDisposed;
 
     /// <summary>Initializes a new instance of the <see cref="RenderScheduler"/> class.</summary>
     /// <param name="surfaceFactory">Creates output surfaces on the render thread.</param>
@@ -106,7 +105,9 @@ public sealed class RenderScheduler : IDisposable
         _surfaceFactory = surfaceFactory;
         Completed = new(_completed);
         VisibleWorkRequested = new(_visibleRequested);
-        _liveWorkers = workers;
+
+        // The dispose holds the shared resources as well as each thread, so whichever lets go last releases them, once.
+        _liveWorkers = workers + 1;
         for (var i = 0; i < workers; i++)
         {
             new Thread(Run) { IsBackground = true, Name = "HyperPresentation render" }.Start();
@@ -115,6 +116,17 @@ public sealed class RenderScheduler : IDisposable
 
     /// <summary>Gets the number of render threads that suits this machine: half its processors, at least one and at most four, so rendering never takes every core.</summary>
     public static int DefaultWorkers => Math.Clamp(Environment.ProcessorCount / HalfTheProcessors, 1, MostWorkers);
+
+    /// <summary>Gets the logger failures are reported to; nothing is written unless one is given.</summary>
+    public ILogger Logger
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+        }
+    } = NullLogger.Instance;
 
     /// <summary>
     /// Gets notifications, raised on the render thread, that finished tiles are waiting to be taken with
@@ -292,18 +304,46 @@ public sealed class RenderScheduler : IDisposable
         }
 
         _shutdown.Cancel();
-        while (_finished.TryDequeue(out var finished))
-        {
-            finished.Tile.Surface.Dispose();
-        }
+        Leave();
+    }
 
-        // While a render thread runs, the last one to stop releases the shared resources.
-        if (Volatile.Read(ref _liveWorkers) > 0)
+    /// <summary>
+    /// Raises a signal, refusing as the owner when it has been released. The last render thread releases it after a dispose,
+    /// which can come between a request's check and its signal.
+    /// </summary>
+    /// <param name="signal">The signal.</param>
+    /// <param name="owner">The object a refusal names.</param>
+    /// <exception cref="ObjectDisposedException">The signal was released.</exception>
+    internal static void Raise(Signal<RxVoid> signal, object owner)
+    {
+        try
         {
-            return;
+            signal.OnNext(RxVoid.Default);
         }
+        catch (ObjectDisposedException)
+        {
+            throw new ObjectDisposedException(owner.GetType().FullName);
+        }
+    }
 
-        ReleaseSharedResources();
+    /// <summary>
+    /// Releases a semaphore that may already be disposed: the last render thread disposes it after a dispose, which can come
+    /// between a request's check and its wake, and that request is dropped as one after the dispose would be.
+    /// </summary>
+    /// <param name="signal">The semaphore.</param>
+    /// <param name="count">The number of entries to release.</param>
+    /// <returns><see langword="true"/> when released.</returns>
+    internal static bool TryRelease(SemaphoreSlim signal, int count)
+    {
+        try
+        {
+            _ = signal.Release(count);
+            return true;
+        }
+        catch (ObjectDisposedException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Renders a request into a surface.</summary>
@@ -390,18 +430,8 @@ public sealed class RenderScheduler : IDisposable
     }
 
     /// <summary>Tells background preparation that something on screen needs drawing.</summary>
-    private void SignalVisibleWork()
-    {
-        try
-        {
-            _visibleRequested.OnNext(RxVoid.Default);
-        }
-        catch (ObjectDisposedException)
-        {
-            // The dispose came between the caller's check and the signal; the request is refused like any other after the dispose.
-            ObjectDisposedException.ThrowIf(true, this);
-        }
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void SignalVisibleWork() => Raise(_visibleRequested, this);
 
     /// <summary>Checks whether the render of a key would be discarded when it finishes, so its pixels need no finishing work.</summary>
     /// <param name="key">The tile key.</param>
@@ -484,18 +514,8 @@ public sealed class RenderScheduler : IDisposable
     /// </summary>
     /// <param name="count">The number of queue entries added.</param>
     /// <returns><see langword="true"/> when the render thread was woken.</returns>
-    private bool WakeRenderThread(int count)
-    {
-        try
-        {
-            _ = _signal.Release(count);
-            return true;
-        }
-        catch (ObjectDisposedException)
-        {
-            return false;
-        }
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private bool WakeRenderThread(int count) => TryRelease(_signal, count);
 
     /// <summary>Uses the tab token when present and the scheduler token otherwise.</summary>
     /// <param name="request">The render request.</param>
@@ -555,25 +575,28 @@ public sealed class RenderScheduler : IDisposable
         }
         finally
         {
-            while (_finished.TryDequeue(out var finished))
-            {
-                finished.Tile.Surface.Dispose();
-            }
-
-            // Another render thread may still wait on the semaphore, so only the last one to stop releases what they share.
-            if (Interlocked.Decrement(ref _liveWorkers) == 0)
-            {
-                ReleaseSharedResources();
-            }
+            Leave();
         }
     }
 
-    /// <summary>Completes the signals and releases the semaphore and shutdown source the render threads share, once.</summary>
+    /// <summary>
+    /// Lets go of what the render threads share, for a thread that stops or for the dispose. Another thread may still wait on the
+    /// semaphore or finish a tile, so only the last of them releases it.
+    /// </summary>
+    private void Leave()
+    {
+        if (Interlocked.Decrement(ref _liveWorkers) == 0)
+        {
+            ReleaseSharedResources();
+        }
+    }
+
+    /// <summary>Disposes the tiles nobody took, completes the signals and releases the semaphore and shutdown source the render threads share.</summary>
     private void ReleaseSharedResources()
     {
-        if (Interlocked.Exchange(ref _resourcesDisposed, 1) != 0)
+        while (_finished.TryDequeue(out var finished))
         {
-            return;
+            finished.Tile.Surface.Dispose();
         }
 
         _completed.OnCompleted();
@@ -622,7 +645,7 @@ public sealed class RenderScheduler : IDisposable
                         Requeue(key, epoch, requestToken);
                     }
                 },
-                static error => UiLog.Error(error, "Page preparation ended with an unexpected failure."));
+                error => LogMessages.Failed(Logger, error, "Page preparation"));
         return wait.ReadyBeforeReturn();
     }
 
@@ -661,7 +684,7 @@ public sealed class RenderScheduler : IDisposable
             return Signal.Throw<RxVoid>(exception);
         }
 
-        UiLog.Warning(exception, $"Page preparation failed for {key}.");
+        LogMessages.CarriedOn(Logger, exception, $"Page preparation failed for {key}.");
         Forget(key, epoch);
         return Signal.Empty<RxVoid>();
     }
@@ -763,7 +786,7 @@ public sealed class RenderScheduler : IDisposable
         catch (Exception ex) when (IsRecoverable(ex))
         {
             // A damaged file or a failed read must lose its tile, not the render thread and the process.
-            UiLog.Warning(ex, $"Render failed for {request.Key}.");
+            LogMessages.CarriedOn(Logger, ex, $"Render failed for {request.Key}.");
             surface?.Dispose();
             return false;
         }
@@ -794,8 +817,9 @@ public sealed class RenderScheduler : IDisposable
     {
         lock (_gate)
         {
-            // Only the entry this render started is removed; a newer request queued after an invalidation stays.
-            if (!IsInvalidated(key, epoch) && _pending.TryGetValue(key, out var pending) && pending.Started && pending.Epoch == epoch)
+            // Only the entry this render started is removed; a newer request queued after an invalidation stays. An invalidation
+            // removes every started entry of its document, so a started entry of this epoch was not invalidated since.
+            if (_pending.TryGetValue(key, out var pending) && pending.Started && pending.Epoch == epoch)
             {
                 RemovePending(key);
             }

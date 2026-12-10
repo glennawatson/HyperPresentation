@@ -86,6 +86,24 @@ public sealed class WaylandMessageReaderTests
         await Assert.That(reader.ReadString()).IsEqualTo(text);
     }
 
+    /// <summary>
+    /// Verifies that an array whose length is the largest word is refused as running past the message, where padding the length used
+    /// to wrap it round to nothing.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SkipArray_LongestLength_IsRefused()
+    {
+        var message = Message([uint.MaxValue]);
+        _ = WaylandMessageReader.TryReadHeader(message, out var header);
+
+        await Assert.That(() =>
+        {
+            var reader = new WaylandMessageReader(header, message.AsSpan(WaylandHeader.Length));
+            reader.SkipArray();
+        }).Throws<ArgumentOutOfRangeException>();
+    }
+
     /// <summary>Makes the bytes of a message from its words and padded strings.</summary>
     /// <param name="parts">The words, as <see cref="uint"/>, and padded strings, as <see cref="byte"/> arrays.</param>
     /// <returns>The message bytes.</returns>

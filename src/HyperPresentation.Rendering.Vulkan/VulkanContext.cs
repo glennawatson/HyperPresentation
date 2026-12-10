@@ -63,7 +63,10 @@ public sealed unsafe class VulkanContext : IDisposable
     private static readonly byte[] Win32SurfaceExtension = "VK_KHR_win32_surface\0"u8.ToArray();
 
     /// <summary>The names the Vulkan loader goes by on Windows, Linux and macOS.</summary>
-    private static readonly string[] LoaderNames = ["vulkan-1.dll", "libvulkan.so.1", "libvulkan.so", "libvulkan.1.dylib", "libMoltenVK.dylib"];
+    private static readonly IReadOnlyDictionary<string, string[]> LoaderNames = new Dictionary<string, string[]>(StringComparer.Ordinal)
+    {
+        [NativeMethods.Library] = ["vulkan-1.dll", "libvulkan.so.1", "libvulkan.so", "libvulkan.1.dylib", "libMoltenVK.dylib"],
+    };
 
     /// <summary>The instance handle.</summary>
     private readonly ulong _instance;
@@ -122,7 +125,7 @@ public sealed unsafe class VulkanContext : IDisposable
     /// <returns>The context, or <see langword="null"/> when the machine has no Vulkan loader, driver or graphics queue.</returns>
     public static VulkanContext? TryCreate(bool forWindow)
     {
-        NativeLibraries.Register(typeof(NativeMethods).Assembly, NativeMethods.Library, LoaderNames);
+        _ = NativeLibraries.Register(typeof(NativeMethods).Assembly, LoaderNames);
         try
         {
             return Create(forWindow);

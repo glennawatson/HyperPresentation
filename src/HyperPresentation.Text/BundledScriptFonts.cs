@@ -94,7 +94,7 @@ internal sealed class BundledScriptFonts
         }
 
         var face = Volatile.Read(ref _opened[index]) ?? Read(index);
-        return face is not null && face.Program.GetGlyphByUnicode(codePoint) > 0 ? face : null;
+        return face is not null && face.GlyphOfCodePoint(codePoint) > 0 ? face : null;
     }
 
     /// <summary>Opens the bundled font that has every character of some text, if there is one.</summary>
@@ -125,7 +125,7 @@ internal sealed class BundledScriptFonts
     {
         foreach (var rune in text.EnumerateRunes())
         {
-            if (!Rune.IsWhiteSpace(rune) && !Rune.IsControl(rune) && face.Program.GetGlyphByUnicode(rune.Value) <= 0)
+            if (!Rune.IsWhiteSpace(rune) && !Rune.IsControl(rune) && face.GlyphOfCodePoint(rune.Value) <= 0)
             {
                 return false;
             }

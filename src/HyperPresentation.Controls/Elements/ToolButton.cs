@@ -11,8 +11,9 @@ using ReactiveUI.Primitives.Signals;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A flat button of a tool bar, with a glyph, a label or both; it can stay pressed as an option that is on or off.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ToolButton {Name}: {Text}")]
-public sealed class ToolButton : Element
+public sealed partial class ToolButton
 {
     /// <summary>Signals each press.</summary>
     private readonly Signal<RxVoid> _clicked = new();
@@ -106,8 +107,8 @@ public sealed class ToolButton : Element
         _clicked.OnNext(RxVoid.Default);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _clicked.OnCompleted();
         _clicked.Dispose();

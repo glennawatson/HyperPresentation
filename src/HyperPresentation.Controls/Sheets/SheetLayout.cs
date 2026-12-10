@@ -162,6 +162,7 @@ public sealed class SheetLayout
 
         ExtentWidth = Math.Max(content + options.Margin + options.Margin, options.ViewportWidth);
         var y = options.Margin;
+        var rightmost = 0.0;
         for (var row = 0; row < RowCount; row++)
         {
             var width = _rowTops[row];
@@ -171,6 +172,7 @@ public sealed class SheetLayout
             {
                 var box = _sheets[i];
                 _sheets[i] = box with { X = x, Y = y + Math.Round((height - box.Height) * Half) };
+                rightmost = Math.Max(rightmost, x + box.Width);
                 x += box.Width + options.Spacing;
             }
 
@@ -179,20 +181,25 @@ public sealed class SheetLayout
             y += height + options.Spacing;
         }
 
-        ExtentHeight = RowCount == 0 ? 0 : y - options.Spacing + options.Margin;
+        // Both are measured from where the sheets landed: the widths were summed in another order than the places, and adding the
+        // gap after the last row and taking it away again, so the sums can differ from the edges in their last bit.
+        ExtentWidth = Math.Max(ExtentWidth, rightmost + options.Margin);
+        ExtentHeight = RowCount == 0 ? 0 : _rowBottoms[RowCount - 1] + options.Margin;
     }
 
     /// <summary>Gets a sheet's box.</summary>
     /// <param name="sheet">The sheet.</param>
     /// <returns>The box.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="sheet"/> is not a sheet of the layout.</exception>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public LayoutRect BoundsOf(int sheet) => _sheets[sheet];
+    public LayoutRect BoundsOf(int sheet) => _sheets[Checked(sheet)];
 
     /// <summary>Gets a sheet's size in its own units.</summary>
     /// <param name="sheet">The sheet.</param>
     /// <returns>The size.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="sheet"/> is not a sheet of the layout.</exception>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public SheetSize SizeOf(int sheet) => _sizes[sheet];
+    public SheetSize SizeOf(int sheet) => _sizes[Checked(sheet)];
 
     /// <summary>Gets the top of the row a sheet is in.</summary>
     /// <param name="sheet">The sheet.</param>
@@ -202,7 +209,8 @@ public sealed class SheetLayout
     /// <summary>Gets where a sheet starts along the way the sheets scroll: its row's top, or its left when they run in one row.</summary>
     /// <param name="sheet">The sheet.</param>
     /// <returns>The start.</returns>
-    public double LeadOf(int sheet) => IsRow ? _sheets[sheet].X : RowTopOf(sheet);
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="sheet"/> is not a sheet of the layout.</exception>
+    public double LeadOf(int sheet) => IsRow ? _sheets[Checked(sheet)].X : RowTopOf(Checked(sheet));
 
     /// <summary>Gets the sheets in an area: those across it when the sheets run in one row, else those in its band from top to bottom.</summary>
     /// <param name="area">The area.</param>
@@ -421,6 +429,17 @@ public sealed class SheetLayout
         }
 
         return low;
+    }
+
+    /// <summary>Checks that a sheet is one of the layout's. The arrays only grow, so past the count they hold an earlier document's sheets.</summary>
+    /// <param name="sheet">The sheet to check.</param>
+    /// <returns>The same sheet, once checked.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="sheet"/> is not a sheet of the layout.</exception>
+    private int Checked(int sheet)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(sheet);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(sheet, Count);
+        return sheet;
     }
 
     /// <summary>Gets the sheet after a row's last.</summary>

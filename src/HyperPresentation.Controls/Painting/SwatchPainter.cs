@@ -24,8 +24,12 @@ public static class SwatchPainter
     {
         ArgumentNullException.ThrowIfNull(look);
         var cell = look.Metrics.ControlHeight;
-        var across = Math.Max(1, Math.Min(count, columns));
-        var rows = (Math.Max(0, count) + columns - 1) / Math.Max(1, columns);
+        var perRow = Math.Max(1, columns);
+        var across = Math.Max(1, Math.Min(count, perRow));
+
+        // Rounded up without adding first, which would overflow for counts near the largest number.
+        var swatches = Math.Max(0, count);
+        var rows = (swatches / perRow) + (swatches % perRow == 0 ? 0 : 1);
         return new(across * cell, Math.Max(1, rows) * cell);
     }
 
@@ -39,8 +43,11 @@ public static class SwatchPainter
     {
         ArgumentNullException.ThrowIfNull(look);
         var cell = look.Metrics.ControlHeight;
-        var row = index / columns;
-        return new(bounds.X + ((index - (row * columns)) * cell), bounds.Y + (row * cell), cell, cell);
+
+        // Fewer than one swatch a row lays out as one, as the measure does.
+        var perRow = Math.Max(1, columns);
+        var row = index / perRow;
+        return new(bounds.X + ((index - (row * perRow)) * (double)cell), bounds.Y + (row * (double)cell), cell, cell);
     }
 
     /// <summary>Gets the swatch under a point.</summary>
@@ -60,9 +67,18 @@ public static class SwatchPainter
             return -1;
         }
 
+        // Fewer than one swatch a row lays out as one, as the measure does. A row past the count holds no swatch, and checking
+        // that first keeps the index below the largest number however tall the set is.
+        var perRow = Math.Max(1, columns);
         var column = (int)((x - bounds.X) / cell);
-        var index = ((int)((y - bounds.Y) / cell) * columns) + column;
-        return column < columns && index < count ? index : -1;
+        var row = Math.Floor((y - bounds.Y) / cell);
+        if (column >= perRow || row >= count)
+        {
+            return -1;
+        }
+
+        var index = ((long)row * perRow) + column;
+        return index < count ? (int)index : -1;
     }
 
     /// <summary>Draws one swatch.</summary>

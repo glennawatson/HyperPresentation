@@ -11,27 +11,27 @@ namespace HyperPresentation.Controls.Elements;
 internal sealed class FocusWalk
 {
     /// <summary>Gets the element the keyboard is on.</summary>
-    internal Element? Current { get; private set; }
+    internal IElement? Current { get; private set; }
 
     /// <summary>Gets or sets a value indicating whether the walk has passed the current element.</summary>
     internal bool Passed { get; set; }
 
     /// <summary>Gets or sets the first element that takes the keyboard.</summary>
-    internal Element? First { get; set; }
+    internal IElement? First { get; set; }
 
     /// <summary>Gets or sets the last element that takes the keyboard.</summary>
-    internal Element? Last { get; set; }
+    internal IElement? Last { get; set; }
 
     /// <summary>Gets or sets the last element that takes the keyboard before the current one.</summary>
-    internal Element? Before { get; set; }
+    internal IElement? Before { get; set; }
 
     /// <summary>Gets or sets the first element that takes the keyboard after the current one.</summary>
-    internal Element? After { get; set; }
+    internal IElement? After { get; set; }
 
     /// <summary>Starts a new walk.</summary>
     /// <param name="current">The element the keyboard is on, or <see langword="null"/>.</param>
     /// <returns>This walk, emptied.</returns>
-    internal FocusWalk Start(Element? current)
+    internal FocusWalk Start(IElement? current)
     {
         Current = current;
         Passed = false;

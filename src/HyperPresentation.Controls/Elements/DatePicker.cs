@@ -13,8 +13,9 @@ namespace HyperPresentation.Controls.Elements;
 /// A date shown in the culture's short form, which opens a calendar under itself on a click, Space, Enter or Alt+Down.
 /// Choosing a day closes the calendar; Escape or a click elsewhere closes it unchanged.
 /// </summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("DatePicker {Name}: {Date}")]
-public sealed class DatePicker : Element
+public sealed partial class DatePicker
 {
     /// <summary>Signals each date the user chooses.</summary>
     private readonly Signal<DateOnly> _dateChanged = new();
@@ -27,7 +28,7 @@ public sealed class DatePicker : Element
 
     /// <summary>Initializes a new instance of the <see cref="DatePicker"/> class.</summary>
     /// <param name="culture">The culture that writes the date and names the calendar's months and days.</param>
-    public DatePicker(CultureInfo culture) => Picker = new(culture) { Parent = this };
+    public DatePicker(CultureInfo culture) => Picker = ElementChanges.Adopt(new CalendarView(culture), this);
 
     /// <summary>Gets or sets the date, or <see langword="null"/> for none. Setting it from code signals nothing.</summary>
     [UserChanges(nameof(DateChanged))]
@@ -75,8 +76,8 @@ public sealed class DatePicker : Element
         _dateChanged.OnNext(date);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         Picker.Dispose();
         _dateChanged.OnCompleted();

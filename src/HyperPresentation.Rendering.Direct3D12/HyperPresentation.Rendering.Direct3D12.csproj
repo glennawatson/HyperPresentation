@@ -12,6 +12,7 @@
 
   <!-- Direct3D 12 runs the same compiled HLSL as Direct3D 11, so the bytecode table is compiled into both assemblies. -->
   <ItemGroup>
+    <Compile Include="..\HyperPresentation.Rendering.Direct3D\ClearColor.cs" Link="Shared\ClearColor.cs" />
     <Compile Include="..\HyperPresentation.Rendering.Direct3D\Direct3DShaderCode.cs" Link="Shared\Direct3DShaderCode.cs" />
   </ItemGroup>
 

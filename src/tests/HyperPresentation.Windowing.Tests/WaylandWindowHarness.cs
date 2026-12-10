@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Platform.Linux.Wayland;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
@@ -48,8 +47,8 @@ internal sealed class WaylandWindowHarness : IDisposable
         _scope = new("WAYLAND_DISPLAY", Compositor.SocketPath);
         Bridge = new();
         Window = new(preference, Bridge, "hyperpresentation-tests");
-        _following = Window.Events.SubscribeSafe(_events.Add, UiLog.Error);
-        _followingDrops = Window.FileDrops.SubscribeSafe(_drops.Add, UiLog.Error);
+        _following = Window.Events.SubscribeSafe(_events.Add, static error => throw new InvalidOperationException("A window signal failed.", error));
+        _followingDrops = Window.FileDrops.SubscribeSafe(_drops.Add, static error => throw new InvalidOperationException("A window signal failed.", error));
     }
 
     /// <summary>Gets the fake compositor.</summary>

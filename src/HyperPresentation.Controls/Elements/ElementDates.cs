@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Painting;
-using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Rendering;
 
@@ -51,7 +50,7 @@ internal static class ElementDates
         if (calendar.Parent is not DatePicker)
         {
             var colors = Shades.View(look, state);
-            ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+            Frames.Draw(pass, look, bounds, colors);
         }
 
         CalendarPainter.DrawHeading(pass, look, bounds, calendar.Title, calendar.Initials, state);
@@ -77,7 +76,7 @@ internal static class ElementDates
         if (CalendarPainter.PreviousBounds(look, bounds).Contains(x, y) || CalendarPainter.NextBounds(look, bounds).Contains(x, y))
         {
             var by = CalendarPainter.PreviousBounds(look, bounds).Contains(x, y) ? -1 : 1;
-            calendar.MoveTo(calendar.Current.AddMonths(by));
+            calendar.MoveTo(CalendarDates.AddMonths(calendar.Current, by));
             return;
         }
 
@@ -104,12 +103,12 @@ internal static class ElementDates
         var current = calendar.Current;
         DateOnly? to = key switch
         {
-            Core.Input.Key.Left => current.AddDays(-1),
-            Core.Input.Key.Right => current.AddDays(1),
-            Core.Input.Key.Up => current.AddDays(-CalendarView.DaysInWeek),
-            Core.Input.Key.Down => current.AddDays(CalendarView.DaysInWeek),
-            Core.Input.Key.PageUp => current.AddMonths(-1),
-            Core.Input.Key.PageDown => current.AddMonths(1),
+            Core.Input.Key.Left => CalendarDates.AddDays(current, -1),
+            Core.Input.Key.Right => CalendarDates.AddDays(current, 1),
+            Core.Input.Key.Up => CalendarDates.AddDays(current, -CalendarView.DaysInWeek),
+            Core.Input.Key.Down => CalendarDates.AddDays(current, CalendarView.DaysInWeek),
+            Core.Input.Key.PageUp => CalendarDates.AddMonths(current, -1),
+            Core.Input.Key.PageDown => CalendarDates.AddMonths(current, 1),
             Core.Input.Key.Home => new(current.Year, current.Month, 1),
             Core.Input.Key.End => new(current.Year, current.Month, DateTime.DaysInMonth(current.Year, current.Month)),
             _ => null,

@@ -6,8 +6,9 @@ using System.Globalization;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.HostInput;
+using static HyperPresentation.Controls.Tests.WindowInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -165,80 +166,18 @@ public sealed class InputStatesTests
     }
 
     /// <summary>Draws a read-only field, a field with an error and a time picker in the soft light scheme.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Gallery_DrawsStates()
+    public async Task Gallery_DrawsStates(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width, Height);
         var column = new Column { Padding = Width >> 1 >> 1 >> 1 >> 1 >> 1 };
         column.Add(new TextField { Text = Reference, IsReadOnly = true });
         column.Add(new TextField { Text = "ab12", Error = LettersOnly });
         column.Add(new TimePicker(CultureInfo.GetCultureInfo("en-US")) { Time = new(Afternoon, Minutes) });
-        using var host = ElementsGallery.Draw(frame, Theming.SoftPalettes.Light, "elements-input-states.png", column);
+        using var host = await ElementsGallery.DrawAsync(frame, Theming.SoftPalettes.Light, "elements-input-states.png", column, cancellationToken);
 
         await Assert.That(column.Children[1].Bounds.Height).IsGreaterThan(column.Children[0].Bounds.Height);
-    }
-
-    /// <summary>Finds the first node of a role at or under a node.</summary>
-    /// <param name="readers">The published tree.</param>
-    /// <param name="id">Where to start.</param>
-    /// <param name="role">The role.</param>
-    /// <returns>The node, or <see langword="null"/>.</returns>
-    private static AccessibleNode? Find(ElementAccessibility readers, int id, AccessibleRole role)
-    {
-        if (readers.Get(id) is not { } node)
-        {
-            return null;
-        }
-
-        if (node.Role == role)
-        {
-            return node;
-        }
-
-        foreach (var child in node.Children)
-        {
-            if (Find(readers, child, role) is { } found)
-            {
-                return found;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>Opens a window on one element in a column.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="element">The element.</param>
-    /// <returns>The running window.</returns>
-    private static Hosting.UiWindow Open(FakeWindow window, Element element)
-    {
-        var column = new Column();
-        column.Add(element);
-        var ui = Hosting.UiWindow.Attach(window, column, new("States", 0, 0));
-        Draw(window);
-        return ui;
-    }
-
-    /// <summary>Asks the window to draw.</summary>
-    /// <param name="window">The window.</param>
-    private static void Draw(FakeWindow window) => window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
-
-    /// <summary>Presses a key.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="key">The key.</param>
-    /// <param name="held">The modifiers.</param>
-    private static void Press(FakeWindow window, Key key, KeyModifiers held) =>
-        window.Raise(new(WindowEventKind.KeyDown, 0, 0, (uint)key, (uint)held));
-
-    /// <summary>Types text.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="text">The text.</param>
-    private static void Type(FakeWindow window, string text)
-    {
-        foreach (var character in text)
-        {
-            window.Raise(new(WindowEventKind.TextInput, 0, 0, character, 0));
-        }
     }
 }

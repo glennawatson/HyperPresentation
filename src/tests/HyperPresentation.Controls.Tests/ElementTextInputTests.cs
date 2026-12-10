@@ -24,6 +24,41 @@ public sealed class ElementTextInputTests
     /// <summary>Three characters.</summary>
     private const int Triple = 3;
 
+    /// <summary>Verifies that paste with no clipboard, or an empty one, is used but changes nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Paste_WithNothingToPaste_KeepsTheText()
+    {
+        var field = new TextField { Text = Hello };
+
+        var none = ElementTextInput.Key(field, Key.V, KeyModifiers.Control, null, InputConventions.Gnome);
+        var empty = ElementTextInput.Key(field, Key.V, KeyModifiers.Control, new MemoryClipboard(), InputConventions.Gnome);
+
+        await Assert.That(none).IsTrue();
+        await Assert.That(empty).IsTrue();
+        await Assert.That(field.Text).IsEqualTo(Hello);
+    }
+
+    /// <summary>Verifies that Command with a key other than an arrow keeps its meaning on macOS, and word moves cross spaces at either end of the text.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Move_ByWord_CrossesSpacesAtTheEnds()
+    {
+        var field = new TextField { Text = "  " };
+        field.MoveCaret(1, false);
+
+        var home = ElementTextInput.Key(field, Key.Home, KeyModifiers.Control, null, InputConventions.MacOS);
+        var after = ElementTextInput.Key(field, Key.Right, KeyModifiers.Control, null, InputConventions.Gnome);
+        var end = field.Caret;
+        var before = ElementTextInput.Key(field, Key.Left, KeyModifiers.Control, null, InputConventions.Gnome);
+
+        await Assert.That(home).IsTrue();
+        await Assert.That(after).IsTrue();
+        await Assert.That(end).IsEqualTo(Pair);
+        await Assert.That(before).IsTrue();
+        await Assert.That(field.Caret).IsEqualTo(0);
+    }
+
     /// <summary>Verifies that typed characters, pairs and pasted text are put at the caret, and line breaks become spaces in a one-line field.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

@@ -97,9 +97,14 @@ internal ref struct WaylandMessageReader
     internal double ReadFixed() => ReadInt() / FixedScale;
 
     /// <summary>Skips an array argument, which the head does not use.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The array, with its padding, runs past the end of the message.</exception>
     internal void SkipArray()
     {
-        var length = (int)ReadUInt();
-        _position += (length + (Word - 1)) & ~(Word - 1);
+        // A length past the rest of the message is refused, as reading past it is, before padding it can wrap the length round.
+        var length = ReadUInt();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, (uint)(_body.Length - _position));
+        var padded = ((int)length + (Word - 1)) & ~(Word - 1);
+        _ = _body.Slice(_position, padded);
+        _position += padded;
     }
 }

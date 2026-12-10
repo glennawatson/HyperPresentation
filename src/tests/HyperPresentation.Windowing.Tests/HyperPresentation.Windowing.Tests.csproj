@@ -4,6 +4,19 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="CsCheck" />
+    <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
+    <Compile Include="..\Shared\LoggedEntry.cs" Link="Shared\LoggedEntry.cs" />
+    <Compile Include="..\Shared\RecordingLogger.cs" Link="Shared\RecordingLogger.cs" />
+    <Compile Include="..\Shared\Refusals.cs" Link="Shared\Refusals.cs" />
+    <Compile Include="..\Shared\FuzzValues.cs" Link="Shared\FuzzValues.cs" />
+    <Compile Include="..\Shared\PublicApiFuzz.cs" Link="Shared\PublicApiFuzz.cs" />
+    <Compile Include="..\Shared\PublicApiSetup.cs" Link="Shared\PublicApiSetup.cs" />
+    <Compile Include="..\Shared\PublicApiCatalogue.cs" Link="Shared\PublicApiCatalogue.cs" />
+    <Compile Include="..\Shared\PublicApiCall.cs" Link="Shared\PublicApiCall.cs" />
+    <Compile Include="..\Shared\IFuzzScope.cs" Link="Shared\IFuzzScope.cs" />
+    <Compile Include="..\Shared\PlainScope.cs" Link="Shared\PlainScope.cs" />
+    <Compile Include="..\Shared\NativeApiLedger.cs" Link="Shared\NativeApiLedger.cs" />
     <ProjectReference Include="..\..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Vulkan\HyperPresentation.Rendering.Vulkan.csproj" />

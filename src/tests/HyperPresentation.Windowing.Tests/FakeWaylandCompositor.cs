@@ -220,7 +220,7 @@ internal sealed unsafe class FakeWaylandCompositor : IDisposable
         }
 
         _options = options;
-        Core.Platform.NativeLibraries.Register(typeof(WaylandNative).Assembly, WaylandNative.Library, ["libc.so.6"]);
+        _ = Core.Platform.NativeLibraries.Register(typeof(WaylandNative).Assembly, new Dictionary<string, string[]>(StringComparer.Ordinal) { [WaylandNative.Library] = ["libc.so.6"] });
         _directory = Directory.CreateTempSubdirectory("hyperpresentation-wayland");
         SocketPath = Path.Combine(_directory.FullName, "wayland-test");
         _listener = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);

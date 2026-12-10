@@ -18,21 +18,6 @@ namespace HyperPresentation.Rendering.Direct3D;
 [DebuggerDisplay("Direct3DRenderBackend: {Size}")]
 public sealed unsafe class Direct3DRenderBackend : IRenderBackend
 {
-    /// <summary>The largest channel value.</summary>
-    private const float ChannelMax = 255F;
-
-    /// <summary>The mask of one channel.</summary>
-    private const uint ChannelMask = 0xFF;
-
-    /// <summary>The bit shift of the red channel in 0xAARRGGBB.</summary>
-    private const int RedShift = 16;
-
-    /// <summary>The bit shift of the green channel in 0xAARRGGBB.</summary>
-    private const int GreenShift = 8;
-
-    /// <summary>The bit shift of the alpha channel in 0xAARRGGBB.</summary>
-    private const int AlphaShift = 24;
-
     /// <summary>The DXGI format of 8 bit BGRA.</summary>
     private const uint FormatBgra = 87;
 
@@ -124,7 +109,7 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
     public void ReadPixels(Span<byte> destination)
     {
         ObjectDisposedException.ThrowIf(!IsAlive, this);
-        ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, Size.Width * Size.Height * sizeof(uint));
+        ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, (long)Size.Width * Size.Height * sizeof(uint));
         _device.ReadPixels(destination);
     }
 
@@ -249,14 +234,8 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
     /// <param name="argb">The colour as 0xAARRGGBB.</param>
     private void Clear(uint argb)
     {
-        var premultiplied = PremultipliedColor.FromArgb(argb);
-        var color = stackalloc float[]
-        {
-            ((premultiplied >> RedShift) & ChannelMask) / ChannelMax,
-            ((premultiplied >> GreenShift) & ChannelMask) / ChannelMax,
-            (premultiplied & ChannelMask) / ChannelMax,
-            (premultiplied >> AlphaShift) / ChannelMax,
-        };
+        var color = stackalloc float[ClearColor.Channels];
+        ClearColor.Fill(argb, new(color, ClearColor.Channels));
         Direct3DCalls.ClearRenderTarget(_device.Context, _device.Target, color);
     }
 

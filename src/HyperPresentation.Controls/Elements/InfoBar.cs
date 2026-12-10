@@ -12,8 +12,9 @@ namespace HyperPresentation.Controls.Elements;
 /// A notice across a window or form, such as "The file was saved" or "No connection", tinted by its kind with a stripe along
 /// its start, so its tone does not rest on colour alone, and with a close button when the user may dismiss it.
 /// </summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("InfoBar {Name}: {Kind} {Title}")]
-public sealed class InfoBar : Element
+public sealed partial class InfoBar
 {
     /// <summary>Signals that the user closed the notice.</summary>
     private readonly Signal<RxVoid> _closed = new();
@@ -61,8 +62,8 @@ public sealed class InfoBar : Element
         _closed.OnNext(RxVoid.Default);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _closed.OnCompleted();
         _closed.Dispose();

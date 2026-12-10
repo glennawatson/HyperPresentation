@@ -7,6 +7,7 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Text;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.HostInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -83,9 +84,10 @@ public sealed class DialogTests
     }
 
     /// <summary>Draws a dialog over a window with real text and writes it out beside the test binaries.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Dialog_Draws()
+    public async Task Dialog_Draws(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width, Height);
         using var text = new FontTextPainter(frame.Backend.Surfaces);
@@ -99,7 +101,7 @@ public sealed class DialogTests
             ElementPainter.Paint(pass, host);
         }
 
-        PngFile.Write(Path.Combine(AppContext.BaseDirectory, "gallery-dialog.png"), frame.Backend.FramePixels, Width, Height);
+        await frame.SaveAsync("gallery-dialog.png", cancellationToken);
         await Assert.That(parts.Dialog.Bounds.Width).IsGreaterThan(0);
         await Assert.That(parts.Dialog.Bounds.X).IsGreaterThan(0);
     }
@@ -128,17 +130,5 @@ public sealed class DialogTests
     /// <param name="frame">The frame.</param>
     /// <param name="content">The tree.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Host(CpuFrame frame, Element content)
-    {
-        var host = ElementHost.Attach(content, TestLook.For(frame.Shapes));
-        host.Resize(new(0, 0, Width, Height));
-        _ = ElementLayout.Update(host);
-        return host;
-    }
-
-    /// <summary>Presses a key.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="key">The key.</param>
-    /// <returns>Whether it was used.</returns>
-    private static bool Press(ElementHost host, Key key) => ElementInput.Handle(host, new(WindowEventKind.KeyDown, 0, 0, (uint)key, 0));
+    private static ElementHost Host(CpuFrame frame, IElement content) => HostInput.Laid(frame, content, Width, Height);
 }

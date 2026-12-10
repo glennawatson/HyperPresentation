@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Rendering.Vulkan.Interop;
 
 namespace HyperPresentation.Rendering.Vulkan;
@@ -40,17 +41,8 @@ internal static unsafe class VulkanPipelineState
 
     /// <summary>Writes the vertex input state: none, because the vertex shader makes the quad from the vertex index.</summary>
     /// <param name="target">The buffer.</param>
-    internal static void VertexInput(byte* target)
-    {
-        var writer = new VkWriter(new(target, PartSize));
-        writer.U32(VkEnums.PipelineVertexInputType);
-        writer.U64(0);
-        writer.U32(0);
-        writer.U32(0);
-        writer.U64(0);
-        writer.U32(0);
-        writer.U64(0);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void VertexInput(byte* target) => TwoArrays(target, VkEnums.PipelineVertexInputType, 0);
 
     /// <summary>Writes the input assembly state: a triangle strip.</summary>
     /// <param name="target">The buffer.</param>
@@ -66,17 +58,8 @@ internal static unsafe class VulkanPipelineState
 
     /// <summary>Writes the viewport state: one viewport and one scissor, both set when the commands are recorded.</summary>
     /// <param name="target">The buffer.</param>
-    internal static void Viewport(byte* target)
-    {
-        var writer = new VkWriter(new(target, PartSize));
-        writer.U32(VkEnums.PipelineViewportType);
-        writer.U64(0);
-        writer.U32(0);
-        writer.U32(1);
-        writer.U64(0);
-        writer.U32(1);
-        writer.U64(0);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Viewport(byte* target) => TwoArrays(target, VkEnums.PipelineViewportType, 1);
 
     /// <summary>Writes the rasterization state: filled triangles with no culling.</summary>
     /// <param name="target">The buffer.</param>
@@ -151,5 +134,24 @@ internal static unsafe class VulkanPipelineState
         writer.U32(0);
         writer.U32(DynamicStateCount);
         writer.U64((ulong)states);
+    }
+
+    /// <summary>
+    /// Writes a state structure made of a type, an empty chain and flags, then two counted arrays whose entries are set when the
+    /// commands are recorded, so both array pointers stay null.
+    /// </summary>
+    /// <param name="target">The buffer.</param>
+    /// <param name="type">The structure type.</param>
+    /// <param name="count">The count of each array.</param>
+    private static void TwoArrays(byte* target, uint type, uint count)
+    {
+        var writer = new VkWriter(new(target, PartSize));
+        writer.U32(type);
+        writer.U64(0);
+        writer.U32(0);
+        writer.U32(count);
+        writer.U64(0);
+        writer.U32(count);
+        writer.U64(0);
     }
 }

@@ -51,6 +51,8 @@ public sealed class ElementTextAreaTests
         var lineStart = area.Caret;
         var whole = ElementTextArea.Key(host.Look, area, Key.Home, KeyModifiers.Control, kde);
         var other = ElementTextArea.Key(host.Look, area, Key.A, KeyModifiers.None, kde);
+        var across = ElementTextArea.Key(host.Look, area, Key.Left, KeyModifiers.None, kde) || ElementTextArea.Key(host.Look, area, Key.Right, KeyModifiers.Control, kde);
+        var wholeEnd = ElementTextArea.Key(host.Look, area, Key.End, KeyModifiers.Control, kde);
         area.MoveCaret(area.Text.Length);
         _ = ElementTextArea.Key(host.Look, area, Key.Down, KeyModifiers.None, kde);
 
@@ -62,6 +64,8 @@ public sealed class ElementTextAreaTests
         await Assert.That(lineStart).IsEqualTo(0);
         await Assert.That(whole).IsFalse();
         await Assert.That(other).IsFalse();
+        await Assert.That(across).IsFalse();
+        await Assert.That(wholeEnd).IsFalse();
         await Assert.That(area.Caret).IsEqualTo(area.Text.Length);
     }
 
@@ -115,6 +119,10 @@ public sealed class ElementTextAreaTests
         area.Select(Rows, 1);
         driver.Paint();
 
+        // A selection that starts at a line's end and runs over it still shows a sliver past the end.
+        area.Select(area.Text.IndexOf('\n', StringComparison.Ordinal), Rows);
+        driver.Paint();
+
         await Assert.That(followed).IsGreaterThan(0);
         await Assert.That(scrolled).IsGreaterThanOrEqualTo(0);
     }
@@ -141,6 +149,40 @@ public sealed class ElementTextAreaTests
         await Assert.That(above).IsEqualTo(0);
         await Assert.That(between).IsGreaterThanOrEqualTo(0);
     }
+
+    /// <summary>Verifies that a field too narrow for one character puts each on its own line, keeping an emoji's surrogate pair whole.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Lines_TooNarrowForOneCharacter_KeepPairsWhole()
+    {
+        const string emoji = "😀😀😀";
+        const string plain = "abc";
+        var area = new TextField { Kind = TextFieldKind.MultiLine, Rows = Rows, Text = emoji };
+        var column = new Column();
+        column.Add(area);
+        using var driver = new ElementDriver(column);
+        var look = driver.Host.Look;
+
+        // One pixel of text room: narrower than any character, but not empty.
+        area.ElementState.Bounds = area.Bounds with { Width = (look.Metrics.Padding << 1) + 1 };
+        var lines = ElementTextArea.Lines(look, area).Texts.ToArray();
+        area.Text = plain;
+        var plainLines = ElementTextArea.Lines(look, area);
+
+        await Assert.That(lines).IsEquivalentTo(["😀", "😀", "😀"]);
+        await Assert.That(plainLines.Texts).IsEquivalentTo(["a", "b", "c"]);
+    }
+
+    /// <summary>Verifies that a break inside a surrogate pair moves before the pair, and any other break stays.</summary>
+    /// <param name="at">The break.</param>
+    /// <param name="expected">Where the break should be.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(0, 0)]
+    [Arguments(1, 1)]
+    [Arguments(2, 1)]
+    public async Task KeepPair_MovesABreakOffAPair(int at, int expected) =>
+        await Assert.That(ElementTextArea.KeepPair("a😀", at)).IsEqualTo(expected);
 
     /// <summary>Makes a multi-line field with wrapping text in a column, in a driver.</summary>
     /// <returns>The field and its driver.</returns>

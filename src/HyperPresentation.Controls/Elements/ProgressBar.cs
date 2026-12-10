@@ -7,8 +7,9 @@ using System.Diagnostics;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>How far some work has gone.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ProgressBar {Name}: {Value}")]
-public sealed class ProgressBar : Element
+public sealed partial class ProgressBar
 {
     /// <summary>Gets or sets how far the work has gone, from 0 to 1.</summary>
     public double Value
@@ -22,11 +23,5 @@ public sealed class ProgressBar : Element
     {
         get;
         set => SetPaint(ref field, value);
-    }
-
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
-    {
-        // A progress bar signals nothing.
     }
 }

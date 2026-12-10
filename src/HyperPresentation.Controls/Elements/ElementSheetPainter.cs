@@ -51,7 +51,7 @@ internal static class ElementSheetPainter
         var look = host.Look;
         var bounds = view.Bounds;
         var outer = host.Clip;
-        var clip = outer.Width > 0 ? bounds.Intersect(outer) : bounds;
+        var clip = Clipping.Within(bounds, outer);
         if (clip.Width <= 0 || clip.Height <= 0)
         {
             return;
@@ -79,7 +79,7 @@ internal static class ElementSheetPainter
         }
 
         DrawBars(pass, host, view);
-        ListPainter.Restore(pass, in outer);
+        Clipping.Restore(pass, in outer);
         if (!Shades.Has(state, ControlState.Focused) || !host.FocusVisible)
         {
             return;
@@ -416,15 +416,11 @@ internal static class ElementSheetPainter
     /// <summary>Keeps previews of the sheets around the drawn ones, nearest first and further ahead in the direction of scrolling.</summary>
     /// <param name="view">The view.</param>
     /// <param name="frame">The frame.</param>
-    /// <param name="first">The first sheet drawn, or -1.</param>
+    /// <param name="first">The first sheet drawn.</param>
     /// <param name="last">The last sheet drawn.</param>
     private static void PreviewReach(SheetView view, in SheetFrame frame, int first, int last)
     {
-        if (first < 0)
-        {
-            return;
-        }
-
+        // Settle clamps the scroll within the sheets and the window reaches past the view, so a document with sheets has one in reach.
         var down = view.ScrollingDown;
         var after = down ? PreviewAhead : PreviewBehind;
         var before = down ? PreviewBehind : PreviewAhead;

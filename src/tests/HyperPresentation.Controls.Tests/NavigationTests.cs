@@ -5,8 +5,8 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.HostInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -110,28 +110,5 @@ public sealed class NavigationTests
     /// <param name="frame">The frame.</param>
     /// <param name="content">The content.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Host(CpuFrame frame, Element content)
-    {
-        var host = ElementHost.Attach(content, TestLook.For(frame.Shapes));
-        host.Resize(new(0, 0, Width, Height));
-        _ = ElementLayout.Update(host);
-        return host;
-    }
-
-    /// <summary>Presses and releases the left button at a point.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="x">The point's x.</param>
-    /// <param name="y">The point's y.</param>
-    private static void Click(ElementHost host, double x, double y)
-    {
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerDown, (int)x, (int)y, (uint)PointerButtons.Left, 0));
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerUp, (int)x, (int)y, (uint)PointerButtons.Left, 0));
-    }
-
-    /// <summary>Presses a key.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="key">The key.</param>
-    /// <returns>Whether it was used.</returns>
-    private static bool Press(ElementHost host, Key key) =>
-        ElementInput.Handle(host, new(WindowEventKind.KeyDown, 0, 0, (uint)key, 0));
+    private static ElementHost Host(CpuFrame frame, IElement content) => HostInput.Laid(frame, content, Width, Height);
 }

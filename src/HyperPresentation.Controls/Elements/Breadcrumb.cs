@@ -12,8 +12,9 @@ namespace HyperPresentation.Controls.Elements;
 /// a chevron parts them, and the place the user is in ends the trail in strong text. Left and Right move between the places, Enter
 /// goes to one.
 /// </summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Breadcrumb {Name}: {Items.Count} places")]
-public sealed class Breadcrumb : Element
+public sealed partial class Breadcrumb
 {
     /// <summary>Signals each place the user goes back to.</summary>
     private readonly Signal<int> _activated = new();
@@ -52,8 +53,8 @@ public sealed class Breadcrumb : Element
         _activated.OnNext(index);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _activated.OnCompleted();
         _activated.Dispose();

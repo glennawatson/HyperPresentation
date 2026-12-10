@@ -7,8 +7,9 @@ using System.Diagnostics;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A small rounded mark with a count or a word, such as "3" unread or "New", in the colour of its kind.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Badge {Name}: {Text}")]
-public sealed class Badge : Element
+public sealed partial class Badge
 {
     /// <summary>Gets or sets the count or word.</summary>
     public string Text
@@ -22,11 +23,5 @@ public sealed class Badge : Element
     {
         get;
         set => SetPaint(ref field, value);
-    }
-
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
-    {
-        // A badge signals nothing.
     }
 }

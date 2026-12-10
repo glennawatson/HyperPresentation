@@ -5,6 +5,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using HyperPresentation.Core.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
@@ -113,11 +115,17 @@ internal sealed unsafe class UiaWindowHook : IDisposable
         catch (Exception ex)
         {
             // A failure must not escape into Windows; the window's own procedure answers instead.
-            UiLog.Error(ex, "Answering UI Automation for a window failed.");
+            LogMessages.Failed(LoggerOf(referenceData), ex, "Answering UI Automation for a window");
         }
 
         return NativeMethods.DefSubclassProc(window, message, wordParameter, longParameter);
     }
+
+    /// <summary>Gets the logger of the hook a subclass call carries, or one that writes nothing when the hook is gone.</summary>
+    /// <param name="referenceData">The hook's handle.</param>
+    /// <returns>The logger.</returns>
+    private static ILogger LoggerOf(nuint referenceData) =>
+        referenceData != 0 && GCHandle.FromIntPtr((nint)referenceData).Target is UiaWindowHook hook ? hook._elements.Logger : NullLogger.Instance;
 
     /// <summary>Handles a message this hook cares about.</summary>
     /// <param name="message">The message.</param>

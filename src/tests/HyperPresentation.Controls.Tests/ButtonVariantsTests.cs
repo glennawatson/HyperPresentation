@@ -7,9 +7,9 @@ using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Core.Layout;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.HostInput;
+using static HyperPresentation.Controls.Tests.WindowInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -130,9 +130,10 @@ public sealed class ButtonVariantsTests
     }
 
     /// <summary>Draws the button variants in the soft light scheme.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Gallery_DrawsButtons()
+    public async Task Gallery_DrawsButtons(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width, Height);
         var row = new Row { Padding = Width >> 1 >> 1 >> 1 >> 1 >> 1 };
@@ -151,65 +152,8 @@ public sealed class ButtonVariantsTests
         root.Add(row);
         root.Add(new CheckBox { Text = "All pages", IsIndeterminate = true });
         root.Add(group);
-        using var host = ElementsGallery.Draw(frame, Theming.SoftPalettes.Light, "elements-button-variants.png", root);
+        using var host = await ElementsGallery.DrawAsync(frame, Theming.SoftPalettes.Light, "elements-button-variants.png", root, cancellationToken);
 
         await Assert.That(export.Bounds.Width).IsGreaterThan(0);
     }
-
-    /// <summary>Finds the first node of a role at or under a node, as readers walk the tree.</summary>
-    /// <param name="readers">The published tree.</param>
-    /// <param name="id">Where to start.</param>
-    /// <param name="role">The role.</param>
-    /// <returns>The node, or <see langword="null"/>.</returns>
-    private static AccessibleNode? Find(ElementAccessibility readers, int id, AccessibleRole role)
-    {
-        if (readers.Get(id) is not { } node)
-        {
-            return null;
-        }
-
-        if (node.Role == role)
-        {
-            return node;
-        }
-
-        foreach (var child in node.Children)
-        {
-            if (Find(readers, child, role) is { } found)
-            {
-                return found;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>Opens a window on one element in a column.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="element">The element.</param>
-    /// <returns>The running window.</returns>
-    private static Hosting.UiWindow Open(FakeWindow window, Element element)
-    {
-        var column = new Column();
-        column.Add(element);
-        var ui = Hosting.UiWindow.Attach(window, column, new("Buttons", 0, 0));
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
-        return ui;
-    }
-
-    /// <summary>Clicks the middle of a box.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="bounds">The box.</param>
-    private static void Click(FakeWindow window, in LayoutRect bounds)
-    {
-        var x = (int)(bounds.X + (bounds.Width / (1 + 1)));
-        var y = (int)(bounds.Y + (bounds.Height / (1 + 1)));
-        window.Raise(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-        window.Raise(new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
-    }
-
-    /// <summary>Presses a key.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="key">The key.</param>
-    private static void Press(FakeWindow window, Key key) => window.Raise(new(WindowEventKind.KeyDown, 0, 0, (uint)key, 0));
 }

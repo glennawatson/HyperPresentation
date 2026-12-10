@@ -492,7 +492,7 @@
         },
         "month": {
           "$ref": "#/$defs/date",
-          "description": "The month shown; any day in it will do."
+          "description": "The month shown; any day in it will do. The first and last months there are show their neighbours, so the six-week grid fits."
         },
         "selectedDate": {
           "$ref": "#/$defs/date",
@@ -898,7 +898,7 @@
       }
     },
     "Dialog": {
-      "description": "A modal dialog: a framed column of controls under a heading, shown over the window with Dialog). While it is open the window behind is dimmed and takes no input, the keyboard moves only among the dialog's controls, Enter presses its default button and Escape closes it.",
+      "description": "A modal dialog: a framed column of controls under a heading, shown over the window with ShowDialog. While it is open the window behind is dimmed and takes no input, the keyboard moves only among the dialog's controls, Enter presses its default button and Escape closes it.",
       "properties": {
         "children": {
           "type": "array",
@@ -1530,7 +1530,7 @@
       }
     },
     "Menu": {
-      "description": "A menu of items and separators shown where it is asked for, such as under the pointer for a right click, with Double).",
+      "description": "A menu of items and separators shown where it is asked for, such as under the pointer for a right click, with ShowMenu.",
       "properties": {
         "children": {
           "type": "array",
@@ -1988,7 +1988,7 @@
       }
     },
     "Popover": {
-      "description": "A small raised panel of controls opened under the element it belongs to, such as a zoom field under a toolbar button, with Element). It takes the keyboard while open; a press outside it or Escape closes it, and the keyboard goes back where it was. It is not placed in a layout's tree itself.",
+      "description": "A small raised panel of controls opened under the element it belongs to, such as a zoom field under a toolbar button, with ShowPopover. It takes the keyboard while open; a press outside it or Escape closes it, and the keyboard goes back where it was. It is not placed in a layout's tree itself.",
       "properties": {
         "children": {
           "type": "array",

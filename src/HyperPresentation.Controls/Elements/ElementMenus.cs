@@ -159,15 +159,16 @@ public static class ElementMenus
                 break;
             }
 
-            case Core.Input.Key.Enter or Core.Input.Key.Space or Core.Input.Key.Right when open.Highlight >= 0 && Item(open, open.Highlight) is { HasSubmenu: true }:
-            {
-                OpenSubmenu(host, open, true);
-                break;
-            }
-
+            // Choosing a row with a submenu opens it, as Right does.
             case Core.Input.Key.Enter or Core.Input.Key.Space:
             {
                 Choose(host, depth, open.Highlight);
+                break;
+            }
+
+            case Core.Input.Key.Right when Item(open, open.Highlight) is { HasSubmenu: true } item:
+            {
+                OpenSubmenu(host, open, item, true);
                 break;
             }
 
@@ -251,7 +252,7 @@ public static class ElementMenus
     /// <param name="source">The menu or item.</param>
     /// <param name="x">The point's x.</param>
     /// <param name="y">The point's y.</param>
-    internal static void Open(ElementHost host, Panel source, double x, double y)
+    internal static void Open(ElementHost host, IPanel source, double x, double y)
     {
         var back = !host.OpenMenusOnHover && host.Menus.Count > 0 ? host.MenuBack : null;
         var open = new OpenMenu(source, new(x, y, 0, 0), back);
@@ -390,7 +391,7 @@ public static class ElementMenus
 
         pass.SetClip(area);
         DrawRows(pass, host, open, area);
-        ListPainter.Restore(pass, host.Clip);
+        Clipping.Restore(pass, host.Clip);
         if (open.Extent <= area.Height)
         {
             return;
@@ -460,7 +461,9 @@ public static class ElementMenus
     private static LayoutRect RootAnchor(ElementHost host, OpenMenu root) => root.Source switch
     {
         MenuButton button => button.Bounds with { Height = button.Bounds.Height + ElementLayout.ListGap(host.Look) },
-        MenuItem title when host.MenuBarOpen is not null => title.Bounds,
+
+        // Only a bar opens a menu of an item at the top, and it is closed with the bar.
+        MenuItem title => title.Bounds,
         _ => root.Anchor,
     };
 
@@ -507,7 +510,7 @@ public static class ElementMenus
     /// <param name="host">The host.</param>
     /// <param name="source">The menu or item.</param>
     /// <returns>The size.</returns>
-    private static ControlSize SizeOf(ElementHost host, Panel source)
+    private static ControlSize SizeOf(ElementHost host, IPanel source)
     {
         var look = host.Look;
         var gap = ElementLayout.ListGap(look);
@@ -531,7 +534,7 @@ public static class ElementMenus
     /// <param name="look">The look.</param>
     /// <param name="child">The row's element.</param>
     /// <returns>The height.</returns>
-    private static double HeightOf(ControlLook look, Element child)
+    private static double HeightOf(ControlLook look, IElement child)
     {
         if (!child.IsVisible)
         {
@@ -630,19 +633,21 @@ public static class ElementMenus
             return;
         }
 
-        if (host.OpenMenusOnHover && Item(open, row) is { HasSubmenu: true } item && ElementInput.IsUsable(item))
+        if (host.OpenMenusOnHover && Item(open, row) is { HasSubmenu: true } item)
         {
-            OpenSubmenu(host, open, false);
+            OpenSubmenu(host, open, item, false);
         }
     }
 
     /// <summary>Opens the submenu of the lit row beside it: to its right, or its left when the right has no room.</summary>
     /// <param name="host">The host.</param>
     /// <param name="open">The menu.</param>
+    /// <param name="item">The lit row's item, which has a submenu.</param>
     /// <param name="lightFirst">Whether to light the submenu's first row, as the keyboard does.</param>
-    private static void OpenSubmenu(ElementHost host, OpenMenu open, bool lightFirst)
+    private static void OpenSubmenu(ElementHost host, OpenMenu open, MenuItem item, bool lightFirst)
     {
-        if (Item(open, open.Highlight) is not { HasSubmenu: true } item || !ElementInput.IsUsable(item))
+        // The pointer lights a disabled row too, and its submenu stays shut.
+        if (!ElementInput.IsUsable(item))
         {
             return;
         }
@@ -660,14 +665,15 @@ public static class ElementMenus
     /// <param name="parent">The originating popup.</param>
     /// <param name="source">The submenu's children.</param>
     /// <returns>The popup's origin.</returns>
-    private static LayoutRect SubmenuAnchor(ElementHost host, OpenMenu parent, Panel source)
+    private static LayoutRect SubmenuAnchor(ElementHost host, OpenMenu parent, IPanel source)
     {
         if (!host.OpenMenusOnHover)
         {
             return host.Menus[0].Bounds;
         }
 
-        var row = parent.Highlight >= 0 ? RowBounds(host.Look, parent, parent.Highlight) : parent.Bounds;
+        // A cascade opens from, and reflows beside, its parent's lit row, so the parent always has one.
+        var row = RowBounds(host.Look, parent, parent.Highlight);
         var gap = ElementLayout.ListGap(host.Look);
         var width = SizeOf(host, source).Width;
         var right = parent.Bounds.Right - gap;
@@ -711,7 +717,7 @@ public static class ElementMenus
         {
             CloseBelow(host, depth);
             open.Highlight = row;
-            OpenSubmenu(host, open, true);
+            OpenSubmenu(host, open, item, true);
             return;
         }
 
@@ -869,14 +875,14 @@ public static class ElementMenus
     /// <summary>Finds the first menu bar of a tree.</summary>
     /// <param name="element">The tree.</param>
     /// <returns>The bar, or <see langword="null"/>.</returns>
-    private static MenuBar? FindBar(Element element)
+    private static MenuBar? FindBar(IElement element)
     {
         if (element is MenuBar bar)
         {
             return bar;
         }
 
-        if (element is not Panel panel || element is MenuItem)
+        if (element is not IPanel panel || element is MenuItem)
         {
             return null;
         }
@@ -897,14 +903,14 @@ public static class ElementMenus
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns>The item, or <see langword="null"/>.</returns>
-    private static MenuItem? FindShortcut(Element element, Key key, KeyModifiers held)
+    private static MenuItem? FindShortcut(IElement element, Key key, KeyModifiers held)
     {
         if (element is MenuItem { HasSubmenu: false } item)
         {
             return item.ShortcutKey == key && item.ShortcutKey != Core.Input.Key.Other && item.ShortcutModifiers == held && ElementInput.IsUsable(item) ? item : null;
         }
 
-        if (element is not Panel panel)
+        if (element is not IPanel panel)
         {
             return null;
         }

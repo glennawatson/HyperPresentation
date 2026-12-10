@@ -20,13 +20,21 @@ public sealed class FontTextPainter : ITextPainter, IDisposable
     /// <summary>The kept runs and widths.</summary>
     private readonly TextRuns _runs;
 
-    /// <summary>Initializes a new instance of the <see cref="FontTextPainter"/> class.</summary>
+    /// <summary>Initializes a new instance of the <see cref="FontTextPainter"/> class with a set of bundled faces of its own.</summary>
     /// <param name="surfaces">Makes surfaces for the render backend the text is drawn with.</param>
     public FontTextPainter(IRenderSurfaceFactory surfaces) => _runs = new(surfaces);
 
+    /// <summary>Initializes a new instance of the <see cref="FontTextPainter"/> class.</summary>
+    /// <param name="surfaces">Makes surfaces for the render backend the text is drawn with.</param>
+    /// <param name="faces">The bundled faces, which a new painter for a new backend can share so each face is read once.</param>
+    public FontTextPainter(IRenderSurfaceFactory surfaces, BundledFaces faces) => _runs = new(surfaces, faces);
+
+    /// <summary>Gets the bundled faces text is drawn with.</summary>
+    public BundledFaces Faces => _runs.Faces;
+
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public int LineHeight(in TextStyle style) => TextRuns.LineHeight(style);
+    public int LineHeight(in TextStyle style) => _runs.LineHeight(style);
 
     /// <inheritdoc/>
     public double Measure(string text, in TextStyle style) => string.IsNullOrEmpty(text) ? 0 : _runs.Width(text, style);

@@ -164,14 +164,21 @@ public sealed record SheetTone : IEquatable<SheetTone>
 
     /// <summary>Recolours opaque BGRA pixels in place.</summary>
     /// <param name="pixels">The pixel bytes, four per pixel.</param>
-    public void Apply(Span<byte> pixels)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Apply(Span<byte> pixels) => Apply(pixels, Vector256.IsHardwareAccelerated, Vector128.IsHardwareAccelerated);
+
+    /// <summary>Recolours opaque BGRA pixels in place, eight pixels at a time, then four, then one, as the hardware allows.</summary>
+    /// <param name="pixels">The pixel bytes, four per pixel.</param>
+    /// <param name="wide">Whether to tone eight pixels at a time with 256 bit vectors.</param>
+    /// <param name="narrow">Whether to tone four pixels at a time with 128 bit vectors.</param>
+    internal void Apply(Span<byte> pixels, bool wide, bool narrow)
     {
         if (IsIdentity)
         {
             return;
         }
 
-        var i = ApplyVectorized(pixels);
+        var i = ApplyVectorized(pixels, wide, narrow);
         ReadOnlySpan<byte> blue = _table.AsSpan(0, ChannelValues);
         ReadOnlySpan<byte> green = _table.AsSpan(GreenTable, ChannelValues);
         ReadOnlySpan<byte> red = _table.AsSpan(RedTable, ChannelValues);
@@ -233,11 +240,13 @@ public sealed record SheetTone : IEquatable<SheetTone>
     /// colours keep their hue: a yellow highlight stays yellow on dark paper. Every intermediate fits 16 bit lanes.
     /// </summary>
     /// <param name="pixels">The pixels.</param>
+    /// <param name="wide">Whether to use 256 bit vectors.</param>
+    /// <param name="narrow">Whether to use 128 bit vectors for what the wide ones leave.</param>
     /// <returns>The number of bytes processed; the rest is left for the scalar loop.</returns>
-    private int ApplyVectorized(Span<byte> pixels)
+    private int ApplyVectorized(Span<byte> pixels, bool wide, bool narrow)
     {
         var processed = 0;
-        if (Vector256.IsHardwareAccelerated)
+        if (wide)
         {
             ref var start = ref MemoryMarshal.GetReference(pixels);
             var white = Vector256<byte>.AllBitsSet;
@@ -258,7 +267,7 @@ public sealed record SheetTone : IEquatable<SheetTone>
         }
 
         // ARM64 has 128 bit vectors only, and x64 finishes a row's last four to seven pixels here.
-        return Vector128.IsHardwareAccelerated ? ApplyVectorized128(pixels, processed) : processed;
+        return narrow ? ApplyVectorized128(pixels, processed) : processed;
     }
 
     /// <summary>Tones four pixels at a time with 128 bit vectors, using the same arithmetic as the 256 bit path.</summary>

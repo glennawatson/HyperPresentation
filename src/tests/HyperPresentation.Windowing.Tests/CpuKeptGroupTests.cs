@@ -118,7 +118,7 @@ public sealed class CpuKeptGroupTests
                 DrawGroup(pass, freshPicture, moved, showsBehind);
             }
 
-            differences += CountDifferences(keeping.FramePixels, fresh.FramePixels);
+            differences += FrameBytes.CountDifferences(keeping.FramePixels, fresh.FramePixels);
         }
 
         await Assert.That(differences).IsEqualTo(0);
@@ -190,7 +190,7 @@ public sealed class CpuKeptGroupTests
                 DrawGroup(pass, freshPicture, false, true);
             }
 
-            differences += CountDifferences(backend.FramePixels, fresh.FramePixels);
+            differences += FrameBytes.CountDifferences(backend.FramePixels, fresh.FramePixels);
         }
 
         await Assert.That(differences).IsEqualTo(0);
@@ -286,22 +286,4 @@ public sealed class CpuKeptGroupTests
 
             return true;
         });
-
-    /// <summary>Counts the bytes that differ between two frames.</summary>
-    /// <param name="first">One frame.</param>
-    /// <param name="second">The other.</param>
-    /// <returns>The number of bytes that differ.</returns>
-    private static int CountDifferences(ReadOnlySpan<byte> first, ReadOnlySpan<byte> second)
-    {
-        var differences = 0;
-        for (var i = 0; i < first.Length; i++)
-        {
-            if (first[i] != second[i])
-            {
-                differences++;
-            }
-        }
-
-        return differences;
-    }
 }

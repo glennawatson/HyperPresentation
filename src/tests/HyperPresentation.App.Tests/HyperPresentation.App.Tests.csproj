@@ -4,6 +4,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\Shared\NativeApiLedger.cs" Link="Shared\NativeApiLedger.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\HyperPresentation.App\HyperPresentation.App.csproj" />
   </ItemGroup>
 </Project>

@@ -137,7 +137,7 @@ public class CommandNavigationBenchmarks
     /// <param name="element">The control tree.</param>
     /// <param name="look">The shared look.</param>
     /// <returns>The element host.</returns>
-    private static ElementHost Host(Element element, ControlLook look)
+    private static ElementHost Host(IElement element, ControlLook look)
     {
         var host = ElementHost.Attach(element, look);
         host.Resize(new(0, 0, Width, Height));

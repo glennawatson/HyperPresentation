@@ -19,12 +19,12 @@ internal static class ElementRowPainter
     /// <param name="host">The host.</param>
     /// <param name="view">The view.</param>
     /// <param name="state">Its state.</param>
-    internal static void Draw(IFramePass pass, ElementHost host, RowView view, ControlState state)
+    internal static void Draw(IFramePass pass, ElementHost host, IRowView view, ControlState state)
     {
         var look = host.Look;
         var colors = Shades.View(look, state);
-        ShapePainter.Box(pass, look.Shapes, view.Bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
-        view.Scroll = Math.Clamp(view.Scroll, 0, ElementRows.MostScroll(look, view));
+        Frames.Draw(pass, look, view.Bounds, colors);
+        view.RowViewState.Scroll = Math.Clamp(view.RowViewState.Scroll, 0, ElementRows.MostScroll(look, view));
         var clip = host.Clip;
         if (view is Table table)
         {
@@ -32,7 +32,7 @@ internal static class ElementRowPainter
         }
 
         var area = ElementRows.RowArea(look, view);
-        var inside = clip.Width > 0 ? area.Intersect(clip) : area;
+        var inside = Clipping.Within(area, clip);
         pass.SetClip(inside);
         DrawRows(pass, look, view, area, inside, state);
         if (view is TileView shown)
@@ -41,7 +41,7 @@ internal static class ElementRowPainter
         }
 
         DrawScrollBar(pass, look, view, area);
-        ListPainter.Restore(pass, in clip);
+        Clipping.Restore(pass, in clip);
     }
 
     /// <summary>Draws the rows in view, lighting the current row and the one under the pointer.</summary>
@@ -51,17 +51,17 @@ internal static class ElementRowPainter
     /// <param name="area">The rows' box.</param>
     /// <param name="clip">The clip the rows are drawn in.</param>
     /// <param name="state">The view's state.</param>
-    private static void DrawRows(IFramePass pass, ControlLook look, RowView view, in LayoutRect area, in LayoutRect clip, ControlState state)
+    private static void DrawRows(IFramePass pass, ControlLook look, IRowView view, in LayoutRect area, in LayoutRect clip, ControlState state)
     {
         var height = ElementRows.RowHeight(look, view);
-        var first = Math.Max(0, (int)Math.Floor(view.Scroll / height));
-        var last = Math.Min(view.RowCount - 1, (int)Math.Floor((view.Scroll + area.Height) / height));
+        var first = Math.Max(0, (int)Math.Floor(view.RowViewState.Scroll / height));
+        var last = Math.Min(view.RowCount - 1, (int)Math.Floor((view.RowViewState.Scroll + area.Height) / height));
         var disabled = Shades.Has(state, ControlState.Disabled);
         var palette = look.Palette;
         var current = view.CurrentRow;
         for (var i = first; i <= last; i++)
         {
-            var row = new LayoutRect(area.X, Math.Round(area.Y + (i * height) - view.Scroll), area.Width, height);
+            var row = new LayoutRect(area.X, Math.Round(area.Y + (i * height) - view.RowViewState.Scroll), area.Width, height);
             var ink = disabled ? palette.View.InactiveForeground : palette.View.Foreground;
             if (view is TileView tiles)
             {
@@ -74,7 +74,7 @@ internal static class ElementRowPainter
                 pass.FillRect(row, disabled ? Shades.Fade(palette.Selection.Background, palette.View.Background) : palette.Selection.Background);
                 ink = palette.Selection.Foreground;
             }
-            else if (i == view.HoverRow && !disabled)
+            else if (i == view.RowViewState.HoverRow && !disabled)
             {
                 pass.FillRect(row, ColorMath.WithAlpha(palette.Accent, Shades.RowHighlightAlpha));
             }
@@ -182,9 +182,9 @@ internal static class ElementRowPainter
             return;
         }
 
-        pass.SetClip(clip.Width > 0 ? inner.Intersect(clip) : inner);
+        pass.SetClip(Clipping.Within(inner, clip));
         Labels.Leading(pass, look, inner, text, ink, style);
-        ListPainter.Restore(pass, in clip);
+        Clipping.Restore(pass, in clip);
     }
 
     /// <summary>Draws the scroll bar when the rows run past the view.</summary>
@@ -192,7 +192,7 @@ internal static class ElementRowPainter
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
     /// <param name="area">The rows' box.</param>
-    private static void DrawScrollBar(IFramePass pass, ControlLook look, RowView view, in LayoutRect area)
+    private static void DrawScrollBar(IFramePass pass, ControlLook look, IRowView view, in LayoutRect area)
     {
         var total = view.RowCount * ElementRows.RowHeight(look, view);
         if (total <= area.Height || total <= 0)
@@ -202,6 +202,6 @@ internal static class ElementRowPainter
 
         var width = look.Metrics.ScrollBarWidth;
         var bar = new LayoutRect(area.Right - width, area.Y, width, area.Height);
-        ScrollPainter.Draw(pass, look, bar, view.Scroll / total, area.Height / total, ControlState.None);
+        ScrollPainter.Draw(pass, look, bar, view.RowViewState.Scroll / total, area.Height / total, ControlState.None);
     }
 }

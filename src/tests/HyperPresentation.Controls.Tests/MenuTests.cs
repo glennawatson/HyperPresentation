@@ -6,8 +6,8 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Text;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.HostInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -128,9 +128,10 @@ public sealed class MenuTests
     }
 
     /// <summary>Draws a menu bar with a menu and its submenu open, with real text, beside the test binaries.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Menus_Draw()
+    public async Task Menus_Draw(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width, Height);
         using var text = new FontTextPainter(frame.Backend.Surfaces);
@@ -148,7 +149,7 @@ public sealed class MenuTests
             ElementPainter.Paint(pass, host);
         }
 
-        PngFile.Write(Path.Combine(AppContext.BaseDirectory, "gallery-menus.png"), frame.Backend.FramePixels, Width, Height);
+        await frame.SaveAsync("gallery-menus.png", cancellationToken);
         await Assert.That(host.Menus.Count).IsEqualTo(1 + 1);
     }
 
@@ -184,30 +185,5 @@ public sealed class MenuTests
     /// <param name="frame">The frame.</param>
     /// <param name="content">The tree.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Host(CpuFrame frame, Element content)
-    {
-        var host = ElementHost.Attach(content, TestLook.For(frame.Shapes));
-        host.Resize(new(0, 0, Width, Height));
-        _ = ElementLayout.Update(host);
-        return host;
-    }
-
-    /// <summary>Presses and releases the left button in the middle of a box.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="bounds">The box.</param>
-    private static void Click(ElementHost host, in LayoutRect bounds)
-    {
-        var x = (int)(bounds.X + (bounds.Width / (1 + 1)));
-        var y = (int)(bounds.Y + (bounds.Height / (1 + 1)));
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-        _ = ElementInput.Handle(host, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
-    }
-
-    /// <summary>Presses a key.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="key">The key.</param>
-    /// <param name="held">The modifiers.</param>
-    /// <returns>Whether it was used.</returns>
-    private static bool Press(ElementHost host, Key key, KeyModifiers held) =>
-        ElementInput.Handle(host, new(WindowEventKind.KeyDown, 0, 0, (uint)key, (uint)held));
+    private static ElementHost Host(CpuFrame frame, IElement content) => HostInput.Laid(frame, content, Width, Height);
 }

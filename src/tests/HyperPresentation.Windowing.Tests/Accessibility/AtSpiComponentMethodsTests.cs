@@ -78,14 +78,8 @@ public sealed class AtSpiComponentMethodsTests
     [Test]
     [Arguments(InsideTextBox, InsideTextBox, true)]
     [Arguments(FarAway, FarAway, false)]
-    public async Task Component_TellsWhetherAPointIsInside(int x, int y, bool expected)
-    {
-        await using var harness = await AtSpiHandlerHarness.StartAsync(new());
-
-        var inside = await CallEditAsync(harness, "Contains", PointSignature, (ref MessageWriter writer) => WritePoint(ref writer, x, y, InWindow), ReadBool);
-
-        await Assert.That(inside).IsEqualTo(expected);
-    }
+    public async Task Component_TellsWhetherAPointIsInside(int x, int y, bool expected) =>
+        await Assert.That(await CallAtPointAsync("Contains", x, y, InWindow, ReadBool)).IsEqualTo(expected);
 
     /// <summary>Verifies the element found at a point.</summary>
     /// <param name="x">The horizontal place, from the window's corner.</param>
@@ -96,14 +90,8 @@ public sealed class AtSpiComponentMethodsTests
     [Test]
     [Arguments(InsideTextBox, InsideTextBox, InWindow, ScriptedAccessibleTree.EditPath)]
     [Arguments(FarAway, FarAway, Screen, AtSpiNames.NullPath)]
-    public async Task Component_FindsTheElementAtAPoint(int x, int y, uint coordinateType, string expected)
-    {
-        await using var harness = await AtSpiHandlerHarness.StartAsync(new());
-
-        var found = await CallEditAsync(harness, "GetAccessibleAtPoint", PointSignature, (ref MessageWriter writer) => WritePoint(ref writer, x, y, coordinateType), ReadReferencePath);
-
-        await Assert.That(found).IsEqualTo(expected);
-    }
+    public async Task Component_FindsTheElementAtAPoint(int x, int y, uint coordinateType, string expected) =>
+        await Assert.That(await CallAtPointAsync("GetAccessibleAtPoint", x, y, coordinateType, ReadReferencePath)).IsEqualTo(expected);
 
     /// <summary>Verifies the fixed answers of the component interface.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -151,6 +139,20 @@ public sealed class AtSpiComponentMethodsTests
         var done = await CallEditAsync(harness, member, null, null, ReadBool);
 
         await Assert.That(done).IsFalse();
+    }
+
+    /// <summary>Starts a harness and calls a component method that takes a point on the text box.</summary>
+    /// <typeparam name="T">The type of the result.</typeparam>
+    /// <param name="member">The method.</param>
+    /// <param name="x">The horizontal place.</param>
+    /// <param name="y">The vertical place.</param>
+    /// <param name="coordinateType">What the place is measured from.</param>
+    /// <param name="reader">Reads the result.</param>
+    /// <returns>The result.</returns>
+    private static async Task<T> CallAtPointAsync<T>(string member, int x, int y, uint coordinateType, MessageValueReader<T> reader)
+    {
+        await using var harness = await AtSpiHandlerHarness.StartAsync(new());
+        return await CallEditAsync(harness, member, PointSignature, (ref MessageWriter writer) => WritePoint(ref writer, x, y, coordinateType), reader);
     }
 
     /// <summary>Calls a component method on the text box.</summary>

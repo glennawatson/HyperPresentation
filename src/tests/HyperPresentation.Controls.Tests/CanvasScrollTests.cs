@@ -133,6 +133,58 @@ public sealed class CanvasScrollTests
         await Assert.That(driver.Host.Pressed).IsNull();
     }
 
+    /// <summary>
+    /// Checks that a thumb grabbed before the canvas is disabled no longer drags, a press on the track does not drag as the pointer
+    /// moves, and a canvas that takes no focus is pressed without focus.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Pointer_ThumbOfADisabledCanvas_StaysPut()
+    {
+        const int trackAcross = Side - 1;
+        var content = new RecordingCanvasContent();
+        using var canvas = new Canvas { Content = content, IsFocusable = false };
+        using var driver = new ElementDriver(canvas, Side, Side);
+        canvas.SetScrollExtent(new(Extent, Extent));
+
+        _ = driver.Down(trackAcross, 1);
+        var focused = driver.Host.Focused;
+        var grabbed = canvas.BarPress?.ThumbGrab is not null && driver.Host.Pressed == canvas;
+        canvas.IsEnabled = false;
+        _ = driver.Move(Extent, Extent);
+        var scroll = canvas.Scroll;
+        _ = driver.Up(Extent, Extent);
+        canvas.IsEnabled = true;
+        _ = driver.Down(trackAcross, Side >> 1);
+        var paged = canvas.Scroll;
+        _ = driver.Move(trackAcross, Side - 1);
+        var afterTrackMove = canvas.Scroll;
+        _ = driver.Up(trackAcross, Side - 1);
+
+        await Assert.That(afterTrackMove).IsEqualTo(paged);
+        await Assert.That(grabbed).IsTrue();
+        await Assert.That(focused).IsNull();
+        await Assert.That(scroll.Y).IsEqualTo(0);
+    }
+
+    /// <summary>Checks that a canvas with an accessible tree resizes its viewport without a screen reader, and after leaving its window.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Resize_WithAnAccessibleTreeButNoReader_KeepsTheViewport()
+    {
+        using var canvas = new Canvas { AccessibleContent = new RecordingAccessibleCanvas() };
+        using var root = new Column();
+        root.Add(canvas);
+        using var driver = new ElementDriver(root, Side, Side);
+        canvas.SetScrollExtent(new(Extent, Extent));
+        var attached = canvas.Scroll.Viewport;
+        _ = root.Remove(canvas);
+        canvas.SetScrollExtent(default);
+
+        await Assert.That(attached.Width).IsLessThan(canvas.Bounds.Width);
+        await Assert.That(canvas.Scroll.Viewport).IsEqualTo(new(canvas.Bounds.Width, canvas.Bounds.Height));
+    }
+
     /// <summary>Checks that invalid ranges cannot poison the viewport or offsets.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

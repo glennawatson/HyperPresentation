@@ -22,6 +22,15 @@ internal static class LayoutEmitter
     /// <summary>The line that closes a member's body.</summary>
     private const string CloseMember = "    }";
 
+    /// <summary>The line that opens a block inside a member.</summary>
+    private const string OpenBlock = "        {";
+
+    /// <summary>The line that closes a block inside a member.</summary>
+    private const string CloseBlock = "        }";
+
+    /// <summary>The documentation of a <c>Bind</c> method's view model.</summary>
+    private const string ViewModelParameter = "    /// <param name=\"viewModel\">The view model.</param>";
+
     /// <summary>The disposable the bind method gathers subscriptions in.</summary>
     private const string Bag = "global::ReactiveUI.Primitives.Disposables.MultipleDisposable";
 
@@ -93,10 +102,10 @@ internal static class LayoutEmitter
                 .Append("    public ").Append(element.TypeName).Append(' ').AppendLine(element.Property)
                 .AppendLine(OpenMember)
                 .AppendLine("        get")
-                .AppendLine("        {")
+                .AppendLine(OpenBlock)
                 .AppendLine("            _ = Content;")
                 .Append("            return ").Append(element.Field).AppendLine("!;")
-                .AppendLine("        }")
+                .AppendLine(CloseBlock)
                 .AppendLine(CloseMember)
                 .AppendLine();
         }
@@ -155,16 +164,29 @@ internal static class LayoutEmitter
             .AppendLine("    /// Links the elements to a view model: observables reach the elements as their values change, and the user's changes and")
             .AppendLine("    /// signals reach the view model. Dispose the result to unlink them, as when the view closes.")
             .AppendLine("    /// </summary>")
-            .AppendLine("    /// <param name=\"viewModel\">The view model.</param>")
+            .AppendLine(ViewModelParameter)
             .AppendLine("    /// <returns>The subscriptions; dispose them to unlink the view.</returns>")
-            .Append("    public global::System.IDisposable Bind(").Append(plan.ViewModel).AppendLine(" viewModel)")
+            .Append("    public global::System.IDisposable Bind(").Append(plan.ViewModel).AppendLine(" viewModel) =>")
+            .AppendLine("        Bind(viewModel, global::Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);")
+            .AppendLine()
+            .AppendLine("    /// <summary>Links the elements to a view model, reporting a failure that ends a binding to a logger.</summary>")
+            .AppendLine(ViewModelParameter)
+            .AppendLine("    /// <param name=\"logger\">The logger a failure that ends a binding is reported to.</param>")
+            .AppendLine("    /// <returns>The subscriptions; dispose them to unlink the view.</returns>")
+            .Append("    public global::System.IDisposable Bind(").Append(plan.ViewModel).AppendLine(" viewModel, global::Microsoft.Extensions.Logging.ILogger logger)")
             .AppendLine(OpenMember)
             .AppendLine("        if (viewModel is null)")
-            .AppendLine("        {")
+            .AppendLine(OpenBlock)
             .AppendLine("            throw new global::System.ArgumentNullException(nameof(viewModel));")
-            .AppendLine("        }")
+            .AppendLine(CloseBlock)
+            .AppendLine()
+            .AppendLine("        if (logger is null)")
+            .AppendLine(OpenBlock)
+            .AppendLine("            throw new global::System.ArgumentNullException(nameof(logger));")
+            .AppendLine(CloseBlock)
             .AppendLine()
             .AppendLine("        _ = Content;")
+            .Append(plan.Bindings.Count > 0 ? "        var onError = global::HyperPresentation.Core.Diagnostics.LogMessages.SignalFailures(logger);\n" : string.Empty)
             .Append("        var bindings = new ").Append(Bag).AppendLine("();");
         foreach (var statement in plan.Bindings)
         {
@@ -185,7 +207,7 @@ internal static class LayoutEmitter
 
         _ = code.AppendLine()
             .AppendLine("    /// <summary>Called once the bindings are made, to add more in code; what is added to the bindings is disposed with them.</summary>")
-            .AppendLine("    /// <param name=\"viewModel\">The view model.</param>")
+            .AppendLine(ViewModelParameter)
             .AppendLine("    /// <param name=\"bindings\">The bindings.</param>")
             .Append("    ").Append(plan.BoundHook).Append(" partial void OnBound(").Append(plan.ViewModel).Append(" viewModel, ").Append(Bag).AppendLine(" bindings);");
     }

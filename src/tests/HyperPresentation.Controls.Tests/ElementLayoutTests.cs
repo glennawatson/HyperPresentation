@@ -49,8 +49,8 @@ public sealed class ElementLayoutTests
         row.Add(three);
         using var host = Laid(frame, row);
 
-        var spare = ViewWidth - one.Desired.Width - three.Desired.Width - host.Look.Metrics.Spacing;
-        await Assert.That(three.Bounds.Width - three.Desired.Width).IsEqualTo(Math.Round(spare * (1 + 1) / (1 + 1 + 1))).Within(1);
+        var spare = ViewWidth - one.ElementState.Desired.Width - three.ElementState.Desired.Width - host.Look.Metrics.Spacing;
+        await Assert.That(three.Bounds.Width - three.ElementState.Desired.Width).IsEqualTo(Math.Round(spare * (1 + 1) / (1 + 1 + 1))).Within(1);
         await Assert.That(three.Bounds.X).IsEqualTo(one.Bounds.Right + host.Look.Metrics.Spacing).Within(1);
         await Assert.That(hidden.Bounds.Width).IsEqualTo(0);
     }
@@ -105,15 +105,44 @@ public sealed class ElementLayoutTests
         await Assert.That(host.NeedsLayout).IsTrue();
     }
 
+    /// <summary>Verifies that a combo box's list opens above it when only that side has room, and below it when neither has.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ListOf_OpensAboveOnlyWhenItFitsThere()
+    {
+        const int many = 40;
+        var combo = new ComboBox { Items = ["a", "b"] };
+        var column = new Column();
+        column.Add(new Spacer());
+        column.Add(combo);
+        using var driver = new ElementDriver(column, ViewWidth, ViewHeight);
+
+        var above = ElementLayout.ListOf(driver.Host, combo);
+        combo.Items = [.. Enumerable.Range(0, many).Select(static item => item.ToString(System.Globalization.CultureInfo.InvariantCulture))];
+        var below = ElementLayout.ListOf(driver.Host, combo);
+
+        await Assert.That(above.Bottom).IsLessThanOrEqualTo(combo.Bounds.Y);
+        await Assert.That(below.Y).IsGreaterThanOrEqualTo(combo.Bounds.Bottom);
+    }
+
+    /// <summary>Verifies that a popup with no element to open under sits at the top of the viewport.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Popup_WithoutAnAnchor_OpensAtTheTop()
+    {
+        var popup = new Label { Text = "Loose" };
+        using var driver = new ElementDriver(new Column(), ViewWidth, ViewHeight);
+
+        driver.Host.OpenPopup(popup);
+        driver.Layout();
+
+        await Assert.That(popup.Bounds.X).IsEqualTo(0);
+        await Assert.That(popup.Bounds.Y).IsEqualTo(ElementLayout.ListGap(driver.Host.Look));
+    }
+
     /// <summary>Makes a host over a tree and lays it out.</summary>
     /// <param name="frame">The frame whose backend the look draws with.</param>
     /// <param name="content">The tree.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Laid(CpuFrame frame, Element content)
-    {
-        var host = ElementHost.Attach(content, TestLook.For(frame.Shapes));
-        host.Resize(new(0, 0, ViewWidth, ViewHeight));
-        _ = ElementLayout.Update(host);
-        return host;
-    }
+    private static ElementHost Laid(CpuFrame frame, IElement content) => HostInput.Laid(frame, content, ViewWidth, ViewHeight);
 }

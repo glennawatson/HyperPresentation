@@ -7,12 +7,6 @@ using System.Diagnostics;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A panel that lays its children out top to bottom.</summary>
+[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("Column {Name}: {Children.Count} children")]
-public sealed class Column : Panel
-{
-    /// <summary>Initializes a new instance of the <see cref="Column"/> class.</summary>
-    public Column()
-        : base(Orientation.Vertical)
-    {
-    }
-}
+public sealed partial class Column : IPanel;

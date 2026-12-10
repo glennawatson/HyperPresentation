@@ -7,15 +7,10 @@ using System.Diagnostics;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A framed group of controls under a heading, laid out top to bottom, as a KDE group box.</summary>
+[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("Group {Name}: {Title}")]
-public sealed class Group : Panel
+public sealed partial class Group
 {
-    /// <summary>Initializes a new instance of the <see cref="Group"/> class.</summary>
-    public Group()
-        : base(Orientation.Vertical)
-    {
-    }
-
     /// <summary>Gets or sets the heading over the frame; empty for none.</summary>
     public string Title
     {

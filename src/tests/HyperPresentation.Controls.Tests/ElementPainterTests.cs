@@ -102,8 +102,15 @@ public sealed class ElementPainterTests
         driver.Host.ToolTipShown = true;
 
         driver.Paint();
+        var hovered = driver.Host.Hovered;
 
-        await Assert.That(driver.Host.Hovered).IsEqualTo(low);
+        // A shown tip with nothing under the pointer, or over a control with no tip, draws no tip.
+        driver.Host.Hovered = null;
+        driver.Paint();
+        driver.Host.Hovered = spacer;
+        driver.Paint();
+
+        await Assert.That(hovered).IsEqualTo(low);
     }
 
     /// <summary>Verifies the state an element is drawn in for each combination of hover, press, focus and use.</summary>

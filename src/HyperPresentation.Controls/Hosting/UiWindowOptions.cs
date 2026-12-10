@@ -4,6 +4,8 @@
 
 using System.Diagnostics;
 using HyperPresentation.Controls.Theming;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HyperPresentation.Controls.Hosting;
 
@@ -31,4 +33,7 @@ public sealed record UiWindowOptions(string Title, int Width, int Height)
 
     /// <summary>Gets how long the pointer rests on a control before its tool tip shows, in milliseconds.</summary>
     public int ToolTipDelay { get; init; } = 700;
+
+    /// <summary>Gets the logger the window and its controls report failures to; nothing is written unless the app gives one.</summary>
+    public ILogger Logger { get; init; } = NullLogger.Instance;
 }

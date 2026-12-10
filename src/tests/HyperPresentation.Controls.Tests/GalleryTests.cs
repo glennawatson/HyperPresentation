@@ -32,13 +32,14 @@ public sealed class GalleryTests
     /// <summary>Verifies that the gallery draws in both schemes, filling the window with its own background.</summary>
     /// <param name="dark">Whether to draw the dark scheme.</param>
     /// <param name="breeze">Whether to draw KDE's Breeze instead of HyperPresentation's soft scheme.</param>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Arguments(false, false)]
     [Arguments(true, false)]
     [Arguments(false, true)]
     [Arguments(true, true)]
-    public async Task Gallery_DrawsEveryControl(bool dark, bool breeze)
+    public async Task Gallery_DrawsEveryControl(bool dark, bool breeze, CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(FrameWidth, FrameHeight);
         var palette = breeze ? BreezePalettes.For(dark) : SoftPalettes.For(dark);
@@ -49,7 +50,7 @@ public sealed class GalleryTests
             Draw(pass, look);
         }
 
-        PngFile.Write(Path.Combine(AppContext.BaseDirectory, $"gallery-{(breeze ? "breeze" : "soft")}-{(dark ? "dark" : "light")}.png"), frame.Backend.FramePixels, FrameWidth, FrameHeight);
+        await frame.SaveAsync($"gallery-{(breeze ? "breeze" : "soft")}-{(dark ? "dark" : "light")}.png", cancellationToken);
         await Assert.That(frame.Pixel(FrameWidth - 1, FrameHeight - 1)).IsEqualTo(palette.Window.Background);
     }
 

@@ -25,7 +25,7 @@ public sealed class FontFaceTests
     [Arguments(TextFamily.Mono, true, false)]
     public async Task Bundled_Opens(TextFamily family, bool bold, bool italic)
     {
-        var face = BundledFaces.Get(family, bold, italic);
+        var face = new BundledFaces().Get(family, bold, italic);
 
         await Assert.That(face).IsNotNull();
         await Assert.That(face!.Has(new('A'))).IsTrue();
@@ -38,8 +38,8 @@ public sealed class FontFaceTests
     [Test]
     public async Task Measure_GrowsWithTheText()
     {
-        var sans = BundledFaces.Get(TextFamily.Sans, false, false)!;
-        var mono = BundledFaces.Get(TextFamily.Mono, false, false)!;
+        var sans = new BundledFaces().Get(TextFamily.Sans, false, false)!;
+        var mono = new BundledFaces().Get(TextFamily.Mono, false, false)!;
 
         await Assert.That(sans.Measure("Hello world", Size)).IsGreaterThan(sans.Measure("Hello", Size));
         await Assert.That(sans.Measure("iii", Size)).IsLessThan(sans.Measure("WWW", Size));

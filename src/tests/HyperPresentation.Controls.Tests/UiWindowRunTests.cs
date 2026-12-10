@@ -179,6 +179,35 @@ public sealed class UiWindowRunTests
         await Assert.That(window.Cursor).IsEqualTo(PointerCursor.Arrow);
     }
 
+    /// <summary>Verifies the pointer shape chosen for every kind of element, held canvas and table edge.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CursorFor_CoversEveryKindOfElement()
+    {
+        using var window = new FakeWindow(Width, Height);
+        var canvas = new Canvas { Cursor = PointerCursor.Hand };
+        canvas.SetScrollExtent(new(0, Height + Height));
+        using var ui = UiWindow.Attach(window, canvas, new("Form", 0, 0));
+        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+        var host = ui.Host;
+
+        host.Pressed = canvas;
+        var heldContent = UiWindow.CursorFor(canvas, host);
+        canvas.BarPress = new(Orientation.Vertical, null);
+        var heldBar = UiWindow.CursorFor(canvas, host);
+        host.Pressed = null;
+
+        await Assert.That(heldContent).IsEqualTo(PointerCursor.Hand);
+        await Assert.That(heldBar).IsEqualTo(PointerCursor.Arrow);
+        await Assert.That(UiWindow.CursorFor(null, host)).IsEqualTo(PointerCursor.Arrow);
+        await Assert.That(UiWindow.CursorFor(new TextField(), host)).IsEqualTo(PointerCursor.Text);
+        await Assert.That(UiWindow.CursorFor(new Canvas { Cursor = PointerCursor.Move }, host)).IsEqualTo(PointerCursor.Move);
+        await Assert.That(UiWindow.CursorFor(new SheetView(), host)).IsEqualTo(PointerCursor.Arrow);
+        await Assert.That(UiWindow.CursorFor(new Table { Resizing = 0 }, host)).IsEqualTo(PointerCursor.ResizeAcross);
+        await Assert.That(UiWindow.CursorFor(new Table { HoverEdge = 0 }, host)).IsEqualTo(PointerCursor.ResizeAcross);
+        await Assert.That(UiWindow.CursorFor(new Table(), host)).IsEqualTo(PointerCursor.Arrow);
+    }
+
     /// <summary>Verifies that disposing a window disposes what it owns, and that it can be disposed once.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -198,7 +227,7 @@ public sealed class UiWindowRunTests
     /// <summary>Makes a column of an element.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The column.</returns>
-    private static Column Column(Element element)
+    private static Column Column(IElement element)
     {
         var column = new Column();
         column.Add(element);
@@ -208,7 +237,7 @@ public sealed class UiWindowRunTests
     /// <summary>Moves the pointer to the middle of an element.</summary>
     /// <param name="window">The window.</param>
     /// <param name="element">The element.</param>
-    private static void Move(FakeWindow window, Element element) =>
+    private static void Move(FakeWindow window, IElement element) =>
         window.Raise(new(WindowEventKind.PointerMoved, (int)ElementDriver.MiddleX(element), (int)ElementDriver.MiddleY(element), 0, 0));
 
     /// <summary>Moves the pointer onto a split view's divider.</summary>

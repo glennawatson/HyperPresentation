@@ -15,7 +15,7 @@ internal sealed class OpenMenu
     /// <param name="source">The menu or item whose children the menu shows.</param>
     /// <param name="anchor">Where the menu was requested.</param>
     /// <param name="back">The Back row for a replacement submenu, or null.</param>
-    internal OpenMenu(Panel source, in LayoutRect anchor, MenuItem? back)
+    internal OpenMenu(IPanel source, in LayoutRect anchor, MenuItem? back)
     {
         Source = source;
         Anchor = anchor;
@@ -23,7 +23,7 @@ internal sealed class OpenMenu
     }
 
     /// <summary>Gets the menu or item whose children the menu shows.</summary>
-    internal Panel Source { get; }
+    internal IPanel Source { get; }
 
     /// <summary>Gets where the menu was requested.</summary>
     internal LayoutRect Anchor { get; }
@@ -49,7 +49,7 @@ internal sealed class OpenMenu
     /// <summary>Gets the element at a row, including the Back row when present.</summary>
     /// <param name="row">The row's index.</param>
     /// <returns>The row element.</returns>
-    internal Element At(int row)
+    internal IElement At(int row)
     {
         if (Back is not { } back)
         {

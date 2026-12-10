@@ -9,6 +9,7 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.WindowInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -140,9 +141,10 @@ public sealed class CollectionsTests
     }
 
     /// <summary>Draws a checklist, a ticked slider and tiles in the soft light scheme.</summary>
+    /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Gallery_DrawsCollections()
+    public async Task Gallery_DrawsCollections(CancellationToken cancellationToken)
     {
         using var frame = new CpuFrame(Width, Height);
         var list = new ListView { Items = ["Colours", "Spacing", "Sounds"], IsMultiSelect = true, VisibleRows = 1 + 1 + 1 };
@@ -154,7 +156,7 @@ public sealed class CollectionsTests
         var column = new Column { Padding = Side >> 1 >> 1 };
         column.Add(row);
         column.Add(tiles);
-        using var host = ElementsGallery.Draw(frame, Theming.SoftPalettes.Light, "elements-collections.png", column);
+        using var host = await ElementsGallery.DrawAsync(frame, Theming.SoftPalettes.Light, "elements-collections.png", column, cancellationToken);
 
         await Assert.That(tiles.Columns).IsGreaterThan(1);
     }
@@ -179,36 +181,4 @@ public sealed class CollectionsTests
 
         return tiles;
     }
-
-    /// <summary>Opens a window on one element in a column.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="element">The element.</param>
-    /// <returns>The running window.</returns>
-    private static Hosting.UiWindow Open(FakeWindow window, Element element)
-    {
-        var column = new Column();
-        column.Add(element);
-        var ui = Hosting.UiWindow.Attach(window, column, new("Collections", 0, 0));
-        Draw(window);
-        return ui;
-    }
-
-    /// <summary>Asks the window to draw.</summary>
-    /// <param name="window">The window.</param>
-    private static void Draw(FakeWindow window) => window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
-
-    /// <summary>Clicks a point.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="x">The x.</param>
-    /// <param name="y">The y.</param>
-    private static void Click(FakeWindow window, int x, int y)
-    {
-        window.Raise(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-        window.Raise(new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
-    }
-
-    /// <summary>Presses a key.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="key">The key.</param>
-    private static void Press(FakeWindow window, Key key) => window.Raise(new(WindowEventKind.KeyDown, 0, 0, (uint)key, 0));
 }

@@ -12,8 +12,9 @@ namespace HyperPresentation.Controls.Elements;
 /// A list of text rows of which one can be chosen. Only the rows in view are measured and drawn, so a list of a hundred
 /// thousand items costs a frame no more than a list of ten.
 /// </summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ListView {Name}: {Items.Count} items")]
-public sealed class ListView : Element
+public sealed partial class ListView
 {
     /// <summary>The rows a list shows when no height is asked for.</summary>
     private const int DefaultRows = 8;
@@ -150,8 +151,8 @@ public sealed class ListView : Element
         _activated.OnNext(_selectedIndex);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _selectionChanged.OnCompleted();
         _selectionChanged.Dispose();

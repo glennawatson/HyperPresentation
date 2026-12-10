@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
 using ReactiveUI.Primitives;
 
@@ -13,6 +14,9 @@ public sealed class BreadcrumbTests
 {
     /// <summary>The number of times a place is gone back to.</summary>
     private const int Pair = 2;
+
+    /// <summary>The width of a frame that fits a short trail.</summary>
+    private const int Wide = 400;
 
     /// <summary>The place the user is in.</summary>
     private const string Current = "Guide";
@@ -60,11 +64,31 @@ public sealed class BreadcrumbTests
         var away = ElementBreadcrumbs.Hover(host, crumbs, bounds.Right + bounds.Width);
         host.Focus(crumbs);
         driver.Paint();
+        var current = BreadcrumbPainter.CrumbBounds(host.Look, bounds, crumbs.Items, crumbs.Items.Count - 1);
+        var onCurrent = ElementBreadcrumbs.Hover(host, crumbs, current.X + 1);
 
         await Assert.That(lit).IsTrue();
         await Assert.That(same).IsFalse();
         await Assert.That(away).IsTrue();
+        await Assert.That(onCurrent).IsFalse();
         await Assert.That(crumbs.HoverCrumb).IsEqualTo(-1);
+    }
+
+    /// <summary>Verifies that a disabled trail draws, with a lit link, without failing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Draw_Disabled_DrawsEveryPlace()
+    {
+        IReadOnlyList<string> items = ["Home", Current];
+        using var frame = new CpuFrame(Wide, Wide);
+        var look = TestLook.For(frame.Shapes);
+        var bounds = new Core.Layout.LayoutRect(0, 0, Wide, look.Metrics.ControlHeight);
+        using (var pass = frame.Backend.BeginFrame())
+        {
+            BreadcrumbPainter.Draw(pass, look, bounds, items, 0, 0, ControlState.Disabled | ControlState.Focused);
+        }
+
+        await Assert.That(BreadcrumbPainter.CrumbAt(look, bounds, items, 1)).IsEqualTo(0);
     }
 
     /// <summary>Verifies the keys: the arrows clamp, Home and End jump, Enter goes back, and a trail of one place uses none.</summary>

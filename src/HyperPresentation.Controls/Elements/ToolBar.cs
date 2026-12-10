@@ -7,15 +7,10 @@ using System.Diagnostics;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A row of tool buttons and other controls across a window, on the header colours.</summary>
+[GeneratedElement(ElementShape.Children, Orientation.Horizontal)]
 [DebuggerDisplay("ToolBar {Name}: {Children.Count} children")]
-public sealed class ToolBar : Panel
+public sealed partial class ToolBar
 {
-    /// <summary>Initializes a new instance of the <see cref="ToolBar"/> class.</summary>
-    public ToolBar()
-        : base(Orientation.Horizontal)
-    {
-    }
-
     /// <summary>Gets or sets whether commands flow to another row when the bar is too narrow.</summary>
     public bool Wrap
     {

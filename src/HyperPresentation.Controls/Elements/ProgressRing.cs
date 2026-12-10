@@ -7,8 +7,9 @@ using System.Diagnostics;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>How far work has gone, as a ring of dots that fill clockwise, for a small space such as beside a file's name.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ProgressRing {Name}: {Value}")]
-public sealed class ProgressRing : Element
+public sealed partial class ProgressRing
 {
     /// <summary>Gets or sets how far the work has gone, from 0 to 1.</summary>
     public double Value
@@ -23,10 +24,4 @@ public sealed class ProgressRing : Element
         get;
         set => SetPaint(ref field, value ?? string.Empty);
     } = string.Empty;
-
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
-    {
-        // A progress ring signals nothing.
-    }
 }

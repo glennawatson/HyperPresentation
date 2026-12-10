@@ -10,8 +10,9 @@ namespace HyperPresentation.Controls.Elements;
 /// A level within a range, such as storage used or reading time left, as a thick bar that is green, then amber from
 /// <see cref="Warning"/>, then red from <see cref="Critical"/>. Unlike a progress bar it measures a quantity, not work.
 /// </summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Meter {Name}: {Value} of {Maximum}")]
-public sealed class Meter : Element
+public sealed partial class Meter
 {
     /// <summary>Gets or sets the level, kept between 0 and the most.</summary>
     public double Value
@@ -50,10 +51,4 @@ public sealed class Meter : Element
 
     /// <summary>Gets the level as a share of the most, from 0 to 1.</summary>
     public double Fraction => Value / Maximum;
-
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
-    {
-        // A meter signals nothing.
-    }
 }

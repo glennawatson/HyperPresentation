@@ -92,7 +92,7 @@ A month of days to choose a date from, its weeks starting on the culture's first
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
-| `month` | ISO date | The month shown; any day in it will do. |
+| `month` | ISO date | The month shown; any day in it will do. The first and last months there are show their neighbours, so the six-week grid fits. |
 | `selectedDate` | ISO date | The chosen date, or null. Setting it from code signals nothing. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
@@ -220,7 +220,7 @@ A date shown in the culture's short form, which opens a calendar under itself on
 
 ## Dialog
 
-A modal dialog: a framed column of controls under a heading, shown over the window with Dialog). While it is open the window behind is dimmed and takes no input, the keyboard moves only among the dialog's controls, Enter presses its default button and Escape closes it.
+A modal dialog: a framed column of controls under a heading, shown over the window with ShowDialog. While it is open the window behind is dimmed and takes no input, the keyboard moves only among the dialog's controls, Enter presses its default button and Escape closes it.
 
 `children`: The elements inside, in order.
 
@@ -430,7 +430,7 @@ A list of text rows of which one can be chosen. Only the rows in view are measur
 
 ## Menu
 
-A menu of items and separators shown where it is asked for, such as under the pointer for a right click, with Double).
+A menu of items and separators shown where it is asked for, such as under the pointer for a right click, with ShowMenu.
 
 `children`: The menu's items and separators.
 
@@ -552,7 +552,7 @@ A number typed or stepped: a field with arrows at its end. The arrow keys, the p
 
 ## Popover
 
-A small raised panel of controls opened under the element it belongs to, such as a zoom field under a toolbar button, with Element). It takes the keyboard while open; a press outside it or Escape closes it, and the keyboard goes back where it was. It is not placed in a layout's tree itself.
+A small raised panel of controls opened under the element it belongs to, such as a zoom field under a toolbar button, with ShowPopover. It takes the keyboard while open; a press outside it or Escape closes it, and the keyboard goes back where it was. It is not placed in a layout's tree itself.
 
 `children`: The elements inside, in order.
 

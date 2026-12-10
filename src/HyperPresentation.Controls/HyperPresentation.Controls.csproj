@@ -5,9 +5,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="HyperCodecs" />
     <ProjectReference Include="..\HyperPresentation.Text\HyperPresentation.Text.csproj" />
     <!-- Built first so the package can carry it; nothing here references its types. -->
-    <ProjectReference Include="..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
 
   <!-- The layout generator and analyzer ship in the package, with the props that hand every *.ui.json layout to them. -->
@@ -19,5 +20,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="HyperPresentation.Controls.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Benchmarks" />
   </ItemGroup>
 </Project>

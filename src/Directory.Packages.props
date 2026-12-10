@@ -5,10 +5,10 @@
   </PropertyGroup>
 
   <PropertyGroup Label="Shared Version Variables">
-    <TUnitVersion>1.88.1</TUnitVersion>
+    <TUnitVersion>1.90.6</TUnitVersion>
     <!-- StyleSharp.Analyzers, PerformanceSharp.Analyzers and SecuritySharp.Analyzers ship from the
          same release pipeline and always share a version. -->
-    <RoslynCommonAnalyzersVersion>5.2.0</RoslynCommonAnalyzersVersion>
+    <RoslynCommonAnalyzersVersion>5.6.0</RoslynCommonAnalyzersVersion>
   </PropertyGroup>
 
   <ItemGroup Label="ReactiveUI">
@@ -19,8 +19,13 @@
     <PackageVersion Include="Tmds.DBus.Protocol" Version="0.95.2" />
   </ItemGroup>
 
+  <ItemGroup Label="Imaging">
+    <PackageVersion Include="HyperCodecs" Version="2.0.0" />
+  </ItemGroup>
+
   <ItemGroup Label="Testing">
     <PackageVersion Include="TUnit" Version="$(TUnitVersion)" />
+    <PackageVersion Include="CsCheck" Version="5.0.2" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
     <PackageVersion Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="4.0.2" />
@@ -41,14 +46,12 @@
   <Choose>
     <When Condition="'$(TargetFramework)' != '' And $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">
       <ItemGroup>
-        <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
-        <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
       </ItemGroup>
     </When>
     <Otherwise>
       <ItemGroup>
-        <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.16" />
-        <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
       </ItemGroup>
     </Otherwise>
   </Choose>

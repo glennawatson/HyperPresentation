@@ -38,26 +38,20 @@ public static class ColorDialogs
         return Signal.CreateWithState<uint, DrawnColor>(new(host, title ?? string.Empty, initial), static (shown, observer) => shown.Open(observer));
     }
 
-    /// <summary>One drawn colour dialog.</summary>
-    /// <param name="host">The tree's host.</param>
-    /// <param name="title">The heading.</param>
-    /// <param name="initial">The colour it starts on.</param>
-    private sealed class DrawnColor(ElementHost host, string title, uint initial)
+    /// <summary>What a drawn colour dialog shows; each subscription shows its own dialog and answers once.</summary>
+    /// <param name="Host">The tree's host.</param>
+    /// <param name="Title">The heading.</param>
+    /// <param name="Initial">The colour it starts on.</param>
+    private sealed record DrawnColor(ElementHost Host, string Title, uint Initial)
     {
-        /// <summary>One once the user has answered or the dialog was taken down.</summary>
-        private int _answered;
-
-        /// <summary>The dialog, once shown.</summary>
-        private Dialog? _dialog;
-
         /// <summary>Builds and shows the dialog, and reports the colour chosen.</summary>
         /// <param name="observer">The observer.</param>
         /// <returns>What closes the dialog and ends the subscriptions.</returns>
         internal SingleDisposable Open(IObserver<uint> observer)
         {
-            var dialog = new Dialog { Title = title };
-            _dialog = dialog;
-            var swatches = new ColorPicker { SelectedColor = initial };
+            var dialog = new Dialog { Title = Title };
+            var answer = new DialogAnswer(dialog);
+            var swatches = new ColorPicker { SelectedColor = Initial };
             var cancel = new Button { Text = "Cancel" };
             var ok = new Button { Text = "OK", IsDefault = true };
             var buttons = new DialogButtons();
@@ -65,37 +59,28 @@ public static class ColorDialogs
             buttons.Add(ok);
             dialog.Add(swatches);
             dialog.Add(buttons);
+            var onError = LogMessages.SignalFailures(Host.Logger);
             var subscriptions = new MultipleDisposable
             {
-                ok.Clicked.SubscribeSafe(_ => Answer(observer, dialog, swatches.SelectedColor), UiLog.Error),
-                cancel.Clicked.SubscribeSafe(_ => Answer(observer, dialog, null), UiLog.Error),
-                dialog.Closed.SubscribeSafe(_ => Answer(observer, dialog, null), UiLog.Error),
+                ok.Clicked.SubscribeSafe(_ => Answer(answer, observer, swatches.SelectedColor), onError),
+                cancel.Clicked.SubscribeSafe(_ => Answer(answer, observer, null), onError),
+                dialog.Closed.SubscribeSafe(_ => Answer(answer, observer, null), onError),
             };
-            host.ShowDialog(dialog);
-            return subscriptions.DisposeWith(TakeDown);
+            Host.ShowDialog(dialog);
+            return subscriptions.DisposeWith(answer.TakeDown);
         }
 
-        /// <summary>Takes the dialog down when the subscription ends.</summary>
-        private void TakeDown()
-        {
-            _ = Interlocked.Exchange(ref _answered, 1);
-            _dialog?.Close();
-            _dialog?.Dispose();
-            _dialog = null;
-        }
-
-        /// <summary>Reports the colour once, or nothing for a cancel, and closes the dialog.</summary>
+        /// <summary>Reports the colour once, or nothing for a cancel.</summary>
+        /// <param name="answer">The dialog's one answer.</param>
         /// <param name="observer">The observer.</param>
-        /// <param name="dialog">The dialog.</param>
         /// <param name="color">The colour, or <see langword="null"/> for a cancel.</param>
-        private void Answer(IObserver<uint> observer, Dialog dialog, uint? color)
+        private static void Answer(DialogAnswer answer, IObserver<uint> observer, uint? color)
         {
-            if (Interlocked.Exchange(ref _answered, 1) != 0)
+            if (!answer.TryAnswer())
             {
                 return;
             }
 
-            dialog.Close();
             if (color is { } chosen)
             {
                 observer.OnNext(chosen);

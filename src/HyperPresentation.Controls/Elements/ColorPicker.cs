@@ -12,8 +12,9 @@ namespace HyperPresentation.Controls.Elements;
 /// A set of named colour swatches to choose one from, as a radio set: a click or the arrow keys choose at once. The default set is
 /// twelve muted colours that sit well together; an app gives its own with <see cref="Colors"/> and <see cref="ColorNames"/>.
 /// </summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ColorPicker {Name}: {SelectedColor}")]
-public sealed class ColorPicker : Element
+public sealed partial class ColorPicker
 {
     /// <summary>The swatches in a row when none are asked for.</summary>
     private const int DefaultColumns = 6;
@@ -99,8 +100,8 @@ public sealed class ColorPicker : Element
         _colorChanged.OnNext(SelectedColor);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _colorChanged.OnCompleted();
         _colorChanged.Dispose();

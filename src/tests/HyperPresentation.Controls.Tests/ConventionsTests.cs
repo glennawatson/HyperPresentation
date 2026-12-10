@@ -5,7 +5,7 @@
 using HyperPresentation.Controls.Conventions;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
+using static HyperPresentation.Controls.Tests.WindowInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -77,6 +77,33 @@ public sealed class ConventionsTests
         await Assert.That(windowsWord).IsEqualTo("calm".Length);
     }
 
+    /// <summary>
+    /// Verifies that a field's keys follow its host's conventions when it has a host, whatever platform the tests run on, and the
+    /// running platform's when it has none.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Key_FollowsTheHostsConventions()
+    {
+        using var window = new FakeWindow(Width, Height);
+        var hosted = new TextField { Text = Words };
+        var loose = new TextField { Text = Words };
+        using var ui = Open(window, hosted);
+        ui.Host.Conventions = InputConventions.MacOS;
+
+        hosted.MoveCaret(0);
+        _ = ElementTextInput.Key(hosted, Key.Right, KeyModifiers.Control, null);
+        loose.MoveCaret(0);
+        _ = ElementTextInput.Key(loose, Key.Right, InputConventions.FromEnvironment().Word, null);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(hosted.Caret).IsEqualTo(Words.Length);
+            await Assert.That(loose.Caret).IsEqualTo("calm".Length);
+            await Assert.That(static () => ElementTextInput.Key(null!, Key.Right, KeyModifiers.None, null)).Throws<ArgumentNullException>();
+        }
+    }
+
     /// <summary>Verifies that dialog buttons share one width, sit at the right, and put the default button where the platform does.</summary>
     /// <param name="order">The platform's order.</param>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -115,18 +142,5 @@ public sealed class ConventionsTests
         await Assert.That(InputConventions.Detect("KDE")).IsEqualTo(InputConventions.Kde);
         await Assert.That(InputConventions.Detect("ubuntu:GNOME")).IsEqualTo(InputConventions.Gnome);
         await Assert.That(InputConventions.Detect(null)).IsEqualTo(InputConventions.Gnome);
-    }
-
-    /// <summary>Opens a window on one element in a column.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="element">The element.</param>
-    /// <returns>The running window.</returns>
-    private static Hosting.UiWindow Open(FakeWindow window, Element element)
-    {
-        var column = new Column();
-        column.Add(element);
-        var ui = Hosting.UiWindow.Attach(window, column, new("Conventions", 0, 0));
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
-        return ui;
     }
 }

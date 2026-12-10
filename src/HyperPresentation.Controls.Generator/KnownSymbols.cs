@@ -15,15 +15,19 @@ internal sealed class KnownSymbols
     /// <summary>The namespace element type names are looked up in when they have none of their own.</summary>
     internal const string ElementsNamespace = "HyperPresentation.Controls.Elements.";
 
+    /// <summary>The number of <c>ElementShape.Children</c>, the shape of a panel.</summary>
+    internal const int PanelShape = 1;
+
     /// <summary>Initializes a new instance of the <see cref="KnownSymbols"/> class.</summary>
     /// <param name="compilation">The compilation.</param>
-    /// <param name="element">The element base type.</param>
-    /// <param name="panel">The panel base type.</param>
+    /// <param name="element">The element interface.</param>
+    /// <param name="panel">The panel interface.</param>
     private KnownSymbols(Compilation compilation, INamedTypeSymbol element, INamedTypeSymbol panel)
     {
         Compilation = compilation;
         Element = element;
         Panel = panel;
+        Generated = compilation.GetTypeByMetadataName($"{ElementsNamespace}GeneratedElementAttribute");
         Observable = compilation.GetTypeByMetadataName("System.IObservable`1");
         Observer = compilation.GetTypeByMetadataName("System.IObserver`1");
         UserChanges = compilation.GetTypeByMetadataName("HyperPresentation.Controls.Declarative.UserChangesAttribute");
@@ -33,11 +37,14 @@ internal sealed class KnownSymbols
     /// <summary>Gets the compilation.</summary>
     internal Compilation Compilation { get; }
 
-    /// <summary>Gets the element base type.</summary>
+    /// <summary>Gets the element interface, <c>IElement</c>.</summary>
     internal INamedTypeSymbol Element { get; }
 
-    /// <summary>Gets the panel base type.</summary>
+    /// <summary>Gets the panel interface, <c>IPanel</c>.</summary>
     internal INamedTypeSymbol Panel { get; }
+
+    /// <summary>Gets the attribute that marks a control whose element members are generated.</summary>
+    internal INamedTypeSymbol? Generated { get; }
 
     /// <summary>Gets <c>IObservable&lt;T&gt;</c>.</summary>
     internal INamedTypeSymbol? Observable { get; }
@@ -56,20 +63,25 @@ internal sealed class KnownSymbols
     /// <returns>The types, or <see langword="null"/> when HyperPresentation.Controls is not referenced.</returns>
     internal static KnownSymbols? From(Compilation compilation)
     {
-        var element = compilation.GetTypeByMetadataName($"{ElementsNamespace}Element");
-        var panel = compilation.GetTypeByMetadataName($"{ElementsNamespace}Panel");
+        var element = compilation.GetTypeByMetadataName($"{ElementsNamespace}IElement");
+        var panel = compilation.GetTypeByMetadataName($"{ElementsNamespace}IPanel");
         return element is null || panel is null ? null : new KnownSymbols(compilation, element, panel);
     }
 
-    /// <summary>Gets whether a type derives from another.</summary>
+    /// <summary>Gets whether a type implements an interface, or is that interface.</summary>
     /// <param name="type">The type.</param>
-    /// <param name="baseType">The base type.</param>
-    /// <returns><see langword="true"/> when it is or derives from it.</returns>
-    internal static bool DerivesFrom(ITypeSymbol type, ITypeSymbol baseType)
+    /// <param name="face">The interface.</param>
+    /// <returns><see langword="true"/> when it is or implements it.</returns>
+    internal static bool Implements(ITypeSymbol type, ITypeSymbol face)
     {
-        for (var at = type; at is not null; at = at.BaseType)
+        if (SymbolEqualityComparer.Default.Equals(type, face))
         {
-            if (SymbolEqualityComparer.Default.Equals(at, baseType))
+            return true;
+        }
+
+        foreach (var implemented in type.AllInterfaces)
+        {
+            if (SymbolEqualityComparer.Default.Equals(implemented, face))
             {
                 return true;
             }
@@ -77,6 +89,45 @@ internal sealed class KnownSymbols
 
         return false;
     }
+
+    /// <summary>
+    /// Gets the shape a type's <c>GeneratedElementAttribute</c> names. A generator cannot see the interfaces another generator adds
+    /// in the same compilation, so a control declared there is known by its attribute.
+    /// </summary>
+    /// <param name="type">The type.</param>
+    /// <param name="marker">The attribute type, or <see langword="null"/> when the compilation has none.</param>
+    /// <returns>The shape's number, or -1 when the type has no such attribute.</returns>
+    internal static int MarkedShape(ITypeSymbol type, INamedTypeSymbol? marker)
+    {
+        if (marker is null)
+        {
+            return -1;
+        }
+
+        foreach (var attribute in type.GetAttributes())
+        {
+            if (SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, marker)
+                && !attribute.ConstructorArguments.IsEmpty
+                && attribute.ConstructorArguments[0].Value is int shape)
+            {
+                return shape;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Gets whether a type is an element: it implements <c>IElement</c> or is marked to have it generated.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns><see langword="true"/> for an element.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool IsElement(ITypeSymbol type) => Implements(type, Element) || MarkedShape(type, Generated) >= 0;
+
+    /// <summary>Gets whether a type is a panel: it implements <c>IPanel</c> or is marked as a panel to have it generated.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns><see langword="true"/> for a panel.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool IsPanel(ITypeSymbol type) => Implements(type, Panel) || MarkedShape(type, Generated) == PanelShape;
 
     /// <summary>Gets whether a value of one type converts to another without a cast.</summary>
     /// <param name="from">The value's type.</param>

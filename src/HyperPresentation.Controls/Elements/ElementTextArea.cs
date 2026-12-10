@@ -4,7 +4,6 @@
 
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
-using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
@@ -159,12 +158,12 @@ internal static class ElementTextArea
     {
         var look = host.Look;
         var colors = Shades.View(look, state);
-        ShapePainter.Box(pass, look.Shapes, ElementTextInput.BoxOf(look, field), look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+        Frames.Draw(pass, look, ElementTextInput.BoxOf(look, field), colors);
         var lines = Lines(look, field);
         var area = Area(look, ElementTextInput.BoxOf(look, field));
         KeepCaretInView(look, field, lines, area);
         var clip = host.Clip;
-        pass.SetClip(clip.Width > 0 ? area.Intersect(clip) : area);
+        pass.SetClip(Clipping.Within(area, clip));
         if (field.Text.Length == 0)
         {
             look.Text.Draw(pass, field.Placeholder, area.X, area.Y + Leading(look), look.Palette.View.InactiveForeground, look.Body);
@@ -179,8 +178,15 @@ internal static class ElementTextArea
             DrawCaret(pass, look, field, lines, area, colors.Text);
         }
 
-        ListPainter.Restore(pass, in clip);
+        Clipping.Restore(pass, in clip);
     }
+
+    /// <summary>Moves a break off the middle of a surrogate pair.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="at">The break, a character inside the text.</param>
+    /// <returns>The break, before the pair when it would split one; the caller keeps at least one character on the line.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int KeepPair(string text, int at) => char.IsLowSurrogate(text[at]) ? at - 1 : at;
 
     /// <summary>Gets the distance from one line to the next: the font's line with a little extra leading, which keeps long text easy to follow.</summary>
     /// <param name="look">The look.</param>
@@ -433,15 +439,10 @@ internal static class ElementTextArea
                 continue;
             }
 
-            return lastBreak > from ? lastBreak : Math.Max(from + 1, KeepPair(paragraph, i - 1));
+            // A line keeps at least its first code point, whole, even when that alone is too wide.
+            return lastBreak > from ? lastBreak : Math.Max(from + ElementTextInput.StepForward(paragraph, from), KeepPair(paragraph, i - 1));
         }
 
         return paragraph.Length;
     }
-
-    /// <summary>Moves a break off the middle of a surrogate pair.</summary>
-    /// <param name="text">The text.</param>
-    /// <param name="at">The break.</param>
-    /// <returns>The break, before the pair when it would split one.</returns>
-    private static int KeepPair(string text, int at) => at > 0 && at < text.Length && char.IsLowSurrogate(text[at]) ? at - 1 : at;
 }

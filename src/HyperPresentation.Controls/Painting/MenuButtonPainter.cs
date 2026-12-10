@@ -48,7 +48,7 @@ public static class MenuButtonPainter
         var arrow = ArrowBounds(look, bounds);
         var colors = Shades.Button(look, state);
         var metrics = look.Metrics;
-        ShapePainter.Box(pass, look.Shapes, bounds, metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+        Frames.Draw(pass, look, bounds, colors);
         var main = bounds with { Width = Math.Max(0, arrow.X - bounds.X) };
         var left = main.X + metrics.Padding;
         if (glyph != GlyphKind.None)

@@ -78,6 +78,28 @@ public sealed class ShortcutLabelsTests
             await Assert.That(none).IsEqualTo(InputConventions.Gnome);
         }
 
-        await Assert.That(InputConventions.Current.Word).IsNotEqualTo(KeyModifiers.None);
+        await Assert.That(InputConventions.FromEnvironment().Word).IsNotEqualTo(KeyModifiers.None);
     }
+
+    /// <summary>Verifies that macOS and Windows win over the desktop name, and Linux follows the desktop.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Detect_PlatformFlagsWinOverTheDesktop()
+    {
+        await Assert.That(InputConventions.Detect("KDE", true, false)).IsEqualTo(InputConventions.MacOS);
+        await Assert.That(InputConventions.Detect("KDE", false, true)).IsEqualTo(InputConventions.Windows);
+        await Assert.That(InputConventions.Detect("plasma:kde", false, false)).IsEqualTo(InputConventions.Kde);
+        await Assert.That(InputConventions.Detect(null, false, false)).IsEqualTo(InputConventions.Gnome);
+    }
+
+    /// <summary>Verifies that digit keys are written as their figure.</summary>
+    /// <param name="key">The digit key.</param>
+    /// <param name="label">The expected label.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(Key.Digit0, "0")]
+    [Arguments(Key.Digit2, "2")]
+    [Arguments(Key.Digit4, "4")]
+    public async Task Label_WritesDigitsAsFigures(Key key, string label) =>
+        await Assert.That(ShortcutLabels.Label(InputConventions.Gnome, key, KeyModifiers.None)).IsEqualTo(label);
 }
