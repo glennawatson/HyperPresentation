@@ -4,7 +4,6 @@
 
 using HyperPresentation.Platform.Linux.Wayland;
 using HyperPresentation.Platform.Linux.X11;
-using HyperPresentation.Rendering.Vulkan;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
@@ -12,7 +11,7 @@ using HyperPresentation.Windowing.Windows;
 namespace HyperPresentation.Platform.Linux;
 
 /// <summary>Opens the window of a Linux session: Wayland when a compositor is reachable, otherwise X11.</summary>
-public static class LinuxWindows
+public static partial class LinuxWindows
 {
     /// <summary>Opens a window on the best window system the session offers.</summary>
     /// <param name="preference">What the settings ask for.</param>
@@ -33,11 +32,7 @@ public static class LinuxWindows
         }
 
         system = LinuxWindowSystem.X11;
-        return preference == RenderBackendPreference.Cpu
-            || !HasX11Display()
-            || Disposal.KeepIf(VulkanContext.TryCreate(forWindow: true), static made => made.CanPresent) is not { } context
-            ? new X11Window(preference, accessibility)
-            : new X11Window(preference, accessibility, context);
+        return new X11Window(preference, accessibility, X11Gpu(preference));
     }
 
     /// <summary>Tells whether a Wayland window that could not open is a reason to try X11 rather than a failure.</summary>

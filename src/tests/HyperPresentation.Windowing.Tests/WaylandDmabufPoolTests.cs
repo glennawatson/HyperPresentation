@@ -71,6 +71,7 @@ public sealed class WaylandDmabufPoolTests
         await Assert.That(none).IsEqualTo(-1);
         await Assert.That(attached).IsGreaterThanOrEqualTo(1);
         await Assert.That(again).IsEqualTo(0);
+        await Assert.That(harness.Window.Dmabuf!.IsSettled).IsTrue();
         await Assert.That(harness.Compositor.Count(DestroyRequest)).IsEqualTo(TwoFrames);
     }
 
@@ -118,6 +119,7 @@ public sealed class WaylandDmabufPoolTests
         await Assert.That(harness.Flush()).IsTrue();
 
         await Assert.That(window.TakeFreeFrame()).IsEqualTo(-1);
+        await Assert.That(harness.Window.Dmabuf!.IsSettled).IsFalse();
     }
 
     /// <summary>Verifies frames replaced before the compositor answered are cleaned up when the answers arrive, and that only the newest are used.</summary>

@@ -16,7 +16,7 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 
 /// <summary>A native Wayland window: an xdg toplevel that shows CPU frames through shared memory and reports its input as <see cref="WindowEvent"/> values.</summary>
 [DebuggerDisplay("WaylandWindow: {ClientSize}")]
-public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
+public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
 {
     /// <summary>The wl_display object id.</summary>
     private const uint DisplayId = 1;
@@ -196,6 +196,9 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
 
     /// <inheritdoc/>
     public IObservable<string[]> FileDrops => _clipboard.Drops;
+
+    /// <summary>Gets the GPU buffers the window shows, or <see langword="null"/> when the compositor has no zwp_linux_dmabuf_v1.</summary>
+    internal WaylandDmabufPool? Dmabuf => _dmabuf;
 
     /// <summary>Tells whether a Wayland compositor looks reachable, without opening a window.</summary>
     /// <returns><see langword="true"/> when WAYLAND_DISPLAY names a socket that exists.</returns>
@@ -788,50 +791,6 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         {
             _ = _pool?.Release(objectId);
         }
-    }
-
-    /// <summary>Starts the Vulkan backend, drawing into images the compositor reads as dmabufs.</summary>
-    /// <returns>The backend, or <see langword="null"/> when the GPU or the compositor cannot share frames, so the CPU backend is used.</returns>
-    private VulkanRenderBackend? StartVulkan()
-    {
-        // Frames reach the compositor as dmabufs, so a GPU that cannot export one is let go.
-        if (_dmabuf is not { } buffers || Disposal.KeepIf(VulkanContext.TryCreate(), static made => made.CanExportDmabuf) is not { } context)
-        {
-            return null;
-        }
-
-        var backend = new VulkanRenderBackend(context);
-        backend.Resize(_size);
-        try
-        {
-            // The compositor lists the layouts it takes after the global is bound; they must be in before the first buffers are asked for.
-            Roundtrip();
-            if (backend.TryPresentToDmabufWindow(this))
-            {
-                WaitUntil(() => buffers.IsSettled);
-                if (!buffers.HasFailed)
-                {
-                    return backend;
-                }
-            }
-        }
-        catch (TimeoutException)
-        {
-            // A compositor that never answers for the buffers is treated as one that refused them.
-        }
-
-        backend.Dispose();
-        buffers.Release();
-        return null;
-    }
-
-    /// <summary>Waits until the compositor has handled every request sent so far and its events have been read.</summary>
-    private void Roundtrip()
-    {
-        _synced = false;
-        _objects.Callback = _connection.NewId();
-        Send(DisplayId, WaylandProtocol.DisplaySync, _objects.Callback);
-        WaitUntil(() => _synced);
     }
 
     /// <summary>Records the globals the compositor offers.</summary>

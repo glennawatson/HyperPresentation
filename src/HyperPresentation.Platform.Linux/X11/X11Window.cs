@@ -20,7 +20,7 @@ namespace HyperPresentation.Platform.Linux.X11;
 
 /// <summary>A native X11 window that draws the app's canvas through a render backend and reports its input as <see cref="WindowEvent"/> values.</summary>
 [DebuggerDisplay("X11Window: {ClientSize}")]
-public sealed unsafe class X11Window : IPlatformWindow
+public sealed unsafe partial class X11Window : IPlatformWindow
 {
     /// <summary>The Xlib mask for key press events.</summary>
     private const nint KeyPressMask = 1;
@@ -387,7 +387,7 @@ public sealed unsafe class X11Window : IPlatformWindow
         }
 
         Backend.Dispose();
-        Interlocked.Exchange(ref _gpu, null)?.Dispose();
+        ReleaseGpu();
         Accessibility.Dispose();
         _events.Dispose();
         _drops.Dispose();
@@ -579,22 +579,6 @@ public sealed unsafe class X11Window : IPlatformWindow
         nint child;
         var root = NativeMethods.XRootWindow(_display, NativeMethods.XDefaultScreen(_display));
         return OriginOf(NativeMethods.XTranslateCoordinates(_display, (nint)_ids.Window, root, 0, 0, &x, &y, &child), x, y);
-    }
-
-    /// <summary>Starts the Vulkan backend and attaches it to this window.</summary>
-    /// <returns>The backend, or <see langword="null"/> when the machine has no GPU that can present to an X11 window.</returns>
-    private VulkanRenderBackend? StartVulkan()
-    {
-        // Xlib hands back the display pointer of the default screen, which is the pointer Vulkan needs. The surface keeps it after the
-        // call, and the window disposes the backend before it closes the display, so the pointer outlives the surface.
-        return (Interlocked.Exchange(ref _gpu, null) ?? VulkanContext.TryCreate(forWindow: true)) is not { } context
-            ? null
-            : Disposal.KeepIf(
-                new VulkanRenderBackend(context),
-                this,
-                static (backend, window) => backend.TryPresentToXlibWindow(
-                    NativeMethods.XDisplayOfScreen(NativeMethods.XDefaultScreenOfDisplay(window._display)),
-                    (nuint)window._ids.Window));
     }
 
     /// <summary>Gets the cursor of a shape from the standard cursor font, making it on first use.</summary>

@@ -27,9 +27,10 @@ jobs:
       minverTagPrefix: ''
       testTimeout: '45m'
       uploadCodecov: false
-      # The Linux runner has no Vulkan driver, so the Vulkan backend's tests skip there; they run on a machine with a GPU.
+      # The Linux runner has no Vulkan driver, so the Vulkan backend's tests, and the Linux windows' GPU parts in their *.Vulkan.cs files,
+      # skip there; they run on a machine with a GPU.
       # The benchmarks, the example app and the macOS window-run harness are tools, not library code.
-      sonarCoverageExclusions: '**/HyperPresentation.Rendering.Vulkan/**,**/benchmarks/**,**/examples/**,**/HyperPresentation.CocoaWindowRun/**'
+      sonarCoverageExclusions: '**/HyperPresentation.Rendering.Vulkan/**,**/HyperPresentation.Platform.Linux/**/*.Vulkan.cs,**/benchmarks/**,**/examples/**,**/HyperPresentation.CocoaWindowRun/**'
   tools:
     name: Build repository tools
     runs-on: ubuntu-latest
