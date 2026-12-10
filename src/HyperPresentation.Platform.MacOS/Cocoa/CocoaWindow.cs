@@ -453,6 +453,13 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     /// <returns><see langword="true"/> when the window is open, the frame has pixels and there is a layer to show it in.</returns>
     internal static bool CanPresent(int disposed, SurfaceSize size, ulong layer) => disposed == 0 && !size.IsEmpty && layer != 0;
 
+    /// <summary>Turns the pointer leaving a tracking area into a window event; only the window's own area means the pointer left the window.</summary>
+    /// <param name="area">The tracking area the pointer left.</param>
+    /// <param name="windowArea">The window's own tracking area.</param>
+    /// <returns>A pointer-left event, or the default for another area.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static WindowEvent Exited(ulong area, ulong windowArea) => area == windowArea ? new(WindowEventKind.PointerLeft, 0, 0, 0, 0) : default;
+
     /// <summary>Finds what a Cocoa pointer event changes. Only the left, right and middle buttons are used; others, such as back, are not.</summary>
     /// <param name="type">The event type.</param>
     /// <param name="cocoaEvent">The NSEvent.</param>
@@ -650,7 +657,7 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     {
         if (type == MouseExited)
         {
-            return (ulong)NativeMethods.Send(next, NativeMethods.Selector("trackingArea")) == _trackingArea ? new(WindowEventKind.PointerLeft, 0, 0, 0, 0) : default;
+            return Exited((ulong)NativeMethods.Send(next, NativeMethods.Selector("trackingArea")), _trackingArea);
         }
 
         var modifiers = (uint)CocoaInput.ToModifiers(NativeMethods.SendCount(next, Selectors.ModifierFlags));
