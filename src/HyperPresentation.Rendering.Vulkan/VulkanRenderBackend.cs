@@ -156,13 +156,15 @@ public sealed class VulkanRenderBackend : IRenderBackend
         ObjectDisposedException.ThrowIf(!IsAlive, this);
         var length = Size.Width * Size.Height * BytesPerPixel;
         ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, length);
+
+        // Before the first resize there is nothing to read, and a buffer of no bytes is not a valid Vulkan buffer.
+        var target = _frame.Target;
         if (_readback is null || _readback.Size < length)
         {
             _readback?.Dispose();
             _readback = new(_context, length, VkEnums.BufferUsageTransferDestination);
         }
 
-        var target = _frame.Target;
         _frame.Commands.Begin();
         VulkanCommands.Barrier(_frame.Commands.Buffer, target.Image.Handle, ReadTransitions.ToRead);
         VulkanCommands.CopyImageToBuffer(_frame.Commands.Buffer, target.Image.Handle, _readback.Handle, target.Width, target.Height);

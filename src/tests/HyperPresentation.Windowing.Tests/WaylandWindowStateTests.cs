@@ -351,6 +351,12 @@ public sealed class WaylandWindowStateTests
     [Test]
     public async Task Open_OnACompositorThatQuitsDuringSetup_Fails()
     {
+        if (!OperatingSystem.IsLinux())
+        {
+            Skip.Test("Wayland is on Linux.");
+            return;
+        }
+
         var folder = Directory.CreateTempSubdirectory("hp-wayland-").FullName;
         try
         {

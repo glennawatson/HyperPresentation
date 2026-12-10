@@ -57,10 +57,7 @@ internal sealed unsafe class VulkanImage : IDisposable
         create.U64(0);
         create.U32(VkEnums.LayoutUndefined);
         ulong image;
-        if (NativeMethods.CreateImage(context.Device, info, null, &image) != VkConstants.Success)
-        {
-            throw new InvalidOperationException("The GPU could not create an image.");
-        }
+        VkResults.Check(NativeMethods.CreateImage(context.Device, info, null, &image), "The GPU could not create an image.");
 
         Handle = image;
         byte* requirements = stackalloc byte[VkEnums.MemoryRequirementsSize];
@@ -117,8 +114,6 @@ internal sealed unsafe class VulkanImage : IDisposable
         create.U32(0);
         create.U32(1);
         ulong view;
-        return NativeMethods.CreateImageView(context.Device, info, null, &view) == VkConstants.Success
-            ? view
-            : throw new InvalidOperationException("The GPU could not create an image view.");
+        return VkResults.Made(NativeMethods.CreateImageView(context.Device, info, null, &view), view, "The GPU could not create an image view.");
     }
 }

@@ -43,9 +43,7 @@ internal static unsafe class VulkanMemory
         writer.U64(size);
         writer.U32((uint)typeIndex);
         ulong memory;
-        return NativeMethods.AllocateMemory(context.Device, info, null, &memory) == VkConstants.Success
-            ? memory
-            : throw new InvalidOperationException("The GPU could not allocate memory.");
+        return VkResults.Made(NativeMethods.AllocateMemory(context.Device, info, null, &memory), memory, "The GPU could not allocate memory.");
     }
 
     /// <summary>Finds a memory type that a resource may use and that has the wanted properties.</summary>

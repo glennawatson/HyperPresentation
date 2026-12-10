@@ -128,9 +128,7 @@ internal static unsafe class VulkanPipelineParts
         create.U32(0);
         create.U64(0);
         ulong renderPass;
-        return NativeMethods.CreateRenderPass(context.Device, info, null, &renderPass) == VkConstants.Success
-            ? renderPass
-            : throw new InvalidOperationException("The GPU rejected the render pass.");
+        return VkResults.Made(NativeMethods.CreateRenderPass(context.Device, info, null, &renderPass), renderPass, "The GPU rejected the render pass.");
     }
 
     /// <summary>Creates the layout of a descriptor set holding one sampled tile.</summary>
@@ -155,9 +153,7 @@ internal static unsafe class VulkanPipelineParts
         create.U32(1);
         create.U64((ulong)binding);
         ulong layout;
-        return NativeMethods.CreateDescriptorSetLayout(context.Device, info, null, &layout) == VkConstants.Success
-            ? layout
-            : throw new InvalidOperationException("The GPU rejected the descriptor set layout.");
+        return VkResults.Made(NativeMethods.CreateDescriptorSetLayout(context.Device, info, null, &layout), layout, "The GPU rejected the descriptor set layout.");
     }
 
     /// <summary>Creates the pipeline layout: one tile descriptor set and the push constants.</summary>
@@ -183,9 +179,7 @@ internal static unsafe class VulkanPipelineParts
         create.U32(1);
         create.U64((ulong)range);
         ulong layout;
-        return NativeMethods.CreatePipelineLayout(context.Device, info, null, &layout) == VkConstants.Success
-            ? layout
-            : throw new InvalidOperationException("The GPU rejected the pipeline layout.");
+        return VkResults.Made(NativeMethods.CreatePipelineLayout(context.Device, info, null, &layout), layout, "The GPU rejected the pipeline layout.");
     }
 
     /// <summary>Creates the pool the tile descriptor sets come from.</summary>
@@ -208,9 +202,7 @@ internal static unsafe class VulkanPipelineParts
         create.U32(1);
         create.U64((ulong)size);
         ulong pool;
-        return NativeMethods.CreateDescriptorPool(context.Device, info, null, &pool) == VkConstants.Success
-            ? pool
-            : throw new InvalidOperationException("The GPU rejected the descriptor pool.");
+        return VkResults.Made(NativeMethods.CreateDescriptorPool(context.Device, info, null, &pool), pool, "The GPU rejected the descriptor pool.");
     }
 
     /// <summary>Creates a sampler that clamps at the edges.</summary>
@@ -241,9 +233,7 @@ internal static unsafe class VulkanPipelineParts
         create.U32(0);
         create.U32(0);
         ulong sampler;
-        return NativeMethods.CreateSampler(context.Device, info, null, &sampler) == VkConstants.Success
-            ? sampler
-            : throw new InvalidOperationException("The GPU rejected the sampler.");
+        return VkResults.Made(NativeMethods.CreateSampler(context.Device, info, null, &sampler), sampler, "The GPU rejected the sampler.");
     }
 
     /// <summary>Creates a shader module from SPIR-V.</summary>
@@ -266,9 +256,7 @@ internal static unsafe class VulkanPipelineParts
             create.U64((ulong)code.Length);
             create.U64((ulong)pointer);
             ulong module;
-            return NativeMethods.CreateShaderModule(context.Device, info, null, &module) == VkConstants.Success
-                ? module
-                : throw new InvalidOperationException("The GPU rejected a shader.");
+            return VkResults.Made(NativeMethods.CreateShaderModule(context.Device, info, null, &module), module, "The GPU rejected a shader.");
         }
     }
 
@@ -335,8 +323,6 @@ internal static unsafe class VulkanPipelineParts
         create.I32(NoBasePipeline);
         ulong pipeline;
         var result = NativeMethods.CreateGraphicsPipelines(context.Device, 0, 1, info, null, &pipeline);
-        return result == VkConstants.Success
-            ? pipeline
-            : throw new InvalidOperationException($"The GPU rejected a pipeline (VkResult {result}).");
+        return VkResults.Made(result, pipeline, $"The GPU rejected a pipeline (VkResult {result}).");
     }
 }

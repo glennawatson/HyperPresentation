@@ -40,10 +40,7 @@ internal sealed unsafe class VulkanBuffer : IDisposable
         writer.U64((ulong)size);
         writer.U32(usage);
         ulong buffer;
-        if (NativeMethods.CreateBuffer(context.Device, info, null, &buffer) != VkConstants.Success)
-        {
-            throw new InvalidOperationException("The GPU could not create a buffer.");
-        }
+        VkResults.Check(NativeMethods.CreateBuffer(context.Device, info, null, &buffer), "The GPU could not create a buffer.");
 
         Handle = buffer;
         byte* requirements = stackalloc byte[VkEnums.MemoryRequirementsSize];
