@@ -78,6 +78,28 @@ public sealed partial class CocoaWindowTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>
+    /// Verifies that leaving the window's own tracking area reports the pointer leaving, with no position or buttons, and that leaving
+    /// any other area reports nothing. Half the cases use the window's own area.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Exited_OnlyTheWindowsOwnAreaMeansThePointerLeft()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.ULong, Gen.ULong, Gen.Bool).Sample(
+            (windowArea, other, own) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var area = own ? windowArea : other;
+                var expected = area == windowArea ? new WindowEvent(WindowEventKind.PointerLeft, 0, 0, 0, 0) : default;
+                return CocoaWindow.Exited(area, windowArea) == expected;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
     /// <summary>Gets what an event type and button should change.</summary>
     /// <param name="type">The event type.</param>
     /// <param name="button">The button number, counted from 0 for the left.</param>
