@@ -6,7 +6,6 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperCodecs.Images;
 using HyperCodecs.Imaging;
-using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -162,11 +161,10 @@ public sealed record ImagePixels(int Width, int Height, ReadOnlyMemory<byte> Bgr
         for (var row = 0; row < pixels.Length; row += stride)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var line = pixels.AsSpan(row, stride);
-            ImageAlpha.Premultiply(line, line);
 
             // HyperCodecs decodes RGBA, and surfaces hold BGRA.
-            PremultipliedColor.SwapRedBlue(line);
+            var line = pixels.AsSpan(row, stride);
+            ImageAlpha.PremultiplySwapRedBlue(line, line);
         }
 
         return new(size.Width, size.Height, pixels);

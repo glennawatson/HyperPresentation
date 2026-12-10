@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using HyperCodecs.Imaging;
 
 namespace HyperPresentation.Windowing.Rendering;
@@ -68,23 +67,6 @@ public static class PremultipliedColor
     /// <returns>The vertex colour.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static uint ToVertexColor(uint argb) => SwapRedBlue(FromArgb(argb));
-
-    /// <summary>Swaps the first and third bytes of every four-byte pixel, turning RGBA into BGRA or back.</summary>
-    /// <param name="pixels">The pixels, a whole number of them.</param>
-    /// <exception cref="ArgumentException">The pixels are not a whole number of four-byte pixels.</exception>
-    public static void SwapRedBlue(Span<byte> pixels)
-    {
-        if (pixels.Length % sizeof(uint) != 0)
-        {
-            throw new ArgumentException("The pixels must be a whole number of four-byte pixels.", nameof(pixels));
-        }
-
-        var words = MemoryMarshal.Cast<byte, uint>(pixels);
-        for (var i = 0; i < words.Length; i++)
-        {
-            words[i] = SwapRedBlue(words[i]);
-        }
-    }
 
     /// <summary>Swaps the lowest and third bytes of a pixel read as a little endian integer, keeping the other two in place.</summary>
     /// <param name="pixel">The pixel.</param>
