@@ -64,20 +64,8 @@ internal sealed partial class UiaElement :
     public void GetProviderOptions(out ProviderOptions options) => options = ProviderOptions.ServerSideProvider;
 
     /// <inheritdoc/>
-    public nint GetPatternProvider(int patternId) =>
-        UiaPatterns.Offers(patternId, Node)
-            ? (UiaPatternId)patternId switch
-            {
-                UiaPatternId.Invoke => NativeMethods.ComPointerOf<IInvokeProvider>(this),
-                UiaPatternId.Toggle => NativeMethods.ComPointerOf<IToggleProvider>(this),
-                UiaPatternId.ExpandCollapse => NativeMethods.ComPointerOf<IExpandCollapseProvider>(this),
-                UiaPatternId.SelectionItem => NativeMethods.ComPointerOf<ISelectionItemProvider>(this),
-                UiaPatternId.Value => NativeMethods.ComPointerOf<IValueProvider>(this),
-
-                // Offers is true only for the six patterns above and Text, so the only pattern left is Text.
-                _ => NativeMethods.ComPointerOf<ITextProvider>(this),
-            }
-            : 0;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public nint GetPatternProvider(int patternId) => UiaPatterns.Offers(patternId, Node) ? ProviderOf(patternId) : 0;
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -236,6 +224,20 @@ internal sealed partial class UiaElement :
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void GetSupportedTextSelection(out SupportedTextSelection selection) =>
         selection = Text.CaretOffset >= 0 ? SupportedTextSelection.Single : SupportedTextSelection.None;
+
+    /// <summary>Hands out the element as the COM object of one pattern, whether or not the element offers it.</summary>
+    /// <param name="patternId">The pattern.</param>
+    /// <returns>The COM object, or 0 for a pattern the element has no provider for.</returns>
+    internal nint ProviderOf(int patternId) => (UiaPatternId)patternId switch
+    {
+        UiaPatternId.Invoke => NativeMethods.ComPointerOf<IInvokeProvider>(this),
+        UiaPatternId.Toggle => NativeMethods.ComPointerOf<IToggleProvider>(this),
+        UiaPatternId.ExpandCollapse => NativeMethods.ComPointerOf<IExpandCollapseProvider>(this),
+        UiaPatternId.SelectionItem => NativeMethods.ComPointerOf<ISelectionItemProvider>(this),
+        UiaPatternId.Value => NativeMethods.ComPointerOf<IValueProvider>(this),
+        UiaPatternId.Text => NativeMethods.ComPointerOf<ITextProvider>(this),
+        _ => 0,
+    };
 
     /// <summary>Carries out one of the element's actions; fails with an error UI Automation understands when the element has no such action.</summary>
     /// <param name="action">The action's name.</param>

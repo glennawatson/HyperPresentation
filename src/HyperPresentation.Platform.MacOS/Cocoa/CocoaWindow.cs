@@ -453,6 +453,23 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     /// <returns><see langword="true"/> when the window is open, the frame has pixels and there is a layer to show it in.</returns>
     internal static bool CanPresent(int disposed, SurfaceSize size, ulong layer) => disposed == 0 && !size.IsEmpty && layer != 0;
 
+    /// <summary>Finds what a Cocoa pointer event changes. Only the left, right and middle buttons are used; others, such as back, are not.</summary>
+    /// <param name="type">The event type.</param>
+    /// <param name="cocoaEvent">The NSEvent.</param>
+    /// <param name="buttonNumber">Reads the event's button number, asked only for a button past the right one, as only those events have one to give.</param>
+    /// <returns>The change, or none for an event the app does not use.</returns>
+    internal static CocoaPointerChange PointerChangeOf(nuint type, nint cocoaEvent, Func<nint, nint> buttonNumber) => type switch
+    {
+        LeftDown => new(WindowEventKind.PointerDown, PointerButtons.Left),
+        LeftUp => new(WindowEventKind.PointerUp, PointerButtons.Left),
+        RightDown => new(WindowEventKind.PointerDown, PointerButtons.Right),
+        RightUp => new(WindowEventKind.PointerUp, PointerButtons.Right),
+        OtherDown when buttonNumber(cocoaEvent) == MiddleButtonNumber => new(WindowEventKind.PointerDown, PointerButtons.Middle),
+        OtherUp when buttonNumber(cocoaEvent) == MiddleButtonNumber => new(WindowEventKind.PointerUp, PointerButtons.Middle),
+        MouseMoved or LeftDragged or RightDragged or OtherDragged => new(WindowEventKind.PointerMoved, PointerButtons.None),
+        _ => default,
+    };
+
     /// <summary>Shows a finished CPU frame as the contents of the window's layer.</summary>
     /// <param name="pixels">The premultiplied BGRA frame.</param>
     /// <param name="size">The frame size.</param>
@@ -640,17 +657,13 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
         var location = NativeMethods.SendPoint(next, Selectors.LocationInWindow);
         var x = (int)Math.Round(location.X * Scale);
         var y = (int)Math.Round((_heightInPoints - location.Y) * Scale);
-        return type switch
+        var change = PointerChangeOf(type, next, static cocoaEvent => NativeMethods.Send(cocoaEvent, Selectors.ButtonNumber));
+        if (change.Kind == WindowEventKind.PointerMoved)
         {
-            LeftDown => Press(PointerButtons.Left, pressed: true, x, y, modifiers),
-            LeftUp => Press(PointerButtons.Left, pressed: false, x, y, modifiers),
-            RightDown => Press(PointerButtons.Right, pressed: true, x, y, modifiers),
-            RightUp => Press(PointerButtons.Right, pressed: false, x, y, modifiers),
-            OtherDown when NativeMethods.Send(next, Selectors.ButtonNumber) == MiddleButtonNumber => Press(PointerButtons.Middle, pressed: true, x, y, modifiers),
-            OtherUp when NativeMethods.Send(next, Selectors.ButtonNumber) == MiddleButtonNumber => Press(PointerButtons.Middle, pressed: false, x, y, modifiers),
-            MouseMoved or LeftDragged or RightDragged or OtherDragged => new(WindowEventKind.PointerMoved, x, y, (uint)_held, modifiers),
-            _ => default,
-        };
+            return new(WindowEventKind.PointerMoved, x, y, (uint)_held, modifiers);
+        }
+
+        return change.Kind == WindowEventKind.None ? default : Press(change.Button, change.Kind == WindowEventKind.PointerDown, x, y, modifiers);
     }
 
     /// <summary>Makes a button event and keeps track of the buttons held.</summary>

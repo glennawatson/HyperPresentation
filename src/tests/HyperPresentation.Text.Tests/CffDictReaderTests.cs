@@ -22,6 +22,42 @@ public sealed class CffDictReaderTests
     /// <summary>The value of the real number 1E10, which is larger than an integer.</summary>
     private const double TenBillion = 10_000_000_000;
 
+    /// <summary>The room in the text buffer the nibble test writes into.</summary>
+    private const int NibbleRoom = 4;
+
+    /// <summary>
+    /// Verifies the text each nibble of a real number adds, from the CFF specification's table: digits, a point, the two exponent
+    /// forms and a minus; the reserved nibble adds nothing and the last ends the number. A value past a nibble's four bits adds nothing.
+    /// </summary>
+    /// <param name="nibble">The nibble.</param>
+    /// <param name="text">The text it should add.</param>
+    /// <param name="ends">Whether it should end the number.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(0x0, "0", false)]
+    [Arguments(0x9, "9", false)]
+    [Arguments(0xA, ".", false)]
+    [Arguments(0xB, "E", false)]
+    [Arguments(0xC, "E-", false)]
+    [Arguments(0xD, "", false)]
+    [Arguments(0xE, "-", false)]
+    [Arguments(0xF, "", true)]
+    [Arguments(0x10, "", false)]
+    public async Task AppendNibble_AddsTheSpecifiedText(int nibble, string text, bool ends)
+    {
+        Span<byte> buffer = stackalloc byte[NibbleRoom];
+        var length = 0;
+
+        var ended = CffDictReader.AppendNibble(nibble, buffer, ref length);
+        var written = System.Text.Encoding.ASCII.GetString(buffer[..length]);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(written).IsEqualTo(text);
+            await Assert.That(ended).IsEqualTo(ends);
+        }
+    }
+
     /// <summary>Verifies that every operand form and operator form is read.</summary>
     /// <param name="hex">The dictionary bytes as hexadecimal text.</param>
     /// <param name="expected">The operators with their operands, then what is left at the end.</param>
