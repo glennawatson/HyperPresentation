@@ -23,7 +23,7 @@ internal static class ElementRowPainter
     {
         var look = host.Look;
         var colors = Shades.View(look, state);
-        ShapePainter.Box(pass, look.Shapes, view.Bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+        Frames.Draw(pass, look, view.Bounds, colors);
         view.Scroll = Math.Clamp(view.Scroll, 0, ElementRows.MostScroll(look, view));
         var clip = host.Clip;
         if (view is Table table)

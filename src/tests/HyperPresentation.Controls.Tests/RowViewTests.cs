@@ -5,8 +5,8 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
-using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.WindowInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -154,38 +154,4 @@ public sealed class RowViewTests
     /// <summary>Builds a small tree: a chapter list with two children, and a leaf.</summary>
     /// <returns>The tree.</returns>
     private static TreeView Sample() => new() { Roots = [new(Chapters, [new("Opening"), new("Closing")]), new(Notes)] };
-
-    /// <summary>Opens a window on one element in a column.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="element">The element.</param>
-    /// <returns>The running window.</returns>
-    private static Hosting.UiWindow Open(FakeWindow window, Element element)
-    {
-        var column = new Column();
-        column.Add(element);
-        var ui = Hosting.UiWindow.Attach(window, column, new("Rows", 0, 0));
-        Draw(window);
-        return ui;
-    }
-
-    /// <summary>Asks the window to draw.</summary>
-    /// <param name="window">The window.</param>
-    private static void Draw(FakeWindow window) => window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
-
-    /// <summary>Clicks the middle of a box.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="bounds">The box.</param>
-    private static void Click(FakeWindow window, in LayoutRect bounds)
-    {
-        var x = (int)(bounds.X + (bounds.Width / (1 + 1)));
-        var y = (int)(bounds.Y + (bounds.Height / (1 + 1)));
-        window.Raise(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-        window.Raise(new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
-    }
-
-    /// <summary>Presses a key.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="key">The key.</param>
-    private static void Press(FakeWindow window, Key key) =>
-        window.Raise(new(WindowEventKind.KeyDown, 0, 0, (uint)key, 0));
 }

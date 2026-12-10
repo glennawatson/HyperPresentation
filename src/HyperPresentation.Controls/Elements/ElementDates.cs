@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Painting;
-using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Rendering;
 
@@ -51,7 +50,7 @@ internal static class ElementDates
         if (calendar.Parent is not DatePicker)
         {
             var colors = Shades.View(look, state);
-            ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+            Frames.Draw(pass, look, bounds, colors);
         }
 
         CalendarPainter.DrawHeading(pass, look, bounds, calendar.Title, calendar.Initials, state);

@@ -5,7 +5,7 @@
 using HyperPresentation.Controls.Conventions;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
-using HyperPresentation.Windowing.Windows;
+using static HyperPresentation.Controls.Tests.WindowInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -115,18 +115,5 @@ public sealed class ConventionsTests
         await Assert.That(InputConventions.Detect("KDE")).IsEqualTo(InputConventions.Kde);
         await Assert.That(InputConventions.Detect("ubuntu:GNOME")).IsEqualTo(InputConventions.Gnome);
         await Assert.That(InputConventions.Detect(null)).IsEqualTo(InputConventions.Gnome);
-    }
-
-    /// <summary>Opens a window on one element in a column.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="element">The element.</param>
-    /// <returns>The running window.</returns>
-    private static Hosting.UiWindow Open(FakeWindow window, Element element)
-    {
-        var column = new Column();
-        column.Add(element);
-        var ui = Hosting.UiWindow.Attach(window, column, new("Conventions", 0, 0));
-        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
-        return ui;
     }
 }

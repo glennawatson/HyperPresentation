@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Windowing.Rendering;
@@ -18,9 +19,7 @@ public static class ButtonPainter
     public static ControlSize Measure(ControlLook look, string text)
     {
         ArgumentNullException.ThrowIfNull(look);
-        var metrics = look.Metrics;
-        var width = Labels.Width(look, text, look.Body) + metrics.Padding + metrics.Padding;
-        return new(Math.Max(metrics.ButtonMinWidth, Math.Ceiling(width)), metrics.ControlHeight);
+        return Frames.MeasureLabel(look, text, look.Metrics.ButtonMinWidth);
     }
 
     /// <summary>Measures a button with a glyph: square for the glyph alone, or the glyph before the label.</summary>
@@ -64,7 +63,7 @@ public static class ButtonPainter
 
         var colors = Shades.Button(look, state);
         var metrics = look.Metrics;
-        ShapePainter.Box(pass, look.Shapes, bounds, metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+        Frames.Draw(pass, look, bounds, colors);
         var content = metrics.IconSize + metrics.Spacing + Labels.Width(look, text, look.Body);
         var left = Math.Round(bounds.X + Math.Max(metrics.Padding, (bounds.Width - content) * Ink.Half));
         GlyphIn(pass, look, new(left, bounds.Y, metrics.IconSize, bounds.Height), glyph, colors.Text);
@@ -78,12 +77,9 @@ public static class ButtonPainter
     /// <param name="bounds">The button.</param>
     /// <param name="text">The label.</param>
     /// <param name="state">The state.</param>
-    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, string text, ControlState state)
-    {
-        var colors = Shades.Button(look, state);
-        ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
-        Labels.Centered(pass, look, bounds, text, colors.Text, look.Body);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, string text, ControlState state) =>
+        Frames.Labelled(pass, look, bounds, text, Shades.Button(look, state));
 
     /// <summary>Draws a button that shows a glyph, such as a window's close button.</summary>
     /// <param name="pass">The frame.</param>
@@ -94,7 +90,7 @@ public static class ButtonPainter
     public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, ControlState state)
     {
         var colors = Shades.Button(look, state);
-        ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+        Frames.Draw(pass, look, bounds, colors);
         GlyphIn(pass, look, bounds, glyph, colors.Text);
     }
 

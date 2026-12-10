@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Layout;
@@ -33,12 +34,9 @@ public static class FeedbackPainter
     /// <summary>Measures a progress ring.</summary>
     /// <param name="look">The look.</param>
     /// <returns>The size.</returns>
-    public static ControlSize MeasureRing(ControlLook look)
-    {
-        ArgumentNullException.ThrowIfNull(look);
-        var side = Math.Ceiling(look.Metrics.IconSize * RingIcons);
-        return new(side, Math.Max(side, look.Metrics.RowHeight));
-    }
+    /// <remarks>A progress ring takes the room of a busy indicator, so the two can stand in for each other.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ControlSize MeasureRing(ControlLook look) => BusyPainter.Measure(look);
 
     /// <summary>Draws a progress ring: the dots up to the progress in the accent, the rest as the groove.</summary>
     /// <param name="pass">The frame.</param>

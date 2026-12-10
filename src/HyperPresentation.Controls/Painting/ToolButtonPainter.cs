@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Layout;
@@ -19,9 +20,7 @@ public static class ToolButtonPainter
     public static ControlSize Measure(ControlLook look, string text)
     {
         ArgumentNullException.ThrowIfNull(look);
-        var metrics = look.Metrics;
-        var width = Labels.Width(look, text, look.Body) + metrics.Padding + metrics.Padding;
-        return new(Math.Max(metrics.ControlHeight, Math.Ceiling(width)), metrics.ControlHeight);
+        return Frames.MeasureLabel(look, text, look.Metrics.ControlHeight);
     }
 
     /// <summary>Measures a tool button with a glyph before its label.</summary>
@@ -49,12 +48,9 @@ public static class ToolButtonPainter
     /// <param name="bounds">The button.</param>
     /// <param name="text">The label.</param>
     /// <param name="state">The state.</param>
-    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, string text, ControlState state)
-    {
-        var colors = Shades.ToolButton(look, state);
-        ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
-        Labels.Centered(pass, look, bounds, text, colors.Text, look.Body);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, string text, ControlState state) =>
+        Frames.Labelled(pass, look, bounds, text, Shades.ToolButton(look, state));
 
     /// <summary>Draws a tool button with a glyph.</summary>
     /// <param name="pass">The frame.</param>
@@ -65,7 +61,7 @@ public static class ToolButtonPainter
     public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, ControlState state)
     {
         var colors = Shades.ToolButton(look, state);
-        ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+        Frames.Draw(pass, look, bounds, colors);
         ButtonPainter.GlyphIn(pass, look, bounds, glyph, colors.Text);
     }
 
@@ -86,7 +82,7 @@ public static class ToolButtonPainter
 
         var colors = Shades.ToolButton(look, state);
         var metrics = look.Metrics;
-        ShapePainter.Box(pass, look.Shapes, bounds, metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+        Frames.Draw(pass, look, bounds, colors);
         var left = bounds.X + metrics.Padding;
         if (glyph != GlyphKind.None)
         {
@@ -115,7 +111,7 @@ public static class ToolButtonPainter
 
         var colors = Shades.ToolButton(look, state);
         var metrics = look.Metrics;
-        ShapePainter.Box(pass, look.Shapes, bounds, metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+        Frames.Draw(pass, look, bounds, colors);
         var size = Math.Min(metrics.IconSize, Math.Min(bounds.Width, bounds.Height));
         var inset = label.Length == 0 ? (bounds.Width - size) * Ink.Half : Math.Min(metrics.Padding, bounds.Width - size);
         var box = new LayoutRect(Math.Round(bounds.X + inset), Math.Round(bounds.Y + ((bounds.Height - size) * Ink.Half)), size, size);

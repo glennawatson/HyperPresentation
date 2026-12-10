@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Windowing.Rendering;
@@ -71,7 +70,7 @@ public static class ListPainter
     {
         ArgumentNullException.ThrowIfNull(pass);
         var colors = Shades.View(look, state);
-        ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+        Frames.Draw(pass, look, bounds, colors);
         var area = RowArea(look, bounds);
         pass.SetClip(Clipping.Within(area, clip));
         Rows(pass, look, area, in content, state);

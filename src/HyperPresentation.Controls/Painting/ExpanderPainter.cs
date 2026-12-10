@@ -55,7 +55,7 @@ public static class ExpanderPainter
         ArgumentNullException.ThrowIfNull(look);
         var colors = Shades.ToolButton(look, state);
         var metrics = look.Metrics;
-        ShapePainter.Box(pass, look.Shapes, header, metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+        Frames.Draw(pass, look, header, colors);
         var icon = new LayoutRect(header.X + metrics.Padding, header.Y, metrics.IconSize, header.Height);
         ButtonPainter.GlyphIn(pass, look, icon, expanded ? GlyphKind.ChevronDown : GlyphKind.ChevronRight, colors.Text);
         var left = header.X + Indent(look);

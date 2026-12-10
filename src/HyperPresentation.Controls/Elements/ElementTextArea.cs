@@ -4,7 +4,6 @@
 
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
-using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
@@ -159,7 +158,7 @@ internal static class ElementTextArea
     {
         var look = host.Look;
         var colors = Shades.View(look, state);
-        ShapePainter.Box(pass, look.Shapes, ElementTextInput.BoxOf(look, field), look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+        Frames.Draw(pass, look, ElementTextInput.BoxOf(look, field), colors);
         var lines = Lines(look, field);
         var area = Area(look, ElementTextInput.BoxOf(look, field));
         KeepCaretInView(look, field, lines, area);
