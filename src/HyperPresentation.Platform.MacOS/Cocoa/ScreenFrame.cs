@@ -25,9 +25,15 @@ internal readonly record struct ScreenFrame(double Scale, double ScreenHeight)
         }
 
         var screen = NativeMethods.Send(window, Selectors.Screen);
-        var height = screen != 0 ? Cocoa.Rect(screen, Selectors.Frame).Height : 0;
+        var height = HeightOf(screen, 0);
         return new(Math.Max(1, NativeMethods.SendDouble(window, Selectors.BackingScaleFactor)), height);
     }
+
+    /// <summary>Reads the height of a screen, for a window that may be on none, as a window off every screen is.</summary>
+    /// <param name="screen">The NSScreen, or 0.</param>
+    /// <param name="whenNone">The height to use when there is no screen.</param>
+    /// <returns>The height in points.</returns>
+    internal static double HeightOf(nint screen, double whenNone) => screen != 0 ? Cocoa.Rect(screen, Selectors.Frame).Height : whenNone;
 
     /// <summary>Turns bounds in screen pixels into a Cocoa rectangle in screen points.</summary>
     /// <param name="bounds">The bounds, measured from the top left of the screen.</param>

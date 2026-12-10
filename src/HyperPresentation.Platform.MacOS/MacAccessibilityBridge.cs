@@ -72,7 +72,20 @@ public sealed class MacAccessibilityBridge : IAccessibilityBridge
     /// <summary>Asks the tree to build itself once VoiceOver is on. The tree builds nothing until a reader asks, and VoiceOver reads what is published here instead of asking the tree.</summary>
     internal void FollowVoiceOver()
     {
-        if (_reading || _tree is not { } tree || !IsAssistiveTechnologyActive)
+        // Asking AppKit whether VoiceOver is on is a message send, so it is asked only while there is a tree still to build.
+        if (_reading || _tree is null)
+        {
+            return;
+        }
+
+        FollowVoiceOver(IsAssistiveTechnologyActive);
+    }
+
+    /// <summary>Asks the tree to build itself the first time a reader is on.</summary>
+    /// <param name="readerOn">Whether VoiceOver or another reader is on.</param>
+    internal void FollowVoiceOver(bool readerOn)
+    {
+        if (_reading || _tree is not { } tree || !readerOn)
         {
             return;
         }

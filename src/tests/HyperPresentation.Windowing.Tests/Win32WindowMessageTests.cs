@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Windows.Win32;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;

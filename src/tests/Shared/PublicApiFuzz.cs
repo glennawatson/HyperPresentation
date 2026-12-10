@@ -204,7 +204,15 @@ internal static class PublicApiFuzz
     /// <param name="depth">How many more constructors deep values may be built.</param>
     /// <returns>The generator, or <see langword="null"/> when the type cannot be generated.</returns>
     private static Gen<object?>? For(PublicApiSetup setup, Type type, int depth) =>
-        setup.Values(type, depth) ?? FuzzValues.For(type) ?? Constructed(setup, type, depth);
+        setup.Values(type, depth) ?? FuzzValues.For(type) ?? Underlying(setup, type, depth) ?? Constructed(setup, type, depth);
+
+    /// <summary>Gets a nullable value type's values from its underlying library type, with no value now and then.</summary>
+    /// <param name="setup">The library and how to fuzz it.</param>
+    /// <param name="type">The type.</param>
+    /// <param name="depth">How many more levels of constructor arguments may be made.</param>
+    /// <returns>The generator, or <see langword="null"/> when the type is not nullable or its underlying type cannot be made.</returns>
+    private static Gen<object?>? Underlying(PublicApiSetup setup, Type type, int depth) =>
+        Nullable.GetUnderlyingType(type) is { } underlying ? FuzzValues.OrNone(For(setup, underlying, depth)) : null;
 
     /// <summary>Gets values of a type built from its widest public constructor, whose every parameter can be generated.</summary>
     /// <param name="setup">The library and how to fuzz it.</param>

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Platform.Linux.Wayland;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Windowing.Tests;

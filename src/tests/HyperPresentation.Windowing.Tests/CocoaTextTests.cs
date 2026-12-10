@@ -4,6 +4,9 @@
 
 using System.Runtime.Versioning;
 using HyperPresentation.Platform.MacOS.Cocoa;
+using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Windowing.Tests;
 
@@ -27,4 +30,25 @@ public sealed class CocoaTextTests
     [Arguments(0xF900, true)]
     [Arguments(0x1F600, true)]
     public async Task OnlyPrintingCharactersAreText(int scalar, bool expected) => await Assert.That(CocoaText.IsText(scalar)).IsEqualTo(expected);
+
+    /// <summary>A key press with no characters reports no text. Objective-C answers a message to no event with nil. This runs only on macOS.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task NoCharactersReportNothing()
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            Skip.Test("AppKit only runs on macOS.");
+            return;
+        }
+
+        List<WindowEvent> reported = [];
+        using var events = new Signal<WindowEvent>();
+        using (events.Subscribe(reported.Add))
+        {
+            CocoaText.Report(0, 0, events);
+        }
+
+        await Assert.That(reported).IsEmpty();
+    }
 }

@@ -142,6 +142,17 @@ internal sealed class RunAccessibleTree : IAccessibleTree, IDisposable
         return tree;
     }
 
+    /// <summary>Makes a tree whose document has no text, so the bridge publishes an empty value for it.</summary>
+    /// <returns>The tree.</returns>
+    internal static RunAccessibleTree TextlessDocument()
+    {
+        RunAccessibleTree tree = new();
+        tree.Add(ApplicationId, AccessibleRole.Application, [WindowId], AccessibleStates.Enabled);
+        tree.Add(WindowId, AccessibleRole.Window, [DocumentId], AccessibleStates.Enabled);
+        tree.Add(DocumentId, AccessibleRole.Document, [], AccessibleStates.Enabled);
+        return tree;
+    }
+
     /// <summary>Makes a tree that has no application node.</summary>
     /// <returns>The tree.</returns>
     internal static RunAccessibleTree Nothing() => new();

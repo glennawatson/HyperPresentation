@@ -62,12 +62,12 @@ internal static class AccessibilityChecks
         return LabelOf(state.Window) == RunAccessibleTree.DocumentName;
     }
 
-    /// <summary>Attaches trees that stop short of a document, which the bridge publishes nothing for.</summary>
+    /// <summary>Attaches trees that stop short of a document, which the bridge publishes nothing for, and one whose document has no text.</summary>
     /// <param name="bridge">The bridge.</param>
     /// <returns><see langword="true"/> when the bridge took each tree and a missing tree was refused.</returns>
     private static bool Shapes(MacAccessibilityBridge bridge)
     {
-        foreach (var make in new Func<RunAccessibleTree>[] { RunAccessibleTree.ApplicationOnly, RunAccessibleTree.EmptyWindow, RunAccessibleTree.Nothing })
+        foreach (var make in new Func<RunAccessibleTree>[] { RunAccessibleTree.ApplicationOnly, RunAccessibleTree.EmptyWindow, RunAccessibleTree.Nothing, RunAccessibleTree.TextlessDocument })
         {
             using var tree = make();
             bridge.Attach(tree);

@@ -9,6 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\Shared\RecordingAccessibilityBridge.cs" Link="Shared\RecordingAccessibilityBridge.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\HyperPresentation.Platform.MacOS\HyperPresentation.Platform.MacOS.csproj" />
   </ItemGroup>
 </Project>

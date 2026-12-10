@@ -5,6 +5,8 @@
 using System.Runtime.Versioning;
 using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Windowing.Windows;
+using CocoaCalls = HyperPresentation.Platform.MacOS.Cocoa.Cocoa;
+using MacNative = HyperPresentation.Platform.MacOS.Cocoa.NativeMethods;
 
 namespace HyperPresentation.Windowing.Tests;
 
@@ -39,5 +41,34 @@ public sealed class CocoaFilePanelTests
         FileFilter[] filters = [new("Some", ["*.pdf", open])];
 
         await Assert.That(CocoaFilePanel.ExtensionsOf(filters)).IsEmpty();
+    }
+
+    /// <summary>
+    /// A cancelled panel gives nothing, a chosen list of URLs gives their paths, and a chosen URL with no path is refused. A test cannot
+    /// answer the panel, so the answers are read from real NSURL objects and from no panel at all, which Objective-C answers with nil.
+    /// These run only on macOS.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task AnswersAreReadAsThePanelGivesThem()
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            Skip.Test("AppKit only runs on macOS.");
+            return;
+        }
+
+        const string chosen = "/Users/Shared/chosen.txt";
+        var url = MacNative.Send(MacNative.GetClass("NSURL"), MacNative.Selector("fileURLWithPath:"), CocoaCalls.Text(chosen));
+        var urls = MacNative.Send(MacNative.GetClass("NSArray"), MacNative.Selector("arrayWithObject:"), url);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(CocoaFilePanel.Answered(0, 0, saving: false)).IsEmpty();
+            await Assert.That(CocoaFilePanel.Answered(1, 0, saving: false)).IsEmpty();
+            await Assert.That(static () => CocoaFilePanel.Answered(1, 0, saving: true)).Throws<IOException>();
+            await Assert.That(CocoaFilePanel.PathsOf(urls)).IsEquivalentTo([chosen]);
+            await Assert.That(CocoaFilePanel.ReadPath(url)).IsEqualTo(chosen);
+        }
     }
 }

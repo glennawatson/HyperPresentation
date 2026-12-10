@@ -178,6 +178,45 @@ internal sealed unsafe class MetalDevice : IDisposable
         }
     }
 
+    /// <summary>Compiles the shaders and makes the pipeline with premultiplied alpha blending.</summary>
+    /// <param name="device">The GPU.</param>
+    /// <param name="shaders">The shader source, as null-terminated UTF-8, with a vertexMain and a fragmentMain function.</param>
+    /// <returns>The pipeline state.</returns>
+    /// <exception cref="InvalidOperationException">Metal rejected the shaders or the pipeline.</exception>
+    internal static nint CreatePipeline(nint device, ReadOnlySpan<byte> shaders)
+    {
+        nint error;
+        nint library;
+        fixed (byte* source = shaders)
+        {
+            library = NativeMethods.SendCompile(device, Selectors.NewLibraryWithSource, Text(source), 0, &error);
+        }
+
+        if (library == 0)
+        {
+            throw new InvalidOperationException("Metal rejected the compositor shaders.");
+        }
+
+        var vertex = NewFunction(library, "vertexMain\0"u8);
+        var fragment = NewFunction(library, "fragmentMain\0"u8);
+        var descriptor = NativeMethods.Send(NativeMethods.Send(NativeMethods.GetClass("MTLRenderPipelineDescriptor"), Selectors.Alloc), Selectors.Init);
+        NativeMethods.SendVoid(descriptor, Selectors.SetVertexFunction, vertex);
+        NativeMethods.SendVoid(descriptor, Selectors.SetFragmentFunction, fragment);
+        var attachment = NativeMethods.SendIndex(NativeMethods.Send(descriptor, Selectors.ColorAttachments), Selectors.ObjectAtIndexedSubscript, 0);
+        NativeMethods.SendVoidIndex(attachment, Selectors.SetPixelFormat, FormatBgra);
+        NativeMethods.SendVoidFlag(attachment, Selectors.SetBlendingEnabled, 1);
+        NativeMethods.SendVoidIndex(attachment, Selectors.SetSourceRgbBlendFactor, BlendOne);
+        NativeMethods.SendVoidIndex(attachment, Selectors.SetSourceAlphaBlendFactor, BlendOne);
+        NativeMethods.SendVoidIndex(attachment, Selectors.SetDestinationRgbBlendFactor, BlendOneMinusSourceAlpha);
+        NativeMethods.SendVoidIndex(attachment, Selectors.SetDestinationAlphaBlendFactor, BlendOneMinusSourceAlpha);
+        var pipeline = NativeMethods.SendWithError(device, Selectors.NewRenderPipelineState, descriptor, &error);
+        NativeMethods.SendVoid(descriptor, Selectors.Release);
+        NativeMethods.SendVoid(fragment, Selectors.Release);
+        NativeMethods.SendVoid(vertex, Selectors.Release);
+        NativeMethods.SendVoid(library, Selectors.Release);
+        return pipeline != 0 ? pipeline : throw new InvalidOperationException("Metal rejected the compositor pipeline.");
+    }
+
     /// <summary>Makes the frame target again for a new size.</summary>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
@@ -269,44 +308,6 @@ internal sealed unsafe class MetalDevice : IDisposable
         {
             NativeMethods.AutoreleasePoolPop(pool);
         }
-    }
-
-    /// <summary>Compiles the shaders and makes the pipeline with premultiplied alpha blending.</summary>
-    /// <param name="device">The GPU.</param>
-    /// <returns>The pipeline state.</returns>
-    /// <exception cref="InvalidOperationException">Metal rejected the shaders or the pipeline.</exception>
-    private static nint CreatePipeline(nint device)
-    {
-        nint error;
-        nint library;
-        fixed (byte* source = MetalShaderSource.Text)
-        {
-            library = NativeMethods.SendCompile(device, Selectors.NewLibraryWithSource, Text(source), 0, &error);
-        }
-
-        if (library == 0)
-        {
-            throw new InvalidOperationException("Metal rejected the compositor shaders.");
-        }
-
-        var vertex = NewFunction(library, "vertexMain\0"u8);
-        var fragment = NewFunction(library, "fragmentMain\0"u8);
-        var descriptor = NativeMethods.Send(NativeMethods.Send(NativeMethods.GetClass("MTLRenderPipelineDescriptor"), Selectors.Alloc), Selectors.Init);
-        NativeMethods.SendVoid(descriptor, Selectors.SetVertexFunction, vertex);
-        NativeMethods.SendVoid(descriptor, Selectors.SetFragmentFunction, fragment);
-        var attachment = NativeMethods.SendIndex(NativeMethods.Send(descriptor, Selectors.ColorAttachments), Selectors.ObjectAtIndexedSubscript, 0);
-        NativeMethods.SendVoidIndex(attachment, Selectors.SetPixelFormat, FormatBgra);
-        NativeMethods.SendVoidFlag(attachment, Selectors.SetBlendingEnabled, 1);
-        NativeMethods.SendVoidIndex(attachment, Selectors.SetSourceRgbBlendFactor, BlendOne);
-        NativeMethods.SendVoidIndex(attachment, Selectors.SetSourceAlphaBlendFactor, BlendOne);
-        NativeMethods.SendVoidIndex(attachment, Selectors.SetDestinationRgbBlendFactor, BlendOneMinusSourceAlpha);
-        NativeMethods.SendVoidIndex(attachment, Selectors.SetDestinationAlphaBlendFactor, BlendOneMinusSourceAlpha);
-        var pipeline = NativeMethods.SendWithError(device, Selectors.NewRenderPipelineState, descriptor, &error);
-        NativeMethods.SendVoid(descriptor, Selectors.Release);
-        NativeMethods.SendVoid(fragment, Selectors.Release);
-        NativeMethods.SendVoid(vertex, Selectors.Release);
-        NativeMethods.SendVoid(library, Selectors.Release);
-        return pipeline != 0 ? pipeline : throw new InvalidOperationException("Metal rejected the compositor pipeline.");
     }
 
     /// <summary>Gets a function of a shader library.</summary>
@@ -402,7 +403,7 @@ internal sealed unsafe class MetalDevice : IDisposable
     {
         var device = (nint)_device;
         _queue = (ulong)NativeMethods.Send(device, Selectors.NewCommandQueue);
-        _pipeline = (ulong)CreatePipeline(device);
+        _pipeline = (ulong)CreatePipeline(device, MetalShaderSource.Text);
         _nearest = (ulong)CreateSampler(device, 0);
         _linear = (ulong)CreateSampler(device, FilterLinear);
         _white = (ulong)CreateTexture(device, 1, 1, renderTarget: false);
@@ -497,7 +498,7 @@ internal sealed unsafe class MetalDevice : IDisposable
             }
 
             // A pass starts with the scissor over the whole target, so it is only set when a run's clip differs from the last.
-            if (batch.Clip != boundClip)
+            if (PixelClip.Changed(boundClip, batch.Clip))
             {
                 SetScissor(encoder, batch.Clip);
                 boundClip = batch.Clip;

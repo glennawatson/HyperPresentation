@@ -6,6 +6,7 @@ using System.Runtime.Versioning;
 using HyperPresentation.Platform.Windows.Accessibility;
 using HyperPresentation.Platform.Windows.Accessibility.Uia;
 using HyperPresentation.Platform.Windows.Win32;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using PlatformNative = HyperPresentation.Platform.Windows.NativeMethods;
 

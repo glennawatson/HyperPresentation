@@ -77,6 +77,9 @@ internal static class InputChecks
     /// <summary>The event type of the pointer moving with another button held.</summary>
     private const nuint OtherDragged = 27;
 
+    /// <summary>The number of a mouse's back button, the fourth, counted from 0 for the left.</summary>
+    private const uint BackButton = 3;
+
     /// <summary>The modifier flag of Command.</summary>
     private const nuint CommandFlag = 1 << 20;
 
@@ -110,6 +113,7 @@ internal static class InputChecks
     {
         var state = new InputState(window, log);
         var worked = CheckReport.Step(report, "pointer", state, Pointer);
+        worked &= CheckReport.Step(report, "buttons past the middle", state, ButtonsPastTheMiddle);
         worked &= CheckReport.Step(report, "scroll", state, Scroll);
         worked &= CheckReport.Step(report, "pointer exit", state, Exit);
         worked &= CheckReport.Step(report, "unused events", state, Unused);
@@ -213,6 +217,25 @@ internal static class InputChecks
             && log.Count(WindowEventKind.PointerMoved) >= 2
             && down.Code == (uint)PointerButtons.Left
             && Math.Abs(down.X - expectedX) <= 1;
+    }
+
+    /// <summary>Checks that a button past the middle one, such as a mouse's back button, is not reported as a press, since the app has no use for it.</summary>
+    /// <param name="state">The window and its log.</param>
+    /// <returns><see langword="true"/> when neither its press nor its release was reported.</returns>
+    private static bool ButtonsPastTheMiddle(InputState state)
+    {
+        state.Log.Events.Clear();
+        foreach (var type in new[] { OtherDown, OtherUp })
+        {
+            var pool = NativeMethods.AutoreleasePoolPush();
+            var core = EventNativeMethods.MouseEvent(0, (uint)type, new(PointerX, PointerY), BackButton);
+            Post(NativeMethods.Send(EventClass(), NativeMethods.Selector("eventWithCGEvent:"), core));
+            NativeMethods.AutoreleasePoolPop(pool);
+            NativeMethods.Release(core);
+            state.Window.PumpEvents(PumpMilliseconds);
+        }
+
+        return state.Log.Count(WindowEventKind.PointerDown) == 0 && state.Log.Count(WindowEventKind.PointerUp) == 0;
     }
 
     /// <summary>Checks that a trackpad scroll and a wheel scroll are both reported.</summary>

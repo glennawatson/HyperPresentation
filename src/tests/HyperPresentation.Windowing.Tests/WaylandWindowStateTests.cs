@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Linux.Wayland;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using Tmds.DBus.Protocol;

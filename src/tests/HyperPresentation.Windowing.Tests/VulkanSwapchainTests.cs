@@ -4,6 +4,7 @@
 
 using HyperPresentation.Platform.Linux.X11;
 using HyperPresentation.Rendering.Vulkan;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using LinuxNative = HyperPresentation.Platform.Linux.X11.NativeMethods;
 

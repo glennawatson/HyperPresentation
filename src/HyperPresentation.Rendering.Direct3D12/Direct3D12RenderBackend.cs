@@ -241,7 +241,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
             }
 
             // The scissor of the whole frame is set as the frame starts, so a run is only limited when its clip differs from the last.
-            if (batch.Clip != boundClip)
+            if (PixelClip.Changed(boundClip, batch.Clip))
             {
                 SetScissor(batch.Clip);
                 boundClip = batch.Clip;

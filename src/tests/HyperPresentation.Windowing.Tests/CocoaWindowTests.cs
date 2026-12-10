@@ -10,7 +10,7 @@ namespace HyperPresentation.Windowing.Tests;
 /// Opens a real Cocoa window. AppKit only works on a process's main thread, which a test does not have, so the test starts the
 /// window run program and reads what it reports. The test skips on other operating systems.
 /// </summary>
-public sealed class CocoaWindowTests
+public sealed partial class CocoaWindowTests
 {
     /// <summary>The longest the window run may take, in seconds.</summary>
     private const double TimeoutSeconds = 120;

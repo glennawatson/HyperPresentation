@@ -5,6 +5,7 @@
 using System.Runtime.Versioning;
 using HyperPresentation.Platform.Windows.Shell;
 using HyperPresentation.Platform.Windows.Win32;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;

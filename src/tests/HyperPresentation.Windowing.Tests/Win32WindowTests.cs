@@ -5,6 +5,7 @@
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Windows.Accessibility;
 using HyperPresentation.Platform.Windows.Win32;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;

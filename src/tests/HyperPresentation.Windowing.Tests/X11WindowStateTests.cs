@@ -7,6 +7,7 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Linux.X11;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Rendering.Vulkan;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using Tmds.DBus.Protocol;

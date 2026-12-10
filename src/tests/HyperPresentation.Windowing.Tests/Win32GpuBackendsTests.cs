@@ -4,6 +4,7 @@
 
 using System.Runtime.Versioning;
 using HyperPresentation.Platform.Windows.Win32;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Windowing.Tests;

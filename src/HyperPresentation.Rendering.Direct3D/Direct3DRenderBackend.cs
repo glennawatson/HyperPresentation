@@ -197,7 +197,7 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
                 continue;
             }
 
-            if (batch.Clip != boundClip)
+            if (PixelClip.Changed(boundClip, batch.Clip))
             {
                 SetScissor(batch.Clip);
                 boundClip = batch.Clip;

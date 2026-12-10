@@ -19,6 +19,9 @@ internal static class WindowChecks
     /// <summary>A cursor value no shape is named for.</summary>
     private const int UnnamedCursor = 99;
 
+    /// <summary>The words of a panel and an alert that are asked for but never shown.</summary>
+    private const string NeverShown = "Never shown";
+
     /// <summary>The new width in points.</summary>
     private const int NewWidth = 640;
 
@@ -54,6 +57,7 @@ internal static class WindowChecks
         worked &= CheckReport.Step(report, "wake and frame", state, WakeAndFrame);
         worked &= CheckReport.Step(report, "screen frame", state, ScreenFrames);
         worked &= CheckReport.Step(report, "long text", state, LongText);
+        worked &= CheckReport.Step(report, "deferred dialogs", state, DeferredDialogs);
         return worked;
     }
 
@@ -199,6 +203,19 @@ internal static class WindowChecks
         NativeMethods.AutoreleasePoolPop(pool);
         ScreenFrame none = new(1, 0);
         return inWindow.Scale >= 1 && loose == none;
+    }
+
+    /// <summary>
+    /// Asks the window for a file panel and an alert without subscribing, which shows neither: they wait until something subscribes.
+    /// The panels and alerts themselves are run by DialogChecks.
+    /// </summary>
+    /// <param name="state">The window and its log.</param>
+    /// <returns><see langword="true"/> when both requests came back unshown.</returns>
+    private static bool DeferredDialogs(WindowState state)
+    {
+        var paths = state.Window.PickPaths(new(Path.GetTempPath(), null, Multiple: false, Directories: false, NeverShown));
+        var answer = state.Window.ShowMessage(new(NeverShown, NeverShown, MessageKind.Information, MessageButtons.Ok));
+        return paths is not null && answer is not null;
     }
 
     /// <summary>Makes an NSString from text too long for the stack buffer.</summary>
