@@ -7,6 +7,7 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.HostInput;
 using static HyperPresentation.Controls.Tests.WindowInput;
 
 namespace HyperPresentation.Controls.Tests;
@@ -177,14 +178,5 @@ public sealed class PictureElementsTests
     {
         var backend = frame.Backend;
         return BinaryPrimitives.ReadUInt32LittleEndian(backend.FramePixels[((y * backend.Stride) + (x * sizeof(uint)))..]);
-    }
-
-    /// <summary>Draws a host into a frame again.</summary>
-    /// <param name="frame">The frame.</param>
-    /// <param name="host">The host.</param>
-    private static void Paint(CpuFrame frame, ElementHost host)
-    {
-        using var pass = frame.Backend.BeginFrame();
-        ElementPainter.Paint(pass, host);
     }
 }

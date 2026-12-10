@@ -116,11 +116,5 @@ public sealed class DisplayTests
     /// <param name="frame">The frame.</param>
     /// <param name="content">The content.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Host(CpuFrame frame, Element content)
-    {
-        var host = ElementHost.Attach(content, TestLook.For(frame.Shapes));
-        host.Resize(new(0, 0, Width, Height));
-        _ = ElementLayout.Update(host);
-        return host;
-    }
+    private static ElementHost Host(CpuFrame frame, Element content) => HostInput.Laid(frame, content, Width, Height);
 }

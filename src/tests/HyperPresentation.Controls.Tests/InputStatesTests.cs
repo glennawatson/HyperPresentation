@@ -7,6 +7,7 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.HostInput;
 using static HyperPresentation.Controls.Tests.WindowInput;
 
 namespace HyperPresentation.Controls.Tests;
@@ -178,33 +179,5 @@ public sealed class InputStatesTests
         using var host = await ElementsGallery.DrawAsync(frame, Theming.SoftPalettes.Light, "elements-input-states.png", column, cancellationToken);
 
         await Assert.That(column.Children[1].Bounds.Height).IsGreaterThan(column.Children[0].Bounds.Height);
-    }
-
-    /// <summary>Finds the first node of a role at or under a node.</summary>
-    /// <param name="readers">The published tree.</param>
-    /// <param name="id">Where to start.</param>
-    /// <param name="role">The role.</param>
-    /// <returns>The node, or <see langword="null"/>.</returns>
-    private static AccessibleNode? Find(ElementAccessibility readers, int id, AccessibleRole role)
-    {
-        if (readers.Get(id) is not { } node)
-        {
-            return null;
-        }
-
-        if (node.Role == role)
-        {
-            return node;
-        }
-
-        foreach (var child in node.Children)
-        {
-            if (Find(readers, child, role) is { } found)
-            {
-                return found;
-            }
-        }
-
-        return null;
     }
 }

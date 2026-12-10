@@ -8,6 +8,7 @@ using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.HostInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -111,22 +112,7 @@ public sealed class ElementAccessibilityTests
     /// <param name="frame">The frame whose backend the look draws with.</param>
     /// <param name="content">The tree.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Host(CpuFrame frame, Element content)
-    {
-        var host = ElementHost.Attach(content, TestLook.For(frame.Shapes));
-        host.Resize(new(0, 0, Side, Side));
-        _ = ElementLayout.Update(host);
-        return host;
-    }
-
-    /// <summary>Draws a frame of a host.</summary>
-    /// <param name="frame">The frame.</param>
-    /// <param name="host">The host.</param>
-    private static void Paint(CpuFrame frame, ElementHost host)
-    {
-        using var pass = frame.Backend.BeginFrame();
-        ElementPainter.Paint(pass, host);
-    }
+    private static ElementHost Host(CpuFrame frame, Element content) => HostInput.Laid(frame, content, Side, Side);
 
     /// <summary>Gets the middle of a span.</summary>
     /// <param name="start">The start.</param>

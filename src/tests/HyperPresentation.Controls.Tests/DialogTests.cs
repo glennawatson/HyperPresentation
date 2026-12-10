@@ -7,6 +7,7 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Text;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.HostInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -129,17 +130,5 @@ public sealed class DialogTests
     /// <param name="frame">The frame.</param>
     /// <param name="content">The tree.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Host(CpuFrame frame, Element content)
-    {
-        var host = ElementHost.Attach(content, TestLook.For(frame.Shapes));
-        host.Resize(new(0, 0, Width, Height));
-        _ = ElementLayout.Update(host);
-        return host;
-    }
-
-    /// <summary>Presses a key.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="key">The key.</param>
-    /// <returns>Whether it was used.</returns>
-    private static bool Press(ElementHost host, Key key) => ElementInput.Handle(host, new(WindowEventKind.KeyDown, 0, 0, (uint)key, 0));
+    private static ElementHost Host(CpuFrame frame, Element content) => HostInput.Laid(frame, content, Width, Height);
 }

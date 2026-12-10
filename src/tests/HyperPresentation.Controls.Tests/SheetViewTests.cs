@@ -8,6 +8,7 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.HostInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -455,24 +456,7 @@ public sealed class SheetViewTests
     /// <param name="frame">The frame.</param>
     /// <param name="content">The content.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Host(CpuFrame frame, Element content)
-    {
-        var column = new Column();
-        column.Add(content);
-        var host = ElementHost.Attach(column, TestLook.For(frame.Shapes));
-        host.Resize(new(0, 0, Side, Side));
-        _ = ElementLayout.Update(host);
-        return host;
-    }
-
-    /// <summary>Draws a frame.</summary>
-    /// <param name="frame">The frame.</param>
-    /// <param name="host">The host.</param>
-    private static void Paint(CpuFrame frame, ElementHost host)
-    {
-        using var pass = frame.Backend.BeginFrame();
-        ElementPainter.Paint(pass, host);
-    }
+    private static ElementHost Host(CpuFrame frame, Element content) => HostInput.InColumn(frame, content, Side, Side);
 
     /// <summary>A source of letter sheets that render as one colour.</summary>
     /// <param name="count">The sheets.</param>

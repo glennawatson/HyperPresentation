@@ -144,11 +144,5 @@ public sealed class ElementLayoutTests
     /// <param name="frame">The frame whose backend the look draws with.</param>
     /// <param name="content">The tree.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Laid(CpuFrame frame, Element content)
-    {
-        var host = ElementHost.Attach(content, TestLook.For(frame.Shapes));
-        host.Resize(new(0, 0, ViewWidth, ViewHeight));
-        _ = ElementLayout.Update(host);
-        return host;
-    }
+    private static ElementHost Laid(CpuFrame frame, Element content) => HostInput.Laid(frame, content, ViewWidth, ViewHeight);
 }

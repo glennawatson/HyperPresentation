@@ -7,6 +7,7 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
+using static HyperPresentation.Controls.Tests.HostInput;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -214,13 +215,7 @@ public sealed class ElementInputTests
     /// <param name="frame">The frame whose backend the look draws with.</param>
     /// <param name="content">The tree.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Host(CpuFrame frame, Element content)
-    {
-        var host = ElementHost.Attach(content, TestLook.For(frame.Shapes));
-        host.Resize(new(0, 0, Side, Side));
-        _ = ElementLayout.Update(host);
-        return host;
-    }
+    private static ElementHost Host(CpuFrame frame, Element content) => HostInput.Laid(frame, content, Side, Side);
 
     /// <summary>Presses and releases the left button in the middle of a box.</summary>
     /// <param name="host">The host.</param>
@@ -244,17 +239,6 @@ public sealed class ElementInputTests
     /// <returns>Whether the tree used it.</returns>
     private static bool Key(ElementHost host, Key key, KeyModifiers held) =>
         ElementInput.Handle(host, new(WindowEventKind.KeyDown, 0, 0, (uint)key, (uint)held));
-
-    /// <summary>Types text.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="text">The text.</param>
-    private static void Type(ElementHost host, string text)
-    {
-        foreach (var character in text)
-        {
-            _ = ElementInput.Handle(host, new(WindowEventKind.TextInput, 0, 0, character, 0));
-        }
-    }
 
     /// <summary>Gets the middle column of a box.</summary>
     /// <param name="bounds">The box.</param>
