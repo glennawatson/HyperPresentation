@@ -98,24 +98,25 @@ public static class CpuBlit
         var (position, step) = walk;
         var last = row.Length - 1;
         var i = 0;
-        if (gather)
+        var lanes = FitsLanes(position, step, target.Length);
+        if (gather && lanes)
         {
-            i = GatherSmooth(target, row, position, step);
+            i = GatherSmooth(target, row, (int)position, (int)step);
             position += step * i;
         }
 
-        if (narrow)
+        if (narrow && lanes)
         {
             for (; i <= target.Length - PixelsPerVector; i += PixelsPerVector)
             {
-                StretchFour(target.Slice(i, PixelsPerVector), row, position, step);
+                StretchFour(target.Slice(i, PixelsPerVector), row, (int)position, (int)step);
                 position += step * PixelsPerVector;
             }
         }
 
         for (; i < target.Length; i++)
         {
-            var x0 = Math.Min(position >> FixedShift, last);
+            var x0 = (int)Math.Min(position >> FixedShift, last);
             var first = row[x0];
             var second = row[Math.Min(x0 + 1, last)];
             var weight = (uint)((position & FractionMask) >> WeightShift);
@@ -132,17 +133,28 @@ public static class CpuBlit
     /// <param name="start">The 16.16 source position of the first pixel.</param>
     /// <param name="step">The 16.16 source step per destination pixel.</param>
     /// <param name="gather">Whether to pick eight pixels at a time with AVX2 gathers first.</param>
-    internal static void SampleLineNearest(Span<uint> line, ReadOnlySpan<uint> sourceRow, int start, int step, bool gather)
+    internal static void SampleLineNearest(Span<uint> line, ReadOnlySpan<uint> sourceRow, long start, long step, bool gather)
     {
-        var i = gather ? GatherNearest(line, sourceRow, start, step) : 0;
+        var i = gather && FitsLanes(start, step, line.Length) ? GatherNearest(line, sourceRow, (int)start, (int)step) : 0;
         var position = start + (step * i);
         var last = sourceRow.Length - 1;
         for (; i < line.Length; i++)
         {
-            line[i] = sourceRow[Math.Min(position >> FixedShift, last)];
+            line[i] = sourceRow[(int)Math.Min(position >> FixedShift, last)];
             position += step;
         }
     }
+
+    /// <summary>
+    /// Tells whether every 16.16 position along a line fits the 32 bit lanes the vector paths work in, with room for the eight
+    /// pixel step a gather takes past the last one. A source 32768 pixels or wider walks past that, and a lane that wrapped
+    /// round to a negative position would read before the source row.
+    /// </summary>
+    /// <param name="start">The 16.16 source position of the first pixel.</param>
+    /// <param name="step">The 16.16 source step per destination pixel.</param>
+    /// <param name="length">The destination pixels in the line.</param>
+    /// <returns><see langword="true"/> when the vector paths may sample the line.</returns>
+    internal static bool FitsLanes(long start, long step, int length) => start + (step * (length + PixelsPerGather)) <= int.MaxValue;
 
     /// <summary>Copies unscaled rows, blending only when a source row is not opaque.</summary>
     /// <param name="frame">The frame pixels.</param>
@@ -191,7 +203,7 @@ public static class CpuBlit
         var sampledRow = -1;
         for (var row = rows.Top; row < rows.Bottom; row++)
         {
-            var sourceRow = Math.Min(((row - request.Y) * stepY) >> FixedShift, sourceGrid.Height - 1);
+            var sourceRow = SourceRow(row - request.Y, stepY, sourceGrid.Height);
             var line = frame.Slice((row * frameGrid.Stride) + (rows.Left * BytesPerPixel), length);
             if (sourceRow == sampledRow || IsSameRow(source, sourceGrid, new(sampledRow, sourceRow)))
             {
@@ -236,7 +248,7 @@ public static class CpuBlit
             var sampledRow = -1;
             for (var row = rows.Top; row < rows.Bottom; row++)
             {
-                var sourceRow = Math.Min(((row - request.Y) * stepY) >> FixedShift, sourceGrid.Height - 1);
+                var sourceRow = SourceRow(row - request.Y, stepY, sourceGrid.Height);
                 if (sourceRow != sampledRow)
                 {
                     var from = source.Slice(sourceRow * sourceGrid.Stride, sourceGrid.Width * BytesPerPixel);
@@ -295,7 +307,7 @@ public static class CpuBlit
         for (var row = rows.Top; row < rows.Bottom; row++)
         {
             var sy = (row - request.Y) * stepY;
-            var y0 = Math.Min(sy >> FixedShift, sourceGrid.Height - 1);
+            var y0 = SourceRow(row - request.Y, stepY, sourceGrid.Height);
             var y1 = Math.Min(y0 + 1, sourceGrid.Height - 1);
             if (y0 == lowerRow && y0 != upperRow)
             {
@@ -437,9 +449,17 @@ public static class CpuBlit
     /// <summary>Finds the 16.16 source step for one destination pixel.</summary>
     /// <param name="sourceLength">The source length in pixels.</param>
     /// <param name="targetLength">The destination length in pixels.</param>
-    /// <returns>The step.</returns>
+    /// <returns>The step, 64 bits wide, as a source of 32768 pixels or more steps past what 32 bits hold.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int Step(int sourceLength, int targetLength) => (int)(((long)sourceLength << FixedShift) / targetLength);
+    private static long Step(int sourceLength, int targetLength) => ((long)sourceLength << FixedShift) / targetLength;
+
+    /// <summary>Finds the source row a destination row shows.</summary>
+    /// <param name="offset">The destination row, counted from the top of the drawn rectangle.</param>
+    /// <param name="step">The 16.16 source step per destination row.</param>
+    /// <param name="height">The source height.</param>
+    /// <returns>The source row, at most the last one.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int SourceRow(int offset, long step, int height) => (int)Math.Min((offset * step) >> FixedShift, height - 1);
 
     /// <summary>Picks the nearest source pixel for eight destination pixels at once, for as many whole eights as the line has.</summary>
     /// <param name="line">The destination pixels.</param>
