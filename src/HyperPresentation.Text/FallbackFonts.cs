@@ -62,7 +62,7 @@ internal sealed class FallbackFonts
     /// <summary>The fonts that have helped so far.</summary>
     private readonly List<FontFace> _kept = [];
 
-    /// <summary>The font that had a character of each block the last time one was looked for.</summary>
+    /// <summary>The first font found to have a character of each block.</summary>
     private readonly Dictionary<int, FontFace> _byBlock = [];
 
     /// <summary>The characters no font was found for.</summary>
@@ -134,7 +134,9 @@ internal sealed class FallbackFonts
             return null;
         }
 
-        _byBlock[rune.Value >> BlockShift] = found;
+        // The block keeps the first font found for it. Replacing it would move characters already drawn in that font to another
+        // font that also has them, so the same text would measure differently from one call to the next.
+        _ = _byBlock.TryAdd(rune.Value >> BlockShift, found);
         return found;
     }
 

@@ -25,6 +25,12 @@ public sealed class FallbackFontsTests
     /// <summary>More missing characters than the memory of them holds.</summary>
     private const int ManyCount = 4200;
 
+    /// <summary>A character that both fonts of one block have.</summary>
+    private const int SharedBlockFirst = 0xF1000;
+
+    /// <summary>A character of the same block that only the second font has.</summary>
+    private const int SharedBlockSecond = 0xF1001;
+
     /// <summary>A Devanagari letter, which a bundled script font has.</summary>
     private const int Devanagari = 0x0915;
 
@@ -62,6 +68,36 @@ public sealed class FallbackFontsTests
             await Assert.That(collected).IsNotNull();
             await Assert.That(collected).IsNotSameReferenceAs(wanted);
             await Assert.That(fallback.Find(new(Devanagari))).IsNotNull();
+        }
+        finally
+        {
+            Directory.Delete(home, true);
+        }
+    }
+
+    /// <summary>
+    /// Verifies a character keeps the font it was first found in after another character of its block is found in a different font,
+    /// so text measures the same each time.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Find_KeepsACharactersFontWhenItsBlockGrows()
+    {
+        var home = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var fonts = Directory.CreateDirectory(Path.Combine(home, "fonts")).FullName;
+            await File.WriteAllBytesAsync(Path.Combine(fonts, $"{First}-Partial{Extension}"), TestFonts.WithCharacter(SharedBlockFirst));
+            await File.WriteAllBytesAsync(Path.Combine(fonts, $"Noto-Full{Extension}"), SfntBuilder.Build(TestFonts.CharacterTables(SharedBlockFirst, SharedBlockSecond)));
+            var fallback = new FallbackFonts([fonts]);
+
+            var first = fallback.Find(new(SharedBlockFirst));
+            var second = fallback.Find(new(SharedBlockSecond));
+
+            await Assert.That(second).IsNotNull();
+            await Assert.That(second).IsNotSameReferenceAs(first);
+            await Assert.That(fallback.Find(new(SharedBlockFirst))).IsSameReferenceAs(first);
+            await Assert.That(fallback.Find(new(SharedBlockSecond))).IsSameReferenceAs(second);
         }
         finally
         {
