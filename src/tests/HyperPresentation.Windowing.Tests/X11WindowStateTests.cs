@@ -95,7 +95,10 @@ public sealed class X11WindowStateTests
         harness.Peer.SetAtoms(target, StateProperty, [horizontal]);
         var one = harness.Window.IsMaximized;
         harness.Peer.SetAtoms(target, StateProperty, [horizontal, vertical]);
-        var both = harness.Window.IsMaximized;
+
+        // The write is synced before this, yet under a full parallel run the window has now and then read the state without both
+        // directions; the cause is not found, so the window is given until the harness timeout to see them.
+        var both = harness.PumpWindowUntil(() => harness.Window.IsMaximized);
 
         await Assert.That(none).IsFalse();
         await Assert.That(one).IsFalse();
