@@ -8,6 +8,7 @@ using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Core.Reactive;
 using HyperPresentation.Platform.Linux.DBus;
+using Microsoft.Extensions.Logging;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Concurrency;
 using ReactiveUI.Primitives.Disposables;
@@ -51,7 +52,7 @@ internal sealed class AtSpiServer : IDisposable
         var emitter = new AtSpiEmitter(bus, session);
 
         // The step reads the tree and emitter held here; Primitives has no state-passing SubscribeSafe yet.
-        _changes = session.Tree.Changes.SubscribeSafe(change => AtSpiChanges.Apply(change, session.Tree, emitter), UiLog.Error);
+        _changes = session.Tree.Changes.SubscribeSafe(change => AtSpiChanges.Apply(change, session.Tree, emitter), LogMessages.SignalFailures(session.Logger));
     }
 
     /// <inheritdoc/>
@@ -69,30 +70,34 @@ internal sealed class AtSpiServer : IDisposable
 
     /// <summary>Connects to the accessibility bus, answers requests and attaches to the registry, trying again if the registry is not there yet.</summary>
     /// <param name="tree">The elements to serve.</param>
+    /// <param name="logger">The logger problems are reported to.</param>
     /// <returns>A cold signal giving once the server, or <see langword="null"/> when there is no accessibility bus.</returns>
-    internal static IObservable<AtSpiServer?> TryStart(IAccessibleTree tree)
+    internal static IObservable<AtSpiServer?> TryStart(IAccessibleTree tree, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(tree);
-        return GetBusAddress()
+        ArgumentNullException.ThrowIfNull(logger);
+        return GetBusAddress(logger)
             .SwitchMap(address => string.IsNullOrEmpty(address)
                 ? Signal.Return<AtSpiServer?>(null)
-                : Connect(address, tree));
+                : Connect(address, tree, logger));
     }
 
     /// <summary>Asks the session bus for the address of the accessibility bus.</summary>
+    /// <param name="logger">The logger problems are reported to.</param>
     /// <returns>A cold signal giving once the address, or <see langword="null"/> when the session has no accessibility bus.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<string?> GetBusAddress() =>
+    private static IObservable<string?> GetBusAddress(ILogger logger) =>
         SessionBus.TryConnect()
-            .SwitchMap(static session => session is null
+            .SwitchMap(session => session is null
                 ? Signal.Return<string?>(null)
-                : Signal.Using(() => session, ReadBusAddress));
+                : Signal.Using(() => session, open => ReadBusAddress(open, logger)));
 
     /// <summary>Reads the accessibility bus address from the session bus.</summary>
     /// <param name="session">The open session bus.</param>
+    /// <param name="logger">The logger problems are reported to.</param>
     /// <returns>A cold signal giving once the address, or <see langword="null"/> when the session has no accessibility bus.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<string?> ReadBusAddress(DBusConnection session) =>
+    private static IObservable<string?> ReadBusAddress(DBusConnection session, ILogger logger) =>
         Signal.Defer(() =>
             {
                 MessageBuffer message;
@@ -105,18 +110,19 @@ internal sealed class AtSpiServer : IDisposable
                 // The D-Bus library's own async call, awaited once here.
                 return Signal.FromAsync(async () => (string?)await session.CallMethodAsync(message, static (reply, _) => reply.GetBodyReader().ReadString()).ConfigureAwait(false));
             })
-            .Catch<string?, DBusErrorReplyException>(static ex =>
+            .Catch<string?, DBusErrorReplyException>(ex =>
             {
-                UiLog.Warning(ex, "The session has no accessibility bus.");
+                LogMessages.CarriedOn(logger, ex, "The session has no accessibility bus.");
                 return Signal.Return<string?>(null);
             });
 
     /// <summary>Connects to the accessibility bus and starts serving the tree on it.</summary>
     /// <param name="address">The accessibility bus address.</param>
     /// <param name="tree">The elements to serve.</param>
+    /// <param name="logger">The logger problems are reported to.</param>
     /// <returns>A cold signal giving once the server, or <see langword="null"/> when the bus could not be reached.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<AtSpiServer?> Connect(string address, IAccessibleTree tree) =>
+    private static IObservable<AtSpiServer?> Connect(string address, IAccessibleTree tree, ILogger logger) =>
         Signal.Defer(() =>
             {
                 var bus = new DBusConnection(address);
@@ -125,19 +131,20 @@ internal sealed class AtSpiServer : IDisposable
                 return Signal.FromAsync(async () =>
                     {
                         await bus.ConnectAsync().ConfigureAwait(false);
-                        return (AtSpiServer?)Serve(bus, tree);
+                        return (AtSpiServer?)Serve(bus, tree, logger);
                     })
-                    .Catch<AtSpiServer?, DBusConnectionException>(ex => ConnectFailed(ex, bus))
-                    .Catch<AtSpiServer?, IOException>(ex => ConnectFailed(ex, bus));
+                    .Catch<AtSpiServer?, DBusConnectionException>(ex => ConnectFailed(ex, bus, logger))
+                    .Catch<AtSpiServer?, IOException>(ex => ConnectFailed(ex, bus, logger));
             });
 
     /// <summary>Records that the accessibility bus could not be reached.</summary>
     /// <param name="exception">The failure.</param>
     /// <param name="bus">The connection to close.</param>
+    /// <param name="logger">The logger the failure is reported to.</param>
     /// <returns>A signal giving <see langword="null"/>.</returns>
-    private static IObservable<AtSpiServer?> ConnectFailed(Exception exception, DBusConnection bus)
+    private static IObservable<AtSpiServer?> ConnectFailed(Exception exception, DBusConnection bus, ILogger logger)
     {
-        UiLog.Warning(exception, "Could not connect to the accessibility bus.");
+        LogMessages.CarriedOn(logger, exception, "Could not connect to the accessibility bus.");
         bus.Dispose();
         return Signal.Return<AtSpiServer?>(null);
     }
@@ -145,37 +152,40 @@ internal sealed class AtSpiServer : IDisposable
     /// <summary>Answers requests on a connected bus and starts attaching to the registry.</summary>
     /// <param name="bus">The connected bus.</param>
     /// <param name="tree">The elements to serve.</param>
+    /// <param name="logger">The logger problems are reported to.</param>
     /// <returns>The server.</returns>
-    private static AtSpiServer Serve(DBusConnection bus, IAccessibleTree tree)
+    private static AtSpiServer Serve(DBusConnection bus, IAccessibleTree tree, ILogger logger)
     {
-        var session = new AtSpiSession(tree, bus.UniqueName ?? string.Empty);
+        var session = new AtSpiSession(tree, bus.UniqueName ?? string.Empty, logger);
         bus.AddMethodHandler(new AtSpiObjectHandler(session));
         var server = new AtSpiServer(bus, session);
 
         // Attempts and the waits between them run one after another until the registry accepts the application; disposing the server ends them.
-        server._embedding.Add(LazySequence.Concat(Attempts(bus))
+        server._embedding.Add(LazySequence.Concat(Attempts(bus, logger))
             .TakeWhile(static accepted => !accepted)
-            .SubscribeSafe(static _ => { }, static error => UiLog.Error(error, "Attaching to the AT-SPI registry ended with an unexpected failure.")));
+            .SubscribeSafe(static _ => { }, error => LogMessages.Failed(logger, error, "Attaching to the AT-SPI registry")));
         return server;
     }
 
     /// <summary>Makes an attempt to attach to the registry, then a wait, for as long as the sequence is read.</summary>
     /// <param name="bus">The connection to the accessibility bus.</param>
+    /// <param name="logger">The logger a refused attempt is reported to.</param>
     /// <returns>Signals giving whether the registry accepted the application; the waits give <see langword="false"/>.</returns>
-    private static IEnumerable<IObservable<bool>> Attempts(DBusConnection bus)
+    private static IEnumerable<IObservable<bool>> Attempts(DBusConnection bus, ILogger logger)
     {
         while (true)
         {
-            yield return TryEmbed(bus);
+            yield return TryEmbed(bus, logger);
             yield return Signal.Timer(EmbedRetryPeriod, TaskPoolSequencer.Default).Select(static _ => false);
         }
     }
 
     /// <summary>Makes one attempt to attach to the registry, which is what makes screen readers see the application.</summary>
     /// <param name="bus">The connection to the accessibility bus.</param>
+    /// <param name="logger">The logger a refused attempt is reported to.</param>
     /// <returns>A cold signal giving once whether the registry accepted the application.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<bool> TryEmbed(DBusConnection bus) =>
+    private static IObservable<bool> TryEmbed(DBusConnection bus, ILogger logger) =>
         Signal.Defer(() =>
             {
                 MessageBuffer message;
@@ -196,17 +206,18 @@ internal sealed class AtSpiServer : IDisposable
                 });
             })
             .Timeout(EmbedTimeout)
-            .Catch<bool, DBusErrorReplyException>(NotAcceptedYet)
-            .Catch<bool, DBusConnectionException>(NotAcceptedYet)
-            .Catch<bool, TimeoutException>(NotAcceptedYet)
-            .Catch<bool, IOException>(NotAcceptedYet);
+            .Catch<bool, DBusErrorReplyException>(ex => NotAcceptedYet(ex, logger))
+            .Catch<bool, DBusConnectionException>(ex => NotAcceptedYet(ex, logger))
+            .Catch<bool, TimeoutException>(ex => NotAcceptedYet(ex, logger))
+            .Catch<bool, IOException>(ex => NotAcceptedYet(ex, logger));
 
     /// <summary>Records that the registry did not accept the application yet.</summary>
     /// <param name="exception">The failure.</param>
+    /// <param name="logger">The logger the failure is reported to.</param>
     /// <returns>A signal giving <see langword="false"/>.</returns>
-    private static IObservable<bool> NotAcceptedYet(Exception exception)
+    private static IObservable<bool> NotAcceptedYet(Exception exception, ILogger logger)
     {
-        UiLog.Warning(exception, "The AT-SPI registry did not accept the application yet.");
+        LogMessages.CarriedOn(logger, exception, "The AT-SPI registry did not accept the application yet.");
         return Signal.Return(false);
     }
 }

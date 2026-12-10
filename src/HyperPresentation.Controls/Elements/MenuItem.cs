@@ -15,20 +15,15 @@ namespace HyperPresentation.Controls.Elements;
 /// One row of a menu, or a title of a <see cref="MenuBar"/>. Its children, more items and separators, are the menu it opens;
 /// an item with none is an action, or an option when it is checkable.
 /// </summary>
+[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("MenuItem {Name}: {Text}")]
-public sealed class MenuItem : Panel
+public sealed partial class MenuItem
 {
     /// <summary>Signals each time the item is chosen.</summary>
     private readonly Signal<RxVoid> _clicked = new();
 
     /// <summary>Signals each change the user makes to a checkable item.</summary>
     private readonly Signal<bool> _checkedChanged = new();
-
-    /// <summary>Initializes a new instance of the <see cref="MenuItem"/> class.</summary>
-    public MenuItem()
-        : base(Orientation.Vertical)
-    {
-    }
 
     /// <summary>Gets or sets the label.</summary>
     public string Text
@@ -125,11 +120,9 @@ public sealed class MenuItem : Panel
         _clicked.OnNext(RxVoid.Default);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
-        base.Dispose(disposing);
-
         _clicked.OnCompleted();
         _clicked.Dispose();
         _checkedChanged.OnCompleted();
@@ -139,7 +132,7 @@ public sealed class MenuItem : Panel
     /// <summary>Ticks the item and clears the others of its set in its menu, signalling each change.</summary>
     private void ChooseInGroup()
     {
-        if (Parent is Panel menu)
+        if (Parent is IPanel menu)
         {
             foreach (var other in menu.Children)
             {

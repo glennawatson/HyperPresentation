@@ -23,10 +23,10 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     private const int SectionLevel = 2;
 
     /// <summary>The ids given to elements so far.</summary>
-    private readonly Dictionary<Element, int> _ids = [];
+    private readonly Dictionary<IElement, int> _ids = [];
 
     /// <summary>The elements by id.</summary>
-    private readonly Dictionary<int, Element> _elements = [];
+    private readonly Dictionary<int, IElement> _elements = [];
 
     /// <summary>Guards native readers of the host element tables.</summary>
     private readonly Lock _idGate = new();
@@ -47,7 +47,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     private int _disposed;
 
     /// <summary>The element the keyboard was on when last told.</summary>
-    private Element? _told;
+    private IElement? _told;
 
     /// <summary>The focused descendant last reported for a mounted canvas.</summary>
     private int _toldCanvasFocus = -1;
@@ -76,7 +76,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     public IObservable<AccessibleChange> Changes => _changes;
 
     /// <summary>Gets the menu item, tab header, or control that currently owns focus.</summary>
-    private Element? FocusElement => _host.MenuFocus ?? (_host.Focused is TabView { SelectedPage: { } page } ? page : _host.Focused);
+    private IElement? FocusElement => _host.MenuFocus ?? (_host.Focused is TabView { SelectedPage: { } page } ? page : _host.Focused);
 
     /// <summary>Publishes a host's tree. The host's frames tell readers what changed from then on.</summary>
     /// <param name="host">The host.</param>
@@ -205,7 +205,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets the role of an element.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The role.</returns>
-    internal static AccessibleRole RoleOf(Element element) => element switch
+    internal static AccessibleRole RoleOf(IElement element) => element switch
     {
         Dialog => AccessibleRole.Dialog,
         MenuBar => AccessibleRole.MenuBar,
@@ -214,7 +214,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         TabView => AccessibleRole.TabList,
         TabPage => AccessibleRole.TabItem,
         Group => AccessibleRole.Group,
-        Panel => AccessibleRole.Panel,
+        IPanel => AccessibleRole.Panel,
         Label { Kind: Painting.LabelKind.Heading or Painting.LabelKind.Title } => AccessibleRole.Heading,
         Label => AccessibleRole.Label,
         Button => AccessibleRole.Button,
@@ -226,14 +226,14 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Registers any accessible canvas trees below a branch just added to the host.</summary>
     /// <param name="element">The new root of the branch.</param>
     /// <param name="announce">Whether to announce the mounted roots.</param>
-    internal void AttachBranch(Element element, bool announce)
+    internal void AttachBranch(IElement element, bool announce)
     {
         if (element is Canvas { AccessibleContent: { } content } canvas)
         {
             _canvases.Set(canvas, content, announce, this);
         }
 
-        if (element is not Panel panel)
+        if (element is not IPanel panel)
         {
             return;
         }
@@ -246,7 +246,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
 
     /// <summary>Removes a branch and releases all its mounted sources without disposing app-owned trees.</summary>
     /// <param name="element">The detached branch.</param>
-    internal void DetachBranch(Element element)
+    internal void DetachBranch(IElement element)
     {
         if (element is Canvas canvas)
         {
@@ -254,7 +254,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         }
 
         ForgetId(element);
-        if (element is not Panel panel)
+        if (element is not IPanel panel)
         {
             return;
         }
@@ -320,7 +320,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets or assigns an identifier to a host-owned element.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The window-wide identifier.</returns>
-    internal int IdOf(Element element)
+    internal int IdOf(IElement element)
     {
         lock (_idGate)
         {
@@ -344,7 +344,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets an element's heading level: one for a title, two for a heading, none for anything else.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The level, or 0.</returns>
-    private static int HeadingLevel(Element element) => element switch
+    private static int HeadingLevel(IElement element) => element switch
     {
         Label { Kind: Painting.LabelKind.Title } => 1,
         Label { Kind: Painting.LabelKind.Heading } => SectionLevel,
@@ -354,7 +354,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets the role of a field, slider, bar, combo box or separator.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The role.</returns>
-    private static AccessibleRole FieldRoleOf(Element element) => element switch
+    private static AccessibleRole FieldRoleOf(IElement element) => element switch
     {
         TextField => AccessibleRole.Edit,
         Slider => AccessibleRole.Slider,
@@ -368,7 +368,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets the name a reader speaks for an element: its label, heading or chosen item.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The name.</returns>
-    private static string NameOf(Element element) => element switch
+    private static string NameOf(IElement element) => element switch
     {
         Group group => group.Title,
         Dialog dialog => dialog.Title,
@@ -388,7 +388,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets the value a reader follows for an element, to notice when it changes.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The text, level or choice, or <see langword="null"/>.</returns>
-    private static object? ValueOf(Element element) => element switch
+    private static object? ValueOf(IElement element) => element switch
     {
         TextField field => field.Text,
         Slider slider => slider.Value,
@@ -402,7 +402,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets the actions an element offers.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The actions' names.</returns>
-    private static string[] ActionsOf(Element element) => element switch
+    private static string[] ActionsOf(IElement element) => element switch
     {
         Button or MenuItem { IsHeading: false } => ActionSets.Click,
         CheckBox => ActionSets.Toggle,
@@ -422,9 +422,9 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets a radio button's place among the options of its set, which readers speak as "2 of 3".</summary>
     /// <param name="element">The element.</param>
     /// <returns>The place and count, both 0 for any other element.</returns>
-    private static SetPlace SetOf(Element element)
+    private static SetPlace SetOf(IElement element)
     {
-        if (element is not RadioButton radio || radio.Parent is not Panel panel)
+        if (element is not RadioButton radio || radio.Parent is not IPanel panel)
         {
             return default;
         }
@@ -448,7 +448,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets the states that come from an element's kind and value.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The states.</returns>
-    private static AccessibleStates KindStatesOf(Element element) => element switch
+    private static AccessibleStates KindStatesOf(IElement element) => element switch
     {
         CheckBox { IsIndeterminate: true } => AccessibleStates.Indeterminate,
         CheckBox { IsChecked: true } or RadioButton { IsChecked: true } or MenuItem { IsChecked: true } => AccessibleStates.Checked,
@@ -463,13 +463,13 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets whether the element or tab header can be focused.</summary>
     /// <param name="element">The element.</param>
     /// <returns>Whether a screen reader can focus it.</returns>
-    private static bool IsFocusable(Element element) => ElementInput.IsFocusable(element) || (element is TabPage { Parent: TabView } && ElementInput.IsUsable(element));
+    private static bool IsFocusable(IElement element) => ElementInput.IsFocusable(element) || (element is TabPage { Parent: TabView } && ElementInput.IsUsable(element));
 
     /// <summary>Runs the default action of an ordinary control.</summary>
     /// <param name="element">The control, if it still exists.</param>
     /// <param name="action">The action index.</param>
     /// <returns>Whether the control took the action.</returns>
-    private bool DoControlAction(Element? element, int action)
+    private bool DoControlAction(IElement? element, int action)
     {
         if (element is null || action != 0 || !ElementInput.IsUsable(element))
         {
@@ -491,7 +491,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gives the keyboard to a control or the tab strip holding its header.</summary>
     /// <param name="element">The element to focus.</param>
     /// <returns>Whether the element took focus.</returns>
-    private bool FocusControl(Element? element)
+    private bool FocusControl(IElement? element)
     {
         if (element is TabPage { Parent: TabView tabs } page && ChooseTab(page))
         {
@@ -556,14 +556,14 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <param name="hit">The element hit by the pointer rules.</param>
     /// <param name="x">The window x coordinate.</param>
     /// <returns>The header or the original element.</returns>
-    private Element? TabHeaderAt(Element? hit, int x) => hit is TabView tabs && TabStrip.TabAt(_host.Look, tabs, x) is >= 0 and var index
+    private IElement? TabHeaderAt(IElement? hit, int x) => hit is TabView tabs && TabStrip.TabAt(_host.Look, tabs, x) is >= 0 and var index
         ? tabs.Children[index]
         : hit;
 
     /// <summary>Gets an element's states.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The states.</returns>
-    private AccessibleStates StatesOf(Element element)
+    private AccessibleStates StatesOf(IElement element)
     {
         var states = ElementInput.IsUsable(element) ? AccessibleStates.Enabled : AccessibleStates.None;
         states |= IsShowing(element) ? AccessibleStates.Showing : AccessibleStates.None;
@@ -577,12 +577,12 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets whether a tab or control appears in the visible tree.</summary>
     /// <param name="element">The element.</param>
     /// <returns>Whether it is showing.</returns>
-    private bool IsShowing(Element element) => element.IsVisible && (element is not TabPage { Parent: TabView } || BoundsOf(element).Width > 0);
+    private bool IsShowing(IElement element) => element.IsVisible && (element is not TabPage { Parent: TabView } || BoundsOf(element).Width > 0);
 
     /// <summary>Gets the expanded or selected state of the corresponding control.</summary>
     /// <param name="element">The element.</param>
     /// <returns>Any additional state.</returns>
-    private AccessibleStates AdditionalStates(Element element) => element switch
+    private AccessibleStates AdditionalStates(IElement element) => element switch
     {
         ComboBox when _host.OpenList == element => AccessibleStates.Expanded,
         TabPage { Parent: TabView tabs } page when page == tabs.SelectedPage => AccessibleStates.Selected,
@@ -591,7 +591,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
 
     /// <summary>Remembers what was told of an element.</summary>
     /// <param name="element">The element, or <see langword="null"/>.</param>
-    private void Remember(Element? element)
+    private void Remember(IElement? element)
     {
         _toldStates = element is null ? AccessibleStates.None : StatesOf(element);
         _toldValue = element is null ? null : ValueOf(element);
@@ -600,7 +600,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Looks up an ordinary control by its window-wide identifier.</summary>
     /// <param name="id">The identifier.</param>
     /// <returns>The control, or null if it was removed.</returns>
-    private Element? ElementOf(int id)
+    private IElement? ElementOf(int id)
     {
         lock (_idGate)
         {
@@ -610,7 +610,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
 
     /// <summary>Releases references and identifiers for a detached control.</summary>
     /// <param name="element">The detached control.</param>
-    private void ForgetId(Element element)
+    private void ForgetId(IElement element)
     {
         lock (_idGate)
         {
@@ -633,17 +633,17 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets focus within a canvas or the identifier of the focused control itself.</summary>
     /// <param name="focused">The focused host element.</param>
     /// <returns>The window-wide identifier.</returns>
-    private int FocusId(Element focused) => focused is Canvas canvas && _canvases.FocusOf(canvas) is >= 0 and var id ? id : IdOf(focused);
+    private int FocusId(IElement focused) => focused is Canvas canvas && _canvases.FocusOf(canvas) is >= 0 and var id ? id : IdOf(focused);
 
     /// <summary>Checks membership after a popup or other branch with a placement parent has closed.</summary>
     /// <param name="element">The element to mount.</param>
     /// <returns>Whether the element belongs to the published tree.</returns>
-    private bool IsAttached(Element element)
+    private bool IsAttached(IElement element)
     {
         var at = element;
         while (at != _host.Content && at != _host.Dialog && at != _host.Popup)
         {
-            if (at.Parent is not Panel panel || !panel.ContainsChild(at))
+            if (at.Parent is not IPanel panel || !Panels.ContainsChild(panel, at))
             {
                 return false;
             }
@@ -657,7 +657,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Reports a focus change to an ordinary control or a mounted node.</summary>
     /// <param name="focused">The host element with focus.</param>
     /// <param name="canvasFocus">The mounted node with focus, or -1.</param>
-    private void ReportFocus(Element? focused, int canvasFocus)
+    private void ReportFocus(IElement? focused, int canvasFocus)
     {
         _told = focused;
         _toldCanvasFocus = canvasFocus;
@@ -674,7 +674,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Describes an element for a reader.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The node.</returns>
-    private AccessibleNode NodeOf(Element element)
+    private AccessibleNode NodeOf(IElement element)
     {
         var bounds = BoundsOf(element);
         var set = SetOf(element);
@@ -699,7 +699,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets an element's visible box, using header bounds for tab pages.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The box.</returns>
-    private LayoutRect BoundsOf(Element element) => element switch
+    private LayoutRect BoundsOf(IElement element) => element switch
     {
         MenuItem item when _host.IsMenuOpen => ElementMenus.AccessibleBounds(_host, item),
         TabPage { Parent: TabView tabs } page => TabStrip.VisibleTabBounds(_host.Look, tabs, TabStrip.IndexOf(tabs, page)),
@@ -709,7 +709,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets the special child list for an element, such as a date picker's open calendar.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The ids, empty when nothing is open, or <see langword="null"/> for an element with ordinary children.</returns>
-    private int[]? OnlyChild(Element element) => element switch
+    private int[]? OnlyChild(IElement element) => element switch
     {
         TabPage { Parent: TabView tabs } page when page != tabs.SelectedPage => [],
         Canvas canvas => _canvases.RootOf(canvas) is >= 0 and var root ? [root] : [],
@@ -721,14 +721,14 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets the ids of a panel's shown children.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The ids, empty for an element that is not a panel.</returns>
-    private int[] ChildrenOf(Element element)
+    private int[] ChildrenOf(IElement element)
     {
         if (OnlyChild(element) is { } only)
         {
             return only;
         }
 
-        if (element is not Panel panel || !ElementPanels.IsOpen(panel))
+        if (element is not IPanel panel || !ElementPanels.IsOpen(panel))
         {
             return [];
         }
@@ -758,5 +758,5 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets the Back row when this panel is the current replacement popup.</summary>
     /// <param name="panel">The panel.</param>
     /// <returns>The Back row, or null.</returns>
-    private MenuItem? BackFor(Panel panel) => _host.IsMenuOpen && _host.Menus[^1].Source == panel ? _host.Menus[^1].Back : null;
+    private MenuItem? BackFor(IPanel panel) => _host.IsMenuOpen && _host.Menus[^1].Source == panel ? _host.Menus[^1].Back : null;
 }

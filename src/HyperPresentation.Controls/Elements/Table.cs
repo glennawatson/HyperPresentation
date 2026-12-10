@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
@@ -13,8 +14,9 @@ namespace HyperPresentation.Controls.Elements;
 /// room left. Clicking a heading asks for that order through <see cref="Sorted"/>; the app sorts its rows and gives them back,
 /// so the table never holds a second copy of the data.
 /// </summary>
+[GeneratedElement(ElementShape.Rows)]
 [DebuggerDisplay("Table {Name}: {Columns.Count} columns, {Rows.Count} rows")]
-public sealed class Table : RowView
+public sealed partial class Table
 {
     /// <summary>Signals each row the user makes current.</summary>
     private readonly Signal<int> _selectionChanged = new();
@@ -80,10 +82,10 @@ public sealed class Table : RowView
     public IObservable<TableSort> Sorted => _sorted;
 
     /// <inheritdoc/>
-    internal override int RowCount => Rows.Count;
+    public int RowCount => Rows.Count;
 
     /// <inheritdoc/>
-    internal override int CurrentRow => _selectedIndex;
+    public int CurrentRow => _selectedIndex;
 
     /// <summary>Gets each column's width across the table now.</summary>
     internal List<double> Widths { get; } = [];
@@ -159,13 +161,15 @@ public sealed class Table : RowView
     }
 
     /// <inheritdoc/>
-    internal override void ChooseRow(int row) => Choose(row);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void ChooseRow(int row) => Choose(row);
 
     /// <inheritdoc/>
-    internal override void ActivateRow() => Activate();
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void ActivateRow() => Activate();
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _selectionChanged.OnCompleted();
         _selectionChanged.Dispose();

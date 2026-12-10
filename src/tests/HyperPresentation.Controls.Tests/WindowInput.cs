@@ -17,7 +17,7 @@ internal static class WindowInput
     /// <param name="window">The window.</param>
     /// <param name="element">The element.</param>
     /// <returns>The running window.</returns>
-    internal static UiWindow Open(FakeWindow window, Element element)
+    internal static UiWindow Open(FakeWindow window, IElement element)
     {
         var column = new Column();
         column.Add(element);

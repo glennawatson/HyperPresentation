@@ -227,7 +227,7 @@ public sealed class UiWindowRunTests
     /// <summary>Makes a column of an element.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The column.</returns>
-    private static Column Column(Element element)
+    private static Column Column(IElement element)
     {
         var column = new Column();
         column.Add(element);
@@ -237,7 +237,7 @@ public sealed class UiWindowRunTests
     /// <summary>Moves the pointer to the middle of an element.</summary>
     /// <param name="window">The window.</param>
     /// <param name="element">The element.</param>
-    private static void Move(FakeWindow window, Element element) =>
+    private static void Move(FakeWindow window, IElement element) =>
         window.Raise(new(WindowEventKind.PointerMoved, (int)ElementDriver.MiddleX(element), (int)ElementDriver.MiddleY(element), 0, 0));
 
     /// <summary>Moves the pointer onto a split view's divider.</summary>

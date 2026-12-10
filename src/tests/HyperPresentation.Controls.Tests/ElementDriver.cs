@@ -19,7 +19,7 @@ internal sealed class ElementDriver : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="ElementDriver"/> class with a square viewport.</summary>
     /// <param name="content">The tree.</param>
-    internal ElementDriver(Element content)
+    internal ElementDriver(IElement content)
         : this(content, DefaultSide, DefaultSide)
     {
     }
@@ -28,7 +28,7 @@ internal sealed class ElementDriver : IDisposable
     /// <param name="content">The tree.</param>
     /// <param name="width">The viewport's width.</param>
     /// <param name="height">The viewport's height.</param>
-    internal ElementDriver(Element content, int width, int height)
+    internal ElementDriver(IElement content, int width, int height)
     {
         Frame = new(width, height);
         Host = ElementHost.Attach(content, TestLook.For(Frame.Shapes));
@@ -52,12 +52,12 @@ internal sealed class ElementDriver : IDisposable
     /// <summary>Gets the middle column of an element.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The column.</returns>
-    internal static double MiddleX(Element element) => element.Bounds.X + (element.Bounds.Width * Half);
+    internal static double MiddleX(IElement element) => element.Bounds.X + (element.Bounds.Width * Half);
 
     /// <summary>Gets the middle row of an element.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The row.</returns>
-    internal static double MiddleY(Element element) => element.Bounds.Y + (element.Bounds.Height * Half);
+    internal static double MiddleY(IElement element) => element.Bounds.Y + (element.Bounds.Height * Half);
 
     /// <summary>Resizes the viewport and lays the tree out again.</summary>
     /// <param name="width">The new width.</param>
@@ -125,17 +125,17 @@ internal sealed class ElementDriver : IDisposable
 
     /// <summary>Clicks the middle of an element.</summary>
     /// <param name="element">The element.</param>
-    internal void Click(Element element) => ClickAt(MiddleX(element), MiddleY(element));
+    internal void Click(IElement element) => ClickAt(MiddleX(element), MiddleY(element));
 
     /// <summary>Clicks a point a fraction across an element and the middle down it.</summary>
     /// <param name="element">The element.</param>
     /// <param name="fraction">The fraction across.</param>
-    internal void ClickAcross(Element element, double fraction) => ClickAt(element.Bounds.X + (element.Bounds.Width * fraction), MiddleY(element));
+    internal void ClickAcross(IElement element, double fraction) => ClickAt(element.Bounds.X + (element.Bounds.Width * fraction), MiddleY(element));
 
     /// <summary>Moves the pointer to the middle of an element.</summary>
     /// <param name="element">The element.</param>
     /// <returns>Whether anything changed.</returns>
-    internal bool MoveTo(Element element) => Move(MiddleX(element), MiddleY(element));
+    internal bool MoveTo(IElement element) => Move(MiddleX(element), MiddleY(element));
 
     /// <summary>Takes the pointer out of the window.</summary>
     /// <returns>Whether a control was under it.</returns>

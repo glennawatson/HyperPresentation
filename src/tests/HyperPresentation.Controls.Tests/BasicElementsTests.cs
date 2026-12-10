@@ -137,5 +137,5 @@ public sealed class BasicElementsTests
     /// <param name="frame">The frame.</param>
     /// <param name="element">The element.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Host(CpuFrame frame, Element element) => HostInput.InColumn(frame, element, Width, Height);
+    private static ElementHost Host(CpuFrame frame, IElement element) => HostInput.InColumn(frame, element, Width, Height);
 }

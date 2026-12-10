@@ -17,13 +17,13 @@ internal static class ElementPanels
     /// <summary>Gets whether a panel's children are shown: all but a closed expander's.</summary>
     /// <param name="panel">The panel.</param>
     /// <returns><see langword="true"/> when the children show.</returns>
-    internal static bool IsOpen(Panel panel) => panel is not (Expander { IsExpanded: false } or MenuButton);
+    internal static bool IsOpen(IPanel panel) => panel is not (Expander { IsExpanded: false } or MenuButton);
 
     /// <summary>Measures a panel kept here.</summary>
     /// <param name="look">The look.</param>
     /// <param name="panel">The panel.</param>
     /// <returns>The size, or <see langword="null"/> for a panel that is not kept here.</returns>
-    internal static ControlSize? Measure(ControlLook look, Panel panel) => panel switch
+    internal static ControlSize? Measure(ControlLook look, IPanel panel) => panel switch
     {
         Expander expander => MeasureExpander(look, expander),
         DialogButtons buttons => MeasureButtons(look, buttons),
@@ -38,7 +38,7 @@ internal static class ElementPanels
     /// <param name="panel">The panel.</param>
     /// <param name="bounds">The panel's box.</param>
     /// <returns><see langword="true"/> when the panel is kept here.</returns>
-    internal static bool Arrange(ControlLook look, Panel panel, in LayoutRect bounds)
+    internal static bool Arrange(ControlLook look, IPanel panel, in LayoutRect bounds)
     {
         switch (panel)
         {
@@ -77,7 +77,7 @@ internal static class ElementPanels
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
     /// <returns>The part, or an empty box.</returns>
-    internal static LayoutRect HandleOf(ControlLook look, Element element) => element switch
+    internal static LayoutRect HandleOf(ControlLook look, IElement element) => element switch
     {
         Expander expander => ExpanderPainter.HeaderBounds(look, expander.Bounds),
         SplitView split => split.Divider,
@@ -107,7 +107,7 @@ internal static class ElementPanels
     /// <param name="element">The element the keyboard is on.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(Element element, Key key) => element switch
+    internal static bool Key(IElement element, Key key) => element switch
     {
         Expander expander => ExpanderKey(expander, key),
         SplitView split => SplitKey(split, key),
@@ -221,7 +221,7 @@ internal static class ElementPanels
         var widest = 0.0;
         for (var i = 0; i < children.Count; i++)
         {
-            widest = children[i] is Button { IsVisible: true } button && double.IsNaN(button.Width) ? Math.Max(widest, button.Desired.Width) : widest;
+            widest = children[i] is Button { IsVisible: true } button && double.IsNaN(button.Width) ? Math.Max(widest, button.ElementState.Desired.Width) : widest;
         }
 
         var width = 0.0;
@@ -235,9 +235,9 @@ internal static class ElementPanels
                 continue;
             }
 
-            child.Desired = child is Button && double.IsNaN(child.Width) ? child.Desired with { Width = widest } : child.Desired;
-            width += child.Desired.Width;
-            height = Math.Max(height, child.Desired.Height);
+            child.ElementState.Desired = child is Button && double.IsNaN(child.Width) ? child.ElementState.Desired with { Width = widest } : child.ElementState.Desired;
+            width += child.ElementState.Desired.Width;
+            height = Math.Max(height, child.ElementState.Desired.Height);
             shown++;
         }
 
@@ -262,7 +262,7 @@ internal static class ElementPanels
 
         var content = ElementLayout.ContentOf(look, buttons, bounds);
         var edge = ElementLayout.PaddingOf(look, buttons);
-        var used = Math.Min(content.Width, buttons.Desired.Width - edge - edge);
+        var used = Math.Min(content.Width, buttons.ElementState.Desired.Width - edge - edge);
         ElementLayout.ArrangeChildren(look, buttons, content with { X = content.Right - used, Width = used });
     }
 
@@ -279,7 +279,7 @@ internal static class ElementPanels
                 continue;
             }
 
-            buttons.MoveChild(button, target);
+            Panels.MoveChild(buttons, button, target);
             target++;
         }
     }
@@ -297,7 +297,7 @@ internal static class ElementPanels
                 continue;
             }
 
-            buttons.MoveChild(button, target);
+            Panels.MoveChild(buttons, button, target);
             target--;
         }
     }
@@ -380,7 +380,7 @@ internal static class ElementPanels
             var child = children[i];
             if (!child.IsVisible)
             {
-                child.Bounds = default;
+                child.ElementState.Bounds = default;
                 continue;
             }
 
@@ -423,7 +423,7 @@ internal static class ElementPanels
                 continue;
             }
 
-            var size = children[i].Desired;
+            var size = children[i].ElementState.Desired;
             widths[column] = Math.Max(widths[column], size.Width);
             rowHeight = Math.Max(rowHeight, size.Height);
             column++;
@@ -463,7 +463,7 @@ internal static class ElementPanels
                 continue;
             }
 
-            height = Math.Max(height, children[i].Desired.Height);
+            height = Math.Max(height, children[i].ElementState.Desired.Height);
             taken++;
         }
 
@@ -477,12 +477,12 @@ internal static class ElementPanels
     /// <param name="look">The look.</param>
     /// <param name="child">The child.</param>
     /// <param name="cell">The cell.</param>
-    private static void PlaceCell(ControlLook look, Element child, in LayoutRect cell)
+    private static void PlaceCell(ControlLook look, IElement child, in LayoutRect cell)
     {
-        var size = child.Desired;
-        var fills = double.IsNaN(child.Width) && (child is Panel || ElementLayout.StretchesAcross(child));
+        var size = child.ElementState.Desired;
+        var fills = double.IsNaN(child.Width) && (child is IPanel || ElementLayout.StretchesAcross(child));
         var width = fills ? cell.Width : Math.Min(size.Width, cell.Width);
-        var height = child is Panel && double.IsNaN(child.Height) ? cell.Height : Math.Min(size.Height, cell.Height);
+        var height = child is IPanel && double.IsNaN(child.Height) ? cell.Height : Math.Min(size.Height, cell.Height);
         var band = Math.Max(height, Math.Min(cell.Height, look.Metrics.ControlHeight));
         ElementLayout.Arrange(look, child, new(cell.X, Math.Round(cell.Y + ((band - height) * Ink.Half)), width, height));
     }
@@ -563,7 +563,7 @@ internal static class ElementPanels
     /// <param name="panel">The panel.</param>
     /// <param name="from">Where to start.</param>
     /// <returns>The child's index, or -1.</returns>
-    private static int Pane(Panel panel, int from)
+    private static int Pane(SplitView panel, int from)
     {
         var children = panel.Children;
         for (var i = from; i < children.Count; i++)
@@ -580,12 +580,12 @@ internal static class ElementPanels
     /// <summary>Takes the children from an index on out of the layout.</summary>
     /// <param name="panel">The panel.</param>
     /// <param name="from">The first child to hide.</param>
-    private static void Hide(Panel panel, int from)
+    private static void Hide(IPanel panel, int from)
     {
         var children = panel.Children;
         for (var i = Math.Max(0, from); i < children.Count; i++)
         {
-            children[i].Bounds = default;
+            children[i].ElementState.Bounds = default;
         }
     }
 

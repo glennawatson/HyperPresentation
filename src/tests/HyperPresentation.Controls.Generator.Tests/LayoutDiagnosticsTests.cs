@@ -38,7 +38,7 @@ public sealed class LayoutDiagnosticsTests
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Arguments("""{ "type": "Buton" }""", "HUI003")]
-    [Arguments("""{ "type": "Element" }""", "HUI017")]
+    [Arguments("""{ "type": "IElement" }""", "HUI017")]
     [Arguments("""{ "type": "Button", "colour": "red" }""", "HUI004")]
     [Arguments("""{ "type": "Button", "isDefault": "yes" }""", "HUI005")]
     [Arguments("""{ "type": "Column", "children": [ { "type": "Label", "name": "a" }, { "type": "Label", "name": "a" } ] }""", "HUI006")]

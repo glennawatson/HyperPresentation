@@ -54,7 +54,7 @@ public static class MessageDialogs
             dialog.Add(new Label { Text = Request.Message });
             var buttons = new DialogButtons();
             var subscriptions = new MultipleDisposable();
-            Action<Exception> onError = UiLog.Error;
+            var onError = LogMessages.SignalFailures(Host.Logger);
             foreach (var answer in AnswersOf(Request.Buttons))
             {
                 var button = new Button { Text = TitleOf(answer), IsDefault = answer is MessageResult.Ok or MessageResult.Yes };

@@ -64,13 +64,14 @@ public sealed class UiWindow : IDisposable
     /// <param name="content">The tree.</param>
     /// <param name="options">How the window looks.</param>
     /// <param name="owned">What the window disposes with itself.</param>
-    private UiWindow(IPlatformWindow window, Element content, UiWindowOptions options, IDisposable? owned)
+    private UiWindow(IPlatformWindow window, IElement content, UiWindowOptions options, IDisposable? owned)
     {
         _window = window;
         _owned = owned;
         Options = options;
         _resources = BackendResources.Create(window.Backend);
         Host = ElementHost.Attach(content, MakeLook(window.Backend, window.Scale));
+        Host.Logger = options.Logger;
         Host.Clipboard = new WindowClipboard(window);
         if (window.Accessibility is not { } bridge)
         {
@@ -99,15 +100,15 @@ public sealed class UiWindow : IDisposable
     /// <param name="options">How the window opens and looks.</param>
     /// <returns>The running window; dispose it to stop following the window.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static UiWindow Attach(IPlatformWindow window, Element content, UiWindowOptions options) => Attach(window, content, options, null);
+    public static UiWindow Attach(IPlatformWindow window, IElement content, UiWindowOptions options) => Attach(window, content, options, null);
 
-    /// <summary>Runs a tree in a window it owns: as <see cref="Attach(IPlatformWindow, Element, UiWindowOptions)"/>, and disposes <paramref name="owned"/> with itself.</summary>
+    /// <summary>Runs a tree in a window it owns: as <see cref="Attach(IPlatformWindow, IElement, UiWindowOptions)"/>, and disposes <paramref name="owned"/> with itself.</summary>
     /// <param name="window">The window.</param>
     /// <param name="content">The tree, which must not be in another host.</param>
     /// <param name="options">How the window opens and looks.</param>
     /// <param name="owned">What the window disposes with itself, such as the platform window and its bridge.</param>
     /// <returns>The running window.</returns>
-    public static UiWindow Attach(IPlatformWindow window, Element content, UiWindowOptions options, IDisposable? owned)
+    public static UiWindow Attach(IPlatformWindow window, IElement content, UiWindowOptions options, IDisposable? owned)
     {
         ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(content);
@@ -131,6 +132,7 @@ public sealed class UiWindow : IDisposable
     {
         ArgumentNullException.ThrowIfNull(options);
         Options = options;
+        Host.Logger = options.Logger;
         _window.SetTitle(options.Title);
         Host.Look = MakeLook(_window.Backend, _window.Scale);
     }
@@ -159,7 +161,7 @@ public sealed class UiWindow : IDisposable
         ArgumentNullException.ThrowIfNull(view);
         ArgumentException.ThrowIfNullOrEmpty(path);
         cancellationToken.ThrowIfCancellationRequested();
-        if (!IsOpen || !ReferenceEquals(view.Owner(), Host))
+        if (!IsOpen || !ReferenceEquals(ElementChanges.Owner(view), Host))
         {
             throw new InvalidOperationException("The image view must belong to this open window.");
         }
@@ -234,7 +236,7 @@ public sealed class UiWindow : IDisposable
     /// <param name="under">The element under the pointer, or held.</param>
     /// <param name="host">The element host.</param>
     /// <returns>The shape.</returns>
-    internal static PointerCursor CursorFor(Element? under, ElementHost host) => under switch
+    internal static PointerCursor CursorFor(IElement? under, ElementHost host) => under switch
     {
         null => PointerCursor.Arrow,
         _ when !ElementInput.IsUsable(under) => PointerCursor.Arrow,
@@ -283,7 +285,7 @@ public sealed class UiWindow : IDisposable
     {
         foreach (var (view, video) in _videoViews)
         {
-            if (!ReferenceEquals(view.Video, video) || !ReferenceEquals(view.Owner(), Host))
+            if (!ReferenceEquals(view.Video, video) || !ReferenceEquals(ElementChanges.Owner(view), Host))
             {
                 ReleaseVideo(view, video);
                 _ = _videoViews.Remove(view);
@@ -304,8 +306,7 @@ public sealed class UiWindow : IDisposable
     /// <summary>Follows the window's events and the tree's requests for frames.</summary>
     private void Follow()
     {
-        // One delegate serves both subscriptions, so the compiler's cached method-group conversion is checked once.
-        Action<Exception> onError = UiLog.Error;
+        var onError = LogMessages.SignalFailures(Options.Logger);
         _subscriptions.Add(_window.Events.SubscribeSafe(OnEvent, onError));
         _subscriptions.Add(Host.Invalidated.SubscribeSafe(_ => _window.RequestFrame(), onError));
     }

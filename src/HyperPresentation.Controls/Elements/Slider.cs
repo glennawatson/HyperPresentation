@@ -10,8 +10,9 @@ using ReactiveUI.Primitives.Signals;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A level chosen along a groove, between a least and a most value, in steps.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Slider {Name}: {Value}")]
-public sealed class Slider : Element
+public sealed partial class Slider
 {
     /// <summary>The steps a page of the slider moves by.</summary>
     private const double StepsPerPage = 10;
@@ -104,8 +105,8 @@ public sealed class Slider : Element
         }
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _valueChanged.OnCompleted();
         _valueChanged.Dispose();

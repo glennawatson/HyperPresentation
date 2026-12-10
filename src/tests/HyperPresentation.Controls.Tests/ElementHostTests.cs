@@ -48,7 +48,7 @@ public sealed class ElementHostTests
         await Assert.That(() => host.ShowDialog(inside)).Throws<InvalidOperationException>();
         await Assert.That(() => host.ShowMenu(menu, 1, 1)).Throws<InvalidOperationException>();
         await Assert.That(host.Dialog).IsSameReferenceAs(second);
-        await Assert.That(first.Host).IsNull();
+        await Assert.That(first.ElementState.Host).IsNull();
     }
 
     /// <summary>Verifies that closing nothing and dismissing no toast do nothing, and a toast is taken down early.</summary>
@@ -107,7 +107,7 @@ public sealed class ElementHostTests
 
         driver.Dispose();
 
-        await Assert.That(column.Host).IsNull();
+        await Assert.That(column.ElementState.Host).IsNull();
     }
 
     /// <summary>

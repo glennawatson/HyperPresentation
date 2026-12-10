@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using HyperPresentation.Platform.Linux.Accessibility.AtSpi;
+using Microsoft.Extensions.Logging.Abstractions;
 using Tmds.DBus.Protocol;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
@@ -278,7 +279,7 @@ public sealed class AtSpiWireTests
 
             var server = await bus.ConnectAsync().ConfigureAwait(false);
             var client = await bus.ConnectAsync().ConfigureAwait(false);
-            server.AddMethodHandler(new AtSpiObjectHandler(new(new FakeAccessibleTree(), server.UniqueName ?? string.Empty)));
+            server.AddMethodHandler(new AtSpiObjectHandler(new(new FakeAccessibleTree(), server.UniqueName ?? string.Empty, NullLogger.Instance)));
             return new(bus, server, client);
         }
 

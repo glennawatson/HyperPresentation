@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Platform.Linux.Accessibility.AtSpi;
+using Microsoft.Extensions.Logging.Abstractions;
 using Tmds.DBus.Protocol;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
@@ -42,7 +43,7 @@ internal sealed class AtSpiHandlerHarness : IAsyncDisposable
         _server = server;
         _client = client;
         Tree = tree;
-        Session = new(tree, server.UniqueName ?? string.Empty);
+        Session = new(tree, server.UniqueName ?? string.Empty, NullLogger.Instance);
         Emitter = new(server, Session);
     }
 

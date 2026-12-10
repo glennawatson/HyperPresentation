@@ -134,7 +134,7 @@ public sealed class RowViewTests
         Draw(window);
 
         await Assert.That(table.SelectedIndex).IsEqualTo(ManyRows - 1);
-        await Assert.That(table.Scroll).IsEqualTo(ElementRows.MostScroll(ui.Host.Look, table));
+        await Assert.That(table.RowViewState.Scroll).IsEqualTo(ElementRows.MostScroll(ui.Host.Look, table));
     }
 
     /// <summary>Draws a tree beside a table in the soft light scheme.</summary>

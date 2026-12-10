@@ -210,7 +210,7 @@ internal static class ElementsGallery
     /// <param name="root">The window's tree.</param>
     /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>The host, laid out and drawn.</returns>
-    internal static ValueTask<ElementHost> DrawAsync(CpuFrame frame, ControlPalette palette, string file, Element root, CancellationToken cancellationToken) =>
+    internal static ValueTask<ElementHost> DrawAsync(CpuFrame frame, ControlPalette palette, string file, IElement root, CancellationToken cancellationToken) =>
         DrawAsync(frame, palette, file, root, static _ => { }, cancellationToken);
 
     /// <summary>Draws a window into a frame, after setting its host up, and writes it as a picture beside the test binaries.</summary>
@@ -225,7 +225,7 @@ internal static class ElementsGallery
         CpuFrame frame,
         ControlPalette palette,
         string file,
-        Element root,
+        IElement root,
         Action<ElementHost> prepare,
         CancellationToken cancellationToken)
     {

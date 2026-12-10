@@ -9,8 +9,9 @@ using ReactiveUI.Primitives.Signals;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>An on or off setting that applies at once, drawn as a sliding switch with its label after it.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Switch {Name}: {Text} {IsOn}")]
-public sealed class Switch : Element
+public sealed partial class Switch
 {
     /// <summary>Signals each change the user makes.</summary>
     private readonly Signal<bool> _toggled = new();
@@ -45,8 +46,8 @@ public sealed class Switch : Element
         _toggled.OnNext(IsOn);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _toggled.OnCompleted();
         _toggled.Dispose();

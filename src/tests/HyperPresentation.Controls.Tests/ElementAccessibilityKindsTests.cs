@@ -228,7 +228,7 @@ public sealed class ElementAccessibilityKindsTests
         var disabled = new Button { Text = "Off", IsEnabled = false };
         var empty = new Button { ToolTip = "Tip only" };
         var canvas = new Canvas();
-        foreach (var element in new Element[] { heading, body, tabs, picker, list, check, radio, combo, disabled, empty, canvas })
+        foreach (var element in new IElement[] { heading, body, tabs, picker, list, check, radio, combo, disabled, empty, canvas })
         {
             column.Add(element);
         }
@@ -387,15 +387,15 @@ public sealed class ElementAccessibilityKindsTests
     /// <param name="tree">The tree.</param>
     /// <param name="element">The element.</param>
     /// <returns>The node.</returns>
-    private static AccessibleNode Node(ElementAccessibility tree, Element element) => tree.Get(Id(tree, element))!;
+    private static AccessibleNode Node(ElementAccessibility tree, IElement element) => tree.Get(Id(tree, element))!;
 
     /// <summary>Gets the id of an element: the place it holds among its shown siblings, in its parent's list of children.</summary>
     /// <param name="tree">The tree.</param>
     /// <param name="element">The element.</param>
     /// <returns>The id.</returns>
-    private static int Id(ElementAccessibility tree, Element element)
+    private static int Id(ElementAccessibility tree, IElement element)
     {
-        if (element.Parent is not Panel parent)
+        if (element.Parent is not IPanel parent)
         {
             return tree.RootId;
         }

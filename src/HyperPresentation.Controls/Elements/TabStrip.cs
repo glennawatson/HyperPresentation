@@ -134,7 +134,7 @@ public static class TabStrip
     /// <param name="from">The element the keyboard is on, or the tree's root.</param>
     /// <param name="backwards">Whether to go to the previous page.</param>
     /// <returns><see langword="true"/> when a view changed page.</returns>
-    public static bool Cycle(Element from, bool backwards)
+    public static bool Cycle(IElement from, bool backwards)
     {
         ArgumentNullException.ThrowIfNull(from);
         if (Around(from) is not { Children.Count: > 1 } view)
@@ -150,13 +150,13 @@ public static class TabStrip
     /// <summary>Gets the header of a page, or empty for a child that is not a page.</summary>
     /// <param name="child">The child.</param>
     /// <returns>The header.</returns>
-    internal static string HeaderOf(Element child) => child is TabPage page ? page.Header : string.Empty;
+    internal static string HeaderOf(IElement child) => child is TabPage page ? page.Header : string.Empty;
 
     /// <summary>Gets whether a page's tab has a close button.</summary>
     /// <param name="child">The page.</param>
     /// <returns><see langword="true"/> when it has.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool IsClosable(Element child) => child is TabPage { IsClosable: true };
+    internal static bool IsClosable(IElement child) => child is TabPage { IsClosable: true };
 
     /// <summary>Draws only the headers that intersect the strip and the existing clip.</summary>
     /// <param name="pass">The frame.</param>
@@ -330,7 +330,7 @@ public static class TabStrip
     /// <param name="available">The largest width the strip can show.</param>
     /// <returns>The width.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static double Width(ControlLook look, Element child, double available) =>
+    private static double Width(ControlLook look, IElement child, double available) =>
         Math.Min(available, TabPainter.Measure(look, HeaderOf(child), IsClosable(child)).Width);
 
     /// <summary>Gets the greatest horizontal offset that still shows the end of the strip.</summary>
@@ -437,7 +437,7 @@ public static class TabStrip
     /// <summary>Finds the tab view an element is in, or the first in a tree below it.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The view, or <see langword="null"/>.</returns>
-    private static TabView? Around(Element element)
+    private static TabView? Around(IElement element)
     {
         for (var at = element; at is not null; at = at.Parent)
         {
@@ -453,14 +453,14 @@ public static class TabStrip
     /// <summary>Finds the first tab view in a tree, in reading order.</summary>
     /// <param name="element">The tree.</param>
     /// <returns>The view, or <see langword="null"/>.</returns>
-    private static TabView? First(Element element)
+    private static TabView? First(IElement element)
     {
         if (element is TabView view)
         {
             return view;
         }
 
-        if (element is not Panel panel)
+        if (element is not IPanel panel)
         {
             return null;
         }

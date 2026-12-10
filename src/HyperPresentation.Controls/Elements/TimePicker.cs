@@ -13,8 +13,9 @@ namespace HyperPresentation.Controls.Elements;
 /// A time of day as hours and minutes, in the culture's 12 or 24 hour form, with a stepper. Up and Down change the part the keyboard
 /// is on, minutes by <see cref="MinuteStep"/>; Left and Right move between the parts; digits type into the part.
 /// </summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("TimePicker {Name}: {Time}")]
-public sealed class TimePicker : Element
+public sealed partial class TimePicker
 {
     /// <summary>The minutes the arrows move when none are asked for.</summary>
     private const int DefaultStep = 5;
@@ -144,8 +145,8 @@ public sealed class TimePicker : Element
         Part = done ? 1 : Part;
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _timeChanged.OnCompleted();
         _timeChanged.Dispose();

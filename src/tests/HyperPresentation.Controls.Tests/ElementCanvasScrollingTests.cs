@@ -54,7 +54,7 @@ public sealed class ElementCanvasScrollingTests
     {
         using var canvas = new Canvas();
         using var driver = new ElementDriver(canvas, Side, Side);
-        canvas.Bounds = default;
+        canvas.ElementState.Bounds = default;
         canvas.SetScrollExtent(new(Extent, Extent));
         driver.Host.Pressed = canvas;
         canvas.BarPress = new(Orientation.Vertical, 0);

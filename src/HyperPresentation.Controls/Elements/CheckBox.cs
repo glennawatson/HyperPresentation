@@ -9,8 +9,9 @@ using ReactiveUI.Primitives.Signals;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>An option that is on or off.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("CheckBox {Name}: {Text} {IsChecked}")]
-public sealed class CheckBox : Element
+public sealed partial class CheckBox
 {
     /// <summary>Signals each change the user makes.</summary>
     private readonly Signal<bool> _checkedChanged = new();
@@ -56,8 +57,8 @@ public sealed class CheckBox : Element
         _checkedChanged.OnNext(IsChecked);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _checkedChanged.OnCompleted();
         _checkedChanged.Dispose();

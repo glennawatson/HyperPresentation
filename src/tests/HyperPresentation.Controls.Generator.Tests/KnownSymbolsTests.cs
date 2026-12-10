@@ -11,8 +11,8 @@ public sealed class KnownSymbolsTests
     private const string Stubs = """
         namespace HyperPresentation.Controls.Elements
         {
-            public class Element { }
-            public class Panel : Element { }
+            public interface IElement { }
+            public interface IPanel : IElement { }
         }
         """;
 
@@ -29,8 +29,8 @@ public sealed class KnownSymbolsTests
     {
         var symbols = KnownSymbols.From(GeneratorRun.Compile("class C { }"))!;
 
-        await Assert.That(symbols.Element.Name).IsEqualTo("Element");
-        await Assert.That(symbols.Panel.Name).IsEqualTo("Panel");
+        await Assert.That(symbols.Element.Name).IsEqualTo("IElement");
+        await Assert.That(symbols.Panel.Name).IsEqualTo("IPanel");
         await Assert.That(symbols.Observable).IsNotNull();
         await Assert.That(symbols.Observer).IsNotNull();
         await Assert.That(symbols.UserChanges).IsNotNull();

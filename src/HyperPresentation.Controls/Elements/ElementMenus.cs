@@ -252,7 +252,7 @@ public static class ElementMenus
     /// <param name="source">The menu or item.</param>
     /// <param name="x">The point's x.</param>
     /// <param name="y">The point's y.</param>
-    internal static void Open(ElementHost host, Panel source, double x, double y)
+    internal static void Open(ElementHost host, IPanel source, double x, double y)
     {
         var back = !host.OpenMenusOnHover && host.Menus.Count > 0 ? host.MenuBack : null;
         var open = new OpenMenu(source, new(x, y, 0, 0), back);
@@ -510,7 +510,7 @@ public static class ElementMenus
     /// <param name="host">The host.</param>
     /// <param name="source">The menu or item.</param>
     /// <returns>The size.</returns>
-    private static ControlSize SizeOf(ElementHost host, Panel source)
+    private static ControlSize SizeOf(ElementHost host, IPanel source)
     {
         var look = host.Look;
         var gap = ElementLayout.ListGap(look);
@@ -534,7 +534,7 @@ public static class ElementMenus
     /// <param name="look">The look.</param>
     /// <param name="child">The row's element.</param>
     /// <returns>The height.</returns>
-    private static double HeightOf(ControlLook look, Element child)
+    private static double HeightOf(ControlLook look, IElement child)
     {
         if (!child.IsVisible)
         {
@@ -665,7 +665,7 @@ public static class ElementMenus
     /// <param name="parent">The originating popup.</param>
     /// <param name="source">The submenu's children.</param>
     /// <returns>The popup's origin.</returns>
-    private static LayoutRect SubmenuAnchor(ElementHost host, OpenMenu parent, Panel source)
+    private static LayoutRect SubmenuAnchor(ElementHost host, OpenMenu parent, IPanel source)
     {
         if (!host.OpenMenusOnHover)
         {
@@ -875,14 +875,14 @@ public static class ElementMenus
     /// <summary>Finds the first menu bar of a tree.</summary>
     /// <param name="element">The tree.</param>
     /// <returns>The bar, or <see langword="null"/>.</returns>
-    private static MenuBar? FindBar(Element element)
+    private static MenuBar? FindBar(IElement element)
     {
         if (element is MenuBar bar)
         {
             return bar;
         }
 
-        if (element is not Panel panel || element is MenuItem)
+        if (element is not IPanel panel || element is MenuItem)
         {
             return null;
         }
@@ -903,14 +903,14 @@ public static class ElementMenus
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns>The item, or <see langword="null"/>.</returns>
-    private static MenuItem? FindShortcut(Element element, Key key, KeyModifiers held)
+    private static MenuItem? FindShortcut(IElement element, Key key, KeyModifiers held)
     {
         if (element is MenuItem { HasSubmenu: false } item)
         {
             return item.ShortcutKey == key && item.ShortcutKey != Core.Input.Key.Other && item.ShortcutModifiers == held && ElementInput.IsUsable(item) ? item : null;
         }
 
-        if (element is not Panel panel)
+        if (element is not IPanel panel)
         {
             return null;
         }

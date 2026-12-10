@@ -103,7 +103,7 @@ internal static class ElementReader
         var name = value?.Kind == JsonKind.String ? value.Text : string.Empty;
         var span = value?.Span ?? new(start, 1);
         var type = Resolve(context, name);
-        if (type is null || !KnownSymbols.DerivesFrom(type, context.Symbols.Element))
+        if (type is null || !context.Symbols.IsElement(type))
         {
             context.Report(Diagnostics.UnknownElement, span, name);
             return null;
@@ -200,7 +200,7 @@ internal static class ElementReader
     /// <param name="nameSpan">Where the children member's name is.</param>
     private static void ReadChildren(LayoutContext context, ViewPlan plan, JsonParser json, ElementPlan element, INamedTypeSymbol type, TextSpan nameSpan)
     {
-        if (!KnownSymbols.DerivesFrom(type, context.Symbols.Panel))
+        if (!context.Symbols.IsPanel(type))
         {
             context.Report(Diagnostics.ChildrenNotAllowed, nameSpan, type.ToDisplayString());
             json.SkipValue();

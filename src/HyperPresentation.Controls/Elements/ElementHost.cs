@@ -6,6 +6,8 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Layout;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -35,10 +37,10 @@ public sealed class ElementHost : IDisposable
     private ControlLook _look;
 
     /// <summary>The control the keyboard was on before the dialog opened.</summary>
-    private Element? _returnFocus;
+    private IElement? _returnFocus;
 
     /// <summary>The control the keyboard goes back to when the popup closes.</summary>
-    private Element? _popupReturn;
+    private IElement? _popupReturn;
 
     /// <summary>The Back row shared by replacement submenus.</summary>
     private MenuItem? _menuBack;
@@ -49,14 +51,14 @@ public sealed class ElementHost : IDisposable
     /// <summary>Initializes a new instance of the <see cref="ElementHost"/> class.</summary>
     /// <param name="content">The top element.</param>
     /// <param name="look">What the tree is drawn with.</param>
-    private ElementHost(Element content, ControlLook look)
+    private ElementHost(IElement content, ControlLook look)
     {
         Content = content;
         _look = look;
     }
 
     /// <summary>Gets the top element.</summary>
-    public Element Content { get; }
+    public IElement Content { get; }
 
     /// <summary>Gets the toast shown over the bottom of the window, or <see langword="null"/>.</summary>
     public ToastNote? Toast { get; private set; }
@@ -73,6 +75,17 @@ public sealed class ElementHost : IDisposable
         }
     }
 
+    /// <summary>Gets or sets the logger the tree's controls report failures to; nothing is written unless one is given.</summary>
+    public ILogger Logger
+    {
+        get;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+        }
+    } = NullLogger.Instance;
+
     /// <summary>Gets the area the tree is laid out in.</summary>
     public LayoutRect Viewport { get; private set; }
 
@@ -80,13 +93,13 @@ public sealed class ElementHost : IDisposable
     public bool NeedsLayout { get; private set; } = true;
 
     /// <summary>Gets the element under the pointer.</summary>
-    public Element? Hovered { get; internal set; }
+    public IElement? Hovered { get; internal set; }
 
     /// <summary>Gets the element held down by the pointer.</summary>
-    public Element? Pressed { get; internal set; }
+    public IElement? Pressed { get; internal set; }
 
     /// <summary>Gets the element the keyboard is on.</summary>
-    public Element? Focused { get; internal set; }
+    public IElement? Focused { get; internal set; }
 
     /// <summary>Gets a value indicating whether the keyboard's place is shown, which it is once the keyboard has moved it.</summary>
     public bool FocusVisible { get; internal set; }
@@ -98,16 +111,16 @@ public sealed class ElementHost : IDisposable
     public Dialog? Dialog { get; private set; }
 
     /// <summary>Gets the element open over the window under the control that opened it, such as a date picker's calendar, or <see langword="null"/>.</summary>
-    public Element? Popup { get; private set; }
+    public IElement? Popup { get; private set; }
 
     /// <summary>Gets the element input goes to: the open popup, else the open dialog, else the whole tree.</summary>
-    public Element InputRoot => Popup ?? Dialog ?? Content;
+    public IElement InputRoot => Popup ?? Dialog ?? Content;
 
     /// <summary>Gets a value indicating whether a menu is open.</summary>
     public bool IsMenuOpen => Menus.Count > 0;
 
     /// <summary>Gets the item the keyboard or pointer is on in the innermost open menu, which screen readers follow.</summary>
-    public Element? MenuFocus => Menus.Count > 0 && Menus[^1] is { Highlight: >= 0 } open && open.Highlight < open.Count ? open.At(open.Highlight) : null;
+    public IElement? MenuFocus => Menus.Count > 0 && Menus[^1] is { Highlight: >= 0 } open && open.Highlight < open.Count ? open.At(open.Highlight) : null;
 
     /// <summary>Gets or sets whether pointing opens submenus or switches open menu bar titles.</summary>
     public bool OpenMenusOnHover
@@ -188,17 +201,17 @@ public sealed class ElementHost : IDisposable
     /// <param name="look">What the tree is drawn with.</param>
     /// <returns>The host.</returns>
     /// <exception cref="InvalidOperationException">The element is already in a panel or a tree.</exception>
-    public static ElementHost Attach(Element content, ControlLook look)
+    public static ElementHost Attach(IElement content, ControlLook look)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(look);
-        if (content.Parent is not null || content.Host is not null)
+        if (content.Parent is not null || content.ElementState.Host is not null)
         {
             throw new InvalidOperationException("The element is already in a tree.");
         }
 
         var host = new ElementHost(content, look);
-        content.Host = host;
+        content.ElementState.Host = host;
         return host;
     }
 
@@ -221,7 +234,7 @@ public sealed class ElementHost : IDisposable
     public void ShowDialog(Dialog dialog)
     {
         ArgumentNullException.ThrowIfNull(dialog);
-        if (dialog.Parent is not null || (dialog.Host is not null && dialog.Host != this))
+        if (dialog.Parent is not null || (dialog.ElementState.Host is not null && dialog.ElementState.Host != this))
         {
             throw new InvalidOperationException("The dialog is already in a tree.");
         }
@@ -230,7 +243,7 @@ public sealed class ElementHost : IDisposable
         ClosePopup();
         _returnFocus = Focused;
         Dialog = dialog;
-        dialog.Host = this;
+        dialog.ElementState.Host = this;
         Reader?.AttachBranch(dialog, true);
         OpenList = null;
         Hovered = null;
@@ -247,13 +260,13 @@ public sealed class ElementHost : IDisposable
     public void ShowMenu(Menu menu, double x, double y)
     {
         ArgumentNullException.ThrowIfNull(menu);
-        if (menu.Parent is not null || (menu.Host is not null && menu.Host != this))
+        if (menu.Parent is not null || (menu.ElementState.Host is not null && menu.ElementState.Host != this))
         {
             throw new InvalidOperationException("The menu is already in a tree.");
         }
 
         CloseMenus();
-        menu.Host = this;
+        menu.ElementState.Host = this;
         ElementMenus.Open(this, menu, x, y);
     }
 
@@ -267,7 +280,7 @@ public sealed class ElementHost : IDisposable
 
         if (Menus[0].Source is Menu shown)
         {
-            shown.Host = null;
+            shown.ElementState.Host = null;
         }
 
         Menus.Clear();
@@ -277,7 +290,7 @@ public sealed class ElementHost : IDisposable
 
     /// <summary>Moves the keyboard to an element, showing where it is as keyboard moves do.</summary>
     /// <param name="element">The element, or <see langword="null"/> to take the keyboard off every element.</param>
-    public void Focus(Element? element)
+    public void Focus(IElement? element)
     {
         Focused = element;
         FocusVisible = element is not null;
@@ -288,7 +301,7 @@ public sealed class ElementHost : IDisposable
     public void Dispose()
     {
         Reader?.Dispose();
-        Content.Host = null;
+        Content.ElementState.Host = null;
         _menuBack?.Dispose();
         _invalidated.OnCompleted();
         _invalidated.Dispose();
@@ -315,11 +328,11 @@ public sealed class ElementHost : IDisposable
     /// <summary>Opens a popover under an element, or above it when there is no room below, and gives it the keyboard. A popup already open closes first.</summary>
     /// <param name="popover">The popover.</param>
     /// <param name="anchor">The element it belongs to, such as the button that opens it.</param>
-    public void ShowPopover(Popover popover, Element anchor)
+    public void ShowPopover(Popover popover, IElement anchor)
     {
         ArgumentNullException.ThrowIfNull(popover);
         ArgumentNullException.ThrowIfNull(anchor);
-        popover.Parent = anchor;
+        popover.ElementState.Parent = anchor;
         OpenPopup(popover, true);
     }
 
@@ -366,12 +379,12 @@ public sealed class ElementHost : IDisposable
     /// <summary>Opens an element over the window under the control that owns it, and gives it the keyboard. A popup already open is closed first.</summary>
     /// <param name="popup">The element, whose parent is the control that opens it.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal void OpenPopup(Element popup) => OpenPopup(popup, true);
+    internal void OpenPopup(IElement popup) => OpenPopup(popup, true);
 
     /// <summary>Opens an element over the window under the control that owns it. A popup already open is closed first.</summary>
     /// <param name="popup">The element, whose parent is the control that opens it.</param>
     /// <param name="takeKeyboard">Whether it takes the keyboard, as a calendar does; a suggestion list leaves it with its field.</param>
-    internal void OpenPopup(Element popup, bool takeKeyboard)
+    internal void OpenPopup(IElement popup, bool takeKeyboard)
     {
         if (Popup == popup)
         {
@@ -415,7 +428,7 @@ public sealed class ElementHost : IDisposable
             return;
         }
 
-        dialog.Host = null;
+        dialog.ElementState.Host = null;
         Dialog = null;
         OpenList = null;
         Hovered = null;
@@ -428,7 +441,7 @@ public sealed class ElementHost : IDisposable
 
     /// <summary>Releases focus, capture, and accessibility state for an element taken out of the tree.</summary>
     /// <param name="branch">The detached element and its descendants.</param>
-    internal void ForgetBranch(Element branch)
+    internal void ForgetBranch(IElement branch)
     {
         if (IsInBranch(Focused, branch))
         {
@@ -454,7 +467,7 @@ public sealed class ElementHost : IDisposable
     /// <param name="element">The element to check.</param>
     /// <param name="branch">The branch root.</param>
     /// <returns>Whether the element is in that branch.</returns>
-    private static bool IsInBranch(Element? element, Element branch)
+    private static bool IsInBranch(IElement? element, IElement branch)
     {
         for (var at = element; at is not null; at = at.Parent)
         {

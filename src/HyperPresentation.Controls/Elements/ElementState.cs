@@ -1,0 +1,54 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Diagnostics;
+using HyperPresentation.Controls.Painting;
+using HyperPresentation.Core.Layout;
+
+namespace HyperPresentation.Controls.Elements;
+
+/// <summary>The state every element keeps: its common settings, where it sits in a tree, and whether it was disposed.</summary>
+[DebuggerDisplay("ElementState: {Name}")]
+public sealed class ElementState
+{
+    /// <summary>Whether the element was disposed: 1 once it was.</summary>
+    private int _disposed;
+
+    /// <summary>Gets or sets the element's name.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether the element can be used.</summary>
+    public bool IsEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether the element is shown and takes room.</summary>
+    public bool IsVisible { get; set; } = true;
+
+    /// <summary>Gets or sets the width asked for, or NaN.</summary>
+    public double Width { get; set; } = double.NaN;
+
+    /// <summary>Gets or sets the height asked for, or NaN.</summary>
+    public double Height { get; set; } = double.NaN;
+
+    /// <summary>Gets or sets the share of a panel's spare room the element takes.</summary>
+    public double Grow { get; set; }
+
+    /// <summary>Gets or sets the tip shown when the pointer rests on the element.</summary>
+    public string ToolTip { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the panel that holds the element.</summary>
+    public IElement? Parent { get; set; }
+
+    /// <summary>Gets or sets where the element was last placed.</summary>
+    public LayoutRect Bounds { get; set; }
+
+    /// <summary>Gets or sets the host that draws the tree, set on the top element only.</summary>
+    public ElementHost? Host { get; set; }
+
+    /// <summary>Gets or sets the size the element asked for when last measured.</summary>
+    public ControlSize Desired { get; set; }
+
+    /// <summary>Marks the element disposed.</summary>
+    /// <returns><see langword="true"/> the first time only, so the element's signals are completed once.</returns>
+    public bool Retire() => Interlocked.Exchange(ref _disposed, 1) == 0;
+}

@@ -8,6 +8,8 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Core.Rendering;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Advanced;
 using ReactiveUI.Primitives.Signals;
@@ -114,6 +116,17 @@ public sealed class RenderScheduler : IDisposable
 
     /// <summary>Gets the number of render threads that suits this machine: half its processors, at least one and at most four, so rendering never takes every core.</summary>
     public static int DefaultWorkers => Math.Clamp(Environment.ProcessorCount / HalfTheProcessors, 1, MostWorkers);
+
+    /// <summary>Gets the logger failures are reported to; nothing is written unless one is given.</summary>
+    public ILogger Logger
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+        }
+    } = NullLogger.Instance;
 
     /// <summary>
     /// Gets notifications, raised on the render thread, that finished tiles are waiting to be taken with
@@ -632,7 +645,7 @@ public sealed class RenderScheduler : IDisposable
                         Requeue(key, epoch, requestToken);
                     }
                 },
-                static error => UiLog.Error(error, "Page preparation ended with an unexpected failure."));
+                error => LogMessages.Failed(Logger, error, "Page preparation"));
         return wait.ReadyBeforeReturn();
     }
 
@@ -671,7 +684,7 @@ public sealed class RenderScheduler : IDisposable
             return Signal.Throw<RxVoid>(exception);
         }
 
-        UiLog.Warning(exception, $"Page preparation failed for {key}.");
+        LogMessages.CarriedOn(Logger, exception, $"Page preparation failed for {key}.");
         Forget(key, epoch);
         return Signal.Empty<RxVoid>();
     }
@@ -773,7 +786,7 @@ public sealed class RenderScheduler : IDisposable
         catch (Exception ex) when (IsRecoverable(ex))
         {
             // A damaged file or a failed read must lose its tile, not the render thread and the process.
-            UiLog.Warning(ex, $"Render failed for {request.Key}.");
+            LogMessages.CarriedOn(Logger, ex, $"Render failed for {request.Key}.");
             surface?.Dispose();
             return false;
         }

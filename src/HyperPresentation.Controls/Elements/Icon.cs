@@ -8,8 +8,9 @@ using HyperPresentation.Controls.Shapes;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A glyph on its own, such as beside a heading, at the size of the interface text's icons or twice that.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Icon {Name}: {Glyph}")]
-public sealed class Icon : Element
+public sealed partial class Icon
 {
     /// <summary>Gets or sets the glyph.</summary>
     public GlyphKind Glyph
@@ -31,10 +32,4 @@ public sealed class Icon : Element
         get;
         set => SetPaint(ref field, value ?? string.Empty);
     } = string.Empty;
-
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
-    {
-        // An icon signals nothing.
-    }
 }

@@ -93,7 +93,7 @@ internal static class GeneratorRun
     {
         var compilation = Compile(sources);
         var driver = CSharpGeneratorDriver.Create(
-            [new LayoutGenerator().AsSourceGenerator()],
+            [new LayoutGenerator().AsSourceGenerator(), new ElementGenerator().AsSourceGenerator()],
             files,
             Options);
         _ = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var problems);
@@ -133,7 +133,7 @@ internal static class GeneratorRun
             references.Add(MetadataReference.CreateFromFile(path));
         }
 
-        var beside = Path.GetDirectoryName(typeof(Element).Assembly.Location)!;
+        var beside = Path.GetDirectoryName(typeof(IElement).Assembly.Location)!;
         foreach (var path in Directory.GetFiles(beside, "*.dll"))
         {
             var name = Path.GetFileName(path);

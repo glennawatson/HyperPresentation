@@ -101,8 +101,8 @@ public sealed class PainterEdgesTests
     {
         using var frame = new CpuFrame(Side, Side);
         var look = TestLook.For(frame.Shapes);
-        var bare = new Elements.ToolButton { Icon = new PaintedIcon(), Text = "Save", ShowText = false, Bounds = new(0, 0, Side, Side >> 1) };
-        var labelled = new Elements.ToolButton { Icon = new PaintedIcon(), Text = "Save", ShowText = true, Bounds = new(0, Side >> 1, Side, Side >> 1) };
+        var bare = new Elements.ToolButton { Icon = new PaintedIcon(), Text = "Save", ShowText = false, ElementState = { Bounds = new(0, 0, Side, Side >> 1) } };
+        var labelled = new Elements.ToolButton { Icon = new PaintedIcon(), Text = "Save", ShowText = true, ElementState = { Bounds = new(0, Side >> 1, Side, Side >> 1) } };
         using (var pass = frame.Backend.BeginFrame())
         {
             ToolButtonPainter.Draw(pass, look, bare, ControlState.None);

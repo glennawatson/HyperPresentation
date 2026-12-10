@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Core.Rendering;
 using ReactiveUI.Primitives.Signals;
@@ -14,8 +15,9 @@ namespace HyperPresentation.Controls.Elements;
 /// surface is let go when its tile scrolls out of view, so a thousand tiles hold only the memory of the ones shown. The arrows move
 /// across and down, and Enter opens the current tile.
 /// </summary>
+[GeneratedElement(ElementShape.Rows)]
 [DebuggerDisplay("TileView {Name}: {Tiles.Count} tiles")]
-public sealed class TileView : RowView
+public sealed partial class TileView
 {
     /// <summary>The rows of tiles a view asks room for when none are asked for.</summary>
     private const int DefaultRows = 3;
@@ -70,10 +72,10 @@ public sealed class TileView : RowView
     public IObservable<int> Activated => _activated;
 
     /// <inheritdoc/>
-    internal override int RowCount => (Tiles.Count + Columns - 1) / Columns;
+    public int RowCount => (Tiles.Count + Columns - 1) / Columns;
 
     /// <inheritdoc/>
-    internal override int CurrentRow => _selectedIndex < 0 ? -1 : _selectedIndex / Columns;
+    public int CurrentRow => _selectedIndex < 0 ? -1 : _selectedIndex / Columns;
 
     /// <summary>Gets or sets the tiles in a row, found from the view's width.</summary>
     internal int Columns { get; set; } = 1;
@@ -117,13 +119,15 @@ public sealed class TileView : RowView
     }
 
     /// <inheritdoc/>
-    internal override void ChooseRow(int row) => Choose(Math.Min(Tiles.Count - 1, (row * Columns) + Math.Max(0, _selectedIndex % Columns)));
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void ChooseRow(int row) => Choose(Math.Min(Tiles.Count - 1, (row * Columns) + Math.Max(0, _selectedIndex % Columns)));
 
     /// <inheritdoc/>
-    internal override void ActivateRow() => Activate();
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void ActivateRow() => Activate();
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         foreach (var surface in Surfaces.Values)
         {

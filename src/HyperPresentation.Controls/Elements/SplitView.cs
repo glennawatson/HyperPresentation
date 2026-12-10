@@ -12,20 +12,15 @@ namespace HyperPresentation.Controls.Elements;
 /// Two panes, its first two shown children, with a divider between them the user drags or moves with the arrow keys.
 /// The panes sit side by side, or one above the other when <see cref="IsStacked"/> is set.
 /// </summary>
+[GeneratedElement(ElementShape.Children, Orientation.Horizontal)]
 [DebuggerDisplay("SplitView {Name}: {Position}")]
-public sealed class SplitView : Panel
+public sealed partial class SplitView
 {
     /// <summary>Where the divider starts: halfway.</summary>
     private const double Halfway = 0.5;
 
     /// <summary>Signals each move the user makes.</summary>
     private readonly Signal<double> _positionChanged = new();
-
-    /// <summary>Initializes a new instance of the <see cref="SplitView"/> class.</summary>
-    public SplitView()
-        : base(Orientation.Horizontal)
-    {
-    }
 
     /// <summary>Gets or sets a value indicating whether the panes sit one above the other rather than side by side.</summary>
     public bool IsStacked
@@ -67,11 +62,9 @@ public sealed class SplitView : Panel
         _positionChanged.OnNext(Position);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
-        base.Dispose(disposing);
-
         _positionChanged.OnCompleted();
         _positionChanged.Dispose();
     }

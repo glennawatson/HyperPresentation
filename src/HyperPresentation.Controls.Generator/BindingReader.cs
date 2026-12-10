@@ -15,7 +15,7 @@ namespace HyperPresentation.Controls.Generator;
 internal static class BindingReader
 {
     /// <summary>The error handler every generated subscription reports to.</summary>
-    internal const string ErrorHandler = "global::HyperPresentation.Core.Diagnostics.UiLog.Error";
+    internal const string ErrorHandler = "onError";
 
     /// <summary>Reads a binding.</summary>
     /// <param name="context">The reading.</param>

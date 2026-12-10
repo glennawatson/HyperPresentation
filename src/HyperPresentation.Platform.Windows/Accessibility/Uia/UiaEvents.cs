@@ -75,7 +75,7 @@ internal sealed class UiaEvents : IDisposable
         events._flush = new(static state => ((UiaEvents)state!).SendStructureChanges(), events, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
         // The step reads the elements held here; Primitives has no state-passing SubscribeSafe yet.
-        events._subscription = elements.Tree.Changes.SubscribeSafe(events.Apply, UiLog.Error);
+        events._subscription = elements.Tree.Changes.SubscribeSafe(events.Apply, LogMessages.SignalFailures(elements.Logger));
         return events;
     }
 
@@ -100,7 +100,7 @@ internal sealed class UiaEvents : IDisposable
         catch (COMException ex)
         {
             // The client or the element went away while the event was on its way; there is nobody left to tell.
-            UiLog.Warning(ex, $"UI Automation event for {change.Kind} {change.NodeId} was not delivered.");
+            LogMessages.CarriedOn(_elements.Logger, ex, $"UI Automation event for {change.Kind} {change.NodeId} was not delivered.");
         }
     }
 
@@ -268,7 +268,7 @@ internal sealed class UiaEvents : IDisposable
             }
             catch (COMException ex)
             {
-                UiLog.Warning(ex, $"UI Automation structure change for {parent} was not delivered.");
+                LogMessages.CarriedOn(_elements.Logger, ex, $"UI Automation structure change for {parent} was not delivered.");
             }
         }
     }

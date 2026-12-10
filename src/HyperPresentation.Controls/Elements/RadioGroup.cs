@@ -12,17 +12,12 @@ namespace HyperPresentation.Controls.Elements;
 /// A column of radio buttons that is one choice: its <see cref="SelectedIndex"/> is the chosen button's place, so a layout binds the
 /// whole set to one number rather than each button to its own flag.
 /// </summary>
+[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("RadioGroup {Name}: {SelectedIndex}")]
-public sealed class RadioGroup : Panel
+public sealed partial class RadioGroup
 {
     /// <summary>Signals each choice the user makes.</summary>
     private readonly Signal<int> _selectionChanged = new();
-
-    /// <summary>Initializes a new instance of the <see cref="RadioGroup"/> class.</summary>
-    public RadioGroup()
-        : base(Orientation.Vertical)
-    {
-    }
 
     /// <summary>Gets or sets the place of the chosen radio button among the group's radio buttons, or -1. Setting it from code signals nothing.</summary>
     [UserChanges(nameof(SelectionChanged))]
@@ -53,11 +48,9 @@ public sealed class RadioGroup : Panel
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal void Chosen(RadioButton radio) => _selectionChanged.OnNext(PlaceOf(radio));
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
-        base.Dispose(disposing);
-
         _selectionChanged.OnCompleted();
         _selectionChanged.Dispose();
     }

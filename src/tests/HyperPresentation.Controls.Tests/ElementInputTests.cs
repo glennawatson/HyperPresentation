@@ -215,7 +215,7 @@ public sealed class ElementInputTests
     /// <param name="frame">The frame whose backend the look draws with.</param>
     /// <param name="content">The tree.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Host(CpuFrame frame, Element content) => HostInput.Laid(frame, content, Side, Side);
+    private static ElementHost Host(CpuFrame frame, IElement content) => HostInput.Laid(frame, content, Side, Side);
 
     /// <summary>Presses and releases the left button in the middle of a box.</summary>
     /// <param name="host">The host.</param>

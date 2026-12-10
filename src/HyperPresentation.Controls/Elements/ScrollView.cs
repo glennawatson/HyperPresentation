@@ -10,15 +10,10 @@ namespace HyperPresentation.Controls.Elements;
 /// A column of controls taller than the room it is given, scrolled with the wheel, the scroll bar or by moving the keyboard to
 /// a control out of view. Give it a height, or a grow share in a column, so it has less room than its content.
 /// </summary>
+[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("ScrollView {Name}: {Children.Count} children")]
-public sealed class ScrollView : Panel
+public sealed partial class ScrollView
 {
-    /// <summary>Initializes a new instance of the <see cref="ScrollView"/> class.</summary>
-    public ScrollView()
-        : base(Orientation.Vertical)
-    {
-    }
-
     /// <summary>Gets or sets how far the content is scrolled up, in device pixels.</summary>
     internal double Scroll { get; set; }
 

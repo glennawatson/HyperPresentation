@@ -66,8 +66,8 @@ public sealed class ElementFuzzTests
     }
 
     /// <summary>Gets every public element type with a public parameterless constructor.</summary>
-    private static Type[] ElementTypes { get; } = [.. typeof(Element).Assembly.GetExportedTypes()
-        .Where(static type => type.IsSubclassOf(typeof(Element)) && !type.IsAbstract && type.GetConstructor(Type.EmptyTypes) is not null)
+    private static Type[] ElementTypes { get; } = [.. typeof(IElement).Assembly.GetExportedTypes()
+        .Where(static type => type.IsAssignableTo(typeof(IElement)) && !type.IsAbstract && type.GetConstructor(Type.EmptyTypes) is not null)
         .OrderBy(static type => type.FullName, StringComparer.Ordinal)];
 
     /// <summary>
@@ -85,7 +85,7 @@ public sealed class ElementFuzzTests
         typeof(TimeProvider),
         typeof(CancellationToken),
         typeof(IReadOnlyList<Tile>),
-        typeof(Element),
+        typeof(IElement),
         typeof(TabPage),
     ];
 
@@ -199,7 +199,7 @@ public sealed class ElementFuzzTests
                     continue;
                 }
 
-                var element = (Element)Activator.CreateInstance(type)!;
+                var element = (IElement)Activator.CreateInstance(type)!;
                 property.SetValue(element, null);
                 if (property.GetValue(element) is null)
                 {
@@ -217,14 +217,14 @@ public sealed class ElementFuzzTests
     /// <returns>The element and its root.</returns>
     private static FuzzTree Create(Type type, Type[] children)
     {
-        var element = (Element)Activator.CreateInstance(type)!;
+        var element = (IElement)Activator.CreateInstance(type)!;
         var root = new Column();
         root.Add(element);
-        if (element is Panel panel)
+        if (element is IPanel panel)
         {
             foreach (var child in children)
             {
-                Refusals.Allow(() => panel.Add((Element)Activator.CreateInstance(child)!));
+                Refusals.Allow(() => panel.Add((IElement)Activator.CreateInstance(child)!));
             }
         }
 
@@ -234,7 +234,7 @@ public sealed class ElementFuzzTests
     /// <summary>Makes a script of every kind of input aimed at an element: presses, drags, scrolls, every key and typing.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The events.</returns>
-    private static IEnumerable<WindowEvent> Script(Element element)
+    private static IEnumerable<WindowEvent> Script(IElement element)
     {
         var x = (int)ElementDriver.MiddleX(element);
         var y = (int)ElementDriver.MiddleY(element);
@@ -297,7 +297,7 @@ public sealed class ElementFuzzTests
     /// <param name="element">The element.</param>
     /// <param name="calls">The calls.</param>
     /// <param name="late">Whether to make the late ones.</param>
-    private static void Call(Element element, PublicCall[] calls, bool late)
+    private static void Call(IElement element, PublicCall[] calls, bool late)
     {
         foreach (var call in calls)
         {
@@ -351,7 +351,7 @@ public sealed class ElementFuzzTests
     /// <summary>An element under test and the column it sits in.</summary>
     /// <param name="Root">The column given to the window.</param>
     /// <param name="Element">The element.</param>
-    private sealed record FuzzTree(Column Root, Element Element);
+    private sealed record FuzzTree(Column Root, IElement Element);
 
     /// <summary>One fuzz case.</summary>
     /// <param name="Type">The element type.</param>

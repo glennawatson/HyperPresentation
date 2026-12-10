@@ -7,15 +7,10 @@ using System.Diagnostics;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Empty room that takes a share of a panel's spare space, to push what follows it to the far end.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Spacer {Name}")]
-public sealed class Spacer : Element
+public sealed partial class Spacer
 {
     /// <summary>Initializes a new instance of the <see cref="Spacer"/> class, taking one share of spare room.</summary>
     public Spacer() => Grow = 1;
-
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
-    {
-        // A spacer signals nothing.
-    }
 }

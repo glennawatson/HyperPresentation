@@ -130,5 +130,5 @@ public sealed class DialogTests
     /// <param name="frame">The frame.</param>
     /// <param name="content">The tree.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Host(CpuFrame frame, Element content) => HostInput.Laid(frame, content, Width, Height);
+    private static ElementHost Host(CpuFrame frame, IElement content) => HostInput.Laid(frame, content, Width, Height);
 }

@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Platform.Linux.X11;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
@@ -49,8 +48,8 @@ internal sealed class X11WindowHarness : IDisposable
         Name = name;
         Window = new(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), null, name);
         Peer = new(name);
-        _following = Window.Events.SubscribeSafe(_events.Add, UiLog.Error);
-        _followingDrops = Window.FileDrops.SubscribeSafe(_drops.Add, UiLog.Error);
+        _following = Window.Events.SubscribeSafe(_events.Add, static error => throw new InvalidOperationException("A window signal failed.", error));
+        _followingDrops = Window.FileDrops.SubscribeSafe(_drops.Add, static error => throw new InvalidOperationException("A window signal failed.", error));
     }
 
     /// <summary>Gets the display name.</summary>

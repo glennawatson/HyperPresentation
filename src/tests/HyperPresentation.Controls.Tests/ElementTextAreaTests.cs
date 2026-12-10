@@ -164,7 +164,7 @@ public sealed class ElementTextAreaTests
         var look = driver.Host.Look;
 
         // One pixel of text room: narrower than any character, but not empty.
-        area.Bounds = area.Bounds with { Width = (look.Metrics.Padding << 1) + 1 };
+        area.ElementState.Bounds = area.Bounds with { Width = (look.Metrics.Padding << 1) + 1 };
         var lines = ElementTextArea.Lines(look, area).Texts.ToArray();
         area.Text = plain;
         var plainLines = ElementTextArea.Lines(look, area);

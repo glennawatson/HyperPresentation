@@ -67,7 +67,7 @@ public static class ElementScrolling
     /// <summary>Scrolls the scrolled views around an element so it shows.</summary>
     /// <param name="host">The host.</param>
     /// <param name="element">The element.</param>
-    public static void IntoView(ElementHost host, Element element)
+    public static void IntoView(ElementHost host, IElement element)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(element);
@@ -207,9 +207,9 @@ public static class ElementScrolling
     /// <param name="x">The point's x.</param>
     /// <param name="y">The point's y.</param>
     /// <returns>The view, or <see langword="null"/>.</returns>
-    private static ScrollView? ScrolledAt(Element element, double x, double y)
+    private static ScrollView? ScrolledAt(IElement element, double x, double y)
     {
-        if (!element.IsVisible || !element.Bounds.Contains(x, y) || element is not Panel panel)
+        if (!element.IsVisible || !element.Bounds.Contains(x, y) || element is not IPanel panel)
         {
             return null;
         }
@@ -230,7 +230,7 @@ public static class ElementScrolling
     /// <param name="element">The element.</param>
     /// <param name="by">How far down to scroll; negative scrolls up.</param>
     /// <returns><see langword="true"/> when it scrolled.</returns>
-    private static bool Scroll(ElementHost host, Element element, double by)
+    private static bool Scroll(ElementHost host, IElement element, double by)
     {
         switch (element)
         {
@@ -248,15 +248,15 @@ public static class ElementScrolling
                 return true;
             }
 
-            case RowView view:
+            case IRowView view:
             {
                 var scrolled = ElementRows.ScrollBy(host, view, by);
-                if (Math.Abs(scrolled - view.Scroll) < Still)
+                if (Math.Abs(scrolled - view.RowViewState.Scroll) < Still)
                 {
                     return false;
                 }
 
-                view.Scroll = scrolled;
+                view.RowViewState.Scroll = scrolled;
                 view.Invalidate(false);
                 return true;
             }

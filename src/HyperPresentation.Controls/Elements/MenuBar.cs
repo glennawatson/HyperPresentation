@@ -10,15 +10,10 @@ namespace HyperPresentation.Controls.Elements;
 /// A row of menu titles across the top of a window, each a <see cref="MenuItem"/> whose children are its menu. Alt or F10 opens
 /// the first menu from the keyboard, and the shortcut keys of its items work from anywhere in the window.
 /// </summary>
+[GeneratedElement(ElementShape.Children, Orientation.Horizontal)]
 [DebuggerDisplay("MenuBar {Name}: {Children.Count} menus")]
-public sealed class MenuBar : Panel
+public sealed partial class MenuBar
 {
-    /// <summary>Initializes a new instance of the <see cref="MenuBar"/> class.</summary>
-    public MenuBar()
-        : base(Orientation.Horizontal)
-    {
-    }
-
     /// <summary>Gets or sets whether menu titles flow to another row when the bar is too narrow.</summary>
     public bool Wrap
     {

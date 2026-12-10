@@ -14,8 +14,9 @@ namespace HyperPresentation.Controls.Elements;
 /// are ignored. Every page is measured, so the view keeps one size whichever page is open, but only the open page is laid out
 /// and drawn.
 /// </summary>
+[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("TabView {Name}: {Children.Count} pages")]
-public sealed class TabView : Panel
+public sealed partial class TabView
 {
     /// <summary>Signals each page the user opens.</summary>
     private readonly Signal<int> _selectionChanged = new();
@@ -28,12 +29,6 @@ public sealed class TabView : Panel
 
     /// <summary>The open page.</summary>
     private int _selectedIndex;
-
-    /// <summary>Initializes a new instance of the <see cref="TabView"/> class.</summary>
-    public TabView()
-        : base(Orientation.Vertical)
-    {
-    }
 
     /// <summary>Gets or sets the space reserved at the end of the tab strip, in device pixels.</summary>
     public double TabStripTrailingSpace
@@ -111,7 +106,7 @@ public sealed class TabView : Panel
 
         var selected = SelectedIndex;
         _selectedIndex = from == selected ? index : selected + ShiftSelection(selected, from, index);
-        MoveChild(page, index);
+        Panels.MoveChild(this, page, index);
         return true;
     }
 
@@ -121,19 +116,6 @@ public sealed class TabView : Panel
     /// <param name="to">The proposed final index.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void RequestReorder(TabPage page, int from, int to) => _reorderRequested.OnNext(new(page, from, to));
-
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
-    {
-        base.Dispose(disposing);
-
-        _selectionChanged.OnCompleted();
-        _selectionChanged.Dispose();
-        _closeRequested.OnCompleted();
-        _closeRequested.Dispose();
-        _reorderRequested.OnCompleted();
-        _reorderRequested.Dispose();
-    }
 
     /// <summary>Gets the index shift when another page moves across the selected one.</summary>
     /// <param name="selected">The selected index.</param>
@@ -148,5 +130,16 @@ public sealed class TabView : Panel
         }
 
         return from > selected && to <= selected ? 1 : 0;
+    }
+
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
+    {
+        _selectionChanged.OnCompleted();
+        _selectionChanged.Dispose();
+        _closeRequested.OnCompleted();
+        _closeRequested.Dispose();
+        _reorderRequested.OnCompleted();
+        _reorderRequested.Dispose();
     }
 }

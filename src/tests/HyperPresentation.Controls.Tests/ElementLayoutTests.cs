@@ -49,8 +49,8 @@ public sealed class ElementLayoutTests
         row.Add(three);
         using var host = Laid(frame, row);
 
-        var spare = ViewWidth - one.Desired.Width - three.Desired.Width - host.Look.Metrics.Spacing;
-        await Assert.That(three.Bounds.Width - three.Desired.Width).IsEqualTo(Math.Round(spare * (1 + 1) / (1 + 1 + 1))).Within(1);
+        var spare = ViewWidth - one.ElementState.Desired.Width - three.ElementState.Desired.Width - host.Look.Metrics.Spacing;
+        await Assert.That(three.Bounds.Width - three.ElementState.Desired.Width).IsEqualTo(Math.Round(spare * (1 + 1) / (1 + 1 + 1))).Within(1);
         await Assert.That(three.Bounds.X).IsEqualTo(one.Bounds.Right + host.Look.Metrics.Spacing).Within(1);
         await Assert.That(hidden.Bounds.Width).IsEqualTo(0);
     }
@@ -144,5 +144,5 @@ public sealed class ElementLayoutTests
     /// <param name="frame">The frame whose backend the look draws with.</param>
     /// <param name="content">The tree.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Laid(CpuFrame frame, Element content) => HostInput.Laid(frame, content, ViewWidth, ViewHeight);
+    private static ElementHost Laid(CpuFrame frame, IElement content) => HostInput.Laid(frame, content, ViewWidth, ViewHeight);
 }

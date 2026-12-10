@@ -15,19 +15,19 @@ public sealed class ElementDisposeTests
     public async Task Dispose_EveryKindDisposesCleanly()
     {
         var made = 0;
-        foreach (var type in typeof(Element).Assembly.GetTypes())
+        foreach (var type in typeof(IElement).Assembly.GetTypes())
         {
-            if (type.IsAbstract || !type.IsAssignableTo(typeof(Element)) || type.GetConstructor(Type.EmptyTypes) is null)
+            if (type.IsAbstract || !type.IsAssignableTo(typeof(IElement)) || type.GetConstructor(Type.EmptyTypes) is null)
             {
                 continue;
             }
 
-            var element = (Element)Activator.CreateInstance(type)!;
+            var element = (IElement)Activator.CreateInstance(type)!;
             element.Dispose();
             element.Dispose();
             made++;
         }
 
-        await Assert.That(made).IsGreaterThan(typeof(Element).Assembly.GetTypes().Length >> 3);
+        await Assert.That(made).IsGreaterThan(typeof(IElement).Assembly.GetTypes().Length >> 3);
     }
 }

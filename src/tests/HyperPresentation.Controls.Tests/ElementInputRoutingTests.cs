@@ -457,10 +457,10 @@ public sealed class ElementInputRoutingTests
     /// <summary>Gets the middle column of an element.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The column.</returns>
-    private static double DriverX(Element element) => ElementDriver.MiddleX(element);
+    private static double DriverX(IElement element) => ElementDriver.MiddleX(element);
 
     /// <summary>Gets the middle row of an element.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The row.</returns>
-    private static double DriverY(Element element) => ElementDriver.MiddleY(element);
+    private static double DriverY(IElement element) => ElementDriver.MiddleY(element);
 }

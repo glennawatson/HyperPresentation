@@ -21,7 +21,7 @@ internal static class ElementRows
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
     /// <returns>The size.</returns>
-    internal static ControlSize Measure(ControlLook look, RowView view)
+    internal static ControlSize Measure(ControlLook look, IRowView view)
     {
         var metrics = look.Metrics;
         var header = view is Table ? metrics.RowHeight : 0;
@@ -38,7 +38,7 @@ internal static class ElementRows
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
     /// <returns>The box.</returns>
-    internal static LayoutRect RowArea(ControlLook look, RowView view)
+    internal static LayoutRect RowArea(ControlLook look, IRowView view)
     {
         var line = look.Metrics.Line;
         var inner = view.Bounds.Inflate(-line, -line);
@@ -56,7 +56,7 @@ internal static class ElementRows
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
     /// <returns>The height.</returns>
-    internal static double RowHeight(ControlLook look, RowView view)
+    internal static double RowHeight(ControlLook look, IRowView view)
     {
         var metrics = look.Metrics;
         return view is TileView tiles ? tiles.TileSize + metrics.Padding + metrics.Padding + metrics.RowHeight : metrics.RowHeight;
@@ -211,7 +211,7 @@ internal static class ElementRows
     /// <param name="view">The view.</param>
     /// <param name="y">The point's y.</param>
     /// <returns>The row.</returns>
-    internal static int RowAt(ControlLook look, RowView view, double y)
+    internal static int RowAt(ControlLook look, IRowView view, double y)
     {
         var area = RowArea(look, view);
         if (y < area.Y || y >= area.Bottom)
@@ -219,7 +219,7 @@ internal static class ElementRows
             return -1;
         }
 
-        var row = (int)Math.Floor((y - area.Y + view.Scroll) / RowHeight(look, view));
+        var row = (int)Math.Floor((y - area.Y + view.RowViewState.Scroll) / RowHeight(look, view));
         return row < view.RowCount ? row : -1;
     }
 
@@ -228,7 +228,7 @@ internal static class ElementRows
     /// <param name="view">The view.</param>
     /// <returns>The most scroll.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static double MostScroll(ControlLook look, RowView view) =>
+    internal static double MostScroll(ControlLook look, IRowView view) =>
         Math.Max(0, (view.RowCount * RowHeight(look, view)) - RowArea(look, view).Height);
 
     /// <summary>Gets the box of a tree row's open and close chevron.</summary>
@@ -248,7 +248,7 @@ internal static class ElementRows
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
     /// <returns><see langword="true"/> when what is lit changed.</returns>
-    internal static bool Hover(ElementHost host, RowView view, double x, double y)
+    internal static bool Hover(ElementHost host, IRowView view, double x, double y)
     {
         if (view is TileView tiles)
         {
@@ -262,13 +262,13 @@ internal static class ElementRows
             edged.HoverEdge = EdgeAt(host.Look, edged, x, y);
         }
 
-        var changed = row != view.HoverRow || (view is Table { HoverColumn: var lit } && lit != column);
+        var changed = row != view.RowViewState.HoverRow || (view is Table { HoverColumn: var lit } && lit != column);
         if (!changed)
         {
             return false;
         }
 
-        view.HoverRow = row;
+        view.RowViewState.HoverRow = row;
         if (view is Table hovered)
         {
             hovered.HoverColumn = column;
@@ -280,9 +280,9 @@ internal static class ElementRows
 
     /// <summary>Puts out what is lit in a view the pointer left.</summary>
     /// <param name="view">The view.</param>
-    internal static void Leave(RowView view)
+    internal static void Leave(IRowView view)
     {
-        view.HoverRow = -1;
+        view.RowViewState.HoverRow = -1;
         if (view is TileView tiles)
         {
             tiles.HoverTile = -1;
@@ -299,7 +299,7 @@ internal static class ElementRows
     /// <param name="view">The view.</param>
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
-    internal static void Press(ElementHost host, RowView view, double x, double y)
+    internal static void Press(ElementHost host, IRowView view, double x, double y)
     {
         var look = host.Look;
         if (view is Table table && HeaderBounds(look, table).Contains(x, y))
@@ -343,7 +343,7 @@ internal static class ElementRows
     /// <param name="view">The view.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(ElementHost host, RowView view, Key key)
+    internal static bool Key(ElementHost host, IRowView view, Key key)
     {
         if (key == Core.Input.Key.Enter)
         {
@@ -392,17 +392,17 @@ internal static class ElementRows
     /// <param name="by">How far down; negative scrolls up.</param>
     /// <returns>The new scroll, which may be the old one at an end.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static double ScrollBy(ElementHost host, RowView view, double by) => Math.Clamp(view.Scroll + by, 0, MostScroll(host.Look, view));
+    internal static double ScrollBy(ElementHost host, IRowView view, double by) => Math.Clamp(view.RowViewState.Scroll + by, 0, MostScroll(host.Look, view));
 
     /// <summary>Scrolls a view so its current row shows.</summary>
     /// <param name="host">The host.</param>
     /// <param name="view">The view.</param>
-    internal static void RowIntoView(ElementHost host, RowView view)
+    internal static void RowIntoView(ElementHost host, IRowView view)
     {
         var row = RowHeight(host.Look, view);
         var height = RowArea(host.Look, view).Height;
         var top = view.CurrentRow * row;
-        view.Scroll = Math.Clamp(Math.Clamp(view.Scroll, top + row - height, top), 0, MostScroll(host.Look, view));
+        view.RowViewState.Scroll = Math.Clamp(Math.Clamp(view.RowViewState.Scroll, top + row - height, top), 0, MostScroll(host.Look, view));
         view.Invalidate(false);
     }
 

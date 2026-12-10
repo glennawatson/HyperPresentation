@@ -5,6 +5,8 @@
 using System.Diagnostics;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Core.Rendering;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Concurrency;
 
@@ -36,14 +38,29 @@ public sealed class SheetRenderer : IDisposable
     /// <param name="budgetBytes">The most memory the cached tiles take.</param>
     /// <param name="workers">The render threads.</param>
     public SheetRenderer(IRenderSurfaceFactory surfaces, long budgetBytes, int workers)
+        : this(surfaces, budgetBytes, workers, NullLogger.Instance)
     {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="SheetRenderer"/> class that reports failures to a logger.</summary>
+    /// <param name="surfaces">Makes the surfaces tiles are rendered into.</param>
+    /// <param name="budgetBytes">The most memory the cached tiles take.</param>
+    /// <param name="workers">The render threads.</param>
+    /// <param name="logger">The logger failures are reported to.</param>
+    public SheetRenderer(IRenderSurfaceFactory surfaces, long budgetBytes, int workers, ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+        Logger = logger;
         Cache = new(budgetBytes);
-        Scheduler = new(surfaces, workers);
-        Neighbours = new(HasVisibleWork, UnderPressure, NeighbourPagePreparer.DefaultDebounce, TaskPoolSequencer.Default);
+        Scheduler = new(surfaces, workers) { Logger = logger };
+        Neighbours = new(HasVisibleWork, UnderPressure, NeighbourPagePreparer.DefaultDebounce, TaskPoolSequencer.Default) { Logger = logger };
 
         // Something on screen needs drawing, so preparing the neighbouring sheets stands aside.
-        _preempt = Scheduler.VisibleWorkRequested.SubscribeSafe(_ => Neighbours.Preempt(), UiLog.Error);
+        _preempt = Scheduler.VisibleWorkRequested.SubscribeSafe(_ => Neighbours.Preempt(), LogMessages.SignalFailures(logger));
     }
+
+    /// <summary>Gets the logger failures are reported to, which the render threads and the neighbour preparation share.</summary>
+    public ILogger Logger { get; }
 
     /// <summary>Gets the cached tiles and previews.</summary>
     public TileCache Cache { get; }

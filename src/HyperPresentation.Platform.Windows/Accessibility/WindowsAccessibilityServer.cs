@@ -3,8 +3,11 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Platform.Windows.Accessibility.Uia;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HyperPresentation.Platform.Windows.Accessibility;
 
@@ -33,9 +36,10 @@ public sealed class WindowsAccessibilityServer : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="WindowsAccessibilityServer"/> class.</summary>
     /// <param name="tree">The elements to serve.</param>
-    private WindowsAccessibilityServer(IAccessibleTree tree)
+    /// <param name="logger">The logger problems are reported to.</param>
+    private WindowsAccessibilityServer(IAccessibleTree tree, ILogger logger)
     {
-        _elements = new(tree);
+        _elements = new(tree, logger);
         _events = UiaEvents.Start(_elements);
     }
 
@@ -47,7 +51,19 @@ public sealed class WindowsAccessibilityServer : IDisposable
     /// <summary>Starts serving the app's elements. Windows are given to it with <see cref="AttachWindow"/>.</summary>
     /// <param name="tree">The elements to serve.</param>
     /// <returns>The server, to dispose when the app no longer serves elements.</returns>
-    public static WindowsAccessibilityServer Start(IAccessibleTree tree) => new(tree);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static WindowsAccessibilityServer Start(IAccessibleTree tree) => Start(tree, NullLogger.Instance);
+
+    /// <summary>Starts serving the elements to UI Automation, reporting problems to a logger.</summary>
+    /// <param name="tree">The elements to serve.</param>
+    /// <param name="logger">The logger problems are reported to.</param>
+    /// <returns>The server, to dispose when the elements are no longer served.</returns>
+    public static WindowsAccessibilityServer Start(IAccessibleTree tree, ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(tree);
+        ArgumentNullException.ThrowIfNull(logger);
+        return new(tree, logger);
+    }
 
     /// <summary>Makes a window answer UI Automation with the app's elements. Call it on the window's own thread; giving the same window again does nothing.</summary>
     /// <param name="window">The window's handle, as a number.</param>

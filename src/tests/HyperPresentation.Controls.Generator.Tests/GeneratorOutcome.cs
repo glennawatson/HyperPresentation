@@ -21,6 +21,7 @@ internal sealed record GeneratorOutcome(ImmutableArray<Diagnostic> Problems, Com
     internal IReadOnlyList<string> Errors =>
         [.. Compilation.GetDiagnostics().Where(static problem => problem.Severity == DiagnosticSeverity.Error).Select(static problem => problem.ToString())];
 
-    /// <summary>Gets the generated source.</summary>
-    internal string Generated => string.Concat(Compilation.SyntaxTrees.Skip(Compilation.SyntaxTrees.Count() - 1).Select(static tree => tree.ToString()));
+    /// <summary>Gets the source the layout generator wrote, without the element members the element generator adds.</summary>
+    internal string Generated =>
+        string.Concat(Compilation.SyntaxTrees.Where(static tree => tree.FilePath.Contains(".LayoutGenerator", StringComparison.Ordinal)).Select(static tree => tree.ToString()));
 }

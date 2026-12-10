@@ -13,17 +13,12 @@ namespace HyperPresentation.Controls.Elements;
 /// A button that opens a menu of its children, the menu items and separators, under itself. As a split button it does its own action
 /// from its main part and opens the menu from the arrow at its end, as a Save button with Save As under it does.
 /// </summary>
+[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("MenuButton {Name}: {Text}")]
-public sealed class MenuButton : Panel
+public sealed partial class MenuButton
 {
     /// <summary>Signals each press of a split button's main part.</summary>
     private readonly Signal<RxVoid> _clicked = new();
-
-    /// <summary>Initializes a new instance of the <see cref="MenuButton"/> class.</summary>
-    public MenuButton()
-        : base(Orientation.Vertical)
-    {
-    }
 
     /// <summary>Gets or sets the label.</summary>
     public string Text
@@ -60,11 +55,9 @@ public sealed class MenuButton : Panel
         _clicked.OnNext(RxVoid.Default);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
-        base.Dispose(disposing);
-
         _clicked.OnCompleted();
         _clicked.Dispose();
     }

@@ -48,11 +48,11 @@ public sealed class PanelTests
         column.Add(b);
         column.Add(c);
 
-        column.MoveChild(a, int.MaxValue);
+        Panels.MoveChild(column, a, int.MaxValue);
         var toEnd = column.Children[^1];
-        column.MoveChild(a, -1);
+        Panels.MoveChild(column, a, -1);
         var toStart = column.Children[0];
-        column.MoveChild(new Label(), 1);
+        Panels.MoveChild(column, new Label(), 1);
 
         await Assert.That(toEnd).IsSameReferenceAs(a);
         await Assert.That(toStart).IsSameReferenceAs(a);

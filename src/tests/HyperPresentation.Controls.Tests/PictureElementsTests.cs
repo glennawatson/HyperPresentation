@@ -77,8 +77,8 @@ public sealed class PictureElementsTests
     {
         using var frame = new CpuFrame(Width, Height);
         var tall = new ImageView { Image = Solid(1, PictureWidth, Red), Height = PictureHeight };
-        var partial = new ImageView { Image = new(PictureWidth, PictureHeight, new byte[sizeof(uint)]), Bounds = new(0, 0, PictureWidth, PictureHeight) };
-        var empty = new ImageView { Bounds = new(0, 0, PictureWidth, PictureHeight) };
+        var partial = new ImageView { Image = new(PictureWidth, PictureHeight, new byte[sizeof(uint)]), ElementState = { Bounds = new(0, 0, PictureWidth, PictureHeight) } };
+        var empty = new ImageView { ElementState = { Bounds = new(0, 0, PictureWidth, PictureHeight) } };
         var root = new Column();
         root.Add(tall);
 

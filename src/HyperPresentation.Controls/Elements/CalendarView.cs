@@ -13,8 +13,9 @@ namespace HyperPresentation.Controls.Elements;
 /// A month of days to choose a date from, its weeks starting on the culture's first day. The arrows move a day or a week,
 /// Page Up and Page Down a month, and Enter or Space chooses; the buttons either side of the month's name turn the page.
 /// </summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("CalendarView {Name}: {SelectedDate}")]
-public sealed class CalendarView : Element
+public sealed partial class CalendarView
 {
     /// <summary>The days in a week.</summary>
     internal const int DaysInWeek = 7;
@@ -124,8 +125,8 @@ public sealed class CalendarView : Element
         Invalidate(false);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _dateChanged.OnCompleted();
         _dateChanged.Dispose();

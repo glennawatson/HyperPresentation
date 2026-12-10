@@ -7,15 +7,10 @@ using System.Diagnostics;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>One page of a <see cref="TabView"/>: a column of controls under a tab with its header.</summary>
+[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("TabPage {Name}: {Header}")]
-public sealed class TabPage : Panel
+public sealed partial class TabPage
 {
-    /// <summary>Initializes a new instance of the <see cref="TabPage"/> class.</summary>
-    public TabPage()
-        : base(Orientation.Vertical)
-    {
-    }
-
     /// <summary>Gets or sets the text of the page's tab.</summary>
     public string Header
     {

@@ -9,8 +9,9 @@ using ReactiveUI.Primitives.Signals;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Text that acts when chosen, drawn in the link colour and underlined, as for "Learn more" or a web address.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Link {Name}: {Text}")]
-public sealed class Link : Element
+public sealed partial class Link
 {
     /// <summary>Signals each time the link is followed.</summary>
     private readonly Signal<RxVoid> _clicked = new();
@@ -43,8 +44,8 @@ public sealed class Link : Element
         _clicked.OnNext(RxVoid.Default);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _clicked.OnCompleted();
         _clicked.Dispose();

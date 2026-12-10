@@ -19,7 +19,7 @@ internal static class HostInput
     /// <param name="width">The host's width.</param>
     /// <param name="height">The host's height.</param>
     /// <returns>The host.</returns>
-    internal static ElementHost Laid(CpuFrame frame, Element content, double width, double height)
+    internal static ElementHost Laid(CpuFrame frame, IElement content, double width, double height)
     {
         var host = ElementHost.Attach(content, TestLook.For(frame.Shapes));
         host.Resize(new(0, 0, width, height));
@@ -33,7 +33,7 @@ internal static class HostInput
     /// <param name="width">The host's width.</param>
     /// <param name="height">The host's height.</param>
     /// <returns>The host.</returns>
-    internal static ElementHost InColumn(CpuFrame frame, Element element, double width, double height)
+    internal static ElementHost InColumn(CpuFrame frame, IElement element, double width, double height)
     {
         var column = new Column();
         column.Add(element);

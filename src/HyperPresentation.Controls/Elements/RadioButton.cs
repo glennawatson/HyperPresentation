@@ -9,8 +9,9 @@ using ReactiveUI.Primitives.Signals;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>One of a set of options of which one is chosen: the radio buttons of the same panel and group name.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("RadioButton {Name}: {Text} {IsChecked}")]
-public sealed class RadioButton : Element
+public sealed partial class RadioButton
 {
     /// <summary>Signals each change the user makes.</summary>
     private readonly Signal<bool> _checkedChanged = new();
@@ -48,7 +49,7 @@ public sealed class RadioButton : Element
             return;
         }
 
-        if (Parent is Panel panel)
+        if (Parent is IPanel panel)
         {
             ClearSiblings(panel);
         }
@@ -58,8 +59,8 @@ public sealed class RadioButton : Element
         (Parent as RadioGroup)?.Chosen(this);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _checkedChanged.OnCompleted();
         _checkedChanged.Dispose();
@@ -67,7 +68,7 @@ public sealed class RadioButton : Element
 
     /// <summary>Turns off the other chosen options of the same set.</summary>
     /// <param name="panel">The panel that holds the set.</param>
-    private void ClearSiblings(Panel panel)
+    private void ClearSiblings(IPanel panel)
     {
         var children = panel.Children;
         for (var i = 0; i < children.Count; i++)

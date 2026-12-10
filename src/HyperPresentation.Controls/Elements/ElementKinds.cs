@@ -27,7 +27,7 @@ internal static class ElementKinds
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
     /// <returns>The size, or <see langword="null"/> for a kind not kept here.</returns>
-    internal static ControlSize? Measure(ControlLook look, Element element) => element switch
+    internal static ControlSize? Measure(ControlLook look, IElement element) => element switch
     {
         Spacer => default(ControlSize),
         Switch toggle => SwitchPainter.Measure(look, toggle.Text),
@@ -42,12 +42,12 @@ internal static class ElementKinds
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
     /// <returns>The size, or <see langword="null"/>.</returns>
-    internal static ControlSize? MeasureInputs(ControlLook look, Element element) => element switch
+    internal static ControlSize? MeasureInputs(ControlLook look, IElement element) => element switch
     {
         NumberBox number => new ControlSize(TextFieldPainter.Measure(look, number.Columns).Width + StepperPainter.Width(look), look.Metrics.ControlHeight),
         SegmentedControl segments => SegmentPainter.Measure(look, segments.Items),
         ToolButton tool => ToolButtonPainter.Measure(look, tool.VisibleText, tool.Icon is not null || tool.Glyph != Shapes.GlyphKind.None),
-        RowView view => ElementRows.Measure(look, view),
+        IRowView view => ElementRows.Measure(look, view),
         CalendarView => CalendarPainter.Measure(look),
         DatePicker picker => ElementDates.Measure(look, picker),
         TimePicker => ElementTimes.Measure(look),
@@ -61,20 +61,20 @@ internal static class ElementKinds
     /// <summary>Gets whether an element of a kind kept here stretches across a column.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool Stretches(Element element) => element is InfoBar or RowView or Canvas or SheetView or Meter or EmptyState;
+    internal static bool Stretches(IElement element) => element is InfoBar or IRowView or Canvas or SheetView or Meter or EmptyState;
 
     /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static bool TakesKeyboard(Element element) => KeyboardKinds.Contains(element.GetType()) || element is Canvas { IsFocusable: true } or SheetView;
+    internal static bool TakesKeyboard(IElement element) => KeyboardKinds.Contains(element.GetType()) || element is Canvas { IsFocusable: true } or SheetView;
 
     /// <summary>Draws an element of a kind kept here.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
     /// <param name="element">The element.</param>
     /// <param name="state">Its state.</param>
-    internal static void Draw(IFramePass pass, ElementHost host, Element element, ControlState state)
+    internal static void Draw(IFramePass pass, ElementHost host, IElement element, ControlState state)
     {
         var look = host.Look;
         var bounds = element.Bounds;
@@ -134,7 +134,7 @@ internal static class ElementKinds
     /// <param name="host">The host.</param>
     /// <param name="element">The element.</param>
     /// <param name="state">Its state.</param>
-    internal static void DrawInput(IFramePass pass, ElementHost host, Element element, ControlState state)
+    internal static void DrawInput(IFramePass pass, ElementHost host, IElement element, ControlState state)
     {
         var look = host.Look;
         var bounds = element.Bounds;
@@ -162,7 +162,7 @@ internal static class ElementKinds
                 break;
             }
 
-            case RowView view:
+            case IRowView view:
             {
                 ElementRowPainter.Draw(pass, host, view, state);
                 break;
@@ -205,7 +205,7 @@ internal static class ElementKinds
     /// <param name="element">The element.</param>
     /// <param name="x">Where the click came up, across.</param>
     /// <param name="y">Where the click came up, down.</param>
-    internal static void Click(ElementHost host, Element element, double x, double y)
+    internal static void Click(ElementHost host, IElement element, double x, double y)
     {
         switch (element)
         {
@@ -266,7 +266,7 @@ internal static class ElementKinds
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(ElementHost host, Element element, Key key, KeyModifiers held) => element switch
+    internal static bool Key(ElementHost host, IElement element, Key key, KeyModifiers held) => element switch
     {
         Switch toggle when key == Core.Input.Key.Space => Do(toggle.Toggle),
         Link link when key is Core.Input.Key.Space or Core.Input.Key.Enter => Do(link.Click),
@@ -276,7 +276,7 @@ internal static class ElementKinds
         Breadcrumb crumbs => ElementBreadcrumbs.Key(crumbs, key),
         MenuButton button => ElementPanels.MenuKey(host, button, key),
         Expander or SplitView => ElementPanels.Key(element, key),
-        RowView view => ElementRows.Key(host, view, key),
+        IRowView view => ElementRows.Key(host, view, key),
         CalendarView calendar => ElementDates.Key(host, calendar, key),
         DatePicker picker => ElementDates.Key(host, picker, key, held),
         TimePicker time => ElementTimes.Key(host, time, key),
@@ -288,7 +288,7 @@ internal static class ElementKinds
     /// <param name="element">The element the keyboard is on.</param>
     /// <param name="character">The character.</param>
     /// <returns><see langword="true"/> when it took it.</returns>
-    internal static bool Type(Element element, System.Text.Rune character)
+    internal static bool Type(IElement element, System.Text.Rune character)
     {
         if (element is TimePicker time)
         {
@@ -311,14 +311,14 @@ internal static class ElementKinds
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
     /// <returns><see langword="true"/> when the lit part changed.</returns>
-    internal static bool Hover(ElementHost host, Element element, double x, double y)
+    internal static bool Hover(ElementHost host, IElement element, double x, double y)
     {
         if (element is Breadcrumb crumbs)
         {
             return ElementBreadcrumbs.Hover(host, crumbs, x);
         }
 
-        if (element is RowView view)
+        if (element is IRowView view)
         {
             return ElementRows.Hover(host, view, x, y);
         }
@@ -351,7 +351,7 @@ internal static class ElementKinds
 
     /// <summary>Puts out the lit part of an element the pointer left.</summary>
     /// <param name="element">The element.</param>
-    internal static void Leave(Element element)
+    internal static void Leave(IElement element)
     {
         if (element is SegmentedControl segments)
         {
@@ -361,7 +361,7 @@ internal static class ElementKinds
         {
             crumbs.HoverCrumb = -1;
         }
-        else if (element is RowView view)
+        else if (element is IRowView view)
         {
             ElementRows.Leave(view);
         }
@@ -378,7 +378,7 @@ internal static class ElementKinds
     /// <summary>Gets the role of an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The role, or <see langword="null"/>.</returns>
-    internal static AccessibleRole? Role(Element element) => element switch
+    internal static AccessibleRole? Role(IElement element) => element switch
     {
         Switch or ToolButton { IsToggle: true } => AccessibleRole.ToggleButton,
         Link => AccessibleRole.Link,
@@ -406,7 +406,7 @@ internal static class ElementKinds
     /// <summary>Gets the name a reader speaks for an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The name, or <see langword="null"/>.</returns>
-    internal static string? NameOf(Element element) => element switch
+    internal static string? NameOf(IElement element) => element switch
     {
         Switch toggle => toggle.Text,
         Link link => link.Text,
@@ -432,7 +432,7 @@ internal static class ElementKinds
     /// <summary>Gets the value a reader follows for an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The value, or <see langword="null"/>.</returns>
-    internal static object? ValueOf(Element element) => element switch
+    internal static object? ValueOf(IElement element) => element switch
     {
         Switch toggle => toggle.IsOn,
         NumberBox number => number.Value,
@@ -450,7 +450,7 @@ internal static class ElementKinds
     /// <summary>Gets the states of an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The states.</returns>
-    internal static AccessibleStates States(Element element) => element switch
+    internal static AccessibleStates States(IElement element) => element switch
     {
         Switch { IsOn: true } or ToolButton { IsChecked: true } => AccessibleStates.Checked | AccessibleStates.Pressed,
         NumberBox => AccessibleStates.Editable,
@@ -465,7 +465,7 @@ internal static class ElementKinds
     /// <summary>Gets the actions of an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The actions, or <see langword="null"/>.</returns>
-    internal static string[]? Actions(Element element) => element switch
+    internal static string[]? Actions(IElement element) => element switch
     {
         Switch => ActionSets.Toggle,
         Link or ToolButton => ActionSets.Click,
@@ -477,7 +477,7 @@ internal static class ElementKinds
     /// <summary>Does a reader's action on an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when the element has an action.</returns>
-    internal static bool Act(Element element) => element switch
+    internal static bool Act(IElement element) => element switch
     {
         Switch toggle => Do(toggle.Toggle),
         Link link => Do(link.Click),
@@ -491,7 +491,7 @@ internal static class ElementKinds
     /// <param name="host">The host.</param>
     /// <param name="element">The element.</param>
     /// <param name="state">Its state.</param>
-    private static void DrawDates(IFramePass pass, ElementHost host, Element element, ControlState state)
+    private static void DrawDates(IFramePass pass, ElementHost host, IElement element, ControlState state)
     {
         if (element is CalendarView calendar)
         {
@@ -512,7 +512,7 @@ internal static class ElementKinds
     /// <param name="element">The element.</param>
     /// <param name="x">Where the click came up, across.</param>
     /// <param name="y">Where the click came up, down.</param>
-    private static void ClickChooser(ElementHost host, Element element, double x, double y)
+    private static void ClickChooser(ElementHost host, IElement element, double x, double y)
     {
         switch (element)
         {

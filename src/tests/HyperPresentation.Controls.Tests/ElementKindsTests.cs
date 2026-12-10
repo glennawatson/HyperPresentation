@@ -382,5 +382,5 @@ public sealed class ElementKindsTests
     /// <summary>Gets the row of the middle of an element.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The row.</returns>
-    private static double DriverY(Element element) => ElementDriver.MiddleY(element);
+    private static double DriverY(IElement element) => ElementDriver.MiddleY(element);
 }

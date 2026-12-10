@@ -456,7 +456,7 @@ public sealed class SheetViewTests
     /// <param name="frame">The frame.</param>
     /// <param name="content">The content.</param>
     /// <returns>The host.</returns>
-    private static ElementHost Host(CpuFrame frame, Element content) => HostInput.InColumn(frame, content, Side, Side);
+    private static ElementHost Host(CpuFrame frame, IElement content) => HostInput.InColumn(frame, content, Side, Side);
 
     /// <summary>A source of letter sheets that render as one colour.</summary>
     /// <param name="count">The sheets.</param>

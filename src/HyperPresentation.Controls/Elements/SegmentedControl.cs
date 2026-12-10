@@ -9,8 +9,9 @@ using ReactiveUI.Primitives.Signals;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A choice of one from a few, shown as a row of joined buttons, the chosen one filled.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("SegmentedControl {Name}: {Items.Count} items")]
-public sealed class SegmentedControl : Element
+public sealed partial class SegmentedControl
 {
     /// <summary>Signals each choice the user makes.</summary>
     private readonly Signal<int> _selectionChanged = new();
@@ -51,8 +52,8 @@ public sealed class SegmentedControl : Element
         _selectionChanged.OnNext(index);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _selectionChanged.OnCompleted();
         _selectionChanged.Dispose();

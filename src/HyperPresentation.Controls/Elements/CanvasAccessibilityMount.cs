@@ -62,7 +62,7 @@ internal sealed class CanvasAccessibilityMount
     internal void Start()
     {
         // A mount starts once, so nothing is stored yet; a stop that runs meanwhile finds nothing, and the check below stops this one.
-        Volatile.Write(ref _subscription, Tree.Changes.SubscribeSafe(Forward, UiLog.Error));
+        Volatile.Write(ref _subscription, Tree.Changes.SubscribeSafe(Forward, LogMessages.SignalFailures(ElementChanges.LoggerOf(Canvas))));
         if (!_registry.IsCurrent(this))
         {
             Stop();

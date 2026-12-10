@@ -220,7 +220,7 @@ A date shown in the culture's short form, which opens a calendar under itself on
 
 ## Dialog
 
-A modal dialog: a framed column of controls under a heading, shown over the window with Dialog). While it is open the window behind is dimmed and takes no input, the keyboard moves only among the dialog's controls, Enter presses its default button and Escape closes it.
+A modal dialog: a framed column of controls under a heading, shown over the window with ShowDialog. While it is open the window behind is dimmed and takes no input, the keyboard moves only among the dialog's controls, Enter presses its default button and Escape closes it.
 
 `children`: The elements inside, in order.
 
@@ -430,7 +430,7 @@ A list of text rows of which one can be chosen. Only the rows in view are measur
 
 ## Menu
 
-A menu of items and separators shown where it is asked for, such as under the pointer for a right click, with Double).
+A menu of items and separators shown where it is asked for, such as under the pointer for a right click, with ShowMenu.
 
 `children`: The menu's items and separators.
 
@@ -552,7 +552,7 @@ A number typed or stepped: a field with arrows at its end. The arrow keys, the p
 
 ## Popover
 
-A small raised panel of controls opened under the element it belongs to, such as a zoom field under a toolbar button, with Element). It takes the keyboard while open; a press outside it or Escape closes it, and the keyboard goes back where it was. It is not placed in a layout's tree itself.
+A small raised panel of controls opened under the element it belongs to, such as a zoom field under a toolbar button, with ShowPopover. It takes the keyboard while open; a press outside it or Escape closes it, and the keyboard goes back where it was. It is not placed in a layout's tree itself.
 
 `children`: The elements inside, in order.
 

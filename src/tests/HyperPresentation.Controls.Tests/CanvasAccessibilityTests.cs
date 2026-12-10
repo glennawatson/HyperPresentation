@@ -271,7 +271,7 @@ public sealed class CanvasAccessibilityTests
         using var driver = new ElementDriver(column);
         using var owner = ElementAccessibility.Attach(driver.Host);
         using var registry = new CanvasAccessibility();
-        canvas.Bounds = new(0, 0, width, height);
+        canvas.ElementState.Bounds = new(0, 0, width, height);
         registry.Set(canvas, tree, false, owner);
         _ = registry.TryAddress(registry.RootOf(canvas), out var address);
 

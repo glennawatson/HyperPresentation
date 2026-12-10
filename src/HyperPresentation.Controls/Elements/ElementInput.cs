@@ -53,7 +53,7 @@ public static class ElementInput
     /// <summary>Gets whether an element and every panel it is in are shown and enabled.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when the element can be used.</returns>
-    public static bool IsUsable(Element element)
+    public static bool IsUsable(IElement element)
     {
         for (var at = element; at is not null; at = at.Parent)
         {
@@ -69,7 +69,7 @@ public static class ElementInput
     /// <summary>Gets whether an element takes the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> for usable buttons, check boxes, radio buttons, fields, sliders and combo boxes.</returns>
-    public static bool IsFocusable(Element element) =>
+    public static bool IsFocusable(IElement element) =>
         (element is Button or CheckBox or RadioButton or TextField or Slider or ComboBox or ListView or TabView || ElementKinds.TakesKeyboard(element)) && IsUsable(element);
 
     /// <summary>Finds the control under a point: the innermost shown element that is not a panel.</summary>
@@ -77,7 +77,7 @@ public static class ElementInput
     /// <param name="x">The point's x.</param>
     /// <param name="y">The point's y.</param>
     /// <returns>The control, or <see langword="null"/>.</returns>
-    public static Element? HitTest(ElementHost host, double x, double y)
+    public static IElement? HitTest(ElementHost host, double x, double y)
     {
         ArgumentNullException.ThrowIfNull(host);
         return HitTest(host.Look, host.InputRoot, x, y);
@@ -123,7 +123,7 @@ public static class ElementInput
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
     /// <returns><see langword="true"/> when the held control follows the pointer.</returns>
-    private static bool Drag(ElementHost host, Element held, double x, double y)
+    private static bool Drag(ElementHost host, IElement held, double x, double y)
     {
         switch (held)
         {
@@ -291,7 +291,7 @@ public static class ElementInput
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
     /// <param name="extend">Whether a field's selection is extended to the press.</param>
-    private static void PressAt(ElementHost host, Element hit, double x, double y, bool extend)
+    private static void PressAt(ElementHost host, IElement hit, double x, double y, bool extend)
     {
         if (hit is MenuItem title && title.Parent is MenuBar bar)
         {
@@ -317,7 +317,7 @@ public static class ElementInput
         {
             TabStrip.Press(host.Look, tabs, x, y);
         }
-        else if (hit is RowView rows)
+        else if (hit is IRowView rows)
         {
             ElementRows.Press(host, rows, x, y);
         }
@@ -467,7 +467,7 @@ public static class ElementInput
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when the control used the key.</returns>
-    private static bool FocusedKey(ElementHost host, Element focused, Key key, KeyModifiers held) => focused switch
+    private static bool FocusedKey(ElementHost host, IElement focused, Key key, KeyModifiers held) => focused switch
     {
         Button button when key is Key.Space or Key.Enter => Do(button.Click),
         CheckBox check when key == Key.Space => Do(check.Toggle),
@@ -498,7 +498,7 @@ public static class ElementInput
             Key.Up or Key.Left => -1,
             _ => 0,
         };
-        if (step == 0 || radio.Parent is not Panel panel || SiblingRadio(panel, radio, step) is not { } next)
+        if (step == 0 || radio.Parent is not IPanel panel || SiblingRadio(panel, radio, step) is not { } next)
         {
             return false;
         }
@@ -513,7 +513,7 @@ public static class ElementInput
     /// <param name="radio">The radio button to start from.</param>
     /// <param name="step">1 for the next, -1 for the previous.</param>
     /// <returns>The radio button, or <see langword="null"/> when the set has no other.</returns>
-    private static RadioButton? SiblingRadio(Panel panel, RadioButton radio, int step)
+    private static RadioButton? SiblingRadio(IPanel panel, RadioButton radio, int step)
     {
         var children = panel.Children;
 
@@ -656,7 +656,7 @@ public static class ElementInput
     /// <param name="element">The control.</param>
     /// <param name="x">Where the click came up, across.</param>
     /// <param name="y">Where the click came up, down.</param>
-    private static void Activate(ElementHost host, Element element, double x, double y)
+    private static void Activate(ElementHost host, IElement element, double x, double y)
     {
         switch (element)
         {
@@ -775,7 +775,7 @@ public static class ElementInput
     /// <summary>Presses the first usable default button of a tree.</summary>
     /// <param name="element">The tree.</param>
     /// <returns><see langword="true"/> when a default button was pressed.</returns>
-    private static bool PressDefault(Element element)
+    private static bool PressDefault(IElement element)
     {
         if (element is Button { IsDefault: true } button && IsUsable(button))
         {
@@ -783,7 +783,7 @@ public static class ElementInput
             return true;
         }
 
-        if (element is not Panel panel)
+        if (element is not IPanel panel)
         {
             return false;
         }
@@ -809,7 +809,7 @@ public static class ElementInput
     /// <param name="x">The point's x.</param>
     /// <param name="y">The point's y.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    private static bool TakesPointerItself(ControlLook look, Element element, double x, double y) =>
+    private static bool TakesPointerItself(ControlLook look, IElement element, double x, double y) =>
         element is MenuItem or MenuButton
         || (element is TabView tabs && TabStrip.Bounds(look, tabs).Contains(x, y))
         || ElementPanels.HandleOf(look, element).Contains(x, y);
@@ -820,7 +820,7 @@ public static class ElementInput
     /// <param name="x">The point's x.</param>
     /// <param name="y">The point's y.</param>
     /// <returns>The element, or <see langword="null"/>.</returns>
-    private static Element? HitTest(ControlLook look, Element element, double x, double y)
+    private static IElement? HitTest(ControlLook look, IElement element, double x, double y)
     {
         if (!element.IsVisible || !element.Bounds.Contains(x, y))
         {
@@ -832,7 +832,7 @@ public static class ElementInput
             return element;
         }
 
-        if (element is not Panel panel)
+        if (element is not IPanel panel)
         {
             return element;
         }
@@ -852,7 +852,7 @@ public static class ElementInput
     /// <summary>Walks a tree in keyboard order, noting the controls around the current one.</summary>
     /// <param name="element">The tree.</param>
     /// <param name="walk">What the walk has found.</param>
-    private static void Walk(Element element, FocusWalk walk)
+    private static void Walk(IElement element, FocusWalk walk)
     {
         if (element is MenuBar)
         {
@@ -872,7 +872,7 @@ public static class ElementInput
             return;
         }
 
-        if (element is not Panel panel)
+        if (element is not IPanel panel)
         {
             Visit(element, walk);
             return;
@@ -899,7 +899,7 @@ public static class ElementInput
     /// <summary>Notes one control in a walk in keyboard order.</summary>
     /// <param name="element">The control.</param>
     /// <param name="walk">What the walk has found.</param>
-    private static void Visit(Element element, FocusWalk walk)
+    private static void Visit(IElement element, FocusWalk walk)
     {
         if (element == walk.Current)
         {

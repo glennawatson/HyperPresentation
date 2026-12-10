@@ -182,7 +182,7 @@ public sealed class PanelElementsTests
             Draw(window);
 
             await Assert.That(status.Bounds.Bottom).IsEqualTo(Height >> 1);
-            await Assert.That(list.Bounds.Height).IsLessThan(list.Desired.Height);
+            await Assert.That(list.Bounds.Height).IsLessThan(list.ElementState.Desired.Height);
             await Assert.That(list.Bounds.Y).IsEqualTo(bar.Bounds.Bottom);
         }
     }

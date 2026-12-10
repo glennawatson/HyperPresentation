@@ -85,7 +85,7 @@ internal static partial class LayoutSchema
     /// <returns>The schema's text, indented by two spaces, with a final line break.</returns>
     internal static string Build()
     {
-        var docs = Docs.Load(typeof(Element).Assembly);
+        var docs = Docs.Load(typeof(IElement).Assembly);
         var types = ElementTypes();
         var defs = Shared();
         var choices = new JsonArray();
@@ -147,7 +147,7 @@ internal static partial class LayoutSchema
     /// <returns>The reference as Markdown, with a final line break.</returns>
     internal static string BuildReference()
     {
-        var docs = Docs.Load(typeof(Element).Assembly);
+        var docs = Docs.Load(typeof(IElement).Assembly);
         var text = new StringBuilder();
         _ = text.Append("# Layout elements\n\n")
             .Append("Every element a `*.ui.json` layout can name, with the members it can set, bind or wire. ")
@@ -155,7 +155,7 @@ internal static partial class LayoutSchema
         foreach (var type in ElementTypes())
         {
             _ = text.Append("\n## ").Append(type.Name).Append("\n\n").Append(docs.Type(type)).Append('\n');
-            if (type.IsSubclassOf(typeof(Panel)))
+            if (type.IsAssignableTo(typeof(IPanel)))
             {
                 _ = text.Append("\n`children`: ").Append(ChildrenOf(type)).Append('\n');
             }
@@ -175,8 +175,8 @@ internal static partial class LayoutSchema
     /// <returns>The types, by name.</returns>
     internal static List<Type> ElementTypes() =>
     [
-        .. typeof(Element).Assembly.GetExportedTypes()
-            .Where(static type => type.IsSubclassOf(typeof(Element)) && !type.IsAbstract && type.GetConstructor(Type.EmptyTypes) is not null)
+        .. typeof(IElement).Assembly.GetExportedTypes()
+            .Where(static type => type.IsAssignableTo(typeof(IElement)) && !type.IsAbstract && type.GetConstructor(Type.EmptyTypes) is not null)
             .OrderBy(static type => type.Name, StringComparer.Ordinal),
     ];
 
@@ -189,7 +189,7 @@ internal static partial class LayoutSchema
         foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
             var settable = property.SetMethod is { IsPublic: true };
-            if (property.Name == nameof(Element.Name) || (!settable && ObservedBy(property.PropertyType) is null))
+            if (property.Name == nameof(IElement.Name) || (!settable && ObservedBy(property.PropertyType) is null))
             {
                 continue;
             }
@@ -207,7 +207,7 @@ internal static partial class LayoutSchema
     private static JsonObject ElementSchema(Type type, Docs docs)
     {
         var properties = new JsonObject();
-        if (type.IsSubclassOf(typeof(Panel)))
+        if (type.IsAssignableTo(typeof(IPanel)))
         {
             properties["children"] = new JsonObject { [TypeKey] = ArrayType, [ItemsKey] = Ref("element"), [DescriptionKey] = ChildrenOf(type) };
         }
@@ -445,6 +445,21 @@ internal static partial class LayoutSchema
         internal string Property(PropertyInfo property)
         {
             var text = summaries.GetValueOrDefault($"P:{property.DeclaringType!.FullName}.{property.Name}", string.Empty);
+
+            // A generated member documents itself with inheritdoc, which leaves no summary of its own; the interface it
+            // implements carries the text.
+            foreach (var face in property.DeclaringType.GetInterfaces())
+            {
+                if (text.Length > 0)
+                {
+                    break;
+                }
+
+                text = face.GetProperty(property.Name) is null
+                    ? text
+                    : summaries.GetValueOrDefault($"P:{face.FullName}.{property.Name}", string.Empty);
+            }
+
             var trimmed = Opening().Replace(text, string.Empty);
             return trimmed.Length == 0 ? text : char.ToUpperInvariant(trimmed[0]) + trimmed[1..];
         }
@@ -457,6 +472,10 @@ internal static partial class LayoutSchema
             while (summary.Descendants("see").FirstOrDefault() is { } see)
             {
                 var named = see.Attribute("cref")?.Value ?? see.Attribute("langword")?.Value ?? string.Empty;
+
+                // A method's id ends with its parameter types, whose dots are not the member's own.
+                var parameters = named.IndexOf('(', StringComparison.Ordinal);
+                named = parameters < 0 ? named : named[..parameters];
                 see.ReplaceWith(named[(named.LastIndexOf('.') + 1)..]);
             }
 

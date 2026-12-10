@@ -12,8 +12,9 @@ namespace HyperPresentation.Controls.Elements;
 /// A picture, fitted inside its box without stretching and never drawn larger than its pixels, so it stays sharp.
 /// Its pixels go to the render backend once, and again only when the picture or the backend changes.
 /// </summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ImageView {Name}: {Description}")]
-public sealed class ImageView : Element
+public sealed partial class ImageView
 {
     /// <summary>Gets or sets the picture, or <see langword="null"/> for none.</summary>
     public ImagePixels? Image
@@ -61,8 +62,8 @@ public sealed class ImageView : Element
         VideoSize = default;
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         ReleaseVideo();
         Surface?.Dispose();

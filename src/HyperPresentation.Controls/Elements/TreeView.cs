@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
@@ -12,8 +13,9 @@ namespace HyperPresentation.Controls.Elements;
 /// Nested items that open and close, such as folders or chapters. The arrows move through the shown items, Right opens one or
 /// steps into it, Left closes one or steps out to its parent, and Enter opens the item as the app sees fit.
 /// </summary>
+[GeneratedElement(ElementShape.Rows)]
 [DebuggerDisplay("TreeView {Name}: {Roots.Count} roots")]
-public sealed class TreeView : RowView
+public sealed partial class TreeView
 {
     /// <summary>Signals each item the user makes current.</summary>
     private readonly Signal<TreeNode> _selectionChanged = new();
@@ -61,10 +63,10 @@ public sealed class TreeView : RowView
     public IObservable<TreeNode> Activated => _activated;
 
     /// <inheritdoc/>
-    internal override int RowCount => Rows.Count;
+    public int RowCount => Rows.Count;
 
     /// <inheritdoc/>
-    internal override int CurrentRow
+    public int CurrentRow
     {
         get
         {
@@ -146,7 +148,7 @@ public sealed class TreeView : RowView
     }
 
     /// <inheritdoc/>
-    internal override void ChooseRow(int row)
+    public void ChooseRow(int row)
     {
         var rows = Rows;
         if (row < 0 || row >= rows.Count)
@@ -159,7 +161,8 @@ public sealed class TreeView : RowView
     }
 
     /// <inheritdoc/>
-    internal override void ActivateRow() => Activate();
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void ActivateRow() => Activate();
 
     /// <summary>Finds the shown row of an item.</summary>
     /// <param name="node">The item.</param>
@@ -178,8 +181,8 @@ public sealed class TreeView : RowView
         return -1;
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _selectionChanged.OnCompleted();
         _selectionChanged.Dispose();

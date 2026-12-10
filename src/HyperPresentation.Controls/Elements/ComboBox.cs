@@ -9,8 +9,9 @@ using ReactiveUI.Primitives.Signals;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A choice of one item from a list that opens below the box.</summary>
+[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ComboBox {Name}: {SelectedText}")]
-public sealed class ComboBox : Element
+public sealed partial class ComboBox
 {
     /// <summary>Signals each choice the user makes.</summary>
     private readonly Signal<int> _selectionChanged = new();
@@ -60,8 +61,8 @@ public sealed class ComboBox : Element
         _selectionChanged.OnNext(index);
     }
 
-    /// <inheritdoc/>
-    protected override void Dispose(bool disposing)
+    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    private void Release()
     {
         _selectionChanged.OnCompleted();
         _selectionChanged.Dispose();

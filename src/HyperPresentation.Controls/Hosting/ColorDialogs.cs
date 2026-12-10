@@ -59,7 +59,7 @@ public static class ColorDialogs
             buttons.Add(ok);
             dialog.Add(swatches);
             dialog.Add(buttons);
-            Action<Exception> onError = UiLog.Error;
+            var onError = LogMessages.SignalFailures(Host.Logger);
             var subscriptions = new MultipleDisposable
             {
                 ok.Clicked.SubscribeSafe(_ => Answer(answer, observer, swatches.SelectedColor), onError),

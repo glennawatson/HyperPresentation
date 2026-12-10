@@ -366,7 +366,7 @@ public class ElementsBenchmarks
     /// <summary>Attaches a window's tree to a host the size of the frame.</summary>
     /// <param name="content">The tree.</param>
     /// <returns>The host.</returns>
-    private ElementHost Host(Element content)
+    private ElementHost Host(IElement content)
     {
         var host = ElementHost.Attach(content, _look);
         host.Resize(new(0, 0, FrameWidth, FrameHeight));
