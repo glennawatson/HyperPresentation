@@ -51,8 +51,15 @@ public static class CpuBlend
     /// <summary>Blends a premultiplied source row over a destination row of the same length.</summary>
     /// <param name="to">The destination row.</param>
     /// <param name="from">The source row.</param>
+    /// <exception cref="ArgumentException"><paramref name="to"/> is shorter than <paramref name="from"/>.</exception>
     public static void BlendRow(Span<byte> to, ReadOnlySpan<byte> from)
     {
+        // The vector loop stores without bounds checks as far as the source reaches, so a shorter destination is refused first.
+        if (to.Length < from.Length)
+        {
+            throw new ArgumentException("The destination row is shorter than the source row.", nameof(to));
+        }
+
         var i = 0;
         if (Vector128.IsHardwareAccelerated)
         {
@@ -124,6 +131,7 @@ public static class CpuBlend
     /// <param name="upper">The row the weight moves away from.</param>
     /// <param name="lower">The row the weight moves toward.</param>
     /// <param name="weight">The weight of the lower row, from 0 to 255.</param>
+    /// <exception cref="ArgumentException"><paramref name="upper"/> or <paramref name="lower"/> is shorter than <paramref name="to"/>.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void MixRows(Span<byte> to, ReadOnlySpan<byte> upper, ReadOnlySpan<byte> lower, uint weight) =>
         MixRows(to, upper, lower, weight, Vector256.IsHardwareAccelerated, Vector128.IsHardwareAccelerated);
@@ -167,8 +175,15 @@ public static class CpuBlend
     /// <param name="weight">The weight of the lower row, from 0 to 255.</param>
     /// <param name="wide">Whether to mix 32 bytes at a time first.</param>
     /// <param name="narrow">Whether to mix 16 bytes at a time next.</param>
+    /// <exception cref="ArgumentException"><paramref name="upper"/> or <paramref name="lower"/> is shorter than <paramref name="to"/>.</exception>
     internal static void MixRows(Span<byte> to, ReadOnlySpan<byte> upper, ReadOnlySpan<byte> lower, uint weight, bool wide, bool narrow)
     {
+        // The vector loops load without bounds checks as far as the destination reaches, so shorter rows are refused first.
+        if (upper.Length < to.Length || lower.Length < to.Length)
+        {
+            throw new ArgumentException("A row to mix is shorter than the destination row.", upper.Length < to.Length ? nameof(upper) : nameof(lower));
+        }
+
         if (weight == 0)
         {
             upper[..to.Length].CopyTo(to);

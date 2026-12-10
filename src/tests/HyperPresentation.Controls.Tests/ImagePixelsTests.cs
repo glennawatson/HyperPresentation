@@ -50,6 +50,43 @@ public sealed class ImagePixelsTests
         await Assert.That(image.Bgra.Span.SequenceEqual(PremultipliedPixel)).IsTrue();
     }
 
+    /// <summary>
+    /// Verifies that an image of more pixels than the limit is refused before its pixels are allocated, and one of exactly the
+    /// limit is decoded, still or as a frame.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels encoding and decoding.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Decode_MorePixelsThanTheLimit_IsRefused(CancellationToken cancellationToken)
+    {
+        var encoded = Encode(ImageFileFormat.Png, cancellationToken);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(() => ImagePixels.Decode(encoded, 0, cancellationToken)).Throws<InvalidDataException>();
+            await Assert.That(() => ImagePixels.DecodeFrame(encoded, 0, 0, cancellationToken)).Throws<InvalidDataException>();
+            await Assert.That(ImagePixels.Decode(encoded, 1, cancellationToken).IsComplete).IsTrue();
+            await Assert.That(ImagePixels.DecodeFrame(encoded, 0, 1, cancellationToken).IsComplete).IsTrue();
+        }
+    }
+
+    /// <summary>Verifies that the default limit lets a 100 megapixel photo through and refuses a size a few header bytes could claim.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Limited_DefaultLimit_KeepsLargePhotosAndRefusesHugeSizes()
+    {
+        const int photoWidth = 11_648;
+        const int photoHeight = 8_736;
+        const int hugeSide = 46_340;
+        var photo = new ImageSize(photoWidth, photoHeight);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(ImagePixels.Limited(photo, ImagePixels.DefaultMostPixels)).IsEqualTo(photo);
+            await Assert.That(static () => ImagePixels.Limited(new(hugeSide, hugeSide), ImagePixels.DefaultMostPixels)).Throws<InvalidDataException>();
+        }
+    }
+
     /// <summary>Renders SVG artwork at the size requested by the control.</summary>
     /// <param name="cancellationToken">Cancels rendering.</param>
     /// <returns>A task representing the asynchronous test.</returns>
