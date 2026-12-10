@@ -28,6 +28,8 @@ public sealed record ImagePixels(int Width, int Height, ReadOnlyMemory<byte> Bgr
     /// <param name="encoded">The complete encoded image.</param>
     /// <param name="cancellationToken">Cancels parsing, decoding or pixel conversion.</param>
     /// <returns>Pixels ready for an image view.</returns>
+    /// <exception cref="NotSupportedException">The bytes are not in a format the codecs read.</exception>
+    /// <exception cref="InvalidDataException">The bytes do not hold a whole image, or its size does not fit in one buffer.</exception>
     public static ImagePixels Decode(ReadOnlyMemory<byte> encoded, CancellationToken cancellationToken)
     {
         var size = ImageDecoders.GetSize(encoded.Span, cancellationToken);
@@ -74,6 +76,8 @@ public sealed record ImagePixels(int Width, int Height, ReadOnlyMemory<byte> Bgr
     /// <param name="index">The zero-based display frame index.</param>
     /// <param name="cancellationToken">Cancels decoding or pixel conversion.</param>
     /// <returns>The display canvas at the selected frame.</returns>
+    /// <exception cref="NotSupportedException">The bytes are not an animated format the codecs read.</exception>
+    /// <exception cref="InvalidDataException">The bytes do not hold a whole animation, or its size does not fit in one buffer.</exception>
     public static ImagePixels DecodeFrame(ReadOnlyMemory<byte> encoded, int index, CancellationToken cancellationToken)
     {
         var size = ImageFrames.GetSize(encoded.Span, cancellationToken);

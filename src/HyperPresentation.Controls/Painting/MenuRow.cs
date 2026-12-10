@@ -15,6 +15,21 @@ namespace HyperPresentation.Controls.Painting;
 [DebuggerDisplay("MenuRow: {Text}")]
 public readonly record struct MenuRow(string Text, string Shortcut, bool Checkable, bool Submenu)
 {
+    /// <summary>Gets the row's text; a default value, or one made with none, has none.</summary>
+    public string Text
+    {
+        // A default value never runs the initializer, so the field can hold null whatever its type says.
+        get => field ?? string.Empty;
+        init;
+    } = Text;
+
+    /// <summary>Gets the shortcut shown at the row's end; a default value, or one made with none, has none.</summary>
+    public string Shortcut
+    {
+        get => field ?? string.Empty;
+        init;
+    } = Shortcut;
+
     /// <summary>Gets the glyph shown before the text when the row is not ticked, or <see cref="GlyphKind.None"/>.</summary>
     public GlyphKind Glyph { get; init; } = GlyphKind.None;
 

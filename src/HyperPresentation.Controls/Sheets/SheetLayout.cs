@@ -162,6 +162,7 @@ public sealed class SheetLayout
 
         ExtentWidth = Math.Max(content + options.Margin + options.Margin, options.ViewportWidth);
         var y = options.Margin;
+        var rightmost = 0.0;
         for (var row = 0; row < RowCount; row++)
         {
             var width = _rowTops[row];
@@ -171,6 +172,7 @@ public sealed class SheetLayout
             {
                 var box = _sheets[i];
                 _sheets[i] = box with { X = x, Y = y + Math.Round((height - box.Height) * Half) };
+                rightmost = Math.Max(rightmost, x + box.Width);
                 x += box.Width + options.Spacing;
             }
 
@@ -179,7 +181,10 @@ public sealed class SheetLayout
             y += height + options.Spacing;
         }
 
-        ExtentHeight = RowCount == 0 ? 0 : y - options.Spacing + options.Margin;
+        // Both are measured from where the sheets landed: the widths were summed in another order than the places, and adding the
+        // gap after the last row and taking it away again, so the sums can differ from the edges in their last bit.
+        ExtentWidth = Math.Max(ExtentWidth, rightmost + options.Margin);
+        ExtentHeight = RowCount == 0 ? 0 : _rowBottoms[RowCount - 1] + options.Margin;
     }
 
     /// <summary>Gets a sheet's box.</summary>

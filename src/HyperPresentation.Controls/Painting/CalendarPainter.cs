@@ -21,6 +21,9 @@ public static class CalendarPainter
     /// <summary>The days in a week.</summary>
     private const int Days = 7;
 
+    /// <summary>The days in the longest month.</summary>
+    private const int LongestMonth = 31;
+
     /// <summary>Gets the day numbers, made once.</summary>
     private static readonly string[] Numbers = MakeNumbers();
 
@@ -122,11 +125,14 @@ public static class CalendarPainter
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>
     /// <param name="cell">The day's cell.</param>
-    /// <param name="day">The day of the month.</param>
+    /// <param name="day">The day of the month, from 1 to 31.</param>
     /// <param name="marks">How the day is marked.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="day"/> is not a day of a month.</exception>
     public static void DrawDay(IFramePass pass, ControlLook look, in LayoutRect cell, int day, DayMarks marks)
     {
         ArgumentNullException.ThrowIfNull(look);
+        ArgumentOutOfRangeException.ThrowIfLessThan(day, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(day, LongestMonth);
         var palette = look.Palette;
         var inset = look.Metrics.Line + look.Metrics.Line;
         var round = cell.Inflate(-inset, -inset);
@@ -178,7 +184,7 @@ public static class CalendarPainter
     /// <returns>The numbers.</returns>
     private static string[] MakeNumbers()
     {
-        var numbers = new string[32];
+        var numbers = new string[LongestMonth + 1];
         for (var i = 0; i < numbers.Length; i++)
         {
             numbers[i] = i.ToString(System.Globalization.CultureInfo.InvariantCulture);

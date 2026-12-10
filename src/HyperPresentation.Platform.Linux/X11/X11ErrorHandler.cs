@@ -13,17 +13,9 @@ namespace HyperPresentation.Platform.Linux.X11;
 /// </summary>
 internal static unsafe class X11ErrorHandler
 {
-    /// <summary>Whether the handler was installed.</summary>
-    private static int _installed;
-
-    /// <summary>Installs the handler, once for the process.</summary>
-    internal static void Install()
-    {
-        if (Interlocked.Exchange(ref _installed, 1) == 0)
-        {
-            _ = NativeMethods.XSetErrorHandler(&Ignore);
-        }
-    }
+    /// <summary>Installs the handler for the process. Installing it again puts the same function in place, so nothing is kept to install it once.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Install() => _ = NativeMethods.XSetErrorHandler(&Ignore);
 
     /// <summary>Takes an error and carries on. The window a request named is gone, which is what the sender of the request finds out for itself.</summary>
     /// <param name="display">The display.</param>

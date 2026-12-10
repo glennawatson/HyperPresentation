@@ -45,6 +45,9 @@ public static class KdeColorScheme
     /// <summary>The hex digits of an ARGB value.</summary>
     private const int HexArgb = 8;
 
+    /// <summary>The value in the colour table of a colour the scheme does not give: no 32-bit colour has it.</summary>
+    private const ulong NotGiven = ulong.MaxValue;
+
     /// <summary>Gets the prefix of a group that holds a colour set.</summary>
     private static ReadOnlySpan<byte> ColorsPrefix => "Colors:"u8;
 
@@ -59,11 +62,12 @@ public static class KdeColorScheme
     /// <returns>The palette.</returns>
     public static ControlPalette Read(ReadOnlySpan<byte> utf8)
     {
-        Span<uint> colors = stackalloc uint[SetCount * RoleCount];
-        colors.Clear();
+        // Every colour, transparent black too, is a value a scheme can give, so a colour not given is one past them all.
+        Span<ulong> colors = stackalloc ulong[SetCount * RoleCount];
+        colors.Fill(NotGiven);
         var name = ReadInto(utf8, colors);
         var window = colors[0];
-        var dark = window != 0 && ColorMath.Luminance(window) < DarkLuminance;
+        var dark = window != NotGiven && ColorMath.Luminance((uint)window) < DarkLuminance;
         var fallback = BreezePalettes.For(dark);
         return new(
             name.IsEmpty ? fallback.Name : Encoding.UTF8.GetString(name),
@@ -149,7 +153,7 @@ public static class KdeColorScheme
     /// <param name="utf8">The file's bytes.</param>
     /// <param name="colors">The table, a row of roles for each set.</param>
     /// <returns>The scheme's name, or empty.</returns>
-    private static ReadOnlySpan<byte> ReadInto(ReadOnlySpan<byte> utf8, Span<uint> colors)
+    private static ReadOnlySpan<byte> ReadInto(ReadOnlySpan<byte> utf8, Span<ulong> colors)
     {
         var group = SchemeGroup.None;
         var name = ReadOnlySpan<byte>.Empty;
@@ -181,7 +185,7 @@ public static class KdeColorScheme
     /// <param name="colors">The colour table.</param>
     /// <param name="name">The name read so far.</param>
     /// <returns>The name, changed when the line names the scheme.</returns>
-    private static ReadOnlySpan<byte> ReadEntry(ReadOnlySpan<byte> line, SchemeGroup group, Span<uint> colors, ReadOnlySpan<byte> name)
+    private static ReadOnlySpan<byte> ReadEntry(ReadOnlySpan<byte> line, SchemeGroup group, Span<ulong> colors, ReadOnlySpan<byte> name)
     {
         var equals = line.IndexOf((byte)'=');
         if (equals <= 0 || group == SchemeGroup.None)
@@ -257,7 +261,7 @@ public static class KdeColorScheme
     /// <param name="set">The set's group.</param>
     /// <param name="fallback">The set to take missing roles from.</param>
     /// <returns>The set.</returns>
-    private static ColorSet SetOf(ReadOnlySpan<uint> colors, SchemeGroup set, in ColorSet fallback)
+    private static ColorSet SetOf(ReadOnlySpan<ulong> colors, SchemeGroup set, in ColorSet fallback)
     {
         var row = colors.Slice(((int)set - 1) * RoleCount, RoleCount);
         return new(
@@ -279,7 +283,7 @@ public static class KdeColorScheme
     /// <param name="role">The role.</param>
     /// <param name="fallback">The fallback colour.</param>
     /// <returns>The colour.</returns>
-    private static uint Or(ReadOnlySpan<uint> row, int role, uint fallback) => row[role] != 0 ? row[role] : fallback;
+    private static uint Or(ReadOnlySpan<ulong> row, int role, uint fallback) => row[role] == NotGiven ? fallback : (uint)row[role];
 
     /// <summary>Parses comma separated decimal channels.</summary>
     /// <param name="value">The value.</param>
