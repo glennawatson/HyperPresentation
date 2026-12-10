@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using CsCheck;
 using HyperPresentation.Testing;
 using HyperPresentation.Text.Fonts;
 
@@ -45,19 +44,8 @@ public sealed class PublicMemberFuzzTests
     /// <summary>Verifies that any member called on any value with any arguments returns or refuses the arguments.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task AnyCall_ReturnsOrRefuses()
-    {
-        var checkedCases = 0;
-        PublicApiFuzz.Calls(Setup, Catalogue).Sample(
-            call =>
-            {
-                _ = Interlocked.Increment(ref checkedCases);
-                PublicApiFuzz.Run(Setup, call);
-            },
-            iter: FuzzCounts.Iterations);
-
-        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-    }
+    public async Task AnyCall_ReturnsOrRefuses() =>
+        await Assert.That(PublicApiFuzz.SampleCalls(Setup, Catalogue)).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
 
     /// <summary>Verifies that every member and type is fuzzed here or by a test its entry names.</summary>
     /// <returns>A task representing the asynchronous test.</returns>

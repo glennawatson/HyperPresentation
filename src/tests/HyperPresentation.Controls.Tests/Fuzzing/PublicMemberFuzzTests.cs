@@ -108,19 +108,8 @@ public sealed class PublicMemberFuzzTests
     /// <summary>Verifies that any member called on any value with any arguments, drawing into a frame, returns or refuses the arguments.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task AnyCall_ReturnsOrRefuses()
-    {
-        var checkedCases = 0;
-        PublicApiFuzz.Calls(Setup, Catalogue).Sample(
-            call =>
-            {
-                _ = Interlocked.Increment(ref checkedCases);
-                PublicApiFuzz.Run(Setup, call);
-            },
-            iter: FuzzCounts.Iterations);
-
-        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-    }
+    public async Task AnyCall_ReturnsOrRefuses() =>
+        await Assert.That(PublicApiFuzz.SampleCalls(Setup, Catalogue)).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
 
     /// <summary>Verifies that every member is fuzzed here, through the elements, or by a test its entry names, so none is left out by accident.</summary>
     /// <returns>A task representing the asynchronous test.</returns>

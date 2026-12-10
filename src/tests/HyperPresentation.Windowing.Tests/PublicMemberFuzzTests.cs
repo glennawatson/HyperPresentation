@@ -75,12 +75,12 @@ public sealed class PublicMemberFuzzTests
     /// <summary>Verifies that any windowing member called with any arguments returns or refuses the arguments.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task AnyWindowingCall_ReturnsOrRefuses() => await Assert.That(Calls(Windowing, WindowingCatalogue)).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    public async Task AnyWindowingCall_ReturnsOrRefuses() => await Assert.That(PublicApiFuzz.SampleCalls(Windowing, WindowingCatalogue)).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
 
     /// <summary>Verifies that any CPU rendering member called with any arguments returns or refuses the arguments.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task AnyCpuCall_ReturnsOrRefuses() => await Assert.That(Calls(Cpu, CpuCatalogue)).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    public async Task AnyCpuCall_ReturnsOrRefuses() => await Assert.That(PublicApiFuzz.SampleCalls(Cpu, CpuCatalogue)).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
 
     /// <summary>Verifies that every member and type of both libraries is fuzzed here or by a test its entry names.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -97,23 +97,6 @@ public sealed class PublicMemberFuzzTests
                 await Assert.That(PublicApiFuzz.StaleTypes(setup, catalogue)).IsEmpty();
             }
         }
-    }
-
-    /// <summary>Makes the generated calls of one library.</summary>
-    /// <param name="setup">The library and how to fuzz it.</param>
-    /// <param name="catalogue">What it offers to fuzz.</param>
-    /// <returns>The calls made.</returns>
-    private static int Calls(PublicApiSetup setup, PublicApiCatalogue catalogue)
-    {
-        var checkedCases = 0;
-        PublicApiFuzz.Calls(setup, catalogue).Sample(
-            call =>
-            {
-                _ = Interlocked.Increment(ref checkedCases);
-                PublicApiFuzz.Run(setup, call);
-            },
-            iter: FuzzCounts.Iterations);
-        return checkedCases;
     }
 
     /// <summary>Gets this library's own values for a type: an accessibility tree to walk, a menu action or a list of menu items.</summary>

@@ -74,6 +74,23 @@ internal static class PublicApiFuzz
         }
     }
 
+    /// <summary>Makes a library's generated calls, each in its own fuzz scope, and counts them.</summary>
+    /// <param name="setup">The library and how to fuzz it.</param>
+    /// <param name="catalogue">What it offers to fuzz.</param>
+    /// <returns>The calls made, which a test checks reached the iterations asked for.</returns>
+    internal static int SampleCalls(PublicApiSetup setup, PublicApiCatalogue catalogue)
+    {
+        var checkedCases = 0;
+        Calls(setup, catalogue).Sample(
+            call =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                Run(setup, call);
+            },
+            iter: FuzzCounts.Iterations);
+        return checkedCases;
+    }
+
     /// <summary>Lists the members neither called here, nor taking a value another test supplies, nor explained.</summary>
     /// <param name="setup">The library and how to fuzz it.</param>
     /// <param name="catalogue">The catalogue.</param>
