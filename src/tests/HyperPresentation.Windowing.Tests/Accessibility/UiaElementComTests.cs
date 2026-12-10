@@ -22,6 +22,12 @@ public sealed class UiaElementComTests
     /// <summary>A pattern number the element offers nothing for.</summary>
     private const int UnknownPattern = 12_345;
 
+    /// <summary>The first pattern id the sweep asks for, below UI Automation's first, Invoke.</summary>
+    private const int FirstSweptPattern = 9_990;
+
+    /// <summary>The last pattern id the sweep asks for, past the last the elements serve, Toggle.</summary>
+    private const int LastSweptPattern = 10_030;
+
     /// <summary>The left edge of every element in the tree.</summary>
     private const double Left = 10;
 
@@ -80,6 +86,33 @@ public sealed class UiaElementComTests
         {
             _ = Marshal.Release(pointer);
         }
+    }
+
+    /// <summary>
+    /// Verifies that only UI Automation's six pattern ids the elements serve get a COM object, for every id from below the first to
+    /// past the last, gaps between them included, and the smallest id there is.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ProviderOf_ServesOnlyTheKnownPatterns()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Skip.Test(WindowsOnly);
+            return;
+        }
+
+        using var tree = new ScriptedUiaTree();
+        var element = new UiaElements(tree).Get(ScriptedUiaTree.ButtonId);
+        var wrong = new List<int>();
+        for (var id = FirstSweptPattern; id <= LastSweptPattern; id++)
+        {
+            CheckProvider(element, id, wrong);
+        }
+
+        CheckProvider(element, int.MinValue, wrong);
+
+        await Assert.That(wrong).IsEmpty();
     }
 
     /// <summary>Verifies that an element is told apart by a runtime id made of the append marker and its number.</summary>
@@ -188,5 +221,23 @@ public sealed class UiaElementComTests
         using var tree = new ScriptedUiaTree();
 
         await Assert.That(new UiaElements(tree).Get(ScriptedUiaTree.ButtonId).GetHostRawElementProvider()).IsEqualTo((nint)0);
+    }
+
+    /// <summary>Asks an element for one pattern, notes the id when a COM object comes back for an unknown pattern or none for a known one, and releases what came back.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="id">The pattern id.</param>
+    /// <param name="wrong">The ids answered wrongly so far.</param>
+    private static void CheckProvider(UiaElement element, int id, List<int> wrong)
+    {
+        var provider = element.ProviderOf(id);
+        if ((provider != 0) != Enum.IsDefined((UiaPatternId)id))
+        {
+            wrong.Add(id);
+        }
+
+        if (provider != 0)
+        {
+            _ = Marshal.Release(provider);
+        }
     }
 }
