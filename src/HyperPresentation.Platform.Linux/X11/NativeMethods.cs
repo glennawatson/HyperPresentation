@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Platform.Linux.X11;
@@ -12,13 +11,6 @@ internal static unsafe partial class NativeMethods
 {
     /// <summary>The native library name, resolved through <see cref="Core.Platform.NativeLibraries"/>.</summary>
     internal const string Library = "X11";
-
-    /// <summary>The file names libX11 is installed under. Only the development package installs the name without a version.</summary>
-    private static readonly string[] FileNames = ["libX11.so.6", "libX11.so"];
-
-    /// <summary>Tells the loader which files hold libX11. Safe to call more than once.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Register() => Core.Platform.NativeLibraries.Register(typeof(NativeMethods).Assembly, Library, FileNames);
 
     /// <summary>Native <c>XOpenDisplay</c>.</summary>
     /// <param name="name">The UTF-8 display name, or null for the default.</param>

@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Input;
 
 namespace HyperPresentation.Platform.Linux.X11;
@@ -259,11 +260,8 @@ internal static class X11Input
     /// <summary>Turns X11 state bits into the modifier keys held.</summary>
     /// <param name="state">The state bits of an input event.</param>
     /// <returns>The modifiers.</returns>
-    internal static KeyModifiers ToModifiers(uint state) =>
-        ((state & ShiftState) != 0 ? KeyModifiers.Shift : KeyModifiers.None)
-        | ((state & ControlState) != 0 ? KeyModifiers.Control : KeyModifiers.None)
-        | ((state & AltState) != 0 ? KeyModifiers.Alt : KeyModifiers.None)
-        | ((state & MetaState) != 0 ? KeyModifiers.Meta : KeyModifiers.None);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static KeyModifiers ToModifiers(uint state) => new ModifierMasks(ShiftState, ControlState, AltState, MetaState).Read(state);
 
     /// <summary>Turns X11 state bits into the pointer buttons held.</summary>
     /// <param name="state">The state bits of an input event.</param>

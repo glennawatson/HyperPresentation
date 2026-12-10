@@ -155,7 +155,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
         Accessibility = accessibility;
         _applicationId = applicationId;
-        Core.Platform.NativeLibraries.Register(typeof(NativeMethods).Assembly, NativeMethods.Library, ["libc.so.6"]);
+        LinuxLibraries.Register();
         _connection = WaylandConnection.TryConnect() ?? throw new PlatformNotSupportedException("No Wayland compositor could be reached.");
         _clipboard = new(_connection);
         _wake = new();

@@ -171,8 +171,7 @@ public sealed unsafe class X11Window : IPlatformWindow
         ArgumentNullException.ThrowIfNull(accessibility);
         Accessibility = accessibility;
         _gpu = gpu;
-        NativeMethods.Register();
-        Core.Platform.NativeLibraries.Register(typeof(NativeMethods).Assembly, Wayland.NativeMethods.Library, ["libc.so.6"]);
+        LinuxLibraries.Register();
         _wake = new();
         X11ErrorHandler.Install();
         _display = Open(displayName);

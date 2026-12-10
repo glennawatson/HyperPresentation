@@ -4,6 +4,8 @@
 
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Rendering.Cpu;
+using HyperPresentation.Testing;
+using Microsoft.Extensions.Logging;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 using TUnit.Assertions.Enums;
@@ -405,7 +407,8 @@ public sealed class RenderSchedulerTests
                 throw new InvalidOperationException("A damaged page.");
             }
         };
-        using var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var logger = new RecordingLogger();
+        using var scheduler = new RenderScheduler(new CpuSurfaceFactory()) { Logger = logger };
         var client = new RenderClient();
 
         _ = scheduler.Request(Ask(source, client, 0, RenderPriority.Visible));
@@ -414,6 +417,7 @@ public sealed class RenderSchedulerTests
         var tiles = await TakeAsync(scheduler, 1);
 
         await Assert.That(tiles[0].Key.Column).IsEqualTo((short)1);
+        await Assert.That(logger.Entries).Contains(static entry => entry.Level == LogLevel.Warning && entry.Message.StartsWith("Render failed", StringComparison.Ordinal));
     }
 
     /// <summary>Verifies that a render stopped by its own cancellation, or by a disposed surface, ends quietly.</summary>
@@ -787,7 +791,8 @@ public sealed class RenderSchedulerTests
     {
         using var source = new ScriptedSource(Sheets);
         source.Preparing = static _ => throw new InvalidOperationException("The page could not be read.");
-        using var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var logger = new RecordingLogger();
+        using var scheduler = new RenderScheduler(new CpuSurfaceFactory()) { Logger = logger };
         var client = new RenderClient();
 
         _ = scheduler.Request(Ask(source, client, 0, RenderPriority.Visible));
@@ -795,6 +800,7 @@ public sealed class RenderSchedulerTests
 
         await Assert.That(idle).IsTrue();
         await Assert.That(source.Renders).IsEqualTo(0);
+        await Assert.That(logger.Entries).Contains(static entry => entry.Level == LogLevel.Warning && entry.Message.StartsWith("Page preparation failed", StringComparison.Ordinal));
     }
 
     /// <summary>Verifies that a failure that means the process is failing is reported, not hidden, and the other tiles still render.</summary>
@@ -805,16 +811,19 @@ public sealed class RenderSchedulerTests
         using var broken = new ScriptedSource(Sheets);
         using var healthy = new ScriptedSource(Sheets);
         broken.Preparing = static _ => throw new MemoryShortageException();
-        using var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var logger = new RecordingLogger();
+        using var scheduler = new RenderScheduler(new CpuSurfaceFactory()) { Logger = logger };
         var client = new RenderClient();
 
         _ = scheduler.Request(Ask(broken, client, 0, RenderPriority.Visible));
         await Condition.MetAsync(() => broken.Prepares == 1);
         _ = scheduler.Request(Ask(healthy, client, 0, RenderPriority.Visible));
         var tiles = await TakeAsync(scheduler, 1);
+        var reported = await Condition.MetAsync(() => Array.Exists(logger.Entries, static entry => entry is { Level: LogLevel.Error, Exception: MemoryShortageException }));
 
         await Assert.That(tiles.Length).IsEqualTo(1);
         await Assert.That(broken.Renders).IsEqualTo(0);
+        await Assert.That(reported).IsTrue();
     }
 
     /// <summary>Verifies that a request cancelled while its page is preparing is dropped.</summary>

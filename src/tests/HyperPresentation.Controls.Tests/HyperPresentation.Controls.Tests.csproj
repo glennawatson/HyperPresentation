@@ -7,6 +7,8 @@
     <PackageReference Include="HyperCodecs" />
     <PackageReference Include="CsCheck" />
     <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
+    <Compile Include="..\Shared\LoggedEntry.cs" Link="Shared\LoggedEntry.cs" />
+    <Compile Include="..\Shared\RecordingLogger.cs" Link="Shared\RecordingLogger.cs" />
     <ProjectReference Include="..\..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
     <!-- The layout generator runs here as it does for a package consumer. -->

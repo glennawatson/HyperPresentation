@@ -123,30 +123,39 @@ public static class TextBoundaries
     /// <returns>The sentence.</returns>
     private static TextSpan Sentence(ReadOnlySpan<char> text, int offset)
     {
-        var start = offset;
-        while (start > 0 && !EndsSentence(text, start - 1))
-        {
-            start--;
-        }
-
-        // The spaces after a sentence mark belong to the sentence it ends, so this sentence starts at the next character.
-        while (start < offset && char.IsWhiteSpace(text[start]) && text[start] != '\n')
-        {
-            start++;
-        }
-
-        var end = offset;
+        var start = SentenceStart(text, offset);
+        var end = start;
         while (end < text.Length && !EndsSentence(text, end))
         {
             end++;
         }
 
-        if (end < text.Length)
+        return new(start, end < text.Length ? SkipAfterSentenceEnd(text, end) : end);
+    }
+
+    /// <summary>Finds where the sentence holding an offset starts.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="offset">An offset inside the text.</param>
+    /// <returns>The start: just after the closing marks and spaces of the sentence before, or 0.</returns>
+    private static int SentenceStart(ReadOnlySpan<char> text, int offset)
+    {
+        for (var index = offset - 1; index >= 0; index--)
         {
-            end = SkipAfterSentenceEnd(text, end);
+            if (!EndsSentence(text, index))
+            {
+                continue;
+            }
+
+            // The closing marks and spaces after a sentence end belong to that sentence, so an offset among them is in it, and
+            // its start lies further back.
+            var next = SkipAfterSentenceEnd(text, index);
+            if (next <= offset)
+            {
+                return next;
+            }
         }
 
-        return new(start, end);
+        return 0;
     }
 
     /// <summary>Finds a line, up to and including its line feed.</summary>
@@ -204,7 +213,14 @@ public static class TextBoundaries
     /// <returns>The index of the start of the next sentence.</returns>
     private static int SkipAfterSentenceEnd(ReadOnlySpan<char> text, int end)
     {
-        var index = text[end] == '\n' ? end + 1 : SkipClosers(text, end + 1);
+        // A line feed ends its sentence where it stands: the spaces that start the next line belong to the next sentence, as
+        // they do after a sentence mark that ends a line.
+        if (text[end] == '\n')
+        {
+            return end + 1;
+        }
+
+        var index = SkipClosers(text, end + 1);
         while (index < text.Length && char.IsWhiteSpace(text[index]) && text[index] != '\n')
         {
             index++;

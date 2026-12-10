@@ -180,9 +180,6 @@ internal static class CocoaInput
     /// </summary>
     /// <param name="flags">The modifier flags of an event.</param>
     /// <returns>The modifiers.</returns>
-    internal static KeyModifiers ToModifiers(ulong flags) =>
-        ((flags & ShiftFlag) != 0 ? KeyModifiers.Shift : KeyModifiers.None)
-        | ((flags & CommandFlag) != 0 ? KeyModifiers.Control : KeyModifiers.None)
-        | ((flags & OptionFlag) != 0 ? KeyModifiers.Alt : KeyModifiers.None)
-        | ((flags & ControlFlag) != 0 ? KeyModifiers.Meta : KeyModifiers.None);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static KeyModifiers ToModifiers(ulong flags) => new ModifierMasks(ShiftFlag, CommandFlag, OptionFlag, ControlFlag).Read(flags);
 }

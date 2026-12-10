@@ -91,7 +91,7 @@ internal static class ElementWriter
 
         """;
 
-    /// <summary>The members of a panel of children; the placeholder is the panel's orientation.</summary>
+    /// <summary>The members of a panel of children.</summary>
     private const string Children = """
             /// <inheritdoc/>
             public PanelState PanelState => _panelState;

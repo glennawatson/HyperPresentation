@@ -73,9 +73,18 @@ public sealed class CpuRenderBackend : IRenderBackend
     internal int KeptRestores { get; set; }
 
     /// <inheritdoc/>
+    /// <exception cref="ArgumentOutOfRangeException">The frame is larger than one array can hold.</exception>
     public void Resize(in SurfaceSize size)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+
+        // A frame no array can hold is refused: its size in 32 bits would wrap and give a buffer smaller than the frame, which
+        // the blits, reading by unchecked reference, would run past.
+        if (!size.IsEmpty && (long)size.Width * size.Height > Array.MaxLength / BytesPerPixel)
+        {
+            throw new ArgumentOutOfRangeException(nameof(size), size, "The frame is larger than one array can hold.");
+        }
+
         if (size == Size)
         {
             return;

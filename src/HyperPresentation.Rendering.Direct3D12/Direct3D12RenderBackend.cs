@@ -112,7 +112,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
     public void ReadPixels(Span<byte> destination)
     {
         ObjectDisposedException.ThrowIf(!IsAlive, this);
-        ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, Size.Width * Size.Height * sizeof(uint));
+        ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, (long)Size.Width * Size.Height * sizeof(uint));
         _device.ReadPixels(destination);
     }
 
