@@ -551,8 +551,9 @@ public static class ElementSheets
             return ScrollBy(view, direction * line, 0);
         }
 
+        // A view with no sheets has nowhere to go, whatever sheet it last reached.
         var sheet = Math.Clamp(view.CurrentSheet + direction, 0, Math.Max(0, view.Layout.Count - 1));
-        if (sheet == view.CurrentSheet)
+        if (view.Layout.Count == 0 || sheet == view.CurrentSheet)
         {
             return false;
         }

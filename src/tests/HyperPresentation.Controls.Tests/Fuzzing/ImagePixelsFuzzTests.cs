@@ -16,6 +16,9 @@ public sealed class ImagePixelsFuzzTests
     /// <summary>The bytes of one pixel.</summary>
     private const int PixelBytes = 4;
 
+    /// <summary>How far past the viewport a generated SVG number reaches.</summary>
+    private const int Outside = 2;
+
     /// <summary>The largest side of a generated image.</summary>
     private const int MostSide = 9;
 
@@ -31,12 +34,39 @@ public sealed class ImagePixelsFuzzTests
     /// <summary>The place of alpha in both pixel layouts.</summary>
     private const int Alpha = 3;
 
+    /// <summary>The attributes a generated SVG shape sets, each to a generated number.</summary>
+    private static readonly string[] SvgAttributes = ["x", "y", "width", "height", "cx", "cy", "r", "rx", "ry", "x1", "y1", "x2", "y2", "stroke-width"];
+
     /// <summary>Gets small images as straight RGBA, with fully clear and fully opaque pixels on purpose.</summary>
     private static Gen<(int Width, int Height, byte[] Rgba)> Images { get; } =
         from width in Gen.Int[1, MostSide]
         from height in Gen.Int[1, MostSide]
         from rgba in Gen.Frequency((FuzzCounts.Common, Gen.Byte), (FuzzCounts.Rare, Gen.OneOf(Gen.Const(byte.MinValue), Gen.Const(byte.MaxValue)))).Array[width * height * PixelBytes]
         select (width, height, rgba);
+
+    /// <summary>Gets a number for an SVG attribute: mostly in the viewport, sometimes negative, huge or not a number at all.</summary>
+    private static Gen<string> SvgNumbers { get; } = Gen.Frequency(
+        (FuzzCounts.Common, Gen.Int[-Outside, MostSide + Outside].Select(static value => value.ToString(System.Globalization.CultureInfo.InvariantCulture))),
+        (FuzzCounts.Rare, Gen.OneOf(Gen.Const("1e308"), Gen.Const("-1e308"), Gen.Const("NaN"), Gen.Const(string.Empty), Gen.Const("0.5%"), Gen.Const("x"))));
+
+    /// <summary>Gets one SVG shape with any numbers and colours.</summary>
+    private static Gen<string> SvgShapes { get; } = Gen.Select(
+        Gen.OneOf("rect", "circle", "ellipse", "line", "path", "polygon", "g"),
+        SvgNumbers.Array[SvgAttributes.Length],
+        Gen.OneOf("red", "#0f08", "#00ff0080", "none", "url(#missing)", "rgb(1,2,3)", "bogus"),
+        static (shape, numbers, colour) => shape == "path"
+            ? $"<path d=\"M{numbers[0]} {numbers[1]} L{numbers[2]} {numbers[3]} Q{numbers[4]} {numbers[5]} {numbers[0]} {numbers[3]} Z\" fill=\"{colour}\"/>"
+            : $"<{shape} {string.Join(' ', SvgAttributes.Select((name, index) => $"{name}=\"{numbers[index]}\""))} points=\"{string.Join(',', numbers)}\" fill=\"{colour}\" stroke=\"{colour}\"/>");
+
+    /// <summary>Gets SVG documents: well formed ones with any shapes, the same cut short, and any bytes.</summary>
+    private static Gen<byte[]> Svgs { get; } =
+        from shapes in SvgShapes.Array[0, PixelBytes]
+        from size in SvgNumbers
+        from cut in Gen.Frequency((FuzzCounts.Common, Gen.Const(int.MaxValue)), (FuzzCounts.Rare, Gen.Int[0, MostBytes]))
+        from noise in Gen.Frequency((FuzzCounts.Common, Gen.Const(Array.Empty<byte>())), (FuzzCounts.Rare, Gen.Byte.Array[0, MostBytes]))
+        let text = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{size}\" height=\"{size}\" viewBox=\"0 0 {MostSide} {MostSide}\">{string.Concat(shapes)}</svg>"
+        let bytes = System.Text.Encoding.UTF8.GetBytes(text)
+        select noise.Length > 0 ? noise : bytes[..Math.Min(cut, bytes.Length)];
 
     /// <summary>Verifies that a PNG of any small image decodes to its size and to each pixel's colour multiplied by its alpha, in BGRA order.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -88,6 +118,166 @@ public sealed class ImagePixelsFuzzTests
             iter: FuzzCounts.Iterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies that a decoded image converts to each pixel's colour multiplied by its alpha, in BGRA order.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FromDecoded_GivesThePremultipliedPixels()
+    {
+        var checkedCases = 0;
+        Images.Sample(
+            (width, height, rgba) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var image = ImagePixels.FromDecoded(RedGreenBlueAlphaImage.CopyFrom(new(width, height), rgba, CancellationToken.None), CancellationToken.None);
+                return image.Width == width && image.Height == height && image.Bgra.Span.SequenceEqual(Premultiplied(rgba));
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies that any bytes and any frame either decode to a complete frame or are refused as the codecs document.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DecodeFrame_AnyBytes_GivesACompleteFrameOrRefusesThem()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Byte.Array[0, MostBytes], Gen.Int[-1, PixelBytes]).Sample(
+            (bytes, frame) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                try
+                {
+                    return ImagePixels.DecodeFrame(bytes, frame, CancellationToken.None).IsComplete;
+                }
+                catch (Exception exception) when (exception is NotSupportedException or InvalidDataException or ArgumentOutOfRangeException)
+                {
+                    return true;
+                }
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>
+    /// Verifies that SVG documents with any shapes, numbers and colours, broken ones among them, render to a complete image of the
+    /// viewport's size or are refused as invalid.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RenderSvg_AnyDocument_GivesTheViewportOrRefusesIt()
+    {
+        var checkedCases = 0;
+        Gen.Select(Svgs, Gen.Int[1, MostSide], Gen.Int[1, MostSide]).Sample(
+            (svg, width, height) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                try
+                {
+                    var image = ImagePixels.RenderSvg(svg, new(width, height), CancellationToken.None);
+                    return image.Width == width && image.Height == height && image.IsComplete;
+                }
+                catch (InvalidDataException)
+                {
+                    return true;
+                }
+            },
+            iter: FuzzCounts.CostlyIterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>
+    /// Verifies that an opaque image saved as PNG loads back the same, and an SVG file loads as the same bytes render, through files
+    /// in a folder of the test's own.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the test.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SaveAndLoad_RoundTripThroughFiles(CancellationToken cancellationToken)
+    {
+        var folder = Directory.CreateTempSubdirectory("hyperpresentation-images");
+        var checkedCases = 0;
+        try
+        {
+            var opaque = Images.Select(static image => (image.Width, image.Height, Rgba: Opaque(image.Rgba)));
+            await Gen.Select(opaque, Svgs).SampleAsync(
+                async (image, svg) =>
+                {
+                    var number = Interlocked.Increment(ref checkedCases);
+                    var pixels = ImagePixels.FromDecoded(RedGreenBlueAlphaImage.CopyFrom(new(image.Width, image.Height), image.Rgba, cancellationToken), cancellationToken);
+                    var png = Path.Combine(folder.FullName, $"{number}.png");
+                    await pixels.SaveAsync(png, cancellationToken);
+                    var loaded = await ImagePixels.LoadAsync(png, cancellationToken);
+                    var svgFile = Path.Combine(folder.FullName, $"{number}.svg");
+                    await File.WriteAllBytesAsync(svgFile, svg, cancellationToken);
+                    var size = new ImageSize(image.Width, image.Height);
+                    return loaded.Bgra.Span.SequenceEqual(pixels.Bgra.Span) && await SameRenderingAsync(svg, svgFile, size, cancellationToken);
+                },
+                iter: FuzzCounts.CostlyIterations);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Tells whether an SVG file loads as its bytes render, or is refused both ways.</summary>
+    /// <param name="svg">The document's bytes.</param>
+    /// <param name="file">The file holding them.</param>
+    /// <param name="size">The viewport.</param>
+    /// <param name="cancellationToken">Cancels rendering.</param>
+    /// <returns><see langword="true"/> when the two agree.</returns>
+    private static async Task<bool> SameRenderingAsync(byte[] svg, string file, ImageSize size, CancellationToken cancellationToken)
+    {
+        ImagePixels? loaded;
+        try
+        {
+            loaded = await ImagePixels.LoadSvgAsync(file, size, cancellationToken);
+        }
+        catch (InvalidDataException)
+        {
+            loaded = null;
+        }
+
+        var rendered = RenderOrNothing(svg, size, cancellationToken);
+        return rendered is null ? loaded is null : loaded is not null && rendered.Bgra.Span.SequenceEqual(loaded.Bgra.Span);
+    }
+
+    /// <summary>Renders an SVG document, giving nothing for one the renderer refuses as invalid.</summary>
+    /// <param name="svg">The document's bytes.</param>
+    /// <param name="size">The viewport.</param>
+    /// <param name="cancellationToken">Cancels rendering.</param>
+    /// <returns>The pixels, or <see langword="null"/>.</returns>
+    private static ImagePixels? RenderOrNothing(byte[] svg, ImageSize size, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return ImagePixels.RenderSvg(svg, size, cancellationToken);
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Makes every pixel of an image opaque, so saving its premultiplied form loses nothing.</summary>
+    /// <param name="rgba">The straight pixels.</param>
+    /// <returns>The pixels with full alpha.</returns>
+    private static byte[] Opaque(byte[] rgba)
+    {
+        var opaque = (byte[])rgba.Clone();
+        for (var at = Alpha; at < opaque.Length; at += PixelBytes)
+        {
+            opaque[at] = byte.MaxValue;
+        }
+
+        return opaque;
     }
 
     /// <summary>Encodes an image as PNG, then cuts it short and changes some of its bytes.</summary>

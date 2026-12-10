@@ -16,16 +16,25 @@ using HyperPresentation.Windowing.Windows;
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
 /// <summary>
-/// Calls every public static method of the library's helper classes, the painters, colour helpers, tile and tab helpers, with
-/// any arguments, drawing into a real CPU frame, and checks each one returns or refuses an argument outside its contract.
+/// Calls every public static method of the library's helper classes, the painters, colour helpers, tile and tab helpers, and every
+/// public member of the values that can be built from their constructors, with any arguments, drawing into a real CPU frame, and
+/// checks each one returns or refuses an argument outside its contract.
 /// </summary>
-public sealed class StaticHelperFuzzTests
+public sealed class PublicMemberFuzzTests
 {
     /// <summary>The side of the frame drawn into.</summary>
     private const int FrameSide = 48;
 
     /// <summary>How deep a value is built from the values of its constructor.</summary>
     private const int MostDepth = 3;
+
+    /// <summary>Why the image members are left to their own test.</summary>
+    private const string ImagePixelsTest =
+        "Takes a cancellation token, and some a file path that random text would write files at; "
+        + "ImagePixelsFuzzTests fuzzes each with encoded, damaged and random images in a folder of its own.";
+
+    /// <summary>Why the layout members are left to their own test.</summary>
+    private const string SheetLayoutTest = "Takes a sheet source; SheetLayoutFuzzTests lays out sheets of any sizes and arrangements through it and checks the result.";
 
     /// <summary>An argument the frame of each call supplies.</summary>
     private enum FrameArgument
@@ -58,7 +67,18 @@ public sealed class StaticHelperFuzzTests
     {
         ["CalendarPainter.DrawHeading"] = "Takes a span of day initials, which reflection cannot pass; ElementFuzzTests reaches it through Calendar and DatePicker, which draw their headings with it.",
         ["CancellationExtensions.ThrowWhenCancelled"] = "Generic over a signal; CancellationExtensionsFuzzTests checks it against a model.",
+        ["ImagePixels.Decode"] = ImagePixelsTest,
+        ["ImagePixels.DecodeFrame"] = ImagePixelsTest,
+        ["ImagePixels.FromDecoded"] = ImagePixelsTest,
+        ["ImagePixels.LoadAsync"] = ImagePixelsTest,
+        ["ImagePixels.LoadSvgAsync"] = ImagePixelsTest,
+        ["ImagePixels.RenderSvg"] = ImagePixelsTest,
+        ["ImagePixels.SaveAsync"] = ImagePixelsTest,
         ["KdeColorScheme.Read"] = "Takes a span, which reflection cannot pass; KdeColorSchemeFuzzTests fuzzes it with any bytes.",
+        ["SheetLayout.Arrange"] = SheetLayoutTest,
+        ["SheetLayout.Matches"] = SheetLayoutTest,
+        ["SheetLayout.Measure"] = SheetLayoutTest,
+        ["SheetTone.Apply"] = "Takes a span or a render target, which reflection cannot pass; SheetToneFuzzTests checks every path of it against a plain loop.",
     };
 
     /// <summary>Gets every public static helper class of the library.</summary>
@@ -72,47 +92,80 @@ public sealed class StaticHelperFuzzTests
         .Where(static method => !method.IsSpecialName)
         .OrderBy(static method => $"{method.DeclaringType!.Name}.{method}", StringComparer.Ordinal)];
 
-    /// <summary>Gets the helper methods called here: those that take no element and whose every argument can be generated.</summary>
-    private static MethodInfo[] Fuzzed { get; } = [.. HelperMethods.Where(static method => !TakesAnElement(method) && Arguments(method) is not null)];
+    /// <summary>
+    /// Gets the public types, other than static classes and elements, that hold no resources and can be built from their
+    /// constructors: the records and values the painters and layouts trade in.
+    /// </summary>
+    private static Type[] ValueTypes { get; } = [.. typeof(IElement).Assembly.GetExportedTypes()
+        .Where(static type => !type.IsAbstract && !type.IsEnum && !type.IsInterface && !type.IsGenericTypeDefinition
+            && !type.IsSubclassOf(typeof(Delegate)) && !type.IsSubclassOf(typeof(Attribute))
+            && !type.IsAssignableTo(typeof(IElement)) && !type.IsAssignableTo(typeof(IDisposable))
+            && For(type, MostDepth) is not null)
+        .OrderBy(static type => type.FullName, StringComparer.Ordinal)];
 
-    /// <summary>Verifies that any helper method called with any arguments, drawing into a frame, returns or refuses the arguments.</summary>
+    /// <summary>Gets the public members those values declare: their methods and the getters of the properties they work out.</summary>
+    private static MethodInfo[] ValueMembers { get; } = [.. ValueTypes
+        .SelectMany(static type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+        .Where(static method => !method.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute))
+            && (!method.IsSpecialName || method.Name.StartsWith("get_", StringComparison.Ordinal))
+            && method.Name is not (nameof(Equals) or nameof(GetHashCode) or nameof(ToString)))
+        .OrderBy(static method => $"{method.DeclaringType!.Name}.{method}", StringComparer.Ordinal)];
+
+    /// <summary>Gets every member this test is responsible for.</summary>
+    private static MethodInfo[] Members { get; } = [.. HelperMethods, .. ValueMembers];
+
+    /// <summary>Gets the members called here: those that take no element and whose every argument, and value, can be generated.</summary>
+    private static MethodInfo[] Fuzzed { get; } = [.. Members.Where(static method => !TakesAnElement(method) && Arguments(method) is not null)];
+
+    /// <summary>Verifies that any member called on any value with any arguments, drawing into a frame, returns or refuses the arguments.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task AnyHelperCall_ReturnsOrRefuses()
+    public async Task AnyCall_ReturnsOrRefuses()
     {
         var checkedCases = 0;
-        Gen.OneOf(Fuzzed).SelectMany(static method => Arguments(method)!.Select(arguments => (method, arguments))).Sample(
+        Gen.OneOf(Fuzzed).SelectMany(static method => Gen.Select(Receiver(method), Arguments(method)!, (receiver, arguments) => (method, receiver, arguments))).Sample(
             call =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 using var frame = new CpuFrame(FrameSide, FrameSide);
                 using var pass = frame.Backend.BeginFrame();
+                var receiver = Resolve(call.receiver, frame, pass);
                 var arguments = call.arguments.Select(argument => Resolve(argument, frame, pass)).ToArray();
-                Refusals.Allow(() => call.method.Invoke(null, arguments));
+
+                // A value whose constructor refused its arguments has nothing to call.
+                if (call.method.IsStatic || receiver is not null)
+                {
+                    Refusals.Allow(() => call.method.Invoke(receiver, arguments));
+                }
             },
             iter: FuzzCounts.Iterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
-    /// <summary>Verifies that every helper method is fuzzed here, through the elements, or by a test its entry names, so none is left out by accident.</summary>
+    /// <summary>Verifies that every member is fuzzed here, through the elements, or by a test its entry names, so none is left out by accident.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task EveryHelperMethod_IsFuzzed()
+    public async Task EveryMember_IsFuzzed()
     {
-        var left = HelperMethods
+        var left = Members
             .Where(static method => !TakesAnElement(method) && !Fuzzed.Contains(method) && !Explained.ContainsKey($"{method.DeclaringType!.Name}.{method.Name}"))
             .Select(static method => $"{method.DeclaringType!.Name}.{method}")
             .ToArray();
-        var stale = Explained.Keys.Where(static name => !Array.Exists(HelperMethods, method => $"{method.DeclaringType!.Name}.{method.Name}" == name)).ToArray();
+        var stale = Explained.Keys.Where(static name => !Array.Exists(Members, method => $"{method.DeclaringType!.Name}.{method.Name}" == name)).ToArray();
 
         using (Assert.Multiple())
         {
             await Assert.That(left).IsEmpty();
             await Assert.That(stale).IsEmpty();
-            await Assert.That(Fuzzed.Length).IsGreaterThan(HelperTypes.Length);
+            await Assert.That(Fuzzed.Length).IsGreaterThan(HelperTypes.Length + ValueTypes.Length);
         }
     }
+
+    /// <summary>Gets a generator of the value a member is called on.</summary>
+    /// <param name="method">The member.</param>
+    /// <returns>The generator, which gives <see langword="null"/> for a static member.</returns>
+    private static Gen<object?> Receiver(MethodInfo method) => method.IsStatic ? Gen.Const((object?)null) : For(method.DeclaringType!, MostDepth)!;
 
     /// <summary>Tells whether a method takes a value only an element tree supplies.</summary>
     /// <param name="method">The method.</param>
