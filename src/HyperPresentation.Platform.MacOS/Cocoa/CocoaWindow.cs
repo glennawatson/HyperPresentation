@@ -458,17 +458,26 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     /// <param name="cocoaEvent">The NSEvent.</param>
     /// <param name="buttonNumber">Reads the event's button number, asked only for a button past the right one, as only those events have one to give.</param>
     /// <returns>The change, or none for an event the app does not use.</returns>
-    internal static CocoaPointerChange PointerChangeOf(nuint type, nint cocoaEvent, Func<nint, nint> buttonNumber) => type switch
+    internal static CocoaPointerChange PointerChangeOf(nuint type, nint cocoaEvent, Func<nint, nint> buttonNumber)
     {
-        LeftDown => new(WindowEventKind.PointerDown, PointerButtons.Left),
-        LeftUp => new(WindowEventKind.PointerUp, PointerButtons.Left),
-        RightDown => new(WindowEventKind.PointerDown, PointerButtons.Right),
-        RightUp => new(WindowEventKind.PointerUp, PointerButtons.Right),
-        OtherDown when buttonNumber(cocoaEvent) == MiddleButtonNumber => new(WindowEventKind.PointerDown, PointerButtons.Middle),
-        OtherUp when buttonNumber(cocoaEvent) == MiddleButtonNumber => new(WindowEventKind.PointerUp, PointerButtons.Middle),
-        MouseMoved or LeftDragged or RightDragged or OtherDragged => new(WindowEventKind.PointerMoved, PointerButtons.None),
-        _ => default,
-    };
+        // The other-button types are handled before the switch: a guarded arm that fails makes the compiler test the other arms
+        // again for a type it already knows, a branch no event can take.
+        if (type is OtherDown or OtherUp)
+        {
+            var kind = type == OtherDown ? WindowEventKind.PointerDown : WindowEventKind.PointerUp;
+            return buttonNumber(cocoaEvent) == MiddleButtonNumber ? new(kind, PointerButtons.Middle) : default;
+        }
+
+        return type switch
+        {
+            LeftDown => new(WindowEventKind.PointerDown, PointerButtons.Left),
+            LeftUp => new(WindowEventKind.PointerUp, PointerButtons.Left),
+            RightDown => new(WindowEventKind.PointerDown, PointerButtons.Right),
+            RightUp => new(WindowEventKind.PointerUp, PointerButtons.Right),
+            MouseMoved or LeftDragged or RightDragged or OtherDragged => new(WindowEventKind.PointerMoved, PointerButtons.None),
+            _ => default,
+        };
+    }
 
     /// <summary>Shows a finished CPU frame as the contents of the window's layer.</summary>
     /// <param name="pixels">The premultiplied BGRA frame.</param>
