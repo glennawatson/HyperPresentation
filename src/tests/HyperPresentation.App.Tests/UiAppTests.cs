@@ -4,6 +4,7 @@
 
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.App.Tests;
@@ -65,6 +66,54 @@ public sealed class UiAppTests
 
         await Assert.That(static () => UiApp.Open(AppId, null!, Options(), RenderBackendPreference.Cpu)).Throws<ArgumentNullException>();
     }
+
+    /// <summary>Verifies that a tree runs in the platform window it is given, which is read until it closes and then disposed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Attach_RunsTheTreeUntilTheWindowCloses()
+    {
+        var window = new FakeWindow(Width, Height);
+        var ui = UiApp.Attach(new(window, window), new Label { Text = "Ready" }, Options());
+        window.WhenPumped = ui.Close;
+
+        UiApp.RunUntilClosed(ui);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(window.Pumped).IsEqualTo(1);
+            await Assert.That(ui.IsOpen).IsFalse();
+            await Assert.That(window.IsDisposed).IsTrue();
+        }
+    }
+
+    /// <summary>Verifies that a tree the window refuses, here one already inside another tree, closes the platform window.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Attach_RefusedTree_ClosesTheWindow()
+    {
+        var window = new FakeWindow(Width, Height);
+        var label = new Label { Text = "Taken" };
+        using var parent = new Column();
+        Panels.Add(parent, label);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(() => UiApp.Attach(new(window, window), label, Options())).Throws<InvalidOperationException>();
+            await Assert.That(window.IsDisposed).IsTrue();
+        }
+    }
+
+    /// <summary>Verifies that Windows takes Win32 windows, macOS takes Cocoa windows, and every other system takes Linux windows.</summary>
+    /// <param name="isWindows">Whether the app runs on Windows.</param>
+    /// <param name="isMacOS">Whether the app runs on macOS.</param>
+    /// <param name="expected">The platform expected.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(true, false, NativePlatform.Windows)]
+    [Arguments(false, true, NativePlatform.MacOS)]
+    [Arguments(false, false, NativePlatform.Linux)]
+    public async Task Choose_PicksThePlatformsWindows(bool isWindows, bool isMacOS, NativePlatform expected) =>
+        await Assert.That(UiApp.Choose(isWindows, isMacOS)).IsEqualTo(expected);
 
     /// <summary>Gets the options the test windows open with.</summary>
     /// <returns>The options.</returns>

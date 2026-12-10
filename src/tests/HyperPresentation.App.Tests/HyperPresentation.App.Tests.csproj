@@ -5,6 +5,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\NativeApiLedger.cs" Link="Shared\NativeApiLedger.cs" />
+    <Compile Include="..\Shared\FakeWindow.cs" Link="Shared\FakeWindow.cs" />
   </ItemGroup>
 
   <ItemGroup>

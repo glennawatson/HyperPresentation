@@ -4,6 +4,7 @@
 
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
+using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests;
 

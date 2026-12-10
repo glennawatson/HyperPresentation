@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;

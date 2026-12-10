@@ -30,6 +30,25 @@ public sealed class DisplayScaleClampTests
         await Assert.That(DisplayScale.Resolve(TooSmall)).IsEqualTo(Smallest);
     }
 
+    /// <summary>
+    /// Verifies that a scale the user wrote replaces the one the system reports, kept within what can be read, and that a setting that
+    /// is not a usable number leaves the system's scale.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Resolve_UsesTheUsersSetting()
+    {
+        const double detected = 2;
+        const double asked = 1.5;
+        using (Assert.Multiple())
+        {
+            await Assert.That(DisplayScale.Resolve(detected, "1.5")).IsEqualTo(asked);
+            await Assert.That(DisplayScale.Resolve(detected, "0.1")).IsEqualTo(Smallest);
+            await Assert.That(DisplayScale.Resolve(detected, "large")).IsEqualTo(detected);
+            await Assert.That(DisplayScale.Resolve(detected, null)).IsEqualTo(detected);
+        }
+    }
+
     /// <summary>Verifies that a text that is not finite is not a scale.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

@@ -11,7 +11,7 @@ using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives.Signals;
 
-namespace HyperPresentation.Controls.Tests;
+namespace HyperPresentation.Testing;
 
 /// <summary>A platform window that draws on the CPU backend and takes its events from the test.</summary>
 [DebuggerDisplay("FakeWindow: {Title}")]
@@ -67,6 +67,9 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
 
     /// <summary>Gets the number of times the event loop was pumped.</summary>
     internal int Pumped { get; private set; }
+
+    /// <summary>Gets a value indicating whether the window was disposed.</summary>
+    internal bool IsDisposed { get; private set; }
 
     /// <summary>Gets the CPU backend, to read the frame.</summary>
     internal CpuRenderBackend Cpu => _backend;
@@ -162,6 +165,7 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     /// <inheritdoc/>
     public void Dispose()
     {
+        IsDisposed = true;
         _events.Dispose();
         _backend.Dispose();
     }

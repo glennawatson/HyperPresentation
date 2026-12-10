@@ -32,8 +32,7 @@ public static class DisplayScale
     /// <param name="detected">The scale the system reports.</param>
     /// <returns>The scale to use, kept within what can be read.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static double Resolve(double detected) =>
-        Clamp(TryParse(Environment.GetEnvironmentVariable(OverrideVariable), out var asked) ? asked : detected);
+    public static double Resolve(double detected) => Resolve(detected, Environment.GetEnvironmentVariable(OverrideVariable));
 
     /// <summary>Reads a scale written as a number.</summary>
     /// <param name="text">The text, such as "1.5", or <see langword="null"/>.</param>
@@ -41,6 +40,13 @@ public static class DisplayScale
     /// <returns><see langword="true"/> when the text is a positive number.</returns>
     public static bool TryParse(string? text, out double scale) =>
         double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out scale) && double.IsFinite(scale) && scale > 0;
+
+    /// <summary>Applies a setting the user wrote to a scale the system reports.</summary>
+    /// <param name="detected">The scale the system reports.</param>
+    /// <param name="setting">The user's setting as written, or <see langword="null"/> for none.</param>
+    /// <returns>The scale to use, kept within what can be read.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static double Resolve(double detected, string? setting) => Clamp(TryParse(setting, out var asked) ? asked : detected);
 
     /// <summary>Keeps a scale within what can be read.</summary>
     /// <param name="scale">The scale.</param>
