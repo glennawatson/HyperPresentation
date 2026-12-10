@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Input;
 
 namespace HyperPresentation.Platform.Linux.Wayland;
@@ -108,9 +109,37 @@ internal static class EvdevInput
     /// <summary>The axis amount a compositor reports for one wheel notch.</summary>
     private const double AxisPerNotch = 15;
 
-    /// <summary>The keys beyond the ones named above: the rest of the letters and digits the shortcuts use, the function keys and the menu key.</summary>
-    private static readonly Dictionary<uint, Key> MoreKeys = new()
+    /// <summary>The app key of each code the app has a use for: navigation and editing keys, the letters and digits the shortcuts use, the function keys and the menu key.</summary>
+    private static readonly Dictionary<uint, Key> AppKeys = new()
     {
+        [LeftCode] = Key.Left,
+        [RightCode] = Key.Right,
+        [UpCode] = Key.Up,
+        [DownCode] = Key.Down,
+        [PageUpCode] = Key.PageUp,
+        [PageDownCode] = Key.PageDown,
+        [HomeCode] = Key.Home,
+        [EndCode] = Key.End,
+        [EnterCode] = Key.Enter,
+        [PadEnterCode] = Key.Enter,
+        [EscapeCode] = Key.Escape,
+        [DeleteCode] = Key.Delete,
+        [BackspaceCode] = Key.Back,
+        [TabCode] = Key.Tab,
+        [SpaceCode] = Key.Space,
+        [F2Code] = Key.F2,
+        [EqualsCode] = Key.Plus,
+        [PadPlusCode] = Key.Plus,
+        [MinusCode] = Key.Minus,
+        [PadMinusCode] = Key.Minus,
+        [LetterACode] = Key.A,
+        [LetterCCode] = Key.C,
+        [LetterFCode] = Key.F,
+        [LetterOCode] = Key.O,
+        [LetterSCode] = Key.S,
+        [LetterWCode] = Key.W,
+        [LetterVCode] = Key.V,
+        [LetterXCode] = Key.X,
         [0x30] = Key.B,
         [0x20] = Key.D,
         [0x12] = Key.E,
@@ -149,18 +178,8 @@ internal static class EvdevInput
     /// <summary>Finds the app key of a key code.</summary>
     /// <param name="code">The key code.</param>
     /// <returns>The key, or <see cref="Key.Other"/> for a key the app has no use for.</returns>
-    internal static Key ToKey(uint code) => code switch
-    {
-        LeftCode => Key.Left,
-        RightCode => Key.Right,
-        UpCode => Key.Up,
-        DownCode => Key.Down,
-        PageUpCode => Key.PageUp,
-        PageDownCode => Key.PageDown,
-        HomeCode => Key.Home,
-        EndCode => Key.End,
-        _ => ToEditKey(code),
-    };
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static Key ToKey(uint code) => AppKeys.GetValueOrDefault(code);
 
     /// <summary>Turns a button code into a pointer button.</summary>
     /// <param name="code">The button code.</param>
@@ -187,37 +206,4 @@ internal static class EvdevInput
     /// <param name="amount">The axis amount.</param>
     /// <returns>The scroll in notch units.</returns>
     internal static int ToScroll(double amount) => (int)Math.Round(-amount * Windowing.Windows.WindowEvent.ScrollNotch / AxisPerNotch);
-
-    /// <summary>Finds the app key of a code that is not a navigation key.</summary>
-    /// <param name="code">The key code.</param>
-    /// <returns>The key.</returns>
-    private static Key ToEditKey(uint code) => code switch
-    {
-        EnterCode or PadEnterCode => Key.Enter,
-        EscapeCode => Key.Escape,
-        DeleteCode => Key.Delete,
-        BackspaceCode => Key.Back,
-        TabCode => Key.Tab,
-        SpaceCode => Key.Space,
-        F2Code => Key.F2,
-        EqualsCode or PadPlusCode => Key.Plus,
-        MinusCode or PadMinusCode => Key.Minus,
-        _ => ToLetterKey(code),
-    };
-
-    /// <summary>Finds the app key of a letter the app has a shortcut for.</summary>
-    /// <param name="code">The evdev key code.</param>
-    /// <returns>The key.</returns>
-    private static Key ToLetterKey(uint code) => code switch
-    {
-        LetterACode => Key.A,
-        LetterCCode => Key.C,
-        LetterFCode => Key.F,
-        LetterOCode => Key.O,
-        LetterSCode => Key.S,
-        LetterWCode => Key.W,
-        LetterVCode => Key.V,
-        LetterXCode => Key.X,
-        _ => MoreKeys.GetValueOrDefault(code),
-    };
 }

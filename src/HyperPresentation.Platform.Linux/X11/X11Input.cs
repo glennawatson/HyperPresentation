@@ -174,9 +174,39 @@ internal static class X11Input
     /// <summary>The button number the wheel reports when it tilts right.</summary>
     private const uint WheelRight = 7;
 
-    /// <summary>The keys beyond the ones named above: the rest of the letters and digits the shortcuts use, the function keys and the menu key.</summary>
-    private static readonly Dictionary<uint, Key> MoreKeys = new()
+    /// <summary>The app key of each code the app has a use for: navigation and editing keys, the letters and digits the shortcuts use, the function keys and the menu key.</summary>
+    private static readonly Dictionary<uint, Key> AppKeys = new()
     {
+        [LeftSymbol] = Key.Left,
+        [RightSymbol] = Key.Right,
+        [UpSymbol] = Key.Up,
+        [DownSymbol] = Key.Down,
+        [PageUpSymbol] = Key.PageUp,
+        [PageDownSymbol] = Key.PageDown,
+        [HomeSymbol] = Key.Home,
+        [EndSymbol] = Key.End,
+        [ReturnSymbol] = Key.Enter,
+        [PadEnterSymbol] = Key.Enter,
+        [EscapeSymbol] = Key.Escape,
+        [DeleteSymbol] = Key.Delete,
+        [BackspaceSymbol] = Key.Back,
+        [TabSymbol] = Key.Tab,
+        [BackTabSymbol] = Key.Tab,
+        [SpaceSymbol] = Key.Space,
+        [F2Symbol] = Key.F2,
+        [PlusSymbol] = Key.Plus,
+        [EqualsSymbol] = Key.Plus,
+        [PadAddSymbol] = Key.Plus,
+        [MinusSymbol] = Key.Minus,
+        [PadSubtractSymbol] = Key.Minus,
+        [LetterA] = Key.A,
+        [LetterC] = Key.C,
+        [LetterF] = Key.F,
+        [LetterO] = Key.O,
+        [LetterS] = Key.S,
+        [LetterW] = Key.W,
+        [LetterV] = Key.V,
+        [LetterX] = Key.X,
         [0x62] = Key.B,
         [0x64] = Key.D,
         [0x65] = Key.E,
@@ -212,18 +242,7 @@ internal static class X11Input
     internal static Key ToKey(uint symbol)
     {
         var lower = symbol is >= FirstUpperCase and <= LastUpperCase ? symbol | LowerCaseBit : symbol;
-        return lower switch
-        {
-            LeftSymbol => Key.Left,
-            RightSymbol => Key.Right,
-            UpSymbol => Key.Up,
-            DownSymbol => Key.Down,
-            PageUpSymbol => Key.PageUp,
-            PageDownSymbol => Key.PageDown,
-            HomeSymbol => Key.Home,
-            EndSymbol => Key.End,
-            _ => ToEditKey(lower),
-        };
+        return AppKeys.GetValueOrDefault(lower);
     }
 
     /// <summary>Finds the character a key symbol types, in any script.</summary>
@@ -286,37 +305,4 @@ internal static class X11Input
         var scalar = NativeMethods.KeySymToUcs4(symbol);
         return scalar >= FirstPrinting ? scalar : 0;
     }
-
-    /// <summary>Finds the app key of a symbol that is not a navigation key.</summary>
-    /// <param name="symbol">The key symbol, with Latin letters in lower case.</param>
-    /// <returns>The key.</returns>
-    private static Key ToEditKey(uint symbol) => symbol switch
-    {
-        ReturnSymbol or PadEnterSymbol => Key.Enter,
-        EscapeSymbol => Key.Escape,
-        DeleteSymbol => Key.Delete,
-        BackspaceSymbol => Key.Back,
-        TabSymbol or BackTabSymbol => Key.Tab,
-        SpaceSymbol => Key.Space,
-        F2Symbol => Key.F2,
-        PlusSymbol or EqualsSymbol or PadAddSymbol => Key.Plus,
-        MinusSymbol or PadSubtractSymbol => Key.Minus,
-        _ => ToLetterKey(symbol),
-    };
-
-    /// <summary>Finds the app key of a letter the app has a shortcut for.</summary>
-    /// <param name="symbol">The key symbol, with Latin letters in lower case.</param>
-    /// <returns>The key.</returns>
-    private static Key ToLetterKey(uint symbol) => symbol switch
-    {
-        LetterA => Key.A,
-        LetterC => Key.C,
-        LetterF => Key.F,
-        LetterO => Key.O,
-        LetterS => Key.S,
-        LetterW => Key.W,
-        LetterV => Key.V,
-        LetterX => Key.X,
-        _ => MoreKeys.GetValueOrDefault(symbol),
-    };
 }

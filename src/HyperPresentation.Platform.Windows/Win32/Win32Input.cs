@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Input;
 
 namespace HyperPresentation.Platform.Windows.Win32;
@@ -99,9 +100,36 @@ internal static class Win32Input
     /// <summary>The mouse key state bit of the middle button.</summary>
     private const nuint MiddleHeld = 0x10;
 
-    /// <summary>The keys beyond the ones named above: the rest of the letters and digits the shortcuts use, the function keys and the menu key.</summary>
-    private static readonly Dictionary<uint, Key> MoreKeys = new()
+    /// <summary>The app key of each code the app has a use for: navigation and editing keys, the letters and digits the shortcuts use, the function keys and the menu key.</summary>
+    private static readonly Dictionary<uint, Key> AppKeys = new()
     {
+        [LeftKey] = Key.Left,
+        [RightKey] = Key.Right,
+        [UpKey] = Key.Up,
+        [DownKey] = Key.Down,
+        [PriorKey] = Key.PageUp,
+        [NextKey] = Key.PageDown,
+        [HomeKey] = Key.Home,
+        [EndKey] = Key.End,
+        [ReturnKey] = Key.Enter,
+        [EscapeKey] = Key.Escape,
+        [DeleteKey] = Key.Delete,
+        [BackKey] = Key.Back,
+        [TabKey] = Key.Tab,
+        [SpaceKey] = Key.Space,
+        [F2Key] = Key.F2,
+        [OemPlusKey] = Key.Plus,
+        [AddKey] = Key.Plus,
+        [OemMinusKey] = Key.Minus,
+        [SubtractKey] = Key.Minus,
+        [LetterA] = Key.A,
+        [LetterC] = Key.C,
+        [LetterF] = Key.F,
+        [LetterO] = Key.O,
+        [LetterS] = Key.S,
+        [LetterW] = Key.W,
+        [LetterV] = Key.V,
+        [LetterX] = Key.X,
         [0x42] = Key.B,
         [0x44] = Key.D,
         [0x45] = Key.E,
@@ -134,18 +162,8 @@ internal static class Win32Input
     /// <summary>Finds the app key of a virtual key code.</summary>
     /// <param name="virtualKey">The virtual key code.</param>
     /// <returns>The key, or <see cref="Key.Other"/> for a key the app has no use for.</returns>
-    internal static Key ToKey(uint virtualKey) => virtualKey switch
-    {
-        LeftKey => Key.Left,
-        RightKey => Key.Right,
-        UpKey => Key.Up,
-        DownKey => Key.Down,
-        PriorKey => Key.PageUp,
-        NextKey => Key.PageDown,
-        HomeKey => Key.Home,
-        EndKey => Key.End,
-        _ => ToEditKey(virtualKey),
-    };
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static Key ToKey(uint virtualKey) => AppKeys.GetValueOrDefault(virtualKey);
 
     /// <summary>Turns the mouse key state of a mouse message into the buttons held.</summary>
     /// <param name="keyState">The first parameter of the message.</param>
@@ -154,37 +172,4 @@ internal static class Win32Input
         ((keyState & LeftHeld) != 0 ? PointerButtons.Left : PointerButtons.None)
         | ((keyState & MiddleHeld) != 0 ? PointerButtons.Middle : PointerButtons.None)
         | ((keyState & RightHeld) != 0 ? PointerButtons.Right : PointerButtons.None);
-
-    /// <summary>Finds the app key of a code that is not a navigation key.</summary>
-    /// <param name="virtualKey">The virtual key code.</param>
-    /// <returns>The key.</returns>
-    private static Key ToEditKey(uint virtualKey) => virtualKey switch
-    {
-        ReturnKey => Key.Enter,
-        EscapeKey => Key.Escape,
-        DeleteKey => Key.Delete,
-        BackKey => Key.Back,
-        TabKey => Key.Tab,
-        SpaceKey => Key.Space,
-        F2Key => Key.F2,
-        OemPlusKey or AddKey => Key.Plus,
-        OemMinusKey or SubtractKey => Key.Minus,
-        _ => ToLetterKey(virtualKey),
-    };
-
-    /// <summary>Finds the app key of a letter the app has a shortcut for.</summary>
-    /// <param name="key">The virtual key code.</param>
-    /// <returns>The key.</returns>
-    private static Key ToLetterKey(uint key) => key switch
-    {
-        LetterA => Key.A,
-        LetterC => Key.C,
-        LetterF => Key.F,
-        LetterO => Key.O,
-        LetterS => Key.S,
-        LetterW => Key.W,
-        LetterV => Key.V,
-        LetterX => Key.X,
-        _ => MoreKeys.GetValueOrDefault(key),
-    };
 }

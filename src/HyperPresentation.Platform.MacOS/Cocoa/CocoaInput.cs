@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Input;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
@@ -108,9 +109,37 @@ internal static class CocoaInput
     /// <summary>The modifier flag of Command.</summary>
     private const ulong CommandFlag = 1 << 20;
 
-    /// <summary>The keys beyond the ones named above: the rest of the letters and digits the shortcuts use, the function keys and the menu key.</summary>
-    private static readonly Dictionary<ushort, Key> MoreKeys = new()
+    /// <summary>The app key of each code the app has a use for: navigation and editing keys, the letters and digits the shortcuts use, the function keys and the menu key.</summary>
+    private static readonly Dictionary<ushort, Key> AppKeys = new()
     {
+        [LeftKey] = Key.Left,
+        [RightKey] = Key.Right,
+        [UpKey] = Key.Up,
+        [DownKey] = Key.Down,
+        [PageUpKey] = Key.PageUp,
+        [PageDownKey] = Key.PageDown,
+        [HomeKey] = Key.Home,
+        [EndKey] = Key.End,
+        [ReturnKey] = Key.Enter,
+        [PadEnterKey] = Key.Enter,
+        [EscapeKey] = Key.Escape,
+        [ForwardDeleteKey] = Key.Delete,
+        [BackspaceKey] = Key.Back,
+        [TabKey] = Key.Tab,
+        [SpaceKey] = Key.Space,
+        [F2Key] = Key.F2,
+        [EqualsKey] = Key.Plus,
+        [PadPlusKey] = Key.Plus,
+        [MinusKey] = Key.Minus,
+        [PadMinusKey] = Key.Minus,
+        [LetterA] = Key.A,
+        [LetterC] = Key.C,
+        [LetterF] = Key.F,
+        [LetterO] = Key.O,
+        [LetterS] = Key.S,
+        [LetterW] = Key.W,
+        [LetterV] = Key.V,
+        [LetterX] = Key.X,
         [0x0B] = Key.B,
         [0x02] = Key.D,
         [0x0E] = Key.E,
@@ -142,18 +171,8 @@ internal static class CocoaInput
     /// <summary>Finds the app key of a key code.</summary>
     /// <param name="keyCode">The key code.</param>
     /// <returns>The key, or <see cref="Key.Other"/> for a key the app has no use for.</returns>
-    internal static Key ToKey(ushort keyCode) => keyCode switch
-    {
-        LeftKey => Key.Left,
-        RightKey => Key.Right,
-        UpKey => Key.Up,
-        DownKey => Key.Down,
-        PageUpKey => Key.PageUp,
-        PageDownKey => Key.PageDown,
-        HomeKey => Key.Home,
-        EndKey => Key.End,
-        _ => ToEditKey(keyCode),
-    };
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static Key ToKey(ushort keyCode) => AppKeys.GetValueOrDefault(keyCode);
 
     /// <summary>
     /// Turns modifier flags into the modifier keys held. Command does on a Mac what Control does elsewhere, such as copying and
@@ -166,37 +185,4 @@ internal static class CocoaInput
         | ((flags & CommandFlag) != 0 ? KeyModifiers.Control : KeyModifiers.None)
         | ((flags & OptionFlag) != 0 ? KeyModifiers.Alt : KeyModifiers.None)
         | ((flags & ControlFlag) != 0 ? KeyModifiers.Meta : KeyModifiers.None);
-
-    /// <summary>Finds the app key of a code that is not a navigation key.</summary>
-    /// <param name="keyCode">The key code.</param>
-    /// <returns>The key.</returns>
-    private static Key ToEditKey(ushort keyCode) => keyCode switch
-    {
-        ReturnKey or PadEnterKey => Key.Enter,
-        EscapeKey => Key.Escape,
-        ForwardDeleteKey => Key.Delete,
-        BackspaceKey => Key.Back,
-        TabKey => Key.Tab,
-        SpaceKey => Key.Space,
-        F2Key => Key.F2,
-        EqualsKey or PadPlusKey => Key.Plus,
-        MinusKey or PadMinusKey => Key.Minus,
-        _ => ToLetterKey(keyCode),
-    };
-
-    /// <summary>Finds the app key of a letter the app has a shortcut for.</summary>
-    /// <param name="keyCode">The key code.</param>
-    /// <returns>The key.</returns>
-    private static Key ToLetterKey(ushort keyCode) => keyCode switch
-    {
-        LetterA => Key.A,
-        LetterC => Key.C,
-        LetterF => Key.F,
-        LetterO => Key.O,
-        LetterS => Key.S,
-        LetterW => Key.W,
-        LetterV => Key.V,
-        LetterX => Key.X,
-        _ => MoreKeys.GetValueOrDefault(keyCode),
-    };
 }
