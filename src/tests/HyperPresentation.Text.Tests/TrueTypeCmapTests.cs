@@ -15,6 +15,9 @@ public sealed class TrueTypeCmapTests
     /// <summary>A format 4 subtable with a segment that maps by adding a delta.</summary>
     private const string Delta = "4 0 0 4 0 0 0 67 65535 0 65 65535 -64 1 0 0";
 
+    /// <summary>A format 4 subtable whose one segment is not followed by the closing segment at 65535.</summary>
+    private const string Unterminated = "4 0 0 2 0 0 0 67 0 65 -64 0";
+
     /// <summary>A format 6 subtable that maps three codes from 65.</summary>
     private const string Trimmed = "6 0 0 65 3 7 8 9";
 
@@ -65,6 +68,9 @@ public sealed class TrueTypeCmapTests
     [Arguments(Constant, 205, 50)]
     [Arguments(Constant, 100, 0)]
     [Arguments("2 0 0", 65, 0)]
+    [Arguments("14 0 0", 65, 0)]
+    [Arguments(Unterminated, 66, 2)]
+    [Arguments(Unterminated, 100, 0)]
     public async Task Lookup_MapsCodes(string table, int code, int glyph)
     {
         var data = TableAssembler.Assemble(table);

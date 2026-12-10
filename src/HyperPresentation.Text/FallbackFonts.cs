@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace HyperPresentation.Text;
@@ -76,6 +77,23 @@ internal sealed class FallbackFonts
     /// <summary>How many font files have been read.</summary>
     private int _read;
 
+    /// <summary>Lists the folders a system keeps fonts in.</summary>
+    /// <param name="isWindows">Whether the system is Windows.</param>
+    /// <param name="isMacOS">Whether the system is macOS.</param>
+    /// <param name="places">The user's folders the font folders are found from.</param>
+    /// <returns>The folders, which may not all exist; any other system is searched as Linux is.</returns>
+    internal static string[] FontFolders(bool isWindows, bool isMacOS, FontPlaces places)
+    {
+        if (isWindows)
+        {
+            return [places.SystemFonts, Path.Combine(places.LocalData, "Microsoft", "Windows", "Fonts")];
+        }
+
+        return isMacOS
+            ? ["/System/Library/Fonts", "/Library/Fonts", Path.Combine(places.Home, "Library", "Fonts")]
+            : ["/usr/share/fonts", "/usr/local/share/fonts", Path.Combine(places.Home, ".local", "share", "fonts"), Path.Combine(places.Home, ".fonts")];
+    }
+
     /// <summary>Finds a system font that has a character.</summary>
     /// <param name="rune">The character.</param>
     /// <returns>The font, or <see langword="null"/> when none was found.</returns>
@@ -128,19 +146,15 @@ internal sealed class FallbackFonts
 
     /// <summary>Lists the folders the system keeps fonts in.</summary>
     /// <returns>The folders, which may not all exist.</returns>
-    private static string[] FontFolders()
-    {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (OperatingSystem.IsWindows())
-        {
-            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            return [Environment.GetFolderPath(Environment.SpecialFolder.Fonts), Path.Combine(local, "Microsoft", "Windows", "Fonts")];
-        }
-
-        return OperatingSystem.IsMacOS()
-            ? ["/System/Library/Fonts", "/Library/Fonts", Path.Combine(home, "Library", "Fonts")]
-            : ["/usr/share/fonts", "/usr/local/share/fonts", Path.Combine(home, ".local", "share", "fonts"), Path.Combine(home, ".fonts")];
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static string[] FontFolders() =>
+        FontFolders(
+            OperatingSystem.IsWindows(),
+            OperatingSystem.IsMacOS(),
+            new(
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                Environment.GetFolderPath(Environment.SpecialFolder.Fonts),
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
 
     /// <summary>Lists the system's font files, likeliest first.</summary>
     /// <returns>The files.</returns>
@@ -188,7 +202,11 @@ internal sealed class FallbackFonts
 
             bytes = File.ReadAllBytes(path);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (IOException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException)
         {
             return null;
         }

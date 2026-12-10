@@ -91,6 +91,23 @@ public sealed class FallbackFontsTests
         await Assert.That(fallback.Find(new(ManyFirst))).IsNull();
     }
 
+    /// <summary>Verifies the font folders searched on Windows, macOS and the other systems, the user's own among them.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FontFolders_FollowTheSystem()
+    {
+        const string fonts = "Fonts";
+        var places = new FontPlaces(Path.Combine("u", "me"), Path.Combine("w", fonts), Path.Combine("u", "local"));
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(FallbackFonts.FontFolders(true, false, places))
+                .IsEquivalentTo([places.SystemFonts, Path.Combine(places.LocalData, "Microsoft", "Windows", fonts)]);
+            await Assert.That(FallbackFonts.FontFolders(false, true, places)).Contains(Path.Combine(places.Home, "Library", "Fonts"));
+            await Assert.That(FallbackFonts.FontFolders(false, false, places)).Contains(Path.Combine(places.Home, ".fonts"));
+        }
+    }
+
     /// <summary>Writes the font files the search reads.</summary>
     /// <param name="home">The folder standing in for the user's home folder.</param>
     private static void WriteFonts(string home)
@@ -110,6 +127,9 @@ public sealed class FallbackFontsTests
         if (!OperatingSystem.IsWindows())
         {
             File.SetUnixFileMode(locked, UnixFileMode.None);
+
+            // A link to a file that is gone is listed like a font but cannot be read.
+            _ = File.CreateSymbolicLink(Path.Combine(fonts, $"{First}-Gone{Extension}"), Path.Combine(home, "gone"));
         }
 
         var wanted = SfntBuilder.Build(TestFonts.CharacterTables(WantedFirst, WantedLast));

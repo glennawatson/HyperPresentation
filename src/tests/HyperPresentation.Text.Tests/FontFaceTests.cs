@@ -2,6 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using HyperPresentation.Text.Shaping;
+
 namespace HyperPresentation.Text.Tests;
 
 /// <summary>Checks that the bundled faces are read and measured as fonts.</summary>
@@ -12,6 +14,24 @@ public sealed class FontFaceTests
 
     /// <summary>The position of the high byte of the first table's length in a built font.</summary>
     private const int HeadLengthByte = 20;
+
+    /// <summary>The position of the character map among the tables <see cref="TestFonts.CharacterTables"/> makes.</summary>
+    private const int DamagedMapTable = 2;
+
+    /// <summary>The width and height of the canvas glyphs are drawn on.</summary>
+    private const int Canvas = 32;
+
+    /// <summary>The glyph whose charstring is damaged.</summary>
+    private const int DamagedGlyph = 1;
+
+    /// <summary>Where the middle offset is in <see cref="CharstringIndex"/>.</summary>
+    private const int MiddleOffset = 4;
+
+    /// <summary>An offset past the end of the charstrings.</summary>
+    private const byte PastTheEnd = 9;
+
+    /// <summary>The start of the CharStrings INDEX of two one-byte charstrings: the count, the offset size and the three offsets.</summary>
+    private static readonly byte[] CharstringIndex = [0, 2, 1, 1, 2, 3];
 
     /// <summary>Verifies that every bundled family and style opens.</summary>
     /// <param name="family">The family.</param>
@@ -80,5 +100,60 @@ public sealed class FontFaceTests
         await Assert.That(face.Has(new('R'))).IsFalse();
         await Assert.That(face.HasAll("QQ")).IsTrue();
         await Assert.That(face.HasAll("QR")).IsFalse();
+    }
+
+    /// <summary>
+    /// Verifies that a face whose character map points past its groups opens, then has no characters, and lays text out one empty
+    /// glyph per character without the layout tables, the first time and every time after.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Shape_DamagedCharacterMap_LaysTheTextOutPlainly()
+    {
+        var tables = TestFonts.CharacterTables('Q');
+        tables[DamagedMapTable] = SfntTable.From("cmap", "0 1 3 10 [ 12 0 i:0 i:0 i:9 i:81 i:81 i:1 ]");
+        var face = FontFace.Open(SfntBuilder.Build(tables), 0)!;
+        var first = new List<ShapedGlyph>();
+        var again = new List<ShapedGlyph>();
+
+        face.Shape("Q\U0001F600", first);
+        face.Shape("QQ", again);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(face.Has(new('Q'))).IsFalse();
+            await Assert.That(first.Select(static glyph => (glyph.Glyph, glyph.Cluster))).IsEquivalentTo([(0, 0), (0, 1)]);
+            await Assert.That(again.Count).IsEqualTo("QQ".Length);
+        }
+    }
+
+    /// <summary>
+    /// Verifies that a CFF glyph whose charstring offsets are damaged, which the face finds only when it reads that glyph, has no
+    /// advance and draws nothing rather than throwing.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DrawGlyph_DamagedCharstring_DrawsNothing()
+    {
+        var face = FontFace.Open(DamagedCharstrings(), 0)!;
+        var buffer = new CoverageBuffer();
+        buffer.Reset(Canvas, Canvas);
+
+        face.DrawGlyph(DamagedGlyph, Size, new(0, Size), buffer);
+
+        await Assert.That(face.Advance(DamagedGlyph, Size)).IsEqualTo(0);
+    }
+
+    /// <summary>
+    /// Builds an OpenType font with two one-byte CFF charstrings whose middle INDEX offset points past the end, so the second glyph
+    /// starts after it ends. Only the last offset is checked when the face opens.
+    /// </summary>
+    /// <returns>The font bytes.</returns>
+    private static byte[] DamagedCharstrings()
+    {
+        var cff = CffFontBuilder.Build(CffFontSpec.Simple("endchar", "endchar"));
+        var index = cff.AsSpan().IndexOf(CharstringIndex);
+        cff[index + MiddleOffset] = PastTheEnd;
+        return SfntBuilder.Build(SfntBuilder.Otto, SfntTable.From("head", TestFonts.Head), SfntTable.From("cmap", TestFonts.CharacterMap('A')), new("CFF ", cff));
     }
 }

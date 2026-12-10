@@ -82,6 +82,11 @@ internal sealed class BundledScriptFonts
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static string FamilyOf(int index) => Families[index];
 
+    /// <summary>Opens a font read from the assembly.</summary>
+    /// <param name="file">The font file, or <see langword="null"/> when the assembly has none.</param>
+    /// <returns>The font, or <see langword="null"/> when there is no file or it cannot be read.</returns>
+    internal static FontFace? OpenPacked(byte[]? file) => file is null ? null : FontFace.Open(file, 0);
+
     /// <summary>Opens the bundled font for a character.</summary>
     /// <param name="codePoint">The character.</param>
     /// <returns>The font, or <see langword="null"/> when no bundled font has the character.</returns>
@@ -95,6 +100,25 @@ internal sealed class BundledScriptFonts
 
         var face = Volatile.Read(ref _opened[index]) ?? Read(index);
         return face is not null && face.GlyphOfCodePoint(codePoint) > 0 ? face : null;
+    }
+
+    /// <summary>Opens the font of a range once, and keeps it; a thread that waited for another, or a font that could not be read, gets what was kept.</summary>
+    /// <param name="index">The range.</param>
+    /// <returns>The font, or <see langword="null"/> when it cannot be read.</returns>
+    internal FontFace? Read(int index)
+    {
+        lock (_gate)
+        {
+            if (_tried[index])
+            {
+                return _opened[index];
+            }
+
+            _tried[index] = true;
+            var face = OpenPacked(Unpack(Families[index]));
+            Volatile.Write(ref _opened[index], face);
+            return face;
+        }
     }
 
     /// <summary>Opens the bundled font that has every character of some text, if there is one.</summary>
@@ -140,23 +164,4 @@ internal sealed class BundledScriptFonts
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static byte[]? Unpack(string family) =>
         BundledFaces.Unpack($"{ResourcePrefix}{family.Replace(" ", string.Empty, StringComparison.Ordinal)}{ResourceSuffix}");
-
-    /// <summary>Opens the font of a range once, and keeps it.</summary>
-    /// <param name="index">The range.</param>
-    /// <returns>The font, or <see langword="null"/> when it cannot be read.</returns>
-    private FontFace? Read(int index)
-    {
-        lock (_gate)
-        {
-            if (_opened[index] is { } known || _tried[index])
-            {
-                return _opened[index];
-            }
-
-            _tried[index] = true;
-            var face = Unpack(Families[index]) is { } file ? FontFace.Open(file, 0) : null;
-            Volatile.Write(ref _opened[index], face);
-            return face;
-        }
-    }
 }
