@@ -112,14 +112,16 @@ internal sealed class FallbackFonts
     /// <returns>The font, or <see langword="null"/> when none was found.</returns>
     internal FontFace? Find(Rune rune)
     {
-        if (_byBlock.TryGetValue(rune.Value >> BlockShift, out var known) && known.Has(rune))
-        {
-            return known;
-        }
-
+        // A character no font was found for stays without one, even once its block keeps a font that has it, as a later search can
+        // find such a font after this one ran out of files to read. Otherwise the same text would measure differently the next time.
         if (_missing.Contains(rune.Value))
         {
             return null;
+        }
+
+        if (_byBlock.TryGetValue(rune.Value >> BlockShift, out var known) && known.Has(rune))
+        {
+            return known;
         }
 
         var found = FindKept(rune) ?? Search(rune) ?? Bundled(rune);
