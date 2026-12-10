@@ -92,6 +92,39 @@ internal ref struct CffDictReader(ReadOnlySpan<byte> dict, Span<double> operands
     /// <summary>Gets the number of operands of the current entry.</summary>
     internal int Count { get; private set; }
 
+    /// <summary>Appends the text of one nibble.</summary>
+    /// <param name="nibble">The nibble.</param>
+    /// <param name="text">The text buffer.</param>
+    /// <param name="length">The text length.</param>
+    /// <returns><see langword="true"/> when the nibble ends the number.</returns>
+    internal static bool AppendNibble(int nibble, Span<byte> text, ref int length)
+    {
+        if (nibble == NibbleEnd || length + MaxNibbleText > text.Length)
+        {
+            return true;
+        }
+
+        if (nibble < NibblePoint)
+        {
+            text[length] = (byte)('0' + nibble);
+            length++;
+            return false;
+        }
+
+        var piece = nibble switch
+        {
+            NibblePoint => "."u8,
+            NibbleExponent => "E"u8,
+            NibbleNegativeExponent => "E-"u8,
+            NibbleMinus => "-"u8,
+            _ => [],
+        };
+
+        piece.CopyTo(text[length..]);
+        length += piece.Length;
+        return false;
+    }
+
     /// <summary>Reads the next entry.</summary>
     /// <param name="op">The operator; two-byte operators are <c>(12 &lt;&lt; 8) | b1</c>.</param>
     /// <returns><see langword="false"/> at the end of the DICT.</returns>
@@ -130,39 +163,6 @@ internal ref struct CffDictReader(ReadOnlySpan<byte> dict, Span<double> operands
     /// <param name="index">The operand index.</param>
     /// <returns>The operand, or zero when missing.</returns>
     internal readonly int GetInt(int index) => (int)Math.Clamp(Get(index), int.MinValue, int.MaxValue);
-
-    /// <summary>Appends the text of one nibble.</summary>
-    /// <param name="nibble">The nibble.</param>
-    /// <param name="text">The text buffer.</param>
-    /// <param name="length">The text length.</param>
-    /// <returns><see langword="true"/> when the nibble ends the number.</returns>
-    private static bool AppendNibble(int nibble, Span<byte> text, ref int length)
-    {
-        if (nibble == NibbleEnd || length + MaxNibbleText > text.Length)
-        {
-            return true;
-        }
-
-        if (nibble < NibblePoint)
-        {
-            text[length] = (byte)('0' + nibble);
-            length++;
-            return false;
-        }
-
-        var piece = nibble switch
-        {
-            NibblePoint => "."u8,
-            NibbleExponent => "E"u8,
-            NibbleNegativeExponent => "E-"u8,
-            NibbleMinus => "-"u8,
-            _ => [],
-        };
-
-        piece.CopyTo(text[length..]);
-        length += piece.Length;
-        return false;
-    }
 
     /// <summary>Reads one operand.</summary>
     /// <param name="b">The first byte.</param>

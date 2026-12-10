@@ -64,6 +64,7 @@ public sealed class UiaElementComTests
         var text = elements.Get(ScriptedUiaTree.EditId).GetPatternProvider((int)UiaPatternId.Text);
         var missing = elements.Get(ScriptedUiaTree.ButtonId).GetPatternProvider((int)UiaPatternId.Toggle);
         var unknown = elements.Get(ScriptedUiaTree.ButtonId).GetPatternProvider(UnknownPattern);
+        var noProvider = elements.Get(ScriptedUiaTree.ButtonId).ProviderOf(UnknownPattern);
 
         await Assert.That(invoke).IsNotEqualTo((nint)0);
         await Assert.That(toggle).IsNotEqualTo((nint)0);
@@ -73,6 +74,7 @@ public sealed class UiaElementComTests
         await Assert.That(text).IsNotEqualTo((nint)0);
         await Assert.That(missing).IsEqualTo((nint)0);
         await Assert.That(unknown).IsEqualTo((nint)0);
+        await Assert.That(noProvider).IsEqualTo((nint)0);
 
         foreach (var pointer in new[] { invoke, toggle, expand, select, value, text })
         {
