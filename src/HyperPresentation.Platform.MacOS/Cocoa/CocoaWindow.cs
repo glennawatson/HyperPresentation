@@ -453,6 +453,34 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     /// <returns><see langword="true"/> when the window is open, the frame has pixels and there is a layer to show it in.</returns>
     internal static bool CanPresent(int disposed, SurfaceSize size, ulong layer) => disposed == 0 && !size.IsEmpty && layer != 0;
 
+    /// <summary>Shows a finished CPU frame as the contents of the window's layer.</summary>
+    /// <param name="pixels">The premultiplied BGRA frame.</param>
+    /// <param name="size">The frame size.</param>
+    /// <param name="stride">The bytes per line.</param>
+    internal void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride)
+    {
+        if (!CanPresent(Volatile.Read(ref _disposed), size, _layer))
+        {
+            return;
+        }
+
+        // The layer may read the image after this call returns, so the image owns a copy of the frame.
+        nint data;
+        fixed (byte* bytes = pixels)
+        {
+            data = NativeMethods.DataCreate(0, bytes, stride * size.Height);
+        }
+
+        var provider = NativeMethods.DataProviderCreate(data);
+        var colors = NativeMethods.ColorSpaceCreateDeviceRgb();
+        var image = NativeMethods.ImageCreate((nuint)size.Width, (nuint)size.Height, BitsPerChannel, BitsPerPixel, (nuint)stride, colors, PremultipliedBgra, provider, null, 0, 0);
+        NativeMethods.SendVoid((nint)_layer, Selectors.SetContents, image);
+        NativeMethods.Release(image);
+        NativeMethods.Release(colors);
+        NativeMethods.Release(provider);
+        NativeMethods.Release(data);
+    }
+
     /// <summary>Gets the date a wait for events ends.</summary>
     /// <param name="timeoutMilliseconds">The longest wait, 0 for none or a negative number for no limit.</param>
     /// <returns>The autoreleased date.</returns>
@@ -502,34 +530,6 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
         NativeMethods.SendVoid((nint)_view, Selectors.SetLayer, layer);
         _layer = (ulong)layer;
         return new(Present);
-    }
-
-    /// <summary>Shows a finished CPU frame as the contents of the window's layer.</summary>
-    /// <param name="pixels">The premultiplied BGRA frame.</param>
-    /// <param name="size">The frame size.</param>
-    /// <param name="stride">The bytes per line.</param>
-    private void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride)
-    {
-        if (!CanPresent(Volatile.Read(ref _disposed), size, _layer))
-        {
-            return;
-        }
-
-        // The layer may read the image after this call returns, so the image owns a copy of the frame.
-        nint data;
-        fixed (byte* bytes = pixels)
-        {
-            data = NativeMethods.DataCreate(0, bytes, stride * size.Height);
-        }
-
-        var provider = NativeMethods.DataProviderCreate(data);
-        var colors = NativeMethods.ColorSpaceCreateDeviceRgb();
-        var image = NativeMethods.ImageCreate((nuint)size.Width, (nuint)size.Height, BitsPerChannel, BitsPerPixel, (nuint)stride, colors, PremultipliedBgra, provider, null, 0, 0);
-        NativeMethods.SendVoid((nint)_layer, Selectors.SetContents, image);
-        NativeMethods.Release(image);
-        NativeMethods.Release(colors);
-        NativeMethods.Release(provider);
-        NativeMethods.Release(data);
     }
 
     /// <summary>Reads the size of the drawing area and the display scale.</summary>

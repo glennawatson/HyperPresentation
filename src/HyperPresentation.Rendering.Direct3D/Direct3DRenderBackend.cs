@@ -134,7 +134,7 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
         }
 
         Direct3DCalls.Release((void*)texture);
-        HResult.Check(made, "make a tile view");
+        throw HResult.Failure(made, "make a tile view");
     }
 
     /// <summary>Draws the gathered runs and finishes the frame.</summary>

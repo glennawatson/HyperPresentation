@@ -37,7 +37,19 @@ internal static class Win32GpuBackends
     /// <param name="window">The native window handle.</param>
     /// <returns>The backend, or <see langword="null"/> when there is no driver or it cannot present to a Windows window.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static VulkanRenderBackend? Vulkan(VulkanContext? context, nint window) => context is null ? null : Attach(context, window);
+    internal static VulkanRenderBackend? Vulkan(VulkanContext? context, nint window) => WhenMade(context, window, Attach);
+
+    /// <summary>Uses something only when it was made, such as a GPU context only a machine with a driver can make.</summary>
+    /// <typeparam name="TMade">What was made.</typeparam>
+    /// <typeparam name="TState">What the use needs besides it.</typeparam>
+    /// <typeparam name="TResult">What the use gives.</typeparam>
+    /// <param name="made">What was made, or <see langword="null"/> when it could not be.</param>
+    /// <param name="state">The rest of the use's arguments.</param>
+    /// <param name="use">The use.</param>
+    /// <returns>What the use gives, or <see langword="null"/> when nothing was made.</returns>
+    internal static TResult? WhenMade<TMade, TState, TResult>(TMade? made, TState state, Func<TMade, TState, TResult?> use)
+        where TMade : class
+        where TResult : class => made is null ? null : use(made, state);
 
     /// <summary>Starts Direct3D 11.</summary>
     /// <param name="window">The native window handle.</param>

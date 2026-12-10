@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.Versioning;
+using CsCheck;
 using HyperPresentation.Platform.Windows.Win32;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
@@ -91,4 +92,35 @@ public sealed class Win32GpuBackendsTests
     [Test]
     public async Task Vulkan_WithoutADriver_GivesNothing() =>
         await Assert.That(Win32GpuBackends.Vulkan(null, NoSuchWindow)).IsNull();
+
+    /// <summary>
+    /// Verifies that something is used, with the rest of its arguments, only when it was made, and that the use's answer comes back.
+    /// Plain values stand in for a GPU context, so this runs everywhere.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WhenMade_UsesOnlyWhatWasMade()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.String.Null(), Gen.Int).Sample(
+            (made, state) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var uses = 0;
+                var answer = Win32GpuBackends.WhenMade(
+                    made,
+                    state,
+                    (value, extra) =>
+                    {
+                        uses++;
+                        return $"{value}:{extra}";
+                    });
+                return made is null
+                    ? answer is null && uses == 0
+                    : answer == $"{made}:{state}" && uses == 1;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
 }

@@ -58,6 +58,7 @@ internal static class WindowChecks
         worked &= CheckReport.Step(report, "screen frame", state, ScreenFrames);
         worked &= CheckReport.Step(report, "long text", state, LongText);
         worked &= CheckReport.Step(report, "deferred dialogs", state, DeferredDialogs);
+        worked &= CheckReport.Step(report, "empty frame", state, EmptyFrame);
         return worked;
     }
 
@@ -216,6 +217,15 @@ internal static class WindowChecks
         var paths = state.Window.PickPaths(new(Path.GetTempPath(), null, Multiple: false, Directories: false, NeverShown));
         var answer = state.Window.ShowMessage(new(NeverShown, NeverShown, MessageKind.Information, MessageButtons.Ok));
         return paths is not null && answer is not null;
+    }
+
+    /// <summary>Hands the window a frame with no pixels, which it does not show.</summary>
+    /// <param name="state">The window and its log.</param>
+    /// <returns><see langword="true"/> always; the window has nothing to show and nothing to report.</returns>
+    private static bool EmptyFrame(WindowState state)
+    {
+        state.Window.Present([], default, 0);
+        return true;
     }
 
     /// <summary>Makes an NSString from text too long for the stack buffer.</summary>

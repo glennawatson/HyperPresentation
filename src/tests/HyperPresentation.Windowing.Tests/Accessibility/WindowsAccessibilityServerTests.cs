@@ -88,6 +88,34 @@ public sealed class WindowsAccessibilityServerTests
         }
     }
 
+    /// <summary>
+    /// Verifies that off Windows nothing is asked and nothing listens, and that on Windows a listening client is enough. Stand-ins
+    /// answer for UI Automation, so this runs everywhere.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Listening_AsksWindowsOnlyOnWindows()
+    {
+        var asked = 0;
+        Func<int> clients = () =>
+        {
+            asked++;
+            return 1;
+        };
+
+        var offWindows = WindowsAccessibilityServer.IsListening(onWindows: false, clients, static () => true);
+        var askedOffWindows = asked;
+        var onWindows = WindowsAccessibilityServer.IsListening(onWindows: true, clients, static () => false);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(offWindows).IsFalse();
+            await Assert.That(askedOffWindows).IsEqualTo(0);
+            await Assert.That(onWindows).IsTrue();
+            await Assert.That(asked).IsEqualTo(1);
+        }
+    }
+
     /// <summary>Verifies that an attached window is answered for from the tree, and that a window the tree lacks or a tree that fails is passed on.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

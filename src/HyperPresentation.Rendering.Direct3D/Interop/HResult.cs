@@ -15,7 +15,13 @@ internal static class HResult
     {
         if (result < 0)
         {
-            throw new InvalidOperationException($"Direct3D could not {action} (HRESULT 0x{result:X8}).");
+            throw Failure(result, action);
         }
     }
+
+    /// <summary>Makes the exception for a failed HRESULT.</summary>
+    /// <param name="result">The HRESULT.</param>
+    /// <param name="action">What was being done, for the message.</param>
+    /// <returns>The exception.</returns>
+    internal static InvalidOperationException Failure(int result, string action) => new($"Direct3D could not {action} (HRESULT 0x{result:X8}).");
 }
