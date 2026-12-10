@@ -14,6 +14,9 @@ internal sealed class RecordingDmabufWindow : IDmabufWindow
     /// <summary>Gets how many times the GPU offered frames.</summary>
     internal int Offers { get; private set; }
 
+    /// <summary>Gets how many times the GPU asked for a frame to draw into.</summary>
+    internal int Takes { get; private set; }
+
     /// <inheritdoc/>
     public bool SetFrames(ReadOnlySpan<DmabufFrame> frames)
     {
@@ -22,7 +25,11 @@ internal sealed class RecordingDmabufWindow : IDmabufWindow
     }
 
     /// <inheritdoc/>
-    public int TakeFreeFrame() => -1;
+    public int TakeFreeFrame()
+    {
+        Takes++;
+        return -1;
+    }
 
     /// <inheritdoc/>
     public void ShowFrame(int index)

@@ -132,21 +132,7 @@ public sealed class VulkanRenderBackend : IRenderBackend
     {
         ArgumentNullException.ThrowIfNull(window);
         ObjectDisposedException.ThrowIf(!IsAlive, this);
-        if (VulkanDmabufChain.TryCreate(_context, window) is not { } chain)
-        {
-            return false;
-        }
-
-        chain.Resize(Size.Width, Size.Height);
-        if (!chain.IsUsable)
-        {
-            chain.Dispose();
-            return false;
-        }
-
-        _window?.Dispose();
-        _window = chain;
-        return true;
+        return Adopt(VulkanDmabufChain.TryCreate(_context, window, _context.CanExportDmabuf));
     }
 
     /// <summary>Reads the frame just drawn as premultiplied BGRA with the top line first, the layout the CPU backend uses.</summary>
@@ -190,6 +176,28 @@ public sealed class VulkanRenderBackend : IRenderBackend
 
         // Disposing a pass presents its frame, which does nothing once the backend is disposed.
         _pass?.Dispose();
+    }
+
+    /// <summary>Shows every frame from now on through a dmabuf chain, replacing any earlier output, when the window accepted the chain's buffers.</summary>
+    /// <param name="chain">The chain, or <see langword="null"/> when the GPU cannot share frames.</param>
+    /// <returns><see langword="true"/> when the chain was adopted.</returns>
+    internal bool Adopt(VulkanDmabufChain? chain)
+    {
+        if (chain is null)
+        {
+            return false;
+        }
+
+        chain.Resize(Size.Width, Size.Height);
+        if (!chain.IsUsable)
+        {
+            chain.Dispose();
+            return false;
+        }
+
+        _window?.Dispose();
+        _window = chain;
+        return true;
     }
 
     /// <summary>Adds an operation to the current frame.</summary>

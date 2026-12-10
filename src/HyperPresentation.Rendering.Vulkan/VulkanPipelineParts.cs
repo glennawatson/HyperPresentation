@@ -246,7 +246,7 @@ internal static unsafe class VulkanPipelineParts
         // SPIR-V is read as 32 bit words, so the bytes are copied to memory that is aligned for them.
         var words = new uint[code.Length / WordSize];
         code.CopyTo(MemoryMarshal.AsBytes(words.AsSpan()));
-        fixed (uint* pointer = words)
+        fixed (uint* pointer = words.AsSpan())
         {
             byte* info = stackalloc byte[InfoSize];
             var create = new VkWriter(new(info, InfoSize));

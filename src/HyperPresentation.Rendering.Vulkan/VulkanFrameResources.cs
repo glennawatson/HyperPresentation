@@ -96,7 +96,7 @@ internal sealed class VulkanFrameResources : IDisposable
         while (retired.TryDequeue(out var tile))
         {
             VulkanDescriptors.Free(Context, Pipelines, tile.NearestSet, tile.LinearSet);
-            tile.Image?.Dispose();
+            tile.Image.Dispose();
         }
     }
 }

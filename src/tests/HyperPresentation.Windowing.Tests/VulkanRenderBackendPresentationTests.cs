@@ -25,6 +25,9 @@ public sealed class VulkanRenderBackendPresentationTests
     /// <summary>The factor the larger frame is bigger by along each side.</summary>
     private const int Doubled = 2;
 
+    /// <summary>The side of a tile whose pixels take more than the smallest upload buffer of 1 MiB.</summary>
+    private const int LargeTileSide = 640;
+
     /// <summary>The colour the tests fill frames with.</summary>
     private const uint FillColour = 0xFF102030;
 
@@ -148,7 +151,7 @@ public sealed class VulkanRenderBackendPresentationTests
         backend.Resize(new(Width * Doubled, Height * Doubled));
         backend.Surfaces.Create(Width, Height).Dispose();
         using var small = backend.Surfaces.Create(1, 1);
-        using var large = backend.Surfaces.Create(Width * Doubled, Height * Doubled);
+        using var large = backend.Surfaces.Create(LargeTileSide, LargeTileSide);
         FillWhite(small);
         FillWhite(large);
         using (var pass = backend.BeginFrame())

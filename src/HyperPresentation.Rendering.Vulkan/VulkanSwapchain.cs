@@ -3,6 +3,8 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 using HyperPresentation.Rendering.Vulkan.Interop;
 
 namespace HyperPresentation.Rendering.Vulkan;
@@ -181,13 +183,25 @@ internal sealed unsafe class VulkanSwapchain : IVulkanFrameOutput
     /// <param name="display">The Xlib display pointer.</param>
     /// <param name="window">The X11 window id.</param>
     /// <returns>The swapchain, or <see langword="null"/> when the GPU cannot present to the window.</returns>
-    internal static VulkanSwapchain? TryCreateForXlib(VulkanContext context, nint display, nuint window)
-    {
-        if (!context.CanPresent)
-        {
-            return null;
-        }
+    internal static VulkanSwapchain? TryCreateForXlib(VulkanContext context, nint display, nuint window) =>
+        context.CanPresent ? FromSurface(context, CreateXlibSurface(context, display, window)) : null;
 
+    /// <summary>Makes a swapchain for a Windows window.</summary>
+    /// <param name="context">The Vulkan context, made for a window.</param>
+    /// <param name="instance">The module handle of the program that owns the window.</param>
+    /// <param name="window">The window handle.</param>
+    /// <returns>The swapchain, or <see langword="null"/> when the GPU cannot present to the window.</returns>
+    /// <exception cref="EntryPointNotFoundException">The Vulkan loader is not the Windows one.</exception>
+    internal static VulkanSwapchain? TryCreateForWin32(VulkanContext context, nint instance, nint window) =>
+        context.CanPresent ? FromSurface(context, CreateWin32Surface(context, instance, window)) : null;
+
+    /// <summary>Makes a surface for an X11 window.</summary>
+    /// <param name="context">The Vulkan context, made for a window.</param>
+    /// <param name="display">The Xlib display pointer.</param>
+    /// <param name="window">The X11 window id.</param>
+    /// <returns>The surface, or 0 when the driver refused.</returns>
+    internal static ulong CreateXlibSurface(VulkanContext context, nint display, nuint window)
+    {
         byte* info = stackalloc byte[StructSize];
         var writer = new VkWriter(new(info, StructSize));
         writer.U32(VkEnums.XlibSurfaceCreateInfoType);
@@ -196,14 +210,33 @@ internal sealed unsafe class VulkanSwapchain : IVulkanFrameOutput
         writer.U64((ulong)display);
         writer.U64(window);
         ulong surface;
-        if (NativeMethods.CreateXlibSurface(context.Instance, info, null, &surface) != VkConstants.Success)
+        return VkResults.MadeOrNone(NativeMethods.CreateXlibSurface(context.Instance, info, null, &surface), surface);
+    }
+
+    /// <summary>Makes a swapchain on a surface, or lets the surface go when the GPU cannot present to it.</summary>
+    /// <param name="context">The Vulkan context.</param>
+    /// <param name="surface">The surface, which the swapchain owns from here on, or 0 when the driver refused to make one.</param>
+    /// <returns>The swapchain, or <see langword="null"/> when there is no surface or the GPU cannot present to it.</returns>
+    internal static VulkanSwapchain? FromSurface(VulkanContext context, ulong surface)
+    {
+        if (surface == 0)
         {
             return null;
         }
 
         uint supported;
         var asked = NativeMethods.GetSurfaceSupport(context.PhysicalDevice, context.QueueFamily, surface, &supported);
-        if (asked != VkConstants.Success || supported == 0 || !TryCreateFence(context, out var fence))
+        return Finish(context, surface, CreateFenceIf(context, IsSupported(asked, supported)));
+    }
+
+    /// <summary>Makes the swapchain once its fence exists, or lets the surface go.</summary>
+    /// <param name="context">The Vulkan context.</param>
+    /// <param name="surface">The surface, which the swapchain owns from here on.</param>
+    /// <param name="fence">The fence signalled when a window image is ready, or 0 when there is none.</param>
+    /// <returns>The swapchain, or <see langword="null"/> when there is no fence.</returns>
+    internal static VulkanSwapchain? Finish(VulkanContext context, ulong surface, ulong fence)
+    {
+        if (fence == 0)
         {
             NativeMethods.DestroySurface(context.Instance, surface, null);
             return null;
@@ -212,18 +245,95 @@ internal sealed unsafe class VulkanSwapchain : IVulkanFrameOutput
         return new(context, surface, fence);
     }
 
-    /// <summary>Makes a swapchain for a Windows window.</summary>
+    /// <summary>Makes an unsignalled fence when one is wanted.</summary>
+    /// <param name="context">The Vulkan context.</param>
+    /// <param name="wanted">Whether to make the fence.</param>
+    /// <returns>The fence, or 0 when none was wanted or the driver refused.</returns>
+    internal static ulong CreateFenceIf(VulkanContext context, bool wanted)
+    {
+        if (!wanted)
+        {
+            return 0;
+        }
+
+        byte* info = stackalloc byte[StructSize];
+        var writer = new VkWriter(new(info, StructSize));
+        writer.U32(VkEnums.FenceCreateInfoType);
+        writer.U64(0);
+        writer.U32(0);
+        ulong handle;
+        return VkResults.MadeOrNone(NativeMethods.CreateFence(context.Device, info, null, &handle), handle);
+    }
+
+    /// <summary>Tells whether the queue can present to a surface.</summary>
+    /// <param name="asked">The VkResult of the question.</param>
+    /// <param name="supported">The answer, non-zero for yes.</param>
+    /// <returns><see langword="true"/> when the question was answered yes.</returns>
+    internal static bool IsSupported(int asked, uint supported) => asked == VkConstants.Success && supported != 0;
+
+    /// <summary>Tells whether a window image was handed out.</summary>
+    /// <param name="acquired">The VkResult of the request.</param>
+    /// <returns><see langword="true"/> when there is an image, including one that no longer matches the window exactly.</returns>
+    internal static bool IsImageReady(int acquired) => acquired is VkConstants.Success or VkEnums.Suboptimal;
+
+    /// <summary>Picks the format of the window images: BGRA when the surface has it, otherwise its first format, which the copy converts to.</summary>
+    /// <param name="formats">The surface's VkSurfaceFormatKHR list.</param>
+    /// <returns>The format, or BGRA when the driver listed nothing.</returns>
+    internal static uint ChooseFormat(ReadOnlySpan<byte> formats)
+    {
+        for (var at = 0; at + SurfaceFormatSize <= formats.Length; at += SurfaceFormatSize)
+        {
+            if (MemoryMarshal.Read<uint>(formats[at..]) == VkEnums.FormatB8G8R8A8Unorm)
+            {
+                return VkEnums.FormatB8G8R8A8Unorm;
+            }
+        }
+
+        return formats.Length < SurfaceFormatSize ? VkEnums.FormatB8G8R8A8Unorm : MemoryMarshal.Read<uint>(formats);
+    }
+
+    /// <summary>Picks the number of window images: at least two, as many as the surface needs, and no more than it allows.</summary>
+    /// <param name="least">The fewest images the surface needs.</param>
+    /// <param name="most">The most images the surface allows, or 0 for no limit.</param>
+    /// <returns>The number of images to ask for.</returns>
+    internal static uint ImageCount(uint least, uint most)
+    {
+        var wanted = Math.Max(WantedImages, least);
+        return most == 0 ? wanted : Math.Min(wanted, most);
+    }
+
+    /// <summary>Reads the images of a swapchain.</summary>
+    /// <param name="swapchain">The swapchain, or 0 when the driver refused to make one.</param>
+    /// <returns>The number of images read.</returns>
+    internal uint ReadImages(ulong swapchain)
+    {
+        if (swapchain == 0)
+        {
+            return 0;
+        }
+
+        uint count = MaxImages;
+        fixed (ulong* images = _images.AsSpan())
+        {
+            _ = NativeMethods.GetSwapchainImages(_context.Device, swapchain, &count, images);
+        }
+
+        return Math.Min(count, MaxImages);
+    }
+
+    /// <summary>Makes a surface for a Windows window.</summary>
     /// <param name="context">The Vulkan context, made for a window.</param>
     /// <param name="instance">The module handle of the program that owns the window.</param>
     /// <param name="window">The window handle.</param>
-    /// <returns>The swapchain, or <see langword="null"/> when the GPU cannot present to the window.</returns>
-    internal static VulkanSwapchain? TryCreateForWin32(VulkanContext context, nint instance, nint window)
+    /// <returns>The surface, or 0 when the driver refused.</returns>
+    /// <exception cref="EntryPointNotFoundException">The Vulkan loader is not the Windows one.</exception>
+    /// <remarks>
+    /// Only the Windows Vulkan loader has <c>vkCreateWin32Surface</c>, and the Windows CI runners have no Vulkan driver, so no test
+    /// machine can run this. It holds only the native call; the shared <see cref="FromSurface"/> does the rest and is tested.
+    /// </remarks>
+    [ExcludeFromCodeCoverage]
+    private static ulong CreateWin32Surface(VulkanContext context, nint instance, nint window)
     {
-        if (!context.CanPresent)
-        {
-            return null;
-        }
-
         byte* info = stackalloc byte[StructSize];
         var writer = new VkWriter(new(info, StructSize));
         writer.U32(VkEnums.Win32SurfaceCreateInfoType);
@@ -232,23 +342,10 @@ internal sealed unsafe class VulkanSwapchain : IVulkanFrameOutput
         writer.U64((ulong)instance);
         writer.U64((ulong)window);
         ulong surface;
-        if (NativeMethods.CreateWin32Surface(context.Instance, info, null, &surface) != VkConstants.Success)
-        {
-            return null;
-        }
-
-        uint supported;
-        var asked = NativeMethods.GetSurfaceSupport(context.PhysicalDevice, context.QueueFamily, surface, &supported);
-        if (asked != VkConstants.Success || supported == 0 || !TryCreateFence(context, out var fence))
-        {
-            NativeMethods.DestroySurface(context.Instance, surface, null);
-            return null;
-        }
-
-        return new(context, surface, fence);
+        return VkResults.MadeOrNone(NativeMethods.CreateWin32Surface(context.Instance, info, null, &surface), surface);
     }
 
-    /// <summary>Picks the format of the window images: BGRA when the surface has it, otherwise its first format, which the copy converts to.</summary>
+    /// <summary>Reads the formats a surface offers and picks one.</summary>
     /// <param name="context">The Vulkan context.</param>
     /// <param name="surface">The surface.</param>
     /// <returns>The format.</returns>
@@ -257,34 +354,7 @@ internal sealed unsafe class VulkanSwapchain : IVulkanFrameOutput
         uint count = MaxFormats;
         byte* formats = stackalloc byte[MaxFormats * SurfaceFormatSize];
         _ = NativeMethods.GetSurfaceFormats(context.PhysicalDevice, surface, &count, formats);
-        for (var i = 0; i < count; i++)
-        {
-            if (*(uint*)(formats + (i * SurfaceFormatSize)) == VkEnums.FormatB8G8R8A8Unorm)
-            {
-                return VkEnums.FormatB8G8R8A8Unorm;
-            }
-        }
-
-        // The buffer starts as zeros and no real format is zero, so a zero here means the driver listed nothing.
-        var first = *(uint*)formats;
-        return first != 0 ? first : VkEnums.FormatB8G8R8A8Unorm;
-    }
-
-    /// <summary>Makes an unsignalled fence.</summary>
-    /// <param name="context">The Vulkan context.</param>
-    /// <param name="fence">Receives the fence.</param>
-    /// <returns><see langword="true"/> when the fence was made.</returns>
-    private static bool TryCreateFence(VulkanContext context, out ulong fence)
-    {
-        byte* info = stackalloc byte[StructSize];
-        var writer = new VkWriter(new(info, StructSize));
-        writer.U32(VkEnums.FenceCreateInfoType);
-        writer.U64(0);
-        writer.U32(0);
-        ulong handle;
-        var made = NativeMethods.CreateFence(context.Device, info, null, &handle) == VkConstants.Success;
-        fence = made ? handle : 0;
-        return made;
+        return ChooseFormat(new(formats, (int)Math.Min(count, MaxFormats) * SurfaceFormatSize));
     }
 
     /// <summary>Creates the swapchain and reads its images.</summary>
@@ -292,20 +362,20 @@ internal sealed unsafe class VulkanSwapchain : IVulkanFrameOutput
     private void Create(ulong old)
     {
         byte* capabilities = stackalloc byte[CapabilitiesSize];
+
+        // A window that is gone, or a surface the driver has lost, has no swapchain until the platform layer makes a new one.
         if (NativeMethods.GetSurfaceCapabilities(_context.PhysicalDevice, _surface, capabilities) != VkConstants.Success)
         {
             return;
         }
 
-        var most = *(uint*)(capabilities + MaxImageCountOffset);
-        var wanted = Math.Max(WantedImages, *(uint*)capabilities);
         byte* info = stackalloc byte[StructSize];
         var writer = new VkWriter(new(info, StructSize));
         writer.U32(VkEnums.SwapchainCreateInfoType);
         writer.U64(0);
         writer.U32(0);
         writer.U64(_surface);
-        writer.U32(most == 0 ? wanted : Math.Min(wanted, most));
+        writer.U32(ImageCount(*(uint*)capabilities, *(uint*)(capabilities + MaxImageCountOffset)));
         writer.U32(_format);
         writer.U32(0);
         writer.U32((uint)_width);
@@ -321,19 +391,8 @@ internal sealed unsafe class VulkanSwapchain : IVulkanFrameOutput
         writer.U32(1);
         writer.U64(old);
         ulong swapchain;
-        if (NativeMethods.CreateSwapchain(_context.Device, info, null, &swapchain) != VkConstants.Success)
-        {
-            return;
-        }
-
-        _swapchain = swapchain;
-        uint count = MaxImages;
-        fixed (ulong* images = _images)
-        {
-            _ = NativeMethods.GetSwapchainImages(_context.Device, swapchain, &count, images);
-        }
-
-        _imageCount = Math.Min(count, MaxImages);
+        _swapchain = VkResults.MadeOrNone(NativeMethods.CreateSwapchain(_context.Device, info, null, &swapchain), swapchain);
+        _imageCount = ReadImages(_swapchain);
     }
 
     /// <summary>Waits for the next window image.</summary>
@@ -342,8 +401,7 @@ internal sealed unsafe class VulkanSwapchain : IVulkanFrameOutput
     {
         uint index;
         var fence = _acquired;
-        var result = NativeMethods.AcquireNextImage(_context.Device, _swapchain, VkEnums.FenceTimeout, 0, fence, &index);
-        if (result is not (VkConstants.Success or VkEnums.Suboptimal))
+        if (!IsImageReady(NativeMethods.AcquireNextImage(_context.Device, _swapchain, VkEnums.FenceTimeout, 0, fence, &index)))
         {
             return false;
         }

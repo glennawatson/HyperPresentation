@@ -35,4 +35,20 @@ public sealed class VkResultsTests
         await Assert.That(static () => VkResults.Made(OutOfDeviceMemory, Handle, Failure)).Throws<InvalidOperationException>().WithMessage(Failure);
         await Assert.That(static () => VkResults.Check(OutOfDeviceMemory, Failure)).Throws<InvalidOperationException>().WithMessage(Failure);
     }
+
+    /// <summary>Verifies what was made for a call is freed only when the call failed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MadeOrDispose_FreesOnlyOnFailure()
+    {
+        var kept = new RecordingDisposable();
+        var freed = new RecordingDisposable();
+
+        var handle = VkResults.MadeOrDispose(VkConstants.Success, Handle, kept, Failure);
+
+        await Assert.That(handle).IsEqualTo(Handle);
+        await Assert.That(kept.IsDisposed).IsFalse();
+        await Assert.That(() => VkResults.MadeOrDispose(OutOfDeviceMemory, Handle, freed, Failure)).Throws<InvalidOperationException>().WithMessage(Failure);
+        await Assert.That(freed.IsDisposed).IsTrue();
+    }
 }

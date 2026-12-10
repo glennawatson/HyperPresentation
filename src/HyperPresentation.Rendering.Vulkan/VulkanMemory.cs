@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using HyperPresentation.Rendering.Vulkan.Interop;
 
 namespace HyperPresentation.Rendering.Vulkan;
@@ -47,6 +48,27 @@ internal static unsafe class VulkanMemory
     }
 
     /// <summary>Finds a memory type that a resource may use and that has the wanted properties.</summary>
+    /// <param name="memory">The GPU's VkPhysicalDeviceMemoryProperties.</param>
+    /// <param name="typeBits">The memory types the resource may use, one bit each.</param>
+    /// <param name="properties">The property bits the type must have.</param>
+    /// <returns>The memory type index.</returns>
+    /// <exception cref="InvalidOperationException">No memory type fits.</exception>
+    internal static int FindType(ReadOnlySpan<byte> memory, uint typeBits, uint properties)
+    {
+        var count = Math.Min((int)MemoryMarshal.Read<uint>(memory), MaxMemoryTypes);
+        for (var i = 0; i < count; i++)
+        {
+            var flags = MemoryMarshal.Read<uint>(memory[(VkEnums.MemoryTypesOffset + (i * VkEnums.MemoryTypeSize))..]);
+            if ((typeBits & (1U << i)) != 0 && (flags & properties) == properties)
+            {
+                return i;
+            }
+        }
+
+        throw new InvalidOperationException("The GPU has no memory type that fits.");
+    }
+
+    /// <summary>Finds a memory type that a resource may use and that has the wanted properties.</summary>
     /// <param name="context">The Vulkan context.</param>
     /// <param name="typeBits">The memory types the resource may use, one bit each.</param>
     /// <param name="properties">The property bits the type must have.</param>
@@ -56,16 +78,6 @@ internal static unsafe class VulkanMemory
     {
         byte* memory = stackalloc byte[VkEnums.MemoryPropertiesSize];
         NativeMethods.GetPhysicalDeviceMemoryProperties(context.PhysicalDevice, memory);
-        var count = *(uint*)memory;
-        for (var i = 0; i < count && i < MaxMemoryTypes; i++)
-        {
-            var flags = *(uint*)(memory + VkEnums.MemoryTypesOffset + (i * VkEnums.MemoryTypeSize));
-            if ((typeBits & (1U << i)) != 0 && (flags & properties) == properties)
-            {
-                return i;
-            }
-        }
-
-        throw new InvalidOperationException("The GPU has no memory type that fits.");
+        return FindType(new ReadOnlySpan<byte>(memory, VkEnums.MemoryPropertiesSize), typeBits, properties);
     }
 }
