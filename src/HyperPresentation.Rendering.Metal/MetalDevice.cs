@@ -214,8 +214,14 @@ internal sealed unsafe class MetalDevice : IDisposable
         NativeMethods.SendVoid(fragment, Selectors.Release);
         NativeMethods.SendVoid(vertex, Selectors.Release);
         NativeMethods.SendVoid(library, Selectors.Release);
-        return pipeline != 0 ? pipeline : throw new InvalidOperationException("Metal rejected the compositor pipeline.");
+        return Made(pipeline);
     }
+
+    /// <summary>Checks that Metal made the pipeline.</summary>
+    /// <param name="pipeline">The pipeline state, or 0 when Metal rejected it.</param>
+    /// <returns>The pipeline state.</returns>
+    /// <exception cref="InvalidOperationException">Metal rejected the pipeline.</exception>
+    internal static nint Made(nint pipeline) => pipeline != 0 ? pipeline : throw new InvalidOperationException("Metal rejected the compositor pipeline.");
 
     /// <summary>Makes the frame target again for a new size.</summary>
     /// <param name="width">The width in pixels.</param>

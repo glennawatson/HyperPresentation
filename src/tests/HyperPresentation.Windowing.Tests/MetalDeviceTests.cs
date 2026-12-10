@@ -22,10 +22,21 @@ public sealed class MetalDeviceTests
     /// <summary>Gets shader text Metal cannot compile.</summary>
     private static ReadOnlySpan<byte> BrokenShaders => "this is not Metal\0"u8;
 
-    /// <summary>Gets shader text that compiles but has neither function the pipeline needs.</summary>
-    private static ReadOnlySpan<byte> ShadersWithoutFunctions => "#include <metal_stdlib>\n\0"u8;
+    /// <summary>
+    /// A pipeline Metal refused is reported. Shaders without the pipeline's functions would reach this through Metal, but Metal's
+    /// validation stops the process on a pipeline with no vertex function instead of refusing it, so the refusal is handed over here.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task RefusedPipelineIsReported()
+    {
+        const nint Pipeline = 0x40;
 
-    /// <summary>Shaders Metal cannot compile are refused, and so are shaders that compile without the functions the pipeline needs.</summary>
+        await Assert.That(MetalDevice.Made(Pipeline)).IsEqualTo(Pipeline);
+        await Assert.That(static () => MetalDevice.Made(0)).Throws<InvalidOperationException>();
+    }
+
+    /// <summary>Shaders Metal cannot compile are refused.</summary>
     /// <returns>A task.</returns>
     [Test]
     public async Task RefusedShadersAreReported()
@@ -46,7 +57,6 @@ public sealed class MetalDeviceTests
         try
         {
             await Assert.That(() => MetalDevice.CreatePipeline(device, BrokenShaders)).Throws<InvalidOperationException>();
-            await Assert.That(() => MetalDevice.CreatePipeline(device, ShadersWithoutFunctions)).Throws<InvalidOperationException>();
         }
         finally
         {
