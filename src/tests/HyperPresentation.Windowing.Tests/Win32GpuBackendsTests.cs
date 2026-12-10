@@ -94,6 +94,30 @@ public sealed class Win32GpuBackendsTests
         await Assert.That(Win32GpuBackends.Vulkan(null, NoSuchWindow)).IsNull();
 
     /// <summary>
+    /// Verifies that something usable is kept and left alone, that something unusable is disposed and not handed back, and that
+    /// nothing at all is refused. A plain disposable stands in for a backend, so this runs everywhere.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task KeptIf_KeepsTheUsableAndDisposesTheRest()
+    {
+        var usable = new RecordingDisposable();
+        var unusable = new RecordingDisposable();
+
+        var kept = Win32GpuBackends.KeptIf(usable, usable: true);
+        var dropped = Win32GpuBackends.KeptIf(unusable, usable: false);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(kept).IsSameReferenceAs(usable);
+            await Assert.That(usable.IsDisposed).IsFalse();
+            await Assert.That(dropped).IsNull();
+            await Assert.That(unusable.IsDisposed).IsTrue();
+            await Assert.That(static () => Win32GpuBackends.KeptIf<RecordingDisposable>(null!, usable: true)).Throws<ArgumentNullException>();
+        }
+    }
+
+    /// <summary>
     /// Verifies that something is used, with the rest of its arguments, only when it was made, and that the use's answer comes back.
     /// Plain values stand in for a GPU context, so this runs everywhere.
     /// </summary>
