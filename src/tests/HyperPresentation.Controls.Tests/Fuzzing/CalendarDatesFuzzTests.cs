@@ -4,6 +4,7 @@
 
 using CsCheck;
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -15,9 +16,9 @@ public sealed class CalendarDatesFuzzTests
 
     /// <summary>Gets any date, weighted toward the ends of the calendar.</summary>
     private static Gen<DateOnly> Dates { get; } = Gen.Frequency(
-        (FuzzInputs.Common, Gen.Int[0, DateOnly.MaxValue.DayNumber].Select(DateOnly.FromDayNumber)),
-        (FuzzInputs.Common, Gen.Int[0, EdgeDays].Select(static day => DateOnly.FromDayNumber(DateOnly.MaxValue.DayNumber - day))),
-        (FuzzInputs.Common, Gen.Int[0, EdgeDays].Select(DateOnly.FromDayNumber)));
+        (FuzzCounts.Common, Gen.Int[0, DateOnly.MaxValue.DayNumber].Select(DateOnly.FromDayNumber)),
+        (FuzzCounts.Common, Gen.Int[0, EdgeDays].Select(static day => DateOnly.FromDayNumber(DateOnly.MaxValue.DayNumber - day))),
+        (FuzzCounts.Common, Gen.Int[0, EdgeDays].Select(DateOnly.FromDayNumber)));
 
     /// <summary>Verifies that moving by days never fails, stays in the calendar, and equals plain arithmetic away from the ends.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -31,7 +32,7 @@ public sealed class CalendarDatesFuzzTests
                 var exact = (long)date.DayNumber + days;
                 return exact < DateOnly.MinValue.DayNumber || exact > DateOnly.MaxValue.DayNumber || moved.DayNumber == exact;
             },
-            iter: FuzzInputs.Iterations);
+            iter: FuzzCounts.Iterations);
 
         await Assert.That(CalendarDates.AddDays(DateOnly.MaxValue, 1)).IsEqualTo(DateOnly.MaxValue);
     }
@@ -47,7 +48,7 @@ public sealed class CalendarDatesFuzzTests
                 var moved = CalendarDates.AddMonths(date, months);
                 return moved.Day <= date.Day && (moved.Day == date.Day || moved.Day == DateTime.DaysInMonth(moved.Year, moved.Month));
             },
-            iter: FuzzInputs.Iterations);
+            iter: FuzzCounts.Iterations);
 
         await Assert.That(CalendarDates.AddMonths(DateOnly.MinValue, -1)).IsEqualTo(DateOnly.MinValue);
     }
@@ -65,7 +66,7 @@ public sealed class CalendarDatesFuzzTests
                     && month.DayNumber - (CalendarView.DaysInWeek - 1) >= DateOnly.MinValue.DayNumber
                     && month.DayNumber + (Painting.CalendarPainter.Weeks * CalendarView.DaysInWeek) <= DateOnly.MaxValue.DayNumber;
             },
-            iter: FuzzInputs.Iterations);
+            iter: FuzzCounts.Iterations);
 
         await Assert.That(CalendarDates.ShownMonth(DateOnly.MinValue)).IsEqualTo(CalendarDates.FirstMonth);
     }

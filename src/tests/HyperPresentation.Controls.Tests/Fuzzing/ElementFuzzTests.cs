@@ -8,6 +8,7 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
@@ -102,7 +103,7 @@ public sealed class ElementFuzzTests
             WindowEventKind.None),
         Gen.Int[-Margin, Width + Margin],
         Gen.Int[-Margin, Height + Margin],
-        Gen.Frequency((FuzzInputs.Common, Gen.Int[0, CodeLimit].Select(static code => (uint)code)), (FuzzInputs.Rare, Gen.UInt)),
+        Gen.Frequency((FuzzCounts.Common, Gen.Int[0, CodeLimit].Select(static code => (uint)code)), (FuzzCounts.Rare, Gen.UInt)),
         FuzzInputs.Modifiers,
         static (kind, x, y, code, held) => new WindowEvent(kind, x, y, kind == WindowEventKind.Scrolled ? Scroll(code) : code, (uint)held));
 
@@ -127,7 +128,7 @@ public sealed class ElementFuzzTests
     [Test]
     public async Task AnyElement_AfterAnyCalls_HandlesInputAndDraws()
     {
-        Cases.Sample(Run, iter: FuzzInputs.CostlyIterations, threads: 1);
+        Cases.Sample(Run, iter: FuzzCounts.CostlyIterations, threads: 1);
 
         await Assert.That(ElementTypes.Length).IsGreaterThan(MostEvents);
     }

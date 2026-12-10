@@ -4,6 +4,7 @@
 
 using CsCheck;
 using HyperPresentation.Controls.Sheets;
+using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -24,8 +25,8 @@ public sealed class SheetToneFuzzTests
 
     /// <summary>Gets one opaque pixel: often white, the paper's fast path, otherwise any colour.</summary>
     private static Gen<byte[]> Pixel { get; } = Gen.Frequency(
-        (FuzzInputs.Common, Gen.Select(Gen.Byte, Gen.Byte, Gen.Byte, static (b, g, r) => new[] { b, g, r, Opaque })),
-        (FuzzInputs.Common, Gen.Const(static () => new[] { Opaque, Opaque, Opaque, Opaque })));
+        (FuzzCounts.Common, Gen.Select(Gen.Byte, Gen.Byte, Gen.Byte, static (b, g, r) => new[] { b, g, r, Opaque })),
+        (FuzzCounts.Common, Gen.Const(static () => new[] { Opaque, Opaque, Opaque, Opaque })));
 
     /// <summary>Gets a row of opaque pixels, sometimes with a few stray bytes after the last whole pixel.</summary>
     private static Gen<byte[]> Row { get; } = Gen.Select(
@@ -48,9 +49,9 @@ public sealed class SheetToneFuzzTests
                 _ = Interlocked.Increment(ref checkedRows);
                 return Matches(tone, row, expected, true, true) && Matches(tone, row, expected, true, false) && Matches(tone, row, expected, false, true);
             },
-            iter: FuzzInputs.Iterations);
+            iter: FuzzCounts.Iterations);
 
-        await Assert.That(checkedRows).IsGreaterThanOrEqualTo(FuzzInputs.Iterations);
+        await Assert.That(checkedRows).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
     /// <summary>Tones a copy of a row along one path and compares it with the expected bytes.</summary>

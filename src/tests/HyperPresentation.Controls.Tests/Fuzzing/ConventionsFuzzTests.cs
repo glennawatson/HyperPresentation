@@ -5,6 +5,7 @@
 using CsCheck;
 using HyperPresentation.Controls.Conventions;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -18,7 +19,7 @@ public sealed class ConventionsFuzzTests
     {
         Gen.Select(FuzzInputs.Text, Gen.Bool, Gen.Bool).Sample(
             static (desktop, isMacOS, isWindows) => InputConventions.Detect(desktop, isMacOS, isWindows) == Expected(desktop, isMacOS, isWindows),
-            iter: FuzzInputs.Iterations);
+            iter: FuzzCounts.Iterations);
 
         await Assert.That(InputConventions.Detect(null, false, false)).IsEqualTo(InputConventions.Gnome);
     }
@@ -40,7 +41,7 @@ public sealed class ConventionsFuzzTests
                 var prefix = Prefix(conventions.SymbolShortcuts, modifiers);
                 return label.Length > prefix.Length && label.StartsWith(prefix, StringComparison.Ordinal);
             },
-            iter: FuzzInputs.Iterations);
+            iter: FuzzCounts.Iterations);
 
         await Assert.That(ShortcutLabels.Label(InputConventions.Windows, Key.Other, KeyModifiers.Control)).IsEmpty();
     }

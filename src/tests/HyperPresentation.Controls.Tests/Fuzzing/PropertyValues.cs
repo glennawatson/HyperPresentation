@@ -6,6 +6,7 @@ using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
+using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -44,13 +45,13 @@ internal static class PropertyValues
 
     /// <summary>Gets edge doubles, including the values arithmetic gets wrong.</summary>
     internal static Gen<double> Double { get; } = Gen.Frequency(
-        (FuzzInputs.Common, Gen.Double[Low, Ordinary]),
-        (FuzzInputs.Rare, Gen.OneOf(double.NaN, double.PositiveInfinity, double.NegativeInfinity, 0D, -1D, double.MaxValue, double.MinValue, double.Epsilon)));
+        (FuzzCounts.Common, Gen.Double[Low, Ordinary]),
+        (FuzzCounts.Rare, Gen.OneOf(double.NaN, double.PositiveInfinity, double.NegativeInfinity, 0D, -1D, double.MaxValue, double.MinValue, double.Epsilon)));
 
     /// <summary>Gets edge integers, including the extremes and negative indexes.</summary>
     internal static Gen<int> Int { get; } = Gen.Frequency(
-        (FuzzInputs.Common, Gen.Int[-1, IndexLimit]),
-        (FuzzInputs.Rare, Gen.OneOf(int.MinValue, int.MaxValue, FarNegative, 0)));
+        (FuzzCounts.Common, Gen.Int[-1, IndexLimit]),
+        (FuzzCounts.Rare, Gen.OneOf(int.MinValue, int.MaxValue, FarNegative, 0)));
 
     /// <summary>Gets any minute of the day.</summary>
     private static Gen<TimeOnly> Time { get; } = Gen.Int[0, LastMinute].Select(static minutes => TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(minutes)));
@@ -60,8 +61,8 @@ internal static class PropertyValues
 
     /// <summary>Gets dates across the calendar, including its ends.</summary>
     private static Gen<DateOnly> Date { get; } = Gen.Frequency(
-        (FuzzInputs.Common, Gen.Int[0, DateOnly.MaxValue.DayNumber].Select(DateOnly.FromDayNumber)),
-        (FuzzInputs.Rare, Gen.OneOf(DateOnly.MinValue, DateOnly.MaxValue)));
+        (FuzzCounts.Common, Gen.Int[0, DateOnly.MaxValue.DayNumber].Select(DateOnly.FromDayNumber)),
+        (FuzzCounts.Rare, Gen.OneOf(DateOnly.MinValue, DateOnly.MaxValue)));
 
     /// <summary>Gets tree nodes with a few children, so expanding and selecting reach real branches.</summary>
     private static Gen<TreeNode> Node { get; } = Gen.Select(Gen.String, Gen.String.Array[0, ListLength >> 1], static (text, children) =>
@@ -189,5 +190,5 @@ internal static class PropertyValues
     /// <typeparam name="T">The value type.</typeparam>
     /// <param name="values">The values.</param>
     /// <returns>The generator.</returns>
-    private static Gen<object?> OrNull<T>(Gen<T> values) => Gen.Frequency((FuzzInputs.Common, Box(values)), (FuzzInputs.Rare, Gen.Const((object?)null)));
+    private static Gen<object?> OrNull<T>(Gen<T> values) => Gen.Frequency((FuzzCounts.Common, Box(values)), (FuzzCounts.Rare, Gen.Const((object?)null)));
 }

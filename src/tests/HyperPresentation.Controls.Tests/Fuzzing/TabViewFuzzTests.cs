@@ -5,6 +5,7 @@
 using System.Globalization;
 using CsCheck;
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -38,9 +39,9 @@ public sealed class TabViewFuzzTests
                 _ = Interlocked.Increment(ref cases);
                 return Holds(fuzz);
             },
-            iter: FuzzInputs.Iterations);
+            iter: FuzzCounts.Iterations);
 
-        await Assert.That(cases).IsGreaterThanOrEqualTo(FuzzInputs.Iterations);
+        await Assert.That(cases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
     /// <summary>Runs one case against the model.</summary>

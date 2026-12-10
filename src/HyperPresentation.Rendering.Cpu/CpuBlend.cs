@@ -45,33 +45,8 @@ public static class CpuBlend
     /// <summary>Tells whether every pixel of a row is fully opaque, so the row can be copied as it is.</summary>
     /// <param name="row">The BGRA row.</param>
     /// <returns><see langword="true"/> when every alpha byte is 255.</returns>
-    public static bool IsOpaque(ReadOnlySpan<byte> row)
-    {
-        var pixels = MemoryMarshal.Cast<byte, uint>(row);
-        var i = 0;
-        if (Vector128.IsHardwareAccelerated && pixels.Length >= Vector128<uint>.Count)
-        {
-            var all = Vector128<uint>.AllBitsSet;
-            ref var first = ref MemoryMarshal.GetReference(pixels);
-            for (; i <= pixels.Length - Vector128<uint>.Count; i += Vector128<uint>.Count)
-            {
-                all &= Vector128.LoadUnsafe(ref first, (nuint)i);
-            }
-
-            if ((all & Vector128.Create(AlphaMask)) != Vector128.Create(AlphaMask))
-            {
-                return false;
-            }
-        }
-
-        var rest = AlphaMask;
-        for (; i < pixels.Length; i++)
-        {
-            rest &= pixels[i];
-        }
-
-        return rest == AlphaMask;
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsOpaque(ReadOnlySpan<byte> row) => IsOpaque(row, Vector128.IsHardwareAccelerated);
 
     /// <summary>Blends a premultiplied source row over a destination row of the same length.</summary>
     /// <param name="to">The destination row.</param>
@@ -149,7 +124,50 @@ public static class CpuBlend
     /// <param name="upper">The row the weight moves away from.</param>
     /// <param name="lower">The row the weight moves toward.</param>
     /// <param name="weight">The weight of the lower row, from 0 to 255.</param>
-    public static void MixRows(Span<byte> to, ReadOnlySpan<byte> upper, ReadOnlySpan<byte> lower, uint weight)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void MixRows(Span<byte> to, ReadOnlySpan<byte> upper, ReadOnlySpan<byte> lower, uint weight) =>
+        MixRows(to, upper, lower, weight, Vector256.IsHardwareAccelerated, Vector128.IsHardwareAccelerated);
+
+    /// <summary>Tells whether every pixel of a row is fully opaque, on the vector path or only the scalar one.</summary>
+    /// <param name="row">The BGRA row.</param>
+    /// <param name="narrow">Whether to check 16 bytes at a time first.</param>
+    /// <returns><see langword="true"/> when every alpha byte is 255.</returns>
+    internal static bool IsOpaque(ReadOnlySpan<byte> row, bool narrow)
+    {
+        var pixels = MemoryMarshal.Cast<byte, uint>(row);
+        var i = 0;
+        if (narrow && pixels.Length >= Vector128<uint>.Count)
+        {
+            var all = Vector128<uint>.AllBitsSet;
+            ref var first = ref MemoryMarshal.GetReference(pixels);
+            for (; i <= pixels.Length - Vector128<uint>.Count; i += Vector128<uint>.Count)
+            {
+                all &= Vector128.LoadUnsafe(ref first, (nuint)i);
+            }
+
+            if ((all & Vector128.Create(AlphaMask)) != Vector128.Create(AlphaMask))
+            {
+                return false;
+            }
+        }
+
+        var rest = AlphaMask;
+        for (; i < pixels.Length; i++)
+        {
+            rest &= pixels[i];
+        }
+
+        return rest == AlphaMask;
+    }
+
+    /// <summary>Mixes two rows by a weight out of 256, using the vector widths asked for and the scalar path for the rest.</summary>
+    /// <param name="to">The destination row.</param>
+    /// <param name="upper">The row the weight moves away from.</param>
+    /// <param name="lower">The row the weight moves toward.</param>
+    /// <param name="weight">The weight of the lower row, from 0 to 255.</param>
+    /// <param name="wide">Whether to mix 32 bytes at a time first.</param>
+    /// <param name="narrow">Whether to mix 16 bytes at a time next.</param>
+    internal static void MixRows(Span<byte> to, ReadOnlySpan<byte> upper, ReadOnlySpan<byte> lower, uint weight, bool wide, bool narrow)
     {
         if (weight == 0)
         {
@@ -157,8 +175,8 @@ public static class CpuBlend
             return;
         }
 
-        var i = Vector256.IsHardwareAccelerated ? MixRowsWide(to, upper, lower, weight) : 0;
-        if (Vector128.IsHardwareAccelerated)
+        var i = wide ? MixRowsWide(to, upper, lower, weight) : 0;
+        if (narrow)
         {
             var towardLower = Vector128.Create((ushort)weight);
             var towardUpper = Vector128.Create((ushort)(WeightSteps - weight));
