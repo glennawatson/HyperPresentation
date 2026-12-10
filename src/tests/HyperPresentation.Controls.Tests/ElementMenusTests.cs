@@ -260,7 +260,9 @@ public sealed class ElementMenusTests
         _ = driver.Key(Key.Right);
         var back = driver.Host.Menus[0].Source;
         var other = driver.Key(Key.A);
+        var unknown = ElementMenus.Key(driver.Host, (Key)ushort.MaxValue);
 
+        await Assert.That(unknown).IsTrue();
         await Assert.That(wrapped).IsEqualTo(parts.ViewMenu);
         await Assert.That(back).IsEqualTo(parts.File);
         await Assert.That(other).IsTrue();

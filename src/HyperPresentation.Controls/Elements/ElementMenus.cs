@@ -159,15 +159,16 @@ public static class ElementMenus
                 break;
             }
 
-            case Core.Input.Key.Enter or Core.Input.Key.Space or Core.Input.Key.Right when Item(open, open.Highlight) is { HasSubmenu: true } item:
-            {
-                OpenSubmenu(host, open, item, true);
-                break;
-            }
-
+            // Choosing a row with a submenu opens it, as Right does.
             case Core.Input.Key.Enter or Core.Input.Key.Space:
             {
                 Choose(host, depth, open.Highlight);
+                break;
+            }
+
+            case Core.Input.Key.Right when Item(open, open.Highlight) is { HasSubmenu: true } item:
+            {
+                OpenSubmenu(host, open, item, true);
                 break;
             }
 
