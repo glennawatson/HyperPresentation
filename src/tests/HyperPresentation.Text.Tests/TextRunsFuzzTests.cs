@@ -34,7 +34,7 @@ public sealed class TextRunsFuzzTests
     private static Gen<string> Texts { get; } = Gen.Frequency(
         (FuzzCounts.Common, FuzzValues.Text.Select(static text => text ?? string.Empty)),
         (FuzzCounts.Common, Gen.String[Gen.Char[char.MinValue, char.MaxValue], 0, LongestText]),
-        (FuzzCounts.Common, Gen.OneOf("Hello ", "مرحبا ", "שלום ", "नमस्ते ", "こんにちは", "ကမ္ဘာ", "é", "fi ffl", "‍‌", "‮", "😀👍🏽", "\t\n").Array[0, 4]
+        (FuzzCounts.Common, Gen.OneOf("Hello ", "مرحبا ", "שלום ", "नमस्ते ", "こんにちは", "ကမ္ဘာ", "e\u0301", "fi ffl", "\u200d\u200c", "\u202e", "😀👍🏽", "\t\n").Array[0, 4]
             .Select(string.Concat)));
 
     /// <summary>Gets styles: ordinary sizes, sizes outside what is sensible, and every family and weight, defined or not.</summary>

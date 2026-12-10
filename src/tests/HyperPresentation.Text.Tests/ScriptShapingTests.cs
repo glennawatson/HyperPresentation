@@ -19,7 +19,7 @@ public sealed class ScriptShapingTests
     /// <param name="text">The text.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [Arguments("क्षि कर्म स्त्री प्र द्य क़ कं क्‍ष क्‌ष कॉ कौ")]
+    [Arguments("क्षि कर्म स्त्री प्र द्य क़ कं क्\u200dष क्\u200cष कॉ कौ")]
     [Arguments("ক্ষ কি র্ক কো কৌ ক্ম")]
     [Arguments("ਕਿ ਪ੍ਰ ਕੈ ਕੋ ਂ")]
     [Arguments("ક્ષ કિ ર્ક કો")]
@@ -30,7 +30,7 @@ public sealed class ScriptShapingTests
     [Arguments("ക്ഷ കൊ കോ കൗ ര്ക")]
     [Arguments("ក្ក កើ ស្រ្ត ខ្មែរ ភាសាខ្មែរ កោ កៅ កុំ ក្រ")]
     [Arguments("မြန်မာ ကျွန် င်္က ကြီး မြေ ဖျော် ကျ ကြ")]
-    [Arguments("ක්‍ෂ කෙ කො කෝ කෞ ක්‍රි")]
+    [Arguments("ක්\u200dෂ කෙ කො කෝ කෞ ක්\u200dරි")]
     [Arguments("བྱ བྲ ཀྵ ཧྥ")]
     [Arguments("ᠮᠣᠩᠭᠣᠯ ᠬᠡᠯᠡ ᠠ ᠪ")]
     [Arguments("กำ น้ำ ก้า สวัสดี")]
@@ -40,7 +40,7 @@ public sealed class ScriptShapingTests
     [Arguments("Բարեւ")]
     public async Task Shape_BundledScripts_ProducesGlyphs(string text)
     {
-        var face = new BundledScriptFonts().OpenFor(text.Replace("‍", string.Empty, StringComparison.Ordinal).Replace("‌", string.Empty, StringComparison.Ordinal));
+        var face = new BundledScriptFonts().OpenFor(text.Replace("\u200d", string.Empty, StringComparison.Ordinal).Replace("\u200c", string.Empty, StringComparison.Ordinal));
         await Assert.That(face).IsNotNull();
 
         var glyphs = new List<ShapedGlyph>();
@@ -67,7 +67,7 @@ public sealed class ScriptShapingTests
     [Arguments("abc", "RightToLeft", true)]
     [Arguments("אבג", "LeftToRight", false)]
     [Arguments("ـب ـبـ بـ لا لله", "RightToLeft", true)]
-    [Arguments("abc ‫אבג‬ def", "Auto", false)]
+    [Arguments("abc \u202bאבג\u202c def", "Auto", false)]
     [Arguments("a1١٢b", "Auto", false)]
     public async Task Shape_Directions_ResolveTheBase(string text, string direction, bool rightToLeft)
     {

@@ -91,7 +91,7 @@ internal static class PropertyValues
             _ when type == typeof(short) => [short.MinValue, (short)-1, short.MaxValue, (short)0, (short)1],
             _ when type == typeof(uint) => [0U, uint.MaxValue, 1U],
             _ when type == typeof(uint?) => [null, 0U, uint.MaxValue],
-            _ when type == typeof(string) => [null, string.Empty, " ", "‮😀", new string('x', IndexLimit), "text"],
+            _ when type == typeof(string) => [null, string.Empty, " ", "\u202e😀", new string('x', IndexLimit), "text"],
             _ when type == typeof(TimeSpan) => [TimeSpan.MinValue, TimeSpan.Zero, TimeSpan.FromMilliseconds(-1), TimeSpan.MaxValue, TimeSpan.FromSeconds(1)],
             _ when type == typeof(DateOnly) => [DateOnly.MinValue, DateOnly.MaxValue, Today],
             _ when type == typeof(DateOnly?) => [null, DateOnly.MinValue, DateOnly.MaxValue, Today],
