@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Text.Fonts;
 
 namespace HyperPresentation.Text.Shaping;
@@ -40,22 +41,9 @@ internal static class SequenceContext
     /// <param name="index">The index of the first glyph.</param>
     /// <param name="next">Receives the index to continue from.</param>
     /// <returns><see langword="true"/> when a rule matched and its lookups ran.</returns>
-    internal static bool ApplyContext(LayoutEngine run, int subtable, int index, out int next)
-    {
-        next = index + 1;
-        Span<int> positions = stackalloc int[MaxInput];
-        var table = run.Table;
-        var glyph = run.Buffer.Items[index].Glyph;
-        positions[0] = index;
-        var matched = FontBytes.U16(table, subtable) switch
-        {
-            GlyphFormat => ContextFormat1(run, subtable, glyph, positions),
-            ClassFormat => ContextFormat2(run, subtable, glyph, positions),
-            CoverageFormat => ContextFormat3(run, subtable, glyph, positions),
-            _ => null,
-        };
-        return matched is { } rule && Finish(run, rule, positions, out next);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool ApplyContext(LayoutEngine run, int subtable, int index, out int next) =>
+        Apply(run, subtable, index, chained: false, out next);
 
     /// <summary>Applies a chained sequence context subtable.</summary>
     /// <param name="run">The engine.</param>
@@ -63,22 +51,9 @@ internal static class SequenceContext
     /// <param name="index">The index of the first glyph.</param>
     /// <param name="next">Receives the index to continue from.</param>
     /// <returns><see langword="true"/> when a rule matched and its lookups ran.</returns>
-    internal static bool ApplyChain(LayoutEngine run, int subtable, int index, out int next)
-    {
-        next = index + 1;
-        Span<int> positions = stackalloc int[MaxInput];
-        var table = run.Table;
-        var glyph = run.Buffer.Items[index].Glyph;
-        positions[0] = index;
-        var matched = FontBytes.U16(table, subtable) switch
-        {
-            GlyphFormat => ChainFormat1(run, subtable, glyph, positions),
-            ClassFormat => ChainFormat2(run, subtable, glyph, positions),
-            CoverageFormat => ChainFormat3(run, subtable, glyph, positions),
-            _ => null,
-        };
-        return matched is { } rule && Finish(run, rule, positions, out next);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool ApplyChain(LayoutEngine run, int subtable, int index, out int next) =>
+        Apply(run, subtable, index, chained: true, out next);
 
     /// <summary>Matches the glyphs before an index against a rule's backtrack sequence, nearest first.</summary>
     /// <typeparam name="T">The kind of matcher.</typeparam>
@@ -87,21 +62,10 @@ internal static class SequenceContext
     /// <param name="count">The number of glyphs in the sequence.</param>
     /// <param name="index">The index of the first input glyph.</param>
     /// <returns><see langword="true"/> when every glyph fits.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool MatchBacktrack<T>(LayoutEngine run, in T matcher, int count, int index)
-        where T : struct, IGlyphMatcher<T>
-    {
-        var at = index;
-        for (var k = 0; k < count; k++)
-        {
-            at = run.PreviousUnskipped(at);
-            if (at < 0 || !matcher.Matches(run.Table, run.Buffer.Items[at].Glyph, k))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+        where T : struct, IGlyphMatcher<T> =>
+        MatchAround(run, matcher, count, index, forward: false);
 
     /// <summary>Matches the glyphs after an index against a rule's lookahead sequence.</summary>
     /// <typeparam name="T">The kind of matcher.</typeparam>
@@ -110,13 +74,52 @@ internal static class SequenceContext
     /// <param name="count">The number of glyphs in the sequence.</param>
     /// <param name="index">The index of the last input glyph.</param>
     /// <returns><see langword="true"/> when every glyph fits.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool MatchLookahead<T>(LayoutEngine run, in T matcher, int count, int index)
+        where T : struct, IGlyphMatcher<T> =>
+        MatchAround(run, matcher, count, index, forward: true);
+
+    /// <summary>Applies a sequence context or chained sequence context subtable.</summary>
+    /// <param name="run">The engine.</param>
+    /// <param name="subtable">The offset of the subtable.</param>
+    /// <param name="index">The index of the first glyph.</param>
+    /// <param name="chained">Whether the subtable is a chained one, with backtrack and lookahead sequences.</param>
+    /// <param name="next">Receives the index to continue from.</param>
+    /// <returns><see langword="true"/> when a rule matched and its lookups ran.</returns>
+    private static bool Apply(LayoutEngine run, int subtable, int index, bool chained, out int next)
+    {
+        next = index + 1;
+        Span<int> positions = stackalloc int[MaxInput];
+        var glyph = run.Buffer.Items[index].Glyph;
+        positions[0] = index;
+        var matched = (FontBytes.U16(run.Table, subtable), chained) switch
+        {
+            (GlyphFormat, false) => ContextFormat1(run, subtable, glyph, positions),
+            (ClassFormat, false) => ContextFormat2(run, subtable, glyph, positions),
+            (CoverageFormat, false) => ContextFormat3(run, subtable, glyph, positions),
+            (GlyphFormat, true) => ChainFormat1(run, subtable, glyph, positions),
+            (ClassFormat, true) => ChainFormat2(run, subtable, glyph, positions),
+            (CoverageFormat, true) => ChainFormat3(run, subtable, glyph, positions),
+            _ => null,
+        };
+        return matched is { } rule && Finish(run, rule, positions, out next);
+    }
+
+    /// <summary>Matches the glyphs either side of an index against a rule's backtrack or lookahead sequence, nearest first.</summary>
+    /// <typeparam name="T">The kind of matcher.</typeparam>
+    /// <param name="run">The engine.</param>
+    /// <param name="matcher">The matcher.</param>
+    /// <param name="count">The number of glyphs in the sequence.</param>
+    /// <param name="index">The index of the input glyph the sequence starts beside.</param>
+    /// <param name="forward">Whether the sequence runs after the index, as a lookahead does, rather than before it.</param>
+    /// <returns><see langword="true"/> when every glyph fits.</returns>
+    private static bool MatchAround<T>(LayoutEngine run, in T matcher, int count, int index, bool forward)
         where T : struct, IGlyphMatcher<T>
     {
         var at = index;
         for (var k = 0; k < count; k++)
         {
-            at = run.NextUnskipped(at);
+            at = forward ? run.NextUnskipped(at) : run.PreviousUnskipped(at);
             if (at < 0 || !matcher.Matches(run.Table, run.Buffer.Items[at].Glyph, k))
             {
                 return false;

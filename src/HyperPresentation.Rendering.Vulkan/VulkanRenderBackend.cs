@@ -112,15 +112,7 @@ public sealed class VulkanRenderBackend : IRenderBackend
     public bool TryPresentToXlibWindow(nint display, nuint window)
     {
         ObjectDisposedException.ThrowIf(!IsAlive, this);
-        if (VulkanSwapchain.TryCreateForXlib(_context, display, window) is not { } swapchain)
-        {
-            return false;
-        }
-
-        _window?.Dispose();
-        _window = swapchain;
-        swapchain.Resize(Size.Width, Size.Height);
-        return true;
+        return Adopt(VulkanSwapchain.TryCreateForXlib(_context, display, window));
     }
 
     /// <summary>Shows every frame from now on in a Windows window, waiting for the display's refresh.</summary>
@@ -130,15 +122,7 @@ public sealed class VulkanRenderBackend : IRenderBackend
     public bool TryPresentToWin32Window(nint instance, nint window)
     {
         ObjectDisposedException.ThrowIf(!IsAlive, this);
-        if (VulkanSwapchain.TryCreateForWin32(_context, instance, window) is not { } swapchain)
-        {
-            return false;
-        }
-
-        _window?.Dispose();
-        _window = swapchain;
-        swapchain.Resize(Size.Width, Size.Height);
-        return true;
+        return Adopt(VulkanSwapchain.TryCreateForWin32(_context, instance, window));
     }
 
     /// <summary>Shows every frame from now on in a window that takes frames as dmabufs, such as a Wayland window.</summary>
@@ -233,5 +217,21 @@ public sealed class VulkanRenderBackend : IRenderBackend
         var recorded = _ops;
         _ops = _drawn;
         _drawn = recorded;
+    }
+
+    /// <summary>Shows every frame from now on through a new swapchain, replacing any earlier output.</summary>
+    /// <param name="swapchain">The swapchain, or <see langword="null"/> when the GPU could not present to the window.</param>
+    /// <returns><see langword="true"/> when there was a swapchain to adopt.</returns>
+    private bool Adopt(VulkanSwapchain? swapchain)
+    {
+        if (swapchain is null)
+        {
+            return false;
+        }
+
+        _window?.Dispose();
+        _window = swapchain;
+        swapchain.Resize(Size.Width, Size.Height);
+        return true;
     }
 }

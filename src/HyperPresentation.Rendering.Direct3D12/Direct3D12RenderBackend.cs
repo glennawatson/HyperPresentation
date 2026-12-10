@@ -6,6 +6,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Core.Rendering;
+using HyperPresentation.Rendering.Direct3D;
 using HyperPresentation.Rendering.Direct3D12.Interop;
 using HyperPresentation.Windowing.Rendering;
 
@@ -19,21 +20,6 @@ namespace HyperPresentation.Rendering.Direct3D12;
 [DebuggerDisplay("Direct3D12RenderBackend: {Size}")]
 public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
 {
-    /// <summary>The largest channel value.</summary>
-    private const float ChannelMax = 255F;
-
-    /// <summary>The mask of one channel.</summary>
-    private const uint ChannelMask = 0xFF;
-
-    /// <summary>The bit shift of the red channel in 0xAARRGGBB.</summary>
-    private const int RedShift = 16;
-
-    /// <summary>The bit shift of the green channel in 0xAARRGGBB.</summary>
-    private const int GreenShift = 8;
-
-    /// <summary>The bit shift of the alpha channel in 0xAARRGGBB.</summary>
-    private const int AlphaShift = 24;
-
     /// <summary>The slot of the white texture in the view heap.</summary>
     private const int WhiteSlot = 0;
 
@@ -305,14 +291,8 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
     /// <param name="argb">The colour as 0xAARRGGBB.</param>
     private void Clear(uint argb)
     {
-        var premultiplied = PremultipliedColor.FromArgb(argb);
-        var color = stackalloc float[]
-        {
-            ((premultiplied >> RedShift) & ChannelMask) / ChannelMax,
-            ((premultiplied >> GreenShift) & ChannelMask) / ChannelMax,
-            (premultiplied & ChannelMask) / ChannelMax,
-            (premultiplied >> AlphaShift) / ChannelMax,
-        };
+        var color = stackalloc float[ClearColor.Channels];
+        ClearColor.Fill(argb, new(color, ClearColor.Channels));
         CommandListCalls.ClearRenderTarget(_device.List, _device.Target, color);
     }
 
