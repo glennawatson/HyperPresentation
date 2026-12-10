@@ -81,8 +81,7 @@ internal static class GpuBackendChecks
         }
 
         await Assert.That(() => gpu.ReadPixels(tooSmall)).Throws<ArgumentOutOfRangeException>();
-        backend.Dispose();
-        backend.Dispose();
+        Disposal.Twice(backend);
 
         await Assert.That(backend.IsAlive).IsFalse();
         await Assert.That(() => backend.BeginFrame()).Throws<ObjectDisposedException>();

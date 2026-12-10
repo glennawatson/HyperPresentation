@@ -4,6 +4,7 @@
 
 using System.Collections.Concurrent;
 using HyperPresentation.Rendering.Metal;
+using HyperPresentation.Testing;
 using Metal;
 
 namespace HyperPresentation.Platform.MacOS.Tests;
@@ -75,8 +76,7 @@ public sealed class MetalTileSurfaceTests
             using var descriptor = MTLTextureDescriptor.CreateTexture2DDescriptor(MTLPixelFormat.BGRA8Unorm, TileWidth, TileHeight, false);
             using var texture = device.CreateTexture(descriptor)!;
             var uploaded = new MetalTileSurface(TileWidth, TileHeight, retired) { Texture = texture };
-            uploaded.Dispose();
-            uploaded.Dispose();
+            Disposal.Twice(uploaded);
 
             using (Assert.Multiple())
             {

@@ -16,9 +16,6 @@ namespace HyperPresentation.Platform.MacOS.Tests;
 /// </summary>
 public sealed class MetalRenderBackendTests
 {
-    /// <summary>Why a test skips off a Mac.</summary>
-    private const string MacOnly = "Metal only runs on macOS.";
-
     /// <summary>Why a test skips on a Mac with no GPU.</summary>
     private const string NoGpu = "This Mac has no GPU Metal can use.";
 

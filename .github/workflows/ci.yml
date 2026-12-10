@@ -34,9 +34,11 @@ jobs:
       xcodeVersion: '27.2'
       # The Linux runner has no Vulkan driver, so the Vulkan backend's tests, and the Linux windows' GPU parts in their *.Vulkan.cs files,
       # skip there; they run on a machine with a GPU.
+      # The macOS libraries' tests run in an app bundle on the macOS runner, and the window tests drive AppKit from the separate
+      # CocoaWindowRun app; the coverage collector records nothing in either, so their coverage would read as zero.
       # The benchmarks, the example app and the macOS window-run harness are tools, not library code. The helpers in tests/Shared are
       # test code that sits outside any test project, so Sonar would otherwise count them as library code.
-      sonarCoverageExclusions: '**/HyperPresentation.Rendering.Vulkan/**,**/HyperPresentation.Platform.Linux/**/*.Vulkan.cs,**/benchmarks/**,**/examples/**,**/HyperPresentation.CocoaWindowRun/**,**/tests/Shared/**'
+      sonarCoverageExclusions: '**/HyperPresentation.Rendering.Vulkan/**,**/HyperPresentation.Platform.Linux/**/*.Vulkan.cs,**/HyperPresentation.Platform.MacOS/**,**/HyperPresentation.Rendering.Metal/**,**/HyperPresentation.App/PlatformWindows.MacOS.cs,**/benchmarks/**,**/examples/**,**/HyperPresentation.CocoaWindowRun/**,**/tests/Shared/**'
   tools:
     name: Build repository tools
     runs-on: ubuntu-latest

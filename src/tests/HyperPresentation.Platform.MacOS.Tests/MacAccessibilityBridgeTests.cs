@@ -71,8 +71,7 @@ public sealed class MacAccessibilityBridgeTests
         await Assert.That(first.Changes.HasObservers).IsFalse();
         await Assert.That(second.Changes.HasObservers).IsTrue();
 
-        bridge.Dispose();
-        bridge.Dispose();
+        Disposal.Twice(bridge);
 
         await Assert.That(second.Changes.HasObservers).IsFalse();
     }

@@ -37,6 +37,7 @@
     <Compile Include="..\Shared\GpuEdgeFrames.cs" Link="Shared\GpuEdgeFrames.cs" />
     <Compile Include="..\Shared\FakeAccessibleTree.cs" Link="Shared\FakeAccessibleTree.cs" />
     <Compile Include="..\Shared\AccessibleHits.cs" Link="Shared\AccessibleHits.cs" />
+    <Compile Include="..\Shared\Disposal.cs" Link="Shared\Disposal.cs" />
     <!-- Needs the testing platform's generated registration, which exists only for a test run. -->
     <Compile Remove="MacTestProgram.cs;MacTestAppDelegate.cs;MacTestRunner.cs;MacTestOutputReporter.cs" Condition="'$(IsTestProject)' != 'true'" />
     <ProjectReference Include="..\..\HyperPresentation.Platform.MacOS\HyperPresentation.Platform.MacOS.csproj" />
