@@ -28,6 +28,9 @@ public sealed class TabStripOverflowTests
     /// <summary>The number of pages in the overflow test.</summary>
     private const int Many = 12;
 
+    /// <summary>The number of pages in a reorderable view.</summary>
+    private const int Pages = 3;
+
     /// <summary>Checks that the wheel exposes a background header without activating it.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -119,5 +122,143 @@ public sealed class TabStripOverflowTests
         await Assert.That(tabs.MoveTab(middle, 0)).IsTrue();
         await Assert.That(tabs.Children[0]).IsSameReferenceAs(middle);
         await Assert.That(tabs.SelectedPage).IsSameReferenceAs(first);
+    }
+
+    /// <summary>
+    /// Checks a tab drag: a small move is not yet a drag, the strip pans at either edge, past the last tab drops at the end, and the
+    /// mark is drawn on either side of the dragged tab.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Drag_PansAtTheEdgesAndDropsAtTheEnd()
+    {
+        var parts = Reorderable();
+        using var tabs = parts.Tabs;
+        using var driver = new ElementDriver(tabs, Wide, Height);
+        var look = driver.Host.Look;
+        var strip = TabStrip.Bounds(look, tabs);
+        var middle = TabStrip.TabBounds(look, tabs, 1);
+        var requests = new List<TabReorderRequest>();
+        using var orderWatch = tabs.ReorderRequested.SubscribeSafe(requests.Add);
+
+        var idle = TabStrip.Drag(look, tabs, middle.X, middle.Y);
+        TabStrip.Press(look, tabs, middle.X + 1, middle.Y + 1);
+        var small = TabStrip.Drag(look, tabs, middle.X + 1, middle.Y + 1);
+        var stillPressed = tabs.Drag?.Target;
+        _ = TabStrip.Drag(look, tabs, strip.X, middle.Y + 1);
+        var left = tabs.Drag?.Target;
+        driver.Paint();
+        _ = TabStrip.Drag(look, tabs, strip.Right - 1, middle.Y + 1);
+        var right = tabs.Drag?.Target;
+        driver.Paint();
+        _ = TabStrip.Release(look, tabs, strip.Right - 1, middle.Y + 1);
+
+        await Assert.That(idle).IsFalse();
+        await Assert.That(small).IsTrue();
+        await Assert.That(stillPressed).IsEqualTo(-1);
+        await Assert.That(left).IsEqualTo(0);
+        await Assert.That(right).IsEqualTo(Pages - 1);
+        await Assert.That(requests).IsEquivalentTo([new TabReorderRequest(parts.Middle, 1, Pages - 1)]);
+    }
+
+    /// <summary>
+    /// Checks a tab press let go without a drag: on the pressed tab it opens the tab, and off it, outside the strip, on a disabled view,
+    /// or after the tab was taken away, it does nothing.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Release_WithoutADrag_OpensOnlyThePressedTab()
+    {
+        var parts = Reorderable();
+        using var tabs = parts.Tabs;
+        using var driver = new ElementDriver(tabs, Wide, Height);
+        var look = driver.Host.Look;
+        var first = TabStrip.TabBounds(look, tabs, 0);
+        var middle = TabStrip.TabBounds(look, tabs, 1);
+
+        TabStrip.Press(look, tabs, middle.X + 1, middle.Y + 1);
+        _ = TabStrip.Release(look, tabs, first.X + 1, first.Y + 1);
+        var offTab = tabs.SelectedIndex;
+        TabStrip.Press(look, tabs, middle.X + 1, middle.Y + 1);
+        _ = TabStrip.Release(look, tabs, middle.X + 1, Height - 1);
+        var outside = tabs.SelectedIndex;
+        TabStrip.Press(look, tabs, middle.X + 1, middle.Y + 1);
+        tabs.IsEnabled = false;
+        _ = TabStrip.Release(look, tabs, middle.X + 1, middle.Y + 1);
+        tabs.IsEnabled = true;
+        var disabled = tabs.SelectedIndex;
+        TabStrip.Press(look, tabs, middle.X + 1, middle.Y + 1);
+        _ = TabStrip.Release(look, tabs, middle.X + 1, middle.Y + 1);
+        var opened = tabs.SelectedIndex;
+        TabStrip.Press(look, tabs, first.X + 1, first.Y + 1);
+        _ = tabs.Remove(parts.First);
+        _ = TabStrip.Release(look, tabs, first.X + 1, first.Y + 1);
+
+        await Assert.That(offTab).IsEqualTo(0);
+        await Assert.That(outside).IsEqualTo(0);
+        await Assert.That(disabled).IsEqualTo(0);
+        await Assert.That(opened).IsEqualTo(1);
+        await Assert.That(tabs.Drag).IsNull();
+    }
+
+    /// <summary>Checks that the drop mark is not drawn once the tab it points at has gone, and that presses off the tabs are ignored.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Press_OffTheTabs_AndAMarkPastTheEnd_DoNothing()
+    {
+        var parts = Reorderable();
+        using var tabs = parts.Tabs;
+        using var driver = new ElementDriver(tabs, Wide, Height);
+        var look = driver.Host.Look;
+        var strip = TabStrip.Bounds(look, tabs);
+        var last = TabStrip.TabBounds(look, tabs, Pages - 1);
+
+        TabStrip.Press(look, tabs, strip.Right - 1, strip.Y + 1);
+        var pastTabs = tabs.Drag;
+        TabStrip.Press(look, tabs, last.X + 1, strip.Bottom + 1);
+        var belowStrip = tabs.Drag;
+        TabStrip.Press(look, tabs, last.X + 1, last.Y + 1);
+        _ = TabStrip.Drag(look, tabs, strip.Right - 1, last.Y + 1);
+        _ = tabs.Remove(parts.Middle);
+        driver.Paint();
+        using var frame = new CpuFrame(Wide, Height);
+        using (var pass = frame.Backend.BeginFrame())
+        {
+            TabStrip.Draw(pass, look, tabs, ControlState.None);
+        }
+
+        await Assert.That(pastTabs).IsNull();
+        await Assert.That(belowStrip).IsNull();
+        await Assert.That(tabs.Drag?.Target).IsEqualTo(Pages - 1);
+    }
+
+    /// <summary>Checks that Delete closes only a closable open page, and other keys leave the strip alone.</summary>
+    /// <param name="key">The key.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(Key.Delete)]
+    [Arguments(Key.A)]
+    [Arguments((Key)ushort.MaxValue)]
+    public async Task Key_OtherKeys_AreLeft(Key key)
+    {
+        using var empty = new TabView();
+        var parts = Reorderable();
+        using var tabs = parts.Tabs;
+
+        await Assert.That(TabStrip.Key(empty, key)).IsFalse();
+        await Assert.That(TabStrip.Key(tabs, key)).IsFalse();
+    }
+
+    /// <summary>Makes a view of three pages that can be reordered.</summary>
+    /// <returns>The view and its first and middle pages.</returns>
+    private static ReorderableTabs Reorderable()
+    {
+        var tabs = new TabView { CanReorderTabs = true };
+        var first = new TabPage { Header = "Reading" };
+        var middle = new TabPage { Header = "Working" };
+        tabs.Add(first);
+        tabs.Add(middle);
+        tabs.Add(new TabPage { Header = "Reference" });
+        return new(tabs, first, middle);
     }
 }

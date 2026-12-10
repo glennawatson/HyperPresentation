@@ -78,8 +78,9 @@ public static class TabStrip
         var left = strip.X - view.StripOffset;
         for (var i = 0; i < view.Children.Count; i++)
         {
+            // The point is past every tab before this one, so it is in this tab when it is before the tab's end.
             var width = Width(look, view.Children[i], strip.Width);
-            if (x >= left && x < left + width)
+            if (x < left + width)
             {
                 return i;
             }
