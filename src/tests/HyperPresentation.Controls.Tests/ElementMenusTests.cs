@@ -37,6 +37,9 @@ public sealed class ElementMenusTests
     /// <summary>The point size of large menu text.</summary>
     private const int LargeText = 21;
 
+    /// <summary>Two, to halve a length.</summary>
+    private const int Pair = 2;
+
     /// <summary>Checks that explicit menus ignore hover activation, replace the visible list and offer a usable Back row.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -411,6 +414,135 @@ public sealed class ElementMenusTests
         await Assert.That(changed).Contains("G");
         await Assert.That(written).IsEqualTo("Ctrl+X");
         await Assert.That(none).IsEmpty();
+    }
+
+    /// <summary>Verifies that a layout keeps an open submenu beside its row, and closes it once its row is hidden, drawing the hidden row as nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Reflow_KeepsASubmenuOnlyWhileItsRowShows()
+    {
+        var parts = Window();
+        var export = (MenuItem)parts.File.Children[ExportRow];
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        _ = driver.Key(Key.F10);
+        _ = driver.Key(Key.Down);
+        _ = driver.Key(Key.Down);
+        _ = driver.Key(Key.Right);
+        var opened = driver.Host.Menus.Count;
+
+        driver.Resize(Width, Height - 1);
+        var kept = driver.Host.Menus.Count;
+        export.IsVisible = false;
+        driver.Layout();
+        driver.Paint();
+
+        await Assert.That(opened).IsEqualTo(1 + 1);
+        await Assert.That(kept).IsEqualTo(1 + 1);
+        await Assert.That(driver.Host.Menus.Count).IsEqualTo(1);
+    }
+
+    /// <summary>Verifies that a menu from a menu button, and one shown on its own, stay at their place when the window changes size.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Reflow_KeepsButtonAndShownMenusInPlace()
+    {
+        var button = new MenuButton { Text = "Options" };
+        button.Add(new MenuItem { Text = "One" });
+        var column = new Column();
+        column.Add(button);
+        using var driver = new ElementDriver(column, Width, Height);
+        driver.Click(button);
+        var under = driver.Host.Menus[0].Bounds.Y;
+        driver.Resize(Width, Height - 1);
+        var afterButton = driver.Host.Menus[0].Bounds.Y;
+        var menu = new Menu();
+        menu.Add(new MenuItem { Text = "Copy" });
+        driver.Host.ShowMenu(menu, 1, 1);
+        driver.Resize(Width, Height);
+
+        await Assert.That(afterButton).IsEqualTo(under);
+        await Assert.That(driver.Host.Menus[0].Bounds.Y).IsEqualTo(1);
+    }
+
+    /// <summary>
+    /// Verifies a reader with menus open: a point off every menu finds no row, an item of a closed menu keeps its own box and cannot
+    /// be chosen, and an item of an open submenu can.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Reader_ReachesOnlyOpenRows()
+    {
+        var parts = Window();
+        var export = (MenuItem)parts.File.Children[ExportRow];
+        var pdf = (MenuItem)export.Children[0];
+        var night = (MenuItem)parts.ViewMenu.Children[0];
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        using var reader = ElementAccessibility.Attach(driver.Host);
+        driver.Click(parts.File);
+        var exportRow = ElementMenus.RowBounds(driver.Host.Look, driver.Host.Menus[0], ExportRow);
+        _ = driver.Move(exportRow.X + 1, exportRow.Y + 1);
+
+        var off = ElementMenus.Hit(driver.Host, Width - 1, Height - 1);
+        var closedBox = reader.Get(reader.IdOf(night))!.Bounds;
+        var closedChosen = reader.DoAction(reader.IdOf(night), 0);
+        var chosen = reader.DoAction(reader.IdOf(pdf), 0);
+
+        await Assert.That(off).IsNull();
+        await Assert.That(closedBox.Width).IsEqualTo((int)night.Bounds.Width);
+        await Assert.That(closedChosen).IsFalse();
+        await Assert.That(chosen).IsTrue();
+        await Assert.That(driver.Host.IsMenuOpen).IsFalse();
+    }
+
+    /// <summary>Verifies that an empty menu, and the edge of any menu, has no row to find, and a pointer over a menu shown on its own keeps it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Hit_FindsNoRowInAnEmptyMenuOrAnEdge()
+    {
+        var column = new Column();
+        column.Add(new Label { Text = "Body" });
+        using var driver = new ElementDriver(column, Width, Height);
+        driver.Host.ShowMenu(new(), 1, 1);
+        var bounds = driver.Host.Menus[0].Bounds;
+
+        var middle = ElementMenus.Hit(driver.Host, bounds.X + (bounds.Width / Pair), bounds.Y + (bounds.Height / Pair));
+        var edge = ElementMenus.Hit(driver.Host, bounds.X, bounds.Y);
+        var moved = driver.Move(bounds.X + 1, bounds.Y + 1);
+
+        await Assert.That(middle).IsNull();
+        await Assert.That(edge).IsNull();
+        await Assert.That(moved).IsTrue();
+        await Assert.That(driver.Host.IsMenuOpen).IsTrue();
+    }
+
+    /// <summary>Verifies that a menu in a window with no room draws only its frame.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Draw_WithNoRoom_DrawsNoRows()
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        driver.Click(parts.File);
+        driver.Resize(0, Height);
+
+        driver.Paint();
+
+        await Assert.That(driver.Host.Menus[0].Bounds.Width).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies that Right from the menu of a title taken off its bar opens the bar's next title from the start.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Keys_FromARemovedTitle_StartAtTheFirst()
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        driver.Click(parts.File);
+        _ = parts.Bar.Remove(parts.File);
+
+        _ = driver.Key(Key.Right);
+
+        await Assert.That(driver.Host.Menus[0].Source).IsSameReferenceAs(parts.ViewMenu);
     }
 
     /// <summary>Builds a window with a File menu of every kind of row and a View menu.</summary>

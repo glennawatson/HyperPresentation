@@ -159,9 +159,9 @@ public static class ElementMenus
                 break;
             }
 
-            case Core.Input.Key.Enter or Core.Input.Key.Space or Core.Input.Key.Right when open.Highlight >= 0 && Item(open, open.Highlight) is { HasSubmenu: true }:
+            case Core.Input.Key.Enter or Core.Input.Key.Space or Core.Input.Key.Right when Item(open, open.Highlight) is { HasSubmenu: true } item:
             {
-                OpenSubmenu(host, open, true);
+                OpenSubmenu(host, open, item, true);
                 break;
             }
 
@@ -460,7 +460,9 @@ public static class ElementMenus
     private static LayoutRect RootAnchor(ElementHost host, OpenMenu root) => root.Source switch
     {
         MenuButton button => button.Bounds with { Height = button.Bounds.Height + ElementLayout.ListGap(host.Look) },
-        MenuItem title when host.MenuBarOpen is not null => title.Bounds,
+
+        // Only a bar opens a menu of an item at the top, and it is closed with the bar.
+        MenuItem title => title.Bounds,
         _ => root.Anchor,
     };
 
@@ -630,19 +632,21 @@ public static class ElementMenus
             return;
         }
 
-        if (host.OpenMenusOnHover && Item(open, row) is { HasSubmenu: true } item && ElementInput.IsUsable(item))
+        if (host.OpenMenusOnHover && Item(open, row) is { HasSubmenu: true } item)
         {
-            OpenSubmenu(host, open, false);
+            OpenSubmenu(host, open, item, false);
         }
     }
 
     /// <summary>Opens the submenu of the lit row beside it: to its right, or its left when the right has no room.</summary>
     /// <param name="host">The host.</param>
     /// <param name="open">The menu.</param>
+    /// <param name="item">The lit row's item, which has a submenu.</param>
     /// <param name="lightFirst">Whether to light the submenu's first row, as the keyboard does.</param>
-    private static void OpenSubmenu(ElementHost host, OpenMenu open, bool lightFirst)
+    private static void OpenSubmenu(ElementHost host, OpenMenu open, MenuItem item, bool lightFirst)
     {
-        if (Item(open, open.Highlight) is not { HasSubmenu: true } item || !ElementInput.IsUsable(item))
+        // The pointer lights a disabled row too, and its submenu stays shut.
+        if (!ElementInput.IsUsable(item))
         {
             return;
         }
@@ -667,7 +671,8 @@ public static class ElementMenus
             return host.Menus[0].Bounds;
         }
 
-        var row = parent.Highlight >= 0 ? RowBounds(host.Look, parent, parent.Highlight) : parent.Bounds;
+        // A cascade opens from, and reflows beside, its parent's lit row, so the parent always has one.
+        var row = RowBounds(host.Look, parent, parent.Highlight);
         var gap = ElementLayout.ListGap(host.Look);
         var width = SizeOf(host, source).Width;
         var right = parent.Bounds.Right - gap;
@@ -711,7 +716,7 @@ public static class ElementMenus
         {
             CloseBelow(host, depth);
             open.Highlight = row;
-            OpenSubmenu(host, open, true);
+            OpenSubmenu(host, open, item, true);
             return;
         }
 
