@@ -29,7 +29,11 @@ public sealed class CocoaMenuBarTests
             return;
         }
 
-        await Assert.That(CocoaMenuBar.RegisterTargetClass()).IsEqualTo(CocoaMenuBar.TargetClass);
+        // The class is registered once, by the static property, before it is asked for again; calling the registration while
+        // another test first reads the property would race it, and both would make a class.
+        var registered = CocoaMenuBar.TargetClass;
+
+        await Assert.That(CocoaMenuBar.RegisterTargetClass()).IsEqualTo(registered);
     }
 
     /// <summary>A menu opening, an item chosen or Quit chosen after the menu bar is gone does nothing.</summary>
