@@ -193,20 +193,6 @@ internal sealed unsafe class X11Clipboard(nint display, nint window, X11Clipboar
 
     /// <summary>Reads and removes the property another application wrote the pasted text into.</summary>
     /// <returns>The text, or <see langword="null"/> when the property is not bytes of text.</returns>
-    private string? ReadPasted()
-    {
-        nint type;
-        int format;
-        nuint count;
-        nuint remaining;
-        byte* data;
-        if (NativeMethods.XGetWindowProperty(display, window, (nint)atoms.Paste, 0, MaxPasteUnits, 1, 0, &type, &format, &count, &remaining, &data) != 0 || data is null)
-        {
-            return null;
-        }
-
-        var text = format == ByteFormat ? Encoding.UTF8.GetString(data, (int)count) : null;
-        _ = NativeMethods.XFree(data);
-        return text;
-    }
+    private string? ReadPasted() =>
+        X11Property.Read(display, window, (nint)atoms.Paste, MaxPasteUnits, true, 0) is { Format: ByteFormat } pasted ? Encoding.UTF8.GetString(pasted.Data) : null;
 }

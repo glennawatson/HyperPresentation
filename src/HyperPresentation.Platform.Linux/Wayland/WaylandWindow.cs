@@ -388,13 +388,6 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         }
     }
 
-    /// <summary>Tells whether a frame can be handed to the compositor.</summary>
-    /// <param name="disposed">Whether the window is disposed, which another thread can do while a frame is on its way.</param>
-    /// <param name="canSend">Whether the connection still takes requests.</param>
-    /// <param name="size">The size of the frame.</param>
-    /// <returns><see langword="true"/> when the frame can be shown.</returns>
-    internal static bool CanPresent(bool disposed, bool canSend, SurfaceSize size) => !disposed && canSend && !size.IsEmpty;
-
     /// <summary>Handles wl_display events, where an error ends the connection.</summary>
     /// <param name="opcode">The event.</param>
     /// <param name="reader">The event arguments.</param>
@@ -1101,7 +1094,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     private void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride)
     {
         // The backend is made only after the first configure, so the window is always configured here.
-        if (!CanPresent(Volatile.Read(ref _disposed) != 0, _connection.CanSend, size))
+        if (!FramePresentation.CanPresent(Volatile.Read(ref _disposed) != 0, _connection.CanSend, size))
         {
             return;
         }

@@ -33,6 +33,9 @@ public sealed class PortalFileChooserTests(AccessibilityBusFixture fixture)
     /// <summary>How long a test lets the chooser run before it cancels, in milliseconds.</summary>
     private const int CancelAfterMilliseconds = 300;
 
+    /// <summary>How long a test waits for the portal to be asked, in seconds.</summary>
+    private const double WaitSeconds = 15;
+
     /// <summary>Verifies that the chosen files come back as paths, that other addresses are left out, and what the portal was asked.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -40,7 +43,7 @@ public sealed class PortalFileChooserTests(AccessibilityBusFixture fixture)
     {
         RequireBus();
         using var connection = await fixture.Bus!.ConnectAsync();
-        var portal = await FakePortal.StartAsync(connection, new(PortalAnswerKind.Chosen, [FirstUri, "https://example.com/x", SecondUri]));
+        var portal = await FakePortal.StartAsync(connection, new(PortalAnswerKind.Chosen, [FirstUri, "https://example.com/x", "not an address", SecondUri]));
         FilePickerRequest request = new(Folder, null, true, false, "Open a file");
 
         var paths = await PickerFor(request).ToTask();
@@ -122,6 +125,41 @@ public sealed class PortalFileChooserTests(AccessibilityBusFixture fixture)
         await Assert.That(async () => await PickerFor(request).ToTask()).Throws<IOException>();
     }
 
+    /// <summary>Verifies that a session without a bus has no chooser.</summary>
+    /// <param name="address">The session bus address.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(null)]
+    [Arguments("")]
+    public async Task Pick_WithoutASessionBus_GivesNothing(string? address) =>
+        await Assert.That(PortalFileChooser.Pick(new(Folder, null, false, false, "Open"), Parent, address)).IsNull();
+
+    /// <summary>Verifies that a chooser whose bus goes away before it answers ends with an error.</summary>
+    /// <param name="token">Cancels the test.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Pick_WhenTheBusGoesAway_IsAnError(CancellationToken token)
+    {
+        var bus = await PrivateBus.TryStartAsync();
+        if (bus is null)
+        {
+            Skip.Test("dbus-daemon is not installed.");
+            return;
+        }
+
+        await using (bus)
+        {
+            using var connection = await bus.ConnectAsync();
+            var portal = await FakePortal.StartAsync(connection, new(PortalAnswerKind.Silent, []));
+            var picking = PortalFileChooser.Pick(new(Folder, null, false, false, "Open"), Parent, bus.Address)!.ToTask(token);
+            await Assert.That(() => portal.Calls.Count).WaitsFor(static count => count.IsEqualTo(1), TimeSpan.FromSeconds(WaitSeconds), cancellationToken: token);
+
+            await bus.DisposeAsync();
+
+            await Assert.That(async () => await picking).Throws<IOException>();
+        }
+    }
+
     /// <summary>Verifies that a chooser that stays open ends when the caller stops waiting.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -139,19 +177,14 @@ public sealed class PortalFileChooserTests(AccessibilityBusFixture fixture)
     /// <summary>Starts a pick for a request.</summary>
     /// <param name="request">The request.</param>
     /// <returns>The chooser's answer.</returns>
-    private static IObservable<string[]> PickerFor(FilePickerRequest request) => PortalFileChooser.Pick(request, Parent)!;
+    private IObservable<string[]> PickerFor(FilePickerRequest request) => PortalFileChooser.Pick(request, Parent, fixture.Bus!.Address)!;
 
-    /// <summary>Skips the test when there is no private bus, or when the D-Bus library already settled on another session address.</summary>
+    /// <summary>Skips the test when there is no private bus.</summary>
     private void RequireBus()
     {
         if (fixture.Bus is null)
         {
             Skip.Test("dbus-daemon is not installed.");
-        }
-
-        if (DBusAddress.Session != fixture.Bus!.Address)
-        {
-            Skip.Test("The D-Bus library already read a different session bus address.");
         }
     }
 }

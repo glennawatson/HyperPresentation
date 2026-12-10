@@ -67,6 +67,18 @@ public sealed class XkbKeymapEdgeCaseTests
         await Assert.That(keymap!.Symbol(FirstKey, 0, 0)).IsEqualTo((uint)'a');
     }
 
+    /// <summary>Verifies comments of both kinds are skipped, including one that runs to the end of the text with no newline.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Comments_AreSkipped()
+    {
+        SkipUnlessLinux();
+
+        var keymap = Parse($"# a note\n{KeycodesStart}<A> = {FirstKey}; }}; xkb_symbols \"t\" {{ key <A> {{ [ a ] }}; }}; // the end");
+
+        await Assert.That(keymap!.Symbol(FirstKey, 0, 0)).IsEqualTo((uint)'a');
+    }
+
     /// <summary>Verifies an actions list that never closes ends the read without harm.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

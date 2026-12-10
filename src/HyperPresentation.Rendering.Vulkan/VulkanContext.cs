@@ -74,6 +74,9 @@ public sealed unsafe class VulkanContext : IDisposable
     /// <summary>The device handle.</summary>
     private readonly ulong _device;
 
+    /// <summary>One once the context is disposed.</summary>
+    private int _disposed;
+
     /// <summary>Initializes a new instance of the <see cref="VulkanContext"/> class.</summary>
     /// <param name="instance">The instance handle.</param>
     /// <param name="selection">The chosen GPU.</param>
@@ -140,6 +143,12 @@ public sealed unsafe class VulkanContext : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        // A second call would destroy a device and instance that no longer exist, which the driver treats as a fatal error.
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         _ = NativeMethods.DeviceWaitIdle(_device);
         NativeMethods.DestroyDevice(_device, null);
         NativeMethods.DestroyInstance(_instance, null);

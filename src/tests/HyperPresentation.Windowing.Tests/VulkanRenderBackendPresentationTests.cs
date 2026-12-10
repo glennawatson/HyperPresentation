@@ -135,6 +135,24 @@ public sealed class VulkanRenderBackendPresentationTests
         await Assert.That(forWindow).IsNull();
     }
 
+    /// <summary>Verifies a context can be disposed twice, as an owner and a caller that both let it go do.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Context_DisposedTwice_IsFine()
+    {
+        if (VulkanContext.TryCreate() is not { } context)
+        {
+            Skip.Test("This machine has no Vulkan driver.");
+            return;
+        }
+
+        await Assert.That(() =>
+        {
+            context.Dispose();
+            context.Dispose();
+        }).ThrowsNothing();
+    }
+
     /// <summary>Makes a backend on a new context, or skips the test where there is no Vulkan driver.</summary>
     /// <returns>The backend.</returns>
     private static VulkanRenderBackend NewBackend()

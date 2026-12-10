@@ -33,6 +33,9 @@ internal sealed class PrivateBus : IAsyncDisposable
     /// <summary>The daemon process.</summary>
     private readonly Process _daemon;
 
+    /// <summary>One once the bus is disposed.</summary>
+    private int _disposed;
+
     /// <summary>Initializes a new instance of the <see cref="PrivateBus"/> class.</summary>
     /// <param name="daemon">The daemon process.</param>
     /// <param name="address">The address clients connect to.</param>
@@ -48,6 +51,12 @@ internal sealed class PrivateBus : IAsyncDisposable
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
+        // A test can stop the bus early to see how its clients cope, and then dispose it again at the end.
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         if (!_daemon.HasExited)
         {
             _daemon.Kill(true);

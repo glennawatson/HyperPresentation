@@ -160,24 +160,7 @@ internal static unsafe class X11Drops
             return false;
         }
 
-        nint type;
-        int format;
-        nuint count;
-        nuint remaining;
-        byte* list;
-        if (NativeMethods.XGetWindowProperty(display, (nint)data[SourceValue], (nint)atoms.TypeList, 0, MaxListUnits, 0, AtomType, &type, &format, &count, &remaining, &list) != 0 || list is null)
-        {
-            return false;
-        }
-
-        var found = false;
-        for (nuint i = 0; i < count && !found; i++)
-        {
-            found = ((long*)list)[i] == atoms.UriList;
-        }
-
-        _ = NativeMethods.XFree(list);
-        return found;
+        return X11Property.Read(display, (nint)data[SourceValue], (nint)atoms.TypeList, MaxListUnits, false, AtomType) is { } list && list.Longs.Contains((nint)atoms.UriList);
     }
 
     /// <summary>Handles the drop: asks for the files when the drag offers them, and finishes the drag when it does not.</summary>
@@ -219,22 +202,8 @@ internal static unsafe class X11Drops
     /// <param name="window">The window.</param>
     /// <param name="property">The property.</param>
     /// <returns>The paths of the files in the list.</returns>
-    private static string[] ReadPaths(nint display, nint window, nint property)
-    {
-        nint type;
-        int format;
-        nuint count;
-        nuint remaining;
-        byte* data;
-        if (NativeMethods.XGetWindowProperty(display, window, property, 0, MaxListUnits, 1, 0, &type, &format, &count, &remaining, &data) != 0 || data is null)
-        {
-            return [];
-        }
-
-        var text = Encoding.UTF8.GetString(data, (int)count);
-        _ = NativeMethods.XFree(data);
-        return FileUris.PathsOf(text);
-    }
+    private static string[] ReadPaths(nint display, nint window, nint property) =>
+        X11Property.Read(display, window, property, MaxListUnits, true, 0) is { } list ? FileUris.PathsOf(Encoding.UTF8.GetString(list.Data)) : [];
 
     /// <summary>Sends a reply to the source of a drag.</summary>
     /// <param name="display">The display.</param>

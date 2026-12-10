@@ -153,6 +153,9 @@ internal sealed unsafe class X11Peer : IDisposable
     /// <summary>Finalizes an instance of the <see cref="X11Peer"/> class, closing a connection that was never let go.</summary>
     ~X11Peer() => Close();
 
+    /// <summary>Gets the peer's connection to the server.</summary>
+    internal nint Display => _display;
+
     /// <summary>Gets the peer's own window, which owns selections and receives replies.</summary>
     internal nint Window { get; }
 

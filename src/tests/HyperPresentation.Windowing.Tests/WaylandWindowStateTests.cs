@@ -421,20 +421,6 @@ public sealed class WaylandWindowStateTests
         await Assert.That(harness.Compositor.Count(AttachRequest)).IsEqualTo(attached);
     }
 
-    /// <summary>Verifies a frame is shown only by a window that is open, on a connection that takes requests, and with a size.</summary>
-    /// <param name="disposed">Whether the window is disposed.</param>
-    /// <param name="canSend">Whether the connection takes requests.</param>
-    /// <param name="width">The width of the frame.</param>
-    /// <param name="expected">Whether the frame can be shown.</param>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Arguments(false, true, FirstWidth, true)]
-    [Arguments(true, true, FirstWidth, false)]
-    [Arguments(false, false, FirstWidth, false)]
-    [Arguments(false, true, 0, false)]
-    public async Task CanPresent_NeedsAnOpenWindowAConnectionAndASize(bool disposed, bool canSend, int width, bool expected) =>
-        await Assert.That(WaylandWindow.CanPresent(disposed, canSend, new(width, FirstHeight))).IsEqualTo(expected);
-
     /// <summary>Verifies an orderly compositor disconnect reports one close and never asks for another frame.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
