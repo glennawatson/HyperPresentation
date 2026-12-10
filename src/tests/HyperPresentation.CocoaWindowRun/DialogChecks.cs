@@ -6,7 +6,6 @@ using AppKit;
 using Foundation;
 using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Windowing.Windows;
-using ObjCRuntime;
 
 namespace HyperPresentation.CocoaWindowRun;
 
@@ -76,10 +75,9 @@ internal static class DialogChecks
     /// <returns>The timers, which the caller disposes when the session is over.</returns>
     private static EndTimers EndModalLater(Ending ending)
     {
-        var application = NSApplication.SharedApplication;
         NSString[] modes = [new("NSModalPanelRunLoopMode"), new("kCFRunLoopCommonModes")];
-        EndRequest asked = new(application, modes, ending);
-        EndRequest backstop = new(application, modes, Ending.Abort);
+        EndRequest asked = new(new(ending is Ending.PanelOk), modes);
+        EndRequest backstop = new(new(pressOk: false), modes);
         return new(
             new(static state => ((EndRequest)state!).Send(), asked, EndAfterMilliseconds, Timeout.Infinite),
             new(static state => ((EndRequest)state!).Send(), backstop, AbortAfterMilliseconds, Timeout.Infinite));
@@ -120,19 +118,12 @@ internal static class DialogChecks
     }
 
     /// <summary>One request to end a modal session, made from a timer's thread.</summary>
-    /// <param name="application">The application object.</param>
-    /// <param name="modes">The run loop modes the call is made in.</param>
-    /// <param name="ending">How the session ends.</param>
-    private sealed class EndRequest(NSApplication application, NSString[] modes, Ending ending)
+    /// <param name="ender">The object that ends the session on the main thread.</param>
+    /// <param name="modes">The run loop modes the call is made in, which include the modal panel's.</param>
+    private sealed class EndRequest(ModalEnder ender, NSString[] modes)
     {
-        /// <summary>Asks the main thread to end the session. The call is made from the timer's thread, which is what the main thread's run loop is for.</summary>
-        internal void Send()
-        {
-            // The timer runs on a pool thread, and AppKit takes the ending on the main thread while the modal loop runs.
-            NSObject receiver = ending is Ending.PanelOk ? application.ModalWindow! : application;
-            var action = new Selector(ending is Ending.PanelOk ? "ok:" : "abortModal");
-            receiver.PerformSelector(action, NSThread.MainThread, null, false, modes);
-        }
+        /// <summary>Asks the main thread to end the session. AppKit answers only on the main thread, so the timer's thread hands the work over.</summary>
+        internal void Send() => ender.PerformSelector(new(ModalEnder.EndSelector), NSThread.MainThread, null, false, modes);
     }
 
     /// <summary>The two timers of one modal session.</summary>
