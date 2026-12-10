@@ -141,14 +141,9 @@ internal static class ArabicJoining
     }
 
     /// <summary>Changes the form of a letter when the letter after it joins it: a final form becomes medial, an isolated one initial.</summary>
-    /// <param name="mask">The letter's mask so far.</param>
+    /// <param name="mask">The letter's mask so far, final or isolated: only a letter that joins forward is joined, and its form is one of those.</param>
     /// <returns>The new mask.</returns>
-    private static uint JoinNext(uint mask) => mask switch
-    {
-        ShapeMasks.Final => ShapeMasks.Medial,
-        ShapeMasks.Isolated => ShapeMasks.Initial,
-        _ => mask,
-    };
+    private static uint JoinNext(uint mask) => mask == ShapeMasks.Final ? ShapeMasks.Medial : ShapeMasks.Initial;
 
     /// <summary>Gets the joining type of an Arabic letter or mark.</summary>
     /// <param name="codePoint">The character.</param>

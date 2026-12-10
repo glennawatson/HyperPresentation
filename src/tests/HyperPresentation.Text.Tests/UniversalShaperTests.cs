@@ -33,6 +33,12 @@ public sealed class UniversalShaperTests
     [Arguments("0D9A 0DD9 0D9B 0DDB", "0DD9 0D9A 0DDB 0D9B")]
     [Arguments("0D9A 0041 0DD9", "0D9A 0041 0DD9")]
     [Arguments("0D9A 0D81 0D83 0DD9", "0DD9 0D9A 0D81 0D83")]
+    [Arguments("0D84 0DD9", "0D84 0DD9")]
+    [Arguments("0D97 0DD9", "0D97 0DD9")]
+    [Arguments("0DC7 0DD9", "0DC7 0DD9")]
+    [Arguments("0D9A 0DE6 0DD9", "0D9A 0DE6 0DD9")]
+    [Arguments("0D9A 0DF4 0DD9", "0D9A 0DF4 0DD9")]
+    [Arguments("0D9A 0D84 0DD9", "0D9A 0D84 0DD9")]
     public async Task ReorderSinhala_MovesLeftVowelSigns(string before, string after) =>
         await Assert.That(HexGlyphs.Apply(before, UniversalShaper.ReorderSinhala)).IsEqualTo(after);
 }

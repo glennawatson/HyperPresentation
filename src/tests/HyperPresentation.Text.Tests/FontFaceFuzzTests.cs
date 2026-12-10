@@ -55,7 +55,7 @@ public sealed class FontFaceFuzzTests
     private static Gen<string> Texts { get; } = Gen.Frequency(
         (FuzzCounts.Common, FuzzValues.Text.Select(static text => text ?? string.Empty)),
         (FuzzCounts.Common, Gen.String[Gen.Char[char.MinValue, char.MaxValue], 0, LongestText]),
-        (FuzzCounts.Common, Gen.OneOf("Hello", "مرحبا", "שלום", "नमस्ते", "こんにちは", "ကမ္ဘာ", "é", "fi ffl", "‍‌")));
+        (FuzzCounts.Common, Gen.OneOf("Hello", "مرحبا", "שלום", "नमस्ते", "こんにちは", "ကမ္ဘာ", "e\u0301", "fi ffl", "\u200d\u200c")));
 
     /// <summary>Gets sizes, ordinary and not.</summary>
     private static Gen<float> Sizes { get; } = Gen.Frequency(

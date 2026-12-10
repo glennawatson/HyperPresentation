@@ -71,11 +71,24 @@ internal sealed class FallbackFonts
     /// <summary>The font files that were kept, so they are not read again.</summary>
     private readonly HashSet<string> _keptFiles = [with(StringComparer.Ordinal)];
 
-    /// <summary>The system's font files, likeliest first; listed the first time a font is looked for.</summary>
+    /// <summary>The folders searched for font files.</summary>
+    private readonly string[] _folders;
+
+    /// <summary>The font files in the folders, likeliest first; listed the first time a font is looked for.</summary>
     private string[]? _files;
 
     /// <summary>How many font files have been read.</summary>
     private int _read;
+
+    /// <summary>Initializes a new instance of the <see cref="FallbackFonts"/> class that searches the system's font folders.</summary>
+    internal FallbackFonts()
+        : this(FontFolders())
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="FallbackFonts"/> class that searches some folders.</summary>
+    /// <param name="folders">The folders, which may not all exist.</param>
+    internal FallbackFonts(string[] folders) => _folders = folders;
 
     /// <summary>Lists the folders a system keeps fonts in.</summary>
     /// <param name="isWindows">Whether the system is Windows.</param>
@@ -156,13 +169,14 @@ internal sealed class FallbackFonts
                 Environment.GetFolderPath(Environment.SpecialFolder.Fonts),
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
 
-    /// <summary>Lists the system's font files, likeliest first.</summary>
+    /// <summary>Lists the font files in some folders, likeliest first.</summary>
+    /// <param name="folders">The folders, which may not all exist.</param>
     /// <returns>The files.</returns>
-    private static string[] ListFiles()
+    private static string[] ListFiles(string[] folders)
     {
         var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
         var files = new List<string>();
-        foreach (var folder in FontFolders())
+        foreach (var folder in folders)
         {
             if (!Directory.Exists(folder))
             {
@@ -263,7 +277,7 @@ internal sealed class FallbackFonts
     /// <returns>The font, or <see langword="null"/>.</returns>
     private FontFace? Search(Rune rune)
     {
-        var files = _files ??= ListFiles();
+        var files = _files ??= ListFiles(_folders);
         var budget = FilesPerSearch;
 
         // Fonts named for the character's script come first, so the general search rarely has to run.

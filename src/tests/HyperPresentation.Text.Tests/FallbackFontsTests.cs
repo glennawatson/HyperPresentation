@@ -2,17 +2,11 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using TUnit.Core.Enums;
-
 namespace HyperPresentation.Text.Tests;
 
 /// <summary>Checks that fonts are found for characters the bundled face lacks: in the user's font folders, then in the bundled script fonts.</summary>
-[NotInParallel]
 public sealed class FallbackFontsTests
 {
-    /// <summary>The environment variable the user's home folder comes from.</summary>
-    private const string Home = "HOME";
-
     /// <summary>The first character of the range the wanted font has, in a private use plane.</summary>
     private const int WantedFirst = 0xF0000;
 
@@ -43,19 +37,19 @@ public sealed class FallbackFontsTests
     /// <summary>The name of a font file.</summary>
     private const string Extension = ".ttf";
 
-    /// <summary>Verifies that the font folders are searched, damaged and oversized files are skipped, and a missing character is remembered.</summary>
+    /// <summary>
+    /// Verifies that the font folders are searched, a folder that does not exist and damaged and oversized files are skipped, a
+    /// missing character is remembered, and a character no folder has comes from the bundled script fonts.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [ExcludeOn(OS.Windows)]
-    public async Task Find_SearchesTheUsersFontFolders()
+    public async Task Find_SearchesTheFontFolders()
     {
         var home = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var saved = Environment.GetEnvironmentVariable(Home);
         try
         {
-            WriteFonts(home);
-            Environment.SetEnvironmentVariable(Home, home);
-            var fallback = new FallbackFonts();
+            var fonts = WriteFonts(home);
+            var fallback = new FallbackFonts([Path.Combine(home, "missing"), fonts]);
 
             await Assert.That(fallback.Find(new(Nowhere))).IsNull();
             await Assert.That(fallback.Find(new(Nowhere))).IsNull();
@@ -71,7 +65,6 @@ public sealed class FallbackFontsTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable(Home, saved);
             Directory.Delete(home, true);
         }
     }
@@ -81,7 +74,7 @@ public sealed class FallbackFontsTests
     [Test]
     public async Task Find_ManyMissingCharacters_ClearsTheMemory()
     {
-        var fallback = new FallbackFonts();
+        var fallback = new FallbackFonts([]);
 
         for (var i = 0; i < ManyCount; i++)
         {
@@ -109,10 +102,11 @@ public sealed class FallbackFontsTests
     }
 
     /// <summary>Writes the font files the search reads.</summary>
-    /// <param name="home">The folder standing in for the user's home folder.</param>
-    private static void WriteFonts(string home)
+    /// <param name="home">The folder to write them under.</param>
+    /// <returns>The folder the fonts are in.</returns>
+    private static string WriteFonts(string home)
     {
-        var fonts = OperatingSystem.IsMacOS() ? Path.Combine(home, "Library", "Fonts") : Path.Combine(home, ".fonts");
+        var fonts = Path.Combine(home, "fonts");
         _ = Directory.CreateDirectory(fonts);
         File.WriteAllText(Path.Combine(fonts, "readme.txt"), "not a font");
         File.WriteAllBytes(Path.Combine(fonts, $"{First}-Broken{Extension}"), "not a font at all"u8);
@@ -136,5 +130,6 @@ public sealed class FallbackFontsTests
         File.WriteAllBytes(Path.Combine(fonts, $"{First}-Wanted{Extension}"), wanted);
         var collection = SfntBuilder.Collection(TestFonts.CharacterTables('c', 'c'), TestFonts.CharacterTables(CollectionOnly, CollectionOnly));
         File.WriteAllBytes(Path.Combine(fonts, $"{First}-Collection.ttc"), collection);
+        return fonts;
     }
 }

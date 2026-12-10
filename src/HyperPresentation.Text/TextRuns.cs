@@ -69,8 +69,8 @@ public sealed class TextRuns : IDisposable
     /// <summary>Gets the height of a line of text, from the top of its run to the bottom.</summary>
     /// <param name="style">The style.</param>
     /// <returns>The height in pixels, with a pixel of room above and below; never negative, and at most <see cref="int.MaxValue"/>.</returns>
-    public int LineHeight(in TextStyle style) =>
-        FaceOf(style) is { } face ? (int)Math.Clamp(Math.Ceiling((double)face.Ascent(style.Size) + face.Descent(style.Size)) + Padding + Padding, 0, int.MaxValue) : 0;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public int LineHeight(in TextStyle style) => LineHeightOf(FaceOf(style), style.Size);
 
     /// <summary>Measures text without keeping or drawing anything; it allocates nothing.</summary>
     /// <param name="text">The text.</param>
@@ -137,6 +137,13 @@ public sealed class TextRuns : IDisposable
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => Clear();
+
+    /// <summary>Gets the height of a line of text in a face.</summary>
+    /// <param name="face">The face, or <see langword="null"/> when no bundled face could be read.</param>
+    /// <param name="size">The size in pixels per em.</param>
+    /// <returns>The height in pixels, with a pixel of room above and below; 0 with no face, never negative, and at most <see cref="int.MaxValue"/>.</returns>
+    internal static int LineHeightOf(FontFace? face, float size) =>
+        face is null ? 0 : (int)Math.Clamp(Math.Ceiling((double)face.Ascent(size) + face.Descent(size)) + Padding + Padding, 0, int.MaxValue);
 
     /// <summary>Gets the face a style draws with: the bundled face of its family and weight, else the sans regular.</summary>
     /// <param name="style">The style.</param>

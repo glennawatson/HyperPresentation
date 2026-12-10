@@ -225,13 +225,18 @@ internal static class IndicData
     /// <param name="block">The start of the block.</param>
     /// <param name="offset">The sign's place in the block.</param>
     /// <returns><see langword="true"/> for the signs that precede the consonant.</returns>
-    private static bool IsMatraBefore(int block, int offset) => block switch
+    private static bool IsMatraBefore(int block, int offset)
     {
-        Devanagari or Gurmukhi => offset == SignIOffset,
-        Bengali => offset == SignIOffset || offset is BengaliSignEOffset or LastPreSignOffset,
-        Tamil or Malayalam => offset is >= SignEOffset and <= LastPreSignOffset,
-        _ => false,
-    };
+        // Plain tests rather than a switch: the switch's search tree has a leg no block in the Indic range can take.
+        if (block is Devanagari or Gurmukhi)
+        {
+            return offset == SignIOffset;
+        }
+
+        return block == Bengali
+            ? offset is SignIOffset or BengaliSignEOffset or LastPreSignOffset
+            : block is Tamil or Malayalam && offset is >= SignEOffset and <= LastPreSignOffset;
+    }
 
     /// <summary>A two-part vowel sign and its parts.</summary>
     /// <param name="Sign">The vowel sign.</param>
