@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using System.Text;
 using HyperPresentation.Core.Accessibility;
 using Tmds.DBus.Protocol;
 
@@ -29,7 +30,7 @@ internal static class AtSpiDispatcher
     internal static void Handle(AtSpiSession session, MethodContext context)
     {
         var request = context.Request;
-        if (!AtSpiPaths.TryParse(request.PathAsString ?? string.Empty, session.RootId, out var id) || session.Tree.Get(id) is not { } node)
+        if (!AtSpiPaths.TryParse(Encoding.UTF8.GetString(request.Path), session.RootId, out var id) || session.Tree.Get(id) is not { } node)
         {
             context.ReplyError(UnknownObjectError, "There is no such element.");
             return;
@@ -37,8 +38,10 @@ internal static class AtSpiDispatcher
 
         var call = new AtSpiCall(session, node, context);
         var reader = request.GetBodyReader();
-        var interfaceName = request.InterfaceAsString ?? string.Empty;
-        var member = request.MemberAsString ?? string.Empty;
+
+        // A method call always names its member and the bus checks it; an unset one reads as empty text.
+        var interfaceName = Encoding.UTF8.GetString(request.Interface);
+        var member = Encoding.UTF8.GetString(request.Member);
         if (interfaceName == AtSpiNames.PropertiesInterface)
         {
             HandleProperties(call, member, ref reader);

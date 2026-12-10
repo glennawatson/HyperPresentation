@@ -66,6 +66,24 @@ public sealed class WaylandWindowStateTests
     /// <summary>The name of the display variable.</summary>
     private const string WaylandDisplay = "WAYLAND_DISPLAY";
 
+    /// <summary>The request that attaches a buffer to the surface.</summary>
+    private const string AttachRequest = "wl_surface.attach";
+
+    /// <summary>An object number the window never made.</summary>
+    private const uint UnknownObject = 0xFFFFFF00;
+
+    /// <summary>The wl_display event that says an object number is free again.</summary>
+    private const int DisplayDeleteId = 1;
+
+    /// <summary>The wl_output event that describes the screen's geometry.</summary>
+    private const int OutputGeometry = 0;
+
+    /// <summary>The bytes a quitting compositor reads at a time.</summary>
+    private const int QuitReadBytes = 4096;
+
+    /// <summary>How long a quitting compositor waits for more requests before it closes, in microseconds.</summary>
+    private const int QuitQuietMicroseconds = 500_000;
+
     /// <summary>Verifies the window sets its application id, takes the size the compositor gives and asks for a frame the compositor draws.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -326,6 +344,87 @@ public sealed class WaylandWindowStateTests
         harness.Compositor.SendError(1, ErrorCode, "bad request");
 
         await Assert.That(() => harness.PumpUntil(static () => false)).Throws<IOException>();
+    }
+
+    /// <summary>Verifies a compositor that closes the connection while the window is being set up is reported.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Open_OnACompositorThatQuitsDuringSetup_Fails()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Skip.Test("Wayland is on Linux.");
+            return;
+        }
+
+        var folder = Directory.CreateTempSubdirectory("hp-wayland-").FullName;
+        try
+        {
+            var path = Path.Combine(folder, "socket");
+            using var listener = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.Unix, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Unspecified);
+            listener.Bind(new System.Net.Sockets.UnixDomainSocketEndPoint(path));
+            listener.Listen(1);
+            using var scope = new EnvironmentVariableScope(WaylandDisplay, path);
+
+            // The compositor reads the window's first requests, so the window sees an orderly end rather than a reset.
+            var quitting = Task.Run(() =>
+            {
+                using var peer = listener.Accept();
+                var buffer = new byte[QuitReadBytes];
+                var read = 0;
+                while (peer.Poll(QuitQuietMicroseconds, System.Net.Sockets.SelectMode.SelectRead) && peer.Receive(buffer) is > 0 and var count)
+                {
+                    read += count;
+                }
+
+                return read;
+            });
+
+            await Assert.That(static () => new WaylandWindow(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), ApplicationId)).Throws<EndOfStreamException>();
+            await Assert.That(await quitting).IsGreaterThan(0);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    /// <summary>Verifies display events other than an error, output events other than the scale, and releases of buffers the window never made are ignored.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task UnusedCompositorEvents_AreIgnored()
+    {
+        using var harness = WaylandWindowHarness.Start();
+        using (var pass = harness.Window.Backend.BeginFrame())
+        {
+            pass.Clear(0);
+        }
+
+        harness.Compositor.SendTo(1, DisplayDeleteId, UnknownObject);
+        harness.Compositor.SendTo(harness.Compositor.IdOf("wl_output"), OutputGeometry);
+        harness.Compositor.SendTo(UnknownObject, 0);
+
+        await Assert.That(harness.Flush()).IsTrue();
+        await Assert.That(harness.Window.Scale).IsEqualTo(1D);
+    }
+
+    /// <summary>Verifies an empty frame is not handed to the compositor.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task EmptyFrame_IsNotShown()
+    {
+        using var harness = WaylandWindowHarness.Start();
+        await Assert.That(harness.Flush()).IsTrue();
+        var attached = harness.Compositor.Count(AttachRequest);
+
+        harness.Window.Backend.Resize(default);
+        using (var pass = harness.Window.Backend.BeginFrame())
+        {
+            pass.Clear(0);
+        }
+
+        await Assert.That(harness.Flush()).IsTrue();
+        await Assert.That(harness.Compositor.Count(AttachRequest)).IsEqualTo(attached);
     }
 
     /// <summary>Verifies an orderly compositor disconnect reports one close and never asks for another frame.</summary>

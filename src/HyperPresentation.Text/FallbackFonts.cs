@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace HyperPresentation.Text;
@@ -61,7 +62,7 @@ internal sealed class FallbackFonts
     /// <summary>The fonts that have helped so far.</summary>
     private readonly List<FontFace> _kept = [];
 
-    /// <summary>The font that had a character of each block the last time one was looked for.</summary>
+    /// <summary>The first font found to have a character of each block.</summary>
     private readonly Dictionary<int, FontFace> _byBlock = [];
 
     /// <summary>The characters no font was found for.</summary>
@@ -70,25 +71,57 @@ internal sealed class FallbackFonts
     /// <summary>The font files that were kept, so they are not read again.</summary>
     private readonly HashSet<string> _keptFiles = [with(StringComparer.Ordinal)];
 
-    /// <summary>The system's font files, likeliest first; listed the first time a font is looked for.</summary>
+    /// <summary>The folders searched for font files.</summary>
+    private readonly string[] _folders;
+
+    /// <summary>The font files in the folders, likeliest first; listed the first time a font is looked for.</summary>
     private string[]? _files;
 
     /// <summary>How many font files have been read.</summary>
     private int _read;
+
+    /// <summary>Initializes a new instance of the <see cref="FallbackFonts"/> class that searches the system's font folders.</summary>
+    internal FallbackFonts()
+        : this(FontFolders())
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="FallbackFonts"/> class that searches some folders.</summary>
+    /// <param name="folders">The folders, which may not all exist.</param>
+    internal FallbackFonts(string[] folders) => _folders = folders;
+
+    /// <summary>Lists the folders a system keeps fonts in.</summary>
+    /// <param name="isWindows">Whether the system is Windows.</param>
+    /// <param name="isMacOS">Whether the system is macOS.</param>
+    /// <param name="places">The user's folders the font folders are found from.</param>
+    /// <returns>The folders, which may not all exist; any other system is searched as Linux is.</returns>
+    internal static string[] FontFolders(bool isWindows, bool isMacOS, FontPlaces places)
+    {
+        if (isWindows)
+        {
+            return [places.SystemFonts, Path.Combine(places.LocalData, "Microsoft", "Windows", "Fonts")];
+        }
+
+        return isMacOS
+            ? ["/System/Library/Fonts", "/Library/Fonts", Path.Combine(places.Home, "Library", "Fonts")]
+            : ["/usr/share/fonts", "/usr/local/share/fonts", Path.Combine(places.Home, ".local", "share", "fonts"), Path.Combine(places.Home, ".fonts")];
+    }
 
     /// <summary>Finds a system font that has a character.</summary>
     /// <param name="rune">The character.</param>
     /// <returns>The font, or <see langword="null"/> when none was found.</returns>
     internal FontFace? Find(Rune rune)
     {
-        if (_byBlock.TryGetValue(rune.Value >> BlockShift, out var known) && known.Has(rune))
-        {
-            return known;
-        }
-
+        // A character no font was found for stays without one, even once its block keeps a font that has it, as a later search can
+        // find such a font after this one ran out of files to read. Otherwise the same text would measure differently the next time.
         if (_missing.Contains(rune.Value))
         {
             return null;
+        }
+
+        if (_byBlock.TryGetValue(rune.Value >> BlockShift, out var known) && known.Has(rune))
+        {
+            return known;
         }
 
         var found = FindKept(rune) ?? Search(rune) ?? Bundled(rune);
@@ -103,7 +136,9 @@ internal sealed class FallbackFonts
             return null;
         }
 
-        _byBlock[rune.Value >> BlockShift] = found;
+        // The block keeps the first font found for it. Replacing it would move characters already drawn in that font to another
+        // font that also has them, so the same text would measure differently from one call to the next.
+        _ = _byBlock.TryAdd(rune.Value >> BlockShift, found);
         return found;
     }
 
@@ -128,27 +163,24 @@ internal sealed class FallbackFonts
 
     /// <summary>Lists the folders the system keeps fonts in.</summary>
     /// <returns>The folders, which may not all exist.</returns>
-    private static string[] FontFolders()
-    {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (OperatingSystem.IsWindows())
-        {
-            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            return [Environment.GetFolderPath(Environment.SpecialFolder.Fonts), Path.Combine(local, "Microsoft", "Windows", "Fonts")];
-        }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static string[] FontFolders() =>
+        FontFolders(
+            OperatingSystem.IsWindows(),
+            OperatingSystem.IsMacOS(),
+            new(
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                Environment.GetFolderPath(Environment.SpecialFolder.Fonts),
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
 
-        return OperatingSystem.IsMacOS()
-            ? ["/System/Library/Fonts", "/Library/Fonts", Path.Combine(home, "Library", "Fonts")]
-            : ["/usr/share/fonts", "/usr/local/share/fonts", Path.Combine(home, ".local", "share", "fonts"), Path.Combine(home, ".fonts")];
-    }
-
-    /// <summary>Lists the system's font files, likeliest first.</summary>
+    /// <summary>Lists the font files in some folders, likeliest first.</summary>
+    /// <param name="folders">The folders, which may not all exist.</param>
     /// <returns>The files.</returns>
-    private static string[] ListFiles()
+    private static string[] ListFiles(string[] folders)
     {
         var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
         var files = new List<string>();
-        foreach (var folder in FontFolders())
+        foreach (var folder in folders)
         {
             if (!Directory.Exists(folder))
             {
@@ -188,7 +220,11 @@ internal sealed class FallbackFonts
 
             bytes = File.ReadAllBytes(path);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (IOException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException)
         {
             return null;
         }
@@ -245,7 +281,7 @@ internal sealed class FallbackFonts
     /// <returns>The font, or <see langword="null"/>.</returns>
     private FontFace? Search(Rune rune)
     {
-        var files = _files ??= ListFiles();
+        var files = _files ??= ListFiles(_folders);
         var budget = FilesPerSearch;
 
         // Fonts named for the character's script come first, so the general search rarely has to run.

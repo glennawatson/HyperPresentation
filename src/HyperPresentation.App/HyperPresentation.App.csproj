@@ -10,4 +10,8 @@
     <ProjectReference Include="..\HyperPresentation.Platform.Windows\HyperPresentation.Platform.Windows.csproj" />
     <ProjectReference Include="..\HyperPresentation.Platform.MacOS\HyperPresentation.Platform.MacOS.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.App.Tests" />
+  </ItemGroup>
 </Project>

@@ -7,6 +7,7 @@ using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests;

@@ -12,6 +12,9 @@ namespace HyperPresentation.Windowing.Tests;
 /// </summary>
 internal static class XServerHost
 {
+    /// <summary>The variable a run sets to 1 when its Wayland session is headless, so a rootful Xwayland shows on no desktop.</summary>
+    private const string HeadlessWaylandVariable = "HYPERPRESENTATION_HEADLESS_WAYLAND";
+
     /// <summary>The longest the server may take to start, in seconds.</summary>
     private const double TimeoutSeconds = 30;
 
@@ -97,10 +100,16 @@ internal static class XServerHost
             return null;
         }
 
-        // Only the headless Xvfb is used: Xwayland would put its screen on the developer's desktop as a window. The server picks a
-        // free display itself and prints which when it is ready, so two test runs at once cannot choose the same one.
-        return Find("Xvfb") is { } xvfb
-            ? new(xvfb, ["-displayfd", "1", "-screen", "0", "1280x800x24", "-nolisten", "tcp"]) { UseShellExecute = false, RedirectStandardOutput = true }
+        // The headless Xvfb comes first. A rootful Xwayland would put its screen on the developer's desktop as a window, so it is
+        // used only when the run says its Wayland session is headless, as "kwin_wayland --virtual" is. The server picks a free display
+        // itself and prints which when it is ready, so two test runs at once cannot choose the same one.
+        if (Find("Xvfb") is { } xvfb)
+        {
+            return new(xvfb, ["-displayfd", "1", "-screen", "0", "1280x800x24", "-nolisten", "tcp"]) { UseShellExecute = false, RedirectStandardOutput = true };
+        }
+
+        return Environment.GetEnvironmentVariable(HeadlessWaylandVariable) == "1" && Find("Xwayland") is { } xwayland
+            ? new(xwayland, ["-displayfd", "1", "-geometry", "1280x800", "-nolisten", "tcp"]) { UseShellExecute = false, RedirectStandardOutput = true }
             : null;
     }
 

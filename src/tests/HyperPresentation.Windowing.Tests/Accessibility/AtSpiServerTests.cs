@@ -5,7 +5,9 @@
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Platform.Linux.Accessibility;
 using HyperPresentation.Platform.Linux.Accessibility.AtSpi;
+using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using Tmds.DBus.Protocol;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
@@ -91,6 +93,49 @@ public sealed class AtSpiServerTests(AccessibilityBusFixture fixture)
 
         await Assert.That(heard.Text).IsEqualTo("Hello");
         await Assert.That(heard.Path).IsEqualTo(ScriptedAccessibleTree.WindowPath);
+    }
+
+    /// <summary>Verifies that a connection to the accessibility bus that fails gives no server and logs why.</summary>
+    /// <param name="io">Whether the failure is an I/O error rather than a D-Bus connection error.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task CarryOnUnconnected_FailedConnection_GivesNothing(bool io)
+    {
+        var logger = new RecordingLogger();
+        using var bus = new DBusConnection(DeadAddress);
+        Exception failure = io ? new IOException("lost") : new DBusConnectionException("refused");
+
+        var server = await AtSpiServer.CarryOnUnconnected(Signal.Throw<AtSpiServer?>(failure), bus, logger).ToTask();
+
+        await Assert.That(server).IsNull();
+        await Assert.That(logger.Entries.Single().Exception).IsSameReferenceAs(failure);
+    }
+
+    /// <summary>Verifies that each way the registry can refuse, time out or lose the bus counts as not accepted yet.</summary>
+    /// <param name="kind">Which failure: a refusal, a lost connection, a time-out or an I/O error.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("refused")]
+    [Arguments("lost")]
+    [Arguments("timeout")]
+    [Arguments("io")]
+    public async Task CarryOnRefused_EachFailure_IsNotAcceptedYet(string kind)
+    {
+        var logger = new RecordingLogger();
+        Exception failure = kind switch
+        {
+            "refused" => new DBusErrorReplyException("org.a11y.Refused", "no"),
+            "lost" => new DBusConnectionException("lost"),
+            "timeout" => new TimeoutException(),
+            _ => new IOException("lost"),
+        };
+
+        var accepted = await AtSpiServer.CarryOnRefused(Signal.Throw<bool>(failure), logger).ToTask();
+
+        await Assert.That(accepted).IsFalse();
+        await Assert.That(logger.Entries.Single().Exception).IsSameReferenceAs(failure);
     }
 
     /// <summary>Skips the test when there is no D-Bus daemon to run it on.</summary>

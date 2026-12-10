@@ -14,9 +14,6 @@ namespace HyperPresentation.Text.Tests;
 /// </summary>
 public sealed class PublicMemberFuzzTests
 {
-    /// <summary>Why the rasterizer's members are left to their own test.</summary>
-    private const string RasterizerTest = "Takes edges as a span, which reflection cannot pass; OutlineRasterizerFuzzTests rasterises any edges into any mask.";
-
     /// <summary>Why the text runs are left to their own test.</summary>
     private const string RunsTest = "Owns the surfaces it draws text into; TextRunsFuzzTests lays out, measures and draws any text in any style through it.";
 
@@ -27,7 +24,7 @@ public sealed class PublicMemberFuzzTests
         static (_, _) => null,
         static _ => false,
         [],
-        new Dictionary<string, string>(StringComparer.Ordinal) { ["OutlineRasterizer.WriteMask"] = RasterizerTest, ["OutlineRasterizer.WriteSurface"] = RasterizerTest },
+        new Dictionary<string, string>(StringComparer.Ordinal),
         new Dictionary<Type, string>
         {
             [typeof(FontFace)] = "Read only from a font file; FontFaceFuzzTests opens damaged fonts and measures, shapes and draws any text with every face read.",

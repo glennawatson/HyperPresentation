@@ -10,6 +10,53 @@ internal static class OtLanguages
     /// <summary>The characters in a primary language subtag that is looked up.</summary>
     private const int PrimaryLength = 2;
 
+    /// <summary>The OpenType tag of each two-letter language the shaper knows.</summary>
+    private static readonly Dictionary<string, string> Tags = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ar"] = "ARA ",
+        ["fa"] = "FAR ",
+        ["ur"] = "URD ",
+        ["ps"] = "PAS ",
+        ["sd"] = "SND ",
+        ["he"] = "IWR ",
+        ["yi"] = "JII ",
+        ["hi"] = "HIN ",
+        ["mr"] = "MAR ",
+        ["ne"] = "NEP ",
+        ["bn"] = "BEN ",
+        ["pa"] = "PAN ",
+        ["gu"] = "GUJ ",
+        ["or"] = "ORI ",
+        ["ta"] = "TAM ",
+        ["te"] = "TEL ",
+        ["kn"] = "KAN ",
+        ["ml"] = "MAL ",
+        ["tr"] = "TRK ",
+        ["ro"] = "ROM ",
+        ["ja"] = "JAN ",
+        ["ko"] = "KOR ",
+        ["vi"] = "VIT ",
+        ["th"] = "THA ",
+        ["nl"] = "NLD ",
+        ["pl"] = "PLK ",
+        ["az"] = "AZE ",
+        ["lt"] = "LTH ",
+        ["lv"] = "LVI ",
+        ["sr"] = "SRB ",
+        ["bg"] = "BGR ",
+        ["ru"] = "RUS ",
+        ["uk"] = "UKR ",
+        ["el"] = "ELL ",
+        ["fr"] = "FRA ",
+        ["de"] = "DEU ",
+        ["es"] = "ESP ",
+        ["it"] = "ITA ",
+        ["pt"] = "PTG ",
+        ["sv"] = "SVE ",
+        ["fi"] = "FIN ",
+        ["da"] = "DAN ",
+    };
+
     /// <summary>Gets the OpenType language system tag for a language.</summary>
     /// <param name="language">The BCP 47 language tag, such as <c>ar</c> or <c>zh-Hant</c>, or <see langword="null"/>.</param>
     /// <returns>The tag; zero when the language is not known, so the script's default language system is used.</returns>
@@ -48,56 +95,6 @@ internal static class OtLanguages
     /// <summary>Looks up a two-letter language.</summary>
     /// <param name="primary">The primary language subtag.</param>
     /// <returns>The tag; zero when the language is not known.</returns>
-    private static uint Lookup(ReadOnlySpan<char> primary)
-    {
-        Span<char> lower = stackalloc char[PrimaryLength];
-        _ = primary.ToLowerInvariant(lower);
-        var tag = lower switch
-        {
-            "ar" => "ARA ",
-            "fa" => "FAR ",
-            "ur" => "URD ",
-            "ps" => "PAS ",
-            "sd" => "SND ",
-            "he" => "IWR ",
-            "yi" => "JII ",
-            "hi" => "HIN ",
-            "mr" => "MAR ",
-            "ne" => "NEP ",
-            "bn" => "BEN ",
-            "pa" => "PAN ",
-            "gu" => "GUJ ",
-            "or" => "ORI ",
-            "ta" => "TAM ",
-            "te" => "TEL ",
-            "kn" => "KAN ",
-            "ml" => "MAL ",
-            "tr" => "TRK ",
-            "ro" => "ROM ",
-            "ja" => "JAN ",
-            "ko" => "KOR ",
-            "vi" => "VIT ",
-            "th" => "THA ",
-            "nl" => "NLD ",
-            "pl" => "PLK ",
-            "az" => "AZE ",
-            "lt" => "LTH ",
-            "lv" => "LVI ",
-            "sr" => "SRB ",
-            "bg" => "BGR ",
-            "ru" => "RUS ",
-            "uk" => "UKR ",
-            "el" => "ELL ",
-            "fr" => "FRA ",
-            "de" => "DEU ",
-            "es" => "ESP ",
-            "it" => "ITA ",
-            "pt" => "PTG ",
-            "sv" => "SVE ",
-            "fi" => "FIN ",
-            "da" => "DAN ",
-            _ => null,
-        };
-        return tag is null ? 0 : OtTag.Of(tag);
-    }
+    private static uint Lookup(ReadOnlySpan<char> primary) =>
+        Tags.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(primary, out var tag) ? OtTag.Of(tag) : 0;
 }

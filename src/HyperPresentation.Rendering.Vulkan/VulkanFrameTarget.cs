@@ -42,13 +42,7 @@ internal sealed unsafe class VulkanFrameTarget : IDisposable
         writer.U32((uint)height);
         writer.U32(1);
         ulong framebuffer;
-        if (NativeMethods.CreateFramebuffer(context.Device, info, null, &framebuffer) != VkConstants.Success)
-        {
-            Image.Dispose();
-            throw new InvalidOperationException("The GPU could not create a framebuffer.");
-        }
-
-        Framebuffer = framebuffer;
+        Framebuffer = VkResults.MadeOrDispose(NativeMethods.CreateFramebuffer(context.Device, info, null, &framebuffer), framebuffer, Image, "The GPU could not create a framebuffer.");
     }
 
     /// <summary>Gets the width in pixels.</summary>

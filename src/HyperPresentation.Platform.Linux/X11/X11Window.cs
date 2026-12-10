@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -19,7 +20,7 @@ namespace HyperPresentation.Platform.Linux.X11;
 
 /// <summary>A native X11 window that draws the app's canvas through a render backend and reports its input as <see cref="WindowEvent"/> values.</summary>
 [DebuggerDisplay("X11Window: {ClientSize}")]
-public sealed unsafe class X11Window : IPlatformWindow
+public sealed unsafe partial class X11Window : IPlatformWindow
 {
     /// <summary>The Xlib mask for key press events.</summary>
     private const nint KeyPressMask = 1;
@@ -177,6 +178,7 @@ public sealed unsafe class X11Window : IPlatformWindow
         _display = Open(displayName);
         if (_display == 0)
         {
+            _wake.Dispose();
             throw new PlatformNotSupportedException("No X server could be reached.");
         }
 
@@ -220,13 +222,12 @@ public sealed unsafe class X11Window : IPlatformWindow
     }
 
     /// <summary>Finalizes an instance of the <see cref="X11Window"/> class. A window that was never let go still closes its connection to the X server, which frees everything made on it.</summary>
-    ~X11Window()
-    {
-        if (_display != 0 && Interlocked.Exchange(ref _disposed, 1) == 0)
-        {
-            _ = NativeMethods.XCloseDisplay(_display);
-        }
-    }
+    /// <remarks>
+    /// Only the garbage collector runs this, for a window that was never disposed. Tests dispose every window and the analyzers forbid
+    /// forcing a collection, so no test can run it; <see cref="CloseDisplay"/> holds the work and is tested.
+    /// </remarks>
+    [ExcludeFromCodeCoverage]
+    ~X11Window() => CloseDisplay(_display);
 
     /// <inheritdoc/>
     public SurfaceSize ClientSize => _size;
@@ -278,7 +279,7 @@ public sealed unsafe class X11Window : IPlatformWindow
     {
         ArgumentNullException.ThrowIfNull(title);
         var bytes = Encoding.UTF8.GetBytes($"{title}\0");
-        fixed (byte* name = bytes)
+        fixed (byte* name = &bytes[0])
         {
             _ = NativeMethods.XStoreName(_display, (nint)_ids.Window, name);
         }
@@ -386,7 +387,7 @@ public sealed unsafe class X11Window : IPlatformWindow
         }
 
         Backend.Dispose();
-        Interlocked.Exchange(ref _gpu, null)?.Dispose();
+        ReleaseGpu();
         Accessibility.Dispose();
         _events.Dispose();
         _drops.Dispose();
@@ -397,10 +398,48 @@ public sealed unsafe class X11Window : IPlatformWindow
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>Closes a connection to an X server, which frees everything made on it.</summary>
+    /// <param name="display">The connection, or 0 when the server could not be reached and there is nothing to close.</param>
+    internal static void CloseDisplay(nint display)
+    {
+        if (display != 0)
+        {
+            _ = NativeMethods.XCloseDisplay(display);
+        }
+    }
+
+    /// <summary>Draws an image of a frame into a window and frees the image, leaving the frame's own memory alone.</summary>
+    /// <param name="display">The display.</param>
+    /// <param name="ids">The window and its graphics context.</param>
+    /// <param name="image">The image Xlib made, or 0 when it could not make one, such as when it is out of memory.</param>
+    /// <param name="size">The size of the frame.</param>
+    /// <returns><see langword="true"/> when the image was drawn.</returns>
+    internal static bool PutImage(nint display, in X11Ids ids, nint image, SurfaceSize size)
+    {
+        if (image == 0)
+        {
+            return false;
+        }
+
+        _ = NativeMethods.XPutImage(display, (nint)ids.Window, (nint)ids.Gc, image, 0, 0, 0, 0, (uint)size.Width, (uint)size.Height);
+
+        // XDestroyImage frees the pixel memory it finds, and this memory belongs to the backend, so the image lets go of it first.
+        *(byte**)(image + ImageDataOffset) = null;
+        _ = NativeMethods.XDestroyImage(image);
+        return true;
+    }
+
+    /// <summary>Gives the place the server reported for a window, or the screen's corner when it could not say.</summary>
+    /// <param name="translated">What <c>XTranslateCoordinates</c> returned: 0 when the window is on another screen than the root.</param>
+    /// <param name="x">The left edge it reported.</param>
+    /// <param name="y">The top edge it reported.</param>
+    /// <returns>The place.</returns>
+    internal static ScreenPoint OriginOf(int translated, int x, int y) => translated != 0 ? new(x, y) : default;
+
     /// <summary>Connects to an X server.</summary>
     /// <param name="displayName">The name of the server, or <see langword="null"/> for the one the environment names.</param>
     /// <returns>The connection, or 0 when the server cannot be reached.</returns>
-    private static nint Open(string? displayName)
+    internal static nint Open(string? displayName)
     {
         if (displayName is null)
         {
@@ -408,7 +447,7 @@ public sealed unsafe class X11Window : IPlatformWindow
         }
 
         var bytes = Encoding.ASCII.GetBytes($"{displayName}\0");
-        fixed (byte* name = bytes)
+        fixed (byte* name = &bytes[0])
         {
             return NativeMethods.XOpenDisplay(name);
         }
@@ -473,7 +512,7 @@ public sealed unsafe class X11Window : IPlatformWindow
     /// <param name="stride">The bytes per line.</param>
     private void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride)
     {
-        if (Volatile.Read(ref _disposed) != 0 || size.IsEmpty)
+        if (!FramePresentation.CanPresent(Volatile.Read(ref _disposed) != 0, true, size))
         {
             return;
         }
@@ -482,16 +521,7 @@ public sealed unsafe class X11Window : IPlatformWindow
         {
             // The image only wraps the frame for the length of the call, so the frame is sent without being copied first.
             var image = NativeMethods.XCreateImage(_display, (nint)_ids.Visual, _depth, ZPixmap, 0, data, (uint)size.Width, (uint)size.Height, BitsPerPixel, stride);
-            if (image == 0)
-            {
-                return;
-            }
-
-            _ = NativeMethods.XPutImage(_display, (nint)_ids.Window, (nint)_ids.Gc, image, 0, 0, 0, 0, (uint)size.Width, (uint)size.Height);
-
-            // XDestroyImage frees the pixel memory it finds, and this memory belongs to the backend, so the image lets go of it first.
-            *(byte**)(image + ImageDataOffset) = null;
-            _ = NativeMethods.XDestroyImage(image);
+            _ = PutImage(_display, in _ids, image, size);
         }
 
         _ = NativeMethods.XFlush(_display);
@@ -523,18 +553,12 @@ public sealed unsafe class X11Window : IPlatformWindow
             return;
         }
 
-        nint type;
-        int format;
-        nuint count;
-        nuint remaining;
-        byte* data;
-        if (NativeMethods.XGetWindowProperty(_display, _root, _resourcesAtom, 0, MaxResourceUnits, 0, 0, &type, &format, &count, &remaining, &data) != 0 || data is null)
+        if (X11Property.Read(_display, _root, _resourcesAtom, MaxResourceUnits, false, 0) is not { } resources)
         {
             return;
         }
 
-        var dpi = format == ByteFormat ? X11Resources.ReadDpi(new(data, (int)count)) : 0;
-        _ = NativeMethods.XFree(data);
+        var dpi = resources.Format == ByteFormat ? X11Resources.ReadDpi(resources.Data) : 0;
         var scale = DisplayScale.FromDpi(dpi);
         if (dpi <= 0 || Math.Abs(scale - _scale) < ScaleStep)
         {
@@ -554,31 +578,7 @@ public sealed unsafe class X11Window : IPlatformWindow
         int y;
         nint child;
         var root = NativeMethods.XRootWindow(_display, NativeMethods.XDefaultScreen(_display));
-        return NativeMethods.XTranslateCoordinates(_display, (nint)_ids.Window, root, 0, 0, &x, &y, &child) != 0 ? new(x, y) : default;
-    }
-
-    /// <summary>Starts the Vulkan backend and attaches it to this window.</summary>
-    /// <returns>The backend, or <see langword="null"/> when the machine has no GPU that can present to an X11 window.</returns>
-    private VulkanRenderBackend? StartVulkan()
-    {
-        var context = Interlocked.Exchange(ref _gpu, null) ?? VulkanContext.TryCreate(forWindow: true);
-        if (context is null)
-        {
-            return null;
-        }
-
-        var backend = new VulkanRenderBackend(context);
-
-        // Xlib hands back the display pointer of the default screen, which is the pointer Vulkan needs. The surface keeps it after the
-        // call, and the window disposes the backend before it closes the display, so the pointer outlives the surface.
-        var display = NativeMethods.XDisplayOfScreen(NativeMethods.XDefaultScreenOfDisplay(_display));
-        if (backend.TryPresentToXlibWindow(display, (nuint)_ids.Window))
-        {
-            return backend;
-        }
-
-        backend.Dispose();
-        return null;
+        return OriginOf(NativeMethods.XTranslateCoordinates(_display, (nint)_ids.Window, root, 0, 0, &x, &y, &child), x, y);
     }
 
     /// <summary>Gets the cursor of a shape from the standard cursor font, making it on first use.</summary>

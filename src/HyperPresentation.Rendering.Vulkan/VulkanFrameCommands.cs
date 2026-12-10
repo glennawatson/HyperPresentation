@@ -36,10 +36,7 @@ internal sealed unsafe class VulkanFrameCommands : IDisposable
         pool.U32(0);
         pool.U32(context.QueueFamily);
         ulong poolHandle;
-        if (NativeMethods.CreateCommandPool(context.Device, poolInfo, null, &poolHandle) != VkConstants.Success)
-        {
-            throw new InvalidOperationException("The GPU could not create a command pool.");
-        }
+        VkResults.Check(NativeMethods.CreateCommandPool(context.Device, poolInfo, null, &poolHandle), "The GPU could not create a command pool.");
 
         _pool = poolHandle;
         byte* allocateInfo = stackalloc byte[StructSize];
@@ -50,10 +47,7 @@ internal sealed unsafe class VulkanFrameCommands : IDisposable
         allocate.U32(VkEnums.CommandBufferPrimary);
         allocate.U32(1);
         ulong buffer;
-        if (NativeMethods.AllocateCommandBuffers(context.Device, allocateInfo, &buffer) != VkConstants.Success)
-        {
-            throw new InvalidOperationException("The GPU could not allocate a command buffer.");
-        }
+        VkResults.Check(NativeMethods.AllocateCommandBuffers(context.Device, allocateInfo, &buffer), "The GPU could not allocate a command buffer.");
 
         Buffer = buffer;
         byte* fenceInfo = stackalloc byte[StructSize];
@@ -62,10 +56,7 @@ internal sealed unsafe class VulkanFrameCommands : IDisposable
         fence.U64(0);
         fence.U32(0);
         ulong fenceHandle;
-        if (NativeMethods.CreateFence(context.Device, fenceInfo, null, &fenceHandle) != VkConstants.Success)
-        {
-            throw new InvalidOperationException("The GPU could not create a fence.");
-        }
+        VkResults.Check(NativeMethods.CreateFence(context.Device, fenceInfo, null, &fenceHandle), "The GPU could not create a fence.");
 
         _fence = fenceHandle;
     }
@@ -114,9 +105,6 @@ internal sealed unsafe class VulkanFrameCommands : IDisposable
         _ = NativeMethods.QueueSubmit(_context.Queue, 1, submit, fence);
         var result = NativeMethods.WaitForFences(_context.Device, 1, &fence, 1, VkEnums.FenceTimeout);
         _ = NativeMethods.ResetFences(_context.Device, 1, &fence);
-        if (result != VkConstants.Success)
-        {
-            throw new InvalidOperationException("The GPU did not finish the frame in time.");
-        }
+        VkResults.Check(result, "The GPU did not finish the frame in time.");
     }
 }

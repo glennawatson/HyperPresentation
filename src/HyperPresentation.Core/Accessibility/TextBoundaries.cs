@@ -61,21 +61,10 @@ public static class TextBoundaries
     /// <param name="text">The text.</param>
     /// <param name="offset">An offset inside the text.</param>
     /// <returns>The word.</returns>
-    private static TextSpan Word(ReadOnlySpan<char> text, int offset)
-    {
+    private static TextSpan Word(ReadOnlySpan<char> text, int offset) =>
         // A line feed ends the word before it, so it is a stretch of its own; looking back from it would find that word again and
-        // "next word" would never get past the end of a line.
-        if (text[offset] == '\n')
-        {
-            return new(offset, offset + 1);
-        }
-
-        var start = WordStart(text, offset);
-        var end = WordEnd(text, offset);
-
-        // A line feed ends the word it follows and is a stretch of its own when nothing else is on the line.
-        return new(start, end == start ? start + 1 : end);
-    }
+        // "next word" would never get past the end of a line. Any other character is passed by WordEnd, so the word is never empty.
+        text[offset] == '\n' ? new(offset, offset + 1) : new(WordStart(text, offset), WordEnd(text, offset));
 
     /// <summary>Finds where the word holding an offset starts; spaces and marks belong to the word before them.</summary>
     /// <param name="text">The text.</param>

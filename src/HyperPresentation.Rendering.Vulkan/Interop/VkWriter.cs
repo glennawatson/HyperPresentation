@@ -31,9 +31,6 @@ internal ref struct VkWriter
         _position = 0;
     }
 
-    /// <summary>Gets the size of the structure written so far, padded to the 8 byte alignment structures with 64 bit fields have.</summary>
-    internal readonly int Size => (_position + (Align8 - 1)) & ~(Align8 - 1);
-
     /// <summary>Writes an unsigned 32 bit field.</summary>
     /// <param name="value">The value.</param>
     internal void U32(uint value)

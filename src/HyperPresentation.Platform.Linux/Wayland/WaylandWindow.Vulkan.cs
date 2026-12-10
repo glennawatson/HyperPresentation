@@ -1,0 +1,58 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperPresentation.Rendering.Vulkan;
+
+namespace HyperPresentation.Platform.Linux.Wayland;
+
+/// <summary>
+/// The part of a Wayland window that attaches the Vulkan backend. It runs only where a GPU driver can share images, so it is tested
+/// on a machine with a GPU and left out of CI coverage, whose Linux runner has no driver.
+/// </summary>
+public sealed partial class WaylandWindow
+{
+    /// <summary>Starts the Vulkan backend, drawing into images the compositor reads as dmabufs.</summary>
+    /// <returns>The backend, or <see langword="null"/> when the GPU or the compositor cannot share frames, so the CPU backend is used.</returns>
+    private VulkanRenderBackend? StartVulkan()
+    {
+        // Frames reach the compositor as dmabufs, so a GPU that cannot export one is let go.
+        if (_dmabuf is not { } buffers || Disposal.KeepIf(VulkanContext.TryCreate(), static made => made.CanExportDmabuf) is not { } context)
+        {
+            return null;
+        }
+
+        var backend = new VulkanRenderBackend(context);
+        backend.Resize(_size);
+        try
+        {
+            // The compositor lists the layouts it takes after the global is bound; they must be in before the first buffers are asked for.
+            Roundtrip();
+            if (backend.TryPresentToDmabufWindow(this))
+            {
+                WaitUntil(() => buffers.IsSettled);
+                if (!buffers.HasFailed)
+                {
+                    return backend;
+                }
+            }
+        }
+        catch (TimeoutException)
+        {
+            // A compositor that never answers for the buffers is treated as one that refused them.
+        }
+
+        backend.Dispose();
+        buffers.Release();
+        return null;
+    }
+
+    /// <summary>Waits until the compositor has handled every request sent so far and its events have been read.</summary>
+    private void Roundtrip()
+    {
+        _synced = false;
+        _objects.Callback = _connection.NewId();
+        Send(DisplayId, WaylandProtocol.DisplaySync, _objects.Callback);
+        WaitUntil(() => _synced);
+    }
+}

@@ -98,9 +98,9 @@ internal static class AtSpiTextMethods
     };
 
     /// <summary>Gets the text of the element.</summary>
-    /// <param name="call">The request.</param>
-    /// <returns>The text, or an empty string.</returns>
-    private static string ValueOf(in AtSpiCall call) => call.Node.Text?.Value ?? string.Empty;
+    /// <param name="node">The element.</param>
+    /// <returns>The text, or an empty string for an element without text.</returns>
+    internal static string ValueOf(AccessibleNode node) => node.Text?.Value ?? string.Empty;
 
     /// <summary>Maps an old style boundary type to a size of stretch.</summary>
     /// <param name="boundary">The boundary type.</param>
@@ -136,7 +136,7 @@ internal static class AtSpiTextMethods
     /// <param name="end">The offset after the last character; -1 or past the end means the end of the text.</param>
     private static void ReplyText(in AtSpiCall call, int start, int end)
     {
-        var value = ValueOf(call);
+        var value = ValueOf(call.Node);
         var from = Math.Clamp(start, 0, value.Length);
         var to = end < 0 || end > value.Length ? value.Length : Math.Max(from, end);
         call.ReplyString(value[from..to]);
@@ -149,7 +149,7 @@ internal static class AtSpiTextMethods
     /// <param name="kind">Which stretch around the offset is wanted.</param>
     private static void ReplyStretch(in AtSpiCall call, int offset, TextGranularity granularity, StretchKind kind)
     {
-        var value = ValueOf(call);
+        var value = ValueOf(call.Node);
         var span = kind switch
         {
             StretchKind.Before => TextBoundaries.Before(value, offset, granularity),
@@ -169,7 +169,7 @@ internal static class AtSpiTextMethods
     /// <param name="offset">The offset.</param>
     private static void ReplyCharacter(in AtSpiCall call, int offset)
     {
-        var value = ValueOf(call);
+        var value = ValueOf(call.Node);
         call.ReplyInt32(offset >= 0 && offset < value.Length ? value[offset] : 0);
     }
 
@@ -227,7 +227,7 @@ internal static class AtSpiTextMethods
         {
             AtSpiWire.WriteStringMap(ref writer, new Dictionary<string, string>(StringComparer.Ordinal));
             writer.WriteInt32(0);
-            writer.WriteInt32(Math.Max(ValueOf(call).Length, Math.Max(offset, 0)));
+            writer.WriteInt32(Math.Max(ValueOf(call.Node).Length, Math.Max(offset, 0)));
             call.Context.Reply(writer.CreateMessage());
         }
         finally

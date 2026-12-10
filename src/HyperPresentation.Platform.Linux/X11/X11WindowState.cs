@@ -59,31 +59,8 @@ internal static unsafe class X11WindowState
     /// <param name="first">The atom of one state.</param>
     /// <param name="second">The atom of another state, which the window must have too.</param>
     /// <returns><see langword="true"/> when the window has both.</returns>
-    internal static bool HasBoth(nint display, nint window, nint property, nint first, nint second)
-    {
-        nint type;
-        int format;
-        nuint count;
-        nuint remaining;
-        byte* data;
-        if (NativeMethods.XGetWindowProperty(display, window, property, 0, MostStates, 0, 0, &type, &format, &count, &remaining, &data) != 0 || data is null)
-        {
-            return false;
-        }
-
-        // Each value of a format 32 property is a C long, which is as wide as a pointer.
-        var atoms = (nint*)data;
-        var hasFirst = false;
-        var hasSecond = false;
-        for (nuint i = 0; i < count; i++)
-        {
-            hasFirst |= atoms[i] == first;
-            hasSecond |= atoms[i] == second;
-        }
-
-        _ = NativeMethods.XFree(data);
-        return hasFirst && hasSecond;
-    }
+    internal static bool HasBoth(nint display, nint window, nint property, nint first, nint second) =>
+        X11Property.Read(display, window, property, MostStates, false, 0) is { } states && states.Longs.Contains(first) && states.Longs.Contains(second);
 
     /// <summary>Asks the window manager to make a window the active one and bring it to the front.</summary>
     /// <param name="display">The display.</param>

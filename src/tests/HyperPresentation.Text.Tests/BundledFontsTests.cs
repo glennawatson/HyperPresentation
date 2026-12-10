@@ -55,6 +55,20 @@ public sealed class BundledFontsTests
         await Assert.That(fonts.Open('a')).IsNull();
     }
 
+    /// <summary>Verifies that a script's font is read from the assembly once, and a later read gets the font kept the first time.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Read_KeepsTheFontReadFirst()
+    {
+        var fonts = new BundledScriptFonts();
+        var index = BundledScriptFonts.IndexOf(Ayb);
+
+        var first = fonts.Read(index);
+
+        await Assert.That(first).IsNotNull();
+        await Assert.That(fonts.Read(index)).IsSameReferenceAs(first);
+    }
+
     /// <summary>Verifies the font that has every character of a text.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -75,5 +89,6 @@ public sealed class BundledFontsTests
     {
         await Assert.That(new BundledFaces().Get((TextFamily)NoFamily, false, false)).IsNull();
         await Assert.That(BundledFaces.Unpack("HyperPresentation.Text.Faces.Missing.ttf.z")).IsNull();
+        await Assert.That(BundledScriptFonts.OpenPacked(null)).IsNull();
     }
 }

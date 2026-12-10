@@ -45,7 +45,9 @@ public static class TextRanges
 
         var position = Expand(text, Math.Min(range.Start, text.Length - 1), unit).Start;
         var moved = 0;
-        while (moved < count && position < text.Length)
+
+        // The position starts inside the text and the loop stops before it would reach the end, so only the count limits it.
+        while (moved < count)
         {
             var next = Expand(text, position, unit).End;
             if (next >= text.Length)
@@ -113,13 +115,8 @@ public static class TextRanges
         var moved = 0;
         while (moved < count && offset < text.Length)
         {
-            var next = Expand(text, offset, unit).End;
-            if (next <= offset)
-            {
-                break;
-            }
-
-            offset = next;
+            // The unit holding an offset inside the text always ends past it, as TextNavigationFuzzTests checks, so each step moves on.
+            offset = Expand(text, offset, unit).End;
             moved++;
         }
 

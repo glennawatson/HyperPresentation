@@ -5,6 +5,7 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
+using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 using static HyperPresentation.Controls.Tests.WindowInput;
 

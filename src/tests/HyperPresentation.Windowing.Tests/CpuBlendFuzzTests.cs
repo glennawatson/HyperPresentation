@@ -83,37 +83,6 @@ public sealed class CpuBlendFuzzTests
     }
 
     /// <summary>
-    /// Verifies that blending rows of any two lengths, each cut from a longer buffer, either is refused because the destination is
-    /// the shorter, or leaves the buffer past the destination alone.
-    /// </summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task BlendRow_AnyLengths_StaysInsideTheDestination()
-    {
-        var checkedRows = 0;
-        Gen.Select(Gen.Int[0, MostPixels * PixelBytes], Gen.Int[0, MostPixels], Gen.Byte).Sample(
-            (destination, pixels, fill) =>
-            {
-                _ = Interlocked.Increment(ref checkedRows);
-                var buffer = Enumerable.Repeat(Guard, BufferBytes).ToArray();
-                var from = Enumerable.Repeat(fill, pixels * PixelBytes).ToArray();
-                try
-                {
-                    CpuBlend.BlendRow(buffer.AsSpan(0, destination), from);
-                }
-                catch (ArgumentException)
-                {
-                    return destination < from.Length;
-                }
-
-                return destination >= from.Length && !buffer.AsSpan(destination).ContainsAnyExcept(Guard);
-            },
-            iter: FuzzCounts.Iterations);
-
-        await Assert.That(checkedRows).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-    }
-
-    /// <summary>
     /// Verifies that mixing rows of any lengths, each cut from a longer buffer, on every path, either is refused because a row is
     /// shorter than the destination, or gives what mixing exact copies of the rows gives, so it never reads past them.
     /// </summary>

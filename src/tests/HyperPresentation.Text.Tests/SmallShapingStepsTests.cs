@@ -34,6 +34,9 @@ public sealed class SmallShapingStepsTests
     /// <summary>A Latin letter.</summary>
     private const int Letter = 0x0041;
 
+    /// <summary>A Sinhala letter, set with the Universal Shaping Engine.</summary>
+    private const int SinhalaKa = 0x0D9A;
+
     /// <summary>The glyph with a vertical form.</summary>
     private const int Upright = 5;
 
@@ -86,6 +89,7 @@ public sealed class SmallShapingStepsTests
     [Test]
     [Arguments(Comma)]
     [Arguments(Letter)]
+    [Arguments(SinhalaKa)]
     public async Task Substitute_UsesTheVerticalForm(int codePoint)
     {
         var forms = new VerticalForms(TableAssembler.Assemble(Vertical), ReadOnlyMemory<byte>.Empty);
@@ -93,6 +97,16 @@ public sealed class SmallShapingStepsTests
         await Assert.That(forms.IsPresent).IsTrue();
         await Assert.That(forms.Substitute(Upright, codePoint)).IsEqualTo(Turned);
         await Assert.That(forms.Substitute(Unchanged, codePoint)).IsEqualTo(Unchanged);
+    }
+
+    /// <summary>Verifies that a font whose glyph definitions give its glyphs classes still has their vertical forms.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Substitute_WithGlyphClasses_UsesTheVerticalForm()
+    {
+        var forms = new VerticalForms(TableAssembler.Assemble(Vertical), TableAssembler.Assemble("1 0 cdr:5-5=1 ~ ~ ~"));
+
+        await Assert.That(forms.Substitute(Upright, Letter)).IsEqualTo(Turned);
     }
 
     /// <summary>Verifies that a vertical form of several glyphs is not used, and that a font with no substitutions has none.</summary>

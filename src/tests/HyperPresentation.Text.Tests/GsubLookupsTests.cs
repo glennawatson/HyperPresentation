@@ -84,8 +84,22 @@ public sealed class GsubLookupsTests
     [Arguments("7 0 1 { 1 1 [ 1 cov:5 3 ] }", "5", 0, 1, "8")]
     [Arguments("12 0 1 { 1 }", "5", 0, 1, "5")]
     [Arguments("1 0 1 { 1 cov:5 3 }", "5", 7, 1, "5")]
+    [Arguments("1 0 1 { 1 cov:5 3 } ; 5 0 1 { 1 cov:5 1 { 2 ~ { 2 1 6 0 0 } } }", "5 6", 1, 1, "8 6")]
+    [Arguments("1 0 1 { 1 cov:5 3 } ; 5 0 1 { 1 cov:5 1 { 1 { 0 1 0 0 } } }", "5 6", 1, 1, "5 6")]
+    [Arguments("1 0 1 { 1 cov:5 3 } ; 5 0 1 { 1 cov:5 1 { 1 { 65535 0 } } }", "5 6", 1, 1, "5 6")]
+    [Arguments("1 0 1 { 1 cov:6 3 } ; 6 0 1 { 1 cov:6 1 { 2 ~ { 1 5 1 1 7 1 0 0 } } }", "5 6 7", 1, 1, "5 9 7")]
+    [Arguments("1 0 1 { 1 cov:6 3 } ; 6 0 1 { 2 cov:6 cdr:5-5=1 cdr:6-6=5 cdr:7-7=1 2 ~ { 1 { 1 1 1 1 1 1 0 0 } } }", "5 6 7", 1, 1, "5 6 7")]
     public async Task Lookups_RewriteTheRun(string lookups, string glyphs, int lookup, int value, string expected) =>
         await Assert.That(LayoutHarness.SubstituteOne(LayoutHarness.Table(lookups.Split(';', StringSplitOptions.TrimEntries)), glyphs, lookup, value)).IsEqualTo(expected);
+
+    /// <summary>Verifies that a lookup of a feature that no glyph is in changes nothing, whether it runs forward or in reverse.</summary>
+    /// <param name="lookup">The lookup as table text.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("1 0 1 { 1 cov:9 3 }")]
+    [Arguments("8 0 1 { 1 cov:9 0 0 1 20 }")]
+    public async Task Lookups_OutsideTheFeature_LeaveTheGlyph(string lookup) =>
+        await Assert.That(LayoutHarness.SubstituteOne(LayoutHarness.Table(lookup), "9", 0, 1, ShapeMasks.Isolated)).IsEqualTo("9");
 
     /// <summary>Verifies that every lookup of a table runs in order.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -116,8 +130,10 @@ public sealed class GsubLookupsTests
     [Arguments(MarksWithoutSets, "1 16 1 { 1 cov:9,13 3 } 0", "9 13", "9 13")]
     [Arguments(BaseAndMark, "4 8 1 { 1 cov:5 1 { 1 { 100 2 6 } } }", "5 9 6", "100 9")]
     [Arguments(BaseAndMark, "4 0 1 { 1 cov:5 1 { 1 { 100 2 6 } } }", "5 9 6", "5 9 6")]
+    [Arguments(BaseAndMark, "1 8 1 { 1 cov:9 3 } ; 5 0 1 { 1 cov:9 1 { 1 { 1 1 0 0 } } }", "9", "9")]
+    [Arguments(BaseAndMark, "8 8 1 { 1 cov:9 0 0 1 20 }", "9", "9")]
     public async Task Flags_SkipGlyphs(string gdef, string lookup, string glyphs, string expected) =>
-        await Assert.That(LayoutHarness.Substitute(LayoutHarness.Table(lookup), LayoutHarness.Gdef(gdef), glyphs)).IsEqualTo(expected);
+        await Assert.That(LayoutHarness.Substitute(LayoutHarness.Table(lookup.Split(';', StringSplitOptions.TrimEntries)), LayoutHarness.Gdef(gdef), glyphs)).IsEqualTo(expected);
 
     /// <summary>Verifies that a ligature that would have to keep more skipped glyphs than the lookup allows is not formed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>

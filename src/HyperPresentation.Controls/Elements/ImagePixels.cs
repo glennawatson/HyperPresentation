@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperCodecs.Images;
+using HyperCodecs.Imaging;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Controls.Elements;
@@ -161,25 +162,13 @@ public sealed record ImagePixels(int Width, int Height, ReadOnlyMemory<byte> Bgr
         for (var row = 0; row < pixels.Length; row += stride)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            ConvertRow(pixels.AsSpan(row, stride));
+            var line = pixels.AsSpan(row, stride);
+            ImageAlpha.Premultiply(line, line);
+
+            // HyperCodecs decodes RGBA, and surfaces hold BGRA.
+            PremultipliedColor.SwapRedBlue(line);
         }
 
         return new(size.Width, size.Height, pixels);
-    }
-
-    /// <summary>Converts one packed row in place.</summary>
-    /// <param name="row">The pixels.</param>
-    private static void ConvertRow(Span<byte> row)
-    {
-        const int blueOffset = 1 + 1;
-        const int alphaOffset = blueOffset + 1;
-        for (var offset = 0; offset < row.Length; offset += BytesPerPixel)
-        {
-            var alpha = row[offset + alphaOffset];
-            var red = row[offset];
-            row[offset] = (byte)PremultipliedColor.DivideBy255(row[offset + blueOffset] * alpha);
-            row[offset + 1] = (byte)PremultipliedColor.DivideBy255(row[offset + 1] * alpha);
-            row[offset + blueOffset] = (byte)PremultipliedColor.DivideBy255(red * alpha);
-        }
     }
 }

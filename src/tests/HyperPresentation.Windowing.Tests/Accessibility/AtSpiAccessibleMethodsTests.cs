@@ -231,6 +231,7 @@ public sealed class AtSpiAccessibleMethodsTests
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
         await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.MissingPath, Accessible, RoleMethod, ReadUInt)).Throws<DBusErrorReplyException>();
+        await Assert.That(async () => await harness.CallAsync("/org/a11y/atspi/accessible/not_a_number", Accessible, RoleMethod, ReadUInt)).Throws<DBusErrorReplyException>();
         await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, "org.example.Nothing", RoleMethod, ReadUInt)).Throws<DBusErrorReplyException>();
         await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, AtSpiNames.TextInterface, "GetText", ReadString)).Throws<DBusErrorReplyException>();
         await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, Accessible, "NoSuchMethod", ReadUInt)).Throws<DBusErrorReplyException>();

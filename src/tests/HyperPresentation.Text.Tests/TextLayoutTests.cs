@@ -18,12 +18,12 @@ public sealed class TextLayoutTests
     [Arguments("", 0)]
     [Arguments("abc", 3)]
     [Arguments("a b", 3)]
-    [Arguments("é", 0)]
+    [Arguments("e\u0301", 0)]
     [Arguments("क ख", 0)]
     [Arguments("aक", 0)]
     [Arguments("कa", 0)]
     [Arguments("कँ a", 0)]
-    [Arguments("a‍क", 0)]
+    [Arguments("a\u200dक", 0)]
     public async Task Run_PlacesEveryPart(string text, int glyphs)
     {
         var layout = new TextLayout();

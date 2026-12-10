@@ -5,6 +5,8 @@
 using System.Diagnostics;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Linux.X11;
+using HyperPresentation.Rendering.Cpu;
+using HyperPresentation.Rendering.Vulkan;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using Tmds.DBus.Protocol;
@@ -41,6 +43,12 @@ public sealed class X11WindowStateTests
 
     /// <summary>A display that no server answers on.</summary>
     private const string MissingDisplay = ":9999";
+
+    /// <summary>The left edge of a window place.</summary>
+    private const int PlaceX = 12;
+
+    /// <summary>The top edge of a window place.</summary>
+    private const int PlaceY = 34;
 
     /// <summary>A window id that no window has, which the server answers with an error.</summary>
     private const nint MissingWindow = 0x7FFFF00;
@@ -153,6 +161,52 @@ public sealed class X11WindowStateTests
 
         await Assert.That(harness.Flush()).IsTrue();
         await Assert.That(harness.Window.Backend.IsAlive).IsTrue();
+    }
+
+    /// <summary>Verifies an image Xlib could not make draws nothing, and the place of a window the server cannot place is the screen's corner.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task NativeFailures_AreHandled()
+    {
+        await Assert.That(X11Window.PutImage(0, new(0, 0, 0, 0), 0, new(1, 1))).IsFalse();
+        await Assert.That(X11Window.OriginOf(0, PlaceX, PlaceY)).IsEqualTo(default(ScreenPoint));
+        ScreenPoint placed = new(PlaceX, PlaceY);
+        await Assert.That(X11Window.OriginOf(1, PlaceX, PlaceY)).IsEqualTo(placed);
+    }
+
+    /// <summary>Verifies a window that draws with the CPU lets go of a GPU it was handed and never used.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task UnusedGpu_IsLetGo()
+    {
+        using var harness = await X11WindowHarness.StartAsync();
+        using var context = VulkanContext.TryCreate(forWindow: true);
+        if (context is null)
+        {
+            Skip.Test("This machine has no Vulkan driver.");
+        }
+
+        var window = new X11Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), context, harness.Name);
+        var cpu = window.Backend is CpuRenderBackend;
+        window.Dispose();
+
+        await Assert.That(cpu).IsTrue();
+    }
+
+    /// <summary>Verifies a connection is closed, and closing one that never opened does nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CloseDisplay_ClosesAnOpenConnection()
+    {
+        using var harness = await X11WindowHarness.StartAsync();
+        var display = X11Window.Open(harness.Name);
+
+        await Assert.That(display).IsNotEqualTo(0);
+        await Assert.That(() =>
+        {
+            X11Window.CloseDisplay(display);
+            X11Window.CloseDisplay(0);
+        }).ThrowsNothing();
     }
 
     /// <summary>Verifies a frame drawn after the server reported a size of nothing is not copied to the window.</summary>

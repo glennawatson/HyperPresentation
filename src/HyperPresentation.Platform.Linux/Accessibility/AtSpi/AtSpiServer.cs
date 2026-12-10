@@ -82,6 +82,29 @@ internal sealed class AtSpiServer : IDisposable
                 : Connect(address, tree, logger));
     }
 
+    /// <summary>Turns a connection to the accessibility bus that fails into no server, closing the connection.</summary>
+    /// <param name="connecting">The signal that connects and gives the server.</param>
+    /// <param name="bus">The connection to close when it fails.</param>
+    /// <param name="logger">The logger the failure is reported to.</param>
+    /// <returns>The server, or <see langword="null"/> when the bus could not be reached.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IObservable<AtSpiServer?> CarryOnUnconnected(IObservable<AtSpiServer?> connecting, DBusConnection bus, ILogger logger) =>
+        connecting
+            .Catch<AtSpiServer?, DBusConnectionException>(ex => ConnectFailed(ex, bus, logger))
+            .Catch<AtSpiServer?, IOException>(ex => ConnectFailed(ex, bus, logger));
+
+    /// <summary>Turns an attempt to attach to the registry that is refused, times out or loses the bus into a refusal to try again.</summary>
+    /// <param name="attempt">The attempt.</param>
+    /// <param name="logger">The logger a refused attempt is reported to.</param>
+    /// <returns>Whether the registry accepted the application.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IObservable<bool> CarryOnRefused(IObservable<bool> attempt, ILogger logger) =>
+        attempt
+            .Catch<bool, DBusErrorReplyException>(ex => NotAcceptedYet(ex, logger))
+            .Catch<bool, DBusConnectionException>(ex => NotAcceptedYet(ex, logger))
+            .Catch<bool, TimeoutException>(ex => NotAcceptedYet(ex, logger))
+            .Catch<bool, IOException>(ex => NotAcceptedYet(ex, logger));
+
     /// <summary>Asks the session bus for the address of the accessibility bus.</summary>
     /// <param name="logger">The logger problems are reported to.</param>
     /// <returns>A cold signal giving once the address, or <see langword="null"/> when the session has no accessibility bus.</returns>
@@ -128,13 +151,14 @@ internal sealed class AtSpiServer : IDisposable
                 var bus = new DBusConnection(address);
 
                 // The D-Bus library's own async connect, awaited once here.
-                return Signal.FromAsync(async () =>
+                return CarryOnUnconnected(
+                    Signal.FromAsync(async () =>
                     {
                         await bus.ConnectAsync().ConfigureAwait(false);
                         return (AtSpiServer?)Serve(bus, tree, logger);
-                    })
-                    .Catch<AtSpiServer?, DBusConnectionException>(ex => ConnectFailed(ex, bus, logger))
-                    .Catch<AtSpiServer?, IOException>(ex => ConnectFailed(ex, bus, logger));
+                    }),
+                    bus,
+                    logger);
             });
 
     /// <summary>Records that the accessibility bus could not be reached.</summary>
@@ -156,7 +180,8 @@ internal sealed class AtSpiServer : IDisposable
     /// <returns>The server.</returns>
     private static AtSpiServer Serve(DBusConnection bus, IAccessibleTree tree, ILogger logger)
     {
-        var session = new AtSpiSession(tree, bus.UniqueName ?? string.Empty, logger);
+        // A connected bus always has the unique name the bus gave it in its reply to Hello; the property throws, not gives null, before that.
+        var session = new AtSpiSession(tree, bus.UniqueName!, logger);
         bus.AddMethodHandler(new AtSpiObjectHandler(session));
         var server = new AtSpiServer(bus, session);
 
@@ -186,14 +211,15 @@ internal sealed class AtSpiServer : IDisposable
     /// <returns>A cold signal giving once whether the registry accepted the application.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<bool> TryEmbed(DBusConnection bus, ILogger logger) =>
-        Signal.Defer(() =>
+        CarryOnRefused(
+            Signal.Defer(() =>
             {
                 MessageBuffer message;
                 using (var writer = bus.GetMessageWriter())
                 {
                     writer.WriteMethodCallHeader(AtSpiNames.RegistryService, AtSpiNames.RootPath, AtSpiNames.SocketInterface, AtSpiNames.EmbedMethod, "(so)");
                     writer.WriteStructureStart();
-                    writer.WriteString(bus.UniqueName ?? string.Empty);
+                    writer.WriteString(bus.UniqueName!);
                     writer.WriteObjectPath(AtSpiNames.RootPath);
                     message = writer.CreateMessage();
                 }
@@ -205,11 +231,8 @@ internal sealed class AtSpiServer : IDisposable
                     return true;
                 });
             })
-            .Timeout(EmbedTimeout)
-            .Catch<bool, DBusErrorReplyException>(ex => NotAcceptedYet(ex, logger))
-            .Catch<bool, DBusConnectionException>(ex => NotAcceptedYet(ex, logger))
-            .Catch<bool, TimeoutException>(ex => NotAcceptedYet(ex, logger))
-            .Catch<bool, IOException>(ex => NotAcceptedYet(ex, logger));
+            .Timeout(EmbedTimeout),
+            logger);
 
     /// <summary>Records that the registry did not accept the application yet.</summary>
     /// <param name="exception">The failure.</param>

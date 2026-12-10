@@ -62,8 +62,8 @@ internal sealed unsafe class VulkanDmabufChain : IVulkanFrameOutput
     /// <summary>The window that shows the images.</summary>
     private readonly IDmabufWindow _window;
 
-    /// <summary>The device's vkGetMemoryFdKHR.</summary>
-    private readonly delegate* unmanaged<ulong, byte*, int*, int> _getMemoryFd;
+    /// <summary>The GPU calls that create and share the images.</summary>
+    private readonly DmabufCalls _calls;
 
     /// <summary>The image handles, 0 where none is made.</summary>
     private readonly ulong[] _images = new ulong[ImageCount];
@@ -86,12 +86,12 @@ internal sealed unsafe class VulkanDmabufChain : IVulkanFrameOutput
     /// <summary>Initializes a new instance of the <see cref="VulkanDmabufChain"/> class.</summary>
     /// <param name="context">The Vulkan context.</param>
     /// <param name="window">The window that shows the images.</param>
-    /// <param name="getMemoryFd">The device's vkGetMemoryFdKHR.</param>
-    private VulkanDmabufChain(VulkanContext context, IDmabufWindow window, nint getMemoryFd)
+    /// <param name="calls">The GPU calls that create and share the images.</param>
+    internal VulkanDmabufChain(VulkanContext context, IDmabufWindow window, DmabufCalls calls)
     {
         _context = context;
         _window = window;
-        _getMemoryFd = (delegate* unmanaged<ulong, byte*, int*, int>)getMemoryFd;
+        _calls = calls;
     }
 
     /// <summary>Gets a value indicating whether the images exist and the window system accepted them.</summary>
@@ -171,24 +171,32 @@ internal sealed unsafe class VulkanDmabufChain : IVulkanFrameOutput
     /// <summary>Makes a chain when the GPU can share images as dmabufs.</summary>
     /// <param name="context">The Vulkan context.</param>
     /// <param name="window">The window that shows the images.</param>
+    /// <param name="canExport">Whether the GPU has the extensions that share memory as dmabufs.</param>
     /// <returns>The chain, with no images yet, or <see langword="null"/> when the GPU cannot share images.</returns>
-    internal static VulkanDmabufChain? TryCreate(VulkanContext context, IDmabufWindow window)
+    internal static VulkanDmabufChain? TryCreate(VulkanContext context, IDmabufWindow window, bool canExport)
     {
-        if (!context.CanExportDmabuf)
+        if (!canExport)
         {
             return null;
         }
 
         fixed (byte* name = "vkGetMemoryFdKHR\0"u8)
         {
-            var function = NativeMethods.GetDeviceProcAddr(context.Device, name);
-            return function == 0 ? null : new(context, window, function);
+            return WithGetMemoryFd(context, window, NativeMethods.GetDeviceProcAddr(context.Device, name));
         }
     }
 
+    /// <summary>Makes a chain once the device's vkGetMemoryFdKHR is known.</summary>
+    /// <param name="context">The Vulkan context.</param>
+    /// <param name="window">The window that shows the images.</param>
+    /// <param name="getMemoryFd">The device's vkGetMemoryFdKHR, or 0 when the driver does not have it.</param>
+    /// <returns>The chain, or <see langword="null"/> when there is no vkGetMemoryFdKHR.</returns>
+    internal static VulkanDmabufChain? WithGetMemoryFd(VulkanContext context, IDmabufWindow window, nint getMemoryFd) =>
+        getMemoryFd == 0 ? null : new(context, window, DmabufCalls.Native((delegate* unmanaged<ulong, byte*, int*, int>)getMemoryFd));
+
     /// <summary>Closes the descriptors of images the window never took.</summary>
     /// <param name="frames">The images.</param>
-    private static void CloseAll(ReadOnlySpan<DmabufFrame> frames)
+    internal static void CloseAll(ReadOnlySpan<DmabufFrame> frames)
     {
         foreach (var frame in frames)
         {
@@ -229,7 +237,7 @@ internal sealed unsafe class VulkanDmabufChain : IVulkanFrameOutput
         create.U64(0);
         create.U32(VkEnums.LayoutUndefined);
         ulong image;
-        if (NativeMethods.CreateImage(_context.Device, info, null, &image) != VkConstants.Success)
+        if (_calls.CreateImage(_context.Device, info, &image) != VkConstants.Success)
         {
             return false;
         }
@@ -255,14 +263,14 @@ internal sealed unsafe class VulkanDmabufChain : IVulkanFrameOutput
         NativeMethods.GetImageMemoryRequirements(_context.Device, image, requirements);
         try
         {
-            _memories[index] = VulkanMemory.Allocate(_context, requirements, 0, export);
+            _memories[index] = _calls.Allocate(_context, requirements, export);
         }
         catch (InvalidOperationException)
         {
             return false;
         }
 
-        if (NativeMethods.BindImageMemory(_context.Device, image, _memories[index], 0) != VkConstants.Success)
+        if (_calls.BindImageMemory(_context.Device, image, _memories[index]) != VkConstants.Success)
         {
             return false;
         }
@@ -274,7 +282,7 @@ internal sealed unsafe class VulkanDmabufChain : IVulkanFrameOutput
         writer.U64(_memories[index]);
         writer.U32(DmabufHandle);
         int descriptor;
-        if (_getMemoryFd(_context.Device, get, &descriptor) != VkConstants.Success)
+        if (_calls.GetMemoryFd(_context.Device, get, &descriptor) != VkConstants.Success)
         {
             return false;
         }

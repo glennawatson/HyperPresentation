@@ -3,6 +3,8 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using HyperCodecs.Imaging;
 
 namespace HyperPresentation.Windowing.Rendering;
 
@@ -52,12 +54,41 @@ public static class PremultipliedColor
         return (alpha << AlphaShift) | (red << RedShift) | (green << GreenShift) | blue;
     }
 
+    /// <summary>Converts a 0xAARRGGBB colour to the HyperCodecs colour that paints it into a premultiplied BGRA buffer.</summary>
+    /// <param name="argb">The colour.</param>
+    /// <returns>The colour to give HyperCodecs.</returns>
+    public static ImageColor ToBgraImageColor(uint argb)
+    {
+        // HyperCodecs paints red into the first byte of each pixel, where a BGRA buffer keeps blue, so red and blue trade places.
+        return new((byte)argb, (byte)(argb >> GreenShift), (byte)(argb >> RedShift), (byte)(argb >> AlphaShift));
+    }
+
     /// <summary>Converts a 0xAARRGGBB colour to the premultiplied vertex colour of the GPU backends, which has red in the low byte.</summary>
     /// <param name="argb">The colour.</param>
     /// <returns>The vertex colour.</returns>
-    public static uint ToVertexColor(uint argb)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static uint ToVertexColor(uint argb) => SwapRedBlue(FromArgb(argb));
+
+    /// <summary>Swaps the first and third bytes of every four-byte pixel, turning RGBA into BGRA or back.</summary>
+    /// <param name="pixels">The pixels, a whole number of them.</param>
+    /// <exception cref="ArgumentException">The pixels are not a whole number of four-byte pixels.</exception>
+    public static void SwapRedBlue(Span<byte> pixels)
     {
-        var premultiplied = FromArgb(argb);
-        return (premultiplied & AlphaGreenMask) | ((premultiplied >> RedShift) & ChannelMax) | ((premultiplied & ChannelMax) << RedShift);
+        if (pixels.Length % sizeof(uint) != 0)
+        {
+            throw new ArgumentException("The pixels must be a whole number of four-byte pixels.", nameof(pixels));
+        }
+
+        var words = MemoryMarshal.Cast<byte, uint>(pixels);
+        for (var i = 0; i < words.Length; i++)
+        {
+            words[i] = SwapRedBlue(words[i]);
+        }
     }
+
+    /// <summary>Swaps the lowest and third bytes of a pixel read as a little endian integer, keeping the other two in place.</summary>
+    /// <param name="pixel">The pixel.</param>
+    /// <returns>The pixel with its first and third bytes swapped.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static uint SwapRedBlue(uint pixel) => (pixel & AlphaGreenMask) | ((pixel >> RedShift) & ChannelMax) | ((pixel & ChannelMax) << RedShift);
 }

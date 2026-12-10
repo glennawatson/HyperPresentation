@@ -2,6 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using HyperPresentation.Core.Rendering;
+using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Rendering.Vulkan;
 using HyperPresentation.Windowing.Rendering;
 
@@ -22,6 +24,9 @@ public sealed class VulkanRenderBackendPresentationTests
 
     /// <summary>The factor the larger frame is bigger by along each side.</summary>
     private const int Doubled = 2;
+
+    /// <summary>The side of a tile whose pixels take more than the smallest upload buffer of 1 MiB.</summary>
+    private const int LargeTileSide = 640;
 
     /// <summary>The colour the tests fill frames with.</summary>
     private const uint FillColour = 0xFF102030;
@@ -90,6 +95,83 @@ public sealed class VulkanRenderBackendPresentationTests
         await Assert.That(backend.DeviceName).IsNotEmpty();
     }
 
+    /// <summary>Verifies a second window that takes dmabufs replaces the first one.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task PresentingToASecondDmabufWindow_ReplacesTheFirst()
+    {
+        using var backend = NewBackend();
+        if (!backend.CanExportDmabuf)
+        {
+            Skip.Test("This GPU cannot share frames as dmabufs.");
+            return;
+        }
+
+        backend.Resize(new(Width, Height));
+        var first = new RecordingDmabufWindow();
+        var second = new RecordingDmabufWindow();
+
+        await Assert.That(backend.TryPresentToDmabufWindow(first)).IsTrue();
+        await Assert.That(backend.TryPresentToDmabufWindow(second)).IsTrue();
+        await Assert.That(second.Offers).IsGreaterThan(0);
+    }
+
+    /// <summary>Verifies there is nothing to read before the backend has a size.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ReadPixels_BeforeAResize_IsRefused()
+    {
+        using var backend = NewBackend();
+
+        await Assert.That(() => backend.ReadPixels([])).Throws<InvalidOperationException>();
+    }
+
+    /// <summary>Verifies a pass reports the frame's size and refuses a surface another backend made.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Pass_RefusesASurfaceFromAnotherBackend()
+    {
+        using var backend = NewBackend();
+        using var cpu = new CpuRenderBackend(static (_, _, _) => { });
+        using var foreign = cpu.Surfaces.Create(Width, Height);
+        backend.Resize(new(Width, Height));
+        using var pass = backend.BeginFrame();
+
+        await Assert.That(pass.Size.Width).IsEqualTo(Width);
+        await Assert.That(pass.Size.Height).IsEqualTo(Height);
+        await Assert.That(() => pass.DrawSurface(foreign, new(0, 0, Width, Height), smooth: true)).Throws<ArgumentException>();
+    }
+
+    /// <summary>Verifies smooth tiles draw, a larger tile grows the upload buffer, and a tile let go before it was uploaded is freed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Tiles_GrowTheUploadBufferAndAreFreed()
+    {
+        using var backend = NewBackend();
+        backend.Resize(new(Width * Doubled, Height * Doubled));
+        backend.Surfaces.Create(Width, Height).Dispose();
+        using var small = backend.Surfaces.Create(1, 1);
+        using var large = backend.Surfaces.Create(LargeTileSide, LargeTileSide);
+        FillWhite(small);
+        FillWhite(large);
+        using (var pass = backend.BeginFrame())
+        {
+            pass.Clear(FillColour);
+            pass.DrawSurface(small, new(0, 0, Width, Height), smooth: true);
+        }
+
+        using (var pass = backend.BeginFrame())
+        {
+            pass.Clear(FillColour);
+            pass.DrawSurface(large, new(0, 0, Width * Doubled, Height * Doubled), smooth: true);
+        }
+
+        var pixels = new byte[Width * Height * BytesPerPixel * Doubled * Doubled];
+        backend.ReadPixels(pixels);
+
+        await Assert.That(pixels[0]).IsEqualTo(byte.MaxValue);
+    }
+
     /// <summary>Verifies the pixels of a frame are read after a frame was drawn, a small buffer is refused, and a larger frame makes a larger buffer.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -134,6 +216,33 @@ public sealed class VulkanRenderBackendPresentationTests
         await Assert.That(plain).IsNull();
         await Assert.That(forWindow).IsNull();
     }
+
+    /// <summary>Verifies a context can be disposed twice, as an owner and a caller that both let it go do.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Context_DisposedTwice_IsFine()
+    {
+        if (VulkanContext.TryCreate() is not { } context)
+        {
+            Skip.Test("This machine has no Vulkan driver.");
+            return;
+        }
+
+        await Assert.That(() =>
+        {
+            context.Dispose();
+            context.Dispose();
+        }).ThrowsNothing();
+    }
+
+    /// <summary>Paints a tile opaque white.</summary>
+    /// <param name="tile">The tile.</param>
+    private static void FillWhite(IRenderSurface tile) =>
+        _ = tile.Write(byte.MaxValue, static (target, in white) =>
+        {
+            target.Pixels.Fill(white);
+            return true;
+        });
 
     /// <summary>Makes a backend on a new context, or skips the test where there is no Vulkan driver.</summary>
     /// <returns>The backend.</returns>

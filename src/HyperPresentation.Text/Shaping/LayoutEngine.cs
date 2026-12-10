@@ -113,9 +113,6 @@ internal sealed class LayoutEngine
     /// <summary>Gets the feature value that picks an alternate in an alternate substitution.</summary>
     internal int AlternateValue { get; private set; }
 
-    /// <summary>Gets the lookup flags of the lookup being applied.</summary>
-    internal int LookupFlags => _flags;
-
     /// <summary>Points the engine at a table for a new run, so one engine serves many runs.</summary>
     /// <param name="layout">The GSUB or GPOS table.</param>
     /// <param name="gdef">The font's glyph definitions.</param>
@@ -270,8 +267,9 @@ internal sealed class LayoutEngine
             var before = Buffer.Count;
             if ((Buffer.Items[i].Mask & entry.Mask) != 0 && !IsSkipped(i) && TryApply(offset, i, out var next))
             {
-                // A lookup that removed a glyph has made progress even when it asks to continue at the same index.
-                i = next > i || Buffer.Count < before ? next : i + 1;
+                // A lookup that removed a glyph has made progress even when it asks to continue at the same index; any other lookup
+                // moves on by at least one glyph.
+                i = Buffer.Count < before ? next : Math.Max(next, i + 1);
                 continue;
             }
 

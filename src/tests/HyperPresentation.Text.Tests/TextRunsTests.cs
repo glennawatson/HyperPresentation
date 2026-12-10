@@ -154,6 +154,7 @@ public sealed class TextRunsTests
         await Assert.That(runs.LineHeight(new(Size, TextWeight.Strong) { Family = TextFamily.Mono })).IsGreaterThan(0);
         await Assert.That(runs.LineHeight(new(Size, TextWeight.Normal) { Family = TextFamily.Serif })).IsGreaterThan(0);
         await Assert.That(runs.LineHeight(new(Size, TextWeight.Normal) { Family = (TextFamily)NoFamily })).IsEqualTo(runs.LineHeight(Style));
+        await Assert.That(TextRuns.LineHeightOf(null, Size)).IsEqualTo(0);
     }
 
     /// <summary>Verifies that the painter measures nothing for no text, and measures prefixes, and that drawing nothing draws nothing.</summary>

@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
+using HyperCodecs.Imaging;
 using HyperPresentation.Text.Fonts;
 using HyperPresentation.Text.Shaping;
 
@@ -12,7 +13,7 @@ namespace HyperPresentation.Text;
 
 /// <summary>
 /// One face of a TrueType or OpenType font, read from its bytes: which characters it has, how wide they are, and their
-/// outlines drawn into a coverage buffer. The glyphs of the first few hundred characters, which nearly all interface text
+/// outlines added to a path in pixels. The glyphs of the first few hundred characters, which nearly all interface text
 /// uses, are kept once looked up, so measuring a label is a table read per character.
 /// </summary>
 /// <remarks>
@@ -164,30 +165,30 @@ public sealed class FontFace
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal int GlyphOf(Rune rune) => Math.Max(Lookup(rune), 0);
 
-    /// <summary>Draws a text in this face alone into a coverage buffer.</summary>
+    /// <summary>Draws a text in this face alone into a path.</summary>
     /// <param name="text">The text.</param>
     /// <param name="size">The size in pixels per em.</param>
     /// <param name="origin">Where the text starts on its baseline.</param>
-    /// <param name="buffer">The buffer.</param>
-    internal void Draw(ReadOnlySpan<char> text, float size, TextOrigin origin, CoverageBuffer buffer)
+    /// <param name="outlines">The path the outlines are added to, in pixels.</param>
+    internal void Draw(ReadOnlySpan<char> text, float size, TextOrigin origin, ImagePath outlines)
     {
         var x = origin.X;
         foreach (var rune in text.EnumerateRunes())
         {
             var glyph = GlyphOf(rune);
-            DrawGlyph(glyph, size, new(x, origin.Baseline), buffer);
+            DrawGlyph(glyph, size, new(x, origin.Baseline), outlines);
             x += Advance(glyph, size);
         }
     }
 
-    /// <summary>Draws one glyph into a coverage buffer.</summary>
+    /// <summary>Draws one glyph into a path.</summary>
     /// <param name="glyph">The glyph.</param>
     /// <param name="size">The size in pixels per em.</param>
     /// <param name="origin">Where the glyph's origin goes on the baseline.</param>
-    /// <param name="buffer">The buffer.</param>
-    internal void DrawGlyph(int glyph, float size, TextOrigin origin, CoverageBuffer buffer)
+    /// <param name="outlines">The path the outlines are added to, in pixels.</param>
+    internal void DrawGlyph(int glyph, float size, TextOrigin origin, ImagePath outlines)
     {
-        var pen = new OutlinePen(buffer, size / Program.UnitsPerEm, origin.X, origin.Baseline);
+        var pen = new OutlinePen(outlines, size / Program.UnitsPerEm, origin.X, origin.Baseline);
         try
         {
             Program.DecodeGlyph(glyph, ref pen);

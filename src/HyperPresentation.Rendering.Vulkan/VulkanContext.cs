@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using HyperPresentation.Core.Platform;
 using HyperPresentation.Rendering.Vulkan.Interop;
@@ -44,24 +45,6 @@ public sealed unsafe class VulkanContext : IDisposable
     /// <summary>The score of any other GPU, such as a software renderer.</summary>
     private const int OtherScore = 1;
 
-    /// <summary>The device extension that shares memory as file descriptors.</summary>
-    private static readonly byte[] ExternalMemoryFd = "VK_KHR_external_memory_fd\0"u8.ToArray();
-
-    /// <summary>The device extension that lets those descriptors be dmabufs.</summary>
-    private static readonly byte[] ExternalMemoryDmaBuf = "VK_EXT_external_memory_dma_buf\0"u8.ToArray();
-
-    /// <summary>The device extension that presents images to a window.</summary>
-    private static readonly byte[] SwapchainExtension = "VK_KHR_swapchain\0"u8.ToArray();
-
-    /// <summary>The instance extension that every window surface builds on.</summary>
-    private static readonly byte[] SurfaceExtension = "VK_KHR_surface\0"u8.ToArray();
-
-    /// <summary>The instance extension that makes a surface from an X11 window.</summary>
-    private static readonly byte[] XlibSurfaceExtension = "VK_KHR_xlib_surface\0"u8.ToArray();
-
-    /// <summary>The instance extension that makes a surface from a Windows window.</summary>
-    private static readonly byte[] Win32SurfaceExtension = "VK_KHR_win32_surface\0"u8.ToArray();
-
     /// <summary>The names the Vulkan loader goes by on Windows, Linux and macOS.</summary>
     private static readonly IReadOnlyDictionary<string, string[]> LoaderNames = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
@@ -73,6 +56,9 @@ public sealed unsafe class VulkanContext : IDisposable
 
     /// <summary>The device handle.</summary>
     private readonly ulong _device;
+
+    /// <summary>One once the context is disposed.</summary>
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="VulkanContext"/> class.</summary>
     /// <param name="instance">The instance handle.</param>
@@ -115,6 +101,24 @@ public sealed unsafe class VulkanContext : IDisposable
     /// <summary>Gets the graphics queue handle.</summary>
     internal ulong Queue { get; }
 
+    /// <summary>Gets the name of the device extension that shares memory as file descriptors.</summary>
+    private static ReadOnlySpan<byte> ExternalMemoryFd => "VK_KHR_external_memory_fd\0"u8;
+
+    /// <summary>Gets the name of the device extension that lets those descriptors be dmabufs.</summary>
+    private static ReadOnlySpan<byte> ExternalMemoryDmaBuf => "VK_EXT_external_memory_dma_buf\0"u8;
+
+    /// <summary>Gets the name of the device extension that presents images to a window.</summary>
+    private static ReadOnlySpan<byte> SwapchainExtension => "VK_KHR_swapchain\0"u8;
+
+    /// <summary>Gets the name of the instance extension that every window surface builds on.</summary>
+    private static ReadOnlySpan<byte> SurfaceExtension => "VK_KHR_surface\0"u8;
+
+    /// <summary>Gets the name of the instance extension that makes a surface from an X11 window.</summary>
+    private static ReadOnlySpan<byte> XlibSurfaceExtension => "VK_KHR_xlib_surface\0"u8;
+
+    /// <summary>Gets the name of the instance extension that makes a surface from a Windows window.</summary>
+    private static ReadOnlySpan<byte> Win32SurfaceExtension => "VK_KHR_win32_surface\0"u8;
+
     /// <summary>Creates a context on the best GPU.</summary>
     /// <returns>The context, or <see langword="null"/> when the machine has no Vulkan loader, driver or graphics queue.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -130,9 +134,8 @@ public sealed unsafe class VulkanContext : IDisposable
         {
             return Create(forWindow);
         }
-        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or PlatformNotSupportedException)
+        catch (Exception ex) when (IsReasonToUseTheCpu(ex))
         {
-            // No loader, driver or GPU is an expected reason for the platform layer to use the CPU backend, not a fault.
             return null;
         }
     }
@@ -140,9 +143,160 @@ public sealed unsafe class VulkanContext : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        // A second call would destroy a device and instance that no longer exist, which the driver treats as a fatal error.
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         _ = NativeMethods.DeviceWaitIdle(_device);
         NativeMethods.DestroyDevice(_device, null);
         NativeMethods.DestroyInstance(_instance, null);
+    }
+
+    /// <summary>Tells whether a failure to make a context means the machine has no Vulkan to use, so the platform layer should draw with the CPU.</summary>
+    /// <param name="error">The failure.</param>
+    /// <returns><see langword="true"/> when there is no loader, driver or GPU, which is expected and not a fault.</returns>
+    internal static bool IsReasonToUseTheCpu(Exception error) =>
+        error is DllNotFoundException or EntryPointNotFoundException or PlatformNotSupportedException;
+
+    /// <summary>Makes something from an instance, and destroys the instance when the GPU turns out to be unusable.</summary>
+    /// <typeparam name="T">The type made.</typeparam>
+    /// <typeparam name="TState">The type of the state.</typeparam>
+    /// <param name="instance">The instance, which has no other owner yet.</param>
+    /// <param name="state">The state the maker takes.</param>
+    /// <param name="make">Makes the value from the instance.</param>
+    /// <returns>The value made.</returns>
+    /// <exception cref="PlatformNotSupportedException">The GPU is unusable.</exception>
+    internal static T DestroyInstanceOnFailure<T, TState>(ulong instance, TState state, Func<ulong, TState, T> make)
+    {
+        try
+        {
+            return make(instance, state);
+        }
+        catch (PlatformNotSupportedException)
+        {
+            NativeMethods.DestroyInstance(instance, null);
+            throw;
+        }
+    }
+
+    /// <summary>Picks the GPU: discrete first, then integrated, then anything that has a graphics queue.</summary>
+    /// <param name="candidates">Each GPU's description, or <see langword="null"/> for a GPU with no graphics queue.</param>
+    /// <returns>The chosen GPU. Of GPUs with the same score, the first wins.</returns>
+    /// <exception cref="PlatformNotSupportedException">No GPU has a graphics queue.</exception>
+    internal static GpuSelection Best(ReadOnlySpan<GpuSelection?> candidates)
+    {
+        GpuSelection? best = null;
+        foreach (var candidate in candidates)
+        {
+            if (candidate is { } found && found.Score > (best?.Score ?? 0))
+            {
+                best = found;
+            }
+        }
+
+        return best ?? throw new PlatformNotSupportedException("No GPU has a graphics queue.");
+    }
+
+    /// <summary>Describes a GPU from what the driver reported about it.</summary>
+    /// <param name="physicalDevice">The GPU.</param>
+    /// <param name="families">The GPU's VkQueueFamilyProperties.</param>
+    /// <param name="properties">The GPU's VkPhysicalDeviceProperties.</param>
+    /// <param name="extensions">The GPU's VkExtensionProperties.</param>
+    /// <returns>The description, or <see langword="null"/> when the GPU has no graphics queue.</returns>
+    internal static GpuSelection? Describe(ulong physicalDevice, ReadOnlySpan<byte> families, ReadOnlySpan<byte> properties, ReadOnlySpan<byte> extensions)
+    {
+        var family = FindGraphicsFamily(families);
+        if (family < 0)
+        {
+            return null;
+        }
+
+        var score = MemoryMarshal.Read<uint>(properties[VkConstants.DeviceTypeOffset..]) switch
+        {
+            VkConstants.DiscreteGpu => DiscreteScore,
+            VkConstants.IntegratedGpu => IntegratedScore,
+            _ => OtherScore,
+        };
+        var found = ReadExtensions(extensions);
+        var name = Encoding.UTF8.GetString(UpToNull(properties.Slice(VkConstants.DeviceNameOffset, VkConstants.DeviceNameLength)));
+        return new(physicalDevice, name, (uint)family, score, found.Dmabuf, found.Swapchain);
+    }
+
+    /// <summary>Finds the first queue family that can draw.</summary>
+    /// <param name="families">The GPU's VkQueueFamilyProperties.</param>
+    /// <returns>The family index, or -1 when there is none.</returns>
+    internal static int FindGraphicsFamily(ReadOnlySpan<byte> families)
+    {
+        for (var i = 0; (i + 1) * VkConstants.QueueFamilyPropertiesSize <= families.Length; i++)
+        {
+            if ((MemoryMarshal.Read<uint>(families[(i * VkConstants.QueueFamilyPropertiesSize)..]) & VkConstants.QueueGraphicsBit) != 0)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Finds the optional extensions a GPU has: the two that export memory as a dmabuf and the swapchain.</summary>
+    /// <param name="extensions">The GPU's VkExtensionProperties.</param>
+    /// <returns>What the GPU has.</returns>
+    internal static GpuExtensions ReadExtensions(ReadOnlySpan<byte> extensions)
+    {
+        var fd = false;
+        var dmabuf = false;
+        var swapchain = false;
+        for (var at = 0; at + VkConstants.ExtensionPropertiesSize <= extensions.Length; at += VkConstants.ExtensionPropertiesSize)
+        {
+            var name = UpToNull(extensions.Slice(at, VkConstants.ExtensionNameLength));
+            fd |= name.SequenceEqual(ExternalMemoryFd[..^1]);
+            dmabuf |= name.SequenceEqual(ExternalMemoryDmaBuf[..^1]);
+            swapchain |= name.SequenceEqual(SwapchainExtension[..^1]);
+        }
+
+        return new(fd && dmabuf, swapchain);
+    }
+
+    /// <summary>Lists the device extensions to turn on.</summary>
+    /// <param name="extensions">The extensions the GPU has.</param>
+    /// <param name="names">Receives the addresses of the extension names. It holds at least three.</param>
+    /// <param name="fd">The address of the name of the extension that shares memory as file descriptors.</param>
+    /// <param name="dmabuf">The address of the name of the extension that lets those descriptors be dmabufs.</param>
+    /// <param name="swapchain">The address of the name of the swapchain extension.</param>
+    /// <returns>The number of names written.</returns>
+    internal static uint DeviceExtensionNames(GpuExtensions extensions, Span<ulong> names, ulong fd, ulong dmabuf, ulong swapchain)
+    {
+        var count = 0;
+        if (extensions.Dmabuf)
+        {
+            names[0] = fd;
+            names[1] = dmabuf;
+            count = (int)DmabufExtensionCount;
+        }
+
+        if (extensions.Swapchain)
+        {
+            names[count] = swapchain;
+            count++;
+        }
+
+        return (uint)count;
+    }
+
+    /// <summary>Gives the name of the instance extension that makes a surface from a window on this system.</summary>
+    /// <param name="windows">Whether the system is Windows. Every other system the backend runs on has X11 windows.</param>
+    /// <returns>The null-terminated extension name.</returns>
+    internal static ReadOnlySpan<byte> WindowSurfaceExtension(bool windows) => windows ? Win32SurfaceExtension : XlibSurfaceExtension;
+
+    /// <summary>Cuts a fixed size text field at its terminating null.</summary>
+    /// <param name="field">The field.</param>
+    /// <returns>The text before the null, or the whole field when it has none.</returns>
+    internal static ReadOnlySpan<byte> UpToNull(ReadOnlySpan<byte> field)
+    {
+        var length = field.IndexOf((byte)0);
+        return length < 0 ? field : field[..length];
     }
 
     /// <summary>Creates the instance and device.</summary>
@@ -153,21 +307,16 @@ public sealed unsafe class VulkanContext : IDisposable
     {
         var windowInstance = forWindow ? CreateWindowInstance() : 0;
         var instance = windowInstance != 0 ? windowInstance : CreateInstance();
-        try
+        return DestroyInstanceOnFailure(instance, windowInstance != 0, static (made, canPresent) =>
         {
-            var selection = SelectGpu(instance);
-            return new(instance, selection, CreateDevice(selection)) { CanPresent = windowInstance != 0 && selection.HasSwapchain };
-        }
-        catch (PlatformNotSupportedException)
-        {
-            NativeMethods.DestroyInstance(instance, null);
-            throw;
-        }
+            var selection = SelectGpu(made);
+            return new VulkanContext(made, selection, CreateDevice(selection)) { CanPresent = canPresent && selection.HasSwapchain };
+        });
     }
 
     /// <summary>Creates an instance, asking for Vulkan 1.1 and settling for 1.0.</summary>
     /// <returns>The instance handle.</returns>
-    /// <exception cref="PlatformNotSupportedException">No Vulkan driver accepted an instance.</exception>
+    /// <exception cref="PlatformNotSupportedException">No driver accepted an instance.</exception>
     private static ulong CreateInstance()
     {
         foreach (var version in (ReadOnlySpan<uint>)[VkConstants.ApiVersion11, VkConstants.ApiVersion10])
@@ -182,13 +331,13 @@ public sealed unsafe class VulkanContext : IDisposable
         throw new PlatformNotSupportedException("No Vulkan driver accepted an instance.");
     }
 
-    /// <summary>Creates an instance that can present to windows of this system, or reports that the driver cannot.</summary>
-    /// <returns>The instance handle, or 0 when no driver has the surface extensions for this system's windows.</returns>
+    /// <summary>Creates an instance that can make window surfaces, asking for Vulkan 1.1 and settling for 1.0.</summary>
+    /// <returns>The instance handle, or 0 when the driver has no window surfaces.</returns>
     private static ulong CreateWindowInstance()
     {
         fixed (byte* surface = SurfaceExtension)
         {
-            fixed (byte* platform = OperatingSystem.IsWindows() ? Win32SurfaceExtension : XlibSurfaceExtension)
+            fixed (byte* platform = WindowSurfaceExtension(OperatingSystem.IsWindows()))
             {
                 ulong* names = stackalloc ulong[] { (ulong)surface, (ulong)platform };
                 foreach (var version in (ReadOnlySpan<uint>)[VkConstants.ApiVersion11, VkConstants.ApiVersion10])
@@ -205,10 +354,10 @@ public sealed unsafe class VulkanContext : IDisposable
         return 0;
     }
 
-    /// <summary>Creates an instance for one API version and set of extensions.</summary>
-    /// <param name="version">The API version asked for.</param>
+    /// <summary>Creates an instance for one API version.</summary>
+    /// <param name="version">The API version.</param>
     /// <param name="extensionCount">The number of instance extensions.</param>
-    /// <param name="extensionNames">A pointer to the extension name pointers, or 0.</param>
+    /// <param name="extensionNames">The address of the extension name pointers.</param>
     /// <returns>The instance handle, or 0 when the driver refused.</returns>
     private static ulong CreateInstanceWith(uint version, uint extensionCount, ulong extensionNames)
     {
@@ -221,10 +370,10 @@ public sealed unsafe class VulkanContext : IDisposable
             EnabledExtensionNames = extensionNames,
         };
         ulong instance;
-        return NativeMethods.CreateInstance(&info, null, &instance) == VkConstants.Success ? instance : 0;
+        return VkResults.MadeOrNone(NativeMethods.CreateInstance(&info, null, &instance), instance);
     }
 
-    /// <summary>Picks the GPU: discrete first, then integrated, then anything that has a graphics queue.</summary>
+    /// <summary>Reads every GPU the instance sees and picks the best.</summary>
     /// <param name="instance">The instance.</param>
     /// <returns>The chosen GPU.</returns>
     /// <exception cref="PlatformNotSupportedException">No GPU has a graphics queue.</exception>
@@ -233,16 +382,13 @@ public sealed unsafe class VulkanContext : IDisposable
         uint count = MaxDevices;
         ulong* devices = stackalloc ulong[MaxDevices];
         _ = NativeMethods.EnumeratePhysicalDevices(instance, &count, devices);
-        GpuSelection? best = null;
-        for (var i = 0; i < count; i++)
+        var candidates = new GpuSelection?[count];
+        for (var i = 0; i < candidates.Length; i++)
         {
-            if (Inspect(devices[i]) is { } candidate && candidate.Score > (best?.Score ?? 0))
-            {
-                best = candidate;
-            }
+            candidates[i] = Inspect(devices[i]);
         }
 
-        return best ?? throw new PlatformNotSupportedException("No GPU has a graphics queue.");
+        return Best(candidates);
     }
 
     /// <summary>Reads what a GPU offers.</summary>
@@ -250,79 +396,19 @@ public sealed unsafe class VulkanContext : IDisposable
     /// <returns>The description, or <see langword="null"/> when the GPU has no graphics queue.</returns>
     private static GpuSelection? Inspect(ulong physicalDevice)
     {
-        var family = FindGraphicsFamily(physicalDevice);
-        if (family < 0)
-        {
-            return null;
-        }
-
+        uint familyCount = MaxQueueFamilies;
+        byte* families = stackalloc byte[MaxQueueFamilies * VkConstants.QueueFamilyPropertiesSize];
+        NativeMethods.GetPhysicalDeviceQueueFamilyProperties(physicalDevice, &familyCount, families);
         byte* properties = stackalloc byte[VkConstants.PhysicalDevicePropertiesSize];
         NativeMethods.GetPhysicalDeviceProperties(physicalDevice, properties);
-        var score = *(uint*)(properties + VkConstants.DeviceTypeOffset) switch
-        {
-            VkConstants.DiscreteGpu => DiscreteScore,
-            VkConstants.IntegratedGpu => IntegratedScore,
-            _ => OtherScore,
-        };
-        var extensions = ReadExtensions(physicalDevice);
-        return new(physicalDevice, ReadName(properties + VkConstants.DeviceNameOffset), (uint)family, score, extensions.Dmabuf, extensions.Swapchain);
-    }
-
-    /// <summary>Finds the first queue family that can draw.</summary>
-    /// <param name="physicalDevice">The GPU.</param>
-    /// <returns>The family index, or -1 when there is none.</returns>
-    private static int FindGraphicsFamily(ulong physicalDevice)
-    {
-        uint count = MaxQueueFamilies;
-        byte* families = stackalloc byte[MaxQueueFamilies * VkConstants.QueueFamilyPropertiesSize];
-        NativeMethods.GetPhysicalDeviceQueueFamilyProperties(physicalDevice, &count, families);
-        for (var i = 0; i < count; i++)
-        {
-            if ((*(uint*)(families + (i * VkConstants.QueueFamilyPropertiesSize)) & VkConstants.QueueGraphicsBit) != 0)
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    /// <summary>Reads a null terminated UTF-8 name from a fixed size buffer.</summary>
-    /// <param name="name">The buffer start.</param>
-    /// <returns>The name.</returns>
-    private static string ReadName(byte* name)
-    {
-        var length = 0;
-        while (length < VkConstants.DeviceNameLength && name[length] != 0)
-        {
-            length++;
-        }
-
-        return Encoding.UTF8.GetString(name, length);
-    }
-
-    /// <summary>Finds the optional extensions a GPU has: the two that export memory as a dmabuf and the swapchain.</summary>
-    /// <param name="physicalDevice">The GPU.</param>
-    /// <returns>What the GPU has.</returns>
-    private static GpuExtensions ReadExtensions(ulong physicalDevice)
-    {
-        uint count = MaxExtensions;
+        uint extensionCount = MaxExtensions;
         byte* extensions = stackalloc byte[MaxExtensions * VkConstants.ExtensionPropertiesSize];
-        _ = NativeMethods.EnumerateDeviceExtensionProperties(physicalDevice, null, &count, extensions);
-        var fd = false;
-        var dmabuf = false;
-        var swapchain = false;
-        for (var i = 0; i < count; i++)
-        {
-            var name = new ReadOnlySpan<byte>(extensions + (i * VkConstants.ExtensionPropertiesSize), VkConstants.ExtensionNameLength);
-            var length = name.IndexOf((byte)0);
-            var trimmed = length < 0 ? name : name[..length];
-            fd |= trimmed.SequenceEqual(ExternalMemoryFd.AsSpan(0, ExternalMemoryFd.Length - 1));
-            dmabuf |= trimmed.SequenceEqual(ExternalMemoryDmaBuf.AsSpan(0, ExternalMemoryDmaBuf.Length - 1));
-            swapchain |= trimmed.SequenceEqual(SwapchainExtension.AsSpan(0, SwapchainExtension.Length - 1));
-        }
-
-        return new(fd && dmabuf, swapchain);
+        _ = NativeMethods.EnumerateDeviceExtensionProperties(physicalDevice, null, &extensionCount, extensions);
+        return Describe(
+            physicalDevice,
+            new(families, (int)familyCount * VkConstants.QueueFamilyPropertiesSize),
+            new(properties, VkConstants.PhysicalDevicePropertiesSize),
+            new(extensions, (int)extensionCount * VkConstants.ExtensionPropertiesSize));
     }
 
     /// <summary>Creates the logical device with one graphics queue, and the dmabuf export and swapchain extensions when the GPU has them.</summary>
@@ -340,32 +426,19 @@ public sealed unsafe class VulkanContext : IDisposable
                 fixed (byte* swapchain = SwapchainExtension)
                 {
                     ulong* names = stackalloc ulong[MaxDeviceExtensions];
-                    var count = 0U;
-                    if (selection.CanExportDmabuf)
-                    {
-                        names[0] = (ulong)fd;
-                        names[1] = (ulong)dmabuf;
-                        count = DmabufExtensionCount;
-                    }
+                    var extensions = new GpuExtensions(selection.CanExportDmabuf, selection.HasSwapchain);
 
-                    if (selection.HasSwapchain)
-                    {
-                        names[count] = (ulong)swapchain;
-                        count++;
-                    }
-
+                    // Vulkan ignores the name list when the count is zero, so the list can always be passed.
                     var info = new VkDeviceCreateInfo
                     {
                         SType = VkConstants.DeviceCreateInfoType,
                         QueueCreateInfoCount = 1,
                         QueueCreateInfos = (ulong)&queue,
-                        EnabledExtensionCount = count,
-                        EnabledExtensionNames = count == 0 ? 0 : (ulong)names,
+                        EnabledExtensionCount = DeviceExtensionNames(extensions, new(names, MaxDeviceExtensions), (ulong)fd, (ulong)dmabuf, (ulong)swapchain),
+                        EnabledExtensionNames = (ulong)names,
                     };
                     ulong device;
-                    return NativeMethods.CreateDevice(selection.PhysicalDevice, &info, null, &device) == VkConstants.Success
-                        ? device
-                        : throw new PlatformNotSupportedException("The GPU refused to create a Vulkan device.");
+                    return VkResults.MadeOrUnsupported(NativeMethods.CreateDevice(selection.PhysicalDevice, &info, null, &device), device, "The GPU refused to create a Vulkan device.");
                 }
             }
         }

@@ -6,6 +6,7 @@ using System.Globalization;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 using static HyperPresentation.Controls.Tests.WindowInput;
 

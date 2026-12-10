@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
@@ -20,11 +21,19 @@ internal static class PortalFileChooser
     /// <param name="request">The selection requested.</param>
     /// <param name="parent">The exported window identifier.</param>
     /// <returns>The paths selected, or null when there is no session bus.</returns>
-    internal static IObservable<string[]>? Pick(FilePickerRequest request, string parent) =>
-        DBusAddress.Session is { Length: > 0 } address
-            ? Signal.FromAsync(async token => await ChooseAsync(address, parent, request, token).ConfigureAwait(false))
-                .Catch<string[], DBusExceptionBase>(static error => Signal.Throw<string[]>(new IOException("The desktop file chooser is unavailable.", error)))
-            : null;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IObservable<string[]>? Pick(FilePickerRequest request, string parent) => Pick(request, parent, DBusAddress.Session);
+
+    /// <summary>Requests a selection through the session bus at an address.</summary>
+    /// <param name="request">The selection requested.</param>
+    /// <param name="parent">The exported window identifier.</param>
+    /// <param name="address">The session bus address, or <see langword="null"/> or empty when there is no session bus.</param>
+    /// <returns>The paths selected, or null when there is no session bus.</returns>
+    internal static IObservable<string[]>? Pick(FilePickerRequest request, string parent, string? address) =>
+        string.IsNullOrEmpty(address)
+            ? null
+            : Signal.FromAsync(async token => await ChooseAsync(address, parent, request, token).ConfigureAwait(false))
+                .Catch<string[], DBusExceptionBase>(static error => Signal.Throw<string[]>(new IOException("The desktop file chooser is unavailable.", error)));
 
     /// <summary>Subscribes before opening the chooser so a quick reply reaches the caller.</summary>
     /// <param name="address">The session bus.</param>

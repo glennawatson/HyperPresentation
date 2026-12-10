@@ -10,7 +10,7 @@ namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 internal static class AtSpiApplicationMethods
 {
     /// <summary>The version of the app, read once from the assembly.</summary>
-    private static readonly string AppVersion = typeof(AtSpiApplicationMethods).Assembly.GetName().Version?.ToString() ?? "0";
+    private static readonly string AppVersion = VersionText(typeof(AtSpiApplicationMethods).Assembly.GetName().Version);
 
     /// <summary>Gets the methods by name.</summary>
     internal static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
@@ -27,4 +27,9 @@ internal static class AtSpiApplicationMethods
         ["AtspiVersion"] = static (in AtSpiCall call, ref MessageWriter writer) => writer.WriteVariantString(AtSpiNames.ProtocolVersion),
         ["Id"] = static (in AtSpiCall call, ref MessageWriter writer) => writer.WriteVariantInt32(Environment.ProcessId),
     };
+
+    /// <summary>Writes an assembly version as the app version screen readers read.</summary>
+    /// <param name="version">The version, or <see langword="null"/> when the assembly has none.</param>
+    /// <returns>The version as text, or 0.</returns>
+    internal static string VersionText(Version? version) => version?.ToString() ?? "0";
 }

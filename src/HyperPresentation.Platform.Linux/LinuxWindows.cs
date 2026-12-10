@@ -4,7 +4,6 @@
 
 using HyperPresentation.Platform.Linux.Wayland;
 using HyperPresentation.Platform.Linux.X11;
-using HyperPresentation.Rendering.Vulkan;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
@@ -12,7 +11,7 @@ using HyperPresentation.Windowing.Windows;
 namespace HyperPresentation.Platform.Linux;
 
 /// <summary>Opens the window of a Linux session: Wayland when a compositor is reachable, otherwise X11.</summary>
-public static class LinuxWindows
+public static partial class LinuxWindows
 {
     /// <summary>Opens a window on the best window system the session offers.</summary>
     /// <param name="preference">What the settings ask for.</param>
@@ -33,19 +32,13 @@ public static class LinuxWindows
         }
 
         system = LinuxWindowSystem.X11;
-        if (preference == RenderBackendPreference.Cpu || !HasX11Display() || VulkanContext.TryCreate(forWindow: true) is not { } context)
-        {
-            return new X11Window(preference, accessibility);
-        }
-
-        if (context.CanPresent)
-        {
-            return new X11Window(preference, accessibility, context);
-        }
-
-        context.Dispose();
-        return new X11Window(preference, accessibility);
+        return new X11Window(preference, accessibility, X11Gpu(preference));
     }
+
+    /// <summary>Tells whether a Wayland window that could not open is a reason to try X11 rather than a failure.</summary>
+    /// <param name="error">Why the window could not open.</param>
+    /// <returns><see langword="true"/> for a compositor without xdg-shell or wl_shm, or one that stops answering.</returns>
+    internal static bool IsReasonToTryX11(Exception error) => error is PlatformNotSupportedException or TimeoutException or IOException;
 
     /// <summary>Tells whether the session names an X server.</summary>
     /// <returns><see langword="true"/> when DISPLAY is set.</returns>
@@ -62,7 +55,7 @@ public static class LinuxWindows
         {
             return new(preference, accessibility, applicationId);
         }
-        catch (Exception ex) when (ex is PlatformNotSupportedException or TimeoutException or IOException)
+        catch (Exception ex) when (IsReasonToTryX11(ex))
         {
             // A compositor without xdg-shell or wl_shm, or one that stops answering, is a reason to try X11 (through XWayland), not a failure.
             return null;

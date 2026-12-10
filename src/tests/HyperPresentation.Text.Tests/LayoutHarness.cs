@@ -59,7 +59,17 @@ internal static class LayoutHarness
     /// <param name="value">The feature value, which picks an alternate.</param>
     /// <returns>The glyph numbers afterwards, separated by spaces.</returns>
     internal static string SubstituteOne(OtLayoutTable table, string glyphs, int lookup, int value) =>
-        Substitute(table, NoDefinitions, glyphs, [new(lookup, ShapeMasks.Global, value)]);
+        SubstituteOne(table, glyphs, lookup, value, ShapeMasks.Global);
+
+    /// <summary>Applies one lookup of a GSUB table as part of a feature, to glyphs that are all in the global feature.</summary>
+    /// <param name="table">The table.</param>
+    /// <param name="glyphs">The glyphs, separated by spaces.</param>
+    /// <param name="lookup">The lookup.</param>
+    /// <param name="value">The feature value.</param>
+    /// <param name="mask">The mask of the feature the lookup belongs to.</param>
+    /// <returns>The glyphs afterwards.</returns>
+    internal static string SubstituteOne(OtLayoutTable table, string glyphs, int lookup, int value, uint mask) =>
+        Substitute(table, NoDefinitions, glyphs, [new(lookup, mask, value)]);
 
     /// <summary>Runs every lookup of a positioning table in order.</summary>
     /// <param name="table">The table.</param>

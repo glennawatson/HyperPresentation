@@ -92,6 +92,22 @@ public sealed class WaylandWireTests
         await Assert.That(with.Compositor.Name).IsEqualTo(0U);
     }
 
+    /// <summary>The first seat and the first output new enough to report its scale are kept; later and older ones are not.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task FirstSeatAndUsableOutputAreKept()
+    {
+        var globals = new WaylandGlobals();
+        globals.Record(WaylandProtocol.SeatInterface, new(Registry, 1));
+        globals.Record(WaylandProtocol.SeatInterface, new(DecorationName, 1));
+        globals.Record(WaylandProtocol.OutputInterface, new(Registry, WaylandProtocol.OutputVersion - 1));
+        globals.Record(WaylandProtocol.OutputInterface, new(DecorationName, WaylandProtocol.OutputVersion));
+        globals.Record(WaylandProtocol.OutputInterface, new(Registry, WaylandProtocol.OutputVersion));
+
+        await Assert.That(globals.Seat.Name).IsEqualTo(Registry);
+        await Assert.That(globals.Output.Name).IsEqualTo(DecorationName);
+    }
+
     /// <summary>The cursor shape manager is kept when offered, and each app shape names the protocol's shape for it.</summary>
     /// <returns>A task.</returns>
     [Test]

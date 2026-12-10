@@ -2,11 +2,14 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Numerics;
+using HyperCodecs.Imaging;
 using HyperPresentation.Core.Rendering;
+using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Controls.Shapes;
 
-/// <summary>Draws one corner of a rounded box, outline and inside, anti-aliased, into a tile as wide and tall as the radius.</summary>
+/// <summary>Draws the tile of one rounded corner: a quarter circle of fill inside a ring of border.</summary>
 internal static class CornerRaster
 {
     /// <summary>Writes the corner.</summary>
@@ -15,24 +18,39 @@ internal static class CornerRaster
     /// <returns><see langword="true"/>, as the tile always holds the corner.</returns>
     internal static bool Write(RenderTarget target, in CornerKey key)
     {
-        var radius = (double)key.Radius;
+        RenderTargetShapes.Clear(target);
+        var radius = (float)key.Radius;
         var inner = radius - Math.Max(0, key.Line);
-        var right = key.Corner is Corner.TopRight or Corner.BottomRight;
-        var bottom = key.Corner is Corner.BottomLeft or Corner.BottomRight;
-        for (var y = 0; y < target.Height; y++)
+
+        // The circle's centre is the tile corner that faces into the box.
+        var centre = CentreOf(key.Corner, radius);
+        var path = new ImagePath();
+        if (inner > 0)
         {
-            var row = target.Pixels.Slice(y * target.Stride, target.Width * Ink.PixelBytes);
-            var dy = bottom ? y + Ink.Half : radius - (y + Ink.Half);
-            for (var x = 0; x < target.Width; x++)
+            _ = path.AddEllipse(centre, new(inner, inner));
+            RenderTargetShapes.Fill(target, path, key.Fill, ImageFillRule.NonZero);
+            path.Clear();
+        }
+
+        if (key.Line > 0)
+        {
+            // The border is the ring between the two circles, which the even-odd rule leaves when one circle sits inside the other.
+            _ = path.AddEllipse(centre, new(radius, radius));
+            if (inner > 0)
             {
-                var dx = right ? x + Ink.Half : radius - (x + Ink.Half);
-                var distance = Math.Sqrt((dx * dx) + (dy * dy));
-                var outer = Ink.Coverage(radius - distance);
-                var fill = inner > 0 ? Ink.Coverage(inner - distance) : 0;
-                Ink.Put(row.Slice(x * Ink.PixelBytes, Ink.PixelBytes), key.Fill, fill, key.Border, outer - fill);
+                _ = path.AddEllipse(centre, new(inner, inner));
             }
+
+            RenderTargetShapes.Fill(target, path, key.Border, ImageFillRule.EvenOdd);
         }
 
         return true;
     }
+
+    /// <summary>Gets the centre of a corner's circle in its tile.</summary>
+    /// <param name="corner">The corner.</param>
+    /// <param name="radius">The radius, which is the tile's side.</param>
+    /// <returns>The centre.</returns>
+    internal static Vector2 CentreOf(Corner corner, float radius) =>
+        new(corner is Corner.TopRight or Corner.BottomRight ? 0 : radius, corner is Corner.BottomLeft or Corner.BottomRight ? 0 : radius);
 }

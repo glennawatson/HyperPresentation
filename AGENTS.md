@@ -58,3 +58,7 @@ These rules have no exceptions beyond the ones written here. Break one only with
 - Use `[ExcludeFromCodeCoverage]` only on the smallest method that platform or threading limits make untestable, with a
   comment that says why, after moving every testable part into its own method.
 - Give public API, and internal API where able, CsCheck fuzz tests. Where a fuzz test is not feasible, say why in the test file.
+- The CI Linux runner has no Vulkan driver, so measure the Vulkan backend and the Linux windows on a machine with a GPU,
+  outside any command sandbox. Without Xvfb, run the Windowing tests in a headless KWin session, which lets the X11 tests
+  start a rootful Xwayland that shows on no desktop:
+  `kwin_wayland --virtual --socket hp-tests --exit-with-session "sh -c 'HYPERPRESENTATION_HEADLESS_WAYLAND=1 exec dotnet test --project tests/HyperPresentation.Windowing.Tests'"`

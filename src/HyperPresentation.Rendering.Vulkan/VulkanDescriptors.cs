@@ -28,9 +28,7 @@ internal static unsafe class VulkanDescriptors
         writer.U32(1);
         writer.U64((ulong)&layout);
         ulong set;
-        return NativeMethods.AllocateDescriptorSets(context.Device, info, &set) == VkConstants.Success
-            ? set
-            : throw new InvalidOperationException("The GPU has no room for another tile.");
+        return VkResults.Made(NativeMethods.AllocateDescriptorSets(context.Device, info, &set), set, "The GPU has no room for another tile.");
     }
 
     /// <summary>Points a descriptor set at an image and a sampler.</summary>

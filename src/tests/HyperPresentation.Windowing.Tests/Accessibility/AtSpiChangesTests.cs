@@ -84,6 +84,7 @@ public sealed class AtSpiChangesTests
     [Arguments(AccessibleChangeKind.Children)]
     [Arguments(AccessibleChangeKind.Bounds)]
     [Arguments(AccessibleChangeKind.Announcement)]
+    [Arguments((AccessibleChangeKind)99)]
     public async Task Change_WithNothingToAnnounceSendsNothing(AccessibleChangeKind kind)
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());

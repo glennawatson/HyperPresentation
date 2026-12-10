@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Text;
 using HyperPresentation.Core.Diagnostics;
 using Tmds.DBus.Protocol;
 
@@ -56,7 +57,7 @@ internal sealed class AtSpiObjectHandler : IPathMethodHandler
     /// <param name="context">The request.</param>
     private void ReplyIntrospection(MethodContext context)
     {
-        if (!AtSpiPaths.TryParse(context.Request.PathAsString ?? string.Empty, _session.RootId, out var id) || _session.Tree.Get(id) is not { } node)
+        if (!AtSpiPaths.TryParse(Encoding.UTF8.GetString(context.Request.Path), _session.RootId, out var id) || _session.Tree.Get(id) is not { } node)
         {
             context.ReplyError("org.freedesktop.DBus.Error.UnknownObject", "There is no such element.");
             return;

@@ -2,17 +2,11 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using TUnit.Core.Enums;
-
 namespace HyperPresentation.Text.Tests;
 
 /// <summary>Checks that fonts are found for characters the bundled face lacks: in the user's font folders, then in the bundled script fonts.</summary>
-[NotInParallel]
 public sealed class FallbackFontsTests
 {
-    /// <summary>The environment variable the user's home folder comes from.</summary>
-    private const string Home = "HOME";
-
     /// <summary>The first character of the range the wanted font has, in a private use plane.</summary>
     private const int WantedFirst = 0xF0000;
 
@@ -31,8 +25,20 @@ public sealed class FallbackFontsTests
     /// <summary>More missing characters than the memory of them holds.</summary>
     private const int ManyCount = 4200;
 
+    /// <summary>A character that both fonts of one block have.</summary>
+    private const int SharedBlockFirst = 0xF1000;
+
+    /// <summary>A character of the same block that only the second font has.</summary>
+    private const int SharedBlockSecond = 0xF1001;
+
     /// <summary>A Devanagari letter, which a bundled script font has.</summary>
     private const int Devanagari = 0x0915;
+
+    /// <summary>The folder under the test home that holds the font files.</summary>
+    private const string FontsFolder = "fonts";
+
+    /// <summary>The most font files one search reads.</summary>
+    private const int FilesPerSearch = 48;
 
     /// <summary>The size of a font file past the largest one read.</summary>
     private const long TooLarge = (64L << 20) + 1;
@@ -43,19 +49,19 @@ public sealed class FallbackFontsTests
     /// <summary>The name of a font file.</summary>
     private const string Extension = ".ttf";
 
-    /// <summary>Verifies that the font folders are searched, damaged and oversized files are skipped, and a missing character is remembered.</summary>
+    /// <summary>
+    /// Verifies that the font folders are searched, a folder that does not exist and damaged and oversized files are skipped, a
+    /// missing character is remembered, and a character no folder has comes from the bundled script fonts.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [ExcludeOn(OS.Windows)]
-    public async Task Find_SearchesTheUsersFontFolders()
+    public async Task Find_SearchesTheFontFolders()
     {
         var home = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var saved = Environment.GetEnvironmentVariable(Home);
         try
         {
-            WriteFonts(home);
-            Environment.SetEnvironmentVariable(Home, home);
-            var fallback = new FallbackFonts();
+            var fonts = WriteFonts(home);
+            var fallback = new FallbackFonts([Path.Combine(home, "missing"), fonts]);
 
             await Assert.That(fallback.Find(new(Nowhere))).IsNull();
             await Assert.That(fallback.Find(new(Nowhere))).IsNull();
@@ -71,7 +77,74 @@ public sealed class FallbackFontsTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable(Home, saved);
+            Directory.Delete(home, true);
+        }
+    }
+
+    /// <summary>
+    /// Verifies a character keeps the font it was first found in after another character of its block is found in a different font,
+    /// so text measures the same each time.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Find_KeepsACharactersFontWhenItsBlockGrows()
+    {
+        var home = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var fonts = Directory.CreateDirectory(Path.Combine(home, FontsFolder)).FullName;
+            await File.WriteAllBytesAsync(Path.Combine(fonts, $"{First}-Partial{Extension}"), TestFonts.WithCharacter(SharedBlockFirst));
+            await File.WriteAllBytesAsync(Path.Combine(fonts, $"Noto-Full{Extension}"), SfntBuilder.Build(TestFonts.CharacterTables(SharedBlockFirst, SharedBlockSecond)));
+            var fallback = new FallbackFonts([fonts]);
+
+            var first = fallback.Find(new(SharedBlockFirst));
+            var second = fallback.Find(new(SharedBlockSecond));
+
+            await Assert.That(second).IsNotNull();
+            await Assert.That(second).IsNotSameReferenceAs(first);
+            await Assert.That(fallback.Find(new(SharedBlockFirst))).IsSameReferenceAs(first);
+            await Assert.That(fallback.Find(new(SharedBlockSecond))).IsSameReferenceAs(second);
+        }
+        finally
+        {
+            Directory.Delete(home, true);
+        }
+    }
+
+    /// <summary>
+    /// Verifies a character no font was found for stays without one after a font that has it is kept for another character of its
+    /// block, so text measures the same each time. The general search runs out of files before it reaches that font, which a later
+    /// search by script name finds.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Find_KeepsACharacterMissingWhenItsBlockLaterFindsAFont()
+    {
+        var home = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try
+        {
+            var fonts = Directory.CreateDirectory(Path.Combine(home, FontsFolder)).FullName;
+            var without = TestFonts.WithCharacter('a');
+            for (var i = 0; i < FilesPerSearch; i++)
+            {
+                await File.WriteAllBytesAsync(Path.Combine(fonts, $"{First}-Without{i}{Extension}"), without);
+            }
+
+            var keeper = SfntBuilder.Build(TestFonts.CharacterTables(SharedBlockFirst, SharedBlockSecond, Devanagari));
+            await File.WriteAllBytesAsync(Path.Combine(fonts, $"Mangal{Extension}"), keeper);
+            var fallback = new FallbackFonts([fonts]);
+
+            var before = fallback.Find(new(SharedBlockFirst));
+            var named = fallback.Find(new(Devanagari));
+            var neighbour = fallback.Find(new(SharedBlockSecond));
+
+            await Assert.That(before).IsNull();
+            await Assert.That(named).IsNotNull();
+            await Assert.That(neighbour).IsSameReferenceAs(named);
+            await Assert.That(fallback.Find(new(SharedBlockFirst))).IsNull();
+        }
+        finally
+        {
             Directory.Delete(home, true);
         }
     }
@@ -81,7 +154,7 @@ public sealed class FallbackFontsTests
     [Test]
     public async Task Find_ManyMissingCharacters_ClearsTheMemory()
     {
-        var fallback = new FallbackFonts();
+        var fallback = new FallbackFonts([]);
 
         for (var i = 0; i < ManyCount; i++)
         {
@@ -91,11 +164,29 @@ public sealed class FallbackFontsTests
         await Assert.That(fallback.Find(new(ManyFirst))).IsNull();
     }
 
-    /// <summary>Writes the font files the search reads.</summary>
-    /// <param name="home">The folder standing in for the user's home folder.</param>
-    private static void WriteFonts(string home)
+    /// <summary>Verifies the font folders searched on Windows, macOS and the other systems, the user's own among them.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FontFolders_FollowTheSystem()
     {
-        var fonts = OperatingSystem.IsMacOS() ? Path.Combine(home, "Library", "Fonts") : Path.Combine(home, ".fonts");
+        const string fonts = "Fonts";
+        var places = new FontPlaces(Path.Combine("u", "me"), Path.Combine("w", fonts), Path.Combine("u", "local"));
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(FallbackFonts.FontFolders(true, false, places))
+                .IsEquivalentTo([places.SystemFonts, Path.Combine(places.LocalData, "Microsoft", "Windows", fonts)]);
+            await Assert.That(FallbackFonts.FontFolders(false, true, places)).Contains(Path.Combine(places.Home, "Library", "Fonts"));
+            await Assert.That(FallbackFonts.FontFolders(false, false, places)).Contains(Path.Combine(places.Home, ".fonts"));
+        }
+    }
+
+    /// <summary>Writes the font files the search reads.</summary>
+    /// <param name="home">The folder to write them under.</param>
+    /// <returns>The folder the fonts are in.</returns>
+    private static string WriteFonts(string home)
+    {
+        var fonts = Path.Combine(home, FontsFolder);
         _ = Directory.CreateDirectory(fonts);
         File.WriteAllText(Path.Combine(fonts, "readme.txt"), "not a font");
         File.WriteAllBytes(Path.Combine(fonts, $"{First}-Broken{Extension}"), "not a font at all"u8);
@@ -110,11 +201,15 @@ public sealed class FallbackFontsTests
         if (!OperatingSystem.IsWindows())
         {
             File.SetUnixFileMode(locked, UnixFileMode.None);
+
+            // A link to a file that is gone is listed like a font but cannot be read.
+            _ = File.CreateSymbolicLink(Path.Combine(fonts, $"{First}-Gone{Extension}"), Path.Combine(home, "gone"));
         }
 
         var wanted = SfntBuilder.Build(TestFonts.CharacterTables(WantedFirst, WantedLast));
         File.WriteAllBytes(Path.Combine(fonts, $"{First}-Wanted{Extension}"), wanted);
         var collection = SfntBuilder.Collection(TestFonts.CharacterTables('c', 'c'), TestFonts.CharacterTables(CollectionOnly, CollectionOnly));
         File.WriteAllBytes(Path.Combine(fonts, $"{First}-Collection.ttc"), collection);
+        return fonts;
     }
 }

@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperCodecs.Imaging;
 using HyperPresentation.Core.Rendering;
 
 namespace HyperPresentation.Text;
@@ -36,8 +37,8 @@ public sealed class TextRuns : IDisposable
     /// <summary>The measured widths.</summary>
     private readonly Dictionary<TextWidthKey, int> _widths = [with(Capacity)];
 
-    /// <summary>The coverage buffer runs are rasterised into, reused.</summary>
-    private readonly CoverageBuffer _coverage = new();
+    /// <summary>The path each run's glyph outlines are added to, kept and cleared for the next run.</summary>
+    private readonly ImagePath _outlines = new();
 
     /// <summary>Lays out text that needs faces other than the bundled one.</summary>
     private readonly TextLayout _layout = new();
@@ -69,8 +70,8 @@ public sealed class TextRuns : IDisposable
     /// <summary>Gets the height of a line of text, from the top of its run to the bottom.</summary>
     /// <param name="style">The style.</param>
     /// <returns>The height in pixels, with a pixel of room above and below; never negative, and at most <see cref="int.MaxValue"/>.</returns>
-    public int LineHeight(in TextStyle style) =>
-        FaceOf(style) is { } face ? (int)Math.Clamp(Math.Ceiling((double)face.Ascent(style.Size) + face.Descent(style.Size)) + Padding + Padding, 0, int.MaxValue) : 0;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public int LineHeight(in TextStyle style) => LineHeightOf(FaceOf(style), style.Size);
 
     /// <summary>Measures text without keeping or drawing anything; it allocates nothing.</summary>
     /// <param name="text">The text.</param>
@@ -138,6 +139,13 @@ public sealed class TextRuns : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => Clear();
 
+    /// <summary>Gets the height of a line of text in a face.</summary>
+    /// <param name="face">The face, or <see langword="null"/> when no bundled face could be read.</param>
+    /// <param name="size">The size in pixels per em.</param>
+    /// <returns>The height in pixels, with a pixel of room above and below; 0 with no face, never negative, and at most <see cref="int.MaxValue"/>.</returns>
+    internal static int LineHeightOf(FontFace? face, float size) =>
+        face is null ? 0 : (int)Math.Clamp(Math.Ceiling((double)face.Ascent(size) + face.Descent(size)) + Padding + Padding, 0, int.MaxValue);
+
     /// <summary>Gets the face a style draws with: the bundled face of its family and weight, else the sans regular.</summary>
     /// <param name="style">The style.</param>
     /// <returns>The face, or <see langword="null"/> when no bundled face could be read.</returns>
@@ -181,22 +189,22 @@ public sealed class TextRuns : IDisposable
 
         var width = (int)wide;
         var height = (int)high;
-        _coverage.Reset(width, height);
+        _outlines.Clear();
         var baseline = Padding + ascent;
         if (plain)
         {
-            face.Draw(text, size, new(Padding, baseline), _coverage);
+            face.Draw(text, size, new(Padding, baseline), _outlines);
         }
         else
         {
             foreach (var glyph in _layout.Placed)
             {
-                glyph.Font.DrawGlyph(glyph.Glyph, size, new(Padding + glyph.X, baseline - glyph.Rise), _coverage);
+                glyph.Font.DrawGlyph(glyph.Glyph, size, new(Padding + glyph.X, baseline - glyph.Rise), _outlines);
             }
         }
 
         var surface = _surfaces.Create(width, height);
-        _ = surface.Write(new CoverageInk(_coverage, color), CoveragePixels.Write);
+        _ = surface.Write(new GlyphInk(_outlines, color), GlyphPixels.Write);
         return new(surface, width, height);
     }
 

@@ -16,7 +16,7 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 
 /// <summary>A native Wayland window: an xdg toplevel that shows CPU frames through shared memory and reports its input as <see cref="WindowEvent"/> values.</summary>
 [DebuggerDisplay("WaylandWindow: {ClientSize}")]
-public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
+public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
 {
     /// <summary>The wl_display object id.</summary>
     private const uint DisplayId = 1;
@@ -196,6 +196,9 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
 
     /// <inheritdoc/>
     public IObservable<string[]> FileDrops => _clipboard.Drops;
+
+    /// <summary>Gets the GPU buffers the window shows, or <see langword="null"/> when the compositor has no zwp_linux_dmabuf_v1.</summary>
+    internal WaylandDmabufPool? Dmabuf => _dmabuf;
 
     /// <summary>Tells whether a Wayland compositor looks reachable, without opening a window.</summary>
     /// <returns><see langword="true"/> when WAYLAND_DISPLAY names a socket that exists.</returns>
@@ -377,7 +380,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     }
 
     /// <inheritdoc/>
-    int IDmabufWindow.TakeFreeFrame() => Volatile.Read(ref _disposed) == 0 && _connection.CanSend && _configured && _dmabuf is { } buffers ? buffers.TakeFree() : -1;
+    int IDmabufWindow.TakeFreeFrame() => Volatile.Read(ref _disposed) == 0 && _connection.CanSend && _dmabuf is { } buffers ? buffers.TakeFree() : -1;
 
     /// <inheritdoc/>
     void IDmabufWindow.ShowFrame(int index)
@@ -678,6 +681,14 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     private void Dispatch(ref WaylandMessageReader reader)
     {
         var (objectId, opcode, _) = reader.Header;
+
+        // Object 0 is the null object, which never receives events. The window's objects that are not made yet hold 0, so an event for it
+        // would be read as one of theirs, with arguments it does not carry.
+        if (objectId == 0)
+        {
+            return;
+        }
+
         if (objectId == DisplayId)
         {
             HandleDisplay(opcode, ref reader);
@@ -754,7 +765,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         {
             HandleKeyboard(opcode, ref reader);
         }
-        else if (objectId == _objects.Output && _objects.Output != 0)
+        else if (objectId == _objects.Output)
         {
             HandleOutput(opcode, ref reader);
         }
@@ -780,55 +791,6 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         {
             _ = _pool?.Release(objectId);
         }
-    }
-
-    /// <summary>Starts the Vulkan backend, drawing into images the compositor reads as dmabufs.</summary>
-    /// <returns>The backend, or <see langword="null"/> when the GPU or the compositor cannot share frames, so the CPU backend is used.</returns>
-    private VulkanRenderBackend? StartVulkan()
-    {
-        if (_dmabuf is not { } buffers || VulkanContext.TryCreate() is not { } context)
-        {
-            return null;
-        }
-
-        if (!context.CanExportDmabuf)
-        {
-            context.Dispose();
-            return null;
-        }
-
-        var backend = new VulkanRenderBackend(context);
-        backend.Resize(_size);
-        try
-        {
-            // The compositor lists the layouts it takes after the global is bound; they must be in before the first buffers are asked for.
-            Roundtrip();
-            if (backend.TryPresentToDmabufWindow(this))
-            {
-                WaitUntil(() => buffers.IsSettled);
-                if (!buffers.HasFailed)
-                {
-                    return backend;
-                }
-            }
-        }
-        catch (TimeoutException)
-        {
-            // A compositor that never answers for the buffers is treated as one that refused them.
-        }
-
-        backend.Dispose();
-        buffers.Release();
-        return null;
-    }
-
-    /// <summary>Waits until the compositor has handled every request sent so far and its events have been read.</summary>
-    private void Roundtrip()
-    {
-        _synced = false;
-        _objects.Callback = _connection.NewId();
-        Send(DisplayId, WaylandProtocol.DisplaySync, _objects.Callback);
-        WaitUntil(() => _synced);
     }
 
     /// <summary>Records the globals the compositor offers.</summary>
@@ -1090,7 +1052,8 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <param name="stride">The bytes per line.</param>
     private void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride)
     {
-        if (Volatile.Read(ref _disposed) != 0 || !_connection.CanSend || size.IsEmpty || !_configured)
+        // The backend is made only after the first configure, so the window is always configured here.
+        if (!FramePresentation.CanPresent(Volatile.Read(ref _disposed) != 0, _connection.CanSend, size))
         {
             return;
         }

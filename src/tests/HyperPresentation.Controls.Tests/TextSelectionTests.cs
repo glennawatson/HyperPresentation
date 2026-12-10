@@ -5,6 +5,7 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Windows;
 using static HyperPresentation.Controls.Tests.WindowInput;
 
