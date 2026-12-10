@@ -206,7 +206,7 @@ internal sealed unsafe class Direct3DDevice : IDisposable
     /// <param name="window">The window handle, or 0.</param>
     /// <param name="driver">The driver type.</param>
     /// <returns><see langword="true"/> when the device was made.</returns>
-    private bool TryCreate(nint window, uint driver)
+    internal bool TryCreate(nint window, uint driver)
     {
         void* device;
         void* context;

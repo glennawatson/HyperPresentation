@@ -199,6 +199,43 @@ internal sealed unsafe class Direct3D12Device : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int AlignUp(int value, int alignment) => (value + alignment - 1) & ~(alignment - 1);
 
+    /// <summary>Checks that Windows made the event the fence signals.</summary>
+    /// <param name="made">What CreateEvent returned: 0 when it failed.</param>
+    /// <returns>The event.</returns>
+    /// <exception cref="InvalidOperationException">Windows could not make the event.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static nint FenceEvent(nint made) => made != 0 ? made : throw new InvalidOperationException("Windows could not make the fence event.");
+
+    /// <summary>Checks that the wait for the fence ended because the GPU finished.</summary>
+    /// <param name="result">What WaitForSingleObject returned: 0 when the event was signalled.</param>
+    /// <exception cref="InvalidOperationException">The GPU did not finish in time, or the wait failed.</exception>
+    internal static void Waited(uint result)
+    {
+        if (result != 0)
+        {
+            throw new InvalidOperationException("The GPU did not finish the frame in time.");
+        }
+    }
+
+    /// <summary>Runs a wait for the GPU, giving up when the device is hung or removed, as it may be while it is disposed.</summary>
+    /// <typeparam name="TState">The type of what the wait needs.</typeparam>
+    /// <param name="state">What the wait needs.</param>
+    /// <param name="wait">The wait.</param>
+    /// <returns><see langword="true"/> when the GPU finished; <see langword="false"/> when the wait gave up.</returns>
+    internal static bool WaitOrGiveUp<TState>(TState state, Action<TState> wait)
+    {
+        try
+        {
+            wait(state);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            // A hung or removed device cannot be waited for, and the objects are released regardless.
+            return false;
+        }
+    }
+
     /// <summary>Makes the frame target again for a new size.</summary>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
@@ -426,11 +463,7 @@ internal sealed unsafe class Direct3D12Device : IDisposable
         void* fence;
         HResult.Check(Direct3D12Calls.CreateFence((void*)_device, &fence), "make the fence");
         _fence = (ulong)fence;
-        _fenceEvent = NativeMethods.CreateEvent(0, 0, 0, 0);
-        if (_fenceEvent == 0)
-        {
-            throw new InvalidOperationException("Windows could not make the fence event.");
-        }
+        _fenceEvent = FenceEvent(NativeMethods.CreateEvent(0, 0, 0, 0));
 
         var heapDescription = new DescriptorHeapDescription(RenderTargetHeapType, BufferCount, 0, 0);
         void* heap;
@@ -469,24 +502,12 @@ internal sealed unsafe class Direct3D12Device : IDisposable
         }
 
         HResult.Check(Direct3D12Calls.SetEventOnCompletion((void*)_fence, value, _fenceEvent), "wait for the GPU");
-        if (NativeMethods.WaitForSingleObject(_fenceEvent, WaitMilliseconds) != 0)
-        {
-            throw new InvalidOperationException("The GPU did not finish the frame in time.");
-        }
+        Waited(NativeMethods.WaitForSingleObject(_fenceEvent, WaitMilliseconds));
     }
 
     /// <summary>Waits for the GPU while the device is being disposed, where a failure has nothing left to protect.</summary>
-    private void TryWaitIdle()
-    {
-        try
-        {
-            WaitIdle();
-        }
-        catch (InvalidOperationException)
-        {
-            // A hung or removed device cannot be waited for, and the objects are released regardless.
-        }
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void TryWaitIdle() => _ = WaitOrGiveUp(this, static device => device.WaitIdle());
 
     /// <summary>Releases the frame targets and the texture and buffer behind them.</summary>
     private void ReleaseTargets()

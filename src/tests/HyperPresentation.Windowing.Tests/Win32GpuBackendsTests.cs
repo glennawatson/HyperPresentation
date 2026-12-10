@@ -70,4 +70,24 @@ public sealed class Win32GpuBackendsTests
 
         await Assert.That(backend).IsNull();
     }
+
+    /// <summary>Verifies that only failures meaning the machine has no Direct3D 12 let the next backend take its turn.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MeansNoDirect3D12_OnlyForAMissingDevice()
+    {
+        using (Assert.Multiple())
+        {
+            await Assert.That(Win32GpuBackends.MeansNoDirect3D12(new InvalidOperationException())).IsTrue();
+            await Assert.That(Win32GpuBackends.MeansNoDirect3D12(new DllNotFoundException())).IsTrue();
+            await Assert.That(Win32GpuBackends.MeansNoDirect3D12(new EntryPointNotFoundException())).IsTrue();
+            await Assert.That(Win32GpuBackends.MeansNoDirect3D12(new ArgumentException("A bad argument."))).IsFalse();
+        }
+    }
+
+    /// <summary>Verifies that a machine with no Vulkan driver gets no Vulkan backend. This touches no driver, so it runs everywhere.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Vulkan_WithoutADriver_GivesNothing() =>
+        await Assert.That(Win32GpuBackends.Vulkan(null, NoSuchWindow)).IsNull();
 }

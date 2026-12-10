@@ -68,7 +68,11 @@ internal static class GpuBackendChecks
         backend.Resize(new(GpuEdgeFrames.FrameSide, GpuEdgeFrames.FrameSide));
         using var cpu = new CpuRenderBackend(static (_, _, _) => { });
         using var foreign = cpu.Surfaces.Create(1, 1);
+        using var tile = backend.Surfaces.Create(GpuEdgeFrames.FrameSide, 1);
         var tooSmall = new byte[1];
+
+        // A tile holds at least four bytes for each of its pixels.
+        await Assert.That(tile.ByteSize).IsGreaterThanOrEqualTo(GpuEdgeFrames.FrameSide * sizeof(uint));
         LayoutRect area = new(0, 0, 1, 1);
         using (var pass = backend.BeginFrame())
         {

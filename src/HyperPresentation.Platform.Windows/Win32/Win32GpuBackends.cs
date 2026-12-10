@@ -2,6 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using HyperPresentation.Rendering.Direct3D;
 using HyperPresentation.Rendering.Direct3D12;
 using HyperPresentation.Rendering.Vulkan;
@@ -22,6 +24,20 @@ internal static class Win32GpuBackends
         RenderBackendPreference.Vulkan => Vulkan(window) ?? Direct3D11(window) ?? (IRenderBackend?)Direct3D12(window),
         _ => Direct3D11(window) ?? Direct3D12(window) ?? (IRenderBackend?)Vulkan(window),
     };
+
+    /// <summary>Tells whether a failure to start Direct3D 12 means only that this machine has none, so the next backend gets its turn.</summary>
+    /// <param name="error">The failure.</param>
+    /// <returns><see langword="true"/> for a missing device, a missing d3d12.dll or a missing entry point in it.</returns>
+    /// <remarks>Windows before version 10 has no d3d12.dll, and a GPU without a Direct3D 12 driver fails to make a device.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool MeansNoDirect3D12(Exception error) => error is InvalidOperationException or DllNotFoundException or EntryPointNotFoundException;
+
+    /// <summary>Attaches Vulkan to the window, when the machine has a Vulkan driver.</summary>
+    /// <param name="context">The Vulkan context, or <see langword="null"/> when the machine has no driver.</param>
+    /// <param name="window">The native window handle.</param>
+    /// <returns>The backend, or <see langword="null"/> when there is no driver or it cannot present to a Windows window.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static VulkanRenderBackend? Vulkan(VulkanContext? context, nint window) => context is null ? null : Attach(context, window);
 
     /// <summary>Starts Direct3D 11.</summary>
     /// <param name="window">The native window handle.</param>
@@ -48,9 +64,8 @@ internal static class Win32GpuBackends
         {
             return new(window);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or DllNotFoundException or EntryPointNotFoundException)
+        catch (Exception ex) when (MeansNoDirect3D12(ex))
         {
-            // Windows before version 10 has no d3d12.dll, and a GPU without a Direct3D 12 driver fails to make a device.
             return null;
         }
     }
@@ -58,14 +73,21 @@ internal static class Win32GpuBackends
     /// <summary>Starts Vulkan and attaches it to the window.</summary>
     /// <param name="window">The native window handle.</param>
     /// <returns>The backend, or <see langword="null"/> when the machine has no Vulkan driver that can present to a Windows window.</returns>
-    private static VulkanRenderBackend? Vulkan(nint window)
-    {
-        var context = VulkanContext.TryCreate(forWindow: true);
-        if (context is null)
-        {
-            return null;
-        }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static VulkanRenderBackend? Vulkan(nint window) => Vulkan(VulkanContext.TryCreate(forWindow: true), window);
 
+    /// <summary>Makes a Vulkan backend and points it at the window, disposing it when it cannot present there.</summary>
+    /// <param name="context">The Vulkan context.</param>
+    /// <param name="window">The native window handle.</param>
+    /// <returns>The backend, or <see langword="null"/> when the driver cannot present to a Windows window.</returns>
+    /// <remarks>
+    /// Excluded from coverage: it runs only with a Windows Vulkan driver, and the Windows CI runners have no GPU driver at all, so
+    /// <see cref="VulkanContext.TryCreate(bool)"/> gives no context there. The check for a missing driver is in
+    /// <see cref="Vulkan(VulkanContext?, nint)"/>, which is tested.
+    /// </remarks>
+    [ExcludeFromCodeCoverage]
+    private static VulkanRenderBackend? Attach(VulkanContext context, nint window)
+    {
         var backend = new VulkanRenderBackend(context);
         if (backend.TryPresentToWin32Window(NativeMethods.GetModuleHandle(null), window))
         {

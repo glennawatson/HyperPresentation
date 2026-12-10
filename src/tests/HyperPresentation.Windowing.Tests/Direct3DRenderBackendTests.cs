@@ -74,8 +74,23 @@ public sealed class Direct3DRenderBackendTests
         await GpuBackendChecks.RefusesWorkOnceDisposed(UnderTest(gpu));
     }
 
+    /// <summary>A tile whose view Direct3D made keeps its texture, and one whose view it refused is reported. This touches no GPU, so it runs everywhere.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task TileViewRefusalIsReported()
+    {
+        const int refused = unchecked((int)0x80070057);
+
+        await Assert.That(static () => KeepTexture(0)).ThrowsNothing();
+        await Assert.That(static () => KeepTexture(refused)).Throws<InvalidOperationException>();
+    }
+
     /// <summary>Wraps a backend with its read-back and size.</summary>
     /// <param name="gpu">The backend.</param>
     /// <returns>The backend under test.</returns>
     private static GpuBackendUnderTest UnderTest(Direct3DRenderBackend gpu) => new(gpu, gpu.ReadPixels, () => gpu.Size);
+
+    /// <summary>Checks a view result for a tile with no texture, which needs nothing released.</summary>
+    /// <param name="made">The view result.</param>
+    private static void KeepTexture(int made) => Direct3DRenderBackend.KeepTextureIfViewed(made, 0);
 }

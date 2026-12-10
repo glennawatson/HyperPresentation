@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Rendering.Metal.Interop;
+using HyperPresentation.Windowing;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Rendering.Metal;
@@ -109,47 +110,13 @@ internal sealed unsafe class MetalDevice : IDisposable
     /// <summary>The number of vertices the vertex buffer holds.</summary>
     private int _vertexCapacity;
 
-    /// <summary>Initializes a new instance of the <see cref="MetalDevice"/> class.</summary>
+    /// <summary>Initializes a new instance of the <see cref="MetalDevice"/> class, with none of its objects made yet.</summary>
     /// <param name="layer">The CAMetalLayer, or 0 to draw into a texture.</param>
-    /// <exception cref="InvalidOperationException">The machine has no GPU Metal can use, or Metal rejected the shaders.</exception>
-    internal MetalDevice(nint layer)
+    /// <param name="device">The MTLDevice.</param>
+    private MetalDevice(nint layer, nint device)
     {
         _layer = (ulong)layer;
-        var device = NativeMethods.CreateSystemDefaultDevice();
-        if (device == 0)
-        {
-            throw new InvalidOperationException("The machine has no GPU Metal can use.");
-        }
-
         _device = (ulong)device;
-        var pool = NativeMethods.AutoreleasePoolPush();
-        try
-        {
-            _queue = (ulong)NativeMethods.Send(device, Selectors.NewCommandQueue);
-            _pipeline = (ulong)CreatePipeline(device);
-            _nearest = (ulong)CreateSampler(device, 0);
-            _linear = (ulong)CreateSampler(device, FilterLinear);
-            _white = (ulong)CreateTexture(device, 1, 1, renderTarget: false);
-            var white = uint.MaxValue;
-            NativeMethods.SendReplaceRegion((nint)_white, Selectors.ReplaceRegion, new(0, 0, 0, 1, 1, 1), 0, &white, sizeof(uint));
-            _vertexCapacity = FirstVertexCapacity;
-            _vertices = (ulong)NativeMethods.SendNewBuffer(device, Selectors.NewBuffer, (nuint)(FirstVertexCapacity * sizeof(QuadVertex)), 0);
-            if (layer != 0)
-            {
-                NativeMethods.SendVoid(layer, Selectors.SetDevice, device);
-                NativeMethods.SendVoidIndex(layer, Selectors.SetPixelFormat, FormatBgra);
-                NativeMethods.SendVoidFlag(layer, Selectors.SetFramebufferOnly, 1);
-            }
-        }
-        catch (InvalidOperationException)
-        {
-            Dispose();
-            throw;
-        }
-        finally
-        {
-            NativeMethods.AutoreleasePoolPop(pool);
-        }
     }
 
     /// <summary>Gets the frame width in pixels.</summary>
@@ -169,6 +136,36 @@ internal sealed unsafe class MetalDevice : IDisposable
         Release(ref _pipeline);
         Release(ref _queue);
         Release(ref _device);
+    }
+
+    /// <summary>Makes a device on the machine's GPU.</summary>
+    /// <param name="layer">The CAMetalLayer, or 0 to draw into a texture.</param>
+    /// <returns>The device.</returns>
+    /// <exception cref="InvalidOperationException">The machine has no GPU Metal can use, or Metal rejected the shaders.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static MetalDevice Create(nint layer) => Create(layer, NativeMethods.CreateSystemDefaultDevice());
+
+    /// <summary>Makes a device on a given GPU, releasing what was made when Metal rejects one of its objects.</summary>
+    /// <param name="layer">The CAMetalLayer, or 0 to draw into a texture.</param>
+    /// <param name="device">The MTLDevice, or 0 when the machine has none.</param>
+    /// <returns>The device.</returns>
+    /// <exception cref="InvalidOperationException">There is no GPU, or Metal rejected the shaders.</exception>
+    internal static MetalDevice Create(nint layer, nint device)
+    {
+        if (device == 0)
+        {
+            throw new InvalidOperationException("The machine has no GPU Metal can use.");
+        }
+
+        var pool = NativeMethods.AutoreleasePoolPush();
+        try
+        {
+            return DisposeOnFailure.Run(new MetalDevice(layer, device), static made => made.Build());
+        }
+        finally
+        {
+            NativeMethods.AutoreleasePoolPop(pool);
+        }
     }
 
     /// <summary>Releases the textures of tiles that were disposed since the last frame.</summary>
@@ -397,6 +394,31 @@ internal sealed unsafe class MetalDevice : IDisposable
             Selectors.SetClearColor,
             new(((color >> RedShift) & ChannelMask) / ChannelMax, ((color >> GreenShift) & ChannelMask) / ChannelMax, (color & ChannelMask) / ChannelMax, (color >> AlphaShift) / ChannelMax));
         return pass;
+    }
+
+    /// <summary>Makes the queue, the pipeline, the samplers, the white texture and the vertex buffer, and points the layer at the GPU.</summary>
+    /// <exception cref="InvalidOperationException">Metal rejected the shaders or the pipeline.</exception>
+    private void Build()
+    {
+        var device = (nint)_device;
+        _queue = (ulong)NativeMethods.Send(device, Selectors.NewCommandQueue);
+        _pipeline = (ulong)CreatePipeline(device);
+        _nearest = (ulong)CreateSampler(device, 0);
+        _linear = (ulong)CreateSampler(device, FilterLinear);
+        _white = (ulong)CreateTexture(device, 1, 1, renderTarget: false);
+        var white = uint.MaxValue;
+        NativeMethods.SendReplaceRegion((nint)_white, Selectors.ReplaceRegion, new(0, 0, 0, 1, 1, 1), 0, &white, sizeof(uint));
+        _vertexCapacity = FirstVertexCapacity;
+        _vertices = (ulong)NativeMethods.SendNewBuffer(device, Selectors.NewBuffer, (nuint)(FirstVertexCapacity * sizeof(QuadVertex)), 0);
+        if (_layer == 0)
+        {
+            return;
+        }
+
+        var layer = (nint)_layer;
+        NativeMethods.SendVoid(layer, Selectors.SetDevice, device);
+        NativeMethods.SendVoidIndex(layer, Selectors.SetPixelFormat, FormatBgra);
+        NativeMethods.SendVoidFlag(layer, Selectors.SetFramebufferOnly, 1);
     }
 
     /// <summary>Makes the texture of every tile in the frame that has none and uploads the pixels of the tiles that changed.</summary>

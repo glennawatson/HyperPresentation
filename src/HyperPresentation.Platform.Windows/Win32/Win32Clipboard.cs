@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 
 namespace HyperPresentation.Platform.Windows.Win32;
@@ -19,7 +20,14 @@ internal static unsafe class Win32Clipboard
     /// <summary>Reads the text on the clipboard.</summary>
     /// <param name="window">The window that reads the clipboard.</param>
     /// <returns>The text, or <see langword="null"/> when the clipboard holds no text or another application holds it open.</returns>
-    internal static string? GetText(nint window)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static string? GetText(nint window) => GetText(window, Win32ClipboardMemory.Native());
+
+    /// <summary>Reads the text on the clipboard through given memory calls.</summary>
+    /// <param name="window">The window that reads the clipboard.</param>
+    /// <param name="memory">The global memory calls.</param>
+    /// <returns>The text, or <see langword="null"/> when the clipboard holds no text, another application holds it open, or its memory cannot be locked.</returns>
+    internal static string? GetText(nint window, Win32ClipboardMemory memory)
     {
         if (NativeMethods.OpenClipboard(window) == 0)
         {
@@ -27,12 +35,12 @@ internal static unsafe class Win32Clipboard
         }
 
         string? text = null;
-        var memory = NativeMethods.GetClipboardData(UnicodeText);
-        if (memory != 0)
+        var data = NativeMethods.GetClipboardData(UnicodeText);
+        if (data != 0)
         {
-            var characters = (char*)NativeMethods.GlobalLock(memory);
+            var characters = (char*)memory.Lock(data);
             text = characters is null ? null : new string(characters);
-            _ = NativeMethods.GlobalUnlock(memory);
+            _ = NativeMethods.GlobalUnlock(data);
         }
 
         _ = NativeMethods.CloseClipboard();
@@ -43,41 +51,49 @@ internal static unsafe class Win32Clipboard
     /// <param name="window">The window that sets the clipboard.</param>
     /// <param name="text">The text.</param>
     /// <returns><see langword="true"/> when the clipboard took the text.</returns>
-    internal static bool SetText(nint window, string text)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool SetText(nint window, string text) => SetText(window, text, Win32ClipboardMemory.Native());
+
+    /// <summary>Replaces what is on the clipboard with text, through given memory calls.</summary>
+    /// <param name="window">The window that sets the clipboard.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="memory">The global memory calls.</param>
+    /// <returns><see langword="true"/> when the clipboard took the text.</returns>
+    internal static bool SetText(nint window, string text, Win32ClipboardMemory memory)
     {
         // The clipboard wants the text with its terminator, in memory it can take over.
         var bytes = (nuint)((text.Length + 1) * sizeof(char));
-        var memory = NativeMethods.GlobalAlloc(Movable, bytes);
-        if (memory == 0)
+        var data = memory.Alloc(Movable, bytes);
+        if (data == 0)
         {
             return false;
         }
 
-        var target = NativeMethods.GlobalLock(memory);
+        var target = memory.Lock(data);
         if (target is null)
         {
-            _ = NativeMethods.GlobalFree(memory);
+            _ = NativeMethods.GlobalFree(data);
             return false;
         }
 
         var characters = new Span<char>(target, text.Length + 1);
         text.CopyTo(characters);
         characters[text.Length] = '\0';
-        _ = NativeMethods.GlobalUnlock(memory);
+        _ = NativeMethods.GlobalUnlock(data);
         if (NativeMethods.OpenClipboard(window) == 0)
         {
             // Another application holds the clipboard right now.
-            _ = NativeMethods.GlobalFree(memory);
+            _ = NativeMethods.GlobalFree(data);
             return false;
         }
 
         _ = NativeMethods.EmptyClipboard();
-        var taken = NativeMethods.SetClipboardData(UnicodeText, memory) != 0;
+        var taken = NativeMethods.SetClipboardData(UnicodeText, data) != 0;
         _ = NativeMethods.CloseClipboard();
         if (!taken)
         {
             // The system only owns the memory once it has taken the data.
-            _ = NativeMethods.GlobalFree(memory);
+            _ = NativeMethods.GlobalFree(data);
         }
 
         return taken;

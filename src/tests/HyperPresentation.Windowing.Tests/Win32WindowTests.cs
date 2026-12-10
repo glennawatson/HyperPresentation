@@ -13,7 +13,7 @@ namespace HyperPresentation.Windowing.Tests;
 
 /// <summary>Uses the Windows desktop, clipboard and graphics backends without overlapping other tests.</summary>
 [NotInParallel]
-public sealed class Win32WindowTests
+public sealed partial class Win32WindowTests
 {
     /// <summary>The white used to clear the frame.</summary>
     private const uint White = 0xFFFFFFFF;

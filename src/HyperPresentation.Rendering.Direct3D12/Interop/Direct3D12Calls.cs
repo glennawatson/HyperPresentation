@@ -54,9 +54,6 @@ internal static unsafe class Direct3D12Calls
     /// <summary>The slot of ID3D12Device::CreateFence.</summary>
     private const int CreateFenceSlot = 36;
 
-    /// <summary>The slot of ID3D12Device::GetDeviceRemovedReason.</summary>
-    private const int RemovedReasonSlot = 37;
-
     /// <summary>The slot of ID3D12CommandQueue::ExecuteCommandLists.</summary>
     private const int ExecuteCommandListsSlot = 10;
 
@@ -261,13 +258,6 @@ internal static unsafe class Direct3D12Calls
         var id = Guids.Fence;
         return ((delegate* unmanaged[Stdcall]<void*, ulong, uint, Guid*, void**, int>)Slot(device, CreateFenceSlot))(device, 0, 0, &id, fence);
     }
-
-    /// <summary>Calls ID3D12Device::GetDeviceRemovedReason.</summary>
-    /// <param name="device">The device.</param>
-    /// <returns>An HRESULT: 0 while the device works, and why it stopped otherwise.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static int RemovedReason(void* device) =>
-        ((delegate* unmanaged[Stdcall]<void*, int>)Slot(device, RemovedReasonSlot))(device);
 
     /// <summary>Calls ID3D12CommandQueue::ExecuteCommandLists with one list.</summary>
     /// <param name="queue">The queue.</param>

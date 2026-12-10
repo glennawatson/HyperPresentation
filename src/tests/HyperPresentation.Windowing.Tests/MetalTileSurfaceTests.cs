@@ -92,6 +92,12 @@ public sealed class MetalTileSurfaceTests
         await Assert.That(tile.Height).IsEqualTo(TileHeight);
     }
 
+    /// <summary>A machine with no GPU Metal can use gets no device, before anything is asked of Metal.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task DeviceWithoutAGpuIsRefused() =>
+        await Assert.That(static () => MetalDevice.Create(0, 0)).Throws<InvalidOperationException>();
+
     /// <summary>The shader source is null terminated, as Metal's text API needs.</summary>
     /// <returns>A task.</returns>
     [Test]

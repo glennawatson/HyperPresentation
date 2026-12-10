@@ -30,7 +30,13 @@ public sealed class Direct3DDeviceTests
     /// <summary>The bytes of a pixel.</summary>
     private const int BytesPerPixel = 4;
 
-    /// <summary>Verifies that a device without a window refuses to be read before it has a frame, ignores sizes with nothing to draw, and reads a frame once sized.</summary>
+    /// <summary>A driver type Direct3D does not have, so making a device for it fails.</summary>
+    private const uint UnknownDriver = 99;
+
+    /// <summary>
+    /// Verifies that a device without a window refuses to be read before it has a frame, ignores sizes with nothing to draw, reads a
+    /// frame once sized, and makes no device for a driver type Direct3D does not have.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task DeviceWithoutAWindow_ReadsOnlyOnceSized()
@@ -50,8 +56,10 @@ public sealed class Direct3DDeviceTests
         device.Resize(Side, Side);
         device.Present();
         device.ReadPixels(pixels);
+        var unknownDriver = device.TryCreate(0, UnknownDriver);
 
         await Assert.That(unreadable).IsTrue();
+        await Assert.That(unknownDriver).IsFalse();
         await Assert.That(device.HasWindow).IsFalse();
         await Assert.That(device.Width).IsEqualTo(Side);
     }

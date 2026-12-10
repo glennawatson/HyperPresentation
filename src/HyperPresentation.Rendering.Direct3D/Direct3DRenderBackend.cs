@@ -7,6 +7,7 @@ using System.Diagnostics;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Core.Rendering;
 using HyperPresentation.Rendering.Direct3D.Interop;
+using HyperPresentation.Windowing;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Rendering.Direct3D;
@@ -55,15 +56,7 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
     public Direct3DRenderBackend(nint window)
     {
         _device = new(window);
-        try
-        {
-            _pipeline = new(_device);
-        }
-        catch (InvalidOperationException)
-        {
-            _device.Dispose();
-            throw;
-        }
+        _pipeline = DisposeOnFailure.Make(_device, Direct3DPipeline.Create);
 
         Surfaces = new Direct3DSurfaceFactory(_retired);
     }
@@ -129,6 +122,21 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
         _pass?.Dispose();
     }
 
+    /// <summary>Checks that Direct3D made a tile's view, releasing the tile's texture when it did not so it does not leak.</summary>
+    /// <param name="made">What CreateShaderResourceView returned.</param>
+    /// <param name="texture">The tile's texture.</param>
+    /// <exception cref="InvalidOperationException">Direct3D could not make the view.</exception>
+    internal static void KeepTextureIfViewed(int made, nint texture)
+    {
+        if (made >= 0)
+        {
+            return;
+        }
+
+        Direct3DCalls.Release((void*)texture);
+        HResult.Check(made, "make a tile view");
+    }
+
     /// <summary>Draws the gathered runs and finishes the frame.</summary>
     internal void Present()
     {
@@ -158,13 +166,7 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
             {
                 var texture = _device.CreateTexture(new((uint)tile.Width, (uint)tile.Height, 1, 1, FormatBgra, 1, 0, 0, BindShaderResource, 0, 0));
                 void* view;
-                var made = Direct3DCalls.CreateShaderResourceView(_device.Device, texture, &view);
-                if (made < 0)
-                {
-                    Direct3DCalls.Release(texture);
-                    HResult.Check(made, "make a tile view");
-                }
-
+                KeepTextureIfViewed(Direct3DCalls.CreateShaderResourceView(_device.Device, texture, &view), (nint)texture);
                 tile.Texture = (ulong)texture;
                 tile.View = (ulong)view;
             }
