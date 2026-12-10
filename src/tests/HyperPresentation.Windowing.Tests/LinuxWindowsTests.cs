@@ -5,6 +5,7 @@
 using HyperPresentation.Platform.Linux;
 using HyperPresentation.Platform.Linux.Wayland;
 using HyperPresentation.Platform.Linux.X11;
+using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Windowing.Tests;
@@ -27,6 +28,15 @@ public sealed class LinuxWindowsTests
 
     /// <summary>The application id the tests use.</summary>
     private const string ApplicationId = "hyperpresentation-tests";
+
+    /// <summary>The variable that lists the Vulkan drivers to load.</summary>
+    private const string DriverFiles = "VK_DRIVER_FILES";
+
+    /// <summary>The older variable that lists the Vulkan drivers to load.</summary>
+    private const string IcdFiles = "VK_ICD_FILENAMES";
+
+    /// <summary>A driver list that names no driver that exists.</summary>
+    private const string MissingDriver = "/nonexistent/hyperpresentation-icd.json";
 
     /// <summary>Verifies a session with a Wayland compositor gets a Wayland window.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -85,6 +95,50 @@ public sealed class LinuxWindowsTests
 
         await Assert.That(system).IsEqualTo(LinuxWindowSystem.X11);
         await Assert.That(window is X11Window).IsTrue();
+    }
+
+    /// <summary>Verifies a window asked to draw with the GPU draws with the CPU when there is no Vulkan driver, on X11 and on Wayland.</summary>
+    /// <param name="onWayland">Whether the session is a Wayland one.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Open_WithoutAGpuDriver_DrawsWithTheCpu(bool onWayland)
+    {
+        SkipUnlessLinux();
+        var display = await StartServerAsync();
+        using var compositor = onWayland ? new FakeWaylandCompositor(new() { HasDmabuf = true }) : null;
+        using var wayland = new EnvironmentVariableScope(WaylandDisplay, compositor?.SocketPath);
+        using var x11 = new EnvironmentVariableScope(XDisplay, display);
+        using var drivers = new EnvironmentVariableScope(DriverFiles, MissingDriver);
+        using var icds = new EnvironmentVariableScope(IcdFiles, MissingDriver);
+
+        using var window = LinuxWindows.Open(RenderBackendPreference.Gpu, new RecordingAccessibilityBridge(), ApplicationId, out var system);
+
+        await Assert.That(system).IsEqualTo(onWayland ? LinuxWindowSystem.Wayland : LinuxWindowSystem.X11);
+        await Assert.That(window.Backend is CpuRenderBackend).IsTrue();
+    }
+
+    /// <summary>Verifies which reasons a Wayland window could not open send the session to X11.</summary>
+    /// <param name="kind">Which error.</param>
+    /// <param name="expected">Whether X11 is tried.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("unsupported", true)]
+    [Arguments("timeout", true)]
+    [Arguments("io", true)]
+    [Arguments("other", false)]
+    public async Task IsReasonToTryX11_KnowsTheReasons(string kind, bool expected)
+    {
+        Exception error = kind switch
+        {
+            "unsupported" => new PlatformNotSupportedException(),
+            "timeout" => new TimeoutException(),
+            "io" => new IOException(),
+            _ => new InvalidOperationException(),
+        };
+
+        await Assert.That(LinuxWindows.IsReasonToTryX11(error)).IsEqualTo(expected);
     }
 
     /// <summary>Verifies a compositor that cannot host a window sends the session to X11.</summary>

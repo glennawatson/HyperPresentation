@@ -561,24 +561,16 @@ public sealed unsafe class X11Window : IPlatformWindow
     /// <returns>The backend, or <see langword="null"/> when the machine has no GPU that can present to an X11 window.</returns>
     private VulkanRenderBackend? StartVulkan()
     {
-        var context = Interlocked.Exchange(ref _gpu, null) ?? VulkanContext.TryCreate(forWindow: true);
-        if (context is null)
-        {
-            return null;
-        }
-
-        var backend = new VulkanRenderBackend(context);
-
         // Xlib hands back the display pointer of the default screen, which is the pointer Vulkan needs. The surface keeps it after the
         // call, and the window disposes the backend before it closes the display, so the pointer outlives the surface.
-        var display = NativeMethods.XDisplayOfScreen(NativeMethods.XDefaultScreenOfDisplay(_display));
-        if (backend.TryPresentToXlibWindow(display, (nuint)_ids.Window))
-        {
-            return backend;
-        }
-
-        backend.Dispose();
-        return null;
+        return (Interlocked.Exchange(ref _gpu, null) ?? VulkanContext.TryCreate(forWindow: true)) is not { } context
+            ? null
+            : Disposal.KeepIf(
+                new VulkanRenderBackend(context),
+                this,
+                static (backend, window) => backend.TryPresentToXlibWindow(
+                    NativeMethods.XDisplayOfScreen(NativeMethods.XDefaultScreenOfDisplay(window._display)),
+                    (nuint)window._ids.Window));
     }
 
     /// <summary>Gets the cursor of a shape from the standard cursor font, making it on first use.</summary>

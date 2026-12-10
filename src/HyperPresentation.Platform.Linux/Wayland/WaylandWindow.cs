@@ -377,7 +377,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     }
 
     /// <inheritdoc/>
-    int IDmabufWindow.TakeFreeFrame() => Volatile.Read(ref _disposed) == 0 && _connection.CanSend && _configured && _dmabuf is { } buffers ? buffers.TakeFree() : -1;
+    int IDmabufWindow.TakeFreeFrame() => Volatile.Read(ref _disposed) == 0 && _connection.CanSend && _dmabuf is { } buffers ? buffers.TakeFree() : -1;
 
     /// <inheritdoc/>
     void IDmabufWindow.ShowFrame(int index)
@@ -387,6 +387,13 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
             Commit(buffers.BufferId(index), buffers.Size);
         }
     }
+
+    /// <summary>Tells whether a frame can be handed to the compositor.</summary>
+    /// <param name="disposed">Whether the window is disposed, which another thread can do while a frame is on its way.</param>
+    /// <param name="canSend">Whether the connection still takes requests.</param>
+    /// <param name="size">The size of the frame.</param>
+    /// <returns><see langword="true"/> when the frame can be shown.</returns>
+    internal static bool CanPresent(bool disposed, bool canSend, SurfaceSize size) => !disposed && canSend && !size.IsEmpty;
 
     /// <summary>Handles wl_display events, where an error ends the connection.</summary>
     /// <param name="opcode">The event.</param>
@@ -762,7 +769,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         {
             HandleKeyboard(opcode, ref reader);
         }
-        else if (objectId == _objects.Output && _objects.Output != 0)
+        else if (objectId == _objects.Output)
         {
             HandleOutput(opcode, ref reader);
         }
@@ -794,14 +801,9 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <returns>The backend, or <see langword="null"/> when the GPU or the compositor cannot share frames, so the CPU backend is used.</returns>
     private VulkanRenderBackend? StartVulkan()
     {
-        if (_dmabuf is not { } buffers || VulkanContext.TryCreate() is not { } context)
+        // Frames reach the compositor as dmabufs, so a GPU that cannot export one is let go.
+        if (_dmabuf is not { } buffers || Disposal.KeepIf(VulkanContext.TryCreate(), static made => made.CanExportDmabuf) is not { } context)
         {
-            return null;
-        }
-
-        if (!context.CanExportDmabuf)
-        {
-            context.Dispose();
             return null;
         }
 
@@ -1098,7 +1100,8 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <param name="stride">The bytes per line.</param>
     private void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride)
     {
-        if (Volatile.Read(ref _disposed) != 0 || !_connection.CanSend || size.IsEmpty || !_configured)
+        // The backend is made only after the first configure, so the window is always configured here.
+        if (!CanPresent(Volatile.Read(ref _disposed) != 0, _connection.CanSend, size))
         {
             return;
         }

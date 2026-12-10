@@ -25,7 +25,7 @@ public sealed class WaylandConnectionTests
     private const byte EventSize = 8;
 
     /// <summary>The bytes of control data in the test that reads three messages.</summary>
-    private const int ControlBytes = 64;
+    private const int ControlBytes = 88;
 
     /// <summary>The size of a control message header.</summary>
     private const int ControlHeader = 16;
@@ -50,6 +50,12 @@ public sealed class WaylandConnectionTests
 
     /// <summary>A descriptor number written into crafted control data.</summary>
     private const int FirstDescriptor = 42;
+
+    /// <summary>The place of the third control message.</summary>
+    private const int Third = 2;
+
+    /// <summary>The place of the fourth control message.</summary>
+    private const int Fourth = 3;
 
     /// <summary>Verifies a socket named relative to the runtime folder is reached.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -121,8 +127,10 @@ public sealed class WaylandConnectionTests
         raw.Connection.Writer.WriteUInt(1);
 
         raw.Connection.FlushWithDescriptor(0);
+        var again = raw.Connection.Pump(0, wake, static (ref _) => { });
 
         await Assert.That(handled).IsFalse();
+        await Assert.That(again).IsFalse();
         await Assert.That(raw.Connection.Ended).IsTrue();
         await Assert.That(raw.Connection.Writer.Length).IsEqualTo(0);
     }
@@ -183,8 +191,12 @@ public sealed class WaylandConnectionTests
     {
         var control = new byte[ControlBytes];
         WriteControl(control, 0, ControlHeader + sizeof(int), CredentialsType, FirstDescriptor + 1);
-        WriteControl(control, ControlStep, ControlHeader + sizeof(int), RightsType, FirstDescriptor);
-        _ = BitConverter.TryWriteBytes(control.AsSpan(ControlStep + ControlStep), (nuint)sizeof(int));
+
+        // Rights at a level other than the socket level are some other protocol's message, not descriptors.
+        WriteControl(control, ControlStep, ControlHeader + sizeof(int), RightsType, FirstDescriptor + 1);
+        _ = BitConverter.TryWriteBytes(control.AsSpan(ControlStep + LevelOffset), 0);
+        WriteControl(control, ControlStep * Third, ControlHeader + sizeof(int), RightsType, FirstDescriptor);
+        _ = BitConverter.TryWriteBytes(control.AsSpan(ControlStep * Fourth), (nuint)sizeof(int));
         var descriptors = new Queue<int>();
 
         WaylandConnection.ReadDescriptors(control, descriptors);
