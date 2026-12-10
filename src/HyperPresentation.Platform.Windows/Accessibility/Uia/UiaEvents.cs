@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Diagnostics;
@@ -60,11 +61,8 @@ internal sealed class UiaEvents : IDisposable
     private UiaEvents(UiaElements elements) => _elements = elements;
 
     /// <inheritdoc/>
-    public void Dispose()
-    {
-        _subscription?.Dispose();
-        _flush?.Dispose();
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => Stop(_subscription, _flush);
 
     /// <summary>Starts raising events for the changes of a tree.</summary>
     /// <param name="elements">The elements events are raised for.</param>
@@ -79,16 +77,50 @@ internal sealed class UiaEvents : IDisposable
         return events;
     }
 
-    /// <summary>Sends the events for one change, when a client is listening.</summary>
+    /// <summary>Stops listening to the tree and sending structure changes, for whichever of the two was started.</summary>
+    /// <param name="subscription">The subscription to the tree, or <see langword="null"/>.</param>
+    /// <param name="flush">The timer that sends structure changes, or <see langword="null"/>.</param>
+    internal static void Stop(IDisposable? subscription, IDisposable? flush)
+    {
+        subscription?.Dispose();
+        flush?.Dispose();
+    }
+
+    /// <summary>Starts the wait before the gathered structure changes are sent, once the timer is made.</summary>
+    /// <param name="flush">The timer, or <see langword="null"/>.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Gather(Timer? flush) => _ = flush?.Change(GatherPeriod, Timeout.InfiniteTimeSpan);
+
+    /// <summary>Raises a notification, unless this version of Windows has no way to.</summary>
+    /// <typeparam name="TState">The type of what the raise needs.</typeparam>
+    /// <param name="state">What the raise needs.</param>
+    /// <param name="raise">The raise.</param>
+    /// <returns><see langword="true"/> when the notification was raised.</returns>
+    internal static bool RaiseIfSupported<TState>(TState state, Action<TState> raise)
+    {
+        try
+        {
+            raise(state);
+            return true;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            // Windows before 10 version 1709 has no way to speak a message that is not a property of an element.
+            return false;
+        }
+    }
+
+    /// <summary>Sends the events for one change, given whether a client is listening.</summary>
     /// <param name="change">The change.</param>
-    private void Apply(AccessibleChange change)
+    /// <param name="listening">Whether a UI Automation client is listening.</param>
+    internal void Apply(AccessibleChange change, bool listening)
     {
         if (change.Kind == AccessibleChangeKind.Removed)
         {
             _elements.Forget(change.NodeId);
         }
 
-        if (NativeMethods.UiaClientsAreListening() == 0)
+        if (!listening)
         {
             return;
         }
@@ -103,6 +135,11 @@ internal sealed class UiaEvents : IDisposable
             LogMessages.CarriedOn(_elements.Logger, ex, $"UI Automation event for {change.Kind} {change.NodeId} was not delivered.");
         }
     }
+
+    /// <summary>Sends the events for one change, when a client is listening.</summary>
+    /// <param name="change">The change.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Apply(AccessibleChange change) => Apply(change, NativeMethods.UiaClientsAreListening() != 0);
 
     /// <summary>Raises the events for one change.</summary>
     /// <param name="change">The change.</param>
@@ -195,11 +232,9 @@ internal sealed class UiaEvents : IDisposable
         var activity = Marshal.StringToBSTR(AnnouncementActivity);
         try
         {
-            _ = NativeMethods.UiaRaiseNotificationEvent(provider, NotificationKindOther, NotificationMostRecent, words, activity);
-        }
-        catch (EntryPointNotFoundException)
-        {
-            // Windows before 10 version 1709 has no way to speak a message that is not a property of an element.
+            _ = RaiseIfSupported(
+                (provider, words, activity),
+                static raised => _ = NativeMethods.UiaRaiseNotificationEvent(raised.provider, NotificationKindOther, NotificationMostRecent, raised.words, raised.activity));
         }
         finally
         {
@@ -245,7 +280,7 @@ internal sealed class UiaEvents : IDisposable
         {
             if (_changedParents.Add(parentId) && _changedParents.Count == 1)
             {
-                _ = _flush?.Change(GatherPeriod, Timeout.InfiniteTimeSpan);
+                Gather(_flush);
             }
         }
     }

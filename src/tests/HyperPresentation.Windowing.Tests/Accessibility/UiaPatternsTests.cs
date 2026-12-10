@@ -18,6 +18,9 @@ public sealed class UiaPatternsTests
     /// <summary>A pattern number nothing offers.</summary>
     private const int UnknownPattern = 12_345;
 
+    /// <summary>UI Automation's Selection pattern, which falls between the patterns offered and is not one of them.</summary>
+    private const int SelectionPattern = 10_001;
+
     /// <summary>Verifies that each action pattern is offered by the element that has the action and by no other.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -67,6 +70,7 @@ public sealed class UiaPatternsTests
         await Assert.That(UiaPatterns.Offers((int)UiaPatternId.Value, button)).IsFalse();
         await Assert.That(UiaPatterns.Offers((int)UiaPatternId.Toggle, button)).IsFalse();
         await Assert.That(UiaPatterns.Offers(UnknownPattern, edit)).IsFalse();
+        await Assert.That(UiaPatterns.Offers(SelectionPattern, edit)).IsFalse();
     }
 
     /// <summary>Verifies that an action is found by its position and a missing action is not.</summary>

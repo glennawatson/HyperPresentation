@@ -73,8 +73,9 @@ internal sealed partial class UiaElement :
                 UiaPatternId.ExpandCollapse => NativeMethods.ComPointerOf<IExpandCollapseProvider>(this),
                 UiaPatternId.SelectionItem => NativeMethods.ComPointerOf<ISelectionItemProvider>(this),
                 UiaPatternId.Value => NativeMethods.ComPointerOf<IValueProvider>(this),
-                UiaPatternId.Text => NativeMethods.ComPointerOf<ITextProvider>(this),
-                _ => 0,
+
+                // Offers is true only for the six patterns above and Text, so the only pattern left is Text.
+                _ => NativeMethods.ComPointerOf<ITextProvider>(this),
             }
             : 0;
 
