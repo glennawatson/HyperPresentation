@@ -78,7 +78,7 @@ public sealed class ShortcutLabelsTests
             await Assert.That(none).IsEqualTo(InputConventions.Gnome);
         }
 
-        await Assert.That(InputConventions.Current.Word).IsNotEqualTo(KeyModifiers.None);
+        await Assert.That(InputConventions.FromEnvironment().Word).IsNotEqualTo(KeyModifiers.None);
     }
 
     /// <summary>Verifies that macOS and Windows win over the desktop name, and Linux follows the desktop.</summary>

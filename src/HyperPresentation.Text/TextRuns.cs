@@ -45,18 +45,31 @@ public sealed class TextRuns : IDisposable
     /// <summary>Makes the surfaces runs are kept in.</summary>
     private readonly IRenderSurfaceFactory _surfaces;
 
-    /// <summary>Initializes a new instance of the <see cref="TextRuns"/> class.</summary>
+    /// <summary>Initializes a new instance of the <see cref="TextRuns"/> class with a set of bundled faces of its own.</summary>
     /// <param name="surfaces">Makes surfaces for the render backend the runs are drawn with.</param>
     public TextRuns(IRenderSurfaceFactory surfaces)
+        : this(surfaces, new BundledFaces())
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="TextRuns"/> class.</summary>
+    /// <param name="surfaces">Makes surfaces for the render backend the runs are drawn with.</param>
+    /// <param name="faces">The bundled faces text is drawn with, which other text runs may share so each face is read once.</param>
+    public TextRuns(IRenderSurfaceFactory surfaces, BundledFaces faces)
     {
         ArgumentNullException.ThrowIfNull(surfaces);
+        ArgumentNullException.ThrowIfNull(faces);
         _surfaces = surfaces;
+        Faces = faces;
     }
+
+    /// <summary>Gets the bundled faces text is drawn with.</summary>
+    public BundledFaces Faces { get; }
 
     /// <summary>Gets the height of a line of text, from the top of its run to the bottom.</summary>
     /// <param name="style">The style.</param>
     /// <returns>The height in pixels, with a pixel of room above and below; never negative, and at most <see cref="int.MaxValue"/>.</returns>
-    public static int LineHeight(in TextStyle style) =>
+    public int LineHeight(in TextStyle style) =>
         FaceOf(style) is { } face ? (int)Math.Clamp(Math.Ceiling((double)face.Ascent(style.Size) + face.Descent(style.Size)) + Padding + Padding, 0, int.MaxValue) : 0;
 
     /// <summary>Measures text without keeping or drawing anything; it allocates nothing.</summary>
@@ -128,8 +141,8 @@ public sealed class TextRuns : IDisposable
     /// <summary>Gets the face a style draws with: the bundled face of its family and weight, else the sans regular.</summary>
     /// <param name="style">The style.</param>
     /// <returns>The face, or <see langword="null"/> when no bundled face could be read.</returns>
-    internal static FontFace? FaceOf(in TextStyle style) =>
-        BundledFaces.Get(style.Family, style.Weight == TextWeight.Strong, false) ?? BundledFaces.Get(TextFamily.Sans, false, false);
+    internal FontFace? FaceOf(in TextStyle style) =>
+        Faces.Get(style.Family, style.Weight == TextWeight.Strong, false) ?? Faces.Get(TextFamily.Sans, false, false);
 
     /// <summary>Rasterises a run into a new surface.</summary>
     /// <param name="text">The text.</param>

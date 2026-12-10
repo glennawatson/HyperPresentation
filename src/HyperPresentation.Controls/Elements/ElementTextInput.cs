@@ -117,14 +117,18 @@ public static class ElementTextInput
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Key(TextField field, Key key) => Key(field, key, KeyModifiers.None, null);
 
-    /// <summary>Lets a field use an editing key, with the running platform's conventions.</summary>
+    /// <summary>Lets a field use an editing key, with its host's conventions, or the running platform's when it has no host.</summary>
     /// <param name="field">The field.</param>
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <param name="clipboard">The clipboard copy, cut and paste use, or <see langword="null"/> for none.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Key(TextField field, Key key, KeyModifiers held, ITextClipboard? clipboard) => Key(field, key, held, clipboard, InputConventions.Current);
+    public static bool Key(TextField field, Key key, KeyModifiers held, ITextClipboard? clipboard)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        return Key(field, key, held, clipboard, ElementChanges.Owner(field)?.Conventions ?? InputConventions.FromEnvironment());
+    }
 
     /// <summary>Lets a field use an editing key.</summary>
     /// <param name="field">The field.</param>

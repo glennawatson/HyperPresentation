@@ -73,7 +73,7 @@ public sealed class BundledFontsTests
     [Test]
     public async Task BundledFaces_UnknownFamilyOrResource_IsNull()
     {
-        await Assert.That(BundledFaces.Get((TextFamily)NoFamily, false, false)).IsNull();
+        await Assert.That(new BundledFaces().Get((TextFamily)NoFamily, false, false)).IsNull();
         await Assert.That(BundledFaces.Unpack("HyperPresentation.Text.Faces.Missing.ttf.z")).IsNull();
     }
 }

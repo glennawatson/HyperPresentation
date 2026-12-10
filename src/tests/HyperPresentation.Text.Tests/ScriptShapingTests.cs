@@ -71,7 +71,7 @@ public sealed class ScriptShapingTests
     [Arguments("a1١٢b", "Auto", false)]
     public async Task Shape_Directions_ResolveTheBase(string text, string direction, bool rightToLeft)
     {
-        var face = BundledFaces.Get(TextFamily.Sans, false, false)!;
+        var face = new BundledFaces().Get(TextFamily.Sans, false, false)!;
         var glyphs = new List<ShapedGlyph>();
         var options = ShapingOptions.Default with { Direction = Enum.Parse<TextDirection>(direction) };
 
@@ -86,7 +86,7 @@ public sealed class ScriptShapingTests
     [Test]
     public async Task Shape_Options_AreApplied()
     {
-        var face = BundledFaces.Get(TextFamily.Sans, false, false)!;
+        var face = new BundledFaces().Get(TextFamily.Sans, false, false)!;
         var shaper = new OpenTypeShaper(new ShapingFont(face.Program));
         var plain = Shape(shaper, Latin, ShapingOptions.Default);
         var withoutKerning = Shape(shaper, Latin, ShapingOptions.Default with { Features = [FontFeature.Off("kern"), FontFeature.Off("liga")] });

@@ -31,8 +31,10 @@ public readonly record struct InputConventions(KeyModifiers Word, bool CommandAr
     /// <summary>Gets the conventions of GNOME and the other Linux desktops.</summary>
     public static InputConventions Gnome { get; } = new(KeyModifiers.Control, false, DialogButtonOrder.AffirmativeLast, false);
 
-    /// <summary>Gets the conventions of the platform the app runs on, found once.</summary>
-    public static InputConventions Current { get; } = Detect(Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP"));
+    /// <summary>Finds the conventions of the platform the app runs on and, on Linux, the desktop the environment names.</summary>
+    /// <returns>The conventions, read afresh on each call so nothing is kept for the process.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static InputConventions FromEnvironment() => Detect(Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP"));
 
     /// <summary>Finds the conventions for the running platform and, on Linux, its desktop.</summary>
     /// <param name="desktop">The desktop's name, as XDG_CURRENT_DESKTOP gives it, or <see langword="null"/>.</param>

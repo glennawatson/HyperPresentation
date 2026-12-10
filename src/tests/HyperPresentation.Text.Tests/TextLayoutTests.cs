@@ -27,7 +27,7 @@ public sealed class TextLayoutTests
     public async Task Run_PlacesEveryPart(string text, int glyphs)
     {
         var layout = new TextLayout();
-        var first = BundledFaces.Get(TextFamily.Sans, false, false)!;
+        var first = new BundledFaces().Get(TextFamily.Sans, false, false)!;
 
         var width = layout.Run(text, first, Size);
 

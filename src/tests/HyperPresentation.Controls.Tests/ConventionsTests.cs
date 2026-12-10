@@ -77,6 +77,33 @@ public sealed class ConventionsTests
         await Assert.That(windowsWord).IsEqualTo("calm".Length);
     }
 
+    /// <summary>
+    /// Verifies that a field's keys follow its host's conventions when it has a host, whatever platform the tests run on, and the
+    /// running platform's when it has none.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Key_FollowsTheHostsConventions()
+    {
+        using var window = new FakeWindow(Width, Height);
+        var hosted = new TextField { Text = Words };
+        var loose = new TextField { Text = Words };
+        using var ui = Open(window, hosted);
+        ui.Host.Conventions = InputConventions.MacOS;
+
+        hosted.MoveCaret(0);
+        _ = ElementTextInput.Key(hosted, Key.Right, KeyModifiers.Control, null);
+        loose.MoveCaret(0);
+        _ = ElementTextInput.Key(loose, Key.Right, InputConventions.FromEnvironment().Word, null);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(hosted.Caret).IsEqualTo(Words.Length);
+            await Assert.That(loose.Caret).IsEqualTo("calm".Length);
+            await Assert.That(static () => ElementTextInput.Key(null!, Key.Right, KeyModifiers.None, null)).Throws<ArgumentNullException>();
+        }
+    }
+
     /// <summary>Verifies that dialog buttons share one width, sit at the right, and put the default button where the platform does.</summary>
     /// <param name="order">The platform's order.</param>
     /// <returns>A task representing the asynchronous test.</returns>

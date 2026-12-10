@@ -20,5 +20,5 @@ public sealed partial class DialogButtons
     {
         get;
         set => SetLayout(ref field, value);
-    } = InputConventions.Current.ButtonOrder;
+    } = InputConventions.FromEnvironment().ButtonOrder;
 }

@@ -53,15 +53,16 @@ public sealed class TextRunsFuzzTests
     public async Task AnyText_LaysOutMeasuresAndDraws()
     {
         var checkedCases = 0;
+        var faces = new BundledFaces();
         Gen.Select(Texts, Styles, Gen.UInt, Gen.Int[-1, LongestText + 1]).Sample(
             (text, style, colour, length) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 using var backend = new CpuRenderBackend(static (_, _, _) => { });
                 backend.Resize(new(FrameSide, FrameSide));
-                using var runs = new TextRuns(backend.Surfaces);
-                using var painter = new FontTextPainter(backend.Surfaces);
-                var lineHeight = TextRuns.LineHeight(style);
+                using var runs = new TextRuns(backend.Surfaces, faces);
+                using var painter = new FontTextPainter(backend.Surfaces, faces);
+                var lineHeight = runs.LineHeight(style);
                 var width = Refused(() => runs.Width(text, style));
                 var again = Refused(() => runs.Width(text, style));
                 var run = Refused(() => runs.Get(text, style, colour).Width);
