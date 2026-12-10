@@ -34,7 +34,6 @@ public sealed class PublicMemberFuzzTests
         [],
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["PremultipliedColor.SwapRedBlue"] = $"{PixelSpanTest}PremultipliedColorFuzzTests swaps any bytes against a per-pixel model.",
             ["RenderTargetShapes.Clear"] = $"{TargetTest}RenderTargetShapesFuzzTests clears targets of any size and padding.",
             ["RenderTargetShapes.Fill"] = $"{TargetTest}RenderTargetShapesFuzzTests fills any rectangle into any target against a per-pixel model.",
             ["RenderTargetShapes.LayoutOf"] = $"{TargetTest}RenderTargetShapesFuzzTests checks the layout of targets of any size and padding.",
