@@ -64,20 +64,7 @@ internal sealed class FakeAccessibleTree : IAccessibleTree
     public AccessibleNode? Get(int id) => _nodes.GetValueOrDefault(id);
 
     /// <inheritdoc/>
-    public int HitTest(int x, int y)
-    {
-        var found = -1;
-        foreach (var node in _nodes.Values)
-        {
-            var bounds = node.Bounds;
-            if (x >= bounds.X && x < bounds.X + bounds.Width && y >= bounds.Y && y < bounds.Y + bounds.Height)
-            {
-                found = node.Id;
-            }
-        }
-
-        return found;
-    }
+    public int HitTest(int x, int y) => AccessibleHits.Last(_nodes.Values, x, y);
 
     /// <inheritdoc/>
     public bool DoAction(int id, int action) => false;

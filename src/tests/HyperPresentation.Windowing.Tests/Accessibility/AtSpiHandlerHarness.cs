@@ -95,23 +95,8 @@ internal sealed class AtSpiHandlerHarness : IAsyncDisposable
     /// <param name="arguments">Writes the arguments, or <see langword="null"/> for none.</param>
     /// <param name="reader">Reads the result.</param>
     /// <returns>The result.</returns>
-    internal async Task<T> CallAsync<T>(string path, string interfaceName, string member, string? signature, WriteCallArguments? arguments, MessageValueReader<T> reader)
-    {
-        var writer = _client.GetMessageWriter();
-        MessageBuffer message;
-        try
-        {
-            writer.WriteMethodCallHeader(ServerName, path, interfaceName, member, signature);
-            arguments?.Invoke(ref writer);
-            message = writer.CreateMessage();
-        }
-        finally
-        {
-            writer.Dispose();
-        }
-
-        return await _client.CallMethodAsync(message, reader).ConfigureAwait(false);
-    }
+    internal Task<T> CallAsync<T>(string path, string interfaceName, string member, string? signature, WriteCallArguments? arguments, MessageValueReader<T> reader) =>
+        AtSpiCalls.CallAsync(new(_client, ServerName), path, interfaceName, member, signature, arguments, reader);
 
     /// <summary>Calls a method that takes no arguments.</summary>
     /// <typeparam name="T">The type of the result.</typeparam>
