@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperCodecs.Imaging;
 using HyperPresentation.Core.Rendering;
 
 namespace HyperPresentation.Text;
@@ -36,8 +37,8 @@ public sealed class TextRuns : IDisposable
     /// <summary>The measured widths.</summary>
     private readonly Dictionary<TextWidthKey, int> _widths = [with(Capacity)];
 
-    /// <summary>The coverage buffer runs are rasterised into, reused.</summary>
-    private readonly CoverageBuffer _coverage = new();
+    /// <summary>The path each run's glyph outlines are added to, kept and cleared for the next run.</summary>
+    private readonly ImagePath _outlines = new();
 
     /// <summary>Lays out text that needs faces other than the bundled one.</summary>
     private readonly TextLayout _layout = new();
@@ -188,22 +189,22 @@ public sealed class TextRuns : IDisposable
 
         var width = (int)wide;
         var height = (int)high;
-        _coverage.Reset(width, height);
+        _outlines.Clear();
         var baseline = Padding + ascent;
         if (plain)
         {
-            face.Draw(text, size, new(Padding, baseline), _coverage);
+            face.Draw(text, size, new(Padding, baseline), _outlines);
         }
         else
         {
             foreach (var glyph in _layout.Placed)
             {
-                glyph.Font.DrawGlyph(glyph.Glyph, size, new(Padding + glyph.X, baseline - glyph.Rise), _coverage);
+                glyph.Font.DrawGlyph(glyph.Glyph, size, new(Padding + glyph.X, baseline - glyph.Rise), _outlines);
             }
         }
 
         var surface = _surfaces.Create(width, height);
-        _ = surface.Write(new CoverageInk(_coverage, color), CoveragePixels.Write);
+        _ = surface.Write(new GlyphInk(_outlines, color), GlyphPixels.Write);
         return new(surface, width, height);
     }
 

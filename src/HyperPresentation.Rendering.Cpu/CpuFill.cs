@@ -3,7 +3,8 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
+using HyperCodecs.Images;
+using HyperCodecs.Imaging;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Rendering.Cpu;
@@ -11,31 +12,36 @@ namespace HyperPresentation.Rendering.Cpu;
 /// <summary>Fills BGRA pixels with one colour.</summary>
 public static class CpuFill
 {
-    /// <summary>The largest channel value.</summary>
-    private const uint ChannelMax = 255;
-
-    /// <summary>The bit shift of the alpha channel in 0xAARRGGBB.</summary>
-    private const int AlphaShift = 24;
+    /// <summary>The bytes per pixel.</summary>
+    private const int BytesPerPixel = 4;
 
     /// <summary>Fills a span with one colour, stored premultiplied. The colour replaces what was there.</summary>
     /// <param name="span">The pixels to fill.</param>
     /// <param name="argb">The colour as 0xAARRGGBB.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Fill(Span<byte> span, uint argb) => MemoryMarshal.Cast<byte, uint>(span).Fill(PremultipliedColor.FromArgb(argb));
+    public static void Fill(Span<byte> span, uint argb) => Paint(span, argb, ImageBlendMode.Source);
 
     /// <summary>Draws one colour over a span: an opaque colour replaces the pixels and any other colour is blended over them.</summary>
     /// <param name="span">The pixels to draw over.</param>
     /// <param name="argb">The colour as 0xAARRGGBB.</param>
-    public static void Over(Span<byte> span, uint argb)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Over(Span<byte> span, uint argb) => Paint(span, argb, ImageBlendMode.SourceOver);
+
+    /// <summary>Paints one colour across a span of whole pixels, read as a single row.</summary>
+    /// <param name="span">The pixels.</param>
+    /// <param name="argb">The colour as 0xAARRGGBB.</param>
+    /// <param name="blend">How the colour meets the pixels.</param>
+    private static void Paint(Span<byte> span, uint argb, ImageBlendMode blend)
     {
-        // A premultiplied 0xAARRGGBB colour read as a little endian integer has the byte order of a BGRA pixel.
-        var pixel = PremultipliedColor.FromArgb(argb);
-        if (argb >> AlphaShift == ChannelMax)
+        var width = span.Length / BytesPerPixel;
+        if (width == 0)
         {
-            MemoryMarshal.Cast<byte, uint>(span).Fill(pixel);
             return;
         }
 
-        CpuBlend.BlendColor(span, pixel);
+        var row = new ImageSize(width, 1);
+
+        // Filling a row cannot be cancelled part way, since a half-filled frame row is never shown.
+        ImageFill.Fill(span, new(row, span.Length), ImageRectangle.Cover(row), PremultipliedColor.ToBgraImageColor(argb), blend, CancellationToken.None);
     }
 }

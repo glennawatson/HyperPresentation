@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\HyperPresentation.Core\HyperPresentation.Core.csproj" />
+    <PackageReference Include="HyperCodecs.Imaging" />
   </ItemGroup>
 
   <ItemGroup>

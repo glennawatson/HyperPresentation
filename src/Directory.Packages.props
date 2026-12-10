@@ -20,7 +20,8 @@
   </ItemGroup>
 
   <ItemGroup Label="Imaging">
-    <PackageVersion Include="HyperCodecs" Version="2.0.0" />
+    <PackageVersion Include="HyperCodecs" Version="3.0.0" />
+    <PackageVersion Include="HyperCodecs.Imaging" Version="3.0.0" />
   </ItemGroup>
 
   <ItemGroup Label="Testing">

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using CsCheck;
+using HyperCodecs.Imaging;
 using HyperPresentation.Testing;
 
 namespace HyperPresentation.Text.Tests;
@@ -22,6 +23,9 @@ public sealed class FontFaceFuzzTests
 
     /// <summary>The side of the coverage buffer drawn into.</summary>
     private const int BufferSide = 64;
+
+    /// <summary>Opaque black, the colour the damaged glyphs are filled in.</summary>
+    private const uint Opaque = 0xFF000000;
 
     /// <summary>Where the text sits in the coverage buffer.</summary>
     private const float Baseline = BufferSide / 2F;
@@ -105,9 +109,12 @@ public sealed class FontFaceFuzzTests
 
         _ = face.Measure(text, size);
         face.Shape(text, []);
-        var buffer = new CoverageBuffer();
-        buffer.Reset(BufferSide, BufferSide);
-        face.Draw(text, size, new(0, Baseline), buffer);
+        var outlines = new ImagePath();
+        face.Draw(text, size, new(0, Baseline), outlines);
+
+        // Filling the outlines of damaged glyphs must not throw either, whatever points they hold.
+        var pixels = new byte[BufferSide * BufferSide * sizeof(uint)];
+        _ = GlyphPixels.Write(new(pixels, BufferSide, BufferSide, BufferSide * sizeof(uint)), new(outlines, Opaque));
     }
 
     /// <summary>Damages a copy of a font.</summary>

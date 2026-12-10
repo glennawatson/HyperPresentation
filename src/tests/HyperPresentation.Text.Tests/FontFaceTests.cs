@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using HyperCodecs.Imaging;
 using HyperPresentation.Text.Shaping;
 
 namespace HyperPresentation.Text.Tests;
@@ -17,9 +18,6 @@ public sealed class FontFaceTests
 
     /// <summary>The position of the character map among the tables <see cref="TestFonts.CharacterTables"/> makes.</summary>
     private const int DamagedMapTable = 2;
-
-    /// <summary>The width and height of the canvas glyphs are drawn on.</summary>
-    private const int Canvas = 32;
 
     /// <summary>The glyph whose charstring is damaged.</summary>
     private const int DamagedGlyph = 1;
@@ -136,11 +134,11 @@ public sealed class FontFaceTests
     public async Task DrawGlyph_DamagedCharstring_DrawsNothing()
     {
         var face = FontFace.Open(DamagedCharstrings(), 0)!;
-        var buffer = new CoverageBuffer();
-        buffer.Reset(Canvas, Canvas);
+        var outlines = new ImagePath();
 
-        face.DrawGlyph(DamagedGlyph, Size, new(0, Size), buffer);
+        face.DrawGlyph(DamagedGlyph, Size, new(0, Size), outlines);
 
+        await Assert.That(outlines.SegmentCount).IsEqualTo(0);
         await Assert.That(face.Advance(DamagedGlyph, Size)).IsEqualTo(0);
     }
 

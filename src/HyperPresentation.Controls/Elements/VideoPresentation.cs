@@ -6,6 +6,7 @@ using System.Buffers;
 using System.Diagnostics;
 using HyperCodecs;
 using HyperCodecs.Images;
+using HyperCodecs.Imaging;
 using HyperCodecs.Video;
 using HyperPresentation.Core.Rendering;
 using HyperPresentation.Windowing.Rendering;
@@ -90,17 +91,15 @@ internal sealed class VideoPresentation(Action requestFrame) : IDisposable
     internal static void ApplyAlpha(Span<byte> pixels, ReadOnlySpan<byte> alpha, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        const int redOffset = 1 + 1;
-        const int alphaOffset = redOffset + 1;
+        const int alphaOffset = 3;
+        var covered = pixels[..(alpha.Length * sizeof(uint))];
         for (var index = 0; index < alpha.Length; index++)
         {
-            var offset = index * sizeof(uint);
-            var opacity = alpha[index];
-            pixels[offset] = (byte)PremultipliedColor.DivideBy255(pixels[offset] * opacity);
-            pixels[offset + 1] = (byte)PremultipliedColor.DivideBy255(pixels[offset + 1] * opacity);
-            pixels[offset + redOffset] = (byte)PremultipliedColor.DivideBy255(pixels[offset + redOffset] * opacity);
-            pixels[offset + alphaOffset] = opacity;
+            covered[(index * sizeof(uint)) + alphaOffset] = alpha[index];
         }
+
+        // The colour channels are multiplied alike, so the BGRA order of the pixels does not matter.
+        ImageAlpha.Premultiply(covered, covered);
     }
 
     /// <summary>Starts decoding without blocking the window thread.</summary>

@@ -22,6 +22,9 @@ public sealed class PublicMemberFuzzTests
     /// <summary>Why the CPU pixel helpers are left to their own tests.</summary>
     private const string PixelSpanTest = "Takes pixels as spans, which reflection cannot pass; ";
 
+    /// <summary>Why the shape painters are left to their own tests.</summary>
+    private const string TargetTest = "Takes a RenderTarget, a ref struct that reflection cannot pass; ";
+
     /// <summary>Gets the windowing library and how to fuzz it.</summary>
     private static PublicApiSetup Windowing { get; } = new(
         typeof(WindowEvent).Assembly,
@@ -31,6 +34,10 @@ public sealed class PublicMemberFuzzTests
         [],
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            ["PremultipliedColor.SwapRedBlue"] = $"{PixelSpanTest}PremultipliedColorFuzzTests swaps any bytes against a per-pixel model.",
+            ["RenderTargetShapes.Clear"] = $"{TargetTest}RenderTargetShapesFuzzTests clears targets of any size and padding.",
+            ["RenderTargetShapes.Fill"] = $"{TargetTest}RenderTargetShapesFuzzTests fills any rectangle into any target against a per-pixel model.",
+            ["RenderTargetShapes.LayoutOf"] = $"{TargetTest}RenderTargetShapesFuzzTests checks the layout of targets of any size and padding.",
             ["RenderBackendSelector.Choose"] = "Generic over the state its factories take; RenderBackendSelectorTests and RenderBackendSelectorFallbackTests cover every fallback.",
         },
         new Dictionary<Type, string>
@@ -51,8 +58,6 @@ public sealed class PublicMemberFuzzTests
         [],
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["CpuBlend.BlendColor"] = $"{PixelSpanTest}CpuFillFuzzTests checks drawing a colour over any row against plain source over.",
-            ["CpuBlend.BlendRow"] = $"{PixelSpanTest}CpuFillFuzzTests checks it over any rows against plain source over.",
             ["CpuBlend.IsOpaque"] = $"{PixelSpanTest}CpuBlendFuzzTests checks every path of it against the scalar loop.",
             ["CpuBlend.MixRows"] = $"{PixelSpanTest}CpuBlendFuzzTests checks every path of it against the scalar loop.",
             ["CpuBlit.Draw"] = $"{PixelSpanTest}CpuBlitFuzzTests copies, stretches and blends any tile into any target against a plain model.",

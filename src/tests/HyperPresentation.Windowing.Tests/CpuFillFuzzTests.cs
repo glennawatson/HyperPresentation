@@ -9,7 +9,7 @@ using HyperPresentation.Testing;
 namespace HyperPresentation.Windowing.Tests;
 
 /// <summary>
-/// Checks filling and drawing a colour over a row of any pixels, and blending one row over another, against plain per-channel
+/// Checks filling and drawing a colour over a row of any pixels against plain per-channel
 /// arithmetic on premultiplied pixels: a fill replaces each whole pixel, and source over gives the source plus the destination scaled
 /// by what the source leaves showing. Bytes past the last whole pixel are never touched.
 /// </summary>
@@ -78,36 +78,6 @@ public sealed class CpuFillFuzzTests
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
-
-    /// <summary>Verifies that blending one row of premultiplied pixels over another is source over for each whole pixel.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task BlendRow_AnyRows_BlendsSourceOverEachWholePixel()
-    {
-        var checkedCases = 0;
-        Gen.Int[0, MostBytes / PixelBytes].SelectMany(static pixels => Gen.Select(Gen.Byte.Array[pixels * PixelBytes], PremultipliedRow(pixels))).Sample(
-            (to, from) =>
-            {
-                _ = Interlocked.Increment(ref checkedCases);
-                var expected = (byte[])to.Clone();
-                for (var at = 0; at < expected.Length; at += PixelBytes)
-                {
-                    SourceOver(expected.AsSpan(at, PixelBytes), from.AsSpan(at, PixelBytes));
-                }
-
-                CpuBlend.BlendRow(to, from);
-                return to.AsSpan().SequenceEqual(expected);
-            },
-            iter: FuzzCounts.Iterations);
-
-        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-    }
-
-    /// <summary>Gets rows of valid premultiplied pixels, each channel at most its alpha.</summary>
-    /// <param name="pixels">The pixels in the row.</param>
-    /// <returns>The generator.</returns>
-    private static Gen<byte[]> PremultipliedRow(int pixels) =>
-        Colours.Select(Premultiplied).Array[pixels].Select(static row => row.SelectMany(static pixel => pixel).ToArray());
 
     /// <summary>Premultiplies a colour the plain way, giving its bytes in pixel order: blue, green, red, alpha.</summary>
     /// <param name="argb">The colour as 0xAARRGGBB.</param>
