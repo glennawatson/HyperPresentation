@@ -105,6 +105,19 @@ internal sealed class AtSpiServer : IDisposable
             .Catch<bool, TimeoutException>(ex => NotAcceptedYet(ex, logger))
             .Catch<bool, IOException>(ex => NotAcceptedYet(ex, logger));
 
+    /// <summary>
+    /// Runs attempts to attach to the registry, and the waits between them, one after another until one is accepted. A failure the
+    /// attempts do not carry on from ends them and is reported.
+    /// </summary>
+    /// <param name="attempts">The attempts and waits, each giving whether the registry accepted the application.</param>
+    /// <param name="logger">The logger a failure is reported to.</param>
+    /// <returns>The subscription, which stops the attempts when disposed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IDisposable Attach(IEnumerable<IObservable<bool>> attempts, ILogger logger) =>
+        LazySequence.Concat(attempts)
+            .TakeWhile(static accepted => !accepted)
+            .SubscribeSafe(static _ => { }, error => LogMessages.Failed(logger, error, "Attaching to the AT-SPI registry"));
+
     /// <summary>Asks the session bus for the address of the accessibility bus.</summary>
     /// <param name="logger">The logger problems are reported to.</param>
     /// <returns>A cold signal giving once the address, or <see langword="null"/> when the session has no accessibility bus.</returns>
@@ -185,10 +198,8 @@ internal sealed class AtSpiServer : IDisposable
         bus.AddMethodHandler(new AtSpiObjectHandler(session));
         var server = new AtSpiServer(bus, session);
 
-        // Attempts and the waits between them run one after another until the registry accepts the application; disposing the server ends them.
-        server._embedding.Add(LazySequence.Concat(Attempts(bus, logger))
-            .TakeWhile(static accepted => !accepted)
-            .SubscribeSafe(static _ => { }, error => LogMessages.Failed(logger, error, "Attaching to the AT-SPI registry")));
+        // Disposing the server ends the attempts.
+        server._embedding.Add(Attach(Attempts(bus, logger), logger));
         return server;
     }
 

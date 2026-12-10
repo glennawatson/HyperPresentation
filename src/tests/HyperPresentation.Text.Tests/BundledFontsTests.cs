@@ -89,6 +89,8 @@ public sealed class BundledFontsTests
     {
         await Assert.That(new BundledFaces().Get((TextFamily)NoFamily, false, false)).IsNull();
         await Assert.That(BundledFaces.Unpack("HyperPresentation.Text.Faces.Missing.ttf.z")).IsNull();
+        await Assert.That(BundledFaces.OpenResource("HyperPresentation.Text.Faces.Missing.ttf.z")).IsNull();
+        await Assert.That(BundledFaces.OpenResource("HyperPresentation.Text.Faces.Arimo-Regular.ttf.z")).IsNotNull();
         await Assert.That(BundledScriptFonts.OpenPacked(null)).IsNull();
     }
 }

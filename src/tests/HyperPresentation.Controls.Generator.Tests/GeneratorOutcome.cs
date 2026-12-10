@@ -22,6 +22,14 @@ internal sealed record GeneratorOutcome(ImmutableArray<Diagnostic> Problems, Com
         [.. Compilation.GetDiagnostics().Where(static problem => problem.Severity == DiagnosticSeverity.Error).Select(static problem => problem.ToString())];
 
     /// <summary>Gets the source the layout generator wrote, without the element members the element generator adds.</summary>
-    internal string Generated =>
-        string.Concat(Compilation.SyntaxTrees.Where(static tree => tree.FilePath.Contains(".LayoutGenerator", StringComparison.Ordinal)).Select(static tree => tree.ToString()));
+    internal string Generated => SourceOf(".LayoutGenerator");
+
+    /// <summary>Gets the element members the element generator wrote.</summary>
+    internal string Elements => SourceOf(".ElementGenerator");
+
+    /// <summary>Gets the source one generator wrote, found by the generator's name in the files' paths.</summary>
+    /// <param name="generator">A part of the generator's name, as it appears in a generated file's path.</param>
+    /// <returns>The source.</returns>
+    private string SourceOf(string generator) =>
+        string.Concat(Compilation.SyntaxTrees.Where(tree => tree.FilePath.Contains(generator, StringComparison.Ordinal)).Select(static tree => tree.ToString()));
 }

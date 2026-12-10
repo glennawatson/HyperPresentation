@@ -34,6 +34,7 @@ public sealed class SignalReaderTests
     [Arguments("""{ "type": "Slider", "valueChanged": "Sink" }""", "HUI012")]
     [Arguments("""{ "type": "Slider", "valueChanged": "Ints" }""", "HUI012")]
     [Arguments("""{ "type": "Slider", "valueChanged": "Count" }""", "HUI012")]
+    [Arguments("""{ "type": "Button", "clicked": "FromFace" }""", "HUI012")]
     [Arguments("""{ "type": "Button", "clicked": "Nothing" }""", "HUI009")]
     [Arguments("""{ "type": "Button", "clicked": 5 }""", "HUI005")]
     [Arguments("""{ "type": "Button", "clicked": null }""", "HUI005")]

@@ -138,6 +138,27 @@ public sealed class AtSpiServerTests(AccessibilityBusFixture fixture)
         await Assert.That(logger.Entries.Single().Exception).IsSameReferenceAs(failure);
     }
 
+    /// <summary>
+    /// Verifies that attempts that end in acceptance report nothing, and that a failure the attempts do not carry on from ends them
+    /// and is reported.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Attach_RunsAttemptsUntilAcceptedAndReportsAFailure()
+    {
+        var logger = new RecordingLogger();
+        var failure = new InvalidOperationException("the bus closed");
+        using (AtSpiServer.Attach([Signal.Return(false), Signal.Return(true)], logger))
+        {
+            await Assert.That(logger.Entries).IsEmpty();
+        }
+
+        using (AtSpiServer.Attach([Signal.Return(false), Signal.Throw<bool>(failure)], logger))
+        {
+            await Assert.That(logger.Entries.Single().Exception).IsSameReferenceAs(failure);
+        }
+    }
+
     /// <summary>Skips the test when there is no D-Bus daemon to run it on.</summary>
     private void RequireBus()
     {

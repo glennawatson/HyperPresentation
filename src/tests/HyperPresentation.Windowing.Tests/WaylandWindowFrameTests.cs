@@ -194,6 +194,21 @@ public sealed class WaylandWindowFrameTests
         await Assert.That(harness.Window.Backend.IsAlive).IsTrue();
     }
 
+    /// <summary>
+    /// Verifies a window starts no GPU backend on a machine with no GPU Vulkan can use, whether or not its compositor takes dmabufs.
+    /// </summary>
+    /// <param name="hasDmabuf">Whether the compositor takes dmabufs.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Gpu_WithoutAGpu_StartsNoGpuBackend(bool hasDmabuf)
+    {
+        using var harness = WaylandWindowHarness.Start(new() { HasDmabuf = hasDmabuf });
+
+        await Assert.That(harness.Window.StartVulkan(null)).IsNull();
+    }
+
     /// <summary>Verifies a GPU window falls back to the CPU when the compositor refuses the GPU buffers.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

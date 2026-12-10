@@ -39,7 +39,7 @@ public sealed class ElementCoverageTests
             },
             { "type": "CalendarView", "selectedDate": "2026-03-15", "month": "2026-03-01" },
             { "type": "DatePicker", "date": "2026-03-15", "placeholder": "Pick a day" },
-            { "type": "ColorPicker", "colors": [ "#3D6FB6", "#FF2F8C8C", 4278190080 ], "colorNames": [ "Blue", "Teal", "Black" ], "selectedColor": "#3D6FB6", "columns": 3 },
+            { "type": "ColorPicker", "colors": [ "#3D6FB6", "#FF2F8C8C", 4278190080, "#a0b1c9" ], "colorNames": [ "Blue", "Teal", "Black", "Mist" ], "selectedColor": "#3D6FB6", "columns": 3 },
             { "type": "ImageView", "description": "A logo" },
             { "type": "Spacer" },
             { "type": "StatusBar", "children": [ { "type": "Label", "text": "Ready" } ] }
@@ -122,6 +122,18 @@ public sealed class ElementCoverageTests
     [Arguments("""{ "type": "TimePicker", "time": "25:00" }""")]
     [Arguments("""{ "type": "ColorPicker", "selectedColor": "blue" }""")]
     [Arguments("""{ "type": "ColorPicker", "selectedColor": "#12345" }""")]
+    [Arguments("""{ "type": "ColorPicker", "selectedColor": "#00000/" }""")]
+    [Arguments("""{ "type": "ColorPicker", "selectedColor": "#00000:" }""")]
+    [Arguments("""{ "type": "ColorPicker", "selectedColor": "#00000G" }""")]
+    [Arguments("""{ "type": "ColorPicker", "selectedColor": "#00000`" }""")]
+    [Arguments("""{ "type": "ColorPicker", "selectedColor": "#00000g" }""")]
+    [Arguments("""{ "type": "Label", "text": {} }""")]
+    [Arguments("""{ "type": "Label", "text": [] }""")]
+    [Arguments("""{ "type": "Label", "text": 5 }""")]
+    [Arguments("""{ "type": "Label", "text": true }""")]
+    [Arguments("""{ "type": "Label", "text": false }""")]
+    [Arguments("""{ "type": "Switch", "isOn": "yes" }""")]
+    [Arguments("""{ "type": "Switch", "isOn": null }""")]
     [Arguments("""{ "type": "TreeView", "roots": [ { "children": [] } ] }""")]
     [Arguments("""{ "type": "Table", "rows": [ "not a row" ] }""")]
     public async Task BadValue_IsReported(string root)

@@ -4,6 +4,7 @@
 
 using System;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using HyperPresentation.Controls.Generator.Json;
 using Microsoft.CodeAnalysis;
@@ -36,6 +37,9 @@ internal static class ValueReader
 
     /// <summary>The alpha of an opaque colour.</summary>
     private const uint Opaque = 0xFF000000;
+
+    /// <summary>The name of each JSON value kind for a message, in the order of <see cref="JsonKind"/>.</summary>
+    private static readonly string[] KindNames = ["object", "array", "string", "number", "true or false", "true or false", "null"];
 
     /// <summary>Gets the C# for a literal value.</summary>
     /// <param name="context">The reading.</param>
@@ -252,13 +256,11 @@ internal static class ValueReader
     /// <returns>The C#, or <see langword="null"/> after reporting an unknown name.</returns>
     private static string? EnumValue(LayoutContext context, JsonNode node, ITypeSymbol type)
     {
+        // An enum's only member that is not one of its values is value__, which a name made Pascal case never matches.
         var name = Names.Pascal(node.Text);
-        foreach (var member in type.GetMembers(name))
+        if (!type.GetMembers(name).IsEmpty)
         {
-            if (member is IFieldSymbol { HasConstantValue: true })
-            {
-                return $"{type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{name}";
-            }
+            return $"{type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{name}";
         }
 
         context.Report(Diagnostics.UnknownEnumMember, node.Span, node.Text, type.ToDisplayString());
@@ -273,13 +275,6 @@ internal static class ValueReader
     /// <summary>Names a JSON value's kind for a message.</summary>
     /// <param name="node">The value.</param>
     /// <returns>The kind's name.</returns>
-    private static string Describe(JsonNode node) => node.Kind switch
-    {
-        JsonKind.Object => "object",
-        JsonKind.Array => "array",
-        JsonKind.String => "string",
-        JsonKind.Number => "number",
-        JsonKind.Null => "null",
-        _ => "true or false",
-    };
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static string Describe(JsonNode node) => KindNames[(int)node.Kind];
 }

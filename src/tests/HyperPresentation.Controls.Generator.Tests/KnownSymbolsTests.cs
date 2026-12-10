@@ -16,18 +16,21 @@ public sealed class KnownSymbolsTests
         }
         """;
 
+    /// <summary>A source with one empty class, for a compilation that needs no types of its own.</summary>
+    private const string PlainClass = "class C { }";
+
     /// <summary>Verifies that a project that does not reference the controls has no known symbols.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task From_WithoutTheControlsIsNull() =>
-        await Assert.That(KnownSymbols.From(GeneratorRun.CompileWithoutHyperPresentation("class C { }"))).IsNull();
+        await Assert.That(KnownSymbols.From(GeneratorRun.CompileWithoutHyperPresentation(PlainClass))).IsNull();
 
     /// <summary>Verifies that with the controls referenced, the element and panel and the observable types are found.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task From_WithTheControlsFindsTheTypes()
     {
-        var symbols = KnownSymbols.From(GeneratorRun.Compile("class C { }"))!;
+        var symbols = KnownSymbols.From(GeneratorRun.Compile(PlainClass))!;
 
         await Assert.That(symbols.Element.Name).IsEqualTo("IElement");
         await Assert.That(symbols.Panel.Name).IsEqualTo("IPanel");
@@ -71,5 +74,50 @@ public sealed class KnownSymbolsTests
         await Assert.That(symbols.ObservedBy(counts)!.SpecialType).IsEqualTo(Microsoft.CodeAnalysis.SpecialType.System_Int32);
         await Assert.That(symbols.ObserverOf(counts)!.SpecialType).IsEqualTo(Microsoft.CodeAnalysis.SpecialType.System_Int32);
         await Assert.That(symbols.ObservedBy(plain)).IsNull();
+    }
+
+    /// <summary>Verifies that a type has no marked shape in a project without the marker attribute, and the shape its attribute names otherwise.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MarkedShape_ReadsTheAttributeWhenTheProjectHasIt()
+    {
+        var compilation = GeneratorRun.Compile("""
+            using HyperPresentation.Controls.Elements;
+
+            [GeneratedElement(ElementShape.Rows)]
+            partial class Marked { }
+
+            [GeneratedElement]
+            partial class Bare { }
+
+            [GeneratedElement(Missing.Shape, Missing.Way)]
+            partial class Broken { }
+
+            [System.Obsolete]
+            class Plain { }
+            """);
+        var marker = compilation.GetTypeByMetadataName(ElementGenerator.AttributeName);
+        var marked = compilation.GetTypeByMetadataName("Marked")!;
+        var bare = compilation.GetTypeByMetadataName("Bare")!;
+        var plain = compilation.GetTypeByMetadataName("Plain")!;
+
+        await Assert.That(KnownSymbols.MarkedShape(marked, null)).IsEqualTo(-1);
+        await Assert.That(KnownSymbols.MarkedShape(marked, marker)).IsEqualTo((int)Elements.ElementShape.Rows);
+        await Assert.That(KnownSymbols.MarkedShape(bare, marker)).IsEqualTo(-1);
+        await Assert.That(KnownSymbols.MarkedShape(compilation.GetTypeByMetadataName("Broken")!, marker)).IsEqualTo(-1);
+        await Assert.That(KnownSymbols.MarkedShape(plain, marker)).IsEqualTo(-1);
+    }
+
+    /// <summary>Verifies that a type that is not a named type, such as an array, is neither observed nor observing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObservedBy_AnArrayIsNull()
+    {
+        var compilation = GeneratorRun.Compile(PlainClass);
+        var symbols = KnownSymbols.From(compilation)!;
+        var array = compilation.CreateArrayTypeSymbol(compilation.GetSpecialType(Microsoft.CodeAnalysis.SpecialType.System_Int32));
+
+        await Assert.That(symbols.ObservedBy(array)).IsNull();
+        await Assert.That(symbols.ObserverOf(array)).IsNull();
     }
 }

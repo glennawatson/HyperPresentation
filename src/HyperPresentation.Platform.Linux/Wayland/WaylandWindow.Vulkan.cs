@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Rendering.Vulkan;
 
 namespace HyperPresentation.Platform.Linux.Wayland;
@@ -12,12 +13,13 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 /// </summary>
 public sealed partial class WaylandWindow
 {
-    /// <summary>Starts the Vulkan backend, drawing into images the compositor reads as dmabufs.</summary>
+    /// <summary>Starts the Vulkan backend on a context, drawing into images the compositor reads as dmabufs.</summary>
+    /// <param name="made">The context, which this now owns, or <see langword="null"/> when the machine has no GPU Vulkan can use.</param>
     /// <returns>The backend, or <see langword="null"/> when the GPU or the compositor cannot share frames, so the CPU backend is used.</returns>
-    private VulkanRenderBackend? StartVulkan()
+    internal VulkanRenderBackend? StartVulkan(VulkanContext? made)
     {
         // Frames reach the compositor as dmabufs, so a GPU that cannot export one is let go.
-        if (_dmabuf is not { } buffers || Disposal.KeepIf(VulkanContext.TryCreate(), static made => made.CanExportDmabuf) is not { } context)
+        if (_dmabuf is not { } buffers || Disposal.KeepIf(made, static context => context.CanExportDmabuf) is not { } context)
         {
             return null;
         }
@@ -46,6 +48,11 @@ public sealed partial class WaylandWindow
         buffers.Release();
         return null;
     }
+
+    /// <summary>Starts the Vulkan backend, drawing into images the compositor reads as dmabufs.</summary>
+    /// <returns>The backend, or <see langword="null"/> when the GPU or the compositor cannot share frames, so the CPU backend is used.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private VulkanRenderBackend? StartVulkan() => StartVulkan(VulkanContext.TryCreate());
 
     /// <summary>Waits until the compositor has handled every request sent so far and its events have been read.</summary>
     private void Roundtrip()
