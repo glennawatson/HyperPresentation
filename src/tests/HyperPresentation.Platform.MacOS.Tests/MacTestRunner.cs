@@ -41,6 +41,7 @@ internal static class MacTestRunner
                 var exitCode = await application.RunAsync().ConfigureAwait(false);
                 reporter.WriteTotals();
                 WriteCoverageDiagnostics(standardOutput, "end");
+                WriteCoverageLogs(standardOutput);
                 Environment.Exit(exitCode);
             }
             catch (Exception exception)
@@ -52,7 +53,7 @@ internal static class MacTestRunner
         }
     }
 
-    /// <summary>Writes what the app bundle holds and the coverage collector's log lines, to find why its coverage is empty.</summary>
+    /// <summary>Writes what the app bundle holds, to find why its coverage is empty.</summary>
     /// <param name="output">The app's output.</param>
     /// <param name="stage">When the lines are written.</param>
     private static void WriteCoverageDiagnostics(TextWriter output, string stage)
@@ -60,34 +61,21 @@ internal static class MacTestRunner
         output.WriteLine($"COVDIAG {stage} pid={Environment.ProcessId} cwd={Environment.CurrentDirectory}");
         foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory, "*", SearchOption.TopDirectoryOnly))
         {
-            var name = Path.GetFileName(file);
-            if (name.StartsWith("HyperPresentation", StringComparison.Ordinal) || name.StartsWith('.'))
-            {
-                output.WriteLine($"COVDIAG {stage} file={name} bytes={new FileInfo(file).Length}");
-            }
+            output.WriteLine($"COVDIAG {stage} file={Path.GetFileName(file)} bytes={new FileInfo(file).Length}");
         }
+    }
 
-        if (stage != "end")
-        {
-            return;
-        }
-
+    /// <summary>Writes the coverage collector's lines from the testing platform's diagnostic logs.</summary>
+    /// <param name="output">The app's output.</param>
+    private static void WriteCoverageLogs(TextWriter output)
+    {
         var root = Environment.GetEnvironmentVariable("DOTNET_CLI_TEST_COMMAND_WORKING_DIRECTORY") ?? Environment.CurrentDirectory;
+        string[] markers = ["StaticInstrument", "PdbRederProvider", "PdbReaderProvider", "LoggerBase", "ProcessMonitor", "Skipped"];
         foreach (var log in Directory.EnumerateFiles(root, "*.diag", SearchOption.AllDirectories))
         {
-            if (File.GetLastWriteTimeUtc(log) < DateTime.UtcNow.AddMinutes(-30))
+            foreach (var line in File.ReadLines(log).Where(line => markers.Any(marker => line.Contains(marker, StringComparison.Ordinal))))
             {
-                continue;
-            }
-
-            foreach (var line in File.ReadLines(log))
-            {
-                if (line.Contains("StaticInstrument", StringComparison.Ordinal) || line.Contains("PdbRederProvider", StringComparison.Ordinal)
-                    || line.Contains("PdbReaderProvider", StringComparison.Ordinal) || line.Contains("LoggerBase", StringComparison.Ordinal)
-                    || line.Contains("ProcessMonitor", StringComparison.Ordinal) || line.Contains("Skipped", StringComparison.Ordinal))
-                {
-                    output.WriteLine($"COVDIAG log {Path.GetFileName(log)}: {line}");
-                }
+                output.WriteLine($"COVDIAG log {Path.GetFileName(log)}: {line}");
             }
         }
     }
