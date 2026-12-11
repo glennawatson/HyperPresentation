@@ -53,7 +53,7 @@ jobs:
         fetch-depth: 0
         persist-credentials: false
     - name: Setup .NET Environment
-      uses: glennawatson/actions-common/.github/actions/dotnet-environment@dd5b829e53744a691663344a75759f0a2f0edccb # main
+      uses: glennawatson/actions-common/.github/actions/dotnet-environment@8ba3e641b19b6b0c4d0d6fdf916e3b0e98e35dc3 # main
       with:
         src-folder: 'src'
         solution-file: HyperPresentation.slnx
@@ -61,7 +61,7 @@ jobs:
         install-workloads: 'true'
         xcode-version: '27.2'
     - name: Validate version inputs
-      uses: glennawatson/actions-common/.github/actions/release-inputs-validate@dd5b829e53744a691663344a75759f0a2f0edccb # main
+      uses: glennawatson/actions-common/.github/actions/release-inputs-validate@8ba3e641b19b6b0c4d0d6fdf916e3b0e98e35dc3 # main
       with:
         bump: ${{ inputs.bump != '(pick one)' && inputs.bump || '' }}
         pre-release: ${{ inputs.preRelease }}
@@ -69,7 +69,7 @@ jobs:
     - name: Compute version and tag
       if: inputs.bump != '(pick one)' && inputs.versionOverride == ''
       id: bump
-      uses: glennawatson/actions-common/.github/actions/compute-version-and-tag@dd5b829e53744a691663344a75759f0a2f0edccb # main
+      uses: glennawatson/actions-common/.github/actions/compute-version-and-tag@8ba3e641b19b6b0c4d0d6fdf916e3b0e98e35dc3 # main
       with:
         bump: ${{ inputs.bump }}
         tag-prefix: ''
@@ -77,7 +77,7 @@ jobs:
         push-tag: 'false'
     - name: Resolve release tag
       id: tagname
-      uses: glennawatson/actions-common/.github/actions/release-tag-resolve@dd5b829e53744a691663344a75759f0a2f0edccb # main
+      uses: glennawatson/actions-common/.github/actions/release-tag-resolve@8ba3e641b19b6b0c4d0d6fdf916e3b0e98e35dc3 # main
       with:
         bump-tag: ${{ steps.bump.outputs.tag }}
         bump-prerelease: ${{ steps.bump.outputs.prerelease }}
@@ -85,14 +85,14 @@ jobs:
         tag-prefix: ''
     - name: Stamp version with MinVer
       id: minver
-      uses: glennawatson/actions-common/.github/actions/minver@dd5b829e53744a691663344a75759f0a2f0edccb # main
+      uses: glennawatson/actions-common/.github/actions/minver@8ba3e641b19b6b0c4d0d6fdf916e3b0e98e35dc3 # main
       with:
         tag-prefix: ''
         minimum-major-minor: '0.1'
         auto-increment: patch
         version-override: ${{ inputs.versionOverride != '' && inputs.versionOverride || steps.bump.outputs.version }}
     - name: Build and pack NuGet packages
-      uses: glennawatson/actions-common/.github/actions/dotnet-build@dd5b829e53744a691663344a75759f0a2f0edccb # main
+      uses: glennawatson/actions-common/.github/actions/dotnet-build@8ba3e641b19b6b0c4d0d6fdf916e3b0e98e35dc3 # main
       with:
         solution-file: HyperPresentation.slnx
         create-packages: 'true'
@@ -117,7 +117,7 @@ jobs:
       CERTUM_CERT_FINGERPRINT: ${{ secrets.CERTUM_CERT_FINGERPRINT }}
     steps:
     - name: Setup .NET Environment
-      uses: glennawatson/actions-common/.github/actions/dotnet-environment@dd5b829e53744a691663344a75759f0a2f0edccb # main
+      uses: glennawatson/actions-common/.github/actions/dotnet-environment@8ba3e641b19b6b0c4d0d6fdf916e3b0e98e35dc3 # main
       with:
         stamp-version: 'false'
     - name: Download unsigned packages
@@ -126,7 +126,7 @@ jobs:
         name: unsigned-nuget
         path: signed
     - name: Sign packages with Certum SimplySign
-      uses: glennawatson/actions-common/.github/actions/simplysign@dd5b829e53744a691663344a75759f0a2f0edccb # main
+      uses: glennawatson/actions-common/.github/actions/simplysign@8ba3e641b19b6b0c4d0d6fdf916e3b0e98e35dc3 # main
       with:
         nuget: 'signed/*.nupkg'
     - name: Upload signed packages
@@ -151,7 +151,7 @@ jobs:
         sparse-checkout: .github/scripts
         persist-credentials: false
     - name: Setup .NET Environment
-      uses: glennawatson/actions-common/.github/actions/dotnet-environment@dd5b829e53744a691663344a75759f0a2f0edccb # main
+      uses: glennawatson/actions-common/.github/actions/dotnet-environment@8ba3e641b19b6b0c4d0d6fdf916e3b0e98e35dc3 # main
       with:
         stamp-version: 'false'
     - name: Download signed packages
@@ -176,7 +176,7 @@ jobs:
     - publish-nuget
     permissions:
       contents: write # creates the tag and the GitHub release
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-create-release.yml@dd5b829e53744a691663344a75759f0a2f0edccb # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-create-release.yml@8ba3e641b19b6b0c4d0d6fdf916e3b0e98e35dc3 # main
     with:
       version: ${{ needs.build.outputs.semver2 }}
       tag: ${{ needs.build.outputs.tag }}
