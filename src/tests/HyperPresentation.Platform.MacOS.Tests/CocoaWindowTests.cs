@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Reflection;
 
 namespace HyperPresentation.Platform.MacOS.Tests;
 
@@ -65,7 +64,7 @@ public sealed partial class CocoaWindowTests
     /// <exception cref="InvalidOperationException">The program could not be started.</exception>
     private static async Task<string> RunAsync(string argument, CancellationToken cancellationToken)
     {
-        var start = new ProcessStartInfo(WindowRunPath()) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        var start = new ProcessStartInfo(CocoaWindowRunBundle.ProgramPath()) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
         if (argument.Length > 0)
         {
             start.ArgumentList.Add(argument);
@@ -88,12 +87,4 @@ public sealed partial class CocoaWindowTests
 
         return $"{await output}{await errors}";
     }
-
-    /// <summary>Gets the path of the window run app's program, inside its app bundle, which the build records in this assembly.</summary>
-    /// <returns>The path.</returns>
-    /// <exception cref="InvalidOperationException">The build recorded no path.</exception>
-    private static string WindowRunPath() =>
-        typeof(CocoaWindowTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .FirstOrDefault(static attribute => attribute.Key == "CocoaWindowRun")?.Value
-        ?? throw new InvalidOperationException("The build recorded no path for the window run app.");
 }

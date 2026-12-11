@@ -12,8 +12,6 @@
     <!-- CocoaWindowRun is referenced only so it builds first, and is started from its own app bundle, never loaded into this app,
          so the two need not match in how they carry the runtime. -->
     <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
-    <!-- A test app is not shipped, and trimming it reports the trim warnings of TUnit and the testing platform. -->
-    <LinkMode>None</LinkMode>
   </PropertyGroup>
 
   <!-- AppKit only answers on the main thread, so MacTestProgram runs AppKit there and MacTestAppDelegate runs the tests on the
