@@ -13,6 +13,11 @@
     <PackageReference Include="TUnit" />
   </ItemGroup>
 
+  <!-- The Sonar scanner reads a demoted test project as library code, so it is told the project is still tests. -->
+  <PropertyGroup Condition="'$(IsMacOSAppDemoted)' == 'true' and $(MSBuildProjectName.EndsWith('.Tests'))">
+    <SonarQubeTestProject>true</SonarQubeTestProject>
+  </PropertyGroup>
+
   <!-- dotnet test needs one device for a macOS app, and the Apple SDK lists none: the tests run on this Mac. -->
   <PropertyGroup Condition="'$(IsMacOSAppProject)' == 'true' and '$(IsTestProject)' == 'true' and '$(IsMacOSAppDemoted)' != 'true'">
     <AfterMicrosoftNETSdkTargets>$(AfterMicrosoftNETSdkTargets);$(MSBuildThisFileDirectory)tests/MacOSLocalDevice.targets</AfterMicrosoftNETSdkTargets>
