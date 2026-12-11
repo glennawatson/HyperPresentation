@@ -29,6 +29,7 @@ internal static class MacTestRunner
             try
             {
                 var arguments = Environment.GetCommandLineArgs() is [_, .. var rest] ? rest : [];
+
                 // The coverage collector starts in this process and instruments the folders testconfig.json lists, one of which is
                 // named by this variable: the window tests start the window run app, which loads the libraries from its own bundle.
                 Environment.SetEnvironmentVariable(CocoaWindowRunBundle.AssembliesVariable, CocoaWindowRunBundle.AssemblyDirectory());
