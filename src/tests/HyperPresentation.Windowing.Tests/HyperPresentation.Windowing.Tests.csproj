@@ -18,16 +18,20 @@
     <Compile Include="..\Shared\PlainScope.cs" Link="Shared\PlainScope.cs" />
     <Compile Include="..\Shared\NativeApiLedger.cs" Link="Shared\NativeApiLedger.cs" />
     <Compile Include="..\Shared\RecordingAccessibilityBridge.cs" Link="Shared\RecordingAccessibilityBridge.cs" />
+    <Compile Include="..\Shared\GpuBackendChecks.cs" Link="Shared\GpuBackendChecks.cs" />
+    <Compile Include="..\Shared\GpuBackendUnderTest.cs" Link="Shared\GpuBackendUnderTest.cs" />
+    <Compile Include="..\Shared\PixelReader.cs" Link="Shared\PixelReader.cs" />
+    <Compile Include="..\Shared\BackendParityFrame.cs" Link="Shared\BackendParityFrame.cs" />
+    <Compile Include="..\Shared\GpuEdgeFrames.cs" Link="Shared\GpuEdgeFrames.cs" />
+    <Compile Include="..\Shared\FakeAccessibleTree.cs" Link="Shared\FakeAccessibleTree.cs" />
+    <Compile Include="..\Shared\AccessibleHits.cs" Link="Shared\AccessibleHits.cs" />
+    <Compile Include="..\Shared\Disposal.cs" Link="Shared\Disposal.cs" />
     <ProjectReference Include="..\..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Vulkan\HyperPresentation.Rendering.Vulkan.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Direct3D\HyperPresentation.Rendering.Direct3D.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Direct3D12\HyperPresentation.Rendering.Direct3D12.csproj" />
-    <ProjectReference Include="..\..\HyperPresentation.Rendering.Metal\HyperPresentation.Rendering.Metal.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Platform.Linux\HyperPresentation.Platform.Linux.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Platform.Windows\HyperPresentation.Platform.Windows.csproj" />
-    <ProjectReference Include="..\..\HyperPresentation.Platform.MacOS\HyperPresentation.Platform.MacOS.csproj" />
-    <!-- Built beside the tests so the macOS test can start it; its types are not used here. -->
-    <ProjectReference Include="..\HyperPresentation.CocoaWindowRun\HyperPresentation.CocoaWindowRun.csproj" />
   </ItemGroup>
 </Project>

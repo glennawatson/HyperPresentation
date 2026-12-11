@@ -2,8 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.InteropServices;
-using System.Runtime.Versioning;
+using AppKit;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Platform.MacOS;
 using HyperPresentation.Platform.MacOS.Cocoa;
@@ -11,7 +10,6 @@ using HyperPresentation.Platform.MacOS.Cocoa;
 namespace HyperPresentation.CocoaWindowRun;
 
 /// <summary>Attaches accessible trees to the window's bridge and changes them, so the bridge publishes every kind of node to AppKit.</summary>
-[SupportedOSPlatform("macos")]
 internal static class AccessibilityChecks
 {
     /// <summary>The id of a node whose focus the keyboard moves to.</summary>
@@ -35,13 +33,8 @@ internal static class AccessibilityChecks
     /// <returns>The label, or <see langword="null"/> when the view has none.</returns>
     private static string? LabelOf(CocoaWindow window)
     {
-        var pool = NativeMethods.AutoreleasePoolPush();
-        var application = NativeMethods.Send(NativeMethods.GetClass("NSApplication"), Selectors.SharedApplication);
-        var native = NativeMethods.Send(application, NativeMethods.Selector("windowWithWindowNumber:"), (nint)window.NativeHandle);
-        var label = NativeMethods.Send(NativeMethods.Send(native, Selectors.ContentView), NativeMethods.Selector("accessibilityLabel"));
-        var text = label == 0 ? null : Marshal.PtrToStringUTF8(NativeMethods.Send(label, Selectors.Utf8String));
-        NativeMethods.AutoreleasePoolPop(pool);
-        return text;
+        var native = NSApplication.SharedApplication.WindowWithWindowNumber((nint)window.NativeHandle);
+        return native?.ContentView?.AccessibilityLabel;
     }
 
     /// <summary>Publishes a full tree, moves the keyboard and speaks a message.</summary>

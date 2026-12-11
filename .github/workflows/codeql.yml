@@ -26,3 +26,5 @@ jobs:
     with:
       solutionFile: HyperPresentation.slnx
       csharpRunsOn: ubuntu-latest
+      # The Cocoa and Metal libraries target net10.0-macos and net11.0-macos, which need the macOS workload, and it builds on Linux.
+      installWorkloads: true

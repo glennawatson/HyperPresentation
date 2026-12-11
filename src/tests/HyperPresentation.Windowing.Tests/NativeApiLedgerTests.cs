@@ -7,15 +7,12 @@ using HyperPresentation.Platform.Linux;
 using HyperPresentation.Platform.Linux.Accessibility;
 using HyperPresentation.Platform.Linux.Wayland;
 using HyperPresentation.Platform.Linux.X11;
-using HyperPresentation.Platform.MacOS;
-using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Platform.Windows;
 using HyperPresentation.Platform.Windows.Accessibility;
 using HyperPresentation.Platform.Windows.Shell;
 using HyperPresentation.Platform.Windows.Win32;
 using HyperPresentation.Rendering.Direct3D;
 using HyperPresentation.Rendering.Direct3D12;
-using HyperPresentation.Rendering.Metal;
 using HyperPresentation.Rendering.Vulkan;
 using HyperPresentation.Testing;
 
@@ -55,12 +52,6 @@ public sealed class NativeApiLedgerTests
             [typeof(Win32Window)] = $"{OpensWindows}; the Win32Window tests drive it on Windows runners, and Win32MessageReaderFuzzTests reads any messages.",
             [typeof(WindowsPlatform)] = $"{OpensWindows}; WindowsPlatformTests opens them on Windows runners.",
         },
-        [typeof(MacOSPlatform).Assembly] = new()
-        {
-            [typeof(CocoaWindow)] = $"{OpensWindows}; the Cocoa tests drive it through CocoaWindowRun on macOS runners.",
-            [typeof(MacAccessibilityBridge)] = "Answers the macOS accessibility API on macOS only; MacAccessibilityBridgeTests drives it on macOS runners.",
-            [typeof(MacOSPlatform)] = $"{OpensWindows}; the Cocoa tests open them on macOS runners.",
-        },
         [typeof(VulkanRenderBackend).Assembly] = new()
         {
             [typeof(DmabufFrame)] = "Data handed between a Wayland window and the Vulkan backend, with no code of its own; VulkanDmabufChainTests passes real frames.",
@@ -69,7 +60,6 @@ public sealed class NativeApiLedgerTests
         },
         [typeof(Direct3DRenderBackend).Assembly] = new() { [typeof(Direct3DRenderBackend)] = $"{NeedsGpu} on Windows; Direct3DRenderBackendTests checks its draws against the CPU backend." },
         [typeof(Direct3D12RenderBackend).Assembly] = new() { [typeof(Direct3D12RenderBackend)] = $"{NeedsGpu} on Windows; Direct3D12RenderBackendTests checks its draws against the CPU backend." },
-        [typeof(MetalRenderBackend).Assembly] = new() { [typeof(MetalRenderBackend)] = $"{NeedsGpu} on macOS; MetalRenderBackendTests checks its draws against the CPU backend." },
     };
 
     /// <summary>Verifies that every public type of the platform and GPU libraries has a reason, and every reason a type.</summary>

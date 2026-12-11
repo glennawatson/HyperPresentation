@@ -2,13 +2,11 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.Versioning;
 using HyperPresentation.Platform.MacOS.Cocoa;
 
 namespace HyperPresentation.CocoaWindowRun;
 
 /// <summary>Draws frames on the window's backend, so each frame reaches the window's layer: as a Metal drawable, or as the contents of a plain layer.</summary>
-[SupportedOSPlatform("macos")]
 internal static class RenderChecks
 {
     /// <summary>The colour the frame is cleared to.</summary>

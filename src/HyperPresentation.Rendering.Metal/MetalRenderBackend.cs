@@ -4,8 +4,10 @@
 
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using CoreAnimation;
 using HyperPresentation.Core.Rendering;
 using HyperPresentation.Windowing.Rendering;
+using Metal;
 
 namespace HyperPresentation.Rendering.Metal;
 
@@ -17,7 +19,7 @@ namespace HyperPresentation.Rendering.Metal;
 public sealed class MetalRenderBackend : IRenderBackend
 {
     /// <summary>The textures of tiles that were disposed and wait for the next frame to release them.</summary>
-    private readonly ConcurrentQueue<ulong> _retired = new();
+    private readonly ConcurrentQueue<IMTLTexture> _retired = new();
 
     /// <summary>The quads of the current frame.</summary>
     private readonly QuadBatcher<MetalTileSurface> _quads = new();
@@ -34,14 +36,14 @@ public sealed class MetalRenderBackend : IRenderBackend
     /// <summary>Initializes a new instance of the <see cref="MetalRenderBackend"/> class that draws into a texture, which tests read back.</summary>
     /// <exception cref="InvalidOperationException">The machine has no GPU Metal can use, or Metal rejected the shaders.</exception>
     public MetalRenderBackend()
-        : this(0)
+        : this(null)
     {
     }
 
     /// <summary>Initializes a new instance of the <see cref="MetalRenderBackend"/> class.</summary>
-    /// <param name="layer">The CAMetalLayer frames are shown in, or 0 to draw into a texture.</param>
+    /// <param name="layer">The CAMetalLayer frames are shown in, or <see langword="null"/> to draw into a texture.</param>
     /// <exception cref="InvalidOperationException">The machine has no GPU Metal can use, or Metal rejected the shaders.</exception>
-    public MetalRenderBackend(nint layer)
+    public MetalRenderBackend(CAMetalLayer? layer)
     {
         _device = MetalDevice.Create(layer);
         Surfaces = new MetalSurfaceFactory(_retired);

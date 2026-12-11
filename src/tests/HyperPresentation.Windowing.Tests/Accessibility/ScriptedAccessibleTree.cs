@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using HyperPresentation.Core.Accessibility;
+using HyperPresentation.Testing;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;

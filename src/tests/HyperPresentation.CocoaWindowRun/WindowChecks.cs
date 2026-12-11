@@ -2,7 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.Versioning;
+using AppKit;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Windowing.Windows;
@@ -10,7 +10,6 @@ using HyperPresentation.Windowing.Windows;
 namespace HyperPresentation.CocoaWindowRun;
 
 /// <summary>Drives the window's own members: its size and state, the cursor, the pasteboard and the wait for events.</summary>
-[SupportedOSPlatform("macos")]
 internal static class WindowChecks
 {
     /// <summary>The text copied to the pasteboard, which holds a character outside ASCII.</summary>
@@ -37,9 +36,6 @@ internal static class WindowChecks
     /// <summary>How long a pump waits, in milliseconds.</summary>
     private const int PumpMilliseconds = 100;
 
-    /// <summary>The longest text that fits the stack buffer a string is made in.</summary>
-    private const int LongTextLength = 600;
-
     /// <summary>Runs every window step.</summary>
     /// <param name="report">Receives one line for each step.</param>
     /// <param name="window">The window, already shown.</param>
@@ -56,7 +52,6 @@ internal static class WindowChecks
         worked &= CheckReport.Step(report, "clipboard", state, Clipboard);
         worked &= CheckReport.Step(report, "wake and frame", state, WakeAndFrame);
         worked &= CheckReport.Step(report, "screen frame", state, ScreenFrames);
-        worked &= CheckReport.Step(report, "long text", state, LongText);
         worked &= CheckReport.Step(report, "deferred dialogs", state, DeferredDialogs);
         worked &= CheckReport.Step(report, "empty frame", state, EmptyFrame);
         return worked;
@@ -161,8 +156,7 @@ internal static class WindowChecks
         var emptied = false;
         for (var attempt = 0; attempt < ClipboardTries && !emptied; attempt++)
         {
-            var pasteboard = NativeMethods.Send(NativeMethods.GetClass("NSPasteboard"), Selectors.GeneralPasteboard);
-            _ = NativeMethods.Send(pasteboard, Selectors.ClearContents);
+            _ = NSPasteboard.GeneralPasteboard.ClearContents();
             emptied = window.GetClipboardText() is null;
             if (!emptied)
             {
@@ -195,13 +189,10 @@ internal static class WindowChecks
     /// <returns><see langword="true"/> when a view in no window gets the default frame.</returns>
     private static bool ScreenFrames(WindowState state)
     {
-        var pool = NativeMethods.AutoreleasePoolPush();
-        var application = NativeMethods.Send(NativeMethods.GetClass("NSApplication"), Selectors.SharedApplication);
-        var window = NativeMethods.Send(application, NativeMethods.Selector("windowWithWindowNumber:"), (nint)state.Window.NativeHandle);
-        var view = NativeMethods.Send(window, Selectors.ContentView);
-        var inWindow = ScreenFrame.Of(view);
-        var loose = ScreenFrame.Of(NativeMethods.Send(NativeMethods.GetClass("NSView"), NativeMethods.Selector("new")));
-        NativeMethods.AutoreleasePoolPop(pool);
+        var window = NSApplication.SharedApplication.WindowWithWindowNumber((nint)state.Window.NativeHandle)!;
+        var inWindow = ScreenFrame.Of(window.ContentView!);
+        using var looseView = new NSView();
+        var loose = ScreenFrame.Of(looseView);
         ScreenFrame none = new(1, 0);
         return inWindow.Scale >= 1 && loose == none;
     }
@@ -226,18 +217,6 @@ internal static class WindowChecks
     {
         state.Window.Present([], default, 0);
         return true;
-    }
-
-    /// <summary>Makes an NSString from text too long for the stack buffer.</summary>
-    /// <param name="state">The window and its log.</param>
-    /// <returns><see langword="true"/> when a string came back.</returns>
-    private static bool LongText(WindowState state)
-    {
-        var pool = NativeMethods.AutoreleasePoolPush();
-        var text = string.Concat(Enumerable.Repeat("x", LongTextLength));
-        var made = Cocoa.Text(text);
-        NativeMethods.AutoreleasePoolPop(pool);
-        return made != 0 && state.Window.Backend is not null;
     }
 
     /// <summary>What the window steps share.</summary>

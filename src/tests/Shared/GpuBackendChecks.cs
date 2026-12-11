@@ -1,0 +1,91 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperPresentation.Core.Layout;
+using HyperPresentation.Rendering.Cpu;
+
+namespace HyperPresentation.Testing;
+
+/// <summary>The checks every GPU backend must pass, run the same way against each.</summary>
+internal static class GpuBackendChecks
+{
+    /// <summary>The number of rectangles that overflow the first vertex buffer.</summary>
+    private const int ManyRects = 1000;
+
+    /// <summary>A number of rectangles that overflows the buffer the first overflow made.</summary>
+    private const int MoreRects = 2000;
+
+    /// <summary>Checks that a tile drawn unscaled, a tile scaled up two times and a solid fill land on the CPU backend's pixels.</summary>
+    /// <param name="gpu">A new backend.</param>
+    /// <returns>A task representing the asynchronous check.</returns>
+    internal static async Task MatchesTheCpuFrame(GpuBackendUnderTest gpu)
+    {
+        var pixels = new byte[BackendParityFrame.FrameSize * BackendParityFrame.FrameSize * BackendParityFrame.BytesPerPixel];
+        gpu.Backend.Resize(new(BackendParityFrame.FrameSize, BackendParityFrame.FrameSize));
+        BackendParityFrame.Draw(gpu.Backend);
+        gpu.ReadPixels(pixels);
+
+        await Assert.That(BackendParityFrame.MaxDifference(BackendParityFrame.DrawOnCpu(), pixels)).IsLessThanOrEqualTo(BackendParityFrame.Tolerance);
+    }
+
+    /// <summary>Checks that runs changing sampler and clip, a tile drawn again unchanged and after a write, and a frame bigger than the first vertex buffer all draw.</summary>
+    /// <param name="gpu">A new backend.</param>
+    /// <returns>A task representing the asynchronous check.</returns>
+    internal static async Task DrawsEdgeFrames(GpuBackendUnderTest gpu)
+    {
+        gpu.Backend.Resize(new(GpuEdgeFrames.FrameSide, GpuEdgeFrames.FrameSide));
+        GpuEdgeFrames.DrawMixedRuns(gpu.Backend);
+        GpuEdgeFrames.DrawManyRects(gpu.Backend, ManyRects);
+        GpuEdgeFrames.DrawManyRects(gpu.Backend, MoreRects);
+
+        await Assert.That(gpu.Backend.IsAlive).IsTrue();
+    }
+
+    /// <summary>Checks that a backend resized to nothing draws nothing, a bigger one draws again, and an unchanged size does nothing.</summary>
+    /// <param name="gpu">A new backend.</param>
+    /// <returns>A task representing the asynchronous check.</returns>
+    internal static async Task StopsDrawingWhileEmpty(GpuBackendUnderTest gpu)
+    {
+        gpu.Backend.Resize(new(GpuEdgeFrames.FrameSide, GpuEdgeFrames.FrameSide));
+        gpu.Backend.Resize(new(GpuEdgeFrames.FrameSide, GpuEdgeFrames.FrameSide));
+        gpu.Backend.Resize(default);
+        GpuEdgeFrames.DrawManyRects(gpu.Backend, 1);
+        var empty = gpu.Size();
+        gpu.Backend.Resize(new(GpuEdgeFrames.FrameSide, GpuEdgeFrames.FrameSide));
+        GpuEdgeFrames.DrawManyRects(gpu.Backend, 1);
+
+        await Assert.That(empty.IsEmpty).IsTrue();
+        await Assert.That(gpu.Size().Width).IsEqualTo(GpuEdgeFrames.FrameSide);
+    }
+
+    /// <summary>Checks that a disposed backend refuses every call, disposing twice is harmless, and a pass refuses a surface another backend made.</summary>
+    /// <param name="gpu">A new backend, which the check disposes.</param>
+    /// <returns>A task representing the asynchronous check.</returns>
+    internal static async Task RefusesWorkOnceDisposed(GpuBackendUnderTest gpu)
+    {
+        var backend = gpu.Backend;
+        backend.Resize(new(GpuEdgeFrames.FrameSide, GpuEdgeFrames.FrameSide));
+        using var cpu = new CpuRenderBackend(static (_, _, _) => { });
+        using var foreign = cpu.Surfaces.Create(1, 1);
+        using var tile = backend.Surfaces.Create(GpuEdgeFrames.FrameSide, 1);
+        var tooSmall = new byte[1];
+
+        // A tile holds at least four bytes for each of its pixels.
+        await Assert.That(tile.ByteSize).IsGreaterThanOrEqualTo(GpuEdgeFrames.FrameSide * sizeof(uint));
+        LayoutRect area = new(0, 0, 1, 1);
+        using (var pass = backend.BeginFrame())
+        {
+            await Assert.That(pass.Size.Width).IsEqualTo(GpuEdgeFrames.FrameSide);
+            await Assert.That(() => pass.DrawSurface(foreign, area, smooth: false)).Throws<ArgumentException>();
+        }
+
+        await Assert.That(() => gpu.ReadPixels(tooSmall)).Throws<ArgumentOutOfRangeException>();
+        Disposal.Twice(backend);
+
+        await Assert.That(backend.IsAlive).IsFalse();
+        await Assert.That(() => backend.BeginFrame()).Throws<ObjectDisposedException>();
+        await Assert.That(() => backend.Resize(new(1, 1))).Throws<ObjectDisposedException>();
+        await Assert.That(() => gpu.ReadPixels(tooSmall)).Throws<ObjectDisposedException>();
+    }
+}

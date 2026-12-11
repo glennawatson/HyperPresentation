@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFrameworks>$(MacOSTargetFrameworks)</TargetFrameworks>
     <Description>Metal render backend for the HyperPresentation macOS platform layer: tiles are textures and each frame is one batch of quads, called through the Objective-C runtime with no wrapper library and no reflection.</Description>
     <RootNamespace>HyperPresentation.Rendering.Metal</RootNamespace>
   </PropertyGroup>
@@ -10,7 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="HyperPresentation.Windowing.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Platform.MacOS.Tests" />
     <InternalsVisibleTo Include="HyperPresentation.Benchmarks" />
   </ItemGroup>
 </Project>

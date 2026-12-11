@@ -2,8 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.InteropServices;
-using System.Runtime.Versioning;
+using AppKit;
 using HyperPresentation.Platform.MacOS;
 using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Testing;
@@ -42,9 +41,11 @@ internal static class Program
     /// <summary>Runs the check.</summary>
     /// <param name="arguments">The command line; <c>dialogs</c> selects the alerts and file panels.</param>
     /// <returns>0 when every step worked, 1 when one did not.</returns>
-    [STAThread]
-    private static int Main(string[] arguments)
+    internal static int Main(string[] arguments)
     {
+        // The .NET 10 bindings take this thread as AppKit's main thread here, and refuse every AppKit call until then. The .NET 11
+        // bindings find the main thread themselves, and this call does nothing.
+        NSApplication.Init();
         var dialogs = arguments.Length > 0 && string.Equals(arguments[0], DialogsArgument, StringComparison.Ordinal);
         return Check(Console.Out, dialogs);
     }
@@ -55,12 +56,6 @@ internal static class Program
     /// <returns>0 when every step worked, 1 when one did not.</returns>
     private static int Check(TextWriter report, bool dialogs)
     {
-        if (!OperatingSystem.IsMacOS())
-        {
-            report.WriteLine("skipped: Cocoa windows only run on macOS");
-            return 0;
-        }
-
         var worked = dialogs ? DialogChecks.Run(report) : Run(report);
 
         // The last line is the verdict the test reads: an exit code alone cannot tell a failed step from a crash.
@@ -71,7 +66,6 @@ internal static class Program
     /// <summary>Runs the window steps on three windows: a GPU window for input and accessibility, a CPU window the user closes, and one for the menus.</summary>
     /// <param name="report">Receives one line for each step.</param>
     /// <returns><see langword="true"/> when every step worked.</returns>
-    [SupportedOSPlatform("macos")]
     private static bool Run(TextWriter report)
     {
         var worked = GpuWindow(report);
@@ -83,7 +77,6 @@ internal static class Program
     /// <summary>Opens the window drawn by the GPU backend and runs the steps that need input, accessibility and drawing.</summary>
     /// <param name="report">Receives one line for each step.</param>
     /// <returns><see langword="true"/> when every step worked.</returns>
-    [SupportedOSPlatform("macos")]
     private static bool GpuWindow(TextWriter report)
     {
         using var opened = MacOSPlatform.Open(RenderBackendPreference.Gpu);
@@ -108,7 +101,6 @@ internal static class Program
     /// <summary>Opens the window drawn by the CPU backend, draws on it and hides it as the close button does.</summary>
     /// <param name="report">Receives one line for each step.</param>
     /// <returns><see langword="true"/> when every step worked.</returns>
-    [SupportedOSPlatform("macos")]
     private static bool CpuWindow(TextWriter report)
     {
         using var opened = MacOSPlatform.Open(RenderBackendPreference.Cpu);
@@ -131,7 +123,6 @@ internal static class Program
     /// </summary>
     /// <param name="report">Receives one line for each step.</param>
     /// <returns><see langword="true"/> when every step worked.</returns>
-    [SupportedOSPlatform("macos")]
     private static bool MenuWindow(TextWriter report)
     {
         using var window = new CocoaWindow(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
@@ -144,7 +135,6 @@ internal static class Program
     /// <summary>Copies text to the pasteboard and reads it back. The pasteboard is shared by the whole machine, so a busy runner gets a few tries.</summary>
     /// <param name="window">The window.</param>
     /// <returns><see langword="true"/> when the text read back is the text copied.</returns>
-    [SupportedOSPlatform("macos")]
     private static bool CopyAndReadBack(CocoaWindow window)
     {
         for (var attempt = 0; attempt < ClipboardTries; attempt++)
@@ -164,14 +154,5 @@ internal static class Program
 
     /// <summary>Reads the text on the general pasteboard, as another application does.</summary>
     /// <returns>The text, or <see langword="null"/> when the pasteboard holds none.</returns>
-    [SupportedOSPlatform("macos")]
-    private static string? ReadPasteboard()
-    {
-        var pool = NativeMethods.AutoreleasePoolPush();
-        var pasteboard = NativeMethods.Send(NativeMethods.GetClass("NSPasteboard"), Selectors.GeneralPasteboard);
-        var text = NativeMethods.Send(pasteboard, NativeMethods.Selector("stringForType:"), Cocoa.Text("public.utf8-plain-text"));
-        var read = text == 0 ? null : Marshal.PtrToStringUTF8(NativeMethods.Send(text, Selectors.Utf8String));
-        NativeMethods.AutoreleasePoolPop(pool);
-        return read;
-    }
+    private static string? ReadPasteboard() => NSPasteboard.GeneralPasteboard.GetStringForType("public.utf8-plain-text");
 }

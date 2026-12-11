@@ -6,6 +6,7 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HyperPresentation.App.Tests;
 
@@ -114,6 +115,13 @@ public sealed class UiAppTests
     [Arguments(false, false, NativePlatform.Linux)]
     public async Task Choose_PicksThePlatformsWindows(bool isWindows, bool isMacOS, NativePlatform expected) =>
         await Assert.That(UiApp.Choose(isWindows, isMacOS)).IsEqualTo(expected);
+
+    /// <summary>Verifies that an app built for a plain .NET target refuses to open a window on macOS, whose windows need a macOS target.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task PlatformWindows_RefusesMacOSOnAPlainTarget() =>
+        await Assert.That(static () => PlatformWindows.Open(NativePlatform.MacOS, "app", RenderBackendPreference.Cpu, NullLogger.Instance))
+            .Throws<PlatformNotSupportedException>();
 
     /// <summary>Gets the options the test windows open with.</summary>
     /// <returns>The options.</returns>

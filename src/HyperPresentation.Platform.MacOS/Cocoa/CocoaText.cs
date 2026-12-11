@@ -2,15 +2,12 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Buffers;
-using System.Runtime.InteropServices;
-using System.Text;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
-/// <summary>Reads the text a key press types from its NSEvent.</summary>
-internal static unsafe class CocoaText
+/// <summary>Reads the text a key press types from the characters of its NSEvent.</summary>
+internal static class CocoaText
 {
     /// <summary>The first character that prints.</summary>
     private const int FirstPrinting = 0x20;
@@ -25,22 +22,13 @@ internal static unsafe class CocoaText
     private const int LastFunctionKey = 0xF8FF;
 
     /// <summary>Reports the characters a key press types.</summary>
-    /// <param name="keyEvent">The NSEvent of a key press.</param>
+    /// <param name="characters">The characters of the key event, or <see langword="null"/> when it has none.</param>
     /// <param name="modifiers">The modifier keys held.</param>
     /// <param name="events">Receives one text event for each character.</param>
-    internal static void Report(nint keyEvent, uint modifiers, IObserver<WindowEvent> events)
+    internal static void Report(string? characters, uint modifiers, IObserver<WindowEvent> events)
     {
-        var characters = NativeMethods.Send(keyEvent, Selectors.Characters);
-        var text = characters == 0 ? null : (byte*)NativeMethods.Send(characters, Selectors.Utf8String);
-        if (text is null)
+        foreach (var rune in (characters ?? string.Empty).EnumerateRunes())
         {
-            return;
-        }
-
-        var bytes = MemoryMarshal.CreateReadOnlySpanFromNullTerminated(text);
-        while (!bytes.IsEmpty && Rune.DecodeFromUtf8(bytes, out var rune, out var used) == OperationStatus.Done)
-        {
-            bytes = bytes[used..];
             if (IsText(rune.Value))
             {
                 events.OnNext(new(WindowEventKind.TextInput, 0, 0, (uint)rune.Value, modifiers));

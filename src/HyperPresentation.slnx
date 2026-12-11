@@ -27,6 +27,7 @@
     <Project Path="tests/HyperPresentation.Controls.Generator.Tests/HyperPresentation.Controls.Generator.Tests.csproj" />
     <Project Path="tests/HyperPresentation.App.Tests/HyperPresentation.App.Tests.csproj" />
     <Project Path="tests/HyperPresentation.CocoaWindowRun/HyperPresentation.CocoaWindowRun.csproj" />
+    <Project Path="tests/HyperPresentation.Platform.MacOS.Tests/HyperPresentation.Platform.MacOS.Tests.csproj" />
   </Folder>
   <Folder Name="/examples/">
     <Project Path="examples/HyperPresentation.Example/HyperPresentation.Example.csproj" />

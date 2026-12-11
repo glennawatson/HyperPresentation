@@ -6,12 +6,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
-using HyperPresentation.Platform.Linux;
-using HyperPresentation.Platform.MacOS;
-using HyperPresentation.Platform.Windows;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
-using Microsoft.Extensions.Logging;
 
 namespace HyperPresentation.App;
 
@@ -40,7 +36,7 @@ public static class UiApp
     {
         ArgumentException.ThrowIfNullOrEmpty(applicationId);
         ArgumentNullException.ThrowIfNull(options);
-        return Attach(OpenPlatform(Choose(OperatingSystem.IsWindows(), OperatingSystem.IsMacOS()), applicationId, preference, options.Logger), content, options);
+        return Attach(PlatformWindows.Open(Choose(OperatingSystem.IsWindows(), OperatingSystem.IsMacOS()), applicationId, preference, options.Logger), content, options);
     }
 
     /// <summary>Opens a window for a tree of elements and reads its events until the user closes it.</summary>
@@ -91,22 +87,5 @@ public static class UiApp
         (true, _) => NativePlatform.Windows,
         (_, true) => NativePlatform.MacOS,
         _ => NativePlatform.Linux,
-    };
-
-    /// <summary>Opens a platform's window.</summary>
-    /// <param name="platform">The platform the app runs on.</param>
-    /// <param name="applicationId">The app's id.</param>
-    /// <param name="preference">Which render backend to try first.</param>
-    /// <param name="logger">The logger accessibility problems are reported to.</param>
-    /// <returns>The window and its screen reader bridge.</returns>
-    [ExcludeFromCodeCoverage]
-    private static AccessibleWindow OpenPlatform(NativePlatform platform, string applicationId, RenderBackendPreference preference, ILogger logger) =>
-        // Excluded because each arm calls one operating system's native window API, which exists only on that system and opens a
-        // real window there. The choice of arm is tested through Choose, and what is done with the window through Attach.
-        platform switch
-    {
-        NativePlatform.Windows when OperatingSystem.IsWindows() => WindowsPlatform.Open(preference, logger),
-        NativePlatform.MacOS when OperatingSystem.IsMacOS() => MacOSPlatform.Open(preference),
-        _ => LinuxPlatform.Open(applicationId, preference, logger),
     };
 }

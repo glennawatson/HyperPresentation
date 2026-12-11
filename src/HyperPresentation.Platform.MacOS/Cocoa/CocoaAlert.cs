@@ -2,7 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
+using AppKit;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
@@ -11,44 +11,32 @@ namespace HyperPresentation.Platform.MacOS.Cocoa;
 internal static class CocoaAlert
 {
     /// <summary>The response of the first button added, the rightmost; the next is one more.</summary>
-    private const nint FirstButton = 1000;
-
-    /// <summary>Gets the alert styles, by <see cref="MessageKind"/> value: informational, informational, warning, critical.</summary>
-    private static ReadOnlySpan<byte> Styles => [0x01, 0x01, 0x00, 0x02];
+    private const nint FirstButton = (nint)NSAlertButtonReturn.First;
 
     /// <summary>Shows an alert and waits for the user's choice.</summary>
     /// <param name="request">The message.</param>
     /// <returns>The button chosen.</returns>
     internal static MessageResult Show(MessageRequest request)
     {
-        var pool = NativeMethods.AutoreleasePoolPush();
-        try
+        using var alert = new NSAlert { MessageText = request.Title, InformativeText = request.Message, AlertStyle = StyleOf(request.Kind) };
+        var answers = AnswersOf(request.Buttons);
+        foreach (var answer in answers)
         {
-            var alert = NativeMethods.Send(NativeMethods.GetClass("NSAlert"), NativeMethods.Selector("new"));
-            NativeMethods.SendVoid(alert, NativeMethods.Selector("setMessageText:"), Cocoa.Text(request.Title));
-            NativeMethods.SendVoid(alert, NativeMethods.Selector("setInformativeText:"), Cocoa.Text(request.Message));
-            NativeMethods.SendVoid(alert, NativeMethods.Selector("setAlertStyle:"), StyleOf(request.Kind));
-            var answers = AnswersOf(request.Buttons);
-            foreach (var answer in answers)
-            {
-                _ = NativeMethods.Send(alert, NativeMethods.Selector("addButtonWithTitle:"), Cocoa.Text(TitleOf(answer)));
-            }
+            _ = alert.AddButton(TitleOf(answer));
+        }
 
-            var response = NativeMethods.Send(alert, NativeMethods.Selector("runModal"));
-            NativeMethods.SendVoid(alert, NativeMethods.Selector("release"));
-            return AnswerOf(response, answers, request.Dismissed);
-        }
-        finally
-        {
-            NativeMethods.AutoreleasePoolPop(pool);
-        }
+        return AnswerOf(alert.RunModal(), answers, request.Dismissed);
     }
 
-    /// <summary>Gets the NSAlertStyle of a kind of message.</summary>
+    /// <summary>Gets the alert style of a kind of message.</summary>
     /// <param name="kind">The kind.</param>
     /// <returns>The style.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static byte StyleOf(MessageKind kind) => Styles[(int)kind & 0x03];
+    internal static NSAlertStyle StyleOf(MessageKind kind) => kind switch
+    {
+        MessageKind.Warning => NSAlertStyle.Warning,
+        MessageKind.Error => NSAlertStyle.Critical,
+        _ => NSAlertStyle.Informational,
+    };
 
     /// <summary>Finds which answer a modal response stands for.</summary>
     /// <param name="response">What <c>runModal</c> returned.</param>
