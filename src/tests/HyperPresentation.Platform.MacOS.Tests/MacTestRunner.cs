@@ -33,12 +33,14 @@ internal static class MacTestRunner
                 // The coverage collector starts in this process and instruments the folders testconfig.json lists, one of which is
                 // named by this variable: the window tests start the window run app, which loads the libraries from its own bundle.
                 Environment.SetEnvironmentVariable(CocoaWindowRunBundle.AssembliesVariable, CocoaWindowRunBundle.AssemblyDirectory());
+                WriteCoverageDiagnostics(standardOutput, "start");
                 var builder = await TestApplication.CreateBuilderAsync(arguments).ConfigureAwait(false);
                 builder.AddSelfRegisteredExtensions(arguments);
                 builder.TestHost.AddDataConsumer(_ => reporter);
                 using var application = await builder.BuildAsync().ConfigureAwait(false);
                 var exitCode = await application.RunAsync().ConfigureAwait(false);
                 reporter.WriteTotals();
+                WriteCoverageDiagnostics(standardOutput, "end");
                 Environment.Exit(exitCode);
             }
             catch (Exception exception)
@@ -46,6 +48,46 @@ internal static class MacTestRunner
                 // The app's run loop keeps the process alive, so a failure must still exit or the launcher waits until it times out.
                 reporter.WriteError($"The test run failed to start: {exception}");
                 Environment.Exit(RunFailed);
+            }
+        }
+    }
+
+    /// <summary>Writes what the app bundle holds and the coverage collector's log lines, to find why its coverage is empty.</summary>
+    /// <param name="output">The app's output.</param>
+    /// <param name="stage">When the lines are written.</param>
+    private static void WriteCoverageDiagnostics(TextWriter output, string stage)
+    {
+        output.WriteLine($"COVDIAG {stage} pid={Environment.ProcessId} cwd={Environment.CurrentDirectory}");
+        foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory, "*", SearchOption.TopDirectoryOnly))
+        {
+            var name = Path.GetFileName(file);
+            if (name.StartsWith("HyperPresentation", StringComparison.Ordinal) || name.StartsWith('.'))
+            {
+                output.WriteLine($"COVDIAG {stage} file={name} bytes={new FileInfo(file).Length}");
+            }
+        }
+
+        if (stage != "end")
+        {
+            return;
+        }
+
+        var root = Environment.GetEnvironmentVariable("DOTNET_CLI_TEST_COMMAND_WORKING_DIRECTORY") ?? Environment.CurrentDirectory;
+        foreach (var log in Directory.EnumerateFiles(root, "*.diag", SearchOption.AllDirectories))
+        {
+            if (File.GetLastWriteTimeUtc(log) < DateTime.UtcNow.AddMinutes(-30))
+            {
+                continue;
+            }
+
+            foreach (var line in File.ReadLines(log))
+            {
+                if (line.Contains("StaticInstrument", StringComparison.Ordinal) || line.Contains("PdbRederProvider", StringComparison.Ordinal)
+                    || line.Contains("PdbReaderProvider", StringComparison.Ordinal) || line.Contains("LoggerBase", StringComparison.Ordinal)
+                    || line.Contains("ProcessMonitor", StringComparison.Ordinal) || line.Contains("Skipped", StringComparison.Ordinal))
+                {
+                    output.WriteLine($"COVDIAG log {Path.GetFileName(log)}: {line}");
+                }
             }
         }
     }
