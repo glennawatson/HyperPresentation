@@ -437,8 +437,9 @@ internal sealed unsafe class X11Peer : IDisposable
     /// <summary>Sends the requests waiting and waits until the server has handled them, so what they changed can be seen from another connection.</summary>
     private void Sync()
     {
-        _ = LinuxNative.XFlush(_display);
-        _ = Atom("HYPERPRESENTATION_SYNC");
+        // Asking who owns a selection always waits for the server's answer, which comes only after the requests sent before it. Interning
+        // an atom does not do: Xlib answers a name it has seen before from its own cache, sending nothing.
+        _ = LinuxNative.XGetSelectionOwner(_display, Atom("HYPERPRESENTATION_SYNC"));
     }
 
     /// <summary>Lets go of the X connection, which happens once however often it is asked.</summary>

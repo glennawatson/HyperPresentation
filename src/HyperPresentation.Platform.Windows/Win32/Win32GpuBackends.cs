@@ -39,6 +39,24 @@ internal static class Win32GpuBackends
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static VulkanRenderBackend? Vulkan(VulkanContext? context, nint window) => WhenMade(context, window, Attach);
 
+    /// <summary>Keeps something made when it is usable, and disposes it when it is not, such as a backend that cannot present to a window.</summary>
+    /// <typeparam name="T">What was made.</typeparam>
+    /// <param name="made">What was made, which this owns when it is not kept.</param>
+    /// <param name="usable">Whether it can be used.</param>
+    /// <returns>What was made, or <see langword="null"/> once it is disposed.</returns>
+    internal static T? KeptIf<T>(T made, bool usable)
+        where T : class, IDisposable
+    {
+        ArgumentNullException.ThrowIfNull(made);
+        if (usable)
+        {
+            return made;
+        }
+
+        made.Dispose();
+        return null;
+    }
+
     /// <summary>Uses something only when it was made, such as a GPU context only a machine with a driver can make.</summary>
     /// <typeparam name="TMade">What was made.</typeparam>
     /// <typeparam name="TState">What the use needs besides it.</typeparam>
@@ -94,19 +112,13 @@ internal static class Win32GpuBackends
     /// <returns>The backend, or <see langword="null"/> when the driver cannot present to a Windows window.</returns>
     /// <remarks>
     /// Excluded from coverage: it runs only with a Windows Vulkan driver, and the Windows CI runners have no GPU driver at all, so
-    /// <see cref="VulkanContext.TryCreate(bool)"/> gives no context there. The check for a missing driver is in
-    /// <see cref="Vulkan(VulkanContext?, nint)"/>, which is tested.
+    /// <see cref="VulkanContext.TryCreate(bool)"/> gives no context there. It holds only the native calls: the check for a missing
+    /// driver is in <see cref="Vulkan(VulkanContext?, nint)"/> and keeping or disposing the backend in <see cref="KeptIf"/>, both tested.
     /// </remarks>
     [ExcludeFromCodeCoverage]
     private static VulkanRenderBackend? Attach(VulkanContext context, nint window)
     {
         var backend = new VulkanRenderBackend(context);
-        if (backend.TryPresentToWin32Window(NativeMethods.GetModuleHandle(null), window))
-        {
-            return backend;
-        }
-
-        backend.Dispose();
-        return null;
+        return KeptIf(backend, backend.TryPresentToWin32Window(NativeMethods.GetModuleHandle(null), window));
     }
 }

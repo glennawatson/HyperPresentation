@@ -203,14 +203,27 @@ internal sealed unsafe class VulkanSwapchain : IVulkanFrameOutput
     internal static ulong CreateXlibSurface(VulkanContext context, nint display, nuint window)
     {
         byte* info = stackalloc byte[StructSize];
-        var writer = new VkWriter(new(info, StructSize));
-        writer.U32(VkEnums.XlibSurfaceCreateInfoType);
-        writer.U64(0);
-        writer.U32(0);
-        writer.U64((ulong)display);
-        writer.U64(window);
+        WriteWindowSurfaceInfo(new(info, StructSize), VkEnums.XlibSurfaceCreateInfoType, (ulong)display, window);
         ulong surface;
         return VkResults.MadeOrNone(NativeMethods.CreateXlibSurface(context.Instance, info, null, &surface), surface);
+    }
+
+    /// <summary>
+    /// Writes the create info of a window surface. Xlib and Win32 share its layout: the structure type, no next structure, no flags,
+    /// then the handle of the connection or program that owns the window, and the window.
+    /// </summary>
+    /// <param name="info">The buffer to write into.</param>
+    /// <param name="type">The structure type.</param>
+    /// <param name="owner">The Xlib display or the Win32 module handle.</param>
+    /// <param name="window">The window.</param>
+    internal static void WriteWindowSurfaceInfo(Span<byte> info, uint type, ulong owner, ulong window)
+    {
+        var writer = new VkWriter(info);
+        writer.U32(type);
+        writer.U64(0);
+        writer.U32(0);
+        writer.U64(owner);
+        writer.U64(window);
     }
 
     /// <summary>Makes a swapchain on a surface, or lets the surface go when the GPU cannot present to it.</summary>
@@ -329,18 +342,14 @@ internal sealed unsafe class VulkanSwapchain : IVulkanFrameOutput
     /// <exception cref="EntryPointNotFoundException">The Vulkan loader is not the Windows one.</exception>
     /// <remarks>
     /// Only the Windows Vulkan loader has <c>vkCreateWin32Surface</c>, and the Windows CI runners have no Vulkan driver, so no test
-    /// machine can run this. It holds only the native call; the shared <see cref="FromSurface"/> does the rest and is tested.
+    /// machine can run this. It holds only the native call: <see cref="WriteWindowSurfaceInfo"/> writes its create info and <see cref="FromSurface"/>
+    /// does the rest, and both are tested.
     /// </remarks>
     [ExcludeFromCodeCoverage]
     private static ulong CreateWin32Surface(VulkanContext context, nint instance, nint window)
     {
         byte* info = stackalloc byte[StructSize];
-        var writer = new VkWriter(new(info, StructSize));
-        writer.U32(VkEnums.Win32SurfaceCreateInfoType);
-        writer.U64(0);
-        writer.U32(0);
-        writer.U64((ulong)instance);
-        writer.U64((ulong)window);
+        WriteWindowSurfaceInfo(new(info, StructSize), VkEnums.Win32SurfaceCreateInfoType, (ulong)instance, (ulong)window);
         ulong surface;
         return VkResults.MadeOrNone(NativeMethods.CreateWin32Surface(context.Instance, info, null, &surface), surface);
     }
