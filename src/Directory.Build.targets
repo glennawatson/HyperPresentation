@@ -18,6 +18,29 @@
     <SonarQubeTestProject>true</SonarQubeTestProject>
   </PropertyGroup>
 
+  <!-- The testing platform reads its settings, testconfig.json, from beside the test assembly, and the coverage collector reads the
+       mapping file that turns the libraries' build paths (/_/) back into source paths from there too. The test assembly runs from the
+       app bundle, which leaves both files out, so they are copied in. Each processor's build writes them, and the merged bundle is
+       made after those builds, so they are found in any of their output folders. -->
+  <Target Name="CopyTestPlatformFilesToAppBundle" AfterTargets="_CreateAppBundle"
+          Condition="'$(IsMacOSAppProject)' == 'true' and '$(IsTestProject)' == 'true' and '$(IsMacOSAppDemoted)' != 'true' and '$(AppBundleDir)' != ''">
+    <ItemGroup>
+      <_TestPlatformSettings Include="$(OutputPath)**/$(AssemblyName).testconfig.json" Exclude="$(OutputPath)**/*.app/**" />
+      <_CoverageSourceRootMapping Include="$(OutputPath)**/.msCoverageExtensionSourceRootsMapping_$(AssemblyName)" Exclude="$(OutputPath)**/*.app/**" />
+    </ItemGroup>
+    <!-- The processors' copies are the same, so the first of each is copied. -->
+    <PropertyGroup>
+      <_TestPlatformSettingsFiles>@(_TestPlatformSettings)</_TestPlatformSettingsFiles>
+      <_CoverageSourceRootMappingFiles>@(_CoverageSourceRootMapping)</_CoverageSourceRootMappingFiles>
+    </PropertyGroup>
+    <ItemGroup>
+      <_TestPlatformBundleFile Include="$(_TestPlatformSettingsFiles.Split(';')[0])" Condition="'$(_TestPlatformSettingsFiles)' != ''" />
+      <_TestPlatformBundleFile Include="$(_CoverageSourceRootMappingFiles.Split(';')[0])" Condition="'$(_CoverageSourceRootMappingFiles)' != ''" />
+    </ItemGroup>
+    <Error Text="The test settings were not found in $(OutputPath), so the app bundle would run without them." Condition="'$(_TestPlatformSettingsFiles)' == ''" />
+    <Copy SourceFiles="@(_TestPlatformBundleFile)" DestinationFolder="$(AppBundleDir)/Contents/MonoBundle" SkipUnchangedFiles="true" />
+  </Target>
+
   <!-- dotnet test needs one device for a macOS app, and the Apple SDK lists none: the tests run on this Mac. -->
   <PropertyGroup Condition="'$(IsMacOSAppProject)' == 'true' and '$(IsTestProject)' == 'true' and '$(IsMacOSAppDemoted)' != 'true'">
     <AfterMicrosoftNETSdkTargets>$(AfterMicrosoftNETSdkTargets);$(MSBuildThisFileDirectory)tests/MacOSLocalDevice.targets</AfterMicrosoftNETSdkTargets>

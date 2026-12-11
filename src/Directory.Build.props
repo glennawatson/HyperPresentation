@@ -48,6 +48,15 @@
     <IsMacOSAppProject Condition="'$(MSBuildProjectName)' == 'HyperPresentation.Platform.MacOS.Tests' or '$(MSBuildProjectName)' == 'HyperPresentation.CocoaWindowRun'">true</IsMacOSAppProject>
   </PropertyGroup>
 
+  <!-- On a Mac's arm64 processor the coverage collector rewrites each library on disk, and skips any library whose symbols it cannot
+       find beside it. A Release app bundle leaves the symbols out, and trimming would change the libraries so the symbols no longer
+       match; trimming the test app also reports the trim warnings of TUnit and the testing platform. These apps are tests and are
+       never shipped. -->
+  <PropertyGroup Condition="'$(IsMacOSAppProject)' == 'true'">
+    <PackageDebugSymbols>true</PackageDebugSymbols>
+    <LinkMode>None</LinkMode>
+  </PropertyGroup>
+
   <!-- .NET 11 compiles async methods to runtime async state machines. -->
   <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0')) and '$(DisableRuntimeAsync)' != 'true'">
     <Features>$(Features);runtime-async=on</Features>

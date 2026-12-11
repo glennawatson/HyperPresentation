@@ -16,6 +16,12 @@
                     "Exclude": [
                         ".*Tests\\.dll$",
                         ".*TestRunner.*"
+                    ],
+                    "IncludeDirectories": [
+                        {
+                            "value": "%HYPERPRESENTATION_COCOAWINDOWRUN_ASSEMBLIES%",
+                            "Recursive": false
+                        }
                     ]
                 }
             }

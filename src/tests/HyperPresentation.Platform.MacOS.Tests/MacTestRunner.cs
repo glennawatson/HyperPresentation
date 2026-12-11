@@ -29,7 +29,9 @@ internal static class MacTestRunner
             try
             {
                 var arguments = Environment.GetCommandLineArgs() is [_, .. var rest] ? rest : [];
-                WriteCoverageDiagnostics(standardOutput, arguments);
+                // The coverage collector starts in this process and instruments the folders testconfig.json lists, one of which is
+                // named by this variable: the window tests start the window run app, which loads the libraries from its own bundle.
+                Environment.SetEnvironmentVariable(CocoaWindowRunBundle.AssembliesVariable, CocoaWindowRunBundle.AssemblyDirectory());
                 var builder = await TestApplication.CreateBuilderAsync(arguments).ConfigureAwait(false);
                 builder.AddSelfRegisteredExtensions(arguments);
                 builder.TestHost.AddDataConsumer(_ => reporter);
@@ -43,28 +45,6 @@ internal static class MacTestRunner
                 // The app's run loop keeps the process alive, so a failure must still exit or the launcher waits until it times out.
                 reporter.WriteError($"The test run failed to start: {exception}");
                 Environment.Exit(RunFailed);
-            }
-        }
-    }
-
-    /// <summary>Writes where this process runs from and what the coverage collector gave it, to find why its coverage is empty.</summary>
-    /// <param name="output">The app's output.</param>
-    /// <param name="arguments">The command line.</param>
-    private static void WriteCoverageDiagnostics(TextWriter output, string[] arguments)
-    {
-        output.WriteLine($"COVDIAG pid={Environment.ProcessId} path={Environment.ProcessPath} base={AppContext.BaseDirectory} args={string.Join(' ', arguments)}");
-        foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory, "HyperPresentation*", SearchOption.AllDirectories))
-        {
-            output.WriteLine($"COVDIAG file={file} bytes={new FileInfo(file).Length}");
-        }
-
-        foreach (System.Collections.DictionaryEntry variable in Environment.GetEnvironmentVariables())
-        {
-            var name = (string)variable.Key;
-            if (name.Contains("COV", StringComparison.OrdinalIgnoreCase) || name.StartsWith("TESTINGPLATFORM", StringComparison.OrdinalIgnoreCase)
-                || name.StartsWith("DOTNET", StringComparison.OrdinalIgnoreCase) || name.StartsWith("CORECLR", StringComparison.OrdinalIgnoreCase))
-            {
-                output.WriteLine($"COVDIAG env {name}={variable.Value}");
             }
         }
     }
