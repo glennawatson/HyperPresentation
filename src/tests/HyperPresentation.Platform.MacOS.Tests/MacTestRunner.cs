@@ -17,6 +17,28 @@ internal static class MacTestRunner
     /// <summary>The file descriptor of standard output.</summary>
     private const int StandardOutput = 1;
 
+    /// <summary>Writes where this process runs from and what the coverage collector gave it, to find why its coverage is empty.</summary>
+    /// <param name="output">The app's output.</param>
+    /// <param name="arguments">The command line.</param>
+    private static void WriteCoverageDiagnostics(TextWriter output, string[] arguments)
+    {
+        output.WriteLine($"COVDIAG pid={Environment.ProcessId} path={Environment.ProcessPath} base={AppContext.BaseDirectory} args={string.Join(' ', arguments)}");
+        foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory, "HyperPresentation*.dll", SearchOption.AllDirectories))
+        {
+            output.WriteLine($"COVDIAG dll={file} bytes={new FileInfo(file).Length}");
+        }
+
+        foreach (System.Collections.DictionaryEntry variable in Environment.GetEnvironmentVariables())
+        {
+            var name = (string)variable.Key;
+            if (name.Contains("COV", StringComparison.OrdinalIgnoreCase) || name.StartsWith("TESTINGPLATFORM", StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith("DOTNET", StringComparison.OrdinalIgnoreCase) || name.StartsWith("CORECLR", StringComparison.OrdinalIgnoreCase))
+            {
+                output.WriteLine($"COVDIAG env {name}={variable.Value}");
+            }
+        }
+    }
+
     /// <summary>Runs the tests in this process and exits with the testing platform's exit code.</summary>
     /// <returns>A task that never completes normally, since the process exits.</returns>
     internal static async Task RunAsync()
@@ -29,6 +51,7 @@ internal static class MacTestRunner
             try
             {
                 var arguments = Environment.GetCommandLineArgs() is [_, .. var rest] ? rest : [];
+                WriteCoverageDiagnostics(standardOutput, arguments);
                 var builder = await TestApplication.CreateBuilderAsync(arguments).ConfigureAwait(false);
                 builder.AddSelfRegisteredExtensions(arguments);
                 builder.TestHost.AddDataConsumer(_ => reporter);
