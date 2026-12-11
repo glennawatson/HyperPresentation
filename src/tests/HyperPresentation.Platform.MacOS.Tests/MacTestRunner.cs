@@ -53,9 +53,9 @@ internal static class MacTestRunner
     private static void WriteCoverageDiagnostics(TextWriter output, string[] arguments)
     {
         output.WriteLine($"COVDIAG pid={Environment.ProcessId} path={Environment.ProcessPath} base={AppContext.BaseDirectory} args={string.Join(' ', arguments)}");
-        foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory, "HyperPresentation*.dll", SearchOption.AllDirectories))
+        foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory, "HyperPresentation*", SearchOption.AllDirectories))
         {
-            output.WriteLine($"COVDIAG dll={file} bytes={new FileInfo(file).Length}");
+            output.WriteLine($"COVDIAG file={file} bytes={new FileInfo(file).Length}");
         }
 
         foreach (System.Collections.DictionaryEntry variable in Environment.GetEnvironmentVariables())
