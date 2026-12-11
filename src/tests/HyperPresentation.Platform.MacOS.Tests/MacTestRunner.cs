@@ -73,7 +73,7 @@ internal static class MacTestRunner
         string[] markers = ["StaticInstrument", "PdbRederProvider", "PdbReaderProvider", "LoggerBase", "ProcessMonitor", "Skipped"];
         foreach (var log in Directory.EnumerateFiles(root, "*.diag", SearchOption.AllDirectories))
         {
-            foreach (var line in File.ReadLines(log).Where(line => markers.Any(marker => line.Contains(marker, StringComparison.Ordinal))))
+            foreach (var line in File.ReadLines(log).Where(line => Array.Exists(markers, marker => line.Contains(marker, StringComparison.Ordinal))))
             {
                 output.WriteLine($"COVDIAG log {Path.GetFileName(log)}: {line}");
             }
