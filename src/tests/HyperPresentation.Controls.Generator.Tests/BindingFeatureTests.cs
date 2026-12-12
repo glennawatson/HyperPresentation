@@ -35,7 +35,8 @@ public sealed class BindingFeatureTests
           { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Size", "selected": "FixedNode" } },
           { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Owner" } },
           { "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "selected": "Current", "activated": "CloseItem" } },
-          { "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "Produce" } }
+          { "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "Produce" } },
+          { "type": "ListView", "itemList": { "bind": "Items" } }
         ] }
         """;
 
@@ -84,6 +85,7 @@ public sealed class BindingFeatureTests
         await Assert.That(generated).Contains("ItemTrees.Bind<global::Sample.Node>");
         await Assert.That(generated).Contains("ItemLists.Bind<global::Sample.Item>");
         await Assert.That(generated).Contains(".FollowActivation(");
+        await Assert.That(generated).Contains("static item => item.ToString()");
         await Assert.That(generated).Contains("static item => item.Count.ToString()");
         await Assert.That(generated).Contains("static item => item.Size?.ToString()");
         await Assert.That(generated).Contains("static item => item.Owner?.ToString()");
@@ -169,7 +171,7 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "type": "TreeView", "itemTree": "Nodes" }""", "HUI005")]
     [Arguments("""{ "type": "TreeView", "itemTree": { "text": "Title" } }""", "HUI005")]
     [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "a..b", "text": "Title" } }""", "HUI005")]
-    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes" } }""", "HUI005")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": 3 } }""", "HUI021")]
     [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "other": "x" } }""", "HUI021")]
     [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "children": 3 } }""", "HUI021")]
     [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Missing", "text": "Title" } }""", "HUI009")]

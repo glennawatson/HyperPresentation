@@ -2027,8 +2027,7 @@
           "description": "the list shows a row for each item of a view model collection, its text read through the member named, following the collection's changes, with the selected item kept in step and a command run with each row opened.",
           "type": "object",
           "required": [
-            "bind",
-            "text"
+            "bind"
           ],
           "additionalProperties": false,
           "properties": {
@@ -2038,7 +2037,7 @@
             },
             "text": {
               "type": "string",
-              "description": "The member of an item that gives its text."
+              "description": "The member of an item that gives its text; without it, the item's own text."
             },
             "selected": {
               "type": "string",
@@ -4475,8 +4474,7 @@
           "description": "the tree shows a row for each item of a view model tree, its text and the items under it read through the members named, with the selected item kept in step.",
           "type": "object",
           "required": [
-            "bind",
-            "text"
+            "bind"
           ],
           "additionalProperties": false,
           "properties": {
@@ -4486,7 +4484,7 @@
             },
             "text": {
               "type": "string",
-              "description": "The member of an item that gives its text."
+              "description": "The member of an item that gives its text; without it, the item's own text."
             },
             "children": {
               "type": "string",

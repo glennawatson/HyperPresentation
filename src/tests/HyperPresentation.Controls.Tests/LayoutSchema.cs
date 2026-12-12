@@ -455,12 +455,12 @@ internal static partial class LayoutSchema
     {
         [DescriptionKey] = ItemTreeAbout,
         [TypeKey] = ObjectType,
-        [RequiredKey] = new JsonArray("bind", "text"),
+        [RequiredKey] = new JsonArray("bind"),
         [AdditionalKey] = false,
         [PropertiesKey] = new JsonObject
         {
             ["bind"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the items at the top." },
-            ["text"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The member of an item that gives its text." },
+            ["text"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The member of an item that gives its text; without it, the item's own text." },
             [ChildrenKey] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The member of an item that gives the items under it; without it, every item is a leaf." },
             [SelectedKey] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the selected item, kept in step with the tree's current row." },
         },
@@ -472,12 +472,12 @@ internal static partial class LayoutSchema
     {
         [DescriptionKey] = ItemListAbout,
         [TypeKey] = ObjectType,
-        [RequiredKey] = new JsonArray("bind", "text"),
+        [RequiredKey] = new JsonArray("bind"),
         [AdditionalKey] = false,
         [PropertiesKey] = new JsonObject
         {
             ["bind"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the collection." },
-            ["text"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The member of an item that gives its text." },
+            ["text"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The member of an item that gives its text; without it, the item's own text." },
             [SelectedKey] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the selected item, kept in step with the list's selected row." },
             ["activated"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to an ICommand run with the item of each row the user opens." },
         },

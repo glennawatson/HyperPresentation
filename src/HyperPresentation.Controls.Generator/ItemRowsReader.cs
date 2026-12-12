@@ -63,7 +63,7 @@ internal static class ItemRowsReader
         }
 
         var value = member.Value;
-        if (value.Kind != JsonKind.Object || Text(value, MemberReader.BindKey) is not { } bind || !Names.IsPath(bind.Text) || Text(value, TextKey) is not { } text)
+        if (value.Kind != JsonKind.Object || Text(value, MemberReader.BindKey) is not { } bind || !Names.IsPath(bind.Text))
         {
             context.Report(Diagnostics.WrongValue, value.Span, shape.Shown);
             return;
@@ -71,7 +71,7 @@ internal static class ItemRowsReader
 
         if (Known(context, value, shape) && PathReader.Resolve(context, bind.Text, bind.Span) is { } path)
         {
-            ReadItems(context, plan, element, shape, new(value, bind, text), path);
+            ReadItems(context, plan, element, shape, new(value, bind, Text(value, TextKey)), path);
         }
     }
 
@@ -175,10 +175,15 @@ internal static class ItemRowsReader
     /// <summary>Writes the C# that reads an item's text.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="item">The item type.</param>
-    /// <param name="text">The member's name.</param>
+    /// <param name="text">The member's name, or <see langword="null"/> to show the item's own text.</param>
     /// <returns>The C#, or <see langword="null"/> after a problem.</returns>
-    private static string? TextOf(LayoutContext context, ITypeSymbol item, JsonNode text)
+    private static string? TextOf(LayoutContext context, ITypeSymbol item, JsonNode? text)
     {
+        if (text is null)
+        {
+            return "item.ToString()";
+        }
+
         if (!Names.IsIdentifier(text.Text) || ViewModelMembers.ValueOf(context, item, text.Text) is not { } member)
         {
             context.Report(Diagnostics.MemberNotFound, text.Span, text.Text, item.ToDisplayString());
@@ -253,8 +258,8 @@ internal static class ItemRowsReader
     /// <summary>The binding object of rows and its required members.</summary>
     /// <param name="Value">The binding object.</param>
     /// <param name="Bind">The items' path in the file.</param>
-    /// <param name="Text">The text member's name in the file.</param>
-    private sealed record RowsBinding(JsonNode Value, JsonNode Bind, JsonNode Text);
+    /// <param name="Text">The text member's name in the file, or <see langword="null"/> for the item's own text.</param>
+    private sealed record RowsBinding(JsonNode Value, JsonNode Bind, JsonNode? Text);
 
     /// <summary>A kind of rows: the element that shows them, the helper that fills it and what else its binding takes.</summary>
     /// <param name="Element">The element type's full name.</param>
