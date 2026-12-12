@@ -15,4 +15,4 @@ jobs:
       contents: read # reads the repository settings Scorecard checks
       id-token: write # publishes the results to the OpenSSF API
       security-events: write # uploads the results to code scanning
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-scorecard.yml@d7aa2819f767c1c89976cb768059bd7a39e6d058 # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-scorecard.yml@2146f04906af6d02d1c7365bad05b5bdd4072ff4 # main
