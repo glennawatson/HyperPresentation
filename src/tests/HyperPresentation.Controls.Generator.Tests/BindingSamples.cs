@@ -49,6 +49,14 @@ internal static class BindingSamples
             public void Execute(Item item) { }
         }
 
+        public sealed class ResultCommand : System.Windows.Input.ICommand, System.IObservable<int>
+        {
+            public event System.EventHandler? CanExecuteChanged { add { } remove { } }
+            public bool CanExecute(object? parameter) => true;
+            public void Execute(object? parameter) { }
+            public System.IDisposable Subscribe(System.IObserver<int> observer) => null!;
+        }
+
         public sealed class Wrong
         {
             public System.IDisposable RegisterHandler(int handler) => null!;
@@ -103,6 +111,7 @@ internal static class BindingSamples
             public Item? Fixed { get; }
             public string Field = "";
             public ItemCommand CloseItem { get; } = new();
+            public ResultCommand Produce { get; } = new();
             public Wrong Broken { get; } = new();
             public Odd OddOne { get; } = new();
             public Ask<Item, bool> AskedField = new();

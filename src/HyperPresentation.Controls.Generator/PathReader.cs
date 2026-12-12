@@ -29,7 +29,19 @@ internal static class PathReader
     /// <param name="path">The path.</param>
     /// <param name="span">The path's place in the file.</param>
     /// <returns>The plan, or <see langword="null"/> when a step is not found.</returns>
-    internal static PathPlan? Resolve(LayoutContext context, string path, TextSpan span)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static PathPlan? Resolve(LayoutContext context, string path, TextSpan span) => Resolve(context, path, span, true);
+
+    /// <summary>Resolves a path, reporting the first step that is not a member.</summary>
+    /// <param name="context">The reading, with a view model.</param>
+    /// <param name="path">The path.</param>
+    /// <param name="span">The path's place in the file.</param>
+    /// <param name="followLast">
+    /// Whether a last step that is an <c>IObservable&lt;T&gt;</c> gives its values; otherwise it gives the member itself, as a
+    /// command path needs for a ReactiveUI command, which is both a command and an observable of its results.
+    /// </param>
+    /// <returns>The plan, or <see langword="null"/> when a step is not found.</returns>
+    internal static PathPlan? Resolve(LayoutContext context, string path, TextSpan span, bool followLast)
     {
         var steps = path.Split('.');
         ITypeSymbol owner = context.ViewModel!;
@@ -46,7 +58,7 @@ internal static class PathReader
             }
 
             owners = observable;
-            var step = Step(context, owner, member, i == 0 ? "viewModel" : "o", out value);
+            var step = Step(context, owner, member, i == 0 ? "viewModel" : "o", followLast || i < steps.Length - 1, out value);
             observable = i == 0 ? step : $"{Then}<{Names.Type(owner)}, {Names.Type(value)}>({observable}, static o => {step}, default({Names.Type(value)})!)";
             last = member;
             if (i < steps.Length - 1)
@@ -55,7 +67,7 @@ internal static class PathReader
             }
         }
 
-        var readOnce = steps.Length == 1 && context.Symbols.ObservedBy(ViewModelMembers.TypeOf(last!)) is null && !context.Symbols.Notifies(context.ViewModel!);
+        var readOnce = steps.Length == 1 && (!followLast || context.Symbols.ObservedBy(ViewModelMembers.TypeOf(last!)) is null) && !context.Symbols.Notifies(context.ViewModel!);
         return new(observable, value!, last!, owners, Names.Type(owner), readOnce);
     }
 
@@ -64,12 +76,13 @@ internal static class PathReader
     /// <param name="owner">The object's type.</param>
     /// <param name="member">The step's member.</param>
     /// <param name="source">The C# that names the object.</param>
+    /// <param name="follow">Whether a member that is an <c>IObservable&lt;T&gt;</c> gives its values rather than itself.</param>
     /// <param name="value">The type of the step's values.</param>
     /// <returns>C# for an observable of the step's values.</returns>
-    private static string Step(LayoutContext context, ITypeSymbol owner, ISymbol member, string source, out ITypeSymbol value)
+    private static string Step(LayoutContext context, ITypeSymbol owner, ISymbol member, string source, bool follow, out ITypeSymbol value)
     {
         var type = ViewModelMembers.TypeOf(member);
-        if (context.Symbols.ObservedBy(type) is { } observed)
+        if (follow && context.Symbols.ObservedBy(type) is { } observed)
         {
             value = observed;
             return $"{source}.{member.Name}";

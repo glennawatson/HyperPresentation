@@ -90,7 +90,7 @@ internal static class SignalReader
             return;
         }
 
-        if (PathReader.Resolve(context, command.Text, command.Span) is not { } path)
+        if (PathReader.Resolve(context, command.Text, command.Span, false) is not { } path)
         {
             return;
         }
