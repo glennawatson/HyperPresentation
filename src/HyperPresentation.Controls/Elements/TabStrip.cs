@@ -225,6 +225,40 @@ public static class TabStrip
         return true;
     }
 
+    /// <summary>Handles a middle or right press on a tab header: middle click asks to close a closable tab, right click raises a context request.</summary>
+    /// <param name="host">The element host.</param>
+    /// <param name="x">The press's x coordinate.</param>
+    /// <param name="y">The press's y coordinate.</param>
+    /// <param name="buttons">The pressed pointer buttons.</param>
+    /// <returns><see langword="true"/> when a tab header handled the press.</returns>
+    internal static bool AlternatePress(ElementHost host, double x, double y, PointerButtons buttons)
+    {
+        if (host.OpenList is not null || ElementInput.HitTest(host, x, y) is not TabView view || !ElementInput.IsUsable(view))
+        {
+            return false;
+        }
+
+        var index = TabAt(host.Look, view, x);
+        if (index < 0 || !Bounds(host.Look, view).Contains(x, y) || view.Children[index] is not TabPage page)
+        {
+            return false;
+        }
+
+        if ((buttons & PointerButtons.Middle) != 0)
+        {
+            if (!page.IsClosable)
+            {
+                return false;
+            }
+
+            view.RequestClose(index);
+            return true;
+        }
+
+        view.RequestContext(page, index, x, y);
+        return true;
+    }
+
     /// <summary>Presses a tab: its close button asks to close the page, anywhere else opens it.</summary>
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>

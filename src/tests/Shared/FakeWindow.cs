@@ -83,8 +83,17 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     /// <summary>Gets or sets the colour a system colour chooser gives, or <see langword="null"/> for a window with no system chooser.</summary>
     internal uint? SystemColor { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the window offers a system file chooser.</summary>
+    internal bool HasSystemFilePicker { get; set; }
+
+    /// <summary>Gets the paths a system file chooser returns when <see cref="HasSystemFilePicker"/> is set.</summary>
+    internal List<string> SystemPaths { get; } = [];
+
     /// <summary>Gets the messages shown as system message boxes.</summary>
     internal List<MessageRequest> SystemMessages { get; } = [];
+
+    /// <summary>Gets the requests shown as system file choosers.</summary>
+    internal List<FilePickerRequest> SystemFileRequests { get; } = [];
 
     /// <summary>Gets the title last set.</summary>
     internal string Title { get; private set; } = string.Empty;
@@ -118,6 +127,18 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
 
     /// <inheritdoc/>
     public IObservable<uint>? PickColor(uint initial) => SystemColor is { } color ? Signal.Return(color) : null;
+
+    /// <inheritdoc/>
+    public IObservable<string[]>? PickPaths(FilePickerRequest request)
+    {
+        if (!HasSystemFilePicker)
+        {
+            return null;
+        }
+
+        SystemFileRequests.Add(request);
+        return Signal.Return(SystemPaths.ToArray());
+    }
 
     /// <inheritdoc/>
     public IObservable<MessageResult>? ShowMessage(MessageRequest request)

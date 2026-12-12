@@ -556,7 +556,13 @@ public static class ElementMenus
     /// <param name="item">The item.</param>
     /// <returns>The row.</returns>
     private static MenuRow RowOf(ElementHost host, MenuItem item) =>
-        new(item.Text, ShortcutOf(host, item), item.IsCheckable || item.Group.Length > 0, item.HasSubmenu) { Glyph = item.Glyph, IsRadio = item.Group.Length > 0, IsHeading = item.IsHeading };
+        new(item.Text, ShortcutOf(host, item), item.IsCheckable || item.Group.Length > 0, item.HasSubmenu)
+        {
+            Glyph = item.Glyph,
+            Icon = item.Icon,
+            IsRadio = item.Group.Length > 0,
+            IsHeading = item.IsHeading,
+        };
 
     /// <summary>Gets the innermost open menu under a point.</summary>
     /// <param name="host">The host.</param>

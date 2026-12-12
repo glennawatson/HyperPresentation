@@ -33,12 +33,11 @@ public sealed partial class Dialog
     /// <summary>Closes the dialog if it is shown.</summary>
     public void Close()
     {
-        if (ElementState.Host is not { } host || host.Dialog != this)
+        if (ElementState.Host is not { } host || !host.CloseDialog(this))
         {
             return;
         }
 
-        host.CloseDialog();
         _closed.OnNext(RxVoid.Default);
     }
 

@@ -34,15 +34,8 @@ public static class ElementLayout
 
         _ = MeasureWithin(host.Look, host.Content, host.Viewport.Width);
         Arrange(host.Look, host.Content, host.Viewport);
-        if (host.Dialog is { } dialog)
-        {
-            ArrangeDialog(host, dialog);
-        }
-
-        if (host.Popup is { } popup)
-        {
-            ArrangePopup(host, popup);
-        }
+        ArrangeDialogs(host);
+        ArrangePopups(host);
 
         if (host.IsMenuOpen)
         {
@@ -446,6 +439,36 @@ public static class ElementLayout
         }
     }
 
+    /// <summary>Places every open dialog in the middle of the viewport, lower ones first.</summary>
+    /// <param name="host">The host.</param>
+    private static void ArrangeDialogs(ElementHost host)
+    {
+        for (var i = 0; i < host.StackedDialogs.Count; i++)
+        {
+            ArrangeDialog(host, (Dialog)host.StackedDialogs[i].Root);
+        }
+
+        if (host.Dialog is { } dialog)
+        {
+            ArrangeDialog(host, dialog);
+        }
+    }
+
+    /// <summary>Places every open popup, lower ones first so a child popup can anchor to its parent.</summary>
+    /// <param name="host">The host.</param>
+    private static void ArrangePopups(ElementHost host)
+    {
+        for (var i = 0; i < host.StackedPopups.Count; i++)
+        {
+            ArrangePopup(host, host.StackedPopups[i].Root);
+        }
+
+        if (host.Popup is { } popup)
+        {
+            ArrangePopup(host, popup);
+        }
+    }
+
     /// <summary>Places a dialog in the middle of the viewport, as wide as it asks and no wider than the viewport allows.</summary>
     /// <param name="host">The host.</param>
     /// <param name="dialog">The dialog.</param>
@@ -462,19 +485,29 @@ public static class ElementLayout
         Arrange(look, dialog, new(x, y, width, height));
     }
 
-    /// <summary>Places a popup under the control that opened it, or above it when there is no room below, kept inside the viewport.</summary>
+    /// <summary>Places a popup under, above or directly over its anchor, kept inside the viewport.</summary>
     /// <param name="host">The host.</param>
-    /// <param name="popup">The popup, whose parent is the control that opened it.</param>
+    /// <param name="popup">The popup.</param>
     private static void ArrangePopup(ElementHost host, IElement popup)
     {
         var look = host.Look;
         var viewport = host.Viewport;
-        var anchor = popup.Parent?.Bounds ?? default;
+        var popover = popup as Popover;
+        var anchor = popover?.AnchorRect ?? popup.Parent?.Bounds ?? default;
         var gap = ListGap(look);
         var size = Measure(look, popup);
         size = size with { Width = Math.Max(size.Width, anchor.Width) };
-        var below = anchor.Bottom + gap;
-        var top = below + size.Height > viewport.Bottom && anchor.Y - gap - size.Height >= viewport.Y ? anchor.Y - gap - size.Height : below;
+        double top;
+        if (popover is { OverAnchor: true })
+        {
+            top = Math.Max(viewport.Y, Math.Min(anchor.Y, viewport.Bottom - size.Height));
+        }
+        else
+        {
+            var below = anchor.Bottom + gap;
+            top = below + size.Height > viewport.Bottom && anchor.Y - gap - size.Height >= viewport.Y ? anchor.Y - gap - size.Height : below;
+        }
+
         var left = Math.Max(viewport.X, Math.Min(anchor.X, viewport.Right - size.Width));
         Arrange(look, popup, new(left, top, size.Width, size.Height));
     }

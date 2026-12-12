@@ -184,6 +184,12 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets the menus open on the screen, the first opened first; a submenu follows the menu it opened from.</summary>
     internal List<OpenMenu> Menus { get; } = [];
 
+    /// <summary>Gets the dialogs suspended beneath <see cref="Dialog"/>, the first opened first.</summary>
+    internal List<StackedLayer> StackedDialogs { get; } = [];
+
+    /// <summary>Gets the popups suspended beneath <see cref="Popup"/>, the first opened first.</summary>
+    internal List<StackedLayer> StackedPopups { get; } = [];
+
     /// <summary>Gets the shared Back row used by replacement submenus in this host.</summary>
     internal MenuItem MenuBack => _menuBack ??= new() { Text = "Back", Glyph = Shapes.GlyphKind.ChevronLeft };
 
@@ -228,28 +234,45 @@ public sealed class ElementHost : IDisposable
         Invalidate(true);
     }
 
-    /// <summary>Shows a dialog over the window and moves the keyboard to its first control. A dialog already shown is closed first.</summary>
+    /// <summary>Shows a dialog over the window and moves the keyboard to its first control. Every dialog already shown is closed first.</summary>
     /// <param name="dialog">The dialog, which must not be in a panel or another tree.</param>
     /// <exception cref="InvalidOperationException">The dialog is already in a tree.</exception>
     public void ShowDialog(Dialog dialog)
     {
-        ArgumentNullException.ThrowIfNull(dialog);
-        if (dialog.Parent is not null || (dialog.ElementState.Host is not null && dialog.ElementState.Host != this))
+        RequireStandaloneDialog(dialog);
+        while (Dialog is { } open)
         {
-            throw new InvalidOperationException("The dialog is already in a tree.");
+            open.Close();
         }
 
-        Dialog?.Close();
-        ClosePopup();
+        CloseAllPopups();
         _returnFocus = Focused;
-        Dialog = dialog;
-        dialog.ElementState.Host = this;
-        Reader?.AttachBranch(dialog, true);
-        OpenList = null;
-        Hovered = null;
-        Pressed = null;
-        Invalidate(true);
-        _ = ElementInput.MoveFocus(this, false);
+        AttachDialog(dialog);
+    }
+
+    /// <summary>Shows a dialog on top of any dialog already open, returning the keyboard to the lower dialog when the upper one closes.</summary>
+    /// <param name="dialog">The dialog, which must not be in a panel or another tree.</param>
+    /// <exception cref="InvalidOperationException">The dialog is already in a tree.</exception>
+    public void PushDialog(Dialog dialog)
+    {
+        RequireStandaloneDialog(dialog);
+        if (Dialog == dialog)
+        {
+            return;
+        }
+
+        CloseAllPopups();
+        if (Dialog is { } current)
+        {
+            Reader?.DetachBranch(current);
+            StackedDialogs.Add(new(current, Focused));
+        }
+        else
+        {
+            _returnFocus = Focused;
+        }
+
+        AttachDialog(dialog);
     }
 
     /// <summary>Shows a menu with its top left corner at a point, moved in where it would cross the viewport's edge, as for a right click.</summary>
@@ -332,13 +355,25 @@ public sealed class ElementHost : IDisposable
     {
         ArgumentNullException.ThrowIfNull(popover);
         ArgumentNullException.ThrowIfNull(anchor);
+        popover.AnchorRect = null;
         popover.ElementState.Parent = anchor;
         OpenPopup(popover, true);
     }
 
-    /// <summary>Closes the popover or other popup that is open.</summary>
+    /// <summary>Opens a popover anchored to a window rectangle, such as a region inside a canvas, and gives it the keyboard. A popup already open closes first.</summary>
+    /// <param name="popover">The popover.</param>
+    /// <param name="anchor">The anchor box in window coordinates.</param>
+    public void ShowPopover(Popover popover, in LayoutRect anchor)
+    {
+        ArgumentNullException.ThrowIfNull(popover);
+        popover.ElementState.Parent = null;
+        popover.AnchorRect = anchor;
+        OpenPopup(popover, true);
+    }
+
+    /// <summary>Closes the popover or other popups that are open.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void ClosePopover() => ClosePopup();
+    public void ClosePopover() => CloseAllPopups();
 
     /// <summary>Takes the toast down before its time.</summary>
     public void DismissToast()
@@ -381,7 +416,7 @@ public sealed class ElementHost : IDisposable
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal void OpenPopup(IElement popup) => OpenPopup(popup, true);
 
-    /// <summary>Opens an element over the window under the control that owns it. A popup already open is closed first.</summary>
+    /// <summary>Opens an element over the window under the control that owns it. A popup outside the current popup closes first; one inside it stacks over it.</summary>
     /// <param name="popup">The element, whose parent is the control that opens it.</param>
     /// <param name="takeKeyboard">Whether it takes the keyboard, as a calendar does; a suggestion list leaves it with its field.</param>
     internal void OpenPopup(IElement popup, bool takeKeyboard)
@@ -391,8 +426,16 @@ public sealed class ElementHost : IDisposable
             return;
         }
 
-        ClosePopup();
-        _popupReturn = Focused;
+        if (Popup is { } current && popup.Parent is not null && IsInBranch(popup.Parent, current))
+        {
+            StackedPopups.Add(new(current, Focused));
+        }
+        else
+        {
+            CloseAllPopups();
+            _popupReturn = Focused;
+        }
+
         Popup = popup;
         Reader?.AttachBranch(popup, true);
         Hovered = null;
@@ -401,42 +444,78 @@ public sealed class ElementHost : IDisposable
         Invalidate(true);
     }
 
-    /// <summary>Closes the popup and gives the keyboard back to the control that opened it.</summary>
+    /// <summary>Closes the topmost popup and gives the keyboard back to the popup or control that opened it.</summary>
     internal void ClosePopup()
     {
-        if (Popup is null)
+        if (Popup is not { } closed)
         {
             return;
         }
 
-        var closed = Popup;
-        Popup = null;
         Hovered = null;
         Pressed = null;
-        Focused = _popupReturn;
-        _popupReturn = null;
         Reader?.DetachBranch(closed);
+        if (StackedPopups.Count > 0)
+        {
+            var previous = StackedPopups[^1];
+            StackedPopups.RemoveAt(StackedPopups.Count - 1);
+            Popup = previous.Root;
+            Focused = previous.Focused;
+        }
+        else
+        {
+            Popup = null;
+            Focused = _popupReturn;
+            _popupReturn = null;
+        }
+
         Invalidate(true);
         (closed as Popover)?.SignalClosed();
     }
 
-    /// <summary>Takes the dialog down and gives the keyboard back to the control it was on before.</summary>
+    /// <summary>Closes every open popup from top to bottom.</summary>
+    internal void CloseAllPopups()
+    {
+        while (Popup is not null)
+        {
+            ClosePopup();
+        }
+    }
+
+    /// <summary>Takes the topmost dialog down and gives the keyboard back to the dialog or control it was on before.</summary>
     internal void CloseDialog()
     {
-        if (Dialog is not { } dialog)
+        if (Dialog is { } dialog)
         {
-            return;
+            _ = CloseDialog(dialog);
+        }
+    }
+
+    /// <summary>Takes a specific shown or stacked dialog down.</summary>
+    /// <param name="dialog">The dialog to close.</param>
+    /// <returns><see langword="true"/> when the dialog was open in this host.</returns>
+    internal bool CloseDialog(Dialog dialog)
+    {
+        if (Dialog == dialog)
+        {
+            CloseTopDialog(dialog);
+            return true;
         }
 
-        dialog.ElementState.Host = null;
-        Dialog = null;
-        OpenList = null;
-        Hovered = null;
-        Pressed = null;
-        Focused = _returnFocus;
-        _returnFocus = null;
-        Reader?.DetachBranch(dialog);
-        Invalidate(true);
+        for (var i = StackedDialogs.Count - 1; i >= 0; i--)
+        {
+            if (StackedDialogs[i].Root != dialog)
+            {
+                continue;
+            }
+
+            StackedDialogs.RemoveAt(i);
+            dialog.ElementState.Host = null;
+            Invalidate(true);
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>Releases focus, capture, and accessibility state for an element taken out of the tree.</summary>
@@ -453,6 +532,8 @@ public sealed class ElementHost : IDisposable
         Pressed = IsInBranch(Pressed, branch) ? null : Pressed;
         _returnFocus = IsInBranch(_returnFocus, branch) ? null : _returnFocus;
         _popupReturn = IsInBranch(_popupReturn, branch) ? null : _popupReturn;
+        ScrubStack(StackedDialogs, branch);
+        ScrubStack(StackedPopups, branch);
         Reader?.DetachBranch(branch);
     }
 
@@ -462,6 +543,20 @@ public sealed class ElementHost : IDisposable
     /// <summary>Records that a frame was drawn, so the next change signals again.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void Painted() => Volatile.Write(ref _pending, 0);
+
+    /// <summary>Clears any remembered focus in a suspended stack that pointed into a detached branch.</summary>
+    /// <param name="stack">The suspended layers.</param>
+    /// <param name="branch">The detached branch.</param>
+    private static void ScrubStack(List<StackedLayer> stack, IElement branch)
+    {
+        for (var i = 0; i < stack.Count; i++)
+        {
+            if (IsInBranch(stack[i].Focused, branch))
+            {
+                stack[i] = stack[i] with { Focused = null };
+            }
+        }
+    }
 
     /// <summary>Checks whether an element belongs to a detached branch.</summary>
     /// <param name="element">The element to check.</param>
@@ -486,4 +581,89 @@ public sealed class ElementHost : IDisposable
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static TimeSpan ReadingTime(string text) =>
         TimeSpan.FromMilliseconds(Math.Min(ToastLongest, ToastShortest + (text.Length * ToastPerCharacter)));
+
+    /// <summary>Checks that a dialog is not in a panel, in another host, or suspended beneath another dialog.</summary>
+    /// <param name="dialog">The dialog.</param>
+    /// <exception cref="InvalidOperationException">The dialog is already in a tree.</exception>
+    private void RequireStandaloneDialog(Dialog dialog)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+        if (dialog.Parent is not null || (dialog.ElementState.Host is not null && dialog.ElementState.Host != this) || IsStackedDialog(dialog))
+        {
+            throw new InvalidOperationException("The dialog is already in a tree.");
+        }
+    }
+
+    /// <summary>Checks whether a dialog is currently suspended in <see cref="StackedDialogs"/>.</summary>
+    /// <param name="dialog">The dialog.</param>
+    /// <returns><see langword="true"/> when suspended.</returns>
+    private bool IsStackedDialog(Dialog dialog)
+    {
+        for (var i = 0; i < StackedDialogs.Count; i++)
+        {
+            if (StackedDialogs[i].Root == dialog)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Makes a dialog the active modal root and moves focus into it.</summary>
+    /// <param name="dialog">The dialog.</param>
+    private void AttachDialog(Dialog dialog)
+    {
+        Dialog = dialog;
+        dialog.ElementState.Host = this;
+        Reader?.AttachBranch(dialog, true);
+        OpenList = null;
+        Hovered = null;
+        Pressed = null;
+        Invalidate(true);
+        _ = ElementInput.MoveFocus(this, false);
+    }
+
+    /// <summary>Closes the active dialog and restores the lower dialog or the window's previous focus.</summary>
+    /// <param name="dialog">The active dialog.</param>
+    private void CloseTopDialog(Dialog dialog)
+    {
+        CloseAllPopups();
+        dialog.ElementState.Host = null;
+        OpenList = null;
+        Hovered = null;
+        Pressed = null;
+        Reader?.DetachBranch(dialog);
+        if (StackedDialogs.Count > 0)
+        {
+            var previous = StackedDialogs[^1];
+            StackedDialogs.RemoveAt(StackedDialogs.Count - 1);
+            var restored = (Dialog)previous.Root;
+            Dialog = restored;
+            Reader?.AttachBranch(restored, true);
+            RestoreDialogFocus(restored, previous.Focused);
+            Invalidate(true);
+            return;
+        }
+
+        Dialog = null;
+        Focused = _returnFocus;
+        _returnFocus = null;
+        Invalidate(true);
+    }
+
+    /// <summary>Returns focus to the remembered control of a restored dialog, or its first focusable control when gone.</summary>
+    /// <param name="dialog">The restored dialog.</param>
+    /// <param name="remembered">The control that had focus before another dialog was pushed.</param>
+    private void RestoreDialogFocus(Dialog dialog, IElement? remembered)
+    {
+        if (remembered is not null && IsInBranch(remembered, dialog) && ElementInput.IsUsable(remembered))
+        {
+            Focused = remembered;
+            return;
+        }
+
+        Focused = null;
+        _ = ElementInput.MoveFocus(this, false);
+    }
 }

@@ -41,6 +41,8 @@ public static class ElementInput
         {
             WindowEventKind.PointerMoved => PointerMoved(host, windowEvent.X, windowEvent.Y),
             WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerDown(host, windowEvent.X, windowEvent.Y, windowEvent.Held),
+            WindowEventKind.PointerDown when (windowEvent.Buttons & (PointerButtons.Middle | PointerButtons.Right)) != 0 =>
+                TabStrip.AlternatePress(host, windowEvent.X, windowEvent.Y, windowEvent.Buttons),
             WindowEventKind.PointerUp when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerUp(host, windowEvent.X, windowEvent.Y),
             WindowEventKind.PointerLeft => PointerLeft(host),
             WindowEventKind.KeyDown => KeyDown(host, windowEvent.Key, windowEvent.Held),
@@ -261,10 +263,8 @@ public static class ElementInput
         var hit = HitTest(host.Look, host.InputRoot, x, y);
         host.Hovered = hit;
         host.ToolTipShown = false;
-        if (hit is null && host.Popup is not null)
+        if (DismissOutsidePopups(host, ref hit, x, y))
         {
-            // A press outside an open popup closes it, and goes no further.
-            host.ClosePopup();
             return true;
         }
 
@@ -282,6 +282,36 @@ public static class ElementInput
 
         PressAt(host, hit, x, y, (held & KeyModifiers.Shift) != 0);
         host.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>Closes any open popups outside the pressed point, letting a press inside a lower stacked popup reach its control.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="hit">The element hit in the current input root, updated if a stacked popup is uncovered.</param>
+    /// <param name="x">The press's x.</param>
+    /// <param name="y">The press's y.</param>
+    /// <returns><see langword="true"/> when the press only dismissed open popups.</returns>
+    private static bool DismissOutsidePopups(ElementHost host, ref IElement? hit, double x, double y)
+    {
+        if (hit is not null || host.Popup is null)
+        {
+            return false;
+        }
+
+        host.ClosePopup();
+        if (host.Popup is null)
+        {
+            return true;
+        }
+
+        hit = HitTest(host.Look, host.InputRoot, x, y);
+        host.Hovered = hit;
+        if (hit is not null)
+        {
+            return false;
+        }
+
+        host.CloseAllPopups();
         return true;
     }
 

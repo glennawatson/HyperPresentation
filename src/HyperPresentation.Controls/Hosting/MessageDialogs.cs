@@ -65,7 +65,7 @@ public static class MessageDialogs
             dialog.Add(buttons);
             var dismissed = Request.Dismissed;
             subscriptions.Add(dialog.Closed.SubscribeSafe(_ => Answer(shown, observer, dismissed), onError));
-            Host.ShowDialog(dialog);
+            Host.PushDialog(dialog);
             return subscriptions.DisposeWith(shown.TakeDown);
         }
 

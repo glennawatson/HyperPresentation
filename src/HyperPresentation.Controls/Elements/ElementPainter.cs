@@ -25,16 +25,8 @@ public static class ElementPainter
         host.Clip = default;
         host.IsAnimating = false;
         Draw(pass, host, host.Content);
-        if (host.Dialog is { } dialog)
-        {
-            DrawDialog(pass, host, dialog);
-        }
-
-        if (host.Popup is { } popup)
-        {
-            MenuPainter.Popup(pass, host.Look, popup.Bounds);
-            Draw(pass, host, popup);
-        }
+        DrawDialogs(pass, host);
+        DrawPopups(pass, host);
 
         if (host.IsMenuOpen)
         {
@@ -498,5 +490,44 @@ public static class ElementPainter
         var below = element.Bounds.Bottom + look.Metrics.Spacing;
         var y = below + size.Height > viewport.Bottom ? element.Bounds.Y - look.Metrics.Spacing - size.Height : below;
         TooltipPainter.Draw(pass, look, new(x, y, size.Width, size.Height), element.ToolTip);
+    }
+
+    /// <summary>Draws every open dialog in stacking order.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    private static void DrawDialogs(IFramePass pass, ElementHost host)
+    {
+        for (var i = 0; i < host.StackedDialogs.Count; i++)
+        {
+            DrawDialog(pass, host, (Dialog)host.StackedDialogs[i].Root);
+        }
+
+        if (host.Dialog is not { } dialog)
+        {
+            return;
+        }
+
+        DrawDialog(pass, host, dialog);
+    }
+
+    /// <summary>Draws every open popup in stacking order.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    private static void DrawPopups(IFramePass pass, ElementHost host)
+    {
+        for (var i = 0; i < host.StackedPopups.Count; i++)
+        {
+            var lower = host.StackedPopups[i].Root;
+            MenuPainter.Popup(pass, host.Look, lower.Bounds);
+            Draw(pass, host, lower);
+        }
+
+        if (host.Popup is not { } popup)
+        {
+            return;
+        }
+
+        MenuPainter.Popup(pass, host.Look, popup.Bounds);
+        Draw(pass, host, popup);
     }
 }

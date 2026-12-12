@@ -27,6 +27,9 @@ public sealed partial class TabView
     /// <summary>Signals a tab reorder the user proposes.</summary>
     private readonly Signal<TabReorderRequest> _reorderRequested = new();
 
+    /// <summary>Signals a context request on a tab header, such as a right click.</summary>
+    private readonly Signal<TabContextRequest> _contextRequested = new();
+
     /// <summary>The open page.</summary>
     private int _selectedIndex;
 
@@ -51,14 +54,20 @@ public sealed partial class TabView
     /// <summary>Gets the open page, or <see langword="null"/> when there is none.</summary>
     public TabPage? SelectedPage => Children.Count > 0 ? Children[SelectedIndex] as TabPage : null;
 
+    /// <summary>Gets the zero-based index of the tab header under the pointer, or -1 when none is hovered.</summary>
+    public int HoveredIndex => HoverTab;
+
     /// <summary>Gets the pages the user opens, by their place.</summary>
     public IObservable<int> SelectionChanged => _selectionChanged;
 
-    /// <summary>Gets the pages the user asks to close, by their close button or Delete on the strip. The app removes the page, or keeps it.</summary>
+    /// <summary>Gets the pages the user asks to close, by their close button, middle click or Delete on the strip. The app removes the page, or keeps it.</summary>
     public IObservable<TabPage> CloseRequested => _closeRequested;
 
     /// <summary>Gets the tab moves the user requests, without changing the order until the app accepts.</summary>
     public IObservable<TabReorderRequest> ReorderRequested => _reorderRequested;
+
+    /// <summary>Gets context requests on tab headers, such as right clicks.</summary>
+    public IObservable<TabContextRequest> ContextRequested => _contextRequested;
 
     /// <summary>Gets or sets the tab under the pointer, or -1.</summary>
     internal int HoverTab { get; set; } = -1;
@@ -117,6 +126,14 @@ public sealed partial class TabView
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void RequestReorder(TabPage page, int from, int to) => _reorderRequested.OnNext(new(page, from, to));
 
+    /// <summary>Reports a context action on a tab header.</summary>
+    /// <param name="page">The tab's page.</param>
+    /// <param name="index">The tab's index.</param>
+    /// <param name="x">The pointer's x coordinate.</param>
+    /// <param name="y">The pointer's y coordinate.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void RequestContext(TabPage page, int index, double x, double y) => _contextRequested.OnNext(new(page, index, x, y));
+
     /// <summary>Gets the index shift when another page moves across the selected one.</summary>
     /// <param name="selected">The selected index.</param>
     /// <param name="from">The moved page's previous index.</param>
@@ -141,5 +158,7 @@ public sealed partial class TabView
         _closeRequested.Dispose();
         _reorderRequested.OnCompleted();
         _reorderRequested.Dispose();
+        _contextRequested.OnCompleted();
+        _contextRequested.Dispose();
     }
 }

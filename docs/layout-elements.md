@@ -498,6 +498,7 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 | `group` | text | The set of choices the item belongs to, or empty for none. Choosing an item of a set ticks it with a dot and clears the others of its menu in the same set, as radio buttons do. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `icon` | binding to IToolIcon | The app-owned icon shown before the label when the item is not ticked, in place of Glyph. |
 | `isCheckable` | true or false | Whether the item is an option that is on or off, which shows a tick when on. |
 | `isChecked` | true or false | Whether a checkable item is on. Setting it from code signals nothing. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -563,6 +564,7 @@ A small raised panel of controls opened under the element it belongs to, such as
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `overAnchor` | true or false | Whether the popover opens directly over its anchor rather than below or above it. |
 | `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -835,7 +837,8 @@ Pages of controls of which one shows at a time, chosen from a strip of tabs. Add
 | Member | Takes | Description |
 | --- | --- | --- |
 | `canReorderTabs` | true or false | Whether dragging a tab requests a reorder without selecting it. |
-| `closeRequested` | signal of TabPage | The pages the user asks to close, by their close button or Delete on the strip. The app removes the page, or keeps it. |
+| `closeRequested` | signal of TabPage | The pages the user asks to close, by their close button, middle click or Delete on the strip. The app removes the page, or keeps it. |
+| `contextRequested` | signal of TabContextRequest | Context requests on tab headers, such as right clicks. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |

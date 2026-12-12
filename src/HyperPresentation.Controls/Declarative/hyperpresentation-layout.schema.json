@@ -1753,6 +1753,10 @@
           "$ref": "#/$defs/number",
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
+        "icon": {
+          "$ref": "#/$defs/binding",
+          "description": "The app-owned icon shown before the label when the item is not ticked, in place of Glyph."
+        },
         "isCheckable": {
           "$ref": "#/$defs/flag",
           "description": "Whether the item is an option that is on or off, which shows a tick when on."
@@ -2016,6 +2020,10 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "overAnchor": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the popover opens directly over its anchor rather than below or above it."
         },
         "padding": {
           "$ref": "#/$defs/number",
@@ -2755,7 +2763,11 @@
         },
         "closeRequested": {
           "$ref": "#/$defs/signal",
-          "description": "The pages the user asks to close, by their close button or Delete on the strip. The app removes the page, or keeps it."
+          "description": "The pages the user asks to close, by their close button, middle click or Delete on the strip. The app removes the page, or keeps it."
+        },
+        "contextRequested": {
+          "$ref": "#/$defs/signal",
+          "description": "Context requests on tab headers, such as right clicks."
         },
         "grow": {
           "$ref": "#/$defs/number",

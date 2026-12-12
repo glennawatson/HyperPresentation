@@ -67,6 +67,13 @@ public sealed partial class MenuItem
         set => SetPaint(ref field, value);
     } = GlyphKind.None;
 
+    /// <summary>Gets or sets the app-owned icon shown before the label when the item is not ticked, in place of <see cref="Glyph"/>.</summary>
+    public IToolIcon? Icon
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
     /// <summary>
     /// Gets or sets the set of choices the item belongs to, or empty for none. Choosing an item of a set ticks it with a dot and clears
     /// the others of its menu in the same set, as radio buttons do.
