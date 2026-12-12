@@ -36,7 +36,10 @@ public sealed class BindingFeatureTests
           { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Owner" } },
           { "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "selected": "Current", "activated": "CloseItem" } },
           { "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "Produce" } },
-          { "type": "ListView", "itemList": { "bind": "Items" } }
+          { "type": "ListView", "itemList": { "bind": "Items" } },
+          { "type": "ComboBox", "items": { "bind": "Choices", "mode": "oneTime" } },
+          { "type": "Label", "text": { "bind": "Shared", "mode": "oneTime" } },
+          { "type": "Label", "text": { "bind": "SharedItem.Name" } }
         ] }
         """;
 
@@ -86,6 +89,8 @@ public sealed class BindingFeatureTests
         await Assert.That(generated).Contains("ItemLists.Bind<global::Sample.Item>");
         await Assert.That(generated).Contains(".FollowActivation(");
         await Assert.That(generated).Contains("static item => item.ToString()");
+        await Assert.That(generated).Contains("= global::Sample.Hub.Choices;");
+        await Assert.That(generated).Contains("(global::Sample.Hub.SharedItem)");
         await Assert.That(generated).Contains("static item => item.Count.ToString()");
         await Assert.That(generated).Contains("static item => item.Size?.ToString()");
         await Assert.That(generated).Contains("static item => item.Owner?.ToString()");
@@ -146,6 +151,8 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "type": "Column", "contentView": { "bind": "Current", "selected": "Current" } }""", "[]", "HUI021")]
     [Arguments("""{ "type": "TabView", "itemViews": { "bind": "Items", "selected": 3 } }""", "[]", "HUI021")]
     [Arguments("""{ "type": "Label", "text": { "bind": "Close" } }""", "[]", "HUI009")]
+    [Arguments("""{ "type": "TextField", "text": { "bind": "Shared", "mode": "twoWay" } }""", "[]", "HUI011")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Current.Shared" } }""", "[]", "HUI009")]
     [Arguments("""{ "type": "Column" }""", """[ { "bind": "Asked", "viewModel": "Sample.Nowhere" } ]""", "HUI005")]
     [Arguments("""{ "type": "Column" }""", """[ { "bind": "Asked", "viewModel": 3 } ]""", "HUI005")]
     [Arguments("""{ "type": "Column" }""", """[ { "bind": "Files", "viewModel": "Sample.Choice" } ]""", "HUI005")]

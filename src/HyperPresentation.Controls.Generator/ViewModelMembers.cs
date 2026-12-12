@@ -28,10 +28,10 @@ internal static class ViewModelMembers
     /// <returns><see langword="true"/> when it can.</returns>
     internal static bool IsWritable(LayoutContext context, ISymbol member) => member switch
     {
-        IPropertySymbol { SetMethod: { IsInitOnly: false } setter } => context.Symbols.Compilation.IsSymbolAccessibleWithin(setter, context.Symbols.Compilation.Assembly),
+        IPropertySymbol { IsStatic: false, SetMethod: { IsInitOnly: false } setter } => context.Symbols.Compilation.IsSymbolAccessibleWithin(setter, context.Symbols.Compilation.Assembly),
 
-        // Members come from Named, which gives instance members only, so a field here is never a constant.
-        IFieldSymbol { IsReadOnly: false } => true,
+        // A static member is read once, so nothing writes it back; an instance field is never a constant.
+        IFieldSymbol { IsReadOnly: false, IsStatic: false } => true,
         _ => false,
     };
 
@@ -47,6 +47,27 @@ internal static class ViewModelMembers
             if (symbol is IPropertySymbol { IsIndexer: false } or IFieldSymbol)
             {
                 return symbol;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Finds a static property or field of the view model or one of its bases by name, which a path reads once.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="name">The name.</param>
+    /// <returns>The member, or <see langword="null"/>.</returns>
+    internal static ISymbol? StaticValue(LayoutContext context, string name)
+    {
+        var compilation = context.Symbols.Compilation;
+        for (ITypeSymbol? at = context.ViewModel; at is not null; at = at.BaseType)
+        {
+            foreach (var symbol in at.GetMembers(name))
+            {
+                if (symbol is IPropertySymbol { IsStatic: true, IsIndexer: false } or IFieldSymbol { IsStatic: true } && compilation.IsSymbolAccessibleWithin(symbol, compilation.Assembly))
+                {
+                    return symbol;
+                }
             }
         }
 

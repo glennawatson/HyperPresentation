@@ -28,4 +28,7 @@ internal sealed record PathPlan(string Observable, ITypeSymbol ValueType, ISymbo
 
     /// <summary>Gets the type of the path's values as C#.</summary>
     internal string ValueTypeName => Names.Type(ValueType);
+
+    /// <summary>Gets the C# that names what a one-step path reads from: the view model, or a static member's declaring type.</summary>
+    internal string Root => Last.IsStatic ? Names.Type(Last.ContainingType) : "viewModel";
 }

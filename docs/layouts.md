@@ -56,7 +56,7 @@ A nullable property takes the same values as its underlying type. A value of any
 
 | Key | Meaning |
 | --- | --- |
-| `bind` | A path through the view model, such as `Title` or `SelectedTab.Document.Title`. Each step is a property or field. A step that is an `IObservable<T>` is followed. A step on an object that implements `INotifyPropertyChanged` is followed through its change reports, as a ReactiveUI `[Reactive]` property is. Any other step is read once when bound; a path of one such step warns (HUI015) unless the mode says so. |
+| `bind` | A path through the view model, such as `Title` or `SelectedTab.Document.Title`. Each step is a property or field. The first step can also be a static property or field of the view model, such as a list of choices, which is read once. A step that is an `IObservable<T>` is followed. A step on an object that implements `INotifyPropertyChanged` is followed through its change reports, as a ReactiveUI `[Reactive]` property is. Any other step is read once when bound; a path of one such step warns (HUI015) unless the mode says so. |
 | `mode` | `oneWay` (the default), `oneTime`, or `twoWay`. Two-way also writes the user's changes back, to a member that is both `IObservable<T>` and `IObserver<T>`, such as a `Signal<T>`, or to a settable property. On a longer path, changes go to the last step of the latest owner. |
 | `invert` | Turns a `bool` over on the way, both ways. |
 
@@ -78,15 +78,7 @@ A panel can show views of view models, picked from the project's other layouts b
 | `itemViews` | A path to an `IEnumerable<T>`. The panel gets one view per item, in order. An `INotifyCollectionChanged` collection, such as an `ObservableCollection<T>`, is followed: adds, removes, moves and replaces change only the views they touch. An item with no view gets a hidden placeholder so places still match. |
 | `contentView` | A path to one view model. The panel shows its view, and swaps it when the path gives another object. |
 | `view` | Optional. The class of the one layout to use. Without it, every layout whose view model fits is a candidate, and the most derived view model is tried first, so a `PdfTabViewModel` gets its own view and other tabs get the base view. |
-| `selected` | `itemViews` only, on an element with `SelectedIndex` and `SelectionChanged` such as a `TabView`. Keeps the selection on the item the path gives, and writes the user's choice back when the path's last step can be written.
-
-A `ListView` shows a collection of view model items with `itemList`:
-
-```json
-{ "type": "ListView", "itemList": { "bind": "Results", "text": "Location", "selected": "SelectedResult", "activated": "OpenCommand" } }
-```
-
-`bind` is a path to an `IEnumerable<T>`, and `text` names the member of an item that gives its row's text. An `INotifyCollectionChanged` collection is followed through its changes. `selected` works as it does for a tree, and `activated` is a path to an `ICommand` run with the item of each row the user opens, when it can run with it. |
+| `selected` | `itemViews` only, on an element with `SelectedIndex` and `SelectionChanged` such as a `TabView`. Keeps the selection on the item the path gives, and writes the user's choice back when the path's last step can be written. |
 
 A signal on an element with `itemViews` that reports an element, such as a `TabView`'s `closeRequested`, hands on the item that element shows instead. Each view's bindings end when its item leaves, and all of them end with `Bind`'s result.
 
@@ -104,7 +96,7 @@ A `ListView` shows a collection of view model items with `itemList`:
 { "type": "ListView", "itemList": { "bind": "Results", "text": "Location", "selected": "SelectedResult", "activated": "OpenCommand" } }
 ```
 
-`bind` is a path to an `IEnumerable<T>`, and `text` names the member of an item that gives its row's text. An `INotifyCollectionChanged` collection is followed through its changes. `selected` works as it does for a tree, and `activated` is a path to an `ICommand` run with the item of each row the user opens, when it can run with it.
+`bind` is a path to an `IEnumerable<T>`, and `text` names the member of an item that gives its row's text, or without it the item's own `ToString()`. An `INotifyCollectionChanged` collection is followed through its changes. `selected` works as it does for a tree, and `activated` is a path to an `ICommand` run with the item of each row the user opens, when it can run with it.
 
 ## Commands
 

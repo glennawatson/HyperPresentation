@@ -92,7 +92,7 @@ internal static class BindingReader
         var not = link.Options.Invert ? "!" : string.Empty;
         if (path.IsSingle && (path.ReadOnce || link.Options.Mode == BindingMode.OneTime) && context.Symbols.ObservedBy(path.LastType) is null)
         {
-            link.Plan.Bindings.Add($"{target} = {not}viewModel.{path.Last.Name};");
+            link.Plan.Bindings.Add($"{target} = {not}{path.Root}.{path.Last.Name};");
             if (link.Options.Mode == BindingMode.OneWay)
             {
                 context.Report(Diagnostics.ReadOnce, link.Options.Span, context.ViewModel!.ToDisplayString(), path.Last.Name);

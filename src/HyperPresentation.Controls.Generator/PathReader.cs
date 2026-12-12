@@ -51,14 +51,14 @@ internal static class PathReader
         ISymbol? last = null;
         for (var i = 0; i < steps.Length; i++)
         {
-            if (ViewModelMembers.ValueOf(context, owner, steps[i]) is not { } member)
+            if (Find(context, owner, steps[i], i == 0) is not { } member)
             {
                 context.Report(Diagnostics.MemberNotFound, span, steps[i], owner.ToDisplayString());
                 return null;
             }
 
             owners = observable;
-            var step = Step(context, owner, member, i == 0 ? "viewModel" : "o", followLast || i < steps.Length - 1, out value);
+            var step = Step(context, owner, member, Source(member, i), followLast || i < steps.Length - 1, out value);
             observable = i == 0 ? step : $"{Then}<{Names.Type(owner)}, {Names.Type(value)}>({observable}, static o => {step}, default({Names.Type(value)})!)";
             last = member;
             if (i < steps.Length - 1)
@@ -67,8 +67,46 @@ internal static class PathReader
             }
         }
 
-        var readOnce = steps.Length == 1 && (!followLast || context.Symbols.ObservedBy(ViewModelMembers.TypeOf(last!)) is null) && !context.Symbols.Notifies(context.ViewModel!);
+        var readOnce = steps.Length == 1 && ReadsOnce(context, last!, followLast);
         return new(observable, value!, last!, owners, Names.Type(owner), readOnce);
+    }
+
+    /// <summary>Finds a step's member: an instance member of its owner, or for the first step a static member of the view model.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="owner">The step's owner type.</param>
+    /// <param name="name">The step.</param>
+    /// <param name="first">Whether it is the path's first step.</param>
+    /// <returns>The member, or <see langword="null"/>.</returns>
+    private static ISymbol? Find(LayoutContext context, ITypeSymbol owner, string name, bool first) =>
+        ViewModelMembers.ValueOf(context, owner, name) ?? (first ? ViewModelMembers.StaticValue(context, name) : null);
+
+    /// <summary>Writes the C# that names a step's owner: the view model, the previous step's value, or a static member's declaring type.</summary>
+    /// <param name="member">The step's member.</param>
+    /// <param name="index">The step's place in the path.</param>
+    /// <returns>The C#.</returns>
+    private static string Source(ISymbol member, int index)
+    {
+        if (member.IsStatic)
+        {
+            return Names.Type(member.ContainingType);
+        }
+
+        return index == 0 ? "viewModel" : "o";
+    }
+
+    /// <summary>Gets whether a one-step path gives one value only: a static member, or a member of a view model that reports no changes and is no observable followed.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="last">The step's member.</param>
+    /// <param name="followLast">Whether an observable member gives its values.</param>
+    /// <returns><see langword="true"/> when it reads once.</returns>
+    private static bool ReadsOnce(LayoutContext context, ISymbol last, bool followLast)
+    {
+        if (last.IsStatic)
+        {
+            return true;
+        }
+
+        return (!followLast || context.Symbols.ObservedBy(ViewModelMembers.TypeOf(last)) is null) && !context.Symbols.Notifies(context.ViewModel!);
     }
 
     /// <summary>Writes the observable of one step from an object.</summary>
@@ -89,7 +127,9 @@ internal static class PathReader
         }
 
         value = type;
-        return context.Symbols.Notifies(owner)
+
+        // A static member has no owner to report its changes, so it is read once.
+        return !member.IsStatic && context.Symbols.Notifies(owner)
             ? $"{Observe}<{Names.Type(owner)}, {Names.Type(type)}>({source}, {Names.Literal(member.Name)}, static s => s.{member.Name})"
             : $"{Return}<{Names.Type(type)}>({source}.{member.Name})";
     }
