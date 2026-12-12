@@ -78,7 +78,15 @@ A panel can show views of view models, picked from the project's other layouts b
 | `itemViews` | A path to an `IEnumerable<T>`. The panel gets one view per item, in order. An `INotifyCollectionChanged` collection, such as an `ObservableCollection<T>`, is followed: adds, removes, moves and replaces change only the views they touch. An item with no view gets a hidden placeholder so places still match. |
 | `contentView` | A path to one view model. The panel shows its view, and swaps it when the path gives another object. |
 | `view` | Optional. The class of the one layout to use. Without it, every layout whose view model fits is a candidate, and the most derived view model is tried first, so a `PdfTabViewModel` gets its own view and other tabs get the base view. |
-| `selected` | `itemViews` only, on an element with `SelectedIndex` and `SelectionChanged` such as a `TabView`. Keeps the selection on the item the path gives, and writes the user's choice back when the path's last step can be written. |
+| `selected` | `itemViews` only, on an element with `SelectedIndex` and `SelectionChanged` such as a `TabView`. Keeps the selection on the item the path gives, and writes the user's choice back when the path's last step can be written.
+
+A `ListView` shows a collection of view model items with `itemList`:
+
+```json
+{ "type": "ListView", "itemList": { "bind": "Results", "text": "Location", "selected": "SelectedResult", "activated": "OpenCommand" } }
+```
+
+`bind` is a path to an `IEnumerable<T>`, and `text` names the member of an item that gives its row's text. An `INotifyCollectionChanged` collection is followed through its changes. `selected` works as it does for a tree, and `activated` is a path to an `ICommand` run with the item of each row the user opens, when it can run with it. |
 
 A signal on an element with `itemViews` that reports an element, such as a `TabView`'s `closeRequested`, hands on the item that element shows instead. Each view's bindings end when its item leaves, and all of them end with `Bind`'s result.
 
@@ -89,6 +97,14 @@ A `TreeView` shows a tree of view model items with `itemTree`:
 ```
 
 `bind` is a path to the items at the top, an `IEnumerable<T>`. `text` names the member of an item that gives its row's text, and `children` the member that gives the items under it, also an `IEnumerable<T>`; without `children` every item is a leaf. Null items are left out, and an item that holds itself is shown once more without its children again. A new set of items from the path rebuilds the rows. `selected` keeps the tree's current row on the item the path gives, and writes the user's choice back when the path's last step can be written.
+
+A `ListView` shows a collection of view model items with `itemList`:
+
+```json
+{ "type": "ListView", "itemList": { "bind": "Results", "text": "Location", "selected": "SelectedResult", "activated": "OpenCommand" } }
+```
+
+`bind` is a path to an `IEnumerable<T>`, and `text` names the member of an item that gives its row's text. An `INotifyCollectionChanged` collection is followed through its changes. `selected` works as it does for a tree, and `activated` is a path to an `ICommand` run with the item of each row the user opens, when it can run with it.
 
 ## Commands
 
@@ -204,7 +220,7 @@ Mistakes are reported at their line and column in the layout:
 | HUI021 | warning | The layout has a member the format does not know. |
 | HUI022 | error | No layout in the project shows the view model type a view binding or interaction needs. |
 | HUI023 | error | A `command` path does not give an `ICommand`. |
-| HUI024 | error | An `itemViews` or `itemTree` path, or an `itemTree` item's `children`, does not give an `IEnumerable<T>` of the items. |
+| HUI024 | error | An `itemViews`, `itemTree` or `itemList` path, or an `itemTree` item's `children`, does not give an `IEnumerable<T>` of the items. |
 | HUI025 | error | An interaction member has no `RegisterHandler` of the right shape, or its output does not fit a file chooser. |
 | HUI026 | error | `itemViews` or `contentView` on an element that is not a panel, or on a panel that also has `children`. |
 | HUI027 | error | Two layouts bind the same view model, so a view binding must name one with `view`. |

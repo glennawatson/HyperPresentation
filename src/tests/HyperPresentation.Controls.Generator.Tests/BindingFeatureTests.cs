@@ -33,7 +33,9 @@ public sealed class BindingFeatureTests
           { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "children": "Children", "selected": "Picked" } },
           { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Count", "selected": "Parent.Picked" } },
           { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Size", "selected": "FixedNode" } },
-          { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Owner" } }
+          { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Owner" } },
+          { "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "selected": "Current", "activated": "CloseItem" } },
+          { "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "Produce" } }
         ] }
         """;
 
@@ -80,6 +82,8 @@ public sealed class BindingFeatureTests
         await Assert.That(generated).Contains("ContentViews.Bind<global::Sample.Item>");
         await Assert.That(generated).Contains("FileDialogViews.Show");
         await Assert.That(generated).Contains("ItemTrees.Bind<global::Sample.Node>");
+        await Assert.That(generated).Contains("ItemLists.Bind<global::Sample.Item>");
+        await Assert.That(generated).Contains(".FollowActivation(");
         await Assert.That(generated).Contains("static item => item.Count.ToString()");
         await Assert.That(generated).Contains("static item => item.Size?.ToString()");
         await Assert.That(generated).Contains("static item => item.Owner?.ToString()");
@@ -179,6 +183,12 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "selected": "Plain" } }""", "HUI010")]
     [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "selected": "a..b" } }""", "HUI005")]
     [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "selected": "Missing" } }""", "HUI009")]
+    [Arguments("""{ "type": "TreeView", "itemList": { "bind": "Items", "text": "Name" } }""", "HUI004")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "activated": "Go" } }""", "HUI021")]
+    [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "children": "Name" } }""", "HUI021")]
+    [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "Plain" } }""", "HUI023")]
+    [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "a..b" } }""", "HUI005")]
+    [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "Missing" } }""", "HUI009")]
     public async Task ItemTreeMistake_IsReported(string root, string rule)
     {
         var outcome = BindingSamples.Run(BindingSamples.Hub(root, "[]"));

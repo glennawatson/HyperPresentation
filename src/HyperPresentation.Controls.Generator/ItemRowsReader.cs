@@ -1,0 +1,283 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperPresentation.Controls.Generator.Json;
+using Microsoft.CodeAnalysis;
+
+namespace HyperPresentation.Controls.Generator;
+
+/// <summary>
+/// Reads the members that fill rows from view model items: a tree view's <c>itemTree</c> and a list view's <c>itemList</c>. Each
+/// takes a path to the items, the member of an item that gives its <c>text</c> and an optional <c>selected</c> path kept in step
+/// with the current row; a tree also takes the member that gives an item's <c>children</c>, and a list the path of a command
+/// <c>activated</c> with the item of each row the user opens.
+/// </summary>
+internal static class ItemRowsReader
+{
+    /// <summary>The member that fills a tree view from a tree of items.</summary>
+    internal const string TreeKey = "itemTree";
+
+    /// <summary>The member that fills a list view from a collection of items.</summary>
+    internal const string ListKey = "itemList";
+
+    /// <summary>The binding member that names an item's text.</summary>
+    private const string TextKey = "text";
+
+    /// <summary>The binding member that names an item's children.</summary>
+    private const string ChildrenKey = "children";
+
+    /// <summary>The binding member that names the selected item's path.</summary>
+    private const string SelectedKey = "selected";
+
+    /// <summary>The binding member that names the command run with an opened row's item.</summary>
+    private const string ActivatedKey = "activated";
+
+    /// <summary>The select operator.</summary>
+    private const string Select = "global::ReactiveUI.Primitives.LinqExtensions.Select";
+
+    /// <summary>Gets whether a member is one this reader reads.</summary>
+    /// <param name="name">The member's name.</param>
+    /// <returns><see langword="true"/> for <c>itemTree</c> and <c>itemList</c>.</returns>
+    internal static bool Owns(string name) => name is TreeKey or ListKey;
+
+    /// <summary>Reads an <c>itemTree</c> or <c>itemList</c> member.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="plan">The view's plan.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="type">The element's type.</param>
+    /// <param name="member">The member.</param>
+    internal static void Read(LayoutContext context, ViewPlan plan, ElementPlan element, INamedTypeSymbol type, JsonMember member)
+    {
+        var shape = member.Name == TreeKey ? RowsShape.Tree : RowsShape.List;
+        if (type.ToDisplayString() != shape.Element)
+        {
+            context.Report(Diagnostics.UnknownProperty, member.NameSpan, member.Name, type.ToDisplayString());
+            return;
+        }
+
+        if (context.ViewModel is null)
+        {
+            context.Report(Diagnostics.NoViewModel, member.Value.Span, member.Name);
+            return;
+        }
+
+        var value = member.Value;
+        if (value.Kind != JsonKind.Object || Text(value, MemberReader.BindKey) is not { } bind || !Names.IsPath(bind.Text) || Text(value, TextKey) is not { } text)
+        {
+            context.Report(Diagnostics.WrongValue, value.Span, shape.Shown);
+            return;
+        }
+
+        if (Known(context, value, shape) && PathReader.Resolve(context, bind.Text, bind.Span) is { } path)
+        {
+            ReadItems(context, plan, element, shape, new(value, bind, text), path);
+        }
+    }
+
+    /// <summary>Fills the rows from the items a path gives.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="plan">The view's plan.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="shape">The kind of rows.</param>
+    /// <param name="binding">The binding object, with its items' path and text member in the file.</param>
+    /// <param name="path">The items' path.</param>
+    private static void ReadItems(LayoutContext context, ViewPlan plan, ElementPlan element, RowsShape shape, RowsBinding binding, PathPlan path)
+    {
+        var (value, bind, text) = binding;
+        if (context.Symbols.ItemsOf(path.ValueType) is not { } item)
+        {
+            context.Report(Diagnostics.NotItems, bind.Span, bind.Text, path.ValueType.ToDisplayString());
+            return;
+        }
+
+        if (TextOf(context, item, text) is not { } label || ChildrenOf(context, item, Text(value, ChildrenKey)) is not { } children)
+        {
+            return;
+        }
+
+        element.Bound = true;
+        var rows = $"rows{element.Index}";
+        var under = shape == RowsShape.Tree ? $", static item => {children}" : string.Empty;
+        plan.Bindings.Add($"var {rows} = {shape.Helper}<{Names.Type(item)}>({element.Field}!, {path.Observable}, static item => {label}{under}, {BindingReader.ErrorHandler});");
+        plan.Bindings.Add($"bindings.Add({rows});");
+        if (Text(value, SelectedKey) is { } selected)
+        {
+            ReadSelection(context, plan, element, shape, item, rows, selected);
+        }
+
+        if (Text(value, ActivatedKey) is { } activated)
+        {
+            ReadActivation(context, plan, rows, activated);
+        }
+    }
+
+    /// <summary>Runs a view model command with the item of each row the user opens.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="plan">The view's plan.</param>
+    /// <param name="rows">The C# that names the rows.</param>
+    /// <param name="activated">The command's path.</param>
+    private static void ReadActivation(LayoutContext context, ViewPlan plan, string rows, JsonNode activated)
+    {
+        if (!Names.IsPath(activated.Text) || PathReader.Resolve(context, activated.Text, activated.Span, false) is not { } command)
+        {
+            context.Report(Diagnostics.WrongValue, activated.Span, RowsShape.List.Shown);
+            return;
+        }
+
+        if (!context.Symbols.IsCommand(command.ValueType))
+        {
+            context.Report(Diagnostics.NotCommand, activated.Span, activated.Text, command.ValueType.ToDisplayString());
+            return;
+        }
+
+        var commands = $"{Select}({command.Observable}, static command => (global::System.Windows.Input.ICommand?)command)";
+        plan.Bindings.Add($"bindings.Add({rows}.FollowActivation({commands}, {BindingReader.ErrorHandler}));");
+    }
+
+    /// <summary>Keeps the current row and the view model's selected item in step.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="plan">The view's plan.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="shape">The kind of rows.</param>
+    /// <param name="item">The item type.</param>
+    /// <param name="rows">The C# that names the rows.</param>
+    /// <param name="selected">The selected path.</param>
+    private static void ReadSelection(LayoutContext context, ViewPlan plan, ElementPlan element, RowsShape shape, ITypeSymbol item, string rows, JsonNode selected)
+    {
+        if (!Names.IsPath(selected.Text) || PathReader.Resolve(context, selected.Text, selected.Span) is not { } path)
+        {
+            context.Report(Diagnostics.WrongValue, selected.Span, shape.Shown);
+            return;
+        }
+
+        if (!context.Symbols.Converts(path.ValueType, item))
+        {
+            context.Report(Diagnostics.BindingMismatch, selected.Span, $"{selected.Text} gives {path.ValueType.ToDisplayString()}, which is not an item of type {item.ToDisplayString()}");
+            return;
+        }
+
+        plan.Bindings.Add($"bindings.Add({rows}.FollowSelection({path.Observable}, {BindingReader.ErrorHandler}));");
+        if (!ViewModelMembers.IsWritable(context, path.Last) || !context.Symbols.Converts(item, path.LastType))
+        {
+            return;
+        }
+
+        var chosen = $"{Select}({element.Field}!.SelectionChanged, row => {rows}.{shape.ItemOf}(row)!)";
+        var name = path.Last.Name;
+        var writeBack = $"global::HyperPresentation.Controls.Binding.BindingPaths.WriteBack<{path.OwnerType}, {Names.Type(item)}>";
+        var write = path.IsSingle
+            ? $"{chosen}.SubscribeSafe(value => viewModel.{name} = value, {BindingReader.ErrorHandler})"
+            : $"{writeBack}({path.Owners}, {chosen}, static (o, value) => o.{name} = value, {BindingReader.ErrorHandler})";
+        plan.Bindings.Add($"bindings.Add({write});");
+    }
+
+    /// <summary>Writes the C# that reads an item's text.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="item">The item type.</param>
+    /// <param name="text">The member's name.</param>
+    /// <returns>The C#, or <see langword="null"/> after a problem.</returns>
+    private static string? TextOf(LayoutContext context, ITypeSymbol item, JsonNode text)
+    {
+        if (!Names.IsIdentifier(text.Text) || ViewModelMembers.ValueOf(context, item, text.Text) is not { } member)
+        {
+            context.Report(Diagnostics.MemberNotFound, text.Span, text.Text, item.ToDisplayString());
+            return null;
+        }
+
+        var type = ViewModelMembers.TypeOf(member);
+        if (type.SpecialType == SpecialType.System_String)
+        {
+            return $"item.{text.Text}";
+        }
+
+        return type.IsValueType && type.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T ? $"item.{text.Text}.ToString()" : $"item.{text.Text}?.ToString()";
+    }
+
+    /// <summary>Writes the C# that reads the items under an item, or none when the layout names no member.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="item">The item type.</param>
+    /// <param name="children">The member's name, or <see langword="null"/>.</param>
+    /// <returns>The C#, or <see langword="null"/> after a problem.</returns>
+    private static string? ChildrenOf(LayoutContext context, ITypeSymbol item, JsonNode? children)
+    {
+        if (children is null)
+        {
+            return "null";
+        }
+
+        if (!Names.IsIdentifier(children.Text) || ViewModelMembers.ValueOf(context, item, children.Text) is not { } member)
+        {
+            context.Report(Diagnostics.MemberNotFound, children.Span, children.Text, item.ToDisplayString());
+            return null;
+        }
+
+        var type = ViewModelMembers.TypeOf(member);
+        if (context.Symbols.ItemsOf(type) is not { } under || !context.Symbols.Converts(under, item))
+        {
+            context.Report(Diagnostics.NotItems, children.Span, children.Text, type.ToDisplayString());
+            return null;
+        }
+
+        return $"item.{children.Text}";
+    }
+
+    /// <summary>Checks that every member of the binding is one the reader knows for its kind of rows.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="value">The binding object.</param>
+    /// <param name="shape">The kind of rows.</param>
+    /// <returns><see langword="true"/> when every member is known.</returns>
+    private static bool Known(LayoutContext context, JsonNode value, RowsShape shape)
+    {
+        var known = true;
+        foreach (var option in value.Members)
+        {
+            if (option.Value.Kind == JsonKind.String && (option.Name is MemberReader.BindKey or TextKey or SelectedKey || option.Name == shape.Extra))
+            {
+                continue;
+            }
+
+            context.Report(Diagnostics.UnknownMember, option.NameSpan, option.Name);
+            known = false;
+        }
+
+        return known;
+    }
+
+    /// <summary>Reads a string member of an object.</summary>
+    /// <param name="node">The object.</param>
+    /// <param name="key">The member's name.</param>
+    /// <returns>The string node, or <see langword="null"/> when the member is missing or not a string.</returns>
+    private static JsonNode? Text(JsonNode node, string key) => node.Member(key)?.Value is { Kind: JsonKind.String } text ? text : null;
+
+    /// <summary>The binding object of rows and its required members.</summary>
+    /// <param name="Value">The binding object.</param>
+    /// <param name="Bind">The items' path in the file.</param>
+    /// <param name="Text">The text member's name in the file.</param>
+    private sealed record RowsBinding(JsonNode Value, JsonNode Bind, JsonNode Text);
+
+    /// <summary>A kind of rows: the element that shows them, the helper that fills it and what else its binding takes.</summary>
+    /// <param name="Element">The element type's full name.</param>
+    /// <param name="Helper">The helper that fills the element.</param>
+    /// <param name="Extra">The binding member only this kind takes.</param>
+    /// <param name="ItemOf">The method of the rows that gives the item of a selection signal's value.</param>
+    /// <param name="Shown">The binding's shape, for problems.</param>
+    private sealed record RowsShape(string Element, string Helper, string Extra, string ItemOf, string Shown)
+    {
+        /// <summary>Gets the rows of a tree view.</summary>
+        internal static RowsShape Tree { get; } = new(
+            "HyperPresentation.Controls.Elements.TreeView",
+            "global::HyperPresentation.Controls.Binding.ItemTrees.Bind",
+            ChildrenKey,
+            "ItemOf",
+            "\"itemTree\" is { \"bind\": \"Path\", \"text\": \"Member\", \"children\": \"Member\", \"selected\": \"Path\" }");
+
+        /// <summary>Gets the rows of a list view.</summary>
+        internal static RowsShape List { get; } = new(
+            "HyperPresentation.Controls.Elements.ListView",
+            "global::HyperPresentation.Controls.Binding.ItemLists.Bind",
+            ActivatedKey,
+            "ItemAt",
+            "\"itemList\" is { \"bind\": \"Path\", \"text\": \"Member\", \"selected\": \"Path\", \"activated\": \"CommandPath\" }");
+    }
+}

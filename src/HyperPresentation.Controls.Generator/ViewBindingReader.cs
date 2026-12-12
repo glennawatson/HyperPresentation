@@ -33,8 +33,8 @@ internal static class ViewBindingReader
 
     /// <summary>Gets whether a member is one this reader reads.</summary>
     /// <param name="name">The member's name.</param>
-    /// <returns><see langword="true"/> for <c>itemViews</c>, <c>contentView</c> and <c>itemTree</c>.</returns>
-    internal static bool Owns(string name) => name is ItemViewsKey or ContentViewKey or ItemTreeReader.Key;
+    /// <returns><see langword="true"/> for <c>itemViews</c>, <c>contentView</c>, <c>itemTree</c> and <c>itemList</c>.</returns>
+    internal static bool Owns(string name) => name is ItemViewsKey or ContentViewKey || ItemRowsReader.Owns(name);
 
     /// <summary>Reads an <c>itemViews</c> or <c>contentView</c> member.</summary>
     /// <param name="context">The reading.</param>
@@ -44,9 +44,9 @@ internal static class ViewBindingReader
     /// <param name="member">The member.</param>
     internal static void Read(LayoutContext context, ViewPlan plan, ElementPlan element, INamedTypeSymbol type, JsonMember member)
     {
-        if (member.Name == ItemTreeReader.Key)
+        if (ItemRowsReader.Owns(member.Name))
         {
-            ItemTreeReader.Read(context, plan, element, type, member);
+            ItemRowsReader.Read(context, plan, element, type, member);
             return;
         }
 

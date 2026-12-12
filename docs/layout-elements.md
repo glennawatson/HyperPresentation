@@ -428,6 +428,8 @@ Text that acts when chosen, drawn in the link colour and underlined, as for "Lea
 
 A list of text rows of which one can be chosen. Only the rows in view are measured and drawn, so a list of a hundred thousand items costs a frame no more than a list of ten.
 
+`itemList`: the list shows a row for each item of a view model collection, its text read through the member named, following the collection's changes, with the selected item kept in step and a command run with each row opened.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `activated` | signal of int | The rows the user opens with Enter. |

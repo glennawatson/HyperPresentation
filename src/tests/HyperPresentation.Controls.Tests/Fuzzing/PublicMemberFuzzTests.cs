@@ -103,6 +103,7 @@ public sealed class PublicMemberFuzzTests
             [typeof(Binding.ContentViewSlot<>)] = BindingTest,
             [typeof(Binding.DialogShow)] = BindingTest,
             [typeof(Binding.ItemTree<>)] = "Generic over items; ItemTreeFuzzTests checks the rows against any tree of items, back links and selection.",
+            [typeof(Binding.ItemList<>)] = "Generic over items; ItemListFuzzTests checks the rows against a collection through any changes, selection and opening.",
             [typeof(Binding.ItemViewList<>)] = BindingTest,
             [typeof(Binding.LatestOwner<>)] = BindingTest,
             [typeof(Binding.PropertyObservable<,>)] = BindingTest,

@@ -2023,6 +2023,33 @@
     "ListView": {
       "description": "A list of text rows of which one can be chosen. Only the rows in view are measured and drawn, so a list of a hundred thousand items costs a frame no more than a list of ten.",
       "properties": {
+        "itemList": {
+          "description": "the list shows a row for each item of a view model collection, its text read through the member named, following the collection's changes, with the selected item kept in step and a command run with each row opened.",
+          "type": "object",
+          "required": [
+            "bind",
+            "text"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "bind": {
+              "type": "string",
+              "description": "A path to the collection."
+            },
+            "text": {
+              "type": "string",
+              "description": "The member of an item that gives its text."
+            },
+            "selected": {
+              "type": "string",
+              "description": "A path to the selected item, kept in step with the list's selected row."
+            },
+            "activated": {
+              "type": "string",
+              "description": "A path to an ICommand run with the item of each row the user opens."
+            }
+          }
+        },
         "activated": {
           "$ref": "#/$defs/signal",
           "description": "The rows the user opens with Enter."

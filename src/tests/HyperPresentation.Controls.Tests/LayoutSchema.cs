@@ -93,6 +93,17 @@ internal static partial class LayoutSchema
     /// <summary>The member that fills a tree view from a tree of view model items.</summary>
     private const string ItemTreeKey = "itemTree";
 
+    /// <summary>The binding member that names the selected item's path.</summary>
+    private const string SelectedKey = "selected";
+
+    /// <summary>The member that fills a list view from a collection of view model items.</summary>
+    private const string ItemListKey = "itemList";
+
+    /// <summary>The description of a list view's collection of items.</summary>
+    private const string ItemListAbout =
+        "the list shows a row for each item of a view model collection, its text read through the member named, following the collection's changes, "
+        + "with the selected item kept in step and a command run with each row opened.";
+
     /// <summary>The description of a tree view's tree of items.</summary>
     private const string ItemTreeAbout =
         "the tree shows a row for each item of a view model tree, its text and the items under it read through the members named, with the selected item kept in step.";
@@ -182,6 +193,11 @@ internal static partial class LayoutSchema
                 _ = text.Append("\n`itemTree`: ").Append(ItemTreeAbout).Append('\n');
             }
 
+            if (type == typeof(ListView))
+            {
+                _ = text.Append("\n`itemList`: ").Append(ItemListAbout).Append('\n');
+            }
+
             _ = text.Append("\n| Member | Takes | Description |\n| --- | --- | --- |\n");
             foreach (var member in MembersOf(type))
             {
@@ -256,6 +272,11 @@ internal static partial class LayoutSchema
         if (type == typeof(TreeView))
         {
             properties[ItemTreeKey] = ItemTree();
+        }
+
+        if (type == typeof(ListView))
+        {
+            properties[ItemListKey] = ItemList();
         }
 
         foreach (var member in MembersOf(type))
@@ -441,7 +462,24 @@ internal static partial class LayoutSchema
             ["bind"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the items at the top." },
             ["text"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The member of an item that gives its text." },
             [ChildrenKey] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The member of an item that gives the items under it; without it, every item is a leaf." },
-            ["selected"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the selected item, kept in step with the tree's current row." },
+            [SelectedKey] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the selected item, kept in step with the tree's current row." },
+        },
+    };
+
+    /// <summary>Gets the schema of a list view's collection of items.</summary>
+    /// <returns>The schema.</returns>
+    private static JsonObject ItemList() => new()
+    {
+        [DescriptionKey] = ItemListAbout,
+        [TypeKey] = ObjectType,
+        [RequiredKey] = new JsonArray("bind", "text"),
+        [AdditionalKey] = false,
+        [PropertiesKey] = new JsonObject
+        {
+            ["bind"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the collection." },
+            ["text"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The member of an item that gives its text." },
+            [SelectedKey] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the selected item, kept in step with the list's selected row." },
+            ["activated"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to an ICommand run with the item of each row the user opens." },
         },
     };
 
@@ -457,7 +495,7 @@ internal static partial class LayoutSchema
         };
         if (items)
         {
-            properties["selected"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the selected item, kept in step with the panel's selection." };
+            properties[SelectedKey] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the selected item, kept in step with the panel's selection." };
         }
 
         var about = items
