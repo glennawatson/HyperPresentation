@@ -29,7 +29,11 @@ public sealed class BindingFeatureTests
           { "type": "Button", "clicked": { "command": "Produce" } },
           { "type": "TabView", "itemViews": { "bind": "Items", "selected": "Fixed" } },
           { "type": "TabView", "itemViews": { "bind": "Items", "selected": "Parent.Current" } },
-          { "type": "Column", "itemViews": { "bind": "Items", "view": "Sample.SpecialView" } }
+          { "type": "Column", "itemViews": { "bind": "Items", "view": "Sample.SpecialView" } },
+          { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "children": "Children", "selected": "Picked" } },
+          { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Count", "selected": "Parent.Picked" } },
+          { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Size", "selected": "FixedNode" } },
+          { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Owner" } }
         ] }
         """;
 
@@ -72,6 +76,10 @@ public sealed class BindingFeatureTests
         await Assert.That(generated).Contains("ItemViews.Bind<global::Sample.Item>");
         await Assert.That(generated).Contains("ContentViews.Bind<global::Sample.Item>");
         await Assert.That(generated).Contains("FileDialogViews.Show");
+        await Assert.That(generated).Contains("ItemTrees.Bind<global::Sample.Node>");
+        await Assert.That(generated).Contains("static item => item.Count.ToString()");
+        await Assert.That(generated).Contains("static item => item.Size?.ToString()");
+        await Assert.That(generated).Contains("static item => item.Owner?.ToString()");
 
         // A dialog view model built from the input answers, once accepted, with its result or itself.
         await Assert.That(generated).Contains("var dialogModel = new global::Sample.Choice(context.Input);");
@@ -139,6 +147,37 @@ public sealed class BindingFeatureTests
         await Assert.That(outcome.Errors).IsEmpty();
     }
 
+    /// <summary>Verifies that a mistake in a tree view's item tree is reported by its rule.</summary>
+    /// <param name="root">The root element.</param>
+    /// <param name="rule">The rule expected.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("""{ "type": "Column", "itemTree": { "bind": "Nodes", "text": "Title" } }""", "HUI004")]
+    [Arguments("""{ "type": "TreeView", "itemTree": "Nodes" }""", "HUI005")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "text": "Title" } }""", "HUI005")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "a..b", "text": "Title" } }""", "HUI005")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes" } }""", "HUI005")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "other": "x" } }""", "HUI021")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "children": 3 } }""", "HUI021")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Missing", "text": "Title" } }""", "HUI009")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Plain", "text": "Title" } }""", "HUI024")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Missing" } }""", "HUI009")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "a b" } }""", "HUI009")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "children": "Missing" } }""", "HUI009")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "children": "a b" } }""", "HUI009")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "children": "Count" } }""", "HUI024")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "children": "Names" } }""", "HUI024")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "selected": "Plain" } }""", "HUI010")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "selected": "a..b" } }""", "HUI005")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "selected": "Missing" } }""", "HUI009")]
+    public async Task ItemTreeMistake_IsReported(string root, string rule)
+    {
+        var outcome = BindingSamples.Run(BindingSamples.Hub(root, "[]"));
+
+        await Assert.That(outcome.Ids).Contains(rule);
+        await Assert.That(outcome.Errors).IsEmpty();
+    }
+
     /// <summary>Verifies that a title binding to text compiles and follows the path.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -178,6 +217,7 @@ public sealed class BindingFeatureTests
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Arguments("""{ "class": "Sample.Bare", "root": { "type": "Column", "itemViews": "Items" } }""")]
+    [Arguments("""{ "class": "Sample.Bare", "root": { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title" } } }""")]
     [Arguments("""{ "class": "Sample.Bare", "root": { "type": "Button", "clicked": { "command": "Go" } } }""")]
     [Arguments("""{ "class": "Sample.Bare", "interactions": [], "root": { "type": "Column" } }""")]
     [Arguments("""{ "class": "Sample.Bare", "title": { "bind": "Name" }, "root": { "type": "Column" } }""")]

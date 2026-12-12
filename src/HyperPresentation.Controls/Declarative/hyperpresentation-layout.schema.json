@@ -4436,6 +4436,33 @@
     "TreeView": {
       "description": "Nested items that open and close, such as folders or chapters. The arrows move through the shown items, Right opens one or steps into it, Left closes one or steps out to its parent, and Enter opens the item as the app sees fit.",
       "properties": {
+        "itemTree": {
+          "description": "the tree shows a row for each item of a view model tree, its text and the items under it read through the members named, with the selected item kept in step.",
+          "type": "object",
+          "required": [
+            "bind",
+            "text"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "bind": {
+              "type": "string",
+              "description": "A path to the items at the top."
+            },
+            "text": {
+              "type": "string",
+              "description": "The member of an item that gives its text."
+            },
+            "children": {
+              "type": "string",
+              "description": "The member of an item that gives the items under it; without it, every item is a leaf."
+            },
+            "selected": {
+              "type": "string",
+              "description": "A path to the selected item, kept in step with the tree's current row."
+            }
+          }
+        },
         "activated": {
           "$ref": "#/$defs/signal",
           "description": "The items the user opens with Enter."

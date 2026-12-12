@@ -82,6 +82,14 @@ A panel can show views of view models, picked from the project's other layouts b
 
 A signal on an element with `itemViews` that reports an element, such as a `TabView`'s `closeRequested`, hands on the item that element shows instead. Each view's bindings end when its item leaves, and all of them end with `Bind`'s result.
 
+A `TreeView` shows a tree of view model items with `itemTree`:
+
+```json
+{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "children": "Children", "selected": "SelectedNode" } }
+```
+
+`bind` is a path to the items at the top, an `IEnumerable<T>`. `text` names the member of an item that gives its row's text, and `children` the member that gives the items under it, also an `IEnumerable<T>`; without `children` every item is a leaf. Null items are left out, and an item that holds itself is shown once more without its children again. A new set of items from the path rebuilds the rows. `selected` keeps the tree's current row on the item the path gives, and writes the user's choice back when the path's last step can be written.
+
 ## Commands
 
 `{ "command": "Path" }` wires a signal to a view model `ICommand`, such as a ReactiveUI `[ReactiveCommand]`:
@@ -192,7 +200,7 @@ Mistakes are reported at their line and column in the layout:
 | HUI021 | warning | The layout has a member the format does not know. |
 | HUI022 | error | No layout in the project shows the view model type a view binding or interaction needs. |
 | HUI023 | error | A `command` path does not give an `ICommand`. |
-| HUI024 | error | An `itemViews` path does not give an `IEnumerable<T>`. |
+| HUI024 | error | An `itemViews` or `itemTree` path, or an `itemTree` item's `children`, does not give an `IEnumerable<T>` of the items. |
 | HUI025 | error | An interaction member has no `RegisterHandler` of the right shape, or its output does not fit a file chooser. |
 | HUI026 | error | `itemViews` or `contentView` on an element that is not a panel, or on a panel that also has `children`. |
 | HUI027 | error | Two layouts bind the same view model, so a view binding must name one with `view`. |

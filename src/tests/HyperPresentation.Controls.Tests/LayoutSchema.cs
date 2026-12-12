@@ -87,6 +87,16 @@ internal static partial class LayoutSchema
     /// <summary>The description of a panel's view bindings.</summary>
     private const string ViewsAbout = "the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.";
 
+    /// <summary>The member that holds the elements or items under another.</summary>
+    private const string ChildrenKey = "children";
+
+    /// <summary>The member that fills a tree view from a tree of view model items.</summary>
+    private const string ItemTreeKey = "itemTree";
+
+    /// <summary>The description of a tree view's tree of items.</summary>
+    private const string ItemTreeAbout =
+        "the tree shows a row for each item of a view model tree, its text and the items under it read through the members named, with the selected item kept in step.";
+
     /// <summary>The description of a path.</summary>
     private const string PathAbout = "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed.";
 
@@ -167,6 +177,11 @@ internal static partial class LayoutSchema
                     .Append("\n`itemViews`, `contentView`: ").Append(ViewsAbout).Append('\n');
             }
 
+            if (type == typeof(TreeView))
+            {
+                _ = text.Append("\n`itemTree`: ").Append(ItemTreeAbout).Append('\n');
+            }
+
             _ = text.Append("\n| Member | Takes | Description |\n| --- | --- | --- |\n");
             foreach (var member in MembersOf(type))
             {
@@ -233,9 +248,14 @@ internal static partial class LayoutSchema
         var properties = new JsonObject();
         if (type.IsAssignableTo(typeof(IPanel)))
         {
-            properties["children"] = new JsonObject { [TypeKey] = ArrayType, [ItemsKey] = Ref("element"), [DescriptionKey] = ChildrenOf(type) };
+            properties[ChildrenKey] = new JsonObject { [TypeKey] = ArrayType, [ItemsKey] = Ref("element"), [DescriptionKey] = ChildrenOf(type) };
             properties["itemViews"] = ViewBinding(true);
             properties["contentView"] = ViewBinding(false);
+        }
+
+        if (type == typeof(TreeView))
+        {
+            properties[ItemTreeKey] = ItemTree();
         }
 
         foreach (var member in MembersOf(type))
@@ -408,6 +428,23 @@ internal static partial class LayoutSchema
         },
     };
 
+    /// <summary>Gets the schema of a tree view's tree of items.</summary>
+    /// <returns>The schema.</returns>
+    private static JsonObject ItemTree() => new()
+    {
+        [DescriptionKey] = ItemTreeAbout,
+        [TypeKey] = ObjectType,
+        [RequiredKey] = new JsonArray("bind", "text"),
+        [AdditionalKey] = false,
+        [PropertiesKey] = new JsonObject
+        {
+            ["bind"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the items at the top." },
+            ["text"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The member of an item that gives its text." },
+            [ChildrenKey] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The member of an item that gives the items under it; without it, every item is a leaf." },
+            ["selected"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the selected item, kept in step with the tree's current row." },
+        },
+    };
+
     /// <summary>Gets the schema of a panel's view binding.</summary>
     /// <param name="items">Whether it shows a view per item, which can follow a selection.</param>
     /// <returns>The schema.</returns>
@@ -496,7 +533,7 @@ internal static partial class LayoutSchema
     /// <returns>The schema.</returns>
     private static JsonObject TreeBranch()
     {
-        var properties = new JsonObject { ["text"] = new JsonObject { [TypeKey] = StringType }, ["children"] = new JsonObject { [TypeKey] = ArrayType, [ItemsKey] = Ref(TreeNodeName) } };
+        var properties = new JsonObject { ["text"] = new JsonObject { [TypeKey] = StringType }, [ChildrenKey] = new JsonObject { [TypeKey] = ArrayType, [ItemsKey] = Ref(TreeNodeName) } };
         return new() { [TypeKey] = ObjectType, [RequiredKey] = new JsonArray("text"), [AdditionalKey] = false, [PropertiesKey] = properties };
     }
 

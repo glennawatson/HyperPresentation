@@ -1018,6 +1018,8 @@ A flat button of a tool bar, with a glyph, a label or both; it can stay pressed 
 
 Nested items that open and close, such as folders or chapters. The arrows move through the shown items, Right opens one or steps into it, Left closes one or steps out to its parent, and Enter opens the item as the app sees fit.
 
+`itemTree`: the tree shows a row for each item of a view model tree, its text and the items under it read through the members named, with the selected item kept in step.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `activated` | signal of TreeNode | The items the user opens with Enter. |

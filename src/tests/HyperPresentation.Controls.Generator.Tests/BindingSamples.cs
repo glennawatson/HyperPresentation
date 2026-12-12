@@ -50,6 +50,16 @@ internal static class BindingSamples
             public Unshown(Item item) { }
         }
 
+        public sealed class Node
+        {
+            public string Title { get; } = "";
+            public int Count { get; }
+            public int? Size { get; }
+            public Item? Owner { get; }
+            public Node[] Children { get; } = [];
+            public string[] Names { get; } = [];
+        }
+
         public sealed class ItemCommand : System.Windows.Input.ICommand
         {
             public event System.EventHandler? CanExecuteChanged { add { } remove { } }
@@ -126,6 +136,9 @@ internal static class BindingSamples
             public Ask<Item, bool> AskedField = new();
             public Ask<Item, string> Prompted { get; } = new();
             public Ask<Item, Choice> Wrapped { get; } = new();
+            public Node[] Nodes { get; } = [];
+            public Node? Picked { get; set; }
+            public Node? FixedNode { get; }
             public void Close(Item item) => PropertyChanged?.Invoke(this, new(nameof(Current)));
         }
         """;
