@@ -12,7 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup Label="ReactiveUI">
-    <PackageVersion Include="ReactiveUI.Primitives" Version="11.0.0" />
+    <PackageVersion Include="ReactiveUI.Primitives" Version="11.1.0" />
   </ItemGroup>
 
   <ItemGroup Label="Platform">
