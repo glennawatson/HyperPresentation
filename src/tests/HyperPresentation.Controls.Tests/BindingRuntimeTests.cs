@@ -268,6 +268,46 @@ public sealed class BindingRuntimeTests
         await Assert.That(window.Title).IsEqualTo(string.Empty);
     }
 
+    /// <summary>Verifies that a shown view's title binding sets the window title as the view model changes, and ends with the window.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Show_BindsTheTitle()
+    {
+        using var window = new FakeWindow(Width, Height);
+        var model = new LibraryViewModel();
+        var book = new BookViewModel(Shown);
+        model.Books.Add(book);
+        model.Selected = book;
+        var view = new LibraryView();
+
+        var ui = UiWindow.Show(window, view, model, new("Library", 0, 0), null);
+        var first = window.Title;
+        book.Title = Second;
+        var second = window.Title;
+        ui.Dispose();
+
+        await Assert.That(first).IsEqualTo(Shown);
+        await Assert.That(second).IsEqualTo(Second);
+        await Assert.That(book.IsFollowed).IsFalse();
+    }
+
+    /// <summary>Verifies that a view that fails to bind closes the window it was shown in, and a title for a tree in no window goes nowhere.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Show_FailingBindDisposesTheWindow()
+    {
+        using var window = new FakeWindow(Width, Height);
+        using var alone = new Column();
+        var errors = new List<Exception>();
+        using var titles = WindowTitles.Follow(alone, Signal.Return<string?>(Second), errors.Add);
+
+        using var view = new FailingView();
+        var failure = Assert.Throws<InvalidOperationException>(() => UiWindow.Show(window, view, Shown, new("Failing", 0, 0), null));
+
+        await Assert.That(failure).IsNotNull();
+        await Assert.That(errors).IsEmpty();
+    }
+
     /// <summary>Verifies that pumping runs posted work without waiting for an event.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

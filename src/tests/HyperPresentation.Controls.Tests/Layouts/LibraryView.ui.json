@@ -1,6 +1,7 @@
 {
   "class": "HyperPresentation.Controls.Tests.Layouts.LibraryView",
   "viewModel": "HyperPresentation.Controls.Tests.Layouts.LibraryViewModel",
+  "title": { "bind": "Selected.Title" },
   "interactions": [
     { "bind": "Confirm", "view": "HyperPresentation.Controls.Tests.Layouts.QuestionView" },
     {

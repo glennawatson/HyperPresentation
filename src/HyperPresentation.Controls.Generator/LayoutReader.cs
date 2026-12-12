@@ -130,6 +130,11 @@ internal static class LayoutReader
             InteractionReader.Read(context, plan, interactions);
         }
 
+        if (head.Title is { } title)
+        {
+            TitleReader.Read(context, plan, title);
+        }
+
         return plan;
     }
 
@@ -158,6 +163,12 @@ internal static class LayoutReader
             case InteractionReader.Key:
             {
                 head.Interactions = json.ReadValue();
+                break;
+            }
+
+            case TitleReader.Key:
+            {
+                head.Title = json.ReadValue();
                 break;
             }
 

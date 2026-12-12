@@ -19,6 +19,7 @@ A layout is a `*.ui.json` file that the HyperPresentation source generator turns
 | `class` | yes | The namespace-qualified partial class the generator writes. Write the other half yourself to add code. |
 | `viewModel` | when anything binds | The full metadata name of the view model `Bind` takes. |
 | `root` | yes | The root element. |
+| `title` | no | `{ "bind": "Path" }` to text the window shows as its title, such as a view model's `WindowTitle`. |
 | `interactions` | no | The view model's interactions the view answers, with a dialog or the file chooser. See [Interactions](#interactions). |
 | `$schema` | no | Points editors at the schema. |
 
@@ -129,7 +130,7 @@ The generator writes, in the class the layout names:
 - a property for each named element;
 - `Bind(viewModel)`, which subscribes every binding and signal and returns one `IDisposable` that ends them all. Keep it and dispose it with the view; the HUI100 analyzer warns when a call's result is dropped.
 
-A class with a `viewModel` also implements `IView<TViewModel>`, which is how views of view models are built and bound. Run a window with `UiWindow.Run`: it makes the window's `WindowSynchronizationContext` the thread's context, so work a view model posts, such as a ReactiveUI scheduler built on `SynchronizationContext.Current`, runs on the window's thread between frames.
+A class with a `viewModel` also implements `IView<TViewModel>`, which is how views of view models are built and bound. `UiWindow.Show(window, view, viewModel, options, owned)` runs a view in a platform window: it attaches the tree, then binds it, so the `title` reaches the window, and ends the bindings when the window is disposed. Run a window with `UiWindow.Run`: it makes the window's `WindowSynchronizationContext` the thread's context, so work a view model posts, such as a ReactiveUI scheduler built on `SynchronizationContext.Current`, runs on the window's thread between frames.
 
 Two hooks let the hand-written half finish the job. The generator declares each only when you write it, with your access modifier:
 

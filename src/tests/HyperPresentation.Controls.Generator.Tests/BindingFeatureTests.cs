@@ -121,6 +121,40 @@ public sealed class BindingFeatureTests
         await Assert.That(outcome.Errors).IsEmpty();
     }
 
+    /// <summary>Verifies that a title binding to text compiles and follows the path.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Title_Compiles()
+    {
+        var hub = BindingSamples.Hub("""{ "type": "Column" }""", "[]").Replace("\"root\"", "\"title\": { \"bind\": \"Current.Name\" }, \"root\"", StringComparison.Ordinal);
+
+        var outcome = BindingSamples.Run(hub);
+
+        await Assert.That(outcome.Ids).IsEmpty();
+        await Assert.That(outcome.Errors).IsEmpty();
+        await Assert.That(outcome.Generated).Contains("WindowTitles.Follow(Content, ");
+    }
+
+    /// <summary>Verifies that a title that is not a binding to text is reported by its rule.</summary>
+    /// <param name="title">The title's value.</param>
+    /// <param name="rule">The rule expected.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("\"Plain\"", "HUI005")]
+    [Arguments("""{ "bind": 3 }""", "HUI005")]
+    [Arguments("""{ "bind": "a..b" }""", "HUI005")]
+    [Arguments("{ }", "HUI005")]
+    [Arguments("""{ "bind": "Missing" }""", "HUI009")]
+    [Arguments("""{ "bind": "Index" }""", "HUI010")]
+    public async Task TitleMistake_IsReported(string title, string rule)
+    {
+        var hub = BindingSamples.Hub("""{ "type": "Column" }""", "[]").Replace("\"root\"", $"\"title\": {title}, \"root\"", StringComparison.Ordinal);
+
+        var outcome = BindingSamples.Run(hub);
+
+        await Assert.That(outcome.Ids).Contains(rule);
+    }
+
     /// <summary>Verifies that features that need a view model are refused in a layout without one.</summary>
     /// <param name="layout">The layout.</param>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -128,6 +162,7 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "class": "Sample.Bare", "root": { "type": "Column", "itemViews": "Items" } }""")]
     [Arguments("""{ "class": "Sample.Bare", "root": { "type": "Button", "clicked": { "command": "Go" } } }""")]
     [Arguments("""{ "class": "Sample.Bare", "interactions": [], "root": { "type": "Column" } }""")]
+    [Arguments("""{ "class": "Sample.Bare", "title": { "bind": "Name" }, "root": { "type": "Column" } }""")]
     public async Task WithoutViewModel_IsReported(string layout)
     {
         var outcome = GeneratorRun.Run(layout, BindingSamples.Models);

@@ -77,6 +77,7 @@ public sealed class PublicMemberFuzzTests
             ["BindingPaths.Then"] = BindingTest,
             ["BindingPaths.WriteBack"] = BindingTest,
             ["PropertyChanges.Observe"] = BindingTest,
+            ["WindowTitles.Follow"] = BindingTest,
             ["CalendarPainter.DrawHeading"] =
                 "Takes a span of day initials, which reflection cannot pass; ElementFuzzTests reaches it through Calendar and DatePicker, which draw headings with it.",
             ["CancellationExtensions.ThrowWhenCancelled"] = "Generic over a signal; CancellationExtensionsFuzzTests checks it against a model.",

@@ -22,4 +22,7 @@ internal sealed class LayoutHead
 
     /// <summary>Gets or sets the interactions' value, or <see langword="null"/>.</summary>
     internal JsonNode? Interactions { get; set; }
+
+    /// <summary>Gets or sets the window title's value, or <see langword="null"/>.</summary>
+    internal JsonNode? Title { get; set; }
 }

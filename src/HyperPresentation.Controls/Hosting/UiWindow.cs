@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Sheets;
@@ -73,6 +74,7 @@ public sealed class UiWindow : IDisposable
         Host = ElementHost.Attach(content, MakeLook(window.Backend, window.Scale));
         Host.Logger = options.Logger;
         Host.Clipboard = new WindowClipboard(window);
+        Host.Title = options.Title;
         Context = new(window);
         Host.Platform = window;
         if (window.Accessibility is not { } bridge)
@@ -102,21 +104,11 @@ public sealed class UiWindow : IDisposable
     /// </summary>
     public WindowSynchronizationContext Context { get; }
 
-    /// <summary>Gets or sets the window's title, as a view model's title binding would.</summary>
+    /// <summary>Gets or sets the window's title; the host's <see cref="ElementHost.Title"/>, which a layout's <c>title</c> binding sets, is the same.</summary>
     public string Title
     {
-        get => Options.Title;
-        set
-        {
-            var title = value ?? string.Empty;
-            if (string.Equals(title, Options.Title, StringComparison.Ordinal))
-            {
-                return;
-            }
-
-            Options = Options with { Title = title };
-            _window.SetTitle(title);
-        }
+        get => Host.Title;
+        set => Host.Title = value;
     }
 
     /// <summary>Runs a tree in a window: shows it, sets its title and size, and follows its events from now on.</summary>
@@ -151,6 +143,34 @@ public sealed class UiWindow : IDisposable
         return ui;
     }
 
+    /// <summary>
+    /// Runs a layout's view in a window and binds it to its view model: attaches the view's tree first, so bindings that reach the
+    /// window, such as the layout's <c>title</c>, find it, then binds, and ends the bindings when the window is disposed.
+    /// </summary>
+    /// <typeparam name="TViewModel">The view model's type.</typeparam>
+    /// <param name="window">The window.</param>
+    /// <param name="view">The generated view.</param>
+    /// <param name="viewModel">The view model.</param>
+    /// <param name="options">How the window opens and looks; its logger takes the bindings' failures.</param>
+    /// <param name="owned">What the window disposes with itself, such as the platform window and its bridge.</param>
+    /// <returns>The running window.</returns>
+    public static UiWindow Show<TViewModel>(IPlatformWindow window, IView<TViewModel> view, TViewModel viewModel, UiWindowOptions options, IDisposable? owned)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        var ui = Attach(window, view.Root, options, owned);
+        try
+        {
+            ui._subscriptions.Add(view.Bind(viewModel, options.Logger));
+        }
+        catch
+        {
+            ui.Dispose();
+            throw;
+        }
+
+        return ui;
+    }
+
     /// <summary>Changes how the window looks, such as its colours or text size, and lays the tree out again.</summary>
     /// <param name="options">The new options; the title is set again too.</param>
     public void Restyle(UiWindowOptions options)
@@ -158,6 +178,7 @@ public sealed class UiWindow : IDisposable
         ArgumentNullException.ThrowIfNull(options);
         Options = options;
         Host.Logger = options.Logger;
+        Host.Title = options.Title;
         _window.SetTitle(options.Title);
         Host.Look = MakeLook(_window.Backend, _window.Scale);
     }
@@ -346,6 +367,15 @@ public sealed class UiWindow : IDisposable
         var onError = LogMessages.SignalFailures(Options.Logger);
         _subscriptions.Add(_window.Events.SubscribeSafe(OnEvent, onError));
         _subscriptions.Add(Host.Invalidated.SubscribeSafe(_ => _window.RequestFrame(), onError));
+        _subscriptions.Add(Host.TitleChanged.SubscribeSafe(ShowTitle, onError));
+    }
+
+    /// <summary>Shows a new title in the window and keeps it in the options, so a restyle keeps it.</summary>
+    /// <param name="title">The title.</param>
+    private void ShowTitle(string title)
+    {
+        Options = Options with { Title = title };
+        _window.SetTitle(title);
     }
 
     /// <summary>Handles one window event.</summary>

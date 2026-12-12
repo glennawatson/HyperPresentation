@@ -24,6 +24,10 @@
     "root": {
       "$ref": "#/$defs/element"
     },
+    "title": {
+      "$ref": "#/$defs/binding",
+      "description": "Binds the title of the window the layout runs in to a view model path."
+    },
     "interactions": {
       "type": "array",
       "items": {

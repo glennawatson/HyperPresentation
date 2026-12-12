@@ -33,6 +33,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>Signals that the tree needs a new frame.</summary>
     private readonly Signal<RxVoid> _invalidated = new();
 
+    /// <summary>Signals each new title.</summary>
+    private readonly Signal<string> _titleChanged = new();
+
     /// <summary>What the tree is drawn with.</summary>
     private ControlLook _look;
 
@@ -112,6 +115,26 @@ public sealed class ElementHost : IDisposable
     /// as the desktop's file chooser; <see langword="null"/> when the tree is not in a platform window.
     /// </summary>
     public Windowing.Windows.IPlatformWindow? Platform { get; set; }
+
+    /// <summary>Gets or sets the title of the window the tree runs in, such as a layout's <c>title</c> binding gives; none is empty.</summary>
+    public string Title
+    {
+        get;
+        set
+        {
+            var title = value ?? string.Empty;
+            if (string.Equals(title, field, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            field = title;
+            _titleChanged.OnNext(title);
+        }
+    } = string.Empty;
+
+    /// <summary>Gets the signal of each new <see cref="Title"/>, which the window shows.</summary>
+    public IObservable<string> TitleChanged => _titleChanged;
 
     /// <summary>Gets the dialog shown over the window, or <see langword="null"/>.</summary>
     public Dialog? Dialog { get; private set; }
@@ -334,6 +357,8 @@ public sealed class ElementHost : IDisposable
         _menuBack?.Dispose();
         _invalidated.OnCompleted();
         _invalidated.Dispose();
+        _titleChanged.OnCompleted();
+        _titleChanged.Dispose();
     }
 
     /// <summary>Shows a short notice over the bottom of the window for as long as it takes to read, and has screen readers speak it. A toast already shown is replaced.</summary>

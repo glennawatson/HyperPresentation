@@ -58,6 +58,9 @@ internal static partial class LayoutSchema
     /// <summary>The JSON word "number".</summary>
     private const string NumberType = "number";
 
+    /// <summary>The JSON word "title".</summary>
+    private const string TitleKey = "title";
+
     /// <summary>The JSON word "boolean".</summary>
     private const string BooleanType = "boolean";
 
@@ -134,7 +137,7 @@ internal static partial class LayoutSchema
         {
             ["$schema"] = "https://json-schema.org/draft/2020-12/schema",
             ["$id"] = "https://github.com/glennawatson/HyperPresentation/blob/main/src/HyperPresentation.Controls/Declarative/hyperpresentation-layout.schema.json",
-            ["title"] = "HyperPresentation layout",
+            [TitleKey] = "HyperPresentation layout",
             [DescriptionKey] = About,
             [TypeKey] = ObjectType,
             [RequiredKey] = new JsonArray("class", "root"),
@@ -212,6 +215,7 @@ internal static partial class LayoutSchema
         ["class"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The namespace-qualified partial class the generator writes, such as MyApp.Views.SettingsView." },
         ["viewModel"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The full metadata name of the view model the layout binds to." },
         ["root"] = new JsonObject { ["$ref"] = "#/$defs/element" },
+        [TitleKey] = new JsonObject { ["$ref"] = Binding, [DescriptionKey] = "Binds the title of the window the layout runs in to a view model path." },
         ["interactions"] = new JsonObject
         {
             [TypeKey] = ArrayType,
@@ -452,7 +456,7 @@ internal static partial class LayoutSchema
             [DescriptionKey] = "Answers with the file chooser: the chosen paths, or the first of them.",
             [PropertiesKey] = new JsonObject
             {
-                ["title"] = new JsonObject { [TypeKey] = StringType },
+                [TitleKey] = new JsonObject { [TypeKey] = StringType },
                 ["multiple"] = new JsonObject { [TypeKey] = BooleanType },
                 ["folders"] = new JsonObject { [TypeKey] = BooleanType },
                 ["save"] = new JsonObject { [TypeKey] = BooleanType },
