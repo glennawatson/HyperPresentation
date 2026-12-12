@@ -52,7 +52,10 @@ public sealed class BindingFeatureTests
           { "bind": "Prompted", "viewModel": "Sample.Choice" },
           { "bind": "Wrapped", "viewModel": "Sample.Choice", "view": "Sample.ChoiceView" },
           { "bind": "Asked", "viewModel": "Sample.Choice" },
-          { "bind": "Counted", "viewModel": "Sample.Choice" }
+          { "bind": "Counted", "viewModel": "Sample.Choice" },
+          { "bind": "Copied", "clipboard": "copy" },
+          { "bind": "CopiedQuietly", "clipboard": "copy" },
+          { "bind": "Named", "clipboard": "paste" }
         ]
         """;
 
@@ -85,6 +88,9 @@ public sealed class BindingFeatureTests
         await Assert.That(generated).Contains("var dialogModel = new global::Sample.Choice(context.Input);");
         await Assert.That(generated).Contains("accepted ? dialogModel.Result : default!");
         await Assert.That(generated).Contains("accepted ? dialogModel : default!");
+        await Assert.That(generated).Contains("ClipboardViews.Copy(Content, context.Input), copied => { context.SetOutput(copied);");
+        await Assert.That(generated).Contains("ClipboardViews.Copy(Content, context.Input), copied => { context.SetOutput(default!);");
+        await Assert.That(generated).Contains("ClipboardViews.Paste(Content)");
         await Assert.That(generated.IndexOf("global::Sample.Special view0", StringComparison.Ordinal)).IsGreaterThan(0);
     }
 
@@ -139,6 +145,9 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "type": "Column" }""", """[ { "bind": "Files", "viewModel": "Sample.Choice" } ]""", "HUI005")]
     [Arguments("""{ "type": "Column" }""", """[ { "bind": "Asked", "viewModel": "Sample.Item" } ]""", "HUI005")]
     [Arguments("""{ "type": "Column" }""", """[ { "bind": "Asked", "viewModel": "Sample.Unshown" } ]""", "HUI022")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "Files", "clipboard": "copy" } ]""", "HUI025")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "Counted", "clipboard": "paste" } ]""", "HUI025")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "Copied", "clipboard": 3 } ]""", "HUI025")]
     public async Task FeatureMistake_IsReported(string root, string interactions, string rule)
     {
         var outcome = BindingSamples.Run(BindingSamples.Hub(root, interactions));

@@ -35,6 +35,9 @@ public sealed class BindingRuntimeTests
     /// <summary>A place past the end of the items.</summary>
     private const int Past = 9;
 
+    /// <summary>The answers of the clipboard test, in order: copied and pasted with no clipboard, then none copied, copied, pasted and pasted outside a window.</summary>
+    private static readonly object?[] ClipboardAnswers = [false, null, false, true, Shown, null];
+
     /// <summary>A chooser request to open one file.</summary>
     private static readonly FilePickerRequest Open = new(string.Empty, null, false, false, "Open");
 
@@ -289,6 +292,32 @@ public sealed class BindingRuntimeTests
         await Assert.That(first).IsEqualTo(Shown);
         await Assert.That(second).IsEqualTo(Second);
         await Assert.That(book.IsFollowed).IsFalse();
+    }
+
+    /// <summary>Verifies that the clipboard answers copy text to the window's clipboard and paste it back, and do nothing without one.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Clipboard_CopiesAndPastes()
+    {
+        using var window = new FakeWindow(Width, Height);
+        var root = new Column();
+        using var ui = UiWindow.Attach(window, root, new("Clipboard", 0, 0));
+        var answers = new List<object?>();
+        var failures = new List<Exception>();
+        ui.Host.Clipboard = null;
+        using (ClipboardViews.Copy(root, Shown).SubscribeSafe(copied => answers.Add(copied), failures.Add))
+        using (ClipboardViews.Paste(root).SubscribeSafe(answers.Add, failures.Add))
+        {
+            var clipboard = new MemoryClipboard();
+            ui.Host.Clipboard = clipboard;
+            using var none = ClipboardViews.Copy(root, null).SubscribeSafe(copied => answers.Add(copied), failures.Add);
+            using var copy = ClipboardViews.Copy(root, Shown).SubscribeSafe(copied => answers.Add(copied), failures.Add);
+            using var paste = ClipboardViews.Paste(root).SubscribeSafe(answers.Add, failures.Add);
+            using var nowhere = ClipboardViews.Paste(new Label()).SubscribeSafe(answers.Add, failures.Add);
+        }
+
+        await Assert.That(answers).IsEquivalentTo(ClipboardAnswers);
+        await Assert.That(failures).IsEmpty();
     }
 
     /// <summary>Verifies that a view that fails to bind closes the window it was shown in, and a title for a tree in no window goes nowhere.</summary>

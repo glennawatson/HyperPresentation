@@ -137,6 +137,8 @@ internal static class BindingSamples
             public Ask<Item, string> Prompted { get; } = new();
             public Ask<Item, Choice> Wrapped { get; } = new();
             public Node[] Nodes { get; } = [];
+            public Ask<string, bool> Copied { get; } = new();
+            public Ask<string, int> CopiedQuietly { get; } = new();
             public Node? Picked { get; set; }
             public Node? FixedNode { get; }
             public void Close(Item item) => PropertyChanged?.Invoke(this, new(nameof(Current)));

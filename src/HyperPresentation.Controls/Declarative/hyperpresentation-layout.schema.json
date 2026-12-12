@@ -156,6 +156,14 @@
               }
             }
           }
+        },
+        "clipboard": {
+          "type": "string",
+          "enum": [
+            "copy",
+            "paste"
+          ],
+          "description": "Answers with the window's clipboard: copy puts the string input there, paste answers with the text there."
         }
       }
     },

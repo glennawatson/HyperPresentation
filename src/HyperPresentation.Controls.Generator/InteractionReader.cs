@@ -30,6 +30,15 @@ internal static class InteractionReader
     /// <summary>The helper that shows the file chooser.</summary>
     private const string Files = "global::HyperPresentation.Controls.Binding.FileDialogViews.Show";
 
+    /// <summary>The interaction member that answers with the window's clipboard.</summary>
+    private const string ClipboardKey = "clipboard";
+
+    /// <summary>The helper that copies to and pastes from the clipboard.</summary>
+    private const string ClipboardHelper = "global::HyperPresentation.Controls.Binding.ClipboardViews";
+
+    /// <summary>The C# for the output type's default.</summary>
+    private const string Default = "default!";
+
     /// <summary>The select operator.</summary>
     private const string Select = "global::ReactiveUI.Primitives.LinqExtensions.Select";
 
@@ -92,9 +101,7 @@ internal static class InteractionReader
             return;
         }
 
-        var answer = node.Member(FilesKey) is { } files
-            ? FileAnswer(context, shape, files.Value)
-            : ViewAnswer(context, shape, node, bind);
+        var answer = Answer(context, shape, node, bind);
         if (answer.Length > 0)
         {
             plan.Bindings.Add($"bindings.Add(viewModel.{bind.Text}.RegisterHandler(context => {answer}));");
@@ -196,7 +203,48 @@ internal static class InteractionReader
 
         return ViewModelMembers.ValueOf(context, type, "Result") is { } result && context.Symbols.Converts(ViewModelMembers.TypeOf(result), shape.Output)
             ? $"accepted ? {Model}.Result : default!"
-            : "default!";
+            : Default;
+    }
+
+    /// <summary>Writes the answer the interaction asks for: the file chooser, the clipboard or a dialog view.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="shape">The interaction's input and output.</param>
+    /// <param name="node">The interaction object.</param>
+    /// <param name="bind">The member's name in the file.</param>
+    /// <returns>C# for the handler, or empty after a problem.</returns>
+    private static string Answer(LayoutContext context, InteractionShape shape, JsonNode node, JsonNode bind)
+    {
+        if (node.Member(FilesKey) is { } files)
+        {
+            return FileAnswer(context, shape, files.Value);
+        }
+
+        return node.Member(ClipboardKey) is { } clipboard ? ClipboardAnswer(context, shape, clipboard.Value) : ViewAnswer(context, shape, node, bind);
+    }
+
+    /// <summary>Writes the answer that copies the input to the window's clipboard or pastes the text there.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="shape">The interaction's input and output.</param>
+    /// <param name="clipboard">The <c>clipboard</c> value: <c>copy</c> or <c>paste</c>.</param>
+    /// <returns>C# for the handler's observable, or empty after a problem.</returns>
+    private static string ClipboardAnswer(LayoutContext context, InteractionShape shape, JsonNode clipboard)
+    {
+        var text = context.Symbols.Compilation.GetSpecialType(SpecialType.System_String);
+        var copy = clipboard is { Kind: JsonKind.String, Text: "copy" };
+        if (copy && context.Symbols.Converts(shape.Input, text))
+        {
+            var output = shape.Output.SpecialType == SpecialType.System_Boolean ? "copied" : Default;
+            return $"{Select}({ClipboardHelper}.Copy(Content, {Input}), copied => {{ context.SetOutput({output}); return copied; }})";
+        }
+
+        if (clipboard is { Kind: JsonKind.String, Text: "paste" } && context.Symbols.Converts(text, shape.Output))
+        {
+            return $"{Select}({ClipboardHelper}.Paste(Content), pasted => {{ context.SetOutput(pasted!); return pasted; }})";
+        }
+
+        var why = copy ? "a copy takes a string input" : "\"clipboard\" is \"copy\", which takes a string input, or \"paste\", which answers with a string";
+        context.Report(Diagnostics.NotInteraction, clipboard.Span, shape.Output.ToDisplayString(), why);
+        return string.Empty;
     }
 
     /// <summary>Writes the answer that shows the file chooser.</summary>
@@ -322,7 +370,7 @@ internal static class InteractionReader
 
         return ViewModelMembers.ValueOf(context, shape.Input, "Result") is { } result && context.Symbols.Converts(ViewModelMembers.TypeOf(result), shape.Output)
             ? $"{Input}.Result"
-            : "default!";
+            : Default;
     }
 
     /// <summary>Finds the input and output of a member with a <c>RegisterHandler</c> of an interaction's shape.</summary>

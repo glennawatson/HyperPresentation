@@ -511,6 +511,12 @@ internal static partial class LayoutSchema
                 ["view"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The class of the layout that shows the input as a dialog." },
                 ["viewModel"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A class built from the input to show in its place; accepted, the dialog answers with it or its Result." },
                 ["files"] = chooser,
+                ["clipboard"] = new JsonObject
+                {
+                    [TypeKey] = StringType,
+                    ["enum"] = new JsonArray("copy", "paste"),
+                    [DescriptionKey] = "Answers with the window's clipboard: copy puts the string input there, paste answers with the text there.",
+                },
             },
         };
     }
