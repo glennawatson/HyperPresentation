@@ -32,28 +32,56 @@ internal static class LayoutReader
     /// <summary>Reads a layout.</summary>
     /// <param name="file">The file.</param>
     /// <param name="symbols">The known types, or <see langword="null"/> when HyperPresentation.Controls is not referenced.</param>
-    /// <returns>The plan and problems.</returns>
-    internal static LayoutResult Read(LayoutFile file, KnownSymbols? symbols)
+    /// <returns>The class to write and the problems.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static LayoutResult Read(LayoutFile file, KnownSymbols? symbols) => Read(file, symbols, EquatableArray<LayoutView>.Empty);
+
+    /// <summary>Reads a layout among the other layouts of its compilation.</summary>
+    /// <param name="file">The file.</param>
+    /// <param name="symbols">The known types, or <see langword="null"/> when HyperPresentation.Controls is not referenced.</param>
+    /// <param name="catalog">The views of every layout in the compilation, in file order.</param>
+    /// <returns>The class to write and the problems.</returns>
+    internal static LayoutResult Read(LayoutFile file, KnownSymbols? symbols, EquatableArray<LayoutView> catalog)
     {
         if (symbols is null)
         {
-            var location = Location.Create(file.Path, default, default);
-            return new(null, [Diagnostic.Create(Diagnostics.NoControls, location, Path.GetFileName(file.Path))]);
+            var problem = DiagnosticInfo.Of(Diagnostics.NoControls, file.Path, default, default, [Path.GetFileName(file.Path)]);
+            return new(null, new EquatableArray<DiagnosticInfo>([problem]));
         }
 
-        var context = new LayoutContext(file, symbols);
+        var context = new LayoutContext(file, symbols, catalog);
         var json = JsonParser.Open(file.Text);
         try
         {
             var plan = ReadLayout(context, json);
             json.End();
-            return new(context.Failed ? null : plan, context.Problems);
+            return Finish(context, plan);
         }
         catch (FormatException failure)
         {
             context.Report(Diagnostics.InvalidJson, new(Math.Min(json.Position, file.Text.Length), 0), Path.GetFileName(file.Path), failure.Message);
-            return new(null, context.Problems);
+            return new(null, EquatableArray<DiagnosticInfo>.From(context.Problems));
         }
+    }
+
+    /// <summary>Freezes what a read found, refusing a class an earlier layout already builds.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="plan">The plan, or <see langword="null"/>.</param>
+    /// <returns>The result.</returns>
+    private static LayoutResult Finish(LayoutContext context, ViewPlan? plan)
+    {
+        if (plan is { Elements.Count: > 0 } && !context.Failed)
+        {
+            var spec = ViewSpec.From(plan);
+            if (!LayoutCatalog.Repeats(context.Catalog, context.Path, spec.FullName))
+            {
+                return new(spec, EquatableArray<DiagnosticInfo>.From(context.Problems));
+            }
+
+            context.Problems.Add(DiagnosticInfo.Of(Diagnostics.DuplicateClass, context.Path, default, default, [spec.FullName]));
+        }
+
+        return new(null, EquatableArray<DiagnosticInfo>.From(context.Problems));
     }
 
     /// <summary>
@@ -97,6 +125,11 @@ internal static class LayoutReader
         json.Position = head.Root;
         ElementReader.Read(context, plan, json, -1);
         json.Position = end;
+        if (head.Interactions is { } interactions)
+        {
+            InteractionReader.Read(context, plan, interactions);
+        }
+
         return plan;
     }
 
@@ -119,6 +152,12 @@ internal static class LayoutReader
             case ViewModelKey:
             {
                 head.ViewModel = json.ReadValue();
+                break;
+            }
+
+            case InteractionReader.Key:
+            {
+                head.Interactions = json.ReadValue();
                 break;
             }
 

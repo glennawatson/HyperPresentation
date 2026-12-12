@@ -1,0 +1,272 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Collections.Generic;
+using System.Text;
+using HyperPresentation.Controls.Generator.Json;
+using Microsoft.CodeAnalysis;
+
+namespace HyperPresentation.Controls.Generator;
+
+/// <summary>
+/// Reads a layout's <c>interactions</c>: the view model's requests for a dialog, such as ReactiveUI's
+/// <c>Interaction&lt;TInput, TOutput&gt;</c>, each answered by showing a view of the request's input as a modal dialog, or by the
+/// file chooser. The answer is the dialog's acceptance for a <c>bool</c> output, the input itself when it is the output, the
+/// input's <c>Result</c> when it has one that fits, or the chosen paths. Any member with a <c>RegisterHandler</c> of that shape
+/// works, so nothing ties the layout to one reactive library.
+/// </summary>
+internal static class InteractionReader
+{
+    /// <summary>The layout member that lists the interactions.</summary>
+    internal const string Key = "interactions";
+
+    /// <summary>The interaction member that asks for the file chooser instead of a view.</summary>
+    private const string FilesKey = "files";
+
+    /// <summary>The helper that shows a view as a dialog.</summary>
+    private const string Dialogs = "global::HyperPresentation.Controls.Binding.DialogViews.Show";
+
+    /// <summary>The helper that shows the file chooser.</summary>
+    private const string Files = "global::HyperPresentation.Controls.Binding.FileDialogViews.Show";
+
+    /// <summary>The select operator.</summary>
+    private const string Select = "global::ReactiveUI.Primitives.LinqExtensions.Select";
+
+    /// <summary>The C# that names the request's input in a handler.</summary>
+    private const string Input = "context.Input";
+
+    /// <summary>Reads the interactions.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="plan">The view's plan.</param>
+    /// <param name="node">The array of interactions.</param>
+    internal static void Read(LayoutContext context, ViewPlan plan, JsonNode node)
+    {
+        if (context.ViewModel is null)
+        {
+            context.Report(Diagnostics.NoViewModel, node.Span, Key);
+            return;
+        }
+
+        if (node.Kind != JsonKind.Array)
+        {
+            const string Shown = "\"interactions\" is an array of { \"bind\": \"Member\", \"view\": \"Namespace.ViewClass\" } or { \"bind\": \"Member\", \"files\": { } }";
+            context.Report(Diagnostics.WrongValue, node.Span, Shown);
+            return;
+        }
+
+        foreach (var item in node.Items)
+        {
+            ReadOne(context, plan, item);
+        }
+    }
+
+    /// <summary>Reads one interaction.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="plan">The view's plan.</param>
+    /// <param name="node">The interaction object.</param>
+    private static void ReadOne(LayoutContext context, ViewPlan plan, JsonNode node)
+    {
+        var bind = node.Kind == JsonKind.Object ? node.Member(MemberReader.BindKey)?.Value : null;
+        if (bind is null || bind.Kind != JsonKind.String || !Names.IsIdentifier(bind.Text))
+        {
+            context.Report(Diagnostics.WrongValue, node.Span, "An interaction names a member of the view model in \"bind\"");
+            return;
+        }
+
+        if (ViewModelMembers.Value(context, bind.Text) is not { } member)
+        {
+            context.Report(Diagnostics.MemberNotFound, bind.Span, bind.Text, context.ViewModel!.ToDisplayString());
+            return;
+        }
+
+        if (Shape(context, ViewModelMembers.TypeOf(member)) is not { } shape)
+        {
+            context.Report(Diagnostics.NotInteraction, bind.Span, bind.Text, "it has no RegisterHandler that takes a handler of a context with an Input and a SetOutput, returning an IObservable<T>");
+            return;
+        }
+
+        var answer = node.Member(FilesKey) is { } files
+            ? FileAnswer(context, shape, files.Value)
+            : ViewAnswer(context, shape, node, bind);
+        if (answer.Length > 0)
+        {
+            plan.Bindings.Add($"bindings.Add(viewModel.{bind.Text}.RegisterHandler(context => {answer}));");
+        }
+    }
+
+    /// <summary>Writes the answer that shows a view of the input as a dialog.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="shape">The interaction's input and output.</param>
+    /// <param name="node">The interaction object.</param>
+    /// <param name="bind">The member's name in the file.</param>
+    /// <returns>C# for the handler's observable, or empty after a problem.</returns>
+    private static string ViewAnswer(LayoutContext context, InteractionShape shape, JsonNode node, JsonNode bind)
+    {
+        var view = node.Member("view")?.Value is { Kind: JsonKind.String } named ? named.Text : string.Empty;
+        if (ViewFactory.Build(context, shape.Input, view, Input, bind.Span) is not { } create)
+        {
+            return string.Empty;
+        }
+
+        var output = Output(context, shape);
+        var missing = Names.Literal($"No view shows the input of {bind.Text}.");
+        var show = $"{Dialogs}(Content, () => ({create}) ?? throw new global::System.InvalidOperationException({missing}))";
+        return $"{Select}({show}, accepted => {{ context.SetOutput({output}); return accepted; }})";
+    }
+
+    /// <summary>Writes the answer that shows the file chooser.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="shape">The interaction's input and output.</param>
+    /// <param name="files">The chooser's settings.</param>
+    /// <returns>C# for the handler's observable, or empty after a problem.</returns>
+    private static string FileAnswer(LayoutContext context, InteractionShape shape, JsonNode files)
+    {
+        var paths = context.Symbols.StringArray;
+        var text = context.Symbols.Compilation.GetSpecialType(SpecialType.System_String);
+        string output;
+        if (context.Symbols.Converts(paths, shape.Output))
+        {
+            output = "paths";
+        }
+        else if (context.Symbols.Converts(text, shape.Output))
+        {
+            output = "paths.Length > 0 ? paths[0] : null!";
+        }
+        else
+        {
+            context.Report(Diagnostics.NotInteraction, files.Span, shape.Output.ToDisplayString(), "the file chooser answers with a string[] or a string");
+            return string.Empty;
+        }
+
+        var request = Request(context, shape, files);
+        return request.Length == 0 ? string.Empty : $"{Select}({Files}(Content, {request}), paths => {{ context.SetOutput({output}); return paths; }})";
+    }
+
+    /// <summary>Writes the file chooser's request from the layout's settings, or takes the input when it is one.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="shape">The interaction's input and output.</param>
+    /// <param name="files">The settings.</param>
+    /// <returns>C# for the request, or empty after a problem.</returns>
+    private static string Request(LayoutContext context, InteractionShape shape, JsonNode files)
+    {
+        if (shape.Input.Name == "FilePickerRequest")
+        {
+            return Input;
+        }
+
+        if (files.Kind != JsonKind.Object)
+        {
+            context.Report(Diagnostics.WrongValue, files.Span, "\"files\" is an object with \"title\", \"multiple\", \"folders\", \"save\" and \"filters\"");
+            return string.Empty;
+        }
+
+        var code = new StringBuilder("new global::HyperPresentation.Windowing.Windows.FilePickerRequest(string.Empty, ")
+            .Append(SaveName(shape, Flag(files, "save"))).Append(", ")
+            .Append(Flag(files, "multiple") ? "true" : "false").Append(", ")
+            .Append(Flag(files, "folders") ? "true" : "false").Append(", ")
+            .Append(Names.Literal(Text(files, "title"))).Append(')');
+        return code.Append(Filters(files.Member("filters")?.Value)).ToString();
+    }
+
+    /// <summary>Writes the name a save suggests: the input when it is a string, none for an open.</summary>
+    /// <param name="shape">The interaction's input and output.</param>
+    /// <param name="save">Whether the chooser saves.</param>
+    /// <returns>C# for the name.</returns>
+    private static string SaveName(InteractionShape shape, bool save)
+    {
+        if (!save)
+        {
+            return "null";
+        }
+
+        return shape.Input.SpecialType == SpecialType.System_String ? Input : "string.Empty";
+    }
+
+    /// <summary>Reads a string member of an object.</summary>
+    /// <param name="node">The object.</param>
+    /// <param name="key">The member's name.</param>
+    /// <returns>The text, or empty.</returns>
+    private static string Text(JsonNode node, string key) => node.Member(key)?.Value is { Kind: JsonKind.String } written ? written.Text : string.Empty;
+
+    /// <summary>Reads a bool member of an object.</summary>
+    /// <param name="node">The object.</param>
+    /// <param name="key">The member's name.</param>
+    /// <returns><see langword="true"/> when the member is <c>true</c>.</returns>
+    private static bool Flag(JsonNode node, string key) => node.Member(key)?.Value.Kind == JsonKind.True;
+
+    /// <summary>Writes the initializer of a request's kinds of file.</summary>
+    /// <param name="filters">The filters, an array of <c>{ "name", "patterns" }</c>, or <see langword="null"/>.</param>
+    /// <returns>C# for the initializer, or empty for none.</returns>
+    private static string Filters(JsonNode? filters)
+    {
+        if (filters is not { Kind: JsonKind.Array, Items.Count: > 0 })
+        {
+            return string.Empty;
+        }
+
+        var written = new List<string>();
+        foreach (var filter in filters.Items)
+        {
+            var quoted = new List<string>();
+            foreach (var pattern in filter.Member("patterns")?.Value.Items ?? [])
+            {
+                quoted.Add(Names.Literal(pattern.Text));
+            }
+
+            written.Add($"new global::HyperPresentation.Windowing.Windows.FileFilter({Names.Literal(Text(filter, "name"))}, new string[] {{ {string.Join(", ", quoted)} }})");
+        }
+
+        return $" {{ Filters = new global::HyperPresentation.Windowing.Windows.FileFilter[] {{ {string.Join(", ", written)} }} }}";
+    }
+
+    /// <summary>Writes the output a dialog answers with: its acceptance, the input, the input's result, or the output type's default.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="shape">The interaction's input and output.</param>
+    /// <returns>C# for the output, from <c>accepted</c> and <c>context.Input</c>.</returns>
+    private static string Output(LayoutContext context, InteractionShape shape)
+    {
+        if (shape.Output.SpecialType == SpecialType.System_Boolean)
+        {
+            return "accepted";
+        }
+
+        if (context.Symbols.Converts(shape.Input, shape.Output))
+        {
+            return Input;
+        }
+
+        return ViewModelMembers.ValueOf(context, shape.Input, "Result") is { } result && context.Symbols.Converts(ViewModelMembers.TypeOf(result), shape.Output)
+            ? $"{Input}.Result"
+            : "default!";
+    }
+
+    /// <summary>Finds the input and output of a member with a <c>RegisterHandler</c> of an interaction's shape.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="type">The member's type.</param>
+    /// <returns>The shape, or <see langword="null"/>.</returns>
+    private static InteractionShape? Shape(LayoutContext context, ITypeSymbol type)
+    {
+        foreach (var symbol in ViewModelMembers.Named(context, type, "RegisterHandler"))
+        {
+            if (symbol is not IMethodSymbol { Parameters.Length: 1 } method
+                || method.Parameters[0].Type is not INamedTypeSymbol { TypeKind: TypeKind.Delegate, DelegateInvokeMethod: { Parameters.Length: 1 } invoke }
+                || context.Symbols.ObservedBy(invoke.ReturnType) is null)
+            {
+                continue;
+            }
+
+            var handled = invoke.Parameters[0].Type;
+            var carried = ViewModelMembers.ValueOf(context, handled, nameof(InteractionShape.Input));
+            foreach (var setter in ViewModelMembers.Named(context, handled, "SetOutput"))
+            {
+                if (carried is not null && setter is IMethodSymbol { Parameters.Length: 1 } set)
+                {
+                    return new(ViewModelMembers.TypeOf(carried), set.Parameters[0].Type);
+                }
+            }
+        }
+
+        return null;
+    }
+}

@@ -8,6 +8,8 @@ A column of Expander sections of which only one is open at a time: opening one c
 
 `children`: The elements inside, in order.
 
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -71,6 +73,7 @@ A push button.
 | Member | Takes | Description |
 | --- | --- | --- |
 | `clicked` | signal of RxVoid | The presses, by pointer, Space or Enter. |
+| `dialogAction` | `none`, `accept`, `cancel` | What a click does to the dialog the button is in, after the click is signalled. |
 | `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `none` | The glyph shown before the label, or alone for an icon button such as close or help; None for none. A glyph alone needs a tool tip, which readers speak. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
@@ -122,6 +125,8 @@ A box an app draws in itself, such as a document viewer's pages, placed in a lay
 A raised box that holds one thing's details together, such as a recent document's name and date, on the view's own background.
 
 `children`: The elements inside, in order.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -175,6 +180,8 @@ A panel that lays its children out top to bottom.
 
 `children`: The elements inside, in order.
 
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -224,6 +231,8 @@ A modal dialog: a framed column of controls under a heading, shown over the wind
 
 `children`: The elements inside, in order.
 
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `closed` | signal of RxVoid | The signal that the dialog closed, by Escape, a button that closes it, or code. |
@@ -242,6 +251,8 @@ A modal dialog: a framed column of controls under a heading, shown over the wind
 A dialog's buttons, at the right of their row and all as wide as the widest. The default button goes where the platform puts it: first on Windows and KDE, last on macOS and GNOME, so an app lists its buttons once and each platform reads them as its own.
 
 `children`: The elements inside, in order.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -277,6 +288,8 @@ A heading that shows or hides the controls under it, as a disclosure group does 
 
 `children`: The controls the expander shows when open.
 
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `expandedChanged` | signal of bool | The changes the user makes, with the new value. |
@@ -297,6 +310,8 @@ Children in rows of a fixed number of columns, filled across then down, as a set
 
 `children`: The cells, filled across each row then down.
 
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `columns` | whole number | The number of columns, from one to sixteen. |
@@ -314,6 +329,8 @@ Children in rows of a fixed number of columns, filled across then down, as a set
 A framed group of controls under a heading, laid out top to bottom, as a KDE group box.
 
 `children`: The elements inside, in order.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -434,6 +451,8 @@ A menu of items and separators shown where it is asked for, such as under the po
 
 `children`: The menu's items and separators.
 
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -450,6 +469,8 @@ A menu of items and separators shown where it is asked for, such as under the po
 A row of menu titles across the top of a window, each a MenuItem whose children are its menu. Alt or F10 opens the first menu from the keyboard, and the shortcut keys of its items work from anywhere in the window.
 
 `children`: The menu bar's titles, each a MenuItem whose children are its menu.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -468,6 +489,8 @@ A row of menu titles across the top of a window, each a MenuItem whose children 
 A button that opens a menu of its children, the menu items and separators, under itself. As a split button it does its own action from its main part and opens the menu from the arrow at its end, as a Save button with Save As under it does.
 
 `children`: The elements inside, in order.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -489,6 +512,8 @@ A button that opens a menu of its children, the menu items and separators, under
 One row of a menu, or a title of a MenuBar. Its children, more items and separators, are the menu it opens; an item with none is an action, or an option when it is checkable.
 
 `children`: The menu's items and separators.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -557,6 +582,8 @@ A small raised panel of controls opened under the element it belongs to, such as
 
 `children`: The elements inside, in order.
 
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `closed` | signal of RxVoid | The times the popover closes, by the user or from code. |
@@ -623,6 +650,8 @@ A column of radio buttons that is one choice: its SelectedIndex is the chosen bu
 
 `children`: The elements inside, in order.
 
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -642,6 +671,8 @@ A panel that lays its children out start to end.
 
 `children`: The elements inside, in order.
 
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -658,6 +689,8 @@ A panel that lays its children out start to end.
 A column of controls taller than the room it is given, scrolled with the wheel, the scroll bar or by moving the keyboard to a control out of view. Give it a height, or a grow share in a column, so it has less room than its content.
 
 `children`: The elements inside, in order.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -762,6 +795,8 @@ Two panes, its first two shown children, with a divider between them the user dr
 
 `children`: The two panes, the first before the divider.
 
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -781,6 +816,8 @@ Two panes, its first two shown children, with a divider between them the user dr
 A row of short facts along the foot of a window, such as the page shown or the zoom, on the header colours.
 
 `children`: The elements inside, in order.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -815,6 +852,8 @@ One page of a TabView: a column of controls under a tab with its header.
 
 `children`: The elements inside, in order.
 
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -833,6 +872,8 @@ One page of a TabView: a column of controls under a tab with its header.
 Pages of controls of which one shows at a time, chosen from a strip of tabs. Add TabPage children; other children are ignored. Every page is measured, so the view keeps one size whichever page is open, but only the open page is laid out and drawn.
 
 `children`: The tab view's pages, each a TabPage.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -936,6 +977,8 @@ A time of day as hours and minutes, in the culture's 12 or 24 hour form, with a 
 A row of tool buttons and other controls across a window, on the header colours.
 
 `children`: The elements inside, in order.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
 
 | Member | Takes | Description |
 | --- | --- | --- |

@@ -107,6 +107,12 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets or sets the clipboard text fields copy to and paste from, or <see langword="null"/> for none.</summary>
     public ITextClipboard? Clipboard { get; set; }
 
+    /// <summary>
+    /// Gets or sets the platform window the tree runs in, for the system services views reach without a window of their own, such
+    /// as the desktop's file chooser; <see langword="null"/> when the tree is not in a platform window.
+    /// </summary>
+    public Windowing.Windows.IPlatformWindow? Platform { get; set; }
+
     /// <summary>Gets the dialog shown over the window, or <see langword="null"/>.</summary>
     public Dialog? Dialog { get; private set; }
 

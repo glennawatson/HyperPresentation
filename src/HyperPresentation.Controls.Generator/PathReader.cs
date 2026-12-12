@@ -1,0 +1,83 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Text;
+
+namespace HyperPresentation.Controls.Generator;
+
+/// <summary>
+/// Resolves a binding path such as <c>SelectedTab.Title</c> against the view model and writes the observable that follows it. Each
+/// step is followed in the way its member allows: an <c>IObservable&lt;T&gt;</c> member is subscribed, a property of an object that
+/// implements <c>INotifyPropertyChanged</c> is followed through its change reports, and any other member is read when the step
+/// before it gives a new object.
+/// </summary>
+internal static class PathReader
+{
+    /// <summary>The helper that follows a property's change reports.</summary>
+    private const string Observe = "global::HyperPresentation.Controls.Binding.PropertyChanges.Observe";
+
+    /// <summary>The helper that follows one more step of a path.</summary>
+    private const string Then = "global::HyperPresentation.Controls.Binding.BindingPaths.Then";
+
+    /// <summary>The helper that gives one value.</summary>
+    private const string Return = "global::ReactiveUI.Primitives.Signals.Signal.Return";
+
+    /// <summary>Resolves a path, reporting the first step that is not a member.</summary>
+    /// <param name="context">The reading, with a view model.</param>
+    /// <param name="path">The path.</param>
+    /// <param name="span">The path's place in the file.</param>
+    /// <returns>The plan, or <see langword="null"/> when a step is not found.</returns>
+    internal static PathPlan? Resolve(LayoutContext context, string path, TextSpan span)
+    {
+        var steps = path.Split('.');
+        ITypeSymbol owner = context.ViewModel!;
+        var observable = string.Empty;
+        var owners = string.Empty;
+        ITypeSymbol? value = null;
+        ISymbol? last = null;
+        for (var i = 0; i < steps.Length; i++)
+        {
+            if (ViewModelMembers.ValueOf(context, owner, steps[i]) is not { } member)
+            {
+                context.Report(Diagnostics.MemberNotFound, span, steps[i], owner.ToDisplayString());
+                return null;
+            }
+
+            owners = observable;
+            var step = Step(context, owner, member, i == 0 ? "viewModel" : "o", out value);
+            observable = i == 0 ? step : $"{Then}<{Names.Type(owner)}, {Names.Type(value)}>({observable}, static o => {step}, default({Names.Type(value)})!)";
+            last = member;
+            if (i < steps.Length - 1)
+            {
+                owner = value;
+            }
+        }
+
+        var readOnce = steps.Length == 1 && context.Symbols.ObservedBy(ViewModelMembers.TypeOf(last!)) is null && !context.Symbols.Notifies(context.ViewModel!);
+        return new(observable, value!, last!, owners, Names.Type(owner), readOnce);
+    }
+
+    /// <summary>Writes the observable of one step from an object.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="owner">The object's type.</param>
+    /// <param name="member">The step's member.</param>
+    /// <param name="source">The C# that names the object.</param>
+    /// <param name="value">The type of the step's values.</param>
+    /// <returns>C# for an observable of the step's values.</returns>
+    private static string Step(LayoutContext context, ITypeSymbol owner, ISymbol member, string source, out ITypeSymbol value)
+    {
+        var type = ViewModelMembers.TypeOf(member);
+        if (context.Symbols.ObservedBy(type) is { } observed)
+        {
+            value = observed;
+            return $"{source}.{member.Name}";
+        }
+
+        value = type;
+        return context.Symbols.Notifies(owner)
+            ? $"{Observe}<{Names.Type(owner)}, {Names.Type(type)}>({source}, {Names.Literal(member.Name)}, static s => s.{member.Name})"
+            : $"{Return}<{Names.Type(type)}>({source}.{member.Name})";
+    }
+}

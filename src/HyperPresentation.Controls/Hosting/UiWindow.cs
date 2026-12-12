@@ -73,6 +73,8 @@ public sealed class UiWindow : IDisposable
         Host = ElementHost.Attach(content, MakeLook(window.Backend, window.Scale));
         Host.Logger = options.Logger;
         Host.Clipboard = new WindowClipboard(window);
+        Context = new(window);
+        Host.Platform = window;
         if (window.Accessibility is not { } bridge)
         {
             return;
@@ -93,6 +95,29 @@ public sealed class UiWindow : IDisposable
 
     /// <summary>Gets a value indicating whether the window is still open.</summary>
     public bool IsOpen { get; private set; } = true;
+
+    /// <summary>
+    /// Gets the context that runs posted work on the thread that pumps the window. <see cref="Run"/> makes it the thread's current
+    /// context, so awaits and schedulers built on it come back to the elements' thread; <see cref="Pump"/> runs what is waiting.
+    /// </summary>
+    public WindowSynchronizationContext Context { get; }
+
+    /// <summary>Gets or sets the window's title, as a view model's title binding would.</summary>
+    public string Title
+    {
+        get => Options.Title;
+        set
+        {
+            var title = value ?? string.Empty;
+            if (string.Equals(title, Options.Title, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            Options = Options with { Title = title };
+            _window.SetTitle(title);
+        }
+    }
 
     /// <summary>Runs a tree in a window: shows it, sets its title and size, and follows its events from now on.</summary>
     /// <param name="window">The window.</param>
@@ -177,9 +202,18 @@ public sealed class UiWindow : IDisposable
     /// <summary>Reads the window's events until it closes.</summary>
     public void Run()
     {
-        while (IsOpen)
+        var previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(Context);
+        try
         {
-            Pump(PumpMilliseconds);
+            while (IsOpen)
+            {
+                Pump(PumpMilliseconds);
+            }
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
         }
     }
 
@@ -187,7 +221,10 @@ public sealed class UiWindow : IDisposable
     /// <param name="timeoutMilliseconds">How long to wait for an event.</param>
     public void Pump(int timeoutMilliseconds)
     {
-        _window.PumpEvents(timeoutMilliseconds);
+        // Work posted while the window waited runs first, so a view model's changes are in the tree before its next frame.
+        _ = Context.Drain();
+        _window.PumpEvents(Context.Waiting > 0 ? 0 : timeoutMilliseconds);
+        _ = Context.Drain();
         _ = Host.ExpireToast();
         if (!Host.ToolTipShown && Host.Hovered is { ToolTip.Length: > 0 } && _rest.ElapsedMilliseconds >= Options.ToolTipDelay)
         {

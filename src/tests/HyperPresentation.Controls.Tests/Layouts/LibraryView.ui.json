@@ -1,0 +1,22 @@
+{
+  "class": "HyperPresentation.Controls.Tests.Layouts.LibraryView",
+  "viewModel": "HyperPresentation.Controls.Tests.Layouts.LibraryViewModel",
+  "interactions": [
+    { "bind": "Confirm", "view": "HyperPresentation.Controls.Tests.Layouts.QuestionView" },
+    {
+      "bind": "PickFiles",
+      "files": { "title": "Open books", "multiple": true, "filters": [ { "name": "PDF documents", "patterns": [ "*.pdf" ] } ] }
+    }
+  ],
+  "root": {
+    "type": "Column",
+    "children": [
+      { "type": "Label", "name": "heading", "text": { "bind": "Selected.Title" } },
+      { "type": "TextField", "name": "editor", "text": { "bind": "Selected.Title", "mode": "twoWay" } },
+      { "type": "Button", "name": "remove", "text": "Remove", "clicked": { "command": "Remove", "parameter": { "bind": "Selected" } } },
+      { "type": "Button", "name": "add", "text": "Add", "clicked": { "command": "Add" } },
+      { "type": "TabView", "name": "books", "itemViews": { "bind": "Books", "view": "HyperPresentation.Controls.Tests.Layouts.BookView", "selected": "Selected" }, "closeRequested": "Close" },
+      { "type": "Column", "name": "detail", "contentView": { "bind": "Selected", "view": "HyperPresentation.Controls.Tests.Layouts.BookDetailView" } }
+    ]
+  }
+}

@@ -32,6 +32,9 @@ internal sealed class KnownSymbols
         Observer = compilation.GetTypeByMetadataName("System.IObserver`1");
         UserChanges = compilation.GetTypeByMetadataName("HyperPresentation.Controls.Declarative.UserChangesAttribute");
         StringArray = compilation.CreateArrayTypeSymbol(compilation.GetSpecialType(SpecialType.System_String));
+        Notifier = compilation.GetTypeByMetadataName("System.ComponentModel.INotifyPropertyChanged");
+        Command = compilation.GetTypeByMetadataName("System.Windows.Input.ICommand");
+        Sequence = compilation.GetTypeByMetadataName("System.Collections.Generic.IEnumerable`1");
     }
 
     /// <summary>Gets the compilation.</summary>
@@ -57,6 +60,15 @@ internal sealed class KnownSymbols
 
     /// <summary>Gets <c>string[]</c>.</summary>
     internal IArrayTypeSymbol StringArray { get; }
+
+    /// <summary>Gets <c>INotifyPropertyChanged</c>, whose properties a binding follows.</summary>
+    internal INamedTypeSymbol? Notifier { get; }
+
+    /// <summary>Gets <c>ICommand</c>, which a signal can run.</summary>
+    internal INamedTypeSymbol? Command { get; }
+
+    /// <summary>Gets <c>IEnumerable&lt;T&gt;</c>, whose items an item binding shows.</summary>
+    internal INamedTypeSymbol? Sequence { get; }
 
     /// <summary>Looks the types up.</summary>
     /// <param name="compilation">The compilation.</param>
@@ -146,6 +158,24 @@ internal sealed class KnownSymbols
     /// <returns>The value type, or <see langword="null"/> when the type is not an observer.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal ITypeSymbol? ObserverOf(ITypeSymbol type) => ArgumentOf(type, Observer);
+
+    /// <summary>Gets whether a type reports changes to its properties.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns><see langword="true"/> when it implements <c>INotifyPropertyChanged</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool Notifies(ITypeSymbol type) => Notifier is not null && Implements(type, Notifier);
+
+    /// <summary>Gets whether a type is a command.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns><see langword="true"/> when it implements <c>ICommand</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool IsCommand(ITypeSymbol type) => Command is not null && Implements(type, Command);
+
+    /// <summary>Gets the item type of an <c>IEnumerable&lt;T&gt;</c> a type is or implements.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns>The item type, or <see langword="null"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal ITypeSymbol? ItemsOf(ITypeSymbol type) => type.SpecialType == SpecialType.System_String ? null : ArgumentOf(type, Sequence);
 
     /// <summary>Gets the type argument of a generic interface a type is or implements.</summary>
     /// <param name="type">The type.</param>

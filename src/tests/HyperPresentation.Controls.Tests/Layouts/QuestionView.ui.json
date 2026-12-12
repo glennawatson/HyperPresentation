@@ -1,0 +1,17 @@
+{
+  "class": "HyperPresentation.Controls.Tests.Layouts.QuestionView",
+  "viewModel": "HyperPresentation.Controls.Tests.Layouts.Question",
+  "root": {
+    "type": "Dialog",
+    "title": { "bind": "Text", "mode": "oneTime" },
+    "children": [
+      {
+        "type": "DialogButtons",
+        "children": [
+          { "type": "Button", "name": "yes", "text": "Yes", "isDefault": true, "dialogAction": "accept" },
+          { "type": "Button", "name": "no", "text": "No", "dialogAction": "cancel" }
+        ]
+      }
+    ]
+  }
+}

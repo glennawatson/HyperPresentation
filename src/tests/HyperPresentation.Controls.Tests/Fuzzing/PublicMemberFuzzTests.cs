@@ -36,6 +36,11 @@ public sealed class PublicMemberFuzzTests
         "Renders sheets on worker threads, made and fed by a sheet view; SheetViewFuzzTests drives a view of real documents through a real renderer "
         + "with any input, and checks no render thread fails.";
 
+    /// <summary>Why the binding runtime is left to its own test.</summary>
+    private const string BindingTest =
+        "Generic over view models, or linked to element trees and the window thread; BindingFuzzTests checks each against a plain model "
+        + "and LibraryBindingTests drives the code a layout generates through it.";
+
     /// <summary>Why the layout members are left to their own test.</summary>
     private const string SheetLayoutTest = "Takes a sheet source; SheetLayoutFuzzTests lays out sheets of any sizes and arrangements through it and checks the result.";
 
@@ -69,6 +74,9 @@ public sealed class PublicMemberFuzzTests
     /// <summary>Gets the members left to their own tests, each with the test that fuzzes it instead.</summary>
     private static Dictionary<string, string> Explained => new(StringComparer.Ordinal)
         {
+            ["BindingPaths.Then"] = BindingTest,
+            ["BindingPaths.WriteBack"] = BindingTest,
+            ["PropertyChanges.Observe"] = BindingTest,
             ["CalendarPainter.DrawHeading"] =
                 "Takes a span of day initials, which reflection cannot pass; ElementFuzzTests reaches it through Calendar and DatePicker, which draw headings with it.",
             ["CancellationExtensions.ThrowWhenCancelled"] = "Generic over a signal; CancellationExtensionsFuzzTests checks it against a model.",
@@ -89,6 +97,17 @@ public sealed class PublicMemberFuzzTests
     /// <summary>Gets the public types other tests fuzz, each with the test that does and how.</summary>
     private static Dictionary<Type, string> FuzzedElsewhere => new()
         {
+            [typeof(Binding.BoundView)] = BindingTest,
+            [typeof(Binding.CommandLink)] = BindingTest,
+            [typeof(Binding.ContentViewSlot<>)] = BindingTest,
+            [typeof(Binding.DialogShow)] = BindingTest,
+            [typeof(Binding.ItemViewList<>)] = BindingTest,
+            [typeof(Binding.LatestOwner<>)] = BindingTest,
+            [typeof(Binding.PropertyObservable<,>)] = BindingTest,
+            [typeof(Binding.PropertySubscription<,>)] = BindingTest,
+            [typeof(Binding.ShownDialog)] = BindingTest,
+            [typeof(PostedWork)] = BindingTest,
+            [typeof(WindowSynchronizationContext)] = BindingTest,
             [typeof(ElementAccessibility)] = HostTest,
             [typeof(ElementHost)] = HostTest,
             [typeof(UiWindow)] = HostTest,

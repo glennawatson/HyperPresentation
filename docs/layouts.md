@@ -19,6 +19,7 @@ A layout is a `*.ui.json` file that the HyperPresentation source generator turns
 | `class` | yes | The namespace-qualified partial class the generator writes. Write the other half yourself to add code. |
 | `viewModel` | when anything binds | The full metadata name of the view model `Bind` takes. |
 | `root` | yes | The root element. |
+| `interactions` | no | The view model's interactions the view answers, with a dialog or the file chooser. See [Interactions](#interactions). |
 | `$schema` | no | Points editors at the schema. |
 
 Add layouts to a project as `AdditionalFiles`; the `HyperPresentation.Controls` package does this for every `*.ui.json` under the project.
@@ -54,11 +55,59 @@ A nullable property takes the same values as its underlying type. A value of any
 
 | Key | Meaning |
 | --- | --- |
-| `bind` | The view model's property, field or method result. An `IObservable<T>` is followed, so every value reaches the element on the UI thread's next frame. A plain member is read once when bound; the generator warns (HUI015) unless the mode says so. |
-| `mode` | `oneWay` (the default), `oneTime`, or `twoWay`. Two-way also writes the user's changes back, to a member that is both `IObservable<T>` and `IObserver<T>`, such as a `Signal<T>`, or to a settable property. |
+| `bind` | A path through the view model, such as `Title` or `SelectedTab.Document.Title`. Each step is a property or field. A step that is an `IObservable<T>` is followed. A step on an object that implements `INotifyPropertyChanged` is followed through its change reports, as a ReactiveUI `[Reactive]` property is. Any other step is read once when bound; a path of one such step warns (HUI015) unless the mode says so. |
+| `mode` | `oneWay` (the default), `oneTime`, or `twoWay`. Two-way also writes the user's changes back, to a member that is both `IObservable<T>` and `IObserver<T>`, such as a `Signal<T>`, or to a settable property. On a longer path, changes go to the last step of the latest owner. |
 | `invert` | Turns a `bool` over on the way, both ways. |
 
+When a step of a path gives `null`, the element gets the property type's default until the step gives an object again. When an earlier step changes, the binding stops following the old owner and follows the new one.
+
 A property can be bound two-way when its element marks it `[UserChanges(nameof(Signal))]`: the element reports only the user's changes on that signal, never changes made from code, so a binding never echoes back to the view model. Every built-in input marks its value: `isChecked`, `isOn`, `text`, `value`, `selectedIndex`, `selectedNode`, `selectedDate`, `date`, `selectedColor`, `isExpanded` and `position`.
+
+## Views of view models
+
+A panel can show views of view models, picked from the project's other layouts by the type each layout's `viewModel` names.
+
+```json
+{ "type": "TabView", "itemViews": { "bind": "Tabs", "selected": "SelectedTab" }, "closeRequested": { "command": "CloseTab" } },
+{ "type": "Column", "contentView": "SelectedTab.Sidebar" }
+```
+
+| Member | Meaning |
+| --- | --- |
+| `itemViews` | A path to an `IEnumerable<T>`. The panel gets one view per item, in order. An `INotifyCollectionChanged` collection, such as an `ObservableCollection<T>`, is followed: adds, removes, moves and replaces change only the views they touch. An item with no view gets a hidden placeholder so places still match. |
+| `contentView` | A path to one view model. The panel shows its view, and swaps it when the path gives another object. |
+| `view` | Optional. The class of the one layout to use. Without it, every layout whose view model fits is a candidate, and the most derived view model is tried first, so a `PdfTabViewModel` gets its own view and other tabs get the base view. |
+| `selected` | `itemViews` only, on an element with `SelectedIndex` and `SelectionChanged` such as a `TabView`. Keeps the selection on the item the path gives, and writes the user's choice back when the path's last step can be written. |
+
+A signal on an element with `itemViews` that reports an element, such as a `TabView`'s `closeRequested`, hands on the item that element shows instead. Each view's bindings end when its item leaves, and all of them end with `Bind`'s result.
+
+## Commands
+
+`{ "command": "Path" }` wires a signal to a view model `ICommand`, such as a ReactiveUI `[ReactiveCommand]`:
+
+```json
+{ "type": "Button", "text": "Save", "clicked": { "command": "Save" } },
+{ "type": "Button", "text": "Close", "clicked": { "command": "Close", "parameter": { "bind": "SelectedTab" } } },
+{ "type": "MenuItem", "text": "Zoom in", "activated": { "command": "Zoom", "parameter": 1.25 } }
+```
+
+The element is enabled only while `CanExecute` says the command can run, and follows `CanExecuteChanged`. Each signal runs the command when it can. `parameter` is a string, number or bool, or `{ "bind": "Path" }` for the path's latest value. Without one, the command takes the signal's value when it has a typed `Execute` that takes it, as a ReactiveUI command does, and `null` otherwise.
+
+## Interactions
+
+`interactions` answers a view model's ReactiveUI `Interaction<TInput, TOutput>`, or any member with a `RegisterHandler` of the same shape, while the view is bound:
+
+```json
+"interactions": [
+  { "bind": "ConfirmClose", "view": "MyApp.Views.ConfirmView" },
+  { "bind": "PickFiles", "files": { "title": "Open", "multiple": true, "filters": [ { "name": "PDF", "patterns": [ "*.pdf" ] } ] } },
+  { "bind": "PickSavePath", "files": { "title": "Save as", "save": true } }
+]
+```
+
+With `view`, or with a layout whose view model fits the input, the input is shown in that view as a dialog over the window. A layout whose root is a `Dialog` is shown as it is; any other root is put in a new dialog. A `Button` with `"dialogAction": "accept"` or `"cancel"` closes it. The output is whether it was accepted for a `bool`, the input when it fits, the input's `Result` when it has one that fits, and the output type's default otherwise.
+
+With `files`, the window's system file chooser is shown, or a drawn one where the system has none. `title`, `multiple`, `folders`, `save` and `filters` set the request; an input that is a `FilePickerRequest` is used as it is, and a `string` input is the name a save suggests. The output is the chosen paths as a `string[]`, or the first as a `string`.
 
 ## Signals
 
@@ -79,6 +128,8 @@ The generator writes, in the class the layout names:
 - `Content`, the root element, built on first use;
 - a property for each named element;
 - `Bind(viewModel)`, which subscribes every binding and signal and returns one `IDisposable` that ends them all. Keep it and dispose it with the view; the HUI100 analyzer warns when a call's result is dropped.
+
+A class with a `viewModel` also implements `IView<TViewModel>`, which is how views of view models are built and bound. Run a window with `UiWindow.Run`: it makes the window's `WindowSynchronizationContext` the thread's context, so work a view model posts, such as a ReactiveUI scheduler built on `SynchronizationContext.Current`, runs on the window's thread between frames.
 
 Two hooks let the hand-written half finish the job. The generator declares each only when you write it, with your access modifier:
 
@@ -135,4 +186,10 @@ Mistakes are reported at their line and column in the layout:
 | HUI019 | error | Two layouts build the same class. |
 | HUI020 | error | The project does not reference HyperPresentation.Controls. |
 | HUI021 | warning | The layout has a member the format does not know. |
+| HUI022 | error | No layout in the project shows the view model type a view binding or interaction needs. |
+| HUI023 | error | A `command` path does not give an `ICommand`. |
+| HUI024 | error | An `itemViews` path does not give an `IEnumerable<T>`. |
+| HUI025 | error | An interaction member has no `RegisterHandler` of the right shape, or its output does not fit a file chooser. |
+| HUI026 | error | `itemViews` or `contentView` on an element that is not a panel, or on a panel that also has `children`. |
+| HUI027 | error | Two layouts bind the same view model, so a view binding must name one with `view`. |
 | HUI100 | warning | The result of `Bind` is dropped, so the bindings are never disposed. |

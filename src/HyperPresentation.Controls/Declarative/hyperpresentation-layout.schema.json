@@ -23,6 +23,13 @@
     },
     "root": {
       "$ref": "#/$defs/element"
+    },
+    "interactions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/interaction"
+      },
+      "description": "The view model's interactions the view answers while bound, with a dialog or the file chooser."
     }
   },
   "$defs": {
@@ -35,7 +42,7 @@
       "properties": {
         "bind": {
           "type": "string",
-          "description": "The view model member. An IObservable<T> is followed; a plain member is read once."
+          "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
         },
         "mode": {
           "enum": [
@@ -52,15 +59,97 @@
       }
     },
     "signal": {
-      "description": "The view model method or IObserver<T> member the element's signal reaches.",
+      "description": "The view model method, IObserver<T> member or ICommand the element's signal reaches.",
       "oneOf": [
         {
           "type": "string"
         },
         {
           "$ref": "#/$defs/binding"
+        },
+        {
+          "type": "object",
+          "required": [
+            "command"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "command": {
+              "type": "string",
+              "description": "A path to an ICommand. The element is enabled while the command can run."
+            },
+            "parameter": {
+              "description": "What each run takes: a literal, or a binding to a path's latest value. Without one, the signal's value when the command takes it.",
+              "oneOf": [
+                {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/binding"
+                }
+              ]
+            }
+          }
         }
       ]
+    },
+    "interaction": {
+      "type": "object",
+      "required": [
+        "bind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bind": {
+          "type": "string",
+          "description": "The view model member with a RegisterHandler, such as a ReactiveUI Interaction."
+        },
+        "view": {
+          "type": "string",
+          "description": "The class of the layout that shows the input as a dialog."
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Answers with the file chooser: the chosen paths, or the first of them.",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "multiple": {
+              "type": "boolean"
+            },
+            "folders": {
+              "type": "boolean"
+            },
+            "save": {
+              "type": "boolean"
+            },
+            "filters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "patterns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "text": {
       "oneOf": [
@@ -246,6 +335,60 @@
           },
           "description": "The elements inside, in order."
         },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -409,6 +552,21 @@
         "clicked": {
           "$ref": "#/$defs/signal",
           "description": "The presses, by pointer, Space or Enter."
+        },
+        "dialogAction": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "accept",
+                "cancel"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "What a click does to the dialog the button is in, after the click is signalled."
         },
         "glyph": {
           "oneOf": [
@@ -643,6 +801,60 @@
           },
           "description": "The elements inside, in order."
         },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -781,6 +993,60 @@
           },
           "description": "The elements inside, in order."
         },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -907,6 +1173,60 @@
           },
           "description": "The elements inside, in order."
         },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
         "closed": {
           "$ref": "#/$defs/signal",
           "description": "The signal that the dialog closed, by Escape, a button that closes it, or code."
@@ -958,6 +1278,60 @@
             "$ref": "#/$defs/element"
           },
           "description": "The elements inside, in order."
+        },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -1077,6 +1451,60 @@
           },
           "description": "The controls the expander shows when open."
         },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
         "expandedChanged": {
           "$ref": "#/$defs/signal",
           "description": "The changes the user makes, with the new value."
@@ -1133,6 +1561,60 @@
           },
           "description": "The cells, filled across each row then down."
         },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
         "columns": {
           "$ref": "#/$defs/integer",
           "description": "The number of columns, from one to sixteen."
@@ -1180,6 +1662,60 @@
             "$ref": "#/$defs/element"
           },
           "description": "The elements inside, in order."
+        },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -1539,6 +2075,60 @@
           },
           "description": "The menu's items and separators."
         },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -1582,6 +2172,60 @@
             "$ref": "#/$defs/element"
           },
           "description": "The menu bar's titles, each a MenuItem whose children are its menu."
+        },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -1630,6 +2274,60 @@
             "$ref": "#/$defs/element"
           },
           "description": "The elements inside, in order."
+        },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
         },
         "clicked": {
           "$ref": "#/$defs/signal",
@@ -1709,6 +2407,60 @@
             "$ref": "#/$defs/element"
           },
           "description": "The menu's items and separators."
+        },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
         },
         "checkedChanged": {
           "$ref": "#/$defs/signal",
@@ -2001,6 +2753,60 @@
           },
           "description": "The elements inside, in order."
         },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
         "closed": {
           "$ref": "#/$defs/signal",
           "description": "The times the popover closes, by the user or from code."
@@ -2172,6 +2978,60 @@
           },
           "description": "The elements inside, in order."
         },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -2224,6 +3084,60 @@
           },
           "description": "The elements inside, in order."
         },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -2267,6 +3181,60 @@
             "$ref": "#/$defs/element"
           },
           "description": "The elements inside, in order."
+        },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -2564,6 +3532,60 @@
           },
           "description": "The two panes, the first before the divider."
         },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -2619,6 +3641,60 @@
             "$ref": "#/$defs/element"
           },
           "description": "The elements inside, in order."
+        },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -2705,6 +3781,60 @@
           },
           "description": "The elements inside, in order."
         },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -2756,6 +3886,60 @@
             "$ref": "#/$defs/element"
           },
           "description": "The tab view's pages, each a TabPage."
+        },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
         },
         "canReorderTabs": {
           "$ref": "#/$defs/flag",
@@ -3064,6 +4248,60 @@
             "$ref": "#/$defs/element"
           },
           "description": "The elements inside, in order."
+        },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
         },
         "grow": {
           "$ref": "#/$defs/number",

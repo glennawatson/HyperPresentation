@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -30,14 +31,27 @@ public sealed partial class Dialog
     /// <summary>Gets the signal that the dialog closed, by Escape, a button that closes it, or code.</summary>
     public IObservable<RxVoid> Closed => _closed;
 
-    /// <summary>Closes the dialog if it is shown.</summary>
-    public void Close()
+    /// <summary>Gets a value indicating whether the dialog last closed by being accepted, as by a button whose <see cref="Button.DialogAction"/> accepts.</summary>
+    public bool IsAccepted { get; private set; }
+
+    /// <summary>Closes the dialog if it is shown, without accepting it.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Close() => Finish(false);
+
+    /// <summary>Closes the dialog if it is shown and marks it accepted.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Accept() => Finish(true);
+
+    /// <summary>Closes the dialog if it is shown, keeping how it closed.</summary>
+    /// <param name="accepted">Whether it was accepted.</param>
+    private void Finish(bool accepted)
     {
         if (ElementState.Host is not { } host || !host.CloseDialog(this))
         {
             return;
         }
 
+        IsAccepted = accepted;
         _closed.OnNext(RxVoid.Default);
     }
 

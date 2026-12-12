@@ -34,10 +34,13 @@ internal static class LayoutEmitter
     /// <summary>The disposable the bind method gathers subscriptions in.</summary>
     private const string Bag = "global::ReactiveUI.Primitives.Disposables.MultipleDisposable";
 
+    /// <summary>The interface every view that binds a view model implements.</summary>
+    private const string ViewInterface = "global::HyperPresentation.Controls.Declarative.IView";
+
     /// <summary>Writes the source of a plan.</summary>
     /// <param name="plan">The plan.</param>
     /// <returns>The source.</returns>
-    internal static string Emit(ViewPlan plan)
+    internal static string Emit(ViewSpec plan)
     {
         var root = plan.Elements[0];
         var code = new StringBuilder();
@@ -55,8 +58,13 @@ internal static class LayoutEmitter
         _ = code.Append("/// <summary>Built from the layout ").Append(plan.Layout).AppendLine(" by the HyperPresentation layout generator.</summary>")
             .Append("[global::HyperPresentation.Controls.Declarative.GeneratedView(").Append(Names.Literal(plan.Layout)).AppendLine(")]")
             .AppendLine("[global::System.CodeDom.Compiler.GeneratedCode(\"HyperPresentation.Controls.Generator\", \"1.0.0\")]")
-            .Append("partial class ").AppendLine(plan.ClassName)
-            .AppendLine("{");
+            .Append("partial class ").Append(plan.ClassName);
+        if (plan.ViewModel.Length > 0)
+        {
+            _ = code.Append(" : ").Append(ViewInterface).Append('<').Append(plan.ViewModel).Append('>');
+        }
+
+        _ = code.AppendLine().AppendLine("{");
         Fields(code, plan);
         Properties(code, plan, root);
         Build(code, plan, root);
@@ -71,12 +79,12 @@ internal static class LayoutEmitter
     /// <summary>Writes the fields that keep the tree and the elements code or bindings reach.</summary>
     /// <param name="code">The source.</param>
     /// <param name="plan">The plan.</param>
-    private static void Fields(StringBuilder code, ViewPlan plan)
+    private static void Fields(StringBuilder code, ViewSpec plan)
     {
         _ = code.Append(PrivateMember).Append(plan.Elements[0].TypeName).AppendLine("? _content;").AppendLine();
         foreach (var element in plan.Elements)
         {
-            if (Kept(element))
+            if (element.Kept)
             {
                 _ = code.Append(PrivateMember).Append(element.TypeName).Append("? ").Append(element.Field).AppendLine(";").AppendLine();
             }
@@ -87,7 +95,7 @@ internal static class LayoutEmitter
     /// <param name="code">The source.</param>
     /// <param name="plan">The plan.</param>
     /// <param name="root">The root element.</param>
-    private static void Properties(StringBuilder code, ViewPlan plan, ElementPlan root)
+    private static void Properties(StringBuilder code, ViewSpec plan, ElementSpec root)
     {
         _ = code.AppendLine("    /// <summary>Gets the layout's top element, built the first time it is asked for.</summary>")
             .Append("    public ").Append(root.TypeName).AppendLine(" Content => _content ??= Build();").AppendLine();
@@ -115,7 +123,7 @@ internal static class LayoutEmitter
     /// <param name="code">The source.</param>
     /// <param name="plan">The plan.</param>
     /// <param name="root">The root element.</param>
-    private static void Build(StringBuilder code, ViewPlan plan, ElementPlan root)
+    private static void Build(StringBuilder code, ViewSpec plan, ElementSpec root)
     {
         _ = code.AppendLine("    /// <summary>Builds the element tree.</summary>")
             .AppendLine("    /// <returns>The top element.</returns>")
@@ -130,7 +138,7 @@ internal static class LayoutEmitter
                 _ = code.Append("        ").Append(plan.Elements[element.Parent].Variable).Append(".Add(").Append(element.Variable).AppendLine(");");
             }
 
-            if (Kept(element))
+            if (element.Kept)
             {
                 _ = code.Append("        ").Append(element.Field).Append(" = ").Append(element.Variable).AppendLine(";");
             }
@@ -158,9 +166,12 @@ internal static class LayoutEmitter
     /// <summary>Writes the method that links the tree to a view model.</summary>
     /// <param name="code">The source.</param>
     /// <param name="plan">The plan.</param>
-    private static void Bind(StringBuilder code, ViewPlan plan)
+    private static void Bind(StringBuilder code, ViewSpec plan)
     {
-        _ = code.AppendLine("    /// <summary>")
+        _ = code.AppendLine("    /// <inheritdoc/>")
+            .Append("    global::HyperPresentation.Controls.Elements.IElement ").Append(ViewInterface).Append('<').Append(plan.ViewModel).AppendLine(">.Root => Content;")
+            .AppendLine()
+            .AppendLine("    /// <summary>")
             .AppendLine("    /// Links the elements to a view model: observables reach the elements as their values change, and the user's changes and")
             .AppendLine("    /// signals reach the view model. Dispose the result to unlink them, as when the view closes.")
             .AppendLine("    /// </summary>")
@@ -211,9 +222,4 @@ internal static class LayoutEmitter
             .AppendLine("    /// <param name=\"bindings\">The bindings.</param>")
             .Append("    ").Append(plan.BoundHook).Append(" partial void OnBound(").Append(plan.ViewModel).Append(" viewModel, ").Append(Bag).AppendLine(" bindings);");
     }
-
-    /// <summary>Gets whether the class keeps an element in a field.</summary>
-    /// <param name="element">The element.</param>
-    /// <returns><see langword="true"/> for named and bound elements.</returns>
-    private static bool Kept(ElementPlan element) => element.Property.Length > 0 || element.Bound;
 }

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace HyperPresentation.Controls.Generator;
@@ -37,4 +38,26 @@ internal static class Names
     /// <returns>The literal, quoted and escaped.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static string Literal(string text) => SymbolDisplay.FormatLiteral(text, true);
+
+    /// <summary>Writes a type as fully qualified C#.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns>The C#, such as <c>global::System.String</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static string Type(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+
+    /// <summary>Gets whether a dotted binding path is made of identifiers, such as <c>SelectedTab.Title</c>.</summary>
+    /// <param name="path">The path.</param>
+    /// <returns><see langword="true"/> when every step is an identifier.</returns>
+    internal static bool IsPath(string path)
+    {
+        foreach (var step in path.Split('.'))
+        {
+            if (!IsIdentifier(step))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 }

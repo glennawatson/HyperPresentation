@@ -1,0 +1,187 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+namespace HyperPresentation.Controls.Generator.Tests;
+
+/// <summary>
+/// Checks the binding features beyond one member: paths followed through change reports, commands, item and content views picked
+/// by type, and interactions answered with views or the file chooser, with each mistake reported by its rule.
+/// </summary>
+public sealed class BindingFeatureTests
+{
+    /// <summary>A root that uses every feature.</summary>
+    private const string EveryFeature = """
+        { "type": "Column", "children": [
+          { "type": "Label", "text": { "bind": "Current.Name" } },
+          { "type": "TextField", "text": { "bind": "Current.Name", "mode": "twoWay" } },
+          { "type": "Label", "text": { "bind": "Plain" } },
+          { "type": "Button", "clicked": { "command": "Go" } },
+          { "type": "Button", "clicked": { "command": "Go", "parameter": { "bind": "Current" } } },
+          { "type": "Button", "clicked": { "command": "Go", "parameter": "text" } },
+          { "type": "Button", "clicked": { "command": "Go", "parameter": 3 } },
+          { "type": "Button", "clicked": { "command": "Go", "parameter": true } },
+          { "type": "Button", "clicked": { "command": "Go", "parameter": false } },
+          { "type": "TabView", "itemViews": { "bind": "Items", "selected": "Current" }, "closeRequested": "Close" },
+          { "type": "Column", "contentView": "Current" },
+          { "type": "TabView", "itemViews": "Items", "closeRequested": { "command": "CloseItem" } },
+          { "type": "Label", "text": { "bind": "Field" } },
+          { "type": "TabView", "itemViews": { "bind": "Items", "selected": "Fixed" } },
+          { "type": "TabView", "itemViews": { "bind": "Items", "selected": "Parent.Current" } },
+          { "type": "Column", "itemViews": { "bind": "Items", "view": "Sample.SpecialView" } }
+        ] }
+        """;
+
+    /// <summary>Interactions of every kind.</summary>
+    private const string EveryInteraction = """
+        [
+          { "bind": "Chosen" },
+          { "bind": "Echoed", "view": "Sample.ItemView" },
+          { "bind": "Counted", "view": "Sample.ItemView" },
+          { "bind": "Files", "files": { "title": "Open", "multiple": true, "folders": false, "filters": [ { "name": "PDF", "patterns": [ "*.pdf" ] } ] } },
+          { "bind": "Saved", "files": { "save": true, "folders": true } },
+          { "bind": "Asked", "view": "Sample.ItemView" },
+          { "bind": "AskedField", "view": "Sample.ItemView" },
+          { "bind": "Requested", "files": { } },
+          { "bind": "Named", "files": { "save": true, "title": 3, "filters": [ { "name": "Any" }, { "patterns": [ "*" ] } ] } }
+        ]
+        """;
+
+    /// <summary>Verifies that a layout using every feature generates code that compiles, picking the most derived view first.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task EveryFeature_Compiles()
+    {
+        var outcome = BindingSamples.Run(BindingSamples.Hub(EveryFeature, EveryInteraction));
+        var generated = outcome.Generated;
+
+        await Assert.That(outcome.Ids).IsEmpty();
+        await Assert.That(outcome.Errors).IsEmpty();
+        await Assert.That(generated).Contains("global::HyperPresentation.Controls.Declarative.IView<global::Sample.Hub>");
+        await Assert.That(generated).Contains("BindingPaths.Then<global::Sample.Item");
+        await Assert.That(generated).Contains("BindingPaths.WriteBack<global::Sample.Item");
+        await Assert.That(generated).Contains("CommandBindings.Bind");
+        await Assert.That(generated).Contains("ItemViews.Bind<global::Sample.Item>");
+        await Assert.That(generated).Contains("ContentViews.Bind<global::Sample.Item>");
+        await Assert.That(generated).Contains("FileDialogViews.Show");
+        await Assert.That(generated.IndexOf("global::Sample.Special view0", StringComparison.Ordinal)).IsGreaterThan(0);
+    }
+
+    /// <summary>Verifies that a mistake in a binding feature is reported by its rule.</summary>
+    /// <param name="root">The root element.</param>
+    /// <param name="interactions">The interactions.</param>
+    /// <param name="rule">The rule expected.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Current.Missing" } }""", "[]", "HUI009")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Current..Name" } }""", "[]", "HUI005")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Current.Name", "invert": true } }""", "[]", "HUI010")]
+    [Arguments("""{ "type": "Button", "clicked": { "command": "Plain" } }""", "[]", "HUI023")]
+    [Arguments("""{ "type": "Button", "clicked": { "command": "Missing" } }""", "[]", "HUI009")]
+    [Arguments("""{ "type": "Button", "clicked": { "command": 3 } }""", "[]", "HUI005")]
+    [Arguments("""{ "type": "Button", "clicked": { "command": "Go", "parameter": [ 1 ] } }""", "[]", "HUI005")]
+    [Arguments("""{ "type": "Button", "clicked": { "command": "Go", "parameter": { "bind": "Missing" } } }""", "[]", "HUI009")]
+    [Arguments("""{ "type": "Button", "clicked": { "command": "Go", "extra": 1 } }""", "[]", "HUI021")]
+    [Arguments("""{ "type": "Button", "clicked": 3 }""", "[]", "HUI005")]
+    [Arguments("""{ "type": "Column", "itemViews": "Plain" }""", "[]", "HUI024")]
+    [Arguments("""{ "type": "Column", "itemViews": "Missing" }""", "[]", "HUI009")]
+    [Arguments("""{ "type": "Column", "itemViews": 3 }""", "[]", "HUI005")]
+    [Arguments("""{ "type": "Column", "itemViews": { "bind": "Items", "other": 1 } }""", "[]", "HUI021")]
+    [Arguments("""{ "type": "Button", "itemViews": "Items" }""", "[]", "HUI026")]
+    [Arguments("""{ "type": "Column", "itemViews": "Items", "children": [] }""", "[]", "HUI026")]
+    [Arguments("""{ "type": "Column", "itemViews": { "bind": "Items", "view": "Sample.Nowhere" } }""", "[]", "HUI022")]
+    [Arguments("""{ "type": "Column", "itemViews": { "bind": "Items", "selected": "Current" } }""", "[]", "HUI011")]
+    [Arguments("""{ "type": "TabView", "itemViews": { "bind": "Items", "selected": "Plain" } }""", "[]", "HUI010")]
+    [Arguments("""{ "type": "TabView", "itemViews": { "bind": "Items", "selected": "Missing" } }""", "[]", "HUI011")]
+    [Arguments("""{ "type": "Column", "contentView": "Plain" }""", "[]", "HUI022")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "Plain" } ]""", "HUI025")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "Missing" } ]""", "HUI009")]
+    [Arguments("""{ "type": "Column" }""", "[ 3 ]", "HUI005")]
+    [Arguments("""{ "type": "Column" }""", "{ }", "HUI005")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "Numbered", "files": { } } ]""", "HUI025")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "Files", "files": 3 } ]""", "HUI005")]
+    [Arguments("""{ "type": "Column" }""", "[ { } ]", "HUI005")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": 3 } ]""", "HUI005")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "Broken" } ]""", "HUI025")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "OddOne" } ]""", "HUI025")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "Close" } ]""", "HUI009")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "Echoed", "view": "Sample.Nowhere" } ]""", "HUI022")]
+    [Arguments("""{ "type": "Button", "clicked": { "command": "Go", "parameter": { "bind": 3 } } }""", "[]", "HUI005")]
+    [Arguments("""{ "type": "Button", "clicked": { "command": "Go", "parameter": { "other": 1 } } }""", "[]", "HUI005")]
+    [Arguments("""{ "type": "Button", "clicked": { "command": "Go", "parameter": { "bind": "a..b" } } }""", "[]", "HUI005")]
+    [Arguments("""{ "type": "Column", "itemViews": { "view": "Sample.ItemView" } }""", "[]", "HUI005")]
+    [Arguments("""{ "type": "Column", "contentView": { "bind": "Current", "selected": "Current" } }""", "[]", "HUI021")]
+    [Arguments("""{ "type": "TabView", "itemViews": { "bind": "Items", "selected": 3 } }""", "[]", "HUI021")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Close" } }""", "[]", "HUI009")]
+    public async Task FeatureMistake_IsReported(string root, string interactions, string rule)
+    {
+        var outcome = BindingSamples.Run(BindingSamples.Hub(root, interactions));
+
+        await Assert.That(outcome.Ids).Contains(rule);
+        await Assert.That(outcome.Errors).IsEmpty();
+    }
+
+    /// <summary>Verifies that features that need a view model are refused in a layout without one.</summary>
+    /// <param name="layout">The layout.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("""{ "class": "Sample.Bare", "root": { "type": "Column", "itemViews": "Items" } }""")]
+    [Arguments("""{ "class": "Sample.Bare", "root": { "type": "Button", "clicked": { "command": "Go" } } }""")]
+    [Arguments("""{ "class": "Sample.Bare", "interactions": [], "root": { "type": "Column" } }""")]
+    public async Task WithoutViewModel_IsReported(string layout)
+    {
+        var outcome = GeneratorRun.Run(layout, BindingSamples.Models);
+
+        await Assert.That(outcome.Ids).Contains("HUI014");
+    }
+
+    /// <summary>Verifies that two layouts of one view model must be chosen between with "view".</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SharedViewModel_MustBeNamed()
+    {
+        const string Other = """{ "class": "Sample.OtherItemView", "viewModel": "Sample.Item", "root": { "type": "TabPage" } }""";
+        var outcome = GeneratorRun.RunFiles(
+            [
+                new LayoutText(BindingSamples.HubPath, BindingSamples.Hub("""{ "type": "Column", "contentView": "Current" }""", "[]")),
+                new LayoutText("/project/Views/Item.ui.json", BindingSamples.ItemLayout),
+                new LayoutText("/project/Views/Other.ui.json", Other),
+            ],
+            BindingSamples.Models);
+
+        await Assert.That(outcome.Ids).Contains("HUI027");
+    }
+
+    /// <summary>Verifies that layouts with no view model, or one the project does not have, are never chosen to show a value.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task UnusableLayouts_AreNotChosen()
+    {
+        var outcome = GeneratorRun.RunFiles(
+            [
+                new LayoutText(BindingSamples.HubPath, BindingSamples.Hub("""{ "type": "Column", "contentView": "Current" }""", "[]")),
+                new LayoutText("/project/Views/Bare.ui.json", """{ "class": "Sample.BareView", "root": { "type": "Column" } }"""),
+                new LayoutText("/project/Views/Ghost.ui.json", """{ "class": "Sample.GhostView", "viewModel": "Sample.Nowhere", "root": { "type": "Column" } }"""),
+                new LayoutText("/project/Views/Item.ui.json", BindingSamples.ItemLayout),
+            ],
+            BindingSamples.Models);
+
+        await Assert.That(outcome.Generated).Contains("new global::Sample.ItemView()");
+        await Assert.That(outcome.Generated).DoesNotContain("new global::Sample.BareView()");
+        await Assert.That(outcome.Generated).DoesNotContain("new global::Sample.GhostView()");
+    }
+
+    /// <summary>Verifies that two layouts building one class are refused after the first, which is still written.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RepeatedClass_IsReportedOnTheLater()
+    {
+        var outcome = GeneratorRun.RunFiles(
+            [new LayoutText("/project/A.ui.json", BindingSamples.ItemLayout), new LayoutText("/project/B.ui.json", BindingSamples.ItemLayout)],
+            BindingSamples.Models);
+
+        await Assert.That(outcome.Ids).IsEquivalentTo(["HUI019"]);
+        await Assert.That(outcome.Problems[0].Location.GetLineSpan().Path).IsEqualTo("/project/B.ui.json");
+        await Assert.That(outcome.Generated).Contains("partial class ItemView");
+    }
+}

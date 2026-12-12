@@ -30,9 +30,9 @@ internal sealed record BindingOptions(string Member, TextSpan Span, BindingMode 
     internal static BindingOptions? Read(LayoutContext context, JsonNode node)
     {
         var bind = node.Member(MemberReader.BindKey)!;
-        if (bind.Value.Kind != JsonKind.String || !Names.IsIdentifier(bind.Value.Text))
+        if (bind.Value.Kind != JsonKind.String || !Names.IsPath(bind.Value.Text))
         {
-            context.Report(Diagnostics.WrongValue, bind.Value.Span, "\"bind\" names a member of the view model");
+            context.Report(Diagnostics.WrongValue, bind.Value.Span, "\"bind\" names a member of the view model, or a dotted path of members such as \"SelectedTab.Title\"");
             return null;
         }
 

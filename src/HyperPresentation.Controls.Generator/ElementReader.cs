@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Collections.Generic;
 using HyperPresentation.Controls.Generator.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
@@ -48,13 +49,34 @@ internal static class ElementReader
         var element = new ElementPlan(plan.Elements.Count, type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), parent);
         plan.Elements.Add(element);
         _ = json.StartObject();
+        var members = new List<JsonMember>();
         for (var first = true; json.NextMember(first, out var name, out var nameSpan); first = false)
         {
-            ReadMember(context, plan, json, element, type, name, nameSpan);
+            if (ReadMember(context, plan, json, element, type, name, nameSpan) is { } kept)
+            {
+                members.Add(kept);
+            }
+        }
+
+        // The views of items are bound before the other members, so a signal can hand the view model the item a child shows.
+        foreach (var member in members)
+        {
+            if (ViewBindingReader.Owns(member.Name))
+            {
+                ViewBindingReader.Read(context, plan, element, type, member);
+            }
+        }
+
+        foreach (var member in members)
+        {
+            if (!ViewBindingReader.Owns(member.Name))
+            {
+                MemberReader.Read(context, plan, element, type, member);
+            }
         }
     }
 
-    /// <summary>Reads one member of an element.</summary>
+    /// <summary>Reads one member of an element: its type, name and children at once, and any other member's value for after.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="plan">The plan.</param>
     /// <param name="json">The reader, before the member's value.</param>
@@ -62,32 +84,33 @@ internal static class ElementReader
     /// <param name="type">The element's type.</param>
     /// <param name="name">The member's name.</param>
     /// <param name="nameSpan">Where the name is.</param>
-    private static void ReadMember(LayoutContext context, ViewPlan plan, JsonParser json, ElementPlan element, INamedTypeSymbol type, string name, TextSpan nameSpan)
+    /// <returns>The member to read once the element's others are, or <see langword="null"/> when it is read already.</returns>
+    private static JsonMember? ReadMember(LayoutContext context, ViewPlan plan, JsonParser json, ElementPlan element, INamedTypeSymbol type, string name, TextSpan nameSpan)
     {
         switch (name)
         {
             case TypeKey:
             {
                 json.SkipValue();
-                break;
+                return null;
             }
 
             case NameKey:
             {
                 ReadName(context, element, new(name, nameSpan, json.ReadValue()));
-                break;
+                return null;
             }
 
             case ChildrenKey:
             {
+                element.HasChildren = true;
                 ReadChildren(context, plan, json, element, type, nameSpan);
-                break;
+                return null;
             }
 
             default:
             {
-                MemberReader.Read(context, plan, element, type, new(name, nameSpan, json.ReadValue()));
-                break;
+                return new(name, nameSpan, json.ReadValue());
             }
         }
     }

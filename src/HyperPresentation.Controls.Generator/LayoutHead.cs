@@ -19,4 +19,7 @@ internal sealed class LayoutHead
 
     /// <summary>Gets or sets where the root element starts in the text, or -1 before it is found.</summary>
     internal int Root { get; set; } = -1;
+
+    /// <summary>Gets or sets the interactions' value, or <see langword="null"/>.</summary>
+    internal JsonNode? Interactions { get; set; }
 }

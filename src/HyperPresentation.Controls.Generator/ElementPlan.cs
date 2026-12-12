@@ -41,6 +41,15 @@ internal sealed class ElementPlan
     /// <summary>Gets or sets a value indicating whether bindings reach it, so the class keeps it in a field.</summary>
     internal bool Bound { get; set; }
 
+    /// <summary>Gets or sets the local that holds the element's item views, or empty when it has none.</summary>
+    internal string Items { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the type of the element's items, while the layout is read, or <see langword="null"/>.</summary>
+    internal Microsoft.CodeAnalysis.ITypeSymbol? ItemType { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the element was given children in the layout.</summary>
+    internal bool HasChildren { get; set; }
+
     /// <summary>Gets the field the class keeps it in, by its place alone, so a binding read before the element's name reaches the same field.</summary>
     internal string Field => $"_{Variable}";
 

@@ -220,7 +220,68 @@ internal static class Diagnostics
         Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "A layout has \"class\", \"viewModel\" and \"root\"; a binding has \"bind\", \"mode\" and \"invert\".");
+        description: "A layout has \"class\", \"viewModel\", \"root\" and \"interactions\"; a binding has \"bind\", \"mode\" and \"invert\".");
+
+    /// <summary>Gets HUI022: no layout shows a view model.</summary>
+    internal static DiagnosticDescriptor NoView { get; } = new(
+        "HUI022",
+        "No layout shows the view model",
+        "No layout shows {0}: {1}",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "Item, content and dialog bindings show each view model with the layout whose \"viewModel\" takes it, or the layout \"view\" names.");
+
+    /// <summary>Gets HUI027: two layouts show the same view model.</summary>
+    internal static DiagnosticDescriptor AmbiguousView { get; } = new(
+        "HUI027",
+        "Several layouts show the view model",
+        "More than one layout shows {0}, {1} among them: name the one to use with \"view\"",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "When several layouts bind the same view model, an item, content or dialog binding names the one it shows.");
+
+    /// <summary>Gets HUI023: a command binding names no command.</summary>
+    internal static DiagnosticDescriptor NotCommand { get; } = new(
+        "HUI023",
+        "Not a command",
+        "'{0}' gives {1}, which is not an ICommand",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "A signal's \"command\" names a view model path that gives a System.Windows.Input.ICommand.");
+
+    /// <summary>Gets HUI024: an item binding names no collection.</summary>
+    internal static DiagnosticDescriptor NotItems { get; } = new(
+        "HUI024",
+        "Not a collection of items",
+        "'{0}' gives {1}, which is not an IEnumerable<T> of items",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "\"itemViews\" binds a view model path that gives an IEnumerable<T>, such as an ObservableCollection<T>.");
+
+    /// <summary>Gets HUI025: an interaction binding names no interaction.</summary>
+    internal static DiagnosticDescriptor NotInteraction { get; } = new(
+        "HUI025",
+        "Not an interaction",
+        "'{0}' cannot be answered with a dialog: {1}",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "An interaction is a view model member with a RegisterHandler method that takes a handler of a context, with an Input and a SetOutput, "
+            + "returning an IObservable<T>, as ReactiveUI's Interaction<TInput, TOutput> has.");
+
+    /// <summary>Gets HUI026: views bound into an element that cannot hold them.</summary>
+    internal static DiagnosticDescriptor NotViewHolder { get; } = new(
+        "HUI026",
+        "Element cannot hold bound views",
+        "{0} cannot hold bound views: \"{1}\" needs a panel with no \"children\" of its own",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "\"itemViews\" and \"contentView\" fill a panel, such as a Column or a TabView, with views, so the panel takes no other children.");
 
     /// <summary>Gets HUI100: bindings are never disposed.</summary>
     internal static DiagnosticDescriptor BindDiscarded { get; } = new(

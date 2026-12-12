@@ -43,6 +43,9 @@ public sealed partial class Button
     /// <summary>Gets the presses, by pointer, Space or Enter.</summary>
     public IObservable<RxVoid> Clicked => _clicked;
 
+    /// <summary>Gets or sets what a click does to the dialog the button is in, after the click is signalled.</summary>
+    public DialogAction DialogAction { get; set; }
+
     /// <summary>Presses the button, as the user would.</summary>
     public void Click()
     {
@@ -52,6 +55,7 @@ public sealed partial class Button
         }
 
         _clicked.OnNext(RxVoid.Default);
+        DialogActions.Apply(this, DialogAction);
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>

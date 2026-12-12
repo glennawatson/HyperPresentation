@@ -1,0 +1,10 @@
+{
+  "class": "HyperPresentation.Controls.Tests.Layouts.BookView",
+  "viewModel": "HyperPresentation.Controls.Tests.Layouts.BookViewModel",
+  "root": {
+    "type": "TabPage",
+    "header": { "bind": "Title" },
+    "isClosable": true,
+    "children": [ { "type": "Label", "name": "title", "text": { "bind": "Title" } } ]
+  }
+}

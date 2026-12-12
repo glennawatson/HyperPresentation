@@ -55,7 +55,7 @@ public sealed class LayoutReaderTests
     {
         var result = LayoutReader.Read(new("/project/Views/View.ui.json", "{}"), null);
 
-        await Assert.That(result.Plan).IsNull();
+        await Assert.That(result.Spec).IsNull();
         await Assert.That(result.Problems.Select(static problem => problem.Id)).IsEquivalentTo([Diagnostics.NoControls.Id]);
     }
 }

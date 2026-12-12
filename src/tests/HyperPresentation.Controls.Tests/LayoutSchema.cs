@@ -58,6 +58,9 @@ internal static partial class LayoutSchema
     /// <summary>The JSON word "number".</summary>
     private const string NumberType = "number";
 
+    /// <summary>The JSON word "boolean".</summary>
+    private const string BooleanType = "boolean";
+
     /// <summary>The JSON word "binding".</summary>
     private const string BindingName = "binding";
 
@@ -77,6 +80,12 @@ internal static partial class LayoutSchema
 
     /// <summary>A colour's description.</summary>
     private const string ColorAbout = "A colour as #RRGGBB, #AARRGGBB or a whole ARGB number.";
+
+    /// <summary>The description of a panel's view bindings.</summary>
+    private const string ViewsAbout = "the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.";
+
+    /// <summary>The description of a path.</summary>
+    private const string PathAbout = "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed.";
 
     /// <summary>Gets how the schema is written: indented, with readable characters.</summary>
     private static readonly JsonSerializerOptions Writing = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -130,13 +139,7 @@ internal static partial class LayoutSchema
             [TypeKey] = ObjectType,
             [RequiredKey] = new JsonArray("class", "root"),
             [AdditionalKey] = false,
-            [PropertiesKey] = new JsonObject
-            {
-                ["$schema"] = new JsonObject { [TypeKey] = StringType },
-                ["class"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The namespace-qualified partial class the generator writes, such as MyApp.Views.SettingsView." },
-                ["viewModel"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The full metadata name of the view model the layout binds to." },
-                ["root"] = new JsonObject { ["$ref"] = "#/$defs/element" },
-            },
+            [PropertiesKey] = LayoutMembers(),
             ["$defs"] = defs,
         };
 
@@ -157,7 +160,8 @@ internal static partial class LayoutSchema
             _ = text.Append("\n## ").Append(type.Name).Append("\n\n").Append(docs.Type(type)).Append('\n');
             if (type.IsAssignableTo(typeof(IPanel)))
             {
-                _ = text.Append("\n`children`: ").Append(ChildrenOf(type)).Append('\n');
+                _ = text.Append("\n`children`: ").Append(ChildrenOf(type)).Append('\n')
+                    .Append("\n`itemViews`, `contentView`: ").Append(ViewsAbout).Append('\n');
             }
 
             _ = text.Append("\n| Member | Takes | Description |\n| --- | --- | --- |\n");
@@ -200,6 +204,22 @@ internal static partial class LayoutSchema
         return members;
     }
 
+    /// <summary>Gets the schemas of the layout's own members.</summary>
+    /// <returns>The schemas, by member name.</returns>
+    private static JsonObject LayoutMembers() => new()
+    {
+        ["$schema"] = new JsonObject { [TypeKey] = StringType },
+        ["class"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The namespace-qualified partial class the generator writes, such as MyApp.Views.SettingsView." },
+        ["viewModel"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The full metadata name of the view model the layout binds to." },
+        ["root"] = new JsonObject { ["$ref"] = "#/$defs/element" },
+        ["interactions"] = new JsonObject
+        {
+            [TypeKey] = ArrayType,
+            [ItemsKey] = Ref("interaction"),
+            [DescriptionKey] = "The view model's interactions the view answers while bound, with a dialog or the file chooser.",
+        },
+    };
+
     /// <summary>Builds one element's schema: its description, its members and, for a panel, its children.</summary>
     /// <param name="type">The element type.</param>
     /// <param name="docs">The documentation.</param>
@@ -210,6 +230,8 @@ internal static partial class LayoutSchema
         if (type.IsAssignableTo(typeof(IPanel)))
         {
             properties["children"] = new JsonObject { [TypeKey] = ArrayType, [ItemsKey] = Ref("element"), [DescriptionKey] = ChildrenOf(type) };
+            properties["itemViews"] = ViewBinding(true);
+            properties["contentView"] = ViewBinding(false);
         }
 
         foreach (var member in MembersOf(type))
@@ -331,18 +353,19 @@ internal static partial class LayoutSchema
             [AdditionalKey] = false,
             [PropertiesKey] = new JsonObject
             {
-                ["bind"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The view model member. An IObservable<T> is followed; a plain member is read once." },
+                ["bind"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = PathAbout },
                 ["mode"] = new JsonObject { ["enum"] = new JsonArray("oneWay", "twoWay", "oneTime"), [DescriptionKey] = TwoWayAbout },
-                ["invert"] = new JsonObject { [TypeKey] = "boolean", [DescriptionKey] = "Turns a bool over on the way." },
+                ["invert"] = new JsonObject { [TypeKey] = BooleanType, [DescriptionKey] = "Turns a bool over on the way." },
             },
         },
         ["signal"] = new JsonObject
         {
-            [DescriptionKey] = "The view model method or IObserver<T> member the element's signal reaches.",
-            [OneOfKey] = new JsonArray(new JsonObject { [TypeKey] = StringType }, Ref(BindingName)),
+            [DescriptionKey] = "The view model method, IObserver<T> member or ICommand the element's signal reaches.",
+            [OneOfKey] = new JsonArray(new JsonObject { [TypeKey] = StringType }, Ref(BindingName), Command()),
         },
+        ["interaction"] = Interaction(),
         ["text"] = OrBinding(new JsonObject { [TypeKey] = StringType }),
-        ["flag"] = OrBinding(new JsonObject { [TypeKey] = "boolean" }),
+        ["flag"] = OrBinding(new JsonObject { [TypeKey] = BooleanType }),
         [NumberType] = OrBinding(new JsonObject { [TypeKey] = NumberType }),
         [IntegerType] = OrBinding(new JsonObject { [TypeKey] = IntegerType }),
         ["color"] = OrBinding(new JsonObject { [DescriptionKey] = ColorAbout, [OneOfKey] = new JsonArray(Hex(), Whole()) }),
@@ -360,6 +383,95 @@ internal static partial class LayoutSchema
         },
         ["treeNodes"] = OrBinding(new JsonObject { [TypeKey] = ArrayType, [ItemsKey] = Ref(TreeNodeName) }),
     };
+
+    /// <summary>Gets the schema of a signal that runs a view model command.</summary>
+    /// <returns>The schema.</returns>
+    private static JsonObject Command() => new()
+    {
+        [TypeKey] = ObjectType,
+        [RequiredKey] = new JsonArray("command"),
+        [AdditionalKey] = false,
+        [PropertiesKey] = new JsonObject
+        {
+            ["command"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to an ICommand. The element is enabled while the command can run." },
+            ["parameter"] = new JsonObject
+            {
+                [DescriptionKey] = "What each run takes: a literal, or a binding to a path's latest value. Without one, the signal's value when the command takes it.",
+                [OneOfKey] = new JsonArray(
+                    new JsonObject { [TypeKey] = new JsonArray(StringType, NumberType, BooleanType) },
+                    Ref(BindingName)),
+            },
+        },
+    };
+
+    /// <summary>Gets the schema of a panel's view binding.</summary>
+    /// <param name="items">Whether it shows a view per item, which can follow a selection.</param>
+    /// <returns>The schema.</returns>
+    private static JsonObject ViewBinding(bool items)
+    {
+        var properties = new JsonObject
+        {
+            ["bind"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = PathAbout },
+            ["view"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The class of the one layout to use; without it, the layout whose view model fits best." },
+        };
+        if (items)
+        {
+            properties["selected"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the selected item, kept in step with the panel's selection." };
+        }
+
+        var about = items
+            ? "Shows a view of each item of the collection the path gives, following its changes."
+            : "Shows a view of the view model the path gives, swapped when it changes.";
+        return new JsonObject
+        {
+            [DescriptionKey] = about,
+            [OneOfKey] = new JsonArray(
+                new JsonObject { [TypeKey] = StringType },
+                new JsonObject { [TypeKey] = ObjectType, [RequiredKey] = new JsonArray("bind"), [AdditionalKey] = false, [PropertiesKey] = properties }),
+        };
+    }
+
+    /// <summary>Gets the schema of an interaction the view answers.</summary>
+    /// <returns>The schema.</returns>
+    private static JsonObject Interaction()
+    {
+        var filter = new JsonObject
+        {
+            [TypeKey] = ObjectType,
+            [AdditionalKey] = false,
+            [PropertiesKey] = new JsonObject
+            {
+                ["name"] = new JsonObject { [TypeKey] = StringType },
+                ["patterns"] = new JsonObject { [TypeKey] = ArrayType, [ItemsKey] = new JsonObject { [TypeKey] = StringType } },
+            },
+        };
+        var chooser = new JsonObject
+        {
+            [TypeKey] = ObjectType,
+            [AdditionalKey] = false,
+            [DescriptionKey] = "Answers with the file chooser: the chosen paths, or the first of them.",
+            [PropertiesKey] = new JsonObject
+            {
+                ["title"] = new JsonObject { [TypeKey] = StringType },
+                ["multiple"] = new JsonObject { [TypeKey] = BooleanType },
+                ["folders"] = new JsonObject { [TypeKey] = BooleanType },
+                ["save"] = new JsonObject { [TypeKey] = BooleanType },
+                ["filters"] = new JsonObject { [TypeKey] = ArrayType, [ItemsKey] = filter },
+            },
+        };
+        return new JsonObject
+        {
+            [TypeKey] = ObjectType,
+            [RequiredKey] = new JsonArray("bind"),
+            [AdditionalKey] = false,
+            [PropertiesKey] = new JsonObject
+            {
+                ["bind"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The view model member with a RegisterHandler, such as a ReactiveUI Interaction." },
+                ["view"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The class of the layout that shows the input as a dialog." },
+                ["files"] = chooser,
+            },
+        };
+    }
 
     /// <summary>Describes a panel's children.</summary>
     /// <param name="type">The panel type.</param>
