@@ -59,6 +59,10 @@
         "invert": {
           "type": "boolean",
           "description": "Turns a bool over on the way."
+        },
+        "convert": {
+          "type": "string",
+          "description": "The full name of a static method that turns each value into the one the element takes, such as MyApp.Views.Pictures.ToImage; one way only."
         }
       }
     },

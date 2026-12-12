@@ -14,9 +14,13 @@ namespace HyperPresentation.Controls.Generator;
 /// <param name="Mode">Which way values go.</param>
 /// <param name="ModeGiven">Whether the layout wrote the mode.</param>
 /// <param name="Invert">Whether a bool is turned over on the way.</param>
+/// <param name="Convert">The <c>convert</c> member's value, the static method that turns each value into the element's, or <see langword="null"/>.</param>
 [DebuggerDisplay("BindingOptions: {Member} {Mode}")]
-internal sealed record BindingOptions(string Member, TextSpan Span, BindingMode Mode, bool ModeGiven, bool Invert)
+internal sealed record BindingOptions(string Member, TextSpan Span, BindingMode Mode, bool ModeGiven, bool Invert, JsonNode? Convert)
 {
+    /// <summary>The binding member that names a converter.</summary>
+    internal const string ConvertKey = "convert";
+
     /// <summary>The binding member that names the mode.</summary>
     private const string ModeKey = "mode";
 
@@ -39,6 +43,7 @@ internal sealed record BindingOptions(string Member, TextSpan Span, BindingMode 
         var mode = BindingMode.OneWay;
         var given = false;
         var invert = false;
+        JsonNode? convert = null;
         foreach (var member in node.Members)
         {
             switch (member.Name)
@@ -61,6 +66,12 @@ internal sealed record BindingOptions(string Member, TextSpan Span, BindingMode 
                     break;
                 }
 
+                case ConvertKey:
+                {
+                    convert = member.Value;
+                    break;
+                }
+
                 default:
                 {
                     context.Report(Diagnostics.UnknownMember, member.NameSpan, member.Name);
@@ -69,7 +80,7 @@ internal sealed record BindingOptions(string Member, TextSpan Span, BindingMode 
             }
         }
 
-        return new(bind.Value.Text, bind.Value.Span, mode, given, invert);
+        return new(bind.Value.Text, bind.Value.Span, mode, given, invert, convert);
     }
 
     /// <summary>Reads a mode.</summary>

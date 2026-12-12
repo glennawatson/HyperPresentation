@@ -59,6 +59,7 @@ A nullable property takes the same values as its underlying type. A value of any
 | `bind` | A path through the view model, such as `Title` or `SelectedTab.Document.Title`. Each step is a property or field. The first step can also be a static property or field of the view model, such as a list of choices, which is read once. A step that is an `IObservable<T>` is followed. A step on an object that implements `INotifyPropertyChanged` is followed through its change reports, as a ReactiveUI `[Reactive]` property is. Any other step is read once when bound; a path of one such step warns (HUI015) unless the mode says so. |
 | `mode` | `oneWay` (the default), `oneTime`, or `twoWay`. Two-way also writes the user's changes back, to a member that is both `IObservable<T>` and `IObserver<T>`, such as a `Signal<T>`, or to a settable property. On a longer path, changes go to the last step of the latest owner. |
 | `invert` | Turns a `bool` over on the way, both ways. |
+| `convert` | The full name of a static method, such as `MyApp.Views.Pictures.ToImage`, that takes each value the path gives and returns the value the element takes. The generated code calls it directly. A converted binding goes one way; `invert` applies after it. |
 
 When a step of a path gives `null`, the element gets the property type's default until the step gives an object again. When an earlier step changes, the binding stops following the old owner and follows the new one.
 

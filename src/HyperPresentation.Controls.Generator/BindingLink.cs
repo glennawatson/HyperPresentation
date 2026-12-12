@@ -14,5 +14,12 @@ namespace HyperPresentation.Controls.Generator;
 /// <param name="Property">The element's bound property.</param>
 /// <param name="Path">The resolved path.</param>
 /// <param name="Options">What the binding asks for.</param>
+/// <param name="Converter">The converter the values go through, or <see langword="null"/> for none.</param>
 [DebuggerDisplay("BindingLink: {Property.Name} to {Options.Member}")]
-internal sealed record BindingLink(LayoutContext Context, ViewPlan Plan, ElementPlan Element, IPropertySymbol Property, PathPlan Path, BindingOptions Options);
+internal sealed record BindingLink(LayoutContext Context, ViewPlan Plan, ElementPlan Element, IPropertySymbol Property, PathPlan Path, BindingOptions Options, Converter? Converter)
+{
+    /// <summary>Writes the C# that turns a value the path gives into the one the element takes: converted when asked, then turned over when asked.</summary>
+    /// <param name="value">The C# for the value.</param>
+    /// <returns>The C# for the element's value.</returns>
+    internal string Shown(string value) => (Options.Invert ? "!" : string.Empty) + (Converter is { } converter ? converter.Call(value) : value);
+}

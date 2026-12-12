@@ -401,6 +401,11 @@ internal static partial class LayoutSchema
                 ["bind"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = PathAbout },
                 ["mode"] = new JsonObject { ["enum"] = new JsonArray("oneWay", "twoWay", "oneTime"), [DescriptionKey] = TwoWayAbout },
                 ["invert"] = new JsonObject { [TypeKey] = BooleanType, [DescriptionKey] = "Turns a bool over on the way." },
+                ["convert"] = new JsonObject
+                {
+                    [TypeKey] = StringType,
+                    [DescriptionKey] = "The full name of a static method that turns each value into the one the element takes, such as MyApp.Views.Pictures.ToImage; one way only.",
+                },
             },
         },
         ["signal"] = new JsonObject

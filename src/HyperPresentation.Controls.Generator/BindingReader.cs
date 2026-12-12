@@ -41,10 +41,12 @@ internal static class BindingReader
             return;
         }
 
-        if (PathReader.Resolve(context, options.Member, options.Span) is not { } path)
+        if (PathReader.Resolve(context, options.Member, options.Span) is not { } resolved || Convert(context, options, resolved) is not { } converted)
         {
             return;
         }
+
+        var (path, converter) = converted;
 
         if (options.Invert && property.Type.SpecialType != SpecialType.System_Boolean)
         {
@@ -53,7 +55,7 @@ internal static class BindingReader
         }
 
         element.Bound = true;
-        var link = new BindingLink(context, plan, element, property, path, options);
+        var link = new BindingLink(context, plan, element, property, path, options, converter);
         if (!ToElement(link))
         {
             return;
@@ -74,6 +76,27 @@ internal static class BindingReader
     internal static bool Fits(LayoutContext context, ITypeSymbol from, ITypeSymbol to, bool invert) =>
         invert ? from.SpecialType == SpecialType.System_Boolean && to.SpecialType == SpecialType.System_Boolean : context.Symbols.Converts(from, to);
 
+    /// <summary>Applies a binding's converter to its path: the values become the converter's results, and a converted binding goes one way.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="options">The binding's options.</param>
+    /// <param name="path">The path.</param>
+    /// <returns>The path with its converter, or <see langword="null"/> after a problem.</returns>
+    private static ConvertedPath? Convert(LayoutContext context, BindingOptions options, PathPlan path)
+    {
+        if (options.Convert is not { } convert)
+        {
+            return new(path, null);
+        }
+
+        if (options.Mode == BindingMode.TwoWay)
+        {
+            context.Report(Diagnostics.NotTwoWay, convert.Span, "a converted binding cannot write the user's changes back");
+            return null;
+        }
+
+        return ConverterReader.Read(context, convert, path.ValueType) is { } converter ? new(path with { ValueType = converter.Result }, converter) : null;
+    }
+
     /// <summary>Writes the statement that brings the view model's values to the element.</summary>
     /// <param name="link">The binding.</param>
     /// <returns><see langword="true"/> when the path fits the property.</returns>
@@ -89,10 +112,9 @@ internal static class BindingReader
         }
 
         var target = $"{link.Element.Field}!.{link.Property.Name}";
-        var not = link.Options.Invert ? "!" : string.Empty;
         if (path.IsSingle && (path.ReadOnce || link.Options.Mode == BindingMode.OneTime) && context.Symbols.ObservedBy(path.LastType) is null)
         {
-            link.Plan.Bindings.Add($"{target} = {not}{path.Root}.{path.Last.Name};");
+            link.Plan.Bindings.Add($"{target} = {link.Shown($"{path.Root}.{path.Last.Name}")};");
             if (link.Options.Mode == BindingMode.OneWay)
             {
                 context.Report(Diagnostics.ReadOnce, link.Options.Span, context.ViewModel!.ToDisplayString(), path.Last.Name);
@@ -101,7 +123,7 @@ internal static class BindingReader
             return true;
         }
 
-        link.Plan.Bindings.Add($"bindings.Add({path.Observable}.SubscribeSafe(value => {target} = {not}value, {ErrorHandler}));");
+        link.Plan.Bindings.Add($"bindings.Add({path.Observable}.SubscribeSafe(value => {target} = {link.Shown("value")}, {ErrorHandler}));");
         return true;
     }
 

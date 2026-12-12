@@ -39,7 +39,10 @@ public sealed class BindingFeatureTests
           { "type": "ListView", "itemList": { "bind": "Items" } },
           { "type": "ComboBox", "items": { "bind": "Choices", "mode": "oneTime" } },
           { "type": "Label", "text": { "bind": "Shared", "mode": "oneTime" } },
-          { "type": "Label", "text": { "bind": "SharedItem.Name" } }
+          { "type": "Label", "text": { "bind": "SharedItem.Name" } },
+          { "type": "Label", "text": { "bind": "Index", "convert": "Sample.Shows.Text" } },
+          { "type": "Label", "text": { "bind": "Index", "mode": "oneTime", "convert": "Sample.Shows.Text" } },
+          { "type": "Label", "isVisible": { "bind": "Plain", "convert": "Sample.Shows.Filled", "invert": true } }
         ] }
         """;
 
@@ -91,6 +94,9 @@ public sealed class BindingFeatureTests
         await Assert.That(generated).Contains("static item => item.ToString()");
         await Assert.That(generated).Contains("= global::Sample.Hub.Choices;");
         await Assert.That(generated).Contains("(global::Sample.Hub.SharedItem)");
+        await Assert.That(generated).Contains("= global::Sample.Shows.Text(value)");
+        await Assert.That(generated).Contains("= global::Sample.Shows.Text(viewModel.Index)");
+        await Assert.That(generated).Contains("= !global::Sample.Shows.Filled(value)");
         await Assert.That(generated).Contains("static item => item.Count.ToString()");
         await Assert.That(generated).Contains("static item => item.Size?.ToString()");
         await Assert.That(generated).Contains("static item => item.Owner?.ToString()");
@@ -169,11 +175,24 @@ public sealed class BindingFeatureTests
         await Assert.That(outcome.Errors).IsEmpty();
     }
 
-    /// <summary>Verifies that a mistake in a tree view's item tree is reported by its rule.</summary>
+    /// <summary>Verifies that a mistake in a binding's converter, a tree view's item tree or a list view's item list is reported by its rule.</summary>
     /// <param name="root">The root element.</param>
     /// <param name="rule">The rule expected.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Arguments("""{ "type": "TextField", "text": { "bind": "Index", "mode": "twoWay", "convert": "Sample.Shows.Text" } }""", "HUI011")]
+    [Arguments("""{ "type": "Label", "isVisible": { "bind": "Index", "convert": "Sample.Shows.Text" } }""", "HUI010")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Index", "convert": 3 } }""", "HUI005")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Index", "convert": "Nowhere" } }""", "HUI005")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Index", "convert": "Sample.Nowhere.Text" } }""", "HUI005")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Index", "convert": "Sample.Shows.Missing" } }""", "HUI005")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Index", "convert": "Sample.Shows.Nothing" } }""", "HUI005")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Index", "convert": "Sample.Shows.Pair" } }""", "HUI005")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Index", "convert": "Sample.Shows.Generic" } }""", "HUI005")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Index", "convert": "Sample.Shows.Hidden" } }""", "HUI005")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Index", "convert": "Sample.Shows.ByRef" } }""", "HUI005")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Index", "convert": "Sample.Shows.Instance" } }""", "HUI005")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Plain", "convert": "Sample.Shows.Text" } }""", "HUI005")]
     [Arguments("""{ "type": "Column", "itemTree": { "bind": "Nodes", "text": "Title" } }""", "HUI004")]
     [Arguments("""{ "type": "TreeView", "itemTree": "Nodes" }""", "HUI005")]
     [Arguments("""{ "type": "TreeView", "itemTree": { "text": "Title" } }""", "HUI005")]
@@ -198,7 +217,7 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "Plain" } }""", "HUI023")]
     [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "a..b" } }""", "HUI005")]
     [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "Missing" } }""", "HUI009")]
-    public async Task ItemTreeMistake_IsReported(string root, string rule)
+    public async Task ConverterOrRowsMistake_IsReported(string root, string rule)
     {
         var outcome = BindingSamples.Run(BindingSamples.Hub(root, "[]"));
 
