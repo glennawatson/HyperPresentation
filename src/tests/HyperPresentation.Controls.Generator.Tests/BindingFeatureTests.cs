@@ -44,7 +44,11 @@ public sealed class BindingFeatureTests
           { "bind": "Asked", "view": "Sample.ItemView" },
           { "bind": "AskedField", "view": "Sample.ItemView" },
           { "bind": "Requested", "files": { } },
-          { "bind": "Named", "files": { "save": true, "title": 3, "filters": [ { "name": "Any" }, { "patterns": [ "*" ] } ] } }
+          { "bind": "Named", "files": { "save": true, "title": 3, "filters": [ { "name": "Any" }, { "patterns": [ "*" ] } ] } },
+          { "bind": "Prompted", "viewModel": "Sample.Choice" },
+          { "bind": "Wrapped", "viewModel": "Sample.Choice", "view": "Sample.ChoiceView" },
+          { "bind": "Asked", "viewModel": "Sample.Choice" },
+          { "bind": "Counted", "viewModel": "Sample.Choice" }
         ]
         """;
 
@@ -68,6 +72,11 @@ public sealed class BindingFeatureTests
         await Assert.That(generated).Contains("ItemViews.Bind<global::Sample.Item>");
         await Assert.That(generated).Contains("ContentViews.Bind<global::Sample.Item>");
         await Assert.That(generated).Contains("FileDialogViews.Show");
+
+        // A dialog view model built from the input answers, once accepted, with its result or itself.
+        await Assert.That(generated).Contains("var dialogModel = new global::Sample.Choice(context.Input);");
+        await Assert.That(generated).Contains("accepted ? dialogModel.Result : default!");
+        await Assert.That(generated).Contains("accepted ? dialogModel : default!");
         await Assert.That(generated.IndexOf("global::Sample.Special view0", StringComparison.Ordinal)).IsGreaterThan(0);
     }
 
@@ -117,6 +126,11 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "type": "Column", "contentView": { "bind": "Current", "selected": "Current" } }""", "[]", "HUI021")]
     [Arguments("""{ "type": "TabView", "itemViews": { "bind": "Items", "selected": 3 } }""", "[]", "HUI021")]
     [Arguments("""{ "type": "Label", "text": { "bind": "Close" } }""", "[]", "HUI009")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "Asked", "viewModel": "Sample.Nowhere" } ]""", "HUI005")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "Asked", "viewModel": 3 } ]""", "HUI005")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "Files", "viewModel": "Sample.Choice" } ]""", "HUI005")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "Asked", "viewModel": "Sample.Item" } ]""", "HUI005")]
+    [Arguments("""{ "type": "Column" }""", """[ { "bind": "Asked", "viewModel": "Sample.Unshown" } ]""", "HUI022")]
     public async Task FeatureMistake_IsReported(string root, string interactions, string rule)
     {
         var outcome = BindingSamples.Run(BindingSamples.Hub(root, interactions));

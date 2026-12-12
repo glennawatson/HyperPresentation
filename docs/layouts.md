@@ -101,12 +101,15 @@ The element is enabled only while `CanExecute` says the command can run, and fol
 ```json
 "interactions": [
   { "bind": "ConfirmClose", "view": "MyApp.Views.ConfirmView" },
+  { "bind": "AskName", "viewModel": "MyApp.NamePromptViewModel" },
   { "bind": "PickFiles", "files": { "title": "Open", "multiple": true, "filters": [ { "name": "PDF", "patterns": [ "*.pdf" ] } ] } },
   { "bind": "PickSavePath", "files": { "title": "Save as", "save": true } }
 ]
 ```
 
 With `view`, or with a layout whose view model fits the input, the input is shown in that view as a dialog over the window. A layout whose root is a `Dialog` is shown as it is; any other root is put in a new dialog. A `Button` with `"dialogAction": "accept"` or `"cancel"` closes it. The output is whether it was accepted for a `bool`, the input when it fits, the input's `Result` when it has one that fits, and the output type's default otherwise.
+
+With `viewModel`, a new instance of that class is built from the input through its public constructor that takes the input, and its view is shown in the same way. This suits an input that is a plain request record and a view model that holds what the user types. Once accepted, the output is the built view model when it fits, or its `Result`; a cancelled dialog answers with the output type's default, and a `bool` output is whether it was accepted.
 
 With `files`, the window's system file chooser is shown, or a drawn one where the system has none. `title`, `multiple`, `folders`, `save` and `filters` set the request; an input that is a `FilePickerRequest` is used as it is, and a `string` input is the name a save suggests. The output is the chosen paths as a `string[]`, or the first as a `string`.
 

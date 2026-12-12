@@ -38,7 +38,16 @@ internal static class BindingSamples
 
         public sealed class Choice
         {
+            public Choice() { }
+            public Choice(Item item) => Result = item.Name;
+            public Choice(Item item, int count) => Result = item.Name + count;
+            private Choice(int count) => Result = count.ToString();
             public string Result { get; } = "";
+        }
+
+        public sealed class Unshown
+        {
+            public Unshown(Item item) { }
         }
 
         public sealed class ItemCommand : System.Windows.Input.ICommand
@@ -115,6 +124,8 @@ internal static class BindingSamples
             public Wrong Broken { get; } = new();
             public Odd OddOne { get; } = new();
             public Ask<Item, bool> AskedField = new();
+            public Ask<Item, string> Prompted { get; } = new();
+            public Ask<Item, Choice> Wrapped { get; } = new();
             public void Close(Item item) => PropertyChanged?.Invoke(this, new(nameof(Current)));
         }
         """;

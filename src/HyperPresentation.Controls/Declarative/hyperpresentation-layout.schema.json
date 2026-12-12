@@ -116,6 +116,10 @@
           "type": "string",
           "description": "The class of the layout that shows the input as a dialog."
         },
+        "viewModel": {
+          "type": "string",
+          "description": "A class built from the input to show in its place; accepted, the dialog answers with it or its Result."
+        },
         "files": {
           "type": "object",
           "additionalProperties": false,

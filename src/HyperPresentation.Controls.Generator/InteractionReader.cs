@@ -36,6 +36,12 @@ internal static class InteractionReader
     /// <summary>The C# that names the request's input in a handler.</summary>
     private const string Input = "context.Input";
 
+    /// <summary>The interaction member that names a view model to build from the input and show.</summary>
+    private const string DialogModelKey = "viewModel";
+
+    /// <summary>The C# that names the view model built from the input.</summary>
+    private const string Model = "dialogModel";
+
     /// <summary>Reads the interactions.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="plan">The view's plan.</param>
@@ -104,15 +110,93 @@ internal static class InteractionReader
     private static string ViewAnswer(LayoutContext context, InteractionShape shape, JsonNode node, JsonNode bind)
     {
         var view = node.Member("view")?.Value is { Kind: JsonKind.String } named ? named.Text : string.Empty;
+        if (node.Member(DialogModelKey) is { } wrapped)
+        {
+            return WrappedAnswer(context, shape, wrapped.Value, view, bind);
+        }
+
         if (ViewFactory.Build(context, shape.Input, view, Input, bind.Span) is not { } create)
         {
             return string.Empty;
         }
 
         var output = Output(context, shape);
+        return $"{Select}({Show(create, bind)}, accepted => {{ context.SetOutput({output}); return accepted; }})";
+    }
+
+    /// <summary>Writes the answer that builds a view model from the input and shows its view as a dialog.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="shape">The interaction's input and output.</param>
+    /// <param name="wrapped">The <c>viewModel</c> value: the class to build.</param>
+    /// <param name="view">The class of the one view to use, or empty to pick by type.</param>
+    /// <param name="bind">The member's name in the file.</param>
+    /// <returns>C# for the handler's body, or empty after a problem.</returns>
+    private static string WrappedAnswer(LayoutContext context, InteractionShape shape, JsonNode wrapped, string view, JsonNode bind)
+    {
+        var type = wrapped.Kind == JsonKind.String ? context.Symbols.Compilation.GetTypeByMetadataName(wrapped.Text) : null;
+        if (type is null || !TakesInput(context, type, shape.Input))
+        {
+            context.Report(Diagnostics.WrongValue, wrapped.Span, $"\"{DialogModelKey}\" names a class with a public constructor that takes {shape.Input.ToDisplayString()}");
+            return string.Empty;
+        }
+
+        if (ViewFactory.Build(context, type, view, Model, bind.Span) is not { } create)
+        {
+            return string.Empty;
+        }
+
+        var output = WrappedOutput(context, type, shape);
+        return $"{{ var {Model} = new {Names.Type(type)}({Input}); return {Select}({Show(create, bind)}, accepted => {{ context.SetOutput({output}); return accepted; }}); }}";
+    }
+
+    /// <summary>Writes the call that shows a view as a dialog.</summary>
+    /// <param name="create">The C# that builds and binds the view, or gives <see langword="null"/>.</param>
+    /// <param name="bind">The member's name in the file.</param>
+    /// <returns>C# for the dialog's observable acceptance.</returns>
+    private static string Show(string create, JsonNode bind)
+    {
         var missing = Names.Literal($"No view shows the input of {bind.Text}.");
-        var show = $"{Dialogs}(Content, () => ({create}) ?? throw new global::System.InvalidOperationException({missing}))";
-        return $"{Select}({show}, accepted => {{ context.SetOutput({output}); return accepted; }})";
+        return $"{Dialogs}(Content, () => ({create}) ?? throw new global::System.InvalidOperationException({missing}))";
+    }
+
+    /// <summary>Finds whether a class has a public constructor that takes one value of the input's type.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="type">The class.</param>
+    /// <param name="input">The input's type.</param>
+    /// <returns><see langword="true"/> when the input can build it.</returns>
+    private static bool TakesInput(LayoutContext context, INamedTypeSymbol type, ITypeSymbol input)
+    {
+        foreach (var constructor in type.InstanceConstructors)
+        {
+            if (constructor is { DeclaredAccessibility: Accessibility.Public, Parameters.Length: 1 } && context.Symbols.Converts(input, constructor.Parameters[0].Type))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Writes the output a built view model's dialog answers with: its acceptance, or when accepted the view model or its result.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="type">The built view model's class.</param>
+    /// <param name="shape">The interaction's input and output.</param>
+    /// <returns>C# for the output, from <c>accepted</c> and the built view model.</returns>
+    private static string WrappedOutput(LayoutContext context, INamedTypeSymbol type, InteractionShape shape)
+    {
+        if (shape.Output.SpecialType == SpecialType.System_Boolean)
+        {
+            return "accepted";
+        }
+
+        if (context.Symbols.Converts(type, shape.Output))
+        {
+            return $"accepted ? {Model} : default!";
+        }
+
+        return ViewModelMembers.ValueOf(context, type, "Result") is { } result && context.Symbols.Converts(ViewModelMembers.TypeOf(result), shape.Output)
+            ? $"accepted ? {Model}.Result : default!"
+            : "default!";
     }
 
     /// <summary>Writes the answer that shows the file chooser.</summary>
