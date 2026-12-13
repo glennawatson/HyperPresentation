@@ -37,11 +37,11 @@ public sealed partial class Breadcrumb
     /// <summary>Gets the places the user goes back to, by their place in <see cref="Items"/>.</summary>
     public IObservable<int> Activated => _activated;
 
-    /// <summary>Gets or sets the place under the pointer, or -1.</summary>
-    internal int HoverCrumb { get; set; } = -1;
+    /// <summary>Gets the place under the pointer, or -1.</summary>
+    public int HoverCrumb { get; internal set; } = -1;
 
-    /// <summary>Gets or sets the place the keyboard is on.</summary>
-    internal int FocusCrumb { get; set; }
+    /// <summary>Gets the place the keyboard is on.</summary>
+    public int FocusCrumb { get; internal set; }
 
     /// <summary>Goes back to a place as the user would, and signals. The place the user is in already is not a link.</summary>
     /// <param name="index">The place.</param>

@@ -107,13 +107,13 @@ public sealed partial class ListView
     public IObservable<int> Activated => _activated;
 
     /// <summary>Gets the checked rows.</summary>
-    internal HashSet<int> CheckedRows { get; } = [];
+    public HashSet<int> CheckedRows { get; } = [];
 
-    /// <summary>Gets or sets how far the rows are scrolled up, in device pixels.</summary>
-    internal double Scroll { get; set; }
+    /// <summary>Gets how far the rows are scrolled up, in device pixels.</summary>
+    public double Scroll { get; internal set; }
 
-    /// <summary>Gets or sets the row under the pointer, or -1.</summary>
-    internal int HoverRow { get; set; } = -1;
+    /// <summary>Gets the row under the pointer, or -1.</summary>
+    public int HoverRow { get; internal set; } = -1;
 
     /// <summary>Chooses a row as the user would, signalling the choice.</summary>
     /// <param name="index">The row.</param>

@@ -47,7 +47,7 @@ public readonly record struct InputConventions(KeyModifiers Word, bool CommandAr
     /// <param name="isMacOS">Whether the platform is macOS.</param>
     /// <param name="isWindows">Whether the platform is Windows.</param>
     /// <returns>The conventions.</returns>
-    internal static InputConventions Detect(string? desktop, bool isMacOS, bool isWindows)
+    public static InputConventions Detect(string? desktop, bool isMacOS, bool isWindows)
     {
         if (isMacOS)
         {

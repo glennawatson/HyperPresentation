@@ -11,4 +11,4 @@ namespace HyperPresentation.Controls.Elements;
 /// <param name="Depth">How many levels down it is; 0 for a root.</param>
 /// <param name="Parent">The row of the node it is under, or -1 for a root.</param>
 [DebuggerDisplay("TreeRow {Node.Text} at {Depth}")]
-internal readonly record struct TreeRow(TreeNode Node, int Depth, int Parent);
+public readonly record struct TreeRow(TreeNode Node, int Depth, int Parent);

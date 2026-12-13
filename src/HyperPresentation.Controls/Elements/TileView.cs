@@ -77,23 +77,23 @@ public sealed partial class TileView
     /// <inheritdoc/>
     public int CurrentRow => _selectedIndex < 0 ? -1 : _selectedIndex / Columns;
 
-    /// <summary>Gets or sets the tiles in a row, found from the view's width.</summary>
-    internal int Columns { get; set; } = 1;
+    /// <summary>Gets the tiles in a row, found from the view's width.</summary>
+    public int Columns { get; internal set; } = 1;
 
-    /// <summary>Gets or sets the tile under the pointer, or -1.</summary>
-    internal int HoverTile { get; set; } = -1;
+    /// <summary>Gets the tile under the pointer, or -1.</summary>
+    public int HoverTile { get; internal set; } = -1;
 
     /// <summary>Gets the surfaces of the pictures in view, by picture.</summary>
-    internal Dictionary<ImagePixels, IRenderSurface> Surfaces { get; } = [with(ReferenceEqualityComparer.Instance)];
+    public Dictionary<ImagePixels, IRenderSurface> Surfaces { get; } = [with(ReferenceEqualityComparer.Instance)];
 
     /// <summary>Gets the pictures drawn in the last frame, so the others' surfaces can be let go.</summary>
-    internal HashSet<ImagePixels> Drawn { get; } = [with(ReferenceEqualityComparer.Instance)];
+    public HashSet<ImagePixels> Drawn { get; } = [with(ReferenceEqualityComparer.Instance)];
 
     /// <summary>Gets the pictures whose surfaces are being let go, kept to make none while letting them go.</summary>
-    internal List<ImagePixels> Gone { get; } = [];
+    public List<ImagePixels> Gone { get; } = [];
 
-    /// <summary>Gets or sets the backend the surfaces were made by.</summary>
-    internal IRenderSurfaceFactory? SurfaceMaker { get; set; }
+    /// <summary>Gets the backend the surfaces were made by.</summary>
+    public IRenderSurfaceFactory? SurfaceMaker { get; internal set; }
 
     /// <summary>Makes a tile current as the user would, and signals.</summary>
     /// <param name="index">The tile.</param>

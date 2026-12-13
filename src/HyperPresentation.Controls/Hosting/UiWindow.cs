@@ -171,6 +171,23 @@ public sealed class UiWindow : IDisposable
         return ui;
     }
 
+    /// <summary>Gets the pointer shape for what is under the pointer or held: the text beam over a usable field, the two-headed arrow over a divider, otherwise the arrow.</summary>
+    /// <param name="under">The element under the pointer, or held.</param>
+    /// <param name="host">The element host.</param>
+    /// <returns>The shape.</returns>
+    public static PointerCursor CursorFor(IElement? under, ElementHost host) => under switch
+    {
+        null => PointerCursor.Arrow,
+        _ when !ElementInput.IsUsable(under) => PointerCursor.Arrow,
+        TextField => PointerCursor.Text,
+        RichLabel { HoverLink: >= 0 } => PointerCursor.Hand,
+        Canvas canvas => CanvasCursor(host, canvas),
+        SheetView { Dragging: SheetDrag.Sheets } => PointerCursor.Move,
+        SplitView { IsStacked: true } => PointerCursor.ResizeDown,
+        SplitView or Table { Resizing: >= 0 } or Table { HoverEdge: >= 0 } => PointerCursor.ResizeAcross,
+        _ => PointerCursor.Arrow,
+    };
+
     /// <summary>Changes how the window looks, such as its colours or text size, and lays the tree out again.</summary>
     /// <param name="options">The new options; the title is set again too.</param>
     public void Restyle(UiWindowOptions options)
@@ -289,23 +306,6 @@ public sealed class UiWindow : IDisposable
         Host.Dispose();
         _resources.Dispose();
     }
-
-    /// <summary>Gets the pointer shape for what is under the pointer or held: the text beam over a usable field, the two-headed arrow over a divider, otherwise the arrow.</summary>
-    /// <param name="under">The element under the pointer, or held.</param>
-    /// <param name="host">The element host.</param>
-    /// <returns>The shape.</returns>
-    internal static PointerCursor CursorFor(IElement? under, ElementHost host) => under switch
-    {
-        null => PointerCursor.Arrow,
-        _ when !ElementInput.IsUsable(under) => PointerCursor.Arrow,
-        TextField => PointerCursor.Text,
-        RichLabel { HoverLink: >= 0 } => PointerCursor.Hand,
-        Canvas canvas => CanvasCursor(host, canvas),
-        SheetView { Dragging: SheetDrag.Sheets } => PointerCursor.Move,
-        SplitView { IsStacked: true } => PointerCursor.ResizeDown,
-        SplitView or Table { Resizing: >= 0 } or Table { HoverEdge: >= 0 } => PointerCursor.ResizeAcross,
-        _ => PointerCursor.Arrow,
-    };
 
     /// <summary>Releases this window's video without disturbing newer playback started in another window.</summary>
     /// <param name="view">The video view.</param>

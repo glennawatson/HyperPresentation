@@ -13,7 +13,7 @@ namespace HyperPresentation.Controls.Shapes;
 /// Draws one piece of the soft shadow under a menu or tool tip. A whole rounded box is filled and blurred, and the piece is cut
 /// from it: a corner, or one pixel wide slice of an edge that is stretched along the side.
 /// </summary>
-internal static class ShadowRaster
+public static class ShadowRaster
 {
     /// <summary>The bytes per pixel.</summary>
     private const int BytesPerPixel = 4;
@@ -27,7 +27,7 @@ internal static class ShadowRaster
     /// <summary>Gets the size of the tile a piece needs.</summary>
     /// <param name="key">The piece.</param>
     /// <returns>The tile size.</returns>
-    internal static TileSize SizeOf(in ShadowKey key)
+    public static TileSize SizeOf(in ShadowKey key)
     {
         var corner = key.Reach + key.Radius;
         return key.Part switch
@@ -42,7 +42,7 @@ internal static class ShadowRaster
     /// <param name="target">The tile, <see cref="SizeOf"/> in size.</param>
     /// <param name="key">The piece.</param>
     /// <returns><see langword="true"/>, as the tile always holds the piece.</returns>
-    internal static bool Write(RenderTarget target, in ShadowKey key)
+    public static bool Write(RenderTarget target, in ShadowKey key)
     {
         // A reach or radius below zero is drawn as none, and the square is never smaller than the tile cut from it.
         var piece = key with { Reach = Math.Max(0, key.Reach), Radius = Math.Max(0, key.Radius) };
@@ -75,19 +75,19 @@ internal static class ShadowRaster
     /// <summary>Gets the side of the box that is blurred, wide enough that a straight run of edge lies between its corners.</summary>
     /// <param name="key">The piece.</param>
     /// <returns>The side in pixels.</returns>
-    internal static int BoxSideOf(in ShadowKey key) => Sides * (key.Reach + key.Radius);
+    public static int BoxSideOf(in ShadowKey key) => Sides * (key.Reach + key.Radius);
 
     /// <summary>Gets the side of the square holding the blurred box and its reach on every side.</summary>
     /// <param name="key">The piece.</param>
     /// <returns>The side in pixels.</returns>
-    internal static int SideOf(in ShadowKey key) => BoxSideOf(in key) + (Sides * key.Reach);
+    public static int SideOf(in ShadowKey key) => BoxSideOf(in key) + (Sides * key.Reach);
 
     /// <summary>Gets where a piece lies in the square holding the blurred box.</summary>
     /// <param name="part">The piece.</param>
     /// <param name="size">The piece's tile size, no larger than the square.</param>
     /// <param name="side">The side of the square.</param>
     /// <returns>The piece's area.</returns>
-    internal static ImageRectangle AreaOf(ShadowPart part, TileSize size, int side)
+    public static ImageRectangle AreaOf(ShadowPart part, TileSize size, int side)
     {
         var far = side - size.Width;
         var low = side - size.Height;

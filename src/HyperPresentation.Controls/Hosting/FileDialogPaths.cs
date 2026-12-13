@@ -8,7 +8,7 @@ using HyperPresentation.Windowing.Windows;
 namespace HyperPresentation.Controls.Hosting;
 
 /// <summary>Resolves folders, filters and chosen paths for <see cref="FileDialogs"/>.</summary>
-internal static class FileDialogPaths
+public static class FileDialogPaths
 {
     /// <summary>The suffix shown after a folder's name.</summary>
     private const string FolderSuffix = "/";
@@ -19,18 +19,18 @@ internal static class FileDialogPaths
     /// <summary>Picks a valid starting directory: the requested one when it exists, otherwise the current directory.</summary>
     /// <param name="requested">The requested starting directory.</param>
     /// <returns>An existing directory path.</returns>
-    internal static string StartFolder(string? requested) =>
+    public static string StartFolder(string? requested) =>
         !string.IsNullOrWhiteSpace(requested) && Directory.Exists(requested) ? Path.GetFullPath(requested) : Environment.CurrentDirectory;
 
     /// <summary>Gets a folder's parent directory, or the folder itself at a root.</summary>
     /// <param name="folder">The directory path.</param>
     /// <returns>The parent directory, or <paramref name="folder"/> when at the root.</returns>
-    internal static string ParentOrSelf(string folder) => Directory.GetParent(folder)?.FullName ?? folder;
+    public static string ParentOrSelf(string folder) => Directory.GetParent(folder)?.FullName ?? folder;
 
     /// <summary>Gets the heading of a drawn file chooser when the request leaves <see cref="FilePickerRequest.Title"/> empty.</summary>
     /// <param name="request">The request.</param>
     /// <returns>The heading.</returns>
-    internal static string TitleOf(FilePickerRequest request)
+    public static string TitleOf(FilePickerRequest request)
     {
         if (!string.IsNullOrEmpty(request.Title))
         {
@@ -53,7 +53,7 @@ internal static class FileDialogPaths
     /// <summary>Gets the label of the primary accept button for a drawn file chooser.</summary>
     /// <param name="request">The request.</param>
     /// <returns>The button text.</returns>
-    internal static string AcceptLabel(FilePickerRequest request)
+    public static string AcceptLabel(FilePickerRequest request)
     {
         if (request.Directories)
         {
@@ -66,7 +66,7 @@ internal static class FileDialogPaths
     /// <summary>Builds the filter choices offered by a drawn file chooser, adding an all-files choice when none is present.</summary>
     /// <param name="filters">The request's filters.</param>
     /// <returns>The effective filters; empty when no filtering was asked for.</returns>
-    internal static FileFilter[] EffectiveFilters(IReadOnlyList<FileFilter> filters)
+    public static FileFilter[] EffectiveFilters(IReadOnlyList<FileFilter> filters)
     {
         if (filters.Count == 0)
         {
@@ -87,14 +87,14 @@ internal static class FileDialogPaths
     /// <summary>Formats a filter for a combo box row.</summary>
     /// <param name="filter">The filter.</param>
     /// <returns>The display text.</returns>
-    internal static string FormatFilter(FileFilter filter) =>
+    public static string FormatFilter(FileFilter filter) =>
         filter.Patterns.Count == 0 ? filter.Name : $"{filter.Name} ({string.Join(", ", filter.Patterns)})";
 
     /// <summary>Checks whether a file name matches a filter.</summary>
     /// <param name="fileName">The file name without its directory.</param>
     /// <param name="filter">The active filter, or <see langword="null"/> to accept every file.</param>
     /// <returns><see langword="true"/> when the file matches.</returns>
-    internal static bool MatchesFilter(string fileName, FileFilter? filter)
+    public static bool MatchesFilter(string fileName, FileFilter? filter)
     {
         if (filter is null || filter.Patterns.Count == 0)
         {
@@ -117,7 +117,7 @@ internal static class FileDialogPaths
     /// <param name="name">The typed name or path.</param>
     /// <param name="filter">The active filter, or <see langword="null"/>.</param>
     /// <returns>The name with an extension when the filter names a plain one.</returns>
-    internal static string ApplySaveExtension(string name, FileFilter? filter)
+    public static string ApplySaveExtension(string name, FileFilter? filter)
     {
         if (Path.HasExtension(name) || filter is null)
         {
@@ -147,7 +147,7 @@ internal static class FileDialogPaths
     /// <param name="directoriesOnly">Whether to omit files.</param>
     /// <param name="filter">The active file filter, or <see langword="null"/>.</param>
     /// <returns>The sorted entries, or empty when the directory cannot be read.</returns>
-    internal static List<FileDialogEntry> ListEntries(string folder, bool directoriesOnly, FileFilter? filter)
+    public static List<FileDialogEntry> ListEntries(string folder, bool directoriesOnly, FileFilter? filter)
     {
         try
         {

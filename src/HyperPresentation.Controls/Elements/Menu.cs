@@ -27,7 +27,7 @@ public sealed partial class Menu : IPanel
     /// <summary>Signals that the menu is opening on an element.</summary>
     /// <param name="target">The element.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal void SignalOpened(IElement target) => _opened.OnNext(target);
+    public void SignalOpened(IElement target) => _opened.OnNext(target);
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()

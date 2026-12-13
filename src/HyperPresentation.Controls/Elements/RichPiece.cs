@@ -13,4 +13,4 @@ namespace HyperPresentation.Controls.Elements;
 /// <param name="Line">The line it is on, from 0.</param>
 /// <param name="InkWidth">The width of the word without the spaces after it, which a link underlines and a click lands on.</param>
 [DebuggerDisplay("RichPiece: {Text} on line {Line}")]
-internal readonly record struct RichPiece(string Text, int Run, double X, int Line, double InkWidth);
+public readonly record struct RichPiece(string Text, int Run, double X, int Line, double InkWidth);

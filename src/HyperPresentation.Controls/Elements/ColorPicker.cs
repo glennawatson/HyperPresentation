@@ -69,7 +69,7 @@ public sealed partial class ColorPicker
     public IObservable<uint> ColorChanged => _colorChanged;
 
     /// <summary>Gets the chosen colour's place in the set, or -1.</summary>
-    internal int SelectedIndex
+    public int SelectedIndex
     {
         get
         {
@@ -85,8 +85,8 @@ public sealed partial class ColorPicker
         }
     }
 
-    /// <summary>Gets or sets the swatch under the pointer, or -1.</summary>
-    internal int HoverSwatch { get; set; } = -1;
+    /// <summary>Gets the swatch under the pointer, or -1.</summary>
+    public int HoverSwatch { get; internal set; } = -1;
 
     /// <summary>Chooses the colour at a place in the set as the user would, and signals.</summary>
     /// <param name="index">The colour's place.</param>

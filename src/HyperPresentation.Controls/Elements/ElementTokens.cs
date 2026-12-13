@@ -11,18 +11,18 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Measures, draws, drives and names the small stand-ins: <see cref="Tag"/>, <see cref="Avatar"/> and <see cref="Skeleton"/>.</summary>
-internal static class ElementTokens
+public static class ElementTokens
 {
     /// <summary>Gets whether an element kept here takes the keyboard: a tag the user can turn on or remove does.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool TakesKeyboard(IElement element) => element is Tag { IsCheckable: true } or Tag { IsRemovable: true };
+    public static bool TakesKeyboard(IElement element) => element is Tag { IsCheckable: true } or Tag { IsRemovable: true };
 
     /// <summary>Measures an element kept here.</summary>
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
     /// <returns>The size, or <see langword="null"/> for another kind.</returns>
-    internal static ControlSize? Measure(ControlLook look, IElement element) => element switch
+    public static ControlSize? Measure(ControlLook look, IElement element) => element switch
     {
         Tag tag => TokenPainter.MeasureTag(look, tag.Text, tag.IsRemovable),
         Avatar => TokenPainter.MeasureAvatar(look),
@@ -33,7 +33,7 @@ internal static class ElementTokens
     /// <summary>Gets whether an element kept here stretches across a column: a skeleton of text or a block does.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool Stretches(IElement element) => element is Skeleton { Shape: not SkeletonShape.Circle };
+    public static bool Stretches(IElement element) => element is Skeleton { Shape: not SkeletonShape.Circle };
 
     /// <summary>Draws an element kept here.</summary>
     /// <param name="pass">The frame.</param>
@@ -41,7 +41,7 @@ internal static class ElementTokens
     /// <param name="element">The element.</param>
     /// <param name="state">Its state.</param>
     /// <returns><see langword="true"/> when it was one.</returns>
-    internal static bool Draw(IFramePass pass, ControlLook look, IElement element, ControlState state)
+    public static bool Draw(IFramePass pass, ControlLook look, IElement element, ControlState state)
     {
         switch (element)
         {
@@ -77,7 +77,7 @@ internal static class ElementTokens
     /// <param name="element">The element.</param>
     /// <param name="x">Where the click came up, across.</param>
     /// <returns><see langword="true"/> when it was a tag.</returns>
-    internal static bool Click(ControlLook look, IElement element, double x)
+    public static bool Click(ControlLook look, IElement element, double x)
     {
         if (element is not Tag tag)
         {
@@ -100,7 +100,7 @@ internal static class ElementTokens
     /// <param name="element">The element.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(IElement element, Key key)
+    public static bool Key(IElement element, Key key)
     {
         switch (element)
         {
@@ -128,7 +128,7 @@ internal static class ElementTokens
     /// <param name="element">The element.</param>
     /// <param name="x">The pointer's x.</param>
     /// <returns><see langword="true"/> when the lit part changed.</returns>
-    internal static bool Hover(ControlLook look, IElement element, double x)
+    public static bool Hover(ControlLook look, IElement element, double x)
     {
         if (element is not Tag { IsRemovable: true } tag)
         {
@@ -148,7 +148,7 @@ internal static class ElementTokens
 
     /// <summary>Puts out a tag's lit cross once the pointer leaves it.</summary>
     /// <param name="element">The element.</param>
-    internal static void Leave(IElement element)
+    public static void Leave(IElement element)
     {
         if (element is Tag tag)
         {
@@ -159,7 +159,7 @@ internal static class ElementTokens
     /// <summary>Gets the role of an element kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The role, or <see langword="null"/>.</returns>
-    internal static AccessibleRole? RoleOf(IElement element) => element switch
+    public static AccessibleRole? RoleOf(IElement element) => element switch
     {
         Tag { IsCheckable: true } => AccessibleRole.ToggleButton,
         Tag { IsRemovable: true } => AccessibleRole.Button,
@@ -172,7 +172,7 @@ internal static class ElementTokens
     /// <summary>Gets the name a reader speaks for an element kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The name, or <see langword="null"/>.</returns>
-    internal static string? NameOf(IElement element) => element switch
+    public static string? NameOf(IElement element) => element switch
     {
         Tag tag => tag.Text,
         Avatar avatar => avatar.Text,
@@ -183,7 +183,7 @@ internal static class ElementTokens
     /// <summary>Gets the states of an element kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The states.</returns>
-    internal static AccessibleStates StatesOf(IElement element) => element switch
+    public static AccessibleStates StatesOf(IElement element) => element switch
     {
         Tag { IsCheckable: true, IsChecked: true } => AccessibleStates.Checked | AccessibleStates.Pressed,
         Skeleton => AccessibleStates.Busy,
@@ -194,7 +194,7 @@ internal static class ElementTokens
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
     /// <returns>The colour.</returns>
-    internal static uint BackdropOf(ControlLook look, IElement element)
+    public static uint BackdropOf(ControlLook look, IElement element)
     {
         for (var parent = element.Parent; parent is not null; parent = parent.Parent)
         {

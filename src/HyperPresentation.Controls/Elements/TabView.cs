@@ -69,14 +69,14 @@ public sealed partial class TabView
     /// <summary>Gets context requests on tab headers, such as right clicks.</summary>
     public IObservable<TabContextRequest> ContextRequested => _contextRequested;
 
-    /// <summary>Gets or sets the tab under the pointer, or -1.</summary>
-    internal int HoverTab { get; set; } = -1;
+    /// <summary>Gets the tab under the pointer, or -1.</summary>
+    public int HoverTab { get; internal set; } = -1;
 
-    /// <summary>Gets or sets how far the tab strip has scrolled.</summary>
-    internal double StripOffset { get; set; }
+    /// <summary>Gets how far the tab strip has scrolled.</summary>
+    public double StripOffset { get; internal set; }
 
-    /// <summary>Gets or sets the tab press captured by the pointer.</summary>
-    internal TabDrag? Drag { get; set; }
+    /// <summary>Gets the tab press captured by the pointer.</summary>
+    public TabDrag? Drag { get; internal set; }
 
     /// <summary>Opens a page as the user would, signalling the change.</summary>
     /// <param name="index">The page.</param>
@@ -124,7 +124,7 @@ public sealed partial class TabView
     /// <param name="from">The page's current index.</param>
     /// <param name="to">The proposed final index.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void RequestReorder(TabPage page, int from, int to) => _reorderRequested.OnNext(new(page, from, to));
+    public void RequestReorder(TabPage page, int from, int to) => _reorderRequested.OnNext(new(page, from, to));
 
     /// <summary>Reports a context action on a tab header.</summary>
     /// <param name="page">The tab's page.</param>
@@ -132,7 +132,7 @@ public sealed partial class TabView
     /// <param name="x">The pointer's x coordinate.</param>
     /// <param name="y">The pointer's y coordinate.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void RequestContext(TabPage page, int index, double x, double y) => _contextRequested.OnNext(new(page, index, x, y));
+    public void RequestContext(TabPage page, int index, double x, double y) => _contextRequested.OnNext(new(page, index, x, y));
 
     /// <summary>Gets the index shift when another page moves across the selected one.</summary>
     /// <param name="selected">The selected index.</param>

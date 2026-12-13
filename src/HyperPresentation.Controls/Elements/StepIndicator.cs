@@ -48,14 +48,14 @@ public sealed partial class StepIndicator
     /// <summary>Gets the steps the user goes to.</summary>
     public IObservable<int> CurrentChanged => _currentChanged;
 
-    /// <summary>Gets or sets the step under the pointer, or -1.</summary>
-    internal int HoverStep { get; set; } = -1;
+    /// <summary>Gets the step under the pointer, or -1.</summary>
+    public int HoverStep { get; internal set; } = -1;
 
     /// <summary>Gets the text of the step numbers, kept so frames make no strings.</summary>
-    internal Painting.NumberTexts StepTexts { get; } = new(MostSteps);
+    public Painting.NumberTexts StepTexts { get; } = new(MostSteps);
 
     /// <summary>Gets the number of steps shown.</summary>
-    internal int Shown => Math.Min(Steps.Count, MostSteps);
+    public int Shown => Math.Min(Steps.Count, MostSteps);
 
     /// <summary>Gets whether the user can go to a step: a step shown other than the current one, done or, when not linear, any.</summary>
     /// <param name="step">The step.</param>

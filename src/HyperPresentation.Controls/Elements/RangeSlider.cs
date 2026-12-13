@@ -109,14 +109,14 @@ public sealed partial class RangeSlider
     /// <summary>Gets the value of the handle the keyboard moves.</summary>
     public double ActiveValue => IsUpperActive ? _upper : _lower;
 
-    /// <summary>Gets or sets the handle under the pointer: 0 for the lower, 1 for the upper, -1 for neither.</summary>
-    internal int HoverHandle { get; set; } = -1;
+    /// <summary>Gets the handle under the pointer: 0 for the lower, 1 for the upper, -1 for neither.</summary>
+    public int HoverHandle { get; internal set; } = -1;
 
     /// <summary>Gets the steps along the range, or 0 when it has no step.</summary>
-    internal int Steps => Step > 0 && Maximum > Minimum ? (int)Math.Round((Maximum - Minimum) / Step) : 0;
+    public int Steps => Step > 0 && Maximum > Minimum ? (int)Math.Round((Maximum - Minimum) / Step) : 0;
 
     /// <summary>Gets the step a page key moves by.</summary>
-    internal double PageStep => Step > 0 ? Step * StepsPerPage : (Maximum - Minimum) / StepsPerPage;
+    public double PageStep => Step > 0 ? Step * StepsPerPage : (Maximum - Minimum) / StepsPerPage;
 
     /// <summary>Moves the handle the keyboard is on as the user would, snapped to the step, never past the other handle, and signals the change.</summary>
     /// <param name="value">The new value.</param>

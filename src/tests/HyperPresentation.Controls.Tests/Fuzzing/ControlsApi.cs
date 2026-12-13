@@ -76,8 +76,52 @@ namespace HyperPresentation.Controls.Tests.Fuzzing;
 [FuzzedElsewhere(typeof(RenderScheduler), SheetViewTest)]
 [FuzzedElsewhere(typeof(SheetFrame), SheetViewTest)]
 [FuzzedElsewhere(typeof(SheetRenderer), SheetViewTest)]
+[FuzzExplained("BindingPaths.Write", BindingTest)]
+[FuzzExplained("ElementImages.Upload", "Uploads into a backend's surfaces; PictureElementsTests uploads pictures on a real frame, and ElementFuzzTests draws every image view.")]
+[FuzzExplained("ElementMenus.RowBounds", "Takes an open menu, which a host makes; ElementMenusTests measures rows of open menus, submenus and menus clipped to the window.")]
+[FuzzExplained("ImagePixels.Limited", "ImagePixelsTests checks it at and past the limit, and ImagePixelsFuzzTests decodes images of any size through it.")]
+[FuzzExplained("VideoPlayback.PlayAsync", VideoTest)]
+[FuzzExplained("VideoPlayback.CreateDecoder", VideoTest)]
+[FuzzExplained("VideoPlayback.DecodeAsync", VideoTest)]
+[FuzzExplained("VideoPlayback.FlushAsync", VideoTest)]
+[FuzzExplained("FileDialogPaths.TitleOf", FileDialogTest)]
+[FuzzExplained("FileDialogPaths.AcceptLabel", FileDialogTest)]
+[FuzzExplained("FileDialogPaths.EffectiveFilters", FileDialogTest)]
+[FuzzExplained("FileDialogPaths.FormatFilter", FileDialogTest)]
+[FuzzExplained("FileDialogPaths.MatchesFilter", FileDialogTest)]
+[FuzzExplained("FileDialogPaths.ApplySaveExtension", FileDialogTest)]
+[FuzzExplained("FileDialogPaths.ListEntries", FileDialogTest)]
+[FuzzExplained("GlyphRaster.Outline", GlyphTest)]
+[FuzzExplained("GlyphRaster.Star", GlyphTest)]
+[FuzzExplained("MemoryPressure.IsShort", "Takes a tile cache; MemoryPressureTests.IsShort_AsksTheSystemOnlyWhenTheCacheHasRoom checks it with full and roomy caches.")]
+[FuzzedElsewhere(typeof(TranslatedList), "Made by TranslatedTexts.Follow; TranslatedTextsTests.List_ShowsWholeListsAsTheLanguageChanges drives it through changes of language.")]
+[FuzzedElsewhere(typeof(CanvasAccessibility), CanvasReaderTest)]
+[FuzzedElsewhere(typeof(CanvasAccessibilityMount), CanvasReaderTest)]
+[FuzzedElsewhere(typeof(CanvasAccessibleId), CanvasReaderTest)]
+[FuzzedElsewhere(typeof(OpenMenu), "Made by a host as a menu opens; OpenMenuTests puts the Back row first and ElementMenusTests drives open menus with the pointer and keys.")]
+[FuzzedElsewhere(typeof(StackedLayer), "Kept by a host under a newer dialog; ElementStackingTests stacks dialogs and popovers and checks the keyboard returns.")]
+[FuzzedElsewhere(typeof(VideoPresentation), "VideoPresentationTests publishes pictures, swaps surfaces and disposes during playback, and VideoPlaybackTests presents decoded video through it.")]
+[FuzzedElsewhere(typeof(VideoSession), VideoTest)]
+[FuzzedElsewhere(typeof(BackendResources), "Made for a window's backend; UiWindowRunTests attaches windows that make them and Dispose_ReleasesWhatItOwns lets them go.")]
+[FuzzedElsewhere(typeof(WindowClipboard), "Passes text to a platform window; WindowClipboardFuzzTests round-trips any text through a stand-in window.")]
+[FuzzedElsewhere(typeof(SurfaceTable<>), "Generic over keys; ShapeCache keeps its corners, glyphs and shadows in three, and ShapeCacheFuzzTests looks up any of them.")]
 internal static partial class ControlsApi
 {
+    /// <summary>Why the video playback members are left to their own test.</summary>
+    private const string VideoTest =
+        "Reads media files and decodes video; VideoPlaybackTests plays unknown formats, skips audio and unsupported tracks, and presents decoded pictures.";
+
+    /// <summary>Why the file chooser paths are left to their own test.</summary>
+    private const string FileDialogTest =
+        "Takes a file picker request or reads folders; FileDialogsTests drives the drawn chooser through every kind of request, roots, missing folders and wildcard filters.";
+
+    /// <summary>Why the glyph outlines are left to the shape cache test.</summary>
+    private const string GlyphTest = "Writes into an image path; ShapeCacheFuzzTests draws every glyph kind through GlyphRaster.Write, which outlines each.";
+
+    /// <summary>Why the canvas reader parts are left to their own test.</summary>
+    private const string CanvasReaderTest =
+        "Links a canvas's own reader tree to its host's; CanvasAccessibilityTests maps hits, focus, actions and carets and drops changes from mounts let go.";
+
     /// <summary>Why the image members are left to their own test.</summary>
     private const string ImagePixelsTest =
         "Takes a cancellation token, and some a file path that random text would write files at; ImagePixelsFuzzTests fuzzes each with encoded, damaged and random images in a folder of its own.";

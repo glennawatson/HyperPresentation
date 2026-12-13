@@ -205,31 +205,31 @@ public sealed class ElementHost : IDisposable
     public bool IsAnimating { get; internal set; }
 
     /// <summary>Gets or sets the clip the painter has in force, or an empty box for none.</summary>
-    internal LayoutRect Clip { get; set; }
+    public LayoutRect Clip { get; set; }
 
     /// <summary>Gets or sets where the pointer last was, which the wheel scrolls under when no control is there.</summary>
-    internal LayoutRect PointerAt { get; set; }
+    public LayoutRect PointerAt { get; set; }
 
     /// <summary>Gets the menus open on the screen, the first opened first; a submenu follows the menu it opened from.</summary>
-    internal List<OpenMenu> Menus { get; } = [];
+    public List<OpenMenu> Menus { get; } = [];
 
     /// <summary>Gets the dialogs suspended beneath <see cref="Dialog"/>, the first opened first.</summary>
-    internal List<StackedLayer> StackedDialogs { get; } = [];
+    public List<StackedLayer> StackedDialogs { get; } = [];
 
     /// <summary>Gets the popups suspended beneath <see cref="Popup"/>, the first opened first.</summary>
-    internal List<StackedLayer> StackedPopups { get; } = [];
+    public List<StackedLayer> StackedPopups { get; } = [];
 
     /// <summary>Gets the shared Back row used by replacement submenus in this host.</summary>
-    internal MenuItem MenuBack => _menuBack ??= new() { Text = "Back", Glyph = Shapes.GlyphKind.ChevronLeft };
+    public MenuItem MenuBack => _menuBack ??= new() { Text = "Back", Glyph = Shapes.GlyphKind.ChevronLeft };
 
     /// <summary>Gets or sets the menu bar the open menus were opened from, or <see langword="null"/> for a menu shown on its own.</summary>
-    internal MenuBar? MenuBarOpen { get; set; }
+    public MenuBar? MenuBarOpen { get; set; }
 
     /// <summary>Gets or sets the published tree that screen readers follow, told of changes after each frame.</summary>
-    internal ElementAccessibility? Reader { get; set; }
+    public ElementAccessibility? Reader { get; set; }
 
     /// <summary>Gets the walk focus moves reuse.</summary>
-    internal FocusWalk Walk { get; } = new();
+    public FocusWalk Walk { get; } = new();
 
     /// <summary>Makes a host for a tree of elements.</summary>
     /// <param name="content">The top element, which must not be in a panel or another host.</param>
@@ -433,7 +433,7 @@ public sealed class ElementHost : IDisposable
 
     /// <summary>Asks for a new frame, and new layout when <paramref name="layout"/> is set; signals only the first ask before a frame.</summary>
     /// <param name="layout">Whether elements can have moved.</param>
-    internal void Invalidate(bool layout)
+    public void Invalidate(bool layout)
     {
         NeedsLayout |= layout;
         if (Interlocked.Exchange(ref _pending, 1) == 0)
@@ -445,13 +445,14 @@ public sealed class ElementHost : IDisposable
     /// <summary>Opens an element over the window under the control that owns it, and gives it the keyboard. A popup already open is closed first.</summary>
     /// <param name="popup">The element, whose parent is the control that opens it.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal void OpenPopup(IElement popup) => OpenPopup(popup, true);
+    public void OpenPopup(IElement popup) => OpenPopup(popup, true);
 
     /// <summary>Opens an element over the window under the control that owns it. A popup outside the current popup closes first; one inside it stacks over it.</summary>
     /// <param name="popup">The element, whose parent is the control that opens it.</param>
     /// <param name="takeKeyboard">Whether it takes the keyboard, as a calendar does; a suggestion list leaves it with its field.</param>
-    internal void OpenPopup(IElement popup, bool takeKeyboard)
+    public void OpenPopup(IElement popup, bool takeKeyboard)
     {
+        ArgumentNullException.ThrowIfNull(popup);
         if (Popup == popup)
         {
             return;
@@ -476,7 +477,7 @@ public sealed class ElementHost : IDisposable
     }
 
     /// <summary>Closes the topmost popup and gives the keyboard back to the popup or control that opened it.</summary>
-    internal void ClosePopup()
+    public void ClosePopup()
     {
         if (Popup is not { } closed)
         {
@@ -505,7 +506,7 @@ public sealed class ElementHost : IDisposable
     }
 
     /// <summary>Closes every open popup from top to bottom.</summary>
-    internal void CloseAllPopups()
+    public void CloseAllPopups()
     {
         while (Popup is not null)
         {
@@ -514,7 +515,7 @@ public sealed class ElementHost : IDisposable
     }
 
     /// <summary>Takes the topmost dialog down and gives the keyboard back to the dialog or control it was on before.</summary>
-    internal void CloseDialog()
+    public void CloseDialog()
     {
         if (Dialog is { } dialog)
         {
@@ -525,8 +526,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>Takes a specific shown or stacked dialog down.</summary>
     /// <param name="dialog">The dialog to close.</param>
     /// <returns><see langword="true"/> when the dialog was open in this host.</returns>
-    internal bool CloseDialog(Dialog dialog)
+    public bool CloseDialog(Dialog dialog)
     {
+        ArgumentNullException.ThrowIfNull(dialog);
         if (Dialog == dialog)
         {
             CloseTopDialog(dialog);
@@ -551,8 +553,9 @@ public sealed class ElementHost : IDisposable
 
     /// <summary>Releases focus, capture, and accessibility state for an element taken out of the tree.</summary>
     /// <param name="branch">The detached element and its descendants.</param>
-    internal void ForgetBranch(IElement branch)
+    public void ForgetBranch(IElement branch)
     {
+        ArgumentNullException.ThrowIfNull(branch);
         if (IsInBranch(Focused, branch))
         {
             Focused = null;
@@ -569,11 +572,11 @@ public sealed class ElementHost : IDisposable
     }
 
     /// <summary>Records that the tree was laid out.</summary>
-    internal void LaidOut() => NeedsLayout = false;
+    public void LaidOut() => NeedsLayout = false;
 
     /// <summary>Records that a frame was drawn, so the next change signals again.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void Painted() => Volatile.Write(ref _pending, 0);
+    public void Painted() => Volatile.Write(ref _pending, 0);
 
     /// <summary>Clears any remembered focus in a suspended stack that pointed into a detached branch.</summary>
     /// <param name="stack">The suspended layers.</param>

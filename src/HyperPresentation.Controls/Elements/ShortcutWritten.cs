@@ -12,4 +12,4 @@ namespace HyperPresentation.Controls.Elements;
 /// <param name="Modifiers">The modifiers.</param>
 /// <param name="Symbols">Whether it was written with symbols.</param>
 [DebuggerDisplay("ShortcutWritten {Modifiers}+{Key}")]
-internal readonly record struct ShortcutWritten(Key Key, KeyModifiers Modifiers, bool Symbols);
+public readonly record struct ShortcutWritten(Key Key, KeyModifiers Modifiers, bool Symbols);

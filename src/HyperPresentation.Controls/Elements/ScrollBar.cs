@@ -86,13 +86,13 @@ public sealed partial class ScrollBar
     public double PageStep => ViewportSize > 0 ? ViewportSize : Step * StepsPerPage;
 
     /// <summary>Gets where the view starts, as a share of the whole.</summary>
-    internal double StartShare => Maximum > 0 ? _value / Maximum : 0;
+    public double StartShare => Maximum > 0 ? _value / Maximum : 0;
 
     /// <summary>Gets how much of the whole the view shows, as a share, with nothing shown counted as a thumb of no size.</summary>
-    internal double LengthShare => Maximum > 0 ? Math.Min(1, ViewportSize / Maximum) : 1;
+    public double LengthShare => Maximum > 0 ? Math.Min(1, ViewportSize / Maximum) : 1;
 
-    /// <summary>Gets or sets where on the thumb the pointer took it, as a distance from the thumb's start, while it is dragged.</summary>
-    internal double Grip { get; set; } = double.NaN;
+    /// <summary>Gets where on the thumb the pointer took it, as a distance from the thumb's start, while it is dragged.</summary>
+    public double Grip { get; internal set; } = double.NaN;
 
     /// <summary>Moves the view as the user would, and signals when it moved.</summary>
     /// <param name="value">Where the view starts, kept within the bar.</param>

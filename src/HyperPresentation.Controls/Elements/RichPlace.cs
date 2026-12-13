@@ -11,4 +11,4 @@ namespace HyperPresentation.Controls.Elements;
 /// <param name="Line">The line, from 0.</param>
 /// <param name="Widest">The widest line so far, without the spaces at its end.</param>
 [DebuggerDisplay("RichPlace: {X} on line {Line}")]
-internal readonly record struct RichPlace(double X, int Line, double Widest);
+public readonly record struct RichPlace(double X, int Line, double Widest);

@@ -11,7 +11,7 @@ using HyperPresentation.Windowing.Windows;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Measures, draws and routes input to canvases, the boxes apps draw in themselves.</summary>
-internal static class ElementCanvases
+public static class ElementCanvases
 {
     /// <summary>The rows of text a canvas asks room for when it is given no size.</summary>
     private const int AskedRows = 8;
@@ -19,7 +19,7 @@ internal static class ElementCanvases
     /// <summary>Measures a canvas: its asked size, or a modest box that grows with its share of a panel.</summary>
     /// <param name="look">The look.</param>
     /// <returns>The size.</returns>
-    internal static ControlSize Measure(ControlLook look) =>
+    public static ControlSize Measure(ControlLook look) =>
         new(look.Metrics.ButtonMinWidth * (AskedRows >> 1), look.Metrics.RowHeight * AskedRows);
 
     /// <summary>Draws a canvas's content clipped to it, then the focus ring around it while it has the keyboard where shown.</summary>
@@ -27,7 +27,7 @@ internal static class ElementCanvases
     /// <param name="host">The host.</param>
     /// <param name="canvas">The canvas.</param>
     /// <param name="state">Its state.</param>
-    internal static void Draw(IFramePass pass, ElementHost host, Canvas canvas, ControlState state)
+    public static void Draw(IFramePass pass, ElementHost host, Canvas canvas, ControlState state)
     {
         var bounds = ElementCanvasScrolling.VisibleBox(canvas);
         var outer = host.Clip;
@@ -60,7 +60,7 @@ internal static class ElementCanvases
     /// <param name="host">The host.</param>
     /// <param name="windowEvent">The event.</param>
     /// <returns><see langword="true"/> when the canvas's content used it.</returns>
-    internal static bool Offer(ElementHost host, in WindowEvent windowEvent)
+    public static bool Offer(ElementHost host, in WindowEvent windowEvent)
     {
         if (host.IsMenuOpen || host.OpenList is not null || Target(host, windowEvent) is not { } canvas)
         {

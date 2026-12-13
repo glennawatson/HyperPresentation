@@ -87,7 +87,7 @@ public sealed partial class TreeView
     }
 
     /// <summary>Gets the shown rows: the roots, and the items under each open item.</summary>
-    internal List<TreeRow> Rows
+    public List<TreeRow> Rows
     {
         get
         {
@@ -167,7 +167,7 @@ public sealed partial class TreeView
     /// <summary>Finds the shown row of an item.</summary>
     /// <param name="node">The item.</param>
     /// <returns>The row, or -1 when it is inside a closed item.</returns>
-    internal int RowOf(TreeNode node)
+    public int RowOf(TreeNode node)
     {
         var rows = Rows;
         for (var i = 0; i < rows.Count; i++)

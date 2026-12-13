@@ -31,12 +31,12 @@ public sealed partial class Popover
     /// <summary>Gets the times the popover closes, by the user or from code.</summary>
     public IObservable<RxVoid> Closed => _closed;
 
-    /// <summary>Gets or sets the explicit window rectangle the popover is anchored to when it has no anchor element.</summary>
-    internal LayoutRect? AnchorRect { get; set; }
+    /// <summary>Gets the explicit window rectangle the popover is anchored to when it has no anchor element.</summary>
+    public LayoutRect? AnchorRect { get; internal set; }
 
     /// <summary>Signals that the popover closed.</summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal void SignalClosed() => _closed.OnNext(RxVoid.Default);
+    public void SignalClosed() => _closed.OnNext(RxVoid.Default);
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()

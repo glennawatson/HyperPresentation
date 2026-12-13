@@ -97,7 +97,7 @@ public static class CarouselPainter
     /// <param name="count">The number of children.</param>
     /// <param name="x">The point's x, on the strip.</param>
     /// <returns>The part.</returns>
-    internal static int PartAt(ControlLook look, in LayoutRect strip, int count, double x)
+    public static int PartAt(ControlLook look, in LayoutRect strip, int count, double x)
     {
         var side = look.Metrics.ControlHeight;
         if (x < strip.X + side)

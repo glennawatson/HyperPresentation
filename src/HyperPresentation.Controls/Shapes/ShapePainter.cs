@@ -171,7 +171,7 @@ public static class ShapePainter
     /// <param name="argb">The colour.</param>
     /// <returns><see langword="true"/> when its alpha is above zero.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool Visible(uint argb) => argb > Theming.ColorMath.ColorMask;
+    public static bool Visible(uint argb) => argb > Theming.ColorMath.ColorMask;
 
     /// <summary>Places one piece of a shadow.</summary>
     /// <param name="pass">The frame.</param>

@@ -10,4 +10,4 @@ namespace HyperPresentation.Controls.Sheets;
 /// <param name="Key">The tile the entry stands for.</param>
 /// <param name="Stamp">The ordering key: the priority above the arrival sequence, so smaller stamps are served first.</param>
 [DebuggerDisplay("QueuedRequest: {Key} stamp {Stamp}")]
-internal readonly record struct QueuedRequest(TileKey Key, long Stamp);
+public readonly record struct QueuedRequest(TileKey Key, long Stamp);

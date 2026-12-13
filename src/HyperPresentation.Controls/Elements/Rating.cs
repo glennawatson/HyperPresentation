@@ -67,8 +67,8 @@ public sealed partial class Rating
     /// <summary>Gets the scores the user chooses.</summary>
     public IObservable<int> ValueChanged => _valueChanged;
 
-    /// <summary>Gets or sets the star under the pointer, from 1, or 0 for none.</summary>
-    internal int HoverStar { get; set; }
+    /// <summary>Gets the star under the pointer, from 1, or 0 for none.</summary>
+    public int HoverStar { get; internal set; }
 
     /// <summary>Chooses a score as the user would, and signals. Choosing the current score clears it.</summary>
     /// <param name="stars">The score, from 0 to <see cref="Maximum"/>.</param>

@@ -8,13 +8,13 @@ using HyperPresentation.Core.Layout;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Measures and places a <see cref="DockPanel"/>'s children along its edges, with the rest sharing the room left.</summary>
-internal static class ElementDocking
+public static class ElementDocking
 {
     /// <summary>Measures a dock panel: the docked children around the edges and the others stacked in the middle.</summary>
     /// <param name="look">The look.</param>
     /// <param name="panel">The panel.</param>
     /// <returns>The size.</returns>
-    internal static ControlSize Measure(ControlLook look, DockPanel panel)
+    public static ControlSize Measure(ControlLook look, DockPanel panel)
     {
         var spacing = ElementLayout.SpacingOf(look, panel);
         var across = new DockRoom(0, 0, 0, 0);
@@ -53,7 +53,7 @@ internal static class ElementDocking
     /// <param name="look">The look.</param>
     /// <param name="panel">The panel.</param>
     /// <param name="bounds">The panel's box.</param>
-    internal static void Arrange(ControlLook look, DockPanel panel, in LayoutRect bounds)
+    public static void Arrange(ControlLook look, DockPanel panel, in LayoutRect bounds)
     {
         var spacing = ElementLayout.SpacingOf(look, panel);
         var room = ElementLayout.ContentOf(look, panel, bounds);

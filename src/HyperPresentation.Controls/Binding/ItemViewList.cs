@@ -57,8 +57,8 @@ public sealed class ItemViewList<TItem> : IDisposable
     /// <summary>Gets the number of items.</summary>
     public int Count => _items.Count;
 
-    /// <summary>Gets or sets the subscription to the binding that gives the collections, ended with the list.</summary>
-    internal IDisposable? Source { get; set; }
+    /// <summary>Gets the subscription to the binding that gives the collections, ended with the list.</summary>
+    public IDisposable? Source { get; internal set; }
 
     /// <summary>Gets the item at a place, or the type's default when there is none.</summary>
     /// <param name="index">The place.</param>
@@ -136,7 +136,7 @@ public sealed class ItemViewList<TItem> : IDisposable
     /// <summary>Applies one change of the collection.</summary>
     /// <param name="sender">The collection.</param>
     /// <param name="args">The change.</param>
-    internal void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs args)
+    public void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs args)
     {
         try
         {
@@ -152,7 +152,7 @@ public sealed class ItemViewList<TItem> : IDisposable
 
     /// <summary>Applies a change: in place when it says where, otherwise by building every view again.</summary>
     /// <param name="args">The change.</param>
-    internal void Apply(NotifyCollectionChangedEventArgs args)
+    public void Apply(NotifyCollectionChangedEventArgs args)
     {
         switch (args.Action)
         {

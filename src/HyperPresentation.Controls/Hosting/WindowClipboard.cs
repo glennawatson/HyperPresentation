@@ -12,7 +12,7 @@ namespace HyperPresentation.Controls.Hosting;
 /// <summary>The system clipboard of a platform window, as text fields use it.</summary>
 /// <param name="window">The window.</param>
 [DebuggerDisplay("WindowClipboard")]
-internal sealed class WindowClipboard(IPlatformWindow window) : ITextClipboard
+public sealed class WindowClipboard(IPlatformWindow window) : ITextClipboard
 {
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

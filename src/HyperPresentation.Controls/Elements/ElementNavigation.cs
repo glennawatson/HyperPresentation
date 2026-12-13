@@ -8,13 +8,13 @@ using HyperPresentation.Core.Layout;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Measures and places a <see cref="NavigationView"/>: its list of pages down the side and every page in the room beside it.</summary>
-internal static class ElementNavigation
+public static class ElementNavigation
 {
     /// <summary>Measures a navigation view: the list, and beside it the largest page so the view keeps its size from page to page.</summary>
     /// <param name="look">The look.</param>
     /// <param name="navigation">The view.</param>
     /// <returns>The size.</returns>
-    internal static ControlSize Measure(ControlLook look, NavigationView navigation)
+    public static ControlSize Measure(ControlLook look, NavigationView navigation)
     {
         navigation.SyncPane();
         var pane = ElementLayout.Measure(look, navigation.Pane);
@@ -37,7 +37,7 @@ internal static class ElementNavigation
     /// <param name="look">The look.</param>
     /// <param name="navigation">The view.</param>
     /// <param name="bounds">The view's box.</param>
-    internal static void Arrange(ControlLook look, NavigationView navigation, in LayoutRect bounds)
+    public static void Arrange(ControlLook look, NavigationView navigation, in LayoutRect bounds)
     {
         var content = ElementLayout.ContentOf(look, navigation, bounds);
         var room = content;

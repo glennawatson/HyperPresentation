@@ -10,4 +10,4 @@ namespace HyperPresentation.Controls.Elements;
 /// <param name="Mount">The mount.</param>
 /// <param name="Id">The original node identifier.</param>
 [DebuggerDisplay("CanvasAccessibleId {Mount.Canvas.Name}: {Id}")]
-internal readonly record struct CanvasAccessibleId(CanvasAccessibilityMount Mount, int Id);
+public readonly record struct CanvasAccessibleId(CanvasAccessibilityMount Mount, int Id);

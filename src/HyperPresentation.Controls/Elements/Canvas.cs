@@ -83,13 +83,13 @@ public sealed partial class Canvas
     } = Core.Input.PointerCursor.Arrow;
 
     /// <summary>Gets a value indicating whether the app has supplied a virtual extent.</summary>
-    internal bool HasScrollExtent { get; private set; }
+    public bool HasScrollExtent { get; private set; }
 
-    /// <summary>Gets or sets the scroll bar thickness from the last layout.</summary>
-    internal int ScrollBarWidth { get; set; }
+    /// <summary>Gets the scroll bar thickness from the last layout.</summary>
+    public int ScrollBarWidth { get; internal set; }
 
-    /// <summary>Gets or sets the scroll bar press held by the pointer.</summary>
-    internal CanvasBarPress? BarPress { get; set; }
+    /// <summary>Gets the scroll bar press held by the pointer.</summary>
+    public CanvasBarPress? BarPress { get; internal set; }
 
     /// <summary>Sets the virtual content size without changing the canvas's layout size.</summary>
     /// <param name="extent">The finite, nonnegative size in device pixels at the current zoom. Use zero to clear the extent.</param>
@@ -126,7 +126,7 @@ public sealed partial class Canvas
     /// <summary>Stores and reports a scroll state only when it changed.</summary>
     /// <param name="state">The clamped state.</param>
     /// <returns>Whether the state changed.</returns>
-    internal bool SetScrollState(in CanvasScrollState state)
+    public bool SetScrollState(in CanvasScrollState state)
     {
         if (Scroll == state)
         {

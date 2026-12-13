@@ -98,6 +98,15 @@ internal static class PropertyValues
     /// <summary>Gets key chords of any key and modifiers.</summary>
     internal static Gen<KeyChord> Chords { get; } = Gen.Select(FuzzInputs.Key, FuzzInputs.Modifiers, static (key, held) => new KeyChord(key, held));
 
+    /// <summary>Gets fresh sections outside any accordion, or null.</summary>
+    internal static Gen<Expander?> Expanders { get; } = FuzzValues.OrNull(Gen.Const(static () => new Expander()));
+
+    /// <summary>Gets fresh radio buttons outside any group, or null.</summary>
+    internal static Gen<RadioButton?> RadioButtons { get; } = FuzzValues.OrNull(Gen.Const(static () => new RadioButton()));
+
+    /// <summary>Gets edits of any property name and value.</summary>
+    internal static Gen<PropertyEdit> PropertyEdits { get; } = Gen.Select(Gen.String, Gen.String, static (name, value) => new PropertyEdit(name, value));
+
     /// <summary>Gets the flags' edges.</summary>
     /// <returns>The values.</returns>
     [EdgeValues]
@@ -265,6 +274,21 @@ internal static class PropertyValues
     /// <returns>The values.</returns>
     [EdgeValues]
     internal static KeyChord[] ChordEdges() => [default, new((Key)IndexLimit, (KeyModifiers)(-1)), new(Key.S, KeyModifiers.Control | KeyModifiers.Shift)];
+
+    /// <summary>Gets the sections' edges: none, then a fresh section outside any accordion.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static Expander?[] ExpanderEdges() => [null, new Expander()];
+
+    /// <summary>Gets the radio buttons' edges: none, then a fresh button outside any group.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static RadioButton?[] RadioButtonEdges() => [null, new RadioButton()];
+
+    /// <summary>Gets the property edits' edges: the empty edit, then a typical one.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static PropertyEdit[] PropertyEditEdges() => [default, new(string.Empty, "text")];
 
     /// <summary>Gets a typical date: a fixed day, so sweeps replay the same way.</summary>
     /// <returns>The date.</returns>

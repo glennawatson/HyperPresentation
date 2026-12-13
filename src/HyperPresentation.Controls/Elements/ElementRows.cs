@@ -9,7 +9,7 @@ using HyperPresentation.Core.Layout;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Measures, scrolls and drives tree views and tables: their rows, a tree's open and closed items, and a table's headings.</summary>
-internal static class ElementRows
+public static class ElementRows
 {
     /// <summary>The tiles across a tile view asks room for.</summary>
     private const int AskedColumns = 4;
@@ -21,7 +21,7 @@ internal static class ElementRows
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
     /// <returns>The size.</returns>
-    internal static ControlSize Measure(ControlLook look, IRowView view)
+    public static ControlSize Measure(ControlLook look, IRowView view)
     {
         var metrics = look.Metrics;
         var header = view is Table ? metrics.RowHeight : 0;
@@ -38,7 +38,7 @@ internal static class ElementRows
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
     /// <returns>The box.</returns>
-    internal static LayoutRect RowArea(ControlLook look, IRowView view)
+    public static LayoutRect RowArea(ControlLook look, IRowView view)
     {
         var line = look.Metrics.Line;
         var inner = view.Bounds.Inflate(-line, -line);
@@ -56,7 +56,7 @@ internal static class ElementRows
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
     /// <returns>The height.</returns>
-    internal static double RowHeight(ControlLook look, IRowView view)
+    public static double RowHeight(ControlLook look, IRowView view)
     {
         var metrics = look.Metrics;
         return view is TileView tiles ? tiles.TileSize + metrics.Padding + metrics.Padding + metrics.RowHeight : metrics.RowHeight;
@@ -66,7 +66,7 @@ internal static class ElementRows
     /// <param name="look">The look.</param>
     /// <param name="tiles">The view.</param>
     /// <returns>The width.</returns>
-    internal static double CellWidth(ControlLook look, TileView tiles) => tiles.TileSize + look.Metrics.Padding + look.Metrics.Padding;
+    public static double CellWidth(ControlLook look, TileView tiles) => tiles.TileSize + look.Metrics.Padding + look.Metrics.Padding;
 
     /// <summary>Gets the tile under a point, or -1.</summary>
     /// <param name="look">The look.</param>
@@ -74,7 +74,7 @@ internal static class ElementRows
     /// <param name="x">The point's x.</param>
     /// <param name="y">The point's y.</param>
     /// <returns>The tile.</returns>
-    internal static int TileAt(ControlLook look, TileView tiles, double x, double y)
+    public static int TileAt(ControlLook look, TileView tiles, double x, double y)
     {
         var row = RowAt(look, tiles, y);
         var column = (int)((x - RowArea(look, tiles).X) / CellWidth(look, tiles));
@@ -86,7 +86,7 @@ internal static class ElementRows
     /// <param name="look">The look.</param>
     /// <param name="table">The table.</param>
     /// <returns>The heading row.</returns>
-    internal static LayoutRect HeaderBounds(ControlLook look, Table table)
+    public static LayoutRect HeaderBounds(ControlLook look, Table table)
     {
         var line = look.Metrics.Line;
         var inner = table.Bounds.Inflate(-line, -line);
@@ -97,7 +97,7 @@ internal static class ElementRows
     /// <param name="look">The look.</param>
     /// <param name="table">The table.</param>
     /// <returns>The widths.</returns>
-    internal static List<double> Widths(ControlLook look, Table table)
+    public static List<double> Widths(ControlLook look, Table table)
     {
         var natural = Natural(look, table);
         var room = HeaderBounds(look, table).Width;
@@ -139,7 +139,7 @@ internal static class ElementRows
     /// <param name="x">The press's x.</param>
     /// <param name="y">The press's y.</param>
     /// <returns><see langword="true"/> when the press is on an edge.</returns>
-    internal static bool StartResize(ControlLook look, Table table, double x, double y)
+    public static bool StartResize(ControlLook look, Table table, double x, double y)
     {
         var edge = EdgeAt(look, table, x, y);
         if (edge < 0)
@@ -159,7 +159,7 @@ internal static class ElementRows
     /// <param name="look">The look.</param>
     /// <param name="table">The table.</param>
     /// <param name="x">The pointer's x.</param>
-    internal static void Resize(ControlLook look, Table table, double x)
+    public static void Resize(ControlLook look, Table table, double x)
     {
         var widths = Widths(look, table);
         var column = table.Resizing;
@@ -183,7 +183,7 @@ internal static class ElementRows
     /// <param name="x">The point's x.</param>
     /// <param name="y">The point's y.</param>
     /// <returns>The column, or -1.</returns>
-    internal static int EdgeAt(ControlLook look, Table table, double x, double y)
+    public static int EdgeAt(ControlLook look, Table table, double x, double y)
     {
         var header = HeaderBounds(look, table);
         if (!header.Contains(x, y))
@@ -211,7 +211,7 @@ internal static class ElementRows
     /// <param name="view">The view.</param>
     /// <param name="y">The point's y.</param>
     /// <returns>The row.</returns>
-    internal static int RowAt(ControlLook look, IRowView view, double y)
+    public static int RowAt(ControlLook look, IRowView view, double y)
     {
         var area = RowArea(look, view);
         if (y < area.Y || y >= area.Bottom)
@@ -228,7 +228,7 @@ internal static class ElementRows
     /// <param name="view">The view.</param>
     /// <returns>The most scroll.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static double MostScroll(ControlLook look, IRowView view) =>
+    public static double MostScroll(ControlLook look, IRowView view) =>
         Math.Max(0, (view.RowCount * RowHeight(look, view)) - RowArea(look, view).Height);
 
     /// <summary>Gets the box of a tree row's open and close chevron.</summary>
@@ -236,7 +236,7 @@ internal static class ElementRows
     /// <param name="row">The row's box.</param>
     /// <param name="depth">How deep the row is.</param>
     /// <returns>The chevron's box.</returns>
-    internal static LayoutRect ChevronBounds(ControlLook look, in LayoutRect row, int depth)
+    public static LayoutRect ChevronBounds(ControlLook look, in LayoutRect row, int depth)
     {
         var metrics = look.Metrics;
         return new(row.X + metrics.Padding + (depth * metrics.IconSize), row.Y, metrics.IconSize, row.Height);
@@ -248,7 +248,7 @@ internal static class ElementRows
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
     /// <returns><see langword="true"/> when what is lit changed.</returns>
-    internal static bool Hover(ElementHost host, IRowView view, double x, double y)
+    public static bool Hover(ElementHost host, IRowView view, double x, double y)
     {
         if (view is TileView tiles)
         {
@@ -280,7 +280,7 @@ internal static class ElementRows
 
     /// <summary>Puts out what is lit in a view the pointer left.</summary>
     /// <param name="view">The view.</param>
-    internal static void Leave(IRowView view)
+    public static void Leave(IRowView view)
     {
         view.RowViewState.HoverRow = -1;
         if (view is TileView tiles)
@@ -299,7 +299,7 @@ internal static class ElementRows
     /// <param name="view">The view.</param>
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
-    internal static void Press(ElementHost host, IRowView view, double x, double y)
+    public static void Press(ElementHost host, IRowView view, double x, double y)
     {
         var look = host.Look;
         if (view is Table table && HeaderBounds(look, table).Contains(x, y))
@@ -343,7 +343,7 @@ internal static class ElementRows
     /// <param name="view">The view.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(ElementHost host, IRowView view, Key key)
+    public static bool Key(ElementHost host, IRowView view, Key key)
     {
         if (key == Core.Input.Key.Enter)
         {
@@ -392,12 +392,12 @@ internal static class ElementRows
     /// <param name="by">How far down; negative scrolls up.</param>
     /// <returns>The new scroll, which may be the old one at an end.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static double ScrollBy(ElementHost host, IRowView view, double by) => Math.Clamp(view.RowViewState.Scroll + by, 0, MostScroll(host.Look, view));
+    public static double ScrollBy(ElementHost host, IRowView view, double by) => Math.Clamp(view.RowViewState.Scroll + by, 0, MostScroll(host.Look, view));
 
     /// <summary>Scrolls a view so its current row shows.</summary>
     /// <param name="host">The host.</param>
     /// <param name="view">The view.</param>
-    internal static void RowIntoView(ElementHost host, IRowView view)
+    public static void RowIntoView(ElementHost host, IRowView view)
     {
         var row = RowHeight(host.Look, view);
         var height = RowArea(host.Look, view).Height;

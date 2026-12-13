@@ -171,7 +171,7 @@ public sealed record SheetTone : IEquatable<SheetTone>
     /// <param name="pixels">The pixel bytes, four per pixel.</param>
     /// <param name="wide">Whether to tone eight pixels at a time with 256 bit vectors.</param>
     /// <param name="narrow">Whether to tone four pixels at a time with 128 bit vectors.</param>
-    internal void Apply(Span<byte> pixels, bool wide, bool narrow)
+    public void Apply(Span<byte> pixels, bool wide, bool narrow)
     {
         if (IsIdentity)
         {

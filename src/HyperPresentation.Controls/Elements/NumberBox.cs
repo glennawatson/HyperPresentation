@@ -107,10 +107,10 @@ public sealed partial class NumberBox
     public IObservable<double> ValueChanged => _valueChanged;
 
     /// <summary>Gets the field the number is typed in; it is not in the tree.</summary>
-    internal TextField Editor { get; }
+    public TextField Editor { get; }
 
     /// <summary>Gets the step a page key moves by.</summary>
-    internal double PageStep => (Step > 0 ? Step : 1) * StepsPerPage;
+    public double PageStep => (Step > 0 ? Step : 1) * StepsPerPage;
 
     /// <summary>Sets the value as the user would, snapped and kept in range, tidies the text and signals.</summary>
     /// <param name="value">The new value.</param>
@@ -133,7 +133,7 @@ public sealed partial class NumberBox
     }
 
     /// <summary>Reads the typed text: a number in range sets the value at once, without tidying the text being typed.</summary>
-    internal void ReadTyped()
+    public void ReadTyped()
     {
         if (!double.TryParse(Editor.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out var typed) || typed < Minimum || typed > Maximum)
         {

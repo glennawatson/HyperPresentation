@@ -10,4 +10,4 @@ namespace HyperPresentation.Controls.Elements;
 /// <param name="Kind">What the place takes.</param>
 /// <param name="Literal">The character a literal place always holds.</param>
 [DebuggerDisplay("MaskSlot: {Kind} {Literal}")]
-internal readonly record struct MaskSlot(MaskSlotKind Kind, char Literal);
+public readonly record struct MaskSlot(MaskSlotKind Kind, char Literal);

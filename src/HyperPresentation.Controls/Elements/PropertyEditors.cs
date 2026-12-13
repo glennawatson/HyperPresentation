@@ -8,7 +8,7 @@ using ReactiveUI.Primitives;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Makes a <see cref="PropertyGrid"/>'s child: one grid of names and editors, so every editor lines up, with a heading row for each category.</summary>
-internal static class PropertyEditors
+public static class PropertyEditors
 {
     /// <summary>The most decimal places a number property shows.</summary>
     private const int MostDecimals = 6;
@@ -24,7 +24,7 @@ internal static class PropertyEditors
 
     /// <summary>Makes the grid's children again from its properties, in the order their categories first appear.</summary>
     /// <param name="grid">The grid.</param>
-    internal static void Build(PropertyGrid grid)
+    public static void Build(PropertyGrid grid)
     {
         EndWatches(grid);
         var children = grid.Children;
@@ -52,7 +52,7 @@ internal static class PropertyEditors
 
     /// <summary>Ends the watches on a grid's editors.</summary>
     /// <param name="grid">The grid.</param>
-    internal static void EndWatches(PropertyGrid grid)
+    public static void EndWatches(PropertyGrid grid)
     {
         var watches = grid.EditorWatches;
         for (var i = 0; i < watches.Count; i++)
@@ -66,8 +66,9 @@ internal static class PropertyEditors
     /// <summary>Gets the decimal places a number is written with, so its editor shows it as given.</summary>
     /// <param name="value">The number as text.</param>
     /// <returns>The places.</returns>
-    internal static int DecimalsOf(string value)
+    public static int DecimalsOf(string value)
     {
+        ArgumentNullException.ThrowIfNull(value);
         var point = value.IndexOf('.', StringComparison.Ordinal);
         return point < 0 ? 0 : Math.Min(value.Length - point - 1, MostDecimals);
     }

@@ -14,7 +14,7 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Wraps, measures, draws, drives and names a <see cref="RichLabel"/>.</summary>
-internal static class ElementRichLabels
+public static class ElementRichLabels
 {
     /// <summary>The character a word ends at.</summary>
     private const char Space = ' ';
@@ -26,20 +26,20 @@ internal static class ElementRichLabels
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it is.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool Owns(IElement element) => element is RichLabel;
+    public static bool Owns(IElement element) => element is RichLabel;
 
     /// <summary>Gets whether an element is a rich label with a link, which takes the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it is.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool TakesKeyboard(IElement element) => element is RichLabel { LinkCount: > 0 };
+    public static bool TakesKeyboard(IElement element) => element is RichLabel { LinkCount: > 0 };
 
     /// <summary>Measures a rich label wrapped to a width: its widest line across and its lines down.</summary>
     /// <param name="look">The look.</param>
     /// <param name="label">The label.</param>
     /// <param name="width">The width it may take; infinite for no wrapping but at line ends.</param>
     /// <returns>The size.</returns>
-    internal static ControlSize Measure(ControlLook look, RichLabel label, double width)
+    public static ControlSize Measure(ControlLook look, RichLabel label, double width)
     {
         var lines = Wrap(look, label, width);
         return new(Math.Ceiling(lines.Widest), Math.Max(lines.Count * LineStep(look), look.Metrics.RowHeight));
@@ -50,7 +50,7 @@ internal static class ElementRichLabels
     /// <param name="label">The label.</param>
     /// <param name="width">The width.</param>
     /// <returns>The placed words.</returns>
-    internal static RichLines Wrap(ControlLook look, RichLabel label, double width)
+    public static RichLines Wrap(ControlLook look, RichLabel label, double width)
     {
         var lines = label.Lines;
         if (ReferenceEquals(lines.Source, label.Text) && SameWidth(lines.Width, width))
@@ -78,7 +78,7 @@ internal static class ElementRichLabels
     /// <param name="element">The element.</param>
     /// <param name="state">Its state.</param>
     /// <returns><see langword="true"/> when it was a rich label.</returns>
-    internal static bool Draw(IFramePass pass, ControlLook look, IElement element, ControlState state)
+    public static bool Draw(IFramePass pass, ControlLook look, IElement element, ControlState state)
     {
         if (element is not RichLabel label)
         {
@@ -112,7 +112,7 @@ internal static class ElementRichLabels
     /// <param name="x">The point's x.</param>
     /// <param name="y">The point's y.</param>
     /// <returns>The link's run, or -1.</returns>
-    internal static int LinkAt(ControlLook look, RichLabel label, double x, double y)
+    public static int LinkAt(ControlLook look, RichLabel label, double x, double y)
     {
         var pieces = Wrap(look, label, label.Bounds.Width).Pieces;
         for (var i = 0; i < pieces.Count; i++)
@@ -135,7 +135,7 @@ internal static class ElementRichLabels
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
     /// <returns><see langword="true"/> when the lit link changed.</returns>
-    internal static bool Hover(ControlLook look, IElement element, double x, double y)
+    public static bool Hover(ControlLook look, IElement element, double x, double y)
     {
         if (element is not RichLabel label)
         {
@@ -155,7 +155,7 @@ internal static class ElementRichLabels
 
     /// <summary>Puts out the lit link once the pointer leaves.</summary>
     /// <param name="element">The element.</param>
-    internal static void Leave(IElement element)
+    public static void Leave(IElement element)
     {
         if (element is RichLabel label)
         {
@@ -169,7 +169,7 @@ internal static class ElementRichLabels
     /// <param name="x">The click's x.</param>
     /// <param name="y">The click's y.</param>
     /// <returns><see langword="true"/> when it was a rich label.</returns>
-    internal static bool Click(ControlLook look, IElement element, double x, double y)
+    public static bool Click(ControlLook look, IElement element, double x, double y)
     {
         if (element is not RichLabel label)
         {
@@ -190,7 +190,7 @@ internal static class ElementRichLabels
     /// <param name="element">The element.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(IElement element, Key key)
+    public static bool Key(IElement element, Key key)
     {
         if (element is not RichLabel { FocusLink: >= 0 } label || key is not (Core.Input.Key.Enter or Core.Input.Key.Space))
         {
@@ -206,7 +206,7 @@ internal static class ElementRichLabels
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when the keyboard moved to another link.</returns>
-    internal static bool Tab(ElementHost host, Key key, KeyModifiers held)
+    public static bool Tab(ElementHost host, Key key, KeyModifiers held)
     {
         if (key != Core.Input.Key.Tab || (held & KeyModifiers.Control) != 0 || host.Focused is not RichLabel label || !ElementInput.IsUsable(label))
         {
@@ -228,7 +228,7 @@ internal static class ElementRichLabels
     /// <summary>Puts the keyboard on the link at the end focus came in from: the first going forwards, the last going back.</summary>
     /// <param name="focused">The control the keyboard moved to.</param>
     /// <param name="backwards">Whether the keyboard moved backwards.</param>
-    internal static void Entered(IElement? focused, bool backwards)
+    public static void Entered(IElement? focused, bool backwards)
     {
         if (focused is RichLabel label)
         {
@@ -239,7 +239,7 @@ internal static class ElementRichLabels
     /// <summary>Gets the role of a rich label: a link when it holds one, otherwise a label.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The role, or <see langword="null"/> for another kind.</returns>
-    internal static AccessibleRole? RoleOf(IElement element) => element switch
+    public static AccessibleRole? RoleOf(IElement element) => element switch
     {
         RichLabel { LinkCount: > 0 } => AccessibleRole.Link,
         RichLabel => AccessibleRole.Label,
@@ -249,7 +249,7 @@ internal static class ElementRichLabels
     /// <summary>Gets the name a reader speaks: the link the keyboard is on, otherwise the text without its marks.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The name, or <see langword="null"/> for another kind.</returns>
-    internal static string? NameOf(IElement element) => element switch
+    public static string? NameOf(IElement element) => element switch
     {
         RichLabel { FocusLink: >= 0 } label => label.Runs[label.FocusLink].Text,
         RichLabel label => label.PlainText,
@@ -259,7 +259,7 @@ internal static class ElementRichLabels
     /// <summary>Gets the value a reader follows: the target of the link the keyboard is on.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The value, or <see langword="null"/> for another kind or no link.</returns>
-    internal static object? ValueOf(IElement element) => element is RichLabel { FocusLink: >= 0 } label ? label.Runs[label.FocusLink].Target : null;
+    public static object? ValueOf(IElement element) => element is RichLabel { FocusLink: >= 0 } label ? label.Runs[label.FocusLink].Target : null;
 
     /// <summary>Places one run's words after the words before it, starting a line at each line end and where a word will not fit.</summary>
     /// <param name="look">The look.</param>

@@ -9,7 +9,7 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Measures, draws and drives colour pickers.</summary>
-internal static class ElementColors
+public static class ElementColors
 {
     /// <summary>The bits that hold a colour's red, green and blue.</summary>
     private const uint ColorBits = 0x00FFFFFF;
@@ -19,14 +19,14 @@ internal static class ElementColors
     /// <param name="picker">The picker.</param>
     /// <returns>The size.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static ControlSize Measure(ControlLook look, ColorPicker picker) => SwatchPainter.Measure(look, picker.Colors.Count, picker.Columns);
+    public static ControlSize Measure(ControlLook look, ColorPicker picker) => SwatchPainter.Measure(look, picker.Colors.Count, picker.Columns);
 
     /// <summary>Draws a colour picker's swatches.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
     /// <param name="picker">The picker.</param>
     /// <param name="state">Its state.</param>
-    internal static void Draw(IFramePass pass, ElementHost host, ColorPicker picker, ControlState state)
+    public static void Draw(IFramePass pass, ElementHost host, ColorPicker picker, ControlState state)
     {
         var look = host.Look;
         var chosen = picker.SelectedIndex;
@@ -46,14 +46,14 @@ internal static class ElementColors
     /// <param name="x">The click's x.</param>
     /// <param name="y">The click's y.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static void Click(ElementHost host, ColorPicker picker, double x, double y) =>
+    public static void Click(ElementHost host, ColorPicker picker, double x, double y) =>
         picker.Choose(SwatchPainter.At(host.Look, picker.Bounds, picker.Colors.Count, picker.Columns, x, y));
 
     /// <summary>Lets a colour picker use a key: Left and Right choose the next swatch, Up and Down the one a row away, Home and End the ends.</summary>
     /// <param name="picker">The picker.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(ColorPicker picker, Key key)
+    public static bool Key(ColorPicker picker, Key key)
     {
         var current = picker.SelectedIndex;
         var to = key switch
@@ -82,7 +82,7 @@ internal static class ElementColors
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
     /// <returns><see langword="true"/> when the lit swatch changed.</returns>
-    internal static bool Hover(ElementHost host, ColorPicker picker, double x, double y)
+    public static bool Hover(ElementHost host, ColorPicker picker, double x, double y)
     {
         var swatch = SwatchPainter.At(host.Look, picker.Bounds, picker.Colors.Count, picker.Columns, x, y);
         if (swatch == picker.HoverSwatch)
@@ -98,7 +98,7 @@ internal static class ElementColors
     /// <summary>Gets the name a reader speaks for the chosen colour: its name, else its hex code.</summary>
     /// <param name="picker">The picker.</param>
     /// <returns>The name.</returns>
-    internal static string NameOf(ColorPicker picker)
+    public static string NameOf(ColorPicker picker)
     {
         var index = picker.SelectedIndex;
         return index >= 0 && index < picker.ColorNames.Count ? picker.ColorNames[index] : Hex(picker.SelectedColor);
@@ -107,5 +107,5 @@ internal static class ElementColors
     /// <summary>Writes a colour as a hex code such as #3D6FB6.</summary>
     /// <param name="argb">The colour.</param>
     /// <returns>The code.</returns>
-    internal static string Hex(uint argb) => $"#{argb & ColorBits:X6}";
+    public static string Hex(uint argb) => $"#{argb & ColorBits:X6}";
 }

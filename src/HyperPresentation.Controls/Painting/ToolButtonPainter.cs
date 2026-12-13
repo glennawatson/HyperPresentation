@@ -99,7 +99,7 @@ public static class ToolButtonPainter
     /// <param name="look">The look.</param>
     /// <param name="tool">The button.</param>
     /// <param name="state">The button's state.</param>
-    internal static void Draw(IFramePass pass, ControlLook look, ToolButton tool, ControlState state)
+    public static void Draw(IFramePass pass, ControlLook look, ToolButton tool, ControlState state)
     {
         var bounds = tool.Bounds;
         var label = tool.VisibleText;

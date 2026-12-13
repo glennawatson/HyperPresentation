@@ -5,7 +5,7 @@
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>What one place of a text field's mask takes.</summary>
-internal enum MaskSlotKind
+public enum MaskSlotKind
 {
     /// <summary>A character the mask writes itself, such as a dash or a bracket.</summary>
     Literal = 0,

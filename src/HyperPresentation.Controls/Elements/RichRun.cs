@@ -11,4 +11,4 @@ namespace HyperPresentation.Controls.Elements;
 /// <param name="Kind">How it is shown.</param>
 /// <param name="Target">What a link opens; empty for other kinds.</param>
 [DebuggerDisplay("RichRun: {Kind} {Text}")]
-internal readonly record struct RichRun(string Text, RichRunKind Kind, string Target);
+public readonly record struct RichRun(string Text, RichRunKind Kind, string Target);

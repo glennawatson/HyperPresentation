@@ -152,7 +152,7 @@ public sealed partial class TextField
     public string SelectedText => SelectionLength == 0 ? string.Empty : _text.Substring(SelectionStart, SelectionLength);
 
     /// <summary>Gets a value indicating whether every place of the mask the user must fill holds a character; always true with no mask.</summary>
-    public bool IsMaskComplete => TextMasks.IsComplete(MaskSlots, _text);
+    public bool IsMaskComplete => MaskSlots.Length == 0 || TextMasks.IsComplete(MaskSlots, _text);
 
     /// <summary>Gets the characters typed into the mask's places, without its literals or empty places; the text itself with no mask.</summary>
     public string EnteredText => MaskSlots.Length == 0 ? _text : TextMasks.Entered(MaskSlots, _text);
@@ -161,7 +161,7 @@ public sealed partial class TextField
     public IObservable<string> TextChanged => _textChanged;
 
     /// <summary>Gets the text as drawn and measured: dots for a password, kept until the text changes so frames make no strings.</summary>
-    internal string Shown
+    public string Shown
     {
         get
         {
@@ -179,26 +179,26 @@ public sealed partial class TextField
         }
     }
 
-    /// <summary>Gets or sets how far the text is scrolled to keep the caret in view, in device pixels.</summary>
-    internal double Scroll { get; set; }
+    /// <summary>Gets how far the text is scrolled to keep the caret in view, in device pixels.</summary>
+    public double Scroll { get; internal set; }
 
-    /// <summary>Gets or sets how far a multi-line field is scrolled down its lines.</summary>
-    internal double ScrollTop { get; set; }
+    /// <summary>Gets how far a multi-line field is scrolled down its lines.</summary>
+    public double ScrollTop { get; internal set; }
 
-    /// <summary>Gets or sets the caret position a multi-line field last scrolled into view, so the wheel can scroll away from a caret that has not moved.</summary>
-    internal int KeptCaret { get; set; } = -1;
+    /// <summary>Gets the caret position a multi-line field last scrolled into view, so the wheel can scroll away from a caret that has not moved.</summary>
+    public int KeptCaret { get; internal set; } = -1;
 
     /// <summary>Gets the places of the mask, read once each time it changes; empty with no mask.</summary>
-    internal MaskSlot[] MaskSlots { get; private set; } = [];
+    public MaskSlot[] MaskSlots { get; private set; } = [];
 
     /// <summary>Gets the list the matching suggestions open in, under the field.</summary>
-    internal ListView SuggestionList => field ??= ElementChanges.Adopt(new ListView(), this);
+    public ListView SuggestionList => field ??= ElementChanges.Adopt(new ListView(), this);
 
     /// <summary>Gets the suggestions that match the text now, kept so typing reuses one list.</summary>
-    internal List<string> Matches { get; } = [];
+    public List<string> Matches { get; } = [];
 
     /// <summary>Gets a multi-line field's wrapped lines.</summary>
-    internal TextLines Lines { get; } = new();
+    public TextLines Lines { get; } = new();
 
     /// <summary>Replaces the text as the user would, signalling the edit, and places the caret.</summary>
     /// <param name="text">The new text.</param>

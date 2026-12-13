@@ -38,16 +38,16 @@ public sealed partial class Avatar
     }
 
     /// <summary>Gets the initials of the name, worked out once each time the name changes.</summary>
-    internal string Initials { get; private set; } = string.Empty;
+    public string Initials { get; private set; } = string.Empty;
 
-    /// <summary>Gets or sets the surface holding the picture on the backend.</summary>
-    internal IRenderSurface? Surface { get; set; }
+    /// <summary>Gets the surface holding the picture on the backend.</summary>
+    public IRenderSurface? Surface { get; internal set; }
 
-    /// <summary>Gets or sets the picture the surface holds.</summary>
-    internal ImagePixels? SurfaceImage { get; set; }
+    /// <summary>Gets the picture the surface holds.</summary>
+    public ImagePixels? SurfaceImage { get; internal set; }
 
-    /// <summary>Gets or sets the backend the surface was made on.</summary>
-    internal IRenderSurfaceFactory? SurfaceMaker { get; set; }
+    /// <summary>Gets the backend the surface was made on.</summary>
+    public IRenderSurfaceFactory? SurfaceMaker { get; internal set; }
 
     /// <summary>Lets go of the picture's surface once the element is disposed.</summary>
     private void Release()

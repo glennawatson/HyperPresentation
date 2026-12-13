@@ -34,11 +34,11 @@ public static class MemoryPressure
     /// <param name="load">The memory load, in bytes.</param>
     /// <param name="high">The level the runtime calls high, in bytes, or zero when it reports none.</param>
     /// <returns><see langword="true"/> when the load is high.</returns>
-    internal static bool IsHigh(long load, long high) => high > 0 && load >= high;
+    public static bool IsHigh(long load, long high) => high > 0 && load >= high;
 
     /// <summary>Gets whether memory is short for optional work: the tile cache is close to its budget, or else the system is short.</summary>
     /// <param name="cache">The cache.</param>
     /// <param name="systemHigh">Reads the system's memory load, asked only when the cache has room.</param>
     /// <returns><see langword="true"/> when memory is short.</returns>
-    internal static bool IsShort(TileCache cache, Func<bool> systemHigh) => IsCacheFull(cache) || systemHigh();
+    public static bool IsShort(TileCache cache, Func<bool> systemHigh) => IsCacheFull(cache) || systemHigh();
 }

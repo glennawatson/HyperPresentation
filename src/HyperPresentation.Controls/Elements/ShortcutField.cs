@@ -50,11 +50,11 @@ public sealed partial class ShortcutField
     /// <summary>Gets the shortcuts the user records, including an empty one when they clear it.</summary>
     public IObservable<KeyChord> ShortcutChanged => _shortcutChanged;
 
-    /// <summary>Gets or sets the shortcut as last written, kept until the shortcut or the platform's way of writing changes.</summary>
-    internal string Written { get; set; } = string.Empty;
+    /// <summary>Gets the shortcut as last written, kept until the shortcut or the platform's way of writing changes.</summary>
+    public string Written { get; internal set; } = string.Empty;
 
-    /// <summary>Gets or sets the shortcut and the way of writing <see cref="Written"/> was made for.</summary>
-    internal ShortcutWritten WrittenFor { get; set; }
+    /// <summary>Gets the shortcut and the way of writing <see cref="Written"/> was made for.</summary>
+    public ShortcutWritten WrittenFor { get; internal set; }
 
     /// <summary>Records a shortcut as the user would, and signals when it changed.</summary>
     /// <param name="shortcut">The shortcut; the default clears it.</param>

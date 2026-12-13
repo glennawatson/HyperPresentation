@@ -211,7 +211,7 @@ public static class ElementMenus
     /// <param name="host">The host.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when a menu opened.</returns>
-    internal static bool OpenByAccessKey(ElementHost host, Key key)
+    public static bool OpenByAccessKey(ElementHost host, Key key)
     {
         if (key == Core.Input.Key.Other || FindBar(host.Content) is not { } bar)
         {
@@ -233,7 +233,7 @@ public static class ElementMenus
     /// <param name="host">The host.</param>
     /// <param name="amount">Wheel movement, positive up.</param>
     /// <returns>Whether the popup scrolled.</returns>
-    internal static bool ScrollWheel(ElementHost host, int amount)
+    public static bool ScrollWheel(ElementHost host, int amount)
     {
         var at = host.PointerAt;
         var depth = MenuAt(host, at.X, at.Y);
@@ -261,7 +261,7 @@ public static class ElementMenus
     /// <param name="source">The menu or item.</param>
     /// <param name="x">The point's x.</param>
     /// <param name="y">The point's y.</param>
-    internal static void Open(ElementHost host, IPanel source, double x, double y)
+    public static void Open(ElementHost host, IPanel source, double x, double y)
     {
         var back = !host.OpenMenusOnHover && host.Menus.Count > 0 ? host.MenuBack : null;
         var open = new OpenMenu(source, new(x, y, 0, 0), back);
@@ -272,7 +272,7 @@ public static class ElementMenus
 
     /// <summary>Fits the open popup chain to the current window and text size.</summary>
     /// <param name="host">The host.</param>
-    internal static void Reflow(ElementHost host)
+    public static void Reflow(ElementHost host)
     {
         var root = host.Menus[0];
         var anchor = RootAnchor(host, root);
@@ -299,7 +299,7 @@ public static class ElementMenus
     /// <param name="x">The window x position.</param>
     /// <param name="y">The window y position.</param>
     /// <returns>The item, or null outside the actionable rows.</returns>
-    internal static MenuItem? Hit(ElementHost host, double x, double y)
+    public static MenuItem? Hit(ElementHost host, double x, double y)
     {
         var depth = MenuAt(host, x, y);
         return depth < 0 ? null : Item(host.Menus[depth], RowAt(host.Look, host.Menus[depth], x, y));
@@ -309,7 +309,7 @@ public static class ElementMenus
     /// <param name="host">The host.</param>
     /// <param name="item">The item a screen reader chose.</param>
     /// <returns>Whether it belongs to a visible popup.</returns>
-    internal static bool Activate(ElementHost host, MenuItem item)
+    public static bool Activate(ElementHost host, MenuItem item)
     {
         for (var depth = FirstShown(host); depth < host.Menus.Count; depth++)
         {
@@ -330,7 +330,7 @@ public static class ElementMenus
     /// <param name="host">The host.</param>
     /// <param name="item">The item.</param>
     /// <returns>The clipped row bounds, or the ordinary bounds when not in an open popup.</returns>
-    internal static LayoutRect AccessibleBounds(ElementHost host, MenuItem item)
+    public static LayoutRect AccessibleBounds(ElementHost host, MenuItem item)
     {
         for (var depth = FirstShown(host); depth < host.Menus.Count; depth++)
         {
@@ -350,8 +350,10 @@ public static class ElementMenus
     /// <param name="open">The menu.</param>
     /// <param name="index">The row.</param>
     /// <returns>The row's box.</returns>
-    internal static LayoutRect RowBounds(ControlLook look, OpenMenu open, int index)
+    public static LayoutRect RowBounds(ControlLook look, OpenMenu open, int index)
     {
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(open);
         var area = RowsArea(look, open);
         var y = area.Y - open.Scroll;
         for (var i = 0; i < index; i++)
@@ -366,7 +368,7 @@ public static class ElementMenus
     /// <param name="host">The host.</param>
     /// <param name="item">The item.</param>
     /// <returns>The label, or empty.</returns>
-    internal static string ShortcutOf(ElementHost host, MenuItem item)
+    public static string ShortcutOf(ElementHost host, MenuItem item)
     {
         if (item.Shortcut.Length > 0 || item.ShortcutKey == Core.Input.Key.Other)
         {

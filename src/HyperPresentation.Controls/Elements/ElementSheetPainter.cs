@@ -17,7 +17,7 @@ namespace HyperPresentation.Controls.Elements;
 /// view first, then the rows just past the view, then previews of the sheets further on in the direction of scrolling. A frame that
 /// would ask for nothing new skips the look-ahead. Nothing here allocates.
 /// </summary>
-internal static class ElementSheetPainter
+public static class ElementSheetPainter
 {
     /// <summary>How far past the view, in view heights, sheets are looked ahead to.</summary>
     private const double AheadViews = 0.75;
@@ -45,7 +45,7 @@ internal static class ElementSheetPainter
     /// <param name="host">The host.</param>
     /// <param name="view">The view.</param>
     /// <param name="state">Its state.</param>
-    internal static void Draw(IFramePass pass, ElementHost host, SheetView view, ControlState state)
+    public static void Draw(IFramePass pass, ElementHost host, SheetView view, ControlState state)
     {
         ElementSheets.Settle(host, view);
         var look = host.Look;

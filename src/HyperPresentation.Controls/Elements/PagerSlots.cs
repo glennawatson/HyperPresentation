@@ -8,7 +8,7 @@ namespace HyperPresentation.Controls.Elements;
 /// Lays out a pager's slots: the previous arrow, the page numbers shown, gaps for the pages left out, and the next arrow. At most
 /// <see cref="Most"/> slots show, so the pager keeps one width whatever the page.
 /// </summary>
-internal static class PagerSlots
+public static class PagerSlots
 {
     /// <summary>The most slots a pager shows: two arrows and seven pages or gaps.</summary>
     internal const int Most = 9;
@@ -31,10 +31,12 @@ internal static class PagerSlots
     /// <summary>Writes the slots for a page: <see cref="Previous"/>, then page numbers from 1 and <see cref="Gap"/>s, then <see cref="Next"/>.</summary>
     /// <param name="page">The current page, from 1.</param>
     /// <param name="count">The number of pages.</param>
-    /// <param name="slots">Receives the slots; it holds at least <see cref="Most"/>.</param>
+    /// <param name="slots">Receives the slots; it holds at least nine.</param>
     /// <returns>The number of slots written.</returns>
-    internal static int Fill(int page, int count, Span<int> slots)
+    /// <exception cref="ArgumentOutOfRangeException">The slots hold fewer than nine.</exception>
+    public static int Fill(int page, int count, Span<int> slots)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(slots.Length, Most, nameof(slots));
         count = Math.Max(count, 0);
         page = Math.Clamp(page, 1, Math.Max(count, 1));
         var written = Put(slots, 0, Previous);

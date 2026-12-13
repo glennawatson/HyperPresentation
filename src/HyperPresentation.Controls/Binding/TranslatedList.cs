@@ -8,7 +8,7 @@ namespace HyperPresentation.Controls.Binding;
 
 /// <summary>The latest translation of each text of a list, and the element that shows them.</summary>
 [DebuggerDisplay("TranslatedList: {_shown.Length} texts")]
-internal sealed class TranslatedList
+public sealed class TranslatedList
 {
     /// <summary>The latest translation of each text, starting as written.</summary>
     private readonly string[] _shown;
@@ -22,7 +22,7 @@ internal sealed class TranslatedList
     /// <summary>Initializes a new instance of the <see cref="TranslatedList"/> class.</summary>
     /// <param name="texts">The texts as written.</param>
     /// <param name="apply">Puts the list on the element.</param>
-    internal TranslatedList(string[] texts, Action<string[]> apply)
+    public TranslatedList(string[] texts, Action<string[]> apply)
     {
         _shown = [.. texts];
         _apply = apply;
@@ -31,7 +31,7 @@ internal sealed class TranslatedList
     /// <summary>Takes a translation of one text, and shows the list when the first translations are in and it changed.</summary>
     /// <param name="index">The text's place in the list.</param>
     /// <param name="translated">The translation.</param>
-    internal void Take(int index, string translated)
+    public void Take(int index, string translated)
     {
         if (string.Equals(_shown[index], translated, StringComparison.Ordinal))
         {
@@ -46,7 +46,7 @@ internal sealed class TranslatedList
     }
 
     /// <summary>Shows the list with the first translations.</summary>
-    internal void Start()
+    public void Start()
     {
         _started = true;
         _apply([.. _shown]);

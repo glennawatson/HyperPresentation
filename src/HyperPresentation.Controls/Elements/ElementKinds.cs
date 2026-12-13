@@ -14,7 +14,7 @@ namespace HyperPresentation.Controls.Elements;
 /// layout, painter, input and accessibility helpers ask here for any kind they do not know, so each kind's behaviour stays in
 /// one place.
 /// </summary>
-internal static class ElementKinds
+public static class ElementKinds
 {
     /// <summary>Gets the kinds kept here that take the keyboard.</summary>
     private static readonly HashSet<Type> KeyboardKinds =
@@ -28,7 +28,7 @@ internal static class ElementKinds
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
     /// <returns>The size, or <see langword="null"/> for a kind not kept here.</returns>
-    internal static ControlSize? Measure(ControlLook look, IElement element) => element switch
+    public static ControlSize? Measure(ControlLook look, IElement element) => element switch
     {
         Spacer => default(ControlSize),
         Switch toggle => SwitchPainter.Measure(look, toggle.Text),
@@ -43,7 +43,7 @@ internal static class ElementKinds
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
     /// <returns>The size, or <see langword="null"/>.</returns>
-    internal static ControlSize? MeasureInputs(ControlLook look, IElement element) => element switch
+    public static ControlSize? MeasureInputs(ControlLook look, IElement element) => element switch
     {
         NumberBox number => new ControlSize(TextFieldPainter.Measure(look, number.Columns).Width + StepperPainter.Width(look), look.Metrics.ControlHeight),
         SegmentedControl segments => SegmentPainter.Measure(look, segments.Items),
@@ -64,14 +64,14 @@ internal static class ElementKinds
     /// <summary>Gets whether an element of a kind kept here stretches across a column.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool Stretches(IElement element) => element is InfoBar or IRowView or Canvas or SheetView or Meter or EmptyState
+    public static bool Stretches(IElement element) => element is InfoBar or IRowView or Canvas or SheetView or Meter or EmptyState
         || ElementChoices.Stretches(element) || ElementTokens.Stretches(element) || ElementRangeSliders.Owns(element) || ElementRichLabels.Owns(element);
 
     /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static bool TakesKeyboard(IElement element) => KeyboardKinds.Contains(element.GetType()) || element is Canvas { IsFocusable: true } or SheetView
+    public static bool TakesKeyboard(IElement element) => KeyboardKinds.Contains(element.GetType()) || element is Canvas { IsFocusable: true } or SheetView
         || ElementChoices.Owns(element) || ElementTokens.TakesKeyboard(element) || ElementStepIndicators.Owns(element) || ElementRichLabels.TakesKeyboard(element);
 
     /// <summary>Draws an element of a kind kept here.</summary>
@@ -79,7 +79,7 @@ internal static class ElementKinds
     /// <param name="host">The host.</param>
     /// <param name="element">The element.</param>
     /// <param name="state">Its state.</param>
-    internal static void Draw(IFramePass pass, ElementHost host, IElement element, ControlState state)
+    public static void Draw(IFramePass pass, ElementHost host, IElement element, ControlState state)
     {
         var look = host.Look;
         var bounds = element.Bounds;
@@ -141,7 +141,7 @@ internal static class ElementKinds
     /// <param name="host">The host.</param>
     /// <param name="element">The element.</param>
     /// <param name="state">Its state.</param>
-    internal static void DrawInput(IFramePass pass, ElementHost host, IElement element, ControlState state)
+    public static void DrawInput(IFramePass pass, ElementHost host, IElement element, ControlState state)
     {
         var look = host.Look;
         var bounds = element.Bounds;
@@ -212,7 +212,7 @@ internal static class ElementKinds
     /// <param name="element">The element.</param>
     /// <param name="x">Where the click came up, across.</param>
     /// <param name="y">Where the click came up, down.</param>
-    internal static void Click(ElementHost host, IElement element, double x, double y)
+    public static void Click(ElementHost host, IElement element, double x, double y)
     {
         switch (element)
         {
@@ -273,7 +273,7 @@ internal static class ElementKinds
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(ElementHost host, IElement element, Key key, KeyModifiers held) => element switch
+    public static bool Key(ElementHost host, IElement element, Key key, KeyModifiers held) => element switch
     {
         Switch toggle when key == Core.Input.Key.Space => Do(toggle.Toggle),
         Link link when key is Core.Input.Key.Space or Core.Input.Key.Enter => Do(link.Click),
@@ -296,7 +296,7 @@ internal static class ElementKinds
     /// <param name="element">The element the keyboard is on.</param>
     /// <param name="character">The character.</param>
     /// <returns><see langword="true"/> when it took it.</returns>
-    internal static bool Type(IElement element, System.Text.Rune character)
+    public static bool Type(IElement element, System.Text.Rune character)
     {
         if (element is TimePicker time)
         {
@@ -324,7 +324,7 @@ internal static class ElementKinds
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
     /// <returns><see langword="true"/> when the lit part changed.</returns>
-    internal static bool Hover(ElementHost host, IElement element, double x, double y)
+    public static bool Hover(ElementHost host, IElement element, double x, double y)
     {
         if (element is Breadcrumb crumbs)
         {
@@ -368,13 +368,13 @@ internal static class ElementKinds
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
     /// <returns><see langword="true"/> when the lit part changed.</returns>
-    internal static bool FamilyHover(ControlLook look, IElement element, double x, double y) =>
+    public static bool FamilyHover(ControlLook look, IElement element, double x, double y) =>
         ElementChoices.Hover(look, element, x) || ElementTokens.Hover(look, element, x) || ElementStepIndicators.Hover(look, element, x)
         || ElementCarousels.Hover(look, element, x, y) || ElementRangeSliders.Hover(look, element, x) || ElementRichLabels.Hover(look, element, x, y);
 
     /// <summary>Puts out the lit part of an element the pointer left.</summary>
     /// <param name="element">The element.</param>
-    internal static void Leave(IElement element)
+    public static void Leave(IElement element)
     {
         if (element is SegmentedControl segments)
         {
@@ -410,7 +410,7 @@ internal static class ElementKinds
     /// <summary>Gets the role of an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The role, or <see langword="null"/>.</returns>
-    internal static AccessibleRole? Role(IElement element) => element switch
+    public static AccessibleRole? Role(IElement element) => element switch
     {
         Switch or ToolButton { IsToggle: true } => AccessibleRole.ToggleButton,
         Link => AccessibleRole.Link,
@@ -438,28 +438,28 @@ internal static class ElementKinds
     /// <summary>Gets the role of an element the feedback, chooser or token families keep.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The role, or <see langword="null"/>.</returns>
-    internal static AccessibleRole? FamilyRole(IElement element) =>
+    public static AccessibleRole? FamilyRole(IElement element) =>
         ElementFeedback.RoleOf(element) ?? ElementChoices.RoleOf(element) ?? ElementTokens.RoleOf(element) ?? ElementShortcuts.RoleOf(element) ?? ElementStepIndicators.RoleOf(element)
         ?? ElementCarousels.RoleOf(element) ?? ElementRangeSliders.RoleOf(element) ?? ElementRichLabels.RoleOf(element);
 
     /// <summary>Gets the name a reader speaks for an element the feedback, chooser, token or shortcut families keep.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The name, or <see langword="null"/>.</returns>
-    internal static string? FamilyName(IElement element) =>
+    public static string? FamilyName(IElement element) =>
         ElementFeedback.NameOf(element) ?? ElementChoices.NameOf(element) ?? ElementTokens.NameOf(element) ?? ElementShortcuts.NameOf(element) ?? ElementStepIndicators.NameOf(element)
         ?? ElementRichLabels.NameOf(element);
 
     /// <summary>Gets the value a reader follows for an element the feedback, chooser or shortcut families keep.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The value, or <see langword="null"/>.</returns>
-    internal static object? FamilyValue(IElement element) =>
+    public static object? FamilyValue(IElement element) =>
         ElementFeedback.ValueOf(element) ?? ElementChoices.ValueOf(element) ?? ElementShortcuts.ValueOf(element) ?? ElementStepIndicators.ValueOf(element)
         ?? ElementCarousels.ValueOf(element) ?? ElementRangeSliders.ValueOf(element) ?? ElementRichLabels.ValueOf(element);
 
     /// <summary>Gets the name a reader speaks for an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The name, or <see langword="null"/>.</returns>
-    internal static string? NameOf(IElement element) => element switch
+    public static string? NameOf(IElement element) => element switch
     {
         Switch toggle => toggle.Text,
         Link link => link.Text,
@@ -485,7 +485,7 @@ internal static class ElementKinds
     /// <summary>Gets the value a reader follows for an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The value, or <see langword="null"/>.</returns>
-    internal static object? ValueOf(IElement element) => element switch
+    public static object? ValueOf(IElement element) => element switch
     {
         Switch toggle => toggle.IsOn,
         NumberBox number => number.Value,
@@ -503,7 +503,7 @@ internal static class ElementKinds
     /// <summary>Gets the states of an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The states.</returns>
-    internal static AccessibleStates States(IElement element) => element switch
+    public static AccessibleStates States(IElement element) => element switch
     {
         Switch { IsOn: true } or ToolButton { IsChecked: true } => AccessibleStates.Checked | AccessibleStates.Pressed,
         NumberBox => AccessibleStates.Editable,
@@ -518,7 +518,7 @@ internal static class ElementKinds
     /// <summary>Gets the actions of an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The actions, or <see langword="null"/>.</returns>
-    internal static string[]? Actions(IElement element) => element switch
+    public static string[]? Actions(IElement element) => element switch
     {
         Switch or Tag { IsCheckable: true } => ActionSets.Toggle,
         Link or ToolButton or Tag { IsRemovable: true } => ActionSets.Click,
@@ -530,7 +530,7 @@ internal static class ElementKinds
     /// <summary>Does a reader's action on an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when the element has an action.</returns>
-    internal static bool Act(IElement element) => element switch
+    public static bool Act(IElement element) => element switch
     {
         Switch toggle => Do(toggle.Toggle),
         Link link => Do(link.Click),

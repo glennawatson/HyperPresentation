@@ -12,4 +12,4 @@ namespace HyperPresentation.Controls.Elements;
 /// <param name="Y">The pointer's initial y coordinate.</param>
 /// <param name="Target">The drop index, or -1 until the drag crosses its threshold.</param>
 [DebuggerDisplay("TabDrag {Page.Header} to {Target}")]
-internal readonly record struct TabDrag(TabPage Page, double X, double Y, int Target);
+public readonly record struct TabDrag(TabPage Page, double X, double Y, int Target);

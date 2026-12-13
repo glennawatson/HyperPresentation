@@ -11,19 +11,19 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Measures, draws, drives and names a <see cref="RangeSlider"/>.</summary>
-internal static class ElementRangeSliders
+public static class ElementRangeSliders
 {
     /// <summary>Gets whether an element is a range slider, which takes the keyboard and stretches across.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it is.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool Owns(IElement element) => element is RangeSlider;
+    public static bool Owns(IElement element) => element is RangeSlider;
 
     /// <summary>Measures a range slider.</summary>
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
     /// <returns>The size, or <see langword="null"/> for another kind.</returns>
-    internal static ControlSize? Measure(ControlLook look, IElement element) => element is RangeSlider ? RangeSliderPainter.Measure(look) : null;
+    public static ControlSize? Measure(ControlLook look, IElement element) => element is RangeSlider ? RangeSliderPainter.Measure(look) : null;
 
     /// <summary>Draws a range slider.</summary>
     /// <param name="pass">The frame.</param>
@@ -31,7 +31,7 @@ internal static class ElementRangeSliders
     /// <param name="element">The element.</param>
     /// <param name="state">Its state.</param>
     /// <returns><see langword="true"/> when it was a range slider.</returns>
-    internal static bool Draw(IFramePass pass, ControlLook look, IElement element, ControlState state)
+    public static bool Draw(IFramePass pass, ControlLook look, IElement element, ControlState state)
     {
         if (element is not RangeSlider range)
         {
@@ -46,7 +46,7 @@ internal static class ElementRangeSliders
     /// <param name="look">The look.</param>
     /// <param name="range">The range slider.</param>
     /// <param name="x">The press's x.</param>
-    internal static void Press(ControlLook look, RangeSlider range, double x)
+    public static void Press(ControlLook look, RangeSlider range, double x)
     {
         if (!range.IsEnabled)
         {
@@ -62,7 +62,7 @@ internal static class ElementRangeSliders
     /// <param name="range">The range slider.</param>
     /// <param name="x">The pointer's x.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Drag(ControlLook look, RangeSlider range, double x) =>
+    public static void Drag(ControlLook look, RangeSlider range, double x) =>
         range.Change(range.Minimum + (SliderPainter.FractionAt(look, range.Bounds, x) * (range.Maximum - range.Minimum)));
 
     /// <summary>Lights the handle under the pointer.</summary>
@@ -70,7 +70,7 @@ internal static class ElementRangeSliders
     /// <param name="element">The element.</param>
     /// <param name="x">The pointer's x.</param>
     /// <returns><see langword="true"/> when the lit handle changed.</returns>
-    internal static bool Hover(ControlLook look, IElement element, double x)
+    public static bool Hover(ControlLook look, IElement element, double x)
     {
         if (element is not RangeSlider range)
         {
@@ -90,7 +90,7 @@ internal static class ElementRangeSliders
 
     /// <summary>Puts out the lit handle once the pointer leaves.</summary>
     /// <param name="element">The element.</param>
-    internal static void Leave(IElement element)
+    public static void Leave(IElement element)
     {
         if (element is RangeSlider range)
         {
@@ -102,7 +102,7 @@ internal static class ElementRangeSliders
     /// <param name="element">The element.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(IElement element, Key key)
+    public static bool Key(IElement element, Key key)
     {
         if (element is not RangeSlider range)
         {
@@ -136,7 +136,7 @@ internal static class ElementRangeSliders
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when the keyboard moved to the other handle.</returns>
-    internal static bool Tab(ElementHost host, Key key, KeyModifiers held)
+    public static bool Tab(ElementHost host, Key key, KeyModifiers held)
     {
         if (key != Core.Input.Key.Tab || (held & KeyModifiers.Control) != 0 || host.Focused is not RangeSlider range || !ElementInput.IsUsable(range))
         {
@@ -157,7 +157,7 @@ internal static class ElementRangeSliders
     /// <summary>Puts the keyboard on the handle at the end focus came in from: the lower going forwards, the upper going back.</summary>
     /// <param name="focused">The control the keyboard moved to.</param>
     /// <param name="backwards">Whether the keyboard moved backwards.</param>
-    internal static void Entered(IElement? focused, bool backwards)
+    public static void Entered(IElement? focused, bool backwards)
     {
         if (focused is RangeSlider range)
         {
@@ -169,12 +169,12 @@ internal static class ElementRangeSliders
     /// <param name="element">The element.</param>
     /// <returns>The role, or <see langword="null"/> for another kind.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static AccessibleRole? RoleOf(IElement element) => element is RangeSlider ? AccessibleRole.Slider : null;
+    public static AccessibleRole? RoleOf(IElement element) => element is RangeSlider ? AccessibleRole.Slider : null;
 
     /// <summary>Gets the value a reader follows: the value of the handle the keyboard is on.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The value, or <see langword="null"/> for another kind.</returns>
-    internal static object? ValueOf(IElement element) => element is RangeSlider range ? range.ActiveValue : null;
+    public static object? ValueOf(IElement element) => element is RangeSlider range ? range.ActiveValue : null;
 
     /// <summary>Gets what a range slider shows.</summary>
     /// <param name="range">The range slider.</param>

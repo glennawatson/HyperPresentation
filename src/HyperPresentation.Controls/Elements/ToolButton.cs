@@ -76,10 +76,10 @@ public sealed partial class ToolButton
     public IObservable<bool> CheckedChanged => _checkedChanged;
 
     /// <summary>Gets the label drawn beside the icon.</summary>
-    internal string VisibleText => ShowText ? Text : string.Empty;
+    public string VisibleText => ShowText ? Text : string.Empty;
 
     /// <summary>Gets the name announced even when the visual label is hidden.</summary>
-    internal string SpokenName
+    public string SpokenName
     {
         get
         {

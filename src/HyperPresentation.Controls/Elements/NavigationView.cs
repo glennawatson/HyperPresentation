@@ -72,7 +72,7 @@ public sealed partial class NavigationView : IPanel
     public int PageCount => Math.Max(0, Children.Count - 1);
 
     /// <summary>Gets the list of pages down the side, the first child.</summary>
-    internal ListView Pane { get; }
+    public ListView Pane { get; }
 
     /// <summary>Gets a page.</summary>
     /// <param name="index">The page, from 0.</param>
@@ -82,10 +82,10 @@ public sealed partial class NavigationView : IPanel
     /// <summary>Gets whether a child shows: the list while it is open, and the page chosen.</summary>
     /// <param name="child">The child.</param>
     /// <returns><see langword="true"/> when it shows.</returns>
-    internal bool Shows(IElement child) => child == Pane || child == SelectedPage;
+    public bool Shows(IElement child) => child == Pane || child == SelectedPage;
 
     /// <summary>Gives the list the pages' headers when one has changed, and the page chosen, kept within the pages there are.</summary>
-    internal void SyncPane()
+    public void SyncPane()
     {
         var count = PageCount;
         if (count > 0 && SelectedIndex >= count)

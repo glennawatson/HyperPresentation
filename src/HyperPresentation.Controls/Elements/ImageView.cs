@@ -41,23 +41,23 @@ public sealed partial class ImageView
         set => SetPaint(ref field, value ?? string.Empty);
     } = string.Empty;
 
-    /// <summary>Gets or sets the backend surface holding the picture.</summary>
-    internal IRenderSurface? Surface { get; set; }
+    /// <summary>Gets the backend surface holding the picture.</summary>
+    public IRenderSurface? Surface { get; internal set; }
 
-    /// <summary>Gets or sets the picture the surface holds.</summary>
-    internal ImagePixels? SurfaceImage { get; set; }
+    /// <summary>Gets the picture the surface holds.</summary>
+    public ImagePixels? SurfaceImage { get; internal set; }
 
-    /// <summary>Gets or sets the backend the surface was made by.</summary>
-    internal IRenderSurfaceFactory? SurfaceMaker { get; set; }
+    /// <summary>Gets the backend the surface was made by.</summary>
+    public IRenderSurfaceFactory? SurfaceMaker { get; internal set; }
 
-    /// <summary>Gets or sets the video displayed over the still picture.</summary>
-    internal VideoPresentation? Video { get; set; }
+    /// <summary>Gets the video displayed over the still picture.</summary>
+    public VideoPresentation? Video { get; internal set; }
 
-    /// <summary>Gets or sets the size used to lay out the current video.</summary>
-    internal SurfaceSize VideoSize { get; set; }
+    /// <summary>Gets the size used to lay out the current video.</summary>
+    public SurfaceSize VideoSize { get; internal set; }
 
     /// <summary>Stops playback and releases its picture.</summary>
-    internal void ReleaseVideo()
+    public void ReleaseVideo()
     {
         Video?.Dispose();
         Video = null;

@@ -5,7 +5,7 @@
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>How a run of a <see cref="RichLabel"/>'s text is shown.</summary>
-internal enum RichRunKind
+public enum RichRunKind
 {
     /// <summary>Plain text.</summary>
     Plain = 0,

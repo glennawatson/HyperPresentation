@@ -13,15 +13,15 @@ namespace HyperPresentation.Controls.Shapes;
 /// <param name="Width">The width.</param>
 /// <param name="Height">The height.</param>
 [DebuggerDisplay("PixelBox: {X},{Y} {Width} x {Height}")]
-internal readonly record struct PixelBox(int X, int Y, int Width, int Height)
+public readonly record struct PixelBox(int X, int Y, int Width, int Height)
 {
     /// <summary>Gets a value indicating whether the box has no area.</summary>
-    internal bool IsEmpty => Width <= 0 || Height <= 0;
+    public bool IsEmpty => Width <= 0 || Height <= 0;
 
     /// <summary>Snaps a box to whole pixels, rounding each edge.</summary>
     /// <param name="bounds">The box.</param>
     /// <returns>The snapped box.</returns>
-    internal static PixelBox Of(in LayoutRect bounds)
+    public static PixelBox Of(in LayoutRect bounds)
     {
         var left = (int)Math.Round(bounds.X);
         var top = (int)Math.Round(bounds.Y);

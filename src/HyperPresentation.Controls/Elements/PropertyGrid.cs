@@ -42,12 +42,12 @@ public sealed partial class PropertyGrid : IPanel
     public IObservable<PropertyEdit> Edited => _edited;
 
     /// <summary>Gets the watches on the editors' changes, ended when the editors are made again.</summary>
-    internal List<IDisposable> EditorWatches { get; } = [];
+    public List<IDisposable> EditorWatches { get; } = [];
 
     /// <summary>Signals an edit the user made in one of the editors.</summary>
     /// <param name="edit">The edit.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void Report(PropertyEdit edit) => _edited.OnNext(edit);
+    public void Report(PropertyEdit edit) => _edited.OnNext(edit);
 
     /// <summary>Ends the watches on the editors and completes the element's change signals once it is disposed.</summary>
     private void Release()

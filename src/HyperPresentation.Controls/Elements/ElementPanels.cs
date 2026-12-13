@@ -9,7 +9,7 @@ using HyperPresentation.Core.Layout;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Measures, places and drives the panels with parts of their own: expanders, grids and split views.</summary>
-internal static class ElementPanels
+public static class ElementPanels
 {
     /// <summary>How far an arrow key moves a divider, as a share of the room.</summary>
     private const double KeyStep = 0.05;
@@ -17,13 +17,13 @@ internal static class ElementPanels
     /// <summary>Gets whether a panel's children are shown: all but a closed expander's.</summary>
     /// <param name="panel">The panel.</param>
     /// <returns><see langword="true"/> when the children show.</returns>
-    internal static bool IsOpen(IPanel panel) => panel is not (Expander { IsExpanded: false } or MenuButton);
+    public static bool IsOpen(IPanel panel) => panel is not (Expander { IsExpanded: false } or MenuButton);
 
     /// <summary>Gets whether a child of an open panel shows: all do, but a navigation view shows only its list and the page chosen.</summary>
     /// <param name="panel">The panel.</param>
     /// <param name="child">The child.</param>
     /// <returns><see langword="true"/> when the child shows.</returns>
-    internal static bool Shows(IPanel panel, IElement child) => panel switch
+    public static bool Shows(IPanel panel, IElement child) => panel switch
     {
         NavigationView navigation => navigation.Shows(child),
         Carousel carousel => carousel.Shows(child),
@@ -34,7 +34,7 @@ internal static class ElementPanels
     /// <param name="look">The look.</param>
     /// <param name="panel">The panel.</param>
     /// <returns>The size, or <see langword="null"/> for a panel that is not kept here.</returns>
-    internal static ControlSize? Measure(ControlLook look, IPanel panel) => panel switch
+    public static ControlSize? Measure(ControlLook look, IPanel panel) => panel switch
     {
         Expander expander => MeasureExpander(look, expander),
         DialogButtons buttons => MeasureButtons(look, buttons),
@@ -52,7 +52,7 @@ internal static class ElementPanels
     /// <param name="panel">The panel.</param>
     /// <param name="bounds">The panel's box.</param>
     /// <returns><see langword="true"/> when the panel is kept here.</returns>
-    internal static bool Arrange(ControlLook look, IPanel panel, in LayoutRect bounds)
+    public static bool Arrange(ControlLook look, IPanel panel, in LayoutRect bounds)
     {
         switch (panel)
         {
@@ -109,7 +109,7 @@ internal static class ElementPanels
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
     /// <returns>The part, or an empty box.</returns>
-    internal static LayoutRect HandleOf(ControlLook look, IElement element) => element switch
+    public static LayoutRect HandleOf(ControlLook look, IElement element) => element switch
     {
         Expander expander => ExpanderPainter.HeaderBounds(look, expander.Bounds),
         SplitView split => split.Divider,
@@ -122,7 +122,7 @@ internal static class ElementPanels
     /// <param name="split">The split view.</param>
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
-    internal static void Drag(ControlLook look, SplitView split, double x, double y)
+    public static void Drag(ControlLook look, SplitView split, double x, double y)
     {
         var content = ElementLayout.ContentOf(look, split, split.Bounds);
         var thickness = DividerPainter.Thickness(look);
@@ -140,7 +140,7 @@ internal static class ElementPanels
     /// <param name="element">The element the keyboard is on.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(IElement element, Key key) => element switch
+    public static bool Key(IElement element, Key key) => element switch
     {
         Expander expander => ExpanderKey(expander, key),
         SplitView split => SplitKey(split, key),
@@ -152,14 +152,14 @@ internal static class ElementPanels
     /// <param name="host">The host.</param>
     /// <param name="button">The button.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static void OpenMenu(ElementHost host, MenuButton button) =>
+    public static void OpenMenu(ElementHost host, MenuButton button) =>
         ElementMenus.Open(host, button, button.Bounds.X, button.Bounds.Bottom + ElementLayout.ListGap(host.Look));
 
     /// <summary>Acts on a click on a menu button: a split button's main part does its action, anywhere else opens the menu.</summary>
     /// <param name="host">The host.</param>
     /// <param name="button">The button.</param>
     /// <param name="x">The click's x.</param>
-    internal static void Click(ElementHost host, MenuButton button, double x)
+    public static void Click(ElementHost host, MenuButton button, double x)
     {
         if (button.IsSplit && x < MenuButtonPainter.ArrowBounds(host.Look, button.Bounds).X)
         {
@@ -175,7 +175,7 @@ internal static class ElementPanels
     /// <param name="button">The button.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool MenuKey(ElementHost host, MenuButton button, Key key)
+    public static bool MenuKey(ElementHost host, MenuButton button, Key key)
     {
         var press = key is Core.Input.Key.Space or Core.Input.Key.Enter;
         if (press && button.IsSplit)

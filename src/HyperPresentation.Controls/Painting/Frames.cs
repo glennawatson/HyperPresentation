@@ -10,7 +10,7 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Controls.Painting;
 
 /// <summary>Draws and measures the rounded frame that buttons, fields and lists share.</summary>
-internal static class Frames
+public static class Frames
 {
     /// <summary>Draws a control's rounded frame in its colours.</summary>
     /// <param name="pass">The frame.</param>
@@ -18,7 +18,7 @@ internal static class Frames
     /// <param name="bounds">The control.</param>
     /// <param name="colors">The fill, outline and line width.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, in FrameColors colors) =>
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, in FrameColors colors) =>
         ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
 
     /// <summary>Draws a control's rounded frame with its label centred inside.</summary>
@@ -27,7 +27,7 @@ internal static class Frames
     /// <param name="bounds">The control.</param>
     /// <param name="text">The label.</param>
     /// <param name="colors">The frame and label colours.</param>
-    internal static void Labelled(IFramePass pass, ControlLook look, in LayoutRect bounds, string text, in FrameColors colors)
+    public static void Labelled(IFramePass pass, ControlLook look, in LayoutRect bounds, string text, in FrameColors colors)
     {
         Draw(pass, look, bounds, colors);
         Labels.Centered(pass, look, bounds, text, colors.Text, look.Body);
@@ -38,7 +38,7 @@ internal static class Frames
     /// <param name="text">The label.</param>
     /// <param name="least">The narrowest the control may be.</param>
     /// <returns>The size.</returns>
-    internal static ControlSize MeasureLabel(ControlLook look, string text, double least)
+    public static ControlSize MeasureLabel(ControlLook look, string text, double least)
     {
         ArgumentNullException.ThrowIfNull(look);
         var metrics = look.Metrics;

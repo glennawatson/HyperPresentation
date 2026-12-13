@@ -92,8 +92,11 @@ public static class Labels
     /// <param name="text">The text.</param>
     /// <param name="index">The character's place in the text.</param>
     /// <param name="argb">The colour.</param>
-    internal static void Underline(IFramePass pass, ControlLook look, double left, double top, string text, int index, uint argb)
+    public static void Underline(IFramePass pass, ControlLook look, double left, double top, string text, int index, uint argb)
     {
+        ArgumentNullException.ThrowIfNull(pass);
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(text);
         if ((uint)index >= (uint)text.Length)
         {
             return;

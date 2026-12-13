@@ -84,10 +84,10 @@ public sealed partial class Slider
     public IObservable<double> ValueChanged => _valueChanged;
 
     /// <summary>Gets the steps along the range, or 0 when it has no step.</summary>
-    internal int Steps => Step > 0 && Maximum > Minimum ? (int)Math.Round((Maximum - Minimum) / Step) : 0;
+    public int Steps => Step > 0 && Maximum > Minimum ? (int)Math.Round((Maximum - Minimum) / Step) : 0;
 
     /// <summary>Gets the step a page key moves by.</summary>
-    internal double PageStep => Step > 0 ? Step * StepsPerPage : (Maximum - Minimum) / StepsPerPage;
+    public double PageStep => Step > 0 ? Step * StepsPerPage : (Maximum - Minimum) / StepsPerPage;
 
     /// <summary>Sets the value as the user would, snapped to the step, and signals the change.</summary>
     /// <param name="value">The new value.</param>

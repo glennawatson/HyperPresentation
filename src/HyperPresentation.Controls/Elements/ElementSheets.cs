@@ -155,14 +155,14 @@ public static class ElementSheets
     /// <summary>Measures a view: a modest box that grows with its share of a panel.</summary>
     /// <param name="look">The look.</param>
     /// <returns>The size.</returns>
-    internal static ControlSize Measure(ControlLook look) =>
+    public static ControlSize Measure(ControlLook look) =>
         new(look.Metrics.ButtonMinWidth * (AskedRows >> 1), look.Metrics.RowHeight * AskedRows);
 
     /// <summary>Gets the scroll bar down a view, or an empty box when the sheets fit down it.</summary>
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
     /// <returns>The bar.</returns>
-    internal static LayoutRect BarDown(ControlLook look, SheetView view)
+    public static LayoutRect BarDown(ControlLook look, SheetView view)
     {
         var bounds = view.Bounds;
         if (view.Layout.ExtentHeight <= bounds.Height)
@@ -179,7 +179,7 @@ public static class ElementSheets
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
     /// <returns>The bar.</returns>
-    internal static LayoutRect BarAcross(ControlLook look, SheetView view)
+    public static LayoutRect BarAcross(ControlLook look, SheetView view)
     {
         var bounds = view.Bounds;
         if (view.Layout.ExtentWidth <= bounds.Width)
@@ -196,7 +196,7 @@ public static class ElementSheets
     /// <param name="host">The host.</param>
     /// <param name="windowEvent">The event.</param>
     /// <returns><see langword="true"/> when the view used it.</returns>
-    internal static bool Offer(ElementHost host, in WindowEvent windowEvent)
+    public static bool Offer(ElementHost host, in WindowEvent windowEvent)
     {
         if (host.IsMenuOpen || host.OpenList is not null || Target(host, windowEvent) is not { } view || !ElementInput.IsUsable(view))
         {
@@ -211,7 +211,7 @@ public static class ElementSheets
     /// <param name="view">The view.</param>
     /// <param name="windowEvent">The wheel's event.</param>
     /// <returns><see langword="true"/> when the view used it.</returns>
-    internal static bool Wheel(ElementHost host, SheetView view, in WindowEvent windowEvent)
+    public static bool Wheel(ElementHost host, SheetView view, in WindowEvent windowEvent)
     {
         var held = windowEvent.Held;
         if ((held & KeyModifiers.Control) != 0)
@@ -234,7 +234,7 @@ public static class ElementSheets
     /// <param name="amount">The wheel's movement: 120 a notch, positive to zoom in.</param>
     /// <param name="anchorX">The point across the view held still.</param>
     /// <param name="anchorY">The point down the view held still.</param>
-    internal static void WheelZoom(ElementHost host, SheetView view, int amount, double anchorX, double anchorY)
+    public static void WheelZoom(ElementHost host, SheetView view, int amount, double anchorX, double anchorY)
     {
         var ease = view.Ease;
         var target = Math.Clamp((ease.IsRunning ? ease.To : view.Zoom) * Math.Pow(NotchZoom, amount / (double)WindowEvent.ScrollNotch), SheetView.MinZoom, SheetView.MaxZoom);
@@ -259,7 +259,7 @@ public static class ElementSheets
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(ElementHost host, SheetView view, Key key, KeyModifiers held)
+    public static bool Key(ElementHost host, SheetView view, Key key, KeyModifiers held)
     {
         if ((held & KeyModifiers.Control) != 0)
         {
@@ -324,7 +324,7 @@ public static class ElementSheets
     /// <param name="across">How far right.</param>
     /// <param name="down">How far down.</param>
     /// <returns><see langword="true"/> when it scrolled.</returns>
-    internal static bool ScrollBy(SheetView view, double across, double down)
+    public static bool ScrollBy(SheetView view, double across, double down)
     {
         var x = view.ScrollX;
         var y = view.ScrollY;
@@ -342,7 +342,7 @@ public static class ElementSheets
 
     /// <summary>Records the sheet in the middle of the view as reached by the user, and asks for a frame.</summary>
     /// <param name="view">The view.</param>
-    internal static void Moved(SheetView view)
+    public static void Moved(SheetView view)
     {
         Clamp(view);
         var bounds = view.Bounds;

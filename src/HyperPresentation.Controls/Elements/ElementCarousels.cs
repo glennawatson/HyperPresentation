@@ -11,13 +11,13 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Measures, places, draws, drives and names a <see cref="Carousel"/>.</summary>
-internal static class ElementCarousels
+public static class ElementCarousels
 {
     /// <summary>Measures a carousel: its largest child, so it keeps its size from child to child, over its strip.</summary>
     /// <param name="look">The look.</param>
     /// <param name="carousel">The carousel.</param>
     /// <returns>The size.</returns>
-    internal static ControlSize Measure(ControlLook look, Carousel carousel)
+    public static ControlSize Measure(ControlLook look, Carousel carousel)
     {
         var width = 0.0;
         var height = 0.0;
@@ -38,7 +38,7 @@ internal static class ElementCarousels
     /// <param name="look">The look.</param>
     /// <param name="carousel">The carousel.</param>
     /// <param name="bounds">The carousel's box.</param>
-    internal static void Arrange(ControlLook look, Carousel carousel, in LayoutRect bounds)
+    public static void Arrange(ControlLook look, Carousel carousel, in LayoutRect bounds)
     {
         var content = ElementLayout.ContentOf(look, carousel, bounds);
         var strip = CarouselPainter.StripBounds(look, content);
@@ -55,7 +55,7 @@ internal static class ElementCarousels
     /// <param name="carousel">The carousel.</param>
     /// <returns>The strip's box.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static LayoutRect StripOf(ControlLook look, Carousel carousel) =>
+    public static LayoutRect StripOf(ControlLook look, Carousel carousel) =>
         CarouselPainter.StripBounds(look, ElementLayout.ContentOf(look, carousel, carousel.Bounds));
 
     /// <summary>Draws a carousel's strip.</summary>
@@ -63,7 +63,7 @@ internal static class ElementCarousels
     /// <param name="look">The look.</param>
     /// <param name="carousel">The carousel.</param>
     /// <param name="state">Its state.</param>
-    internal static void DrawStrip(IFramePass pass, ControlLook look, Carousel carousel, ControlState state)
+    public static void DrawStrip(IFramePass pass, ControlLook look, Carousel carousel, ControlState state)
     {
         var content = new CarouselContent(carousel.Children.Count, carousel.SelectedIndex, carousel.HoverPart, carousel.IsLooping, carousel.PositionTexts);
         CarouselPainter.Draw(pass, look, StripOf(look, carousel), content, state);
@@ -75,7 +75,7 @@ internal static class ElementCarousels
     /// <param name="x">The click's x.</param>
     /// <param name="y">The click's y.</param>
     /// <returns><see langword="true"/> when it was a carousel.</returns>
-    internal static bool Click(ControlLook look, IElement element, double x, double y)
+    public static bool Click(ControlLook look, IElement element, double x, double y)
     {
         if (element is not Carousel carousel)
         {
@@ -120,7 +120,7 @@ internal static class ElementCarousels
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
     /// <returns><see langword="true"/> when the lit part changed.</returns>
-    internal static bool Hover(ControlLook look, IElement element, double x, double y)
+    public static bool Hover(ControlLook look, IElement element, double x, double y)
     {
         if (element is not Carousel carousel)
         {
@@ -141,7 +141,7 @@ internal static class ElementCarousels
 
     /// <summary>Puts out the lit part once the pointer leaves.</summary>
     /// <param name="element">The element.</param>
-    internal static void Leave(IElement element)
+    public static void Leave(IElement element)
     {
         if (element is Carousel carousel)
         {
@@ -153,7 +153,7 @@ internal static class ElementCarousels
     /// <param name="carousel">The carousel.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(Carousel carousel, Key key)
+    public static bool Key(Carousel carousel, Key key)
     {
         int? to = key switch
         {
@@ -176,10 +176,10 @@ internal static class ElementCarousels
     /// <summary>Gets the role of a carousel: a group of the children it shows in turn.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The role, or <see langword="null"/> for another kind.</returns>
-    internal static AccessibleRole? RoleOf(IElement element) => element is Carousel ? AccessibleRole.Group : null;
+    public static AccessibleRole? RoleOf(IElement element) => element is Carousel ? AccessibleRole.Group : null;
 
     /// <summary>Gets the value a reader follows: the child shown, counted from 1.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The value, or <see langword="null"/> for another kind.</returns>
-    internal static object? ValueOf(IElement element) => element is Carousel carousel ? carousel.SelectedIndex + 1 : null;
+    public static object? ValueOf(IElement element) => element is Carousel carousel ? carousel.SelectedIndex + 1 : null;
 }

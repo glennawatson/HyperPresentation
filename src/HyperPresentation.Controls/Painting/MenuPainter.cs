@@ -115,7 +115,7 @@ public static class MenuPainter
     /// <param name="bounds">The title's bounds.</param>
     /// <param name="title">The title read for its access key.</param>
     /// <param name="state">The title's state.</param>
-    internal static void Title(IFramePass pass, ControlLook look, in LayoutRect bounds, in AccessText title, ControlState state)
+    public static void Title(IFramePass pass, ControlLook look, in LayoutRect bounds, in AccessText title, ControlState state)
     {
         ToolButtonPainter.Draw(pass, look, bounds, title.Shown, state);
         if (title.Index < 0)

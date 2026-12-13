@@ -9,7 +9,7 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Measures, draws and drives calendars and date pickers.</summary>
-internal static class ElementDates
+public static class ElementDates
 {
     /// <summary>The cells a calendar shows: six weeks.</summary>
     private const int Cells = CalendarPainter.Weeks * CalendarView.DaysInWeek;
@@ -21,7 +21,7 @@ internal static class ElementDates
     /// <param name="look">The look.</param>
     /// <param name="picker">The picker.</param>
     /// <returns>The size.</returns>
-    internal static ControlSize Measure(ControlLook look, DatePicker picker)
+    public static ControlSize Measure(ControlLook look, DatePicker picker)
     {
         var sample = Labels.Width(look, WideDate.ToString("d", picker.Picker.Culture), look.Body);
         return ComboBoxPainter.Measure(look, Math.Max(sample, Labels.Width(look, picker.Placeholder, look.Body)));
@@ -32,7 +32,7 @@ internal static class ElementDates
     /// <param name="host">The host.</param>
     /// <param name="picker">The picker.</param>
     /// <param name="state">Its state.</param>
-    internal static void Draw(IFramePass pass, ElementHost host, DatePicker picker, ControlState state)
+    public static void Draw(IFramePass pass, ElementHost host, DatePicker picker, ControlState state)
     {
         var text = picker.Shown.Length > 0 ? picker.Shown : picker.Placeholder;
         ComboBoxPainter.Draw(pass, host.Look, picker.Bounds, text, host.Popup == picker.Picker ? state | ControlState.Checked : state);
@@ -43,7 +43,7 @@ internal static class ElementDates
     /// <param name="host">The host.</param>
     /// <param name="calendar">The calendar.</param>
     /// <param name="state">Its state.</param>
-    internal static void Draw(IFramePass pass, ElementHost host, CalendarView calendar, ControlState state)
+    public static void Draw(IFramePass pass, ElementHost host, CalendarView calendar, ControlState state)
     {
         var look = host.Look;
         var bounds = calendar.Bounds;
@@ -69,7 +69,7 @@ internal static class ElementDates
     /// <param name="calendar">The calendar.</param>
     /// <param name="x">The click's x.</param>
     /// <param name="y">The click's y.</param>
-    internal static void Click(ElementHost host, CalendarView calendar, double x, double y)
+    public static void Click(ElementHost host, CalendarView calendar, double x, double y)
     {
         var look = host.Look;
         var bounds = calendar.Bounds;
@@ -92,7 +92,7 @@ internal static class ElementDates
     /// <param name="calendar">The calendar.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(ElementHost host, CalendarView calendar, Key key)
+    public static bool Key(ElementHost host, CalendarView calendar, Key key)
     {
         if (key is Core.Input.Key.Enter or Core.Input.Key.Space)
         {
@@ -129,7 +129,7 @@ internal static class ElementDates
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(ElementHost host, DatePicker picker, Key key, KeyModifiers held)
+    public static bool Key(ElementHost host, DatePicker picker, Key key, KeyModifiers held)
     {
         var opens = key is Core.Input.Key.Space or Core.Input.Key.Enter || (key == Core.Input.Key.Down && (held & KeyModifiers.Alt) != 0);
         if (opens)
@@ -143,7 +143,7 @@ internal static class ElementDates
     /// <summary>Opens a picker's calendar under it, on the picker's date or today.</summary>
     /// <param name="host">The host.</param>
     /// <param name="picker">The picker.</param>
-    internal static void Open(ElementHost host, DatePicker picker)
+    public static void Open(ElementHost host, DatePicker picker)
     {
         if (!picker.IsEnabled)
         {
@@ -161,7 +161,7 @@ internal static class ElementDates
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
     /// <returns><see langword="true"/> when the lit day changed.</returns>
-    internal static bool Hover(ElementHost host, CalendarView calendar, double x, double y)
+    public static bool Hover(ElementHost host, CalendarView calendar, double x, double y)
     {
         var cell = CalendarPainter.CellAt(host.Look, calendar.Bounds, x, y);
         if (cell == calendar.HoverCell)

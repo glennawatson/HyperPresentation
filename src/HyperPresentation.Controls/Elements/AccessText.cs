@@ -12,4 +12,4 @@ namespace HyperPresentation.Controls.Elements;
 /// <param name="Index">Where the access key's character is in the text shown, or -1 for none.</param>
 /// <param name="Key">The key that chooses the label's item, or <see cref="Key.Other"/> for none.</param>
 [DebuggerDisplay("AccessText: {Shown} ({Key})")]
-internal readonly record struct AccessText(string Shown, int Index, Key Key);
+public readonly record struct AccessText(string Shown, int Index, Key Key);

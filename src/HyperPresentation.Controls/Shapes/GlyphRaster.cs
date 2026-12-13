@@ -13,7 +13,7 @@ namespace HyperPresentation.Controls.Shapes;
 /// Draws a glyph: line segments of round-capped strokes on a unit square, or a dot. The strokes follow the shapes of Breeze's own
 /// marks.
 /// </summary>
-internal static class GlyphRaster
+public static class GlyphRaster
 {
     /// <summary>The numbers of one segment: two points.</summary>
     private const int SegmentNumbers = 4;
@@ -69,7 +69,7 @@ internal static class GlyphRaster
     /// <param name="target">The tile, <see cref="GlyphKey.Size"/> pixels square.</param>
     /// <param name="key">The glyph.</param>
     /// <returns><see langword="true"/>, as the tile always holds the glyph.</returns>
-    internal static bool Write(RenderTarget target, in GlyphKey key)
+    public static bool Write(RenderTarget target, in GlyphKey key)
     {
         RenderTargetShapes.Clear(target);
         var path = new ImagePath();
@@ -85,7 +85,7 @@ internal static class GlyphRaster
     /// <param name="size">The side of the glyph's square in pixels.</param>
     /// <param name="width">The stroke width in pixels.</param>
     /// <param name="path">The path the outline is added to.</param>
-    internal static void Outline(GlyphKind kind, float size, float width, ImagePath path)
+    public static void Outline(GlyphKind kind, float size, float width, ImagePath path)
     {
         if (kind == GlyphKind.Dot)
         {
@@ -130,7 +130,7 @@ internal static class GlyphRaster
     /// <param name="size">The side of the glyph's square in pixels.</param>
     /// <param name="width">The stroke width in pixels, for an outline.</param>
     /// <param name="path">The path the star is added to.</param>
-    internal static void Star(bool filled, float size, float width, ImagePath path)
+    public static void Star(bool filled, float size, float width, ImagePath path)
     {
         Span<Vector2> points = stackalloc Vector2[StarPoints];
         for (var i = 0; i < StarPoints; i++)

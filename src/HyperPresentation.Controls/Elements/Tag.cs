@@ -59,8 +59,8 @@ public sealed partial class Tag
     /// <summary>Gets a signal each time the user removes the tag. The app takes it away; the tag stays until then.</summary>
     public IObservable<RxVoid> Removed => _removed;
 
-    /// <summary>Gets or sets a value indicating whether the pointer is over the cross.</summary>
-    internal bool HoverRemove { get; set; }
+    /// <summary>Gets a value indicating whether the pointer is over the cross.</summary>
+    public bool HoverRemove { get; internal set; }
 
     /// <summary>Turns a checkable tag over, as the user would, and signals the change.</summary>
     public void Toggle()

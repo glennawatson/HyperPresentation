@@ -159,7 +159,7 @@ public static class SliderPainter
     /// <param name="bounds">The slider.</param>
     /// <param name="vertical">Whether it runs up.</param>
     /// <param name="steps">The steps along the range.</param>
-    internal static void DrawTicks(IFramePass pass, ControlLook look, in LayoutRect bounds, bool vertical, int steps)
+    public static void DrawTicks(IFramePass pass, ControlLook look, in LayoutRect bounds, bool vertical, int steps)
     {
         var line = look.Metrics.Line;
         var length = look.Metrics.Spacing >> 1;

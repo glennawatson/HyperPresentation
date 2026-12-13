@@ -45,20 +45,20 @@ public sealed partial class RichLabel
     public IObservable<string> LinkActivated => _linkActivated;
 
     /// <summary>Gets the text's runs, each shown one way.</summary>
-    internal RichRun[] Runs { get; private set; } = [];
+    public RichRun[] Runs { get; private set; } = [];
 
     /// <summary>Gets the words placed on lines for the last width asked for.</summary>
-    internal RichLines Lines { get; } = new();
+    public RichLines Lines { get; } = new();
 
-    /// <summary>Gets or sets the run of the link under the pointer, or -1.</summary>
-    internal int HoverLink { get; set; } = -1;
+    /// <summary>Gets the run of the link under the pointer, or -1.</summary>
+    public int HoverLink { get; internal set; } = -1;
 
-    /// <summary>Gets or sets the run of the link the keyboard is on, or -1.</summary>
-    internal int FocusLink { get; set; } = -1;
+    /// <summary>Gets the run of the link the keyboard is on, or -1.</summary>
+    public int FocusLink { get; internal set; } = -1;
 
     /// <summary>Signals a link's target when the paragraph can be used.</summary>
     /// <param name="run">The link's run.</param>
-    internal void Open(int run)
+    public void Open(int run)
     {
         if (IsEnabled && run >= 0 && run < Runs.Length && Runs[run].Kind == RichRunKind.Link)
         {

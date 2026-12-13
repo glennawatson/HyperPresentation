@@ -10,7 +10,7 @@ namespace HyperPresentation.Controls.Elements;
 /// Reads a <see cref="RichLabel"/>'s marks: <c>**strong**</c>, <c>`code`</c> and <c>[text](target)</c>, with a backslash showing the next
 /// character as it is. A mark with no end, or with nothing inside, is shown as written.
 /// </summary>
-internal static class RichMarkup
+public static class RichMarkup
 {
     /// <summary>The character that shows the next one as it is.</summary>
     private const char Escape = '\\';
@@ -33,8 +33,9 @@ internal static class RichMarkup
     /// <summary>Reads marked text into runs.</summary>
     /// <param name="text">The marked text.</param>
     /// <returns>The runs, in order; none for empty text.</returns>
-    internal static RichRun[] Parse(string text)
+    public static RichRun[] Parse(string text)
     {
+        ArgumentNullException.ThrowIfNull(text);
         var runs = new List<RichRun>();
         var plain = new StringBuilder();
         var i = 0;
@@ -61,7 +62,7 @@ internal static class RichMarkup
     /// <summary>Gets the text of runs without their marks, as a reader speaks it.</summary>
     /// <param name="runs">The runs.</param>
     /// <returns>The text.</returns>
-    internal static string PlainOf(RichRun[] runs)
+    public static string PlainOf(RichRun[] runs)
     {
         var plain = new StringBuilder();
         for (var i = 0; i < runs.Length; i++)

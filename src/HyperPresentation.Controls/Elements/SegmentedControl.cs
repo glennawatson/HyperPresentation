@@ -38,8 +38,8 @@ public sealed partial class SegmentedControl
     /// <summary>Gets the choices the user makes.</summary>
     public IObservable<int> SelectionChanged => _selectionChanged;
 
-    /// <summary>Gets or sets the segment under the pointer, or -1.</summary>
-    internal int HoverSegment { get; set; } = -1;
+    /// <summary>Gets the segment under the pointer, or -1.</summary>
+    public int HoverSegment { get; internal set; } = -1;
 
     /// <summary>Chooses a segment as the user would, signalling the choice.</summary>
     /// <param name="index">The segment.</param>

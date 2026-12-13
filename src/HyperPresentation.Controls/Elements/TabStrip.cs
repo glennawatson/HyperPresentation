@@ -99,6 +99,31 @@ public static class TabStrip
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Draw(IFramePass pass, ControlLook look, TabView view, ControlState state) => Draw(pass, look, view, state, default);
 
+    /// <summary>Draws only the headers that intersect the strip and the existing clip.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="state">The view's state.</param>
+    /// <param name="outer">The existing clip, or default when unclipped.</param>
+    public static void Draw(IFramePass pass, ControlLook look, TabView view, ControlState state, in LayoutRect outer)
+    {
+        ArgumentNullException.ThrowIfNull(pass);
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(view);
+        var strip = Bounds(look, view);
+        var clip = Clipping.Within(strip, outer);
+        if (clip.Width <= 0 || clip.Height <= 0)
+        {
+            return;
+        }
+
+        pass.SetClip(clip);
+        TabPainter.Strip(pass, look, strip);
+        DrawHeaders(pass, look, view, state, strip, clip);
+        DrawDropMark(pass, look, view);
+        Clipping.Restore(pass, outer);
+    }
+
     /// <summary>Lets the strip use a key: Left and Right open the page beside the open one, Home and End the first and last.</summary>
     /// <param name="view">The view.</param>
     /// <param name="key">The key.</param>
@@ -150,41 +175,18 @@ public static class TabStrip
     /// <summary>Gets the header of a page, or empty for a child that is not a page.</summary>
     /// <param name="child">The child.</param>
     /// <returns>The header.</returns>
-    internal static string HeaderOf(IElement child) => child is TabPage page ? page.Header : string.Empty;
+    public static string HeaderOf(IElement child) => child is TabPage page ? page.Header : string.Empty;
 
     /// <summary>Gets whether a page's tab has a close button.</summary>
     /// <param name="child">The page.</param>
     /// <returns><see langword="true"/> when it has.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool IsClosable(IElement child) => child is TabPage { IsClosable: true };
-
-    /// <summary>Draws only the headers that intersect the strip and the existing clip.</summary>
-    /// <param name="pass">The frame.</param>
-    /// <param name="look">The look.</param>
-    /// <param name="view">The view.</param>
-    /// <param name="state">The view's state.</param>
-    /// <param name="outer">The existing clip, or default when unclipped.</param>
-    internal static void Draw(IFramePass pass, ControlLook look, TabView view, ControlState state, in LayoutRect outer)
-    {
-        ArgumentNullException.ThrowIfNull(view);
-        var strip = Bounds(look, view);
-        var clip = Clipping.Within(strip, outer);
-        if (clip.Width <= 0 || clip.Height <= 0)
-        {
-            return;
-        }
-
-        pass.SetClip(clip);
-        TabPainter.Strip(pass, look, strip);
-        DrawHeaders(pass, look, view, state, strip, clip);
-        DrawDropMark(pass, look, view);
-        Clipping.Restore(pass, outer);
-    }
+    public static bool IsClosable(IElement child) => child is TabPage { IsClosable: true };
 
     /// <summary>Fits the selected header inside the current strip after layout or a tab drag.</summary>
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
-    internal static void ShowSelected(ControlLook look, TabView view)
+    public static void ShowSelected(ControlLook look, TabView view)
     {
         if (view.Children.Count == 0)
         {
@@ -202,7 +204,7 @@ public static class TabStrip
     /// <param name="host">The element host.</param>
     /// <param name="windowEvent">The wheel movement.</param>
     /// <returns>Whether the strip scrolled.</returns>
-    internal static bool Wheel(ElementHost host, in WindowEvent windowEvent)
+    public static bool Wheel(ElementHost host, in WindowEvent windowEvent)
     {
         var point = host.PointerAt;
         if (ElementInput.HitTest(host, point.X, point.Y) is not TabView view || !ElementInput.IsUsable(view))
@@ -231,7 +233,7 @@ public static class TabStrip
     /// <param name="y">The press's y coordinate.</param>
     /// <param name="buttons">The pressed pointer buttons.</param>
     /// <returns><see langword="true"/> when a tab header handled the press.</returns>
-    internal static bool AlternatePress(ElementHost host, double x, double y, PointerButtons buttons)
+    public static bool AlternatePress(ElementHost host, double x, double y, PointerButtons buttons)
     {
         if (host.OpenList is not null || ElementInput.HitTest(host, x, y) is not TabView view || !ElementInput.IsUsable(view))
         {
@@ -264,7 +266,7 @@ public static class TabStrip
     /// <param name="view">The view.</param>
     /// <param name="x">The press's x.</param>
     /// <param name="y">The press's y.</param>
-    internal static void Press(ControlLook look, TabView view, double x, double y)
+    public static void Press(ControlLook look, TabView view, double x, double y)
     {
         view.Drag = null;
         var index = TabAt(look, view, x);
@@ -294,7 +296,7 @@ public static class TabStrip
     /// <param name="x">The pointer's x coordinate.</param>
     /// <param name="y">The pointer's y coordinate.</param>
     /// <returns>Whether a tab capture used the movement.</returns>
-    internal static bool Drag(ControlLook look, TabView view, double x, double y)
+    public static bool Drag(ControlLook look, TabView view, double x, double y)
     {
         if (view.Drag is not { } drag)
         {
@@ -323,7 +325,7 @@ public static class TabStrip
     /// <param name="x">The release's x coordinate.</param>
     /// <param name="y">The release's y coordinate.</param>
     /// <returns>Whether a tab press was held.</returns>
-    internal static bool Release(ControlLook look, TabView view, double x, double y)
+    public static bool Release(ControlLook look, TabView view, double x, double y)
     {
         if (view.Drag is not { } drag)
         {
@@ -345,7 +347,7 @@ public static class TabStrip
     /// <param name="view">The view.</param>
     /// <param name="page">The page.</param>
     /// <returns>The index, or -1 if the page is not in the view.</returns>
-    internal static int IndexOf(TabView view, TabPage page)
+    public static int IndexOf(TabView view, TabPage page)
     {
         for (var i = 0; i < view.Children.Count; i++)
         {

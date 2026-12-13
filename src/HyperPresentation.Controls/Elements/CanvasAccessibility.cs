@@ -11,7 +11,7 @@ namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Maps app-owned canvas accessibility trees into one window's identifier and coordinate space.</summary>
 [DebuggerDisplay("CanvasAccessibility: {_mounts.Count} mounts")]
-internal sealed class CanvasAccessibility : IDisposable
+public sealed class CanvasAccessibility : IDisposable
 {
     /// <summary>Protects mount and identifier tables shared with platform readers.</summary>
     private readonly Lock _gate = new();
@@ -53,7 +53,7 @@ internal sealed class CanvasAccessibility : IDisposable
     /// <param name="tree">The new source, or null.</param>
     /// <param name="announce">Whether to announce the change to bridges already listening.</param>
     /// <param name="owner">The window tree.</param>
-    internal void Set(Canvas canvas, IAccessibleTree? tree, bool announce, ElementAccessibility owner)
+    public void Set(Canvas canvas, IAccessibleTree? tree, bool announce, ElementAccessibility owner)
     {
         var old = Find(canvas);
         if (old is not null && ReferenceEquals(old.Tree, tree))
@@ -73,7 +73,7 @@ internal sealed class CanvasAccessibility : IDisposable
     }
 
     /// <summary>Updates canvas geometry after layout without consulting any app-owned trees.</summary>
-    internal void UpdateViewports()
+    public void UpdateViewports()
     {
         lock (_gate)
         {
@@ -86,7 +86,7 @@ internal sealed class CanvasAccessibility : IDisposable
 
     /// <summary>Updates just one mounted viewport when the canvas's internal scroll bars change.</summary>
     /// <param name="canvas">The canvas.</param>
-    internal void UpdateViewport(Canvas canvas)
+    public void UpdateViewport(Canvas canvas)
     {
         lock (_gate)
         {
@@ -102,19 +102,19 @@ internal sealed class CanvasAccessibility : IDisposable
     /// <summary>Returns the mounted root as the canvas's child.</summary>
     /// <param name="canvas">The canvas.</param>
     /// <returns>The child's identifier, or -1 without a mount.</returns>
-    internal int RootOf(Canvas canvas) => Find(canvas) is { } mount ? Map(mount, mount.Root) : -1;
+    public int RootOf(Canvas canvas) => Find(canvas) is { } mount ? Map(mount, mount.Root) : -1;
 
     /// <summary>Reads focus within a canvas.</summary>
     /// <param name="canvas">The focused canvas.</param>
     /// <returns>The mounted focused identifier, or -1 for focus on the canvas itself.</returns>
-    internal int FocusOf(Canvas canvas) => Find(canvas) is { } mount ? Map(mount, mount.Tree.FocusedId) : -1;
+    public int FocusOf(Canvas canvas) => Find(canvas) is { } mount ? Map(mount, mount.Tree.FocusedId) : -1;
 
     /// <summary>Delegates a hit in the canvas viewport to its mounted tree.</summary>
     /// <param name="canvas">The canvas hit by the host.</param>
     /// <param name="x">The window x coordinate.</param>
     /// <param name="y">The window y coordinate.</param>
     /// <returns>The window-wide identifier, or -1 when the source did not take the hit.</returns>
-    internal int Hit(Canvas canvas, int x, int y)
+    public int Hit(Canvas canvas, int x, int y)
     {
         var mount = Find(canvas);
         if (mount is null)
@@ -136,7 +136,7 @@ internal sealed class CanvasAccessibility : IDisposable
     /// <param name="id">The window-wide identifier.</param>
     /// <param name="address">Receives the source address.</param>
     /// <returns>Whether the address still belongs to a live mount.</returns>
-    internal bool TryAddress(int id, out CanvasAccessibleId address)
+    public bool TryAddress(int id, out CanvasAccessibleId address)
     {
         lock (_gate)
         {
@@ -148,12 +148,12 @@ internal sealed class CanvasAccessibility : IDisposable
     /// <param name="address">The source address.</param>
     /// <returns>The translated node, or null when removed.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal AccessibleNode? Get(in CanvasAccessibleId address) => Translate(address.Mount, address.Mount.Tree.Get(address.Id));
+    public AccessibleNode? Get(in CanvasAccessibleId address) => Translate(address.Mount, address.Mount.Tree.Get(address.Id));
 
     /// <summary>Gets whether this mount is still attached to the window.</summary>
     /// <param name="mount">The mount.</param>
     /// <returns>Whether the mount is current.</returns>
-    internal bool IsCurrent(CanvasAccessibilityMount mount)
+    public bool IsCurrent(CanvasAccessibilityMount mount)
     {
         lock (_gate)
         {
@@ -164,7 +164,7 @@ internal sealed class CanvasAccessibility : IDisposable
     /// <summary>Forwards a source change with window-wide identifiers.</summary>
     /// <param name="mount">The source mount.</param>
     /// <param name="change">The source change.</param>
-    internal void Forward(CanvasAccessibilityMount mount, AccessibleChange change)
+    public void Forward(CanvasAccessibilityMount mount, AccessibleChange change)
     {
         var id = Map(mount, change.NodeId >= 0 ? change.NodeId : mount.Root);
         if (id < 0)

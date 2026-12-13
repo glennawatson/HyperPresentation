@@ -175,6 +175,45 @@ public sealed class RenderScheduler : IDisposable
     }
 
     /// <summary>
+    /// Raises a signal, refusing as the owner when it has been released. The last render thread releases it after a dispose,
+    /// which can come between a request's check and its signal.
+    /// </summary>
+    /// <param name="signal">The signal.</param>
+    /// <param name="owner">The object a refusal names.</param>
+    /// <exception cref="ObjectDisposedException">The signal was released.</exception>
+    public static void Raise(Signal<RxVoid> signal, object owner)
+    {
+        try
+        {
+            signal.OnNext(RxVoid.Default);
+        }
+        catch (ObjectDisposedException)
+        {
+            throw new ObjectDisposedException(owner.GetType().FullName);
+        }
+    }
+
+    /// <summary>
+    /// Releases a semaphore that may already be disposed: the last render thread disposes it after a dispose, which can come
+    /// between a request's check and its wake, and that request is dropped as one after the dispose would be.
+    /// </summary>
+    /// <param name="signal">The semaphore.</param>
+    /// <param name="count">The number of entries to release.</param>
+    /// <returns><see langword="true"/> when released.</returns>
+    public static bool TryRelease(SemaphoreSlim signal, int count)
+    {
+        try
+        {
+            _ = signal.Release(count);
+            return true;
+        }
+        catch (ObjectDisposedException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Queues a render. When the tile is already pending, the newer request replaces it, so the render uses the latest
     /// document, generation and tone; a changed priority queues it again so its rank follows the latest request.
     /// A render already running for the same client and document carries on and is delivered to the newer generation.
@@ -305,45 +344,6 @@ public sealed class RenderScheduler : IDisposable
 
         _shutdown.Cancel();
         Leave();
-    }
-
-    /// <summary>
-    /// Raises a signal, refusing as the owner when it has been released. The last render thread releases it after a dispose,
-    /// which can come between a request's check and its signal.
-    /// </summary>
-    /// <param name="signal">The signal.</param>
-    /// <param name="owner">The object a refusal names.</param>
-    /// <exception cref="ObjectDisposedException">The signal was released.</exception>
-    internal static void Raise(Signal<RxVoid> signal, object owner)
-    {
-        try
-        {
-            signal.OnNext(RxVoid.Default);
-        }
-        catch (ObjectDisposedException)
-        {
-            throw new ObjectDisposedException(owner.GetType().FullName);
-        }
-    }
-
-    /// <summary>
-    /// Releases a semaphore that may already be disposed: the last render thread disposes it after a dispose, which can come
-    /// between a request's check and its wake, and that request is dropped as one after the dispose would be.
-    /// </summary>
-    /// <param name="signal">The semaphore.</param>
-    /// <param name="count">The number of entries to release.</param>
-    /// <returns><see langword="true"/> when released.</returns>
-    internal static bool TryRelease(SemaphoreSlim signal, int count)
-    {
-        try
-        {
-            _ = signal.Release(count);
-            return true;
-        }
-        catch (ObjectDisposedException)
-        {
-            return false;
-        }
     }
 
     /// <summary>Renders a request into a surface.</summary>

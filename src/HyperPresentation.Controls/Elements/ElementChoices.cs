@@ -10,18 +10,18 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Measures, draws, drives and names the step choosers: <see cref="Rating"/>, <see cref="ItemSpinner"/>, <see cref="Pager"/> and <see cref="ScrollBar"/>.</summary>
-internal static class ElementChoices
+public static class ElementChoices
 {
     /// <summary>Gets whether an element is one kept here, all of which take the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it is.</returns>
-    internal static bool Owns(IElement element) => element is Rating or ItemSpinner or Pager or ScrollBar;
+    public static bool Owns(IElement element) => element is Rating or ItemSpinner or Pager or ScrollBar;
 
     /// <summary>Measures a control kept here.</summary>
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
     /// <returns>The size, or <see langword="null"/> for another kind.</returns>
-    internal static ControlSize? Measure(ControlLook look, IElement element) => element switch
+    public static ControlSize? Measure(ControlLook look, IElement element) => element switch
     {
         Rating rating => ChoicePainter.MeasureRating(look, rating.Maximum),
         ItemSpinner spinner => ChoicePainter.MeasureSpinner(look, spinner.Columns),
@@ -34,7 +34,7 @@ internal static class ElementChoices
     /// <summary>Gets whether a control kept here stretches across a column: a bar that runs across does.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool Stretches(IElement element) => element is ScrollBar { IsVertical: false };
+    public static bool Stretches(IElement element) => element is ScrollBar { IsVertical: false };
 
     /// <summary>Draws a control kept here.</summary>
     /// <param name="pass">The frame.</param>
@@ -42,7 +42,7 @@ internal static class ElementChoices
     /// <param name="element">The element.</param>
     /// <param name="state">Its state.</param>
     /// <returns><see langword="true"/> when it was one.</returns>
-    internal static bool Draw(IFramePass pass, ControlLook look, IElement element, ControlState state)
+    public static bool Draw(IFramePass pass, ControlLook look, IElement element, ControlState state)
     {
         var bounds = element.Bounds;
         switch (element)
@@ -83,7 +83,7 @@ internal static class ElementChoices
     /// <param name="bar">The bar.</param>
     /// <param name="x">The press's x.</param>
     /// <param name="y">The press's y.</param>
-    internal static void Press(ControlLook look, ScrollBar bar, double x, double y)
+    public static void Press(ControlLook look, ScrollBar bar, double x, double y)
     {
         var thumb = ScrollPainter.ThumbBounds(look, BarOf(look, bar), bar.StartShare, bar.LengthShare, bar.IsVertical);
         var along = bar.IsVertical ? y : x;
@@ -105,7 +105,7 @@ internal static class ElementChoices
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
     /// <returns><see langword="true"/> when the bar's thumb is held.</returns>
-    internal static bool Drag(ControlLook look, ScrollBar bar, double x, double y)
+    public static bool Drag(ControlLook look, ScrollBar bar, double x, double y)
     {
         if (double.IsNaN(bar.Grip))
         {
@@ -126,7 +126,7 @@ internal static class ElementChoices
     /// <param name="x">Where the click came up, across.</param>
     /// <param name="y">Where the click came up, down.</param>
     /// <returns><see langword="true"/> when it was one.</returns>
-    internal static bool Click(ControlLook look, IElement element, double x, double y)
+    public static bool Click(ControlLook look, IElement element, double x, double y)
     {
         switch (element)
         {
@@ -160,7 +160,7 @@ internal static class ElementChoices
     /// <param name="element">The element.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(IElement element, Key key) => element switch
+    public static bool Key(IElement element, Key key) => element switch
     {
         Rating rating => RatingKey(rating, key),
         ItemSpinner spinner => SpinnerKey(spinner, key),
@@ -173,7 +173,7 @@ internal static class ElementChoices
     /// <param name="element">The element the keyboard is on.</param>
     /// <param name="character">The character.</param>
     /// <returns><see langword="true"/> when an item starts with it.</returns>
-    internal static bool Type(IElement element, System.Text.Rune character)
+    public static bool Type(IElement element, System.Text.Rune character)
     {
         if (element is not ItemSpinner spinner || spinner.Items.Count == 0)
         {
@@ -203,7 +203,7 @@ internal static class ElementChoices
     /// <param name="element">The element.</param>
     /// <param name="x">The pointer's x.</param>
     /// <returns><see langword="true"/> when the lit part changed.</returns>
-    internal static bool Hover(ControlLook look, IElement element, double x)
+    public static bool Hover(ControlLook look, IElement element, double x)
     {
         switch (element)
         {
@@ -243,7 +243,7 @@ internal static class ElementChoices
 
     /// <summary>Puts out the lit part of a control kept here the pointer left.</summary>
     /// <param name="element">The element.</param>
-    internal static void Leave(IElement element)
+    public static void Leave(IElement element)
     {
         if (element is Rating rating)
         {
@@ -258,7 +258,7 @@ internal static class ElementChoices
     /// <summary>Gets the role of a control kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The role, or <see langword="null"/>.</returns>
-    internal static AccessibleRole? RoleOf(IElement element) => element switch
+    public static AccessibleRole? RoleOf(IElement element) => element switch
     {
         Rating => AccessibleRole.Slider,
         ItemSpinner or Pager => AccessibleRole.SpinButton,
@@ -269,7 +269,7 @@ internal static class ElementChoices
     /// <summary>Gets the name a reader speaks for a control kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The name, or <see langword="null"/>.</returns>
-    internal static string? NameOf(IElement element) => element switch
+    public static string? NameOf(IElement element) => element switch
     {
         Rating rating => rating.Text,
         ItemSpinner spinner => spinner.Text,
@@ -280,7 +280,7 @@ internal static class ElementChoices
     /// <summary>Gets the value a reader follows for a control kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The value, or <see langword="null"/>.</returns>
-    internal static object? ValueOf(IElement element) => element switch
+    public static object? ValueOf(IElement element) => element switch
     {
         Rating rating => rating.Value,
         ItemSpinner spinner => spinner.SelectedItem,
@@ -292,7 +292,7 @@ internal static class ElementChoices
     /// <summary>Gets the states of a control kept here.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The states.</returns>
-    internal static AccessibleStates StatesOf(IElement element) => element switch
+    public static AccessibleStates StatesOf(IElement element) => element switch
     {
         Rating { IsReadOnly: true } => AccessibleStates.Horizontal | AccessibleStates.ReadOnly,
         Rating or Pager or ScrollBar { IsVertical: false } => AccessibleStates.Horizontal,
@@ -307,7 +307,7 @@ internal static class ElementChoices
     /// <param name="look">The look.</param>
     /// <param name="bar">The scroll bar.</param>
     /// <returns>The bar.</returns>
-    internal static Core.Layout.LayoutRect BarOf(ControlLook look, ScrollBar bar)
+    public static Core.Layout.LayoutRect BarOf(ControlLook look, ScrollBar bar)
     {
         var bounds = bar.Bounds;
         var thick = look.Metrics.ScrollBarWidth;

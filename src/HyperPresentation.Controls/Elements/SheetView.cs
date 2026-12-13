@@ -172,67 +172,67 @@ public sealed partial class SheetView
     public SheetLayout Layout { get; } = new();
 
     /// <summary>Gets the generation the view's render requests carry, so requests for a view no longer shown are dropped.</summary>
-    internal RenderClient Client { get; } = new();
+    public RenderClient Client { get; } = new();
 
-    /// <summary>Gets or sets how far the layout is scrolled across, in device pixels.</summary>
-    internal double ScrollX { get; set; }
+    /// <summary>Gets how far the layout is scrolled across, in device pixels.</summary>
+    public double ScrollX { get; internal set; }
 
-    /// <summary>Gets or sets how far the layout is scrolled down, in device pixels.</summary>
-    internal double ScrollY { get; set; }
+    /// <summary>Gets how far the layout is scrolled down, in device pixels.</summary>
+    public double ScrollY { get; internal set; }
 
-    /// <summary>Gets or sets the point across the view held still when the layout changes, or NaN for the middle.</summary>
-    internal double AnchorX { get; set; } = double.NaN;
+    /// <summary>Gets the point across the view held still when the layout changes, or NaN for the middle.</summary>
+    public double AnchorX { get; internal set; } = double.NaN;
 
-    /// <summary>Gets or sets the point down the view held still when the layout changes, or NaN for the middle.</summary>
-    internal double AnchorY { get; set; } = double.NaN;
+    /// <summary>Gets the point down the view held still when the layout changes, or NaN for the middle.</summary>
+    public double AnchorY { get; internal set; } = double.NaN;
 
-    /// <summary>Gets or sets the sheet code asked to scroll to, or -1.</summary>
-    internal int PendingSheet { get; set; } = -1;
+    /// <summary>Gets the sheet code asked to scroll to, or -1.</summary>
+    public int PendingSheet { get; internal set; } = -1;
 
-    /// <summary>Gets or sets the zoom easing now, or the last one.</summary>
-    internal SheetZoomEase Ease { get; set; }
+    /// <summary>Gets the zoom easing now, or the last one.</summary>
+    public SheetZoomEase Ease { get; internal set; }
 
-    /// <summary>Gets or sets what the last frame's render requests were made for.</summary>
-    internal SheetViewStamp Requested { get; set; }
+    /// <summary>Gets what the last frame's render requests were made for.</summary>
+    public SheetViewStamp Requested { get; internal set; }
 
-    /// <summary>Gets or sets what the last frame's look-ahead depended on.</summary>
-    internal SheetFrameStamp LastLookAhead { get; set; }
+    /// <summary>Gets what the last frame's look-ahead depended on.</summary>
+    public SheetFrameStamp LastLookAhead { get; internal set; }
 
-    /// <summary>Gets or sets a value indicating whether the last frame asked for nothing ahead.</summary>
-    internal bool LookAheadSettled { get; set; }
+    /// <summary>Gets a value indicating whether the last frame asked for nothing ahead.</summary>
+    public bool LookAheadSettled { get; internal set; }
 
-    /// <summary>Gets or sets a value indicating whether this frame skips the look-ahead.</summary>
-    internal bool SkipLookAhead { get; set; }
+    /// <summary>Gets a value indicating whether this frame skips the look-ahead.</summary>
+    public bool SkipLookAhead { get; internal set; }
 
-    /// <summary>Gets or sets the render requests made in the frame.</summary>
-    internal int Requests { get; set; }
+    /// <summary>Gets the render requests made in the frame.</summary>
+    public int Requests { get; internal set; }
 
-    /// <summary>Gets or sets the scale of the last frame whose sheets in view were all sharp, drawn while newer tiles render.</summary>
-    internal float FallbackScale { get; set; }
+    /// <summary>Gets the scale of the last frame whose sheets in view were all sharp, drawn while newer tiles render.</summary>
+    public float FallbackScale { get; internal set; }
 
-    /// <summary>Gets or sets a value indicating whether every sheet in view had its sharp tiles in the frame being drawn.</summary>
-    internal bool FrameComplete { get; set; }
+    /// <summary>Gets a value indicating whether every sheet in view had its sharp tiles in the frame being drawn.</summary>
+    public bool FrameComplete { get; internal set; }
 
-    /// <summary>Gets or sets the top of the view at the last frame, to tell which way the reader scrolls.</summary>
-    internal double LastTop { get; set; }
+    /// <summary>Gets the top of the view at the last frame, to tell which way the reader scrolls.</summary>
+    public double LastTop { get; internal set; }
 
-    /// <summary>Gets or sets a value indicating whether the reader last scrolled towards the end.</summary>
-    internal bool ScrollingDown { get; set; } = true;
+    /// <summary>Gets a value indicating whether the reader last scrolled towards the end.</summary>
+    public bool ScrollingDown { get; internal set; } = true;
 
-    /// <summary>Gets or sets what a drag on the view moves.</summary>
-    internal SheetDrag Dragging { get; set; }
+    /// <summary>Gets what a drag on the view moves.</summary>
+    public SheetDrag Dragging { get; internal set; }
 
-    /// <summary>Gets or sets where the drag started, across.</summary>
-    internal double DragX { get; set; }
+    /// <summary>Gets where the drag started, across.</summary>
+    public double DragX { get; internal set; }
 
-    /// <summary>Gets or sets where the drag started, down.</summary>
-    internal double DragY { get; set; }
+    /// <summary>Gets where the drag started, down.</summary>
+    public double DragY { get; internal set; }
 
-    /// <summary>Gets or sets the scroll across when the drag started.</summary>
-    internal double DragScrollX { get; set; }
+    /// <summary>Gets the scroll across when the drag started.</summary>
+    public double DragScrollX { get; internal set; }
 
-    /// <summary>Gets or sets the scroll down when the drag started.</summary>
-    internal double DragScrollY { get; set; }
+    /// <summary>Gets the scroll down when the drag started.</summary>
+    public double DragScrollY { get; internal set; }
 
     /// <summary>Zooms as the user would, holding the middle of the view still, lets go of a fit, and signals.</summary>
     /// <param name="zoom">The new zoom.</param>
@@ -267,11 +267,11 @@ public sealed partial class SheetView
 
     /// <summary>Records the sheet a jump from code ended on, which signals nothing, as the jump itself does not.</summary>
     /// <param name="sheet">The sheet.</param>
-    internal void Arrived(int sheet) => _sheet = sheet;
+    public void Arrived(int sheet) => _sheet = sheet;
 
     /// <summary>Records the sheet in the middle of the view as the user reached it, and signals.</summary>
     /// <param name="sheet">The sheet.</param>
-    internal void Reached(int sheet)
+    public void Reached(int sheet)
     {
         if (sheet == _sheet || sheet < 0)
         {
@@ -284,7 +284,7 @@ public sealed partial class SheetView
 
     /// <summary>Records a zoom the user reached by easing or a fit they let go of, and signals.</summary>
     /// <param name="zoom">The zoom.</param>
-    internal void Zoomed(double zoom)
+    public void Zoomed(double zoom)
     {
         Zoom = zoom;
         _zoomChanged.OnNext(_zoom);
@@ -292,7 +292,7 @@ public sealed partial class SheetView
 
     /// <summary>Sets the zoom the layout follows, as a fit or an easing step does, without signalling.</summary>
     /// <param name="zoom">The zoom.</param>
-    internal void Follow(double zoom) => _zoom = Math.Clamp(zoom, LeastZoom, MostZoom);
+    public void Follow(double zoom) => _zoom = Math.Clamp(zoom, LeastZoom, MostZoom);
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()

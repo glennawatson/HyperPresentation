@@ -157,7 +157,7 @@ public static class ElementLayout
     /// <param name="scroll">The view.</param>
     /// <param name="bounds">The view's box.</param>
     /// <returns>The part.</returns>
-    internal static LayoutRect ScrolledArea(ControlLook look, ScrollView scroll, in LayoutRect bounds)
+    public static LayoutRect ScrolledArea(ControlLook look, ScrollView scroll, in LayoutRect bounds)
     {
         var bar = look.Metrics.ScrollBarWidth + look.Metrics.Spacing;
         var across = scroll.ExtentAcross > bounds.Width;
@@ -170,19 +170,19 @@ public static class ElementLayout
     /// <param name="look">The look.</param>
     /// <param name="dialog">The dialog.</param>
     /// <returns>The height.</returns>
-    internal static double DialogHeading(ControlLook look, Dialog dialog) =>
+    public static double DialogHeading(ControlLook look, Dialog dialog) =>
         string.IsNullOrEmpty(dialog.Title) ? 0 : LabelPainter.Measure(look, dialog.Title, LabelKind.Heading).Height + look.Metrics.Spacing;
 
     /// <summary>Gets the gap around an open list's rows.</summary>
     /// <param name="look">The look.</param>
     /// <returns>The gap.</returns>
-    internal static int ListGap(ControlLook look) => look.Metrics.Spacing >> 1;
+    public static int ListGap(ControlLook look) => look.Metrics.Spacing >> 1;
 
     /// <summary>Gets the height of a group's heading row, or 0 when it has none.</summary>
     /// <param name="look">The look.</param>
     /// <param name="group">The group.</param>
     /// <returns>The height.</returns>
-    internal static double HeadingHeight(ControlLook look, Group group) =>
+    public static double HeadingHeight(ControlLook look, Group group) =>
         string.IsNullOrEmpty(group.Title) ? 0 : LabelPainter.Measure(look, group.Title, LabelKind.Heading).Height;
 
     /// <summary>Measures a panel from its visible children.</summary>
@@ -190,14 +190,14 @@ public static class ElementLayout
     /// <param name="panel">The panel.</param>
     /// <returns>The size.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static ControlSize MeasurePanel(ControlLook look, IPanel panel) => MeasurePanel(look, panel, double.PositiveInfinity);
+    public static ControlSize MeasurePanel(ControlLook look, IPanel panel) => MeasurePanel(look, panel, double.PositiveInfinity);
 
     /// <summary>Measures a panel's children, including the height required by wrapped bars.</summary>
     /// <param name="look">The look.</param>
     /// <param name="panel">The panel.</param>
     /// <param name="width">The available width.</param>
     /// <returns>The size the panel asks for.</returns>
-    internal static ControlSize MeasurePanel(ControlLook look, IPanel panel, double width)
+    public static ControlSize MeasurePanel(ControlLook look, IPanel panel, double width)
     {
         var vertical = panel.Orientation == Orientation.Vertical;
         var spacing = SpacingOf(look, panel);
@@ -230,7 +230,7 @@ public static class ElementLayout
     /// <param name="look">The look.</param>
     /// <param name="panel">The panel.</param>
     /// <param name="content">The area inside the panel's padding.</param>
-    internal static void ArrangeChildren(ControlLook look, IPanel panel, in LayoutRect content)
+    public static void ArrangeChildren(ControlLook look, IPanel panel, in LayoutRect content)
     {
         var vertical = panel.Orientation == Orientation.Vertical;
         var spacing = SpacingOf(look, panel);
@@ -270,20 +270,20 @@ public static class ElementLayout
     /// <summary>Gets whether a control stretches across a column: fields, sliders, bars, lists and the kinds that ask to.</summary>
     /// <param name="child">The control.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool StretchesAcross(IElement child) =>
+    public static bool StretchesAcross(IElement child) =>
         child is TextField or Slider { IsVertical: false } or ProgressBar or ComboBox or ListView || ElementKinds.Stretches(child);
 
     /// <summary>Gets the space between a panel's children.</summary>
     /// <param name="look">The look.</param>
     /// <param name="panel">The panel.</param>
     /// <returns>The space.</returns>
-    internal static double SpacingOf(ControlLook look, IPanel panel) => double.IsNaN(panel.Spacing) ? look.Metrics.Spacing : panel.Spacing;
+    public static double SpacingOf(ControlLook look, IPanel panel) => double.IsNaN(panel.Spacing) ? look.Metrics.Spacing : panel.Spacing;
 
     /// <summary>Gets the space inside a panel's edge: the look's margin for a group, none for other panels, unless asked.</summary>
     /// <param name="look">The look.</param>
     /// <param name="panel">The panel.</param>
     /// <returns>The space.</returns>
-    internal static double PaddingOf(ControlLook look, IPanel panel) => double.IsNaN(panel.Padding) ? DefaultPadding(look, panel) : panel.Padding;
+    public static double PaddingOf(ControlLook look, IPanel panel) => double.IsNaN(panel.Padding) ? DefaultPadding(look, panel) : panel.Padding;
 
     /// <summary>Measures a tree with a width constraint for wrapping command bars.</summary>
     /// <param name="look">The look.</param>

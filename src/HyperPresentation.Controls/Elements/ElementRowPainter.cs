@@ -12,14 +12,14 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Draws tree views and tables: the frame, a table's headings, the rows in view and the scroll bar.</summary>
-internal static class ElementRowPainter
+public static class ElementRowPainter
 {
     /// <summary>Draws a view of rows.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
     /// <param name="view">The view.</param>
     /// <param name="state">Its state.</param>
-    internal static void Draw(IFramePass pass, ElementHost host, IRowView view, ControlState state)
+    public static void Draw(IFramePass pass, ElementHost host, IRowView view, ControlState state)
     {
         var look = host.Look;
         var colors = Shades.View(look, state);

@@ -12,7 +12,7 @@ namespace HyperPresentation.Controls.Elements;
 /// as <c>_File</c> chooses File with F. Two underscores write one. Only the first mark counts, and a mark on a character with no
 /// key of its own is still underlined.
 /// </summary>
-internal static class AccessKeys
+public static class AccessKeys
 {
     /// <summary>The character that marks the access key.</summary>
     internal const char Mark = '_';
@@ -28,13 +28,14 @@ internal static class AccessKeys
     };
 
     /// <summary>Gets the reading of empty text.</summary>
-    internal static AccessText None { get; } = new(string.Empty, -1, Key.Other);
+    public static AccessText None { get; } = new(string.Empty, -1, Key.Other);
 
     /// <summary>Reads a label.</summary>
     /// <param name="text">The label as written.</param>
     /// <returns>The text shown, where the access key is in it, and its key.</returns>
-    internal static AccessText Read(string text)
+    public static AccessText Read(string text)
     {
+        ArgumentNullException.ThrowIfNull(text);
         if (text.IndexOf(Mark) < 0)
         {
             return new(text, -1, Key.Other);

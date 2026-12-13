@@ -120,14 +120,14 @@ public sealed partial class MenuItem
     /// <summary>Gets the changes the user makes to a checkable item.</summary>
     public IObservable<bool> CheckedChanged => _checkedChanged;
 
-    /// <summary>Gets or sets the shortcut label written from the key, kept until the key or the platform's way of writing it changes.</summary>
-    internal string WrittenShortcut { get; set; } = string.Empty;
+    /// <summary>Gets the shortcut label written from the key, kept until the key or the platform's way of writing it changes.</summary>
+    public string WrittenShortcut { get; internal set; } = string.Empty;
 
     /// <summary>Gets the label read for its access key: the text shown, where the key is in it, and the key.</summary>
-    internal AccessText Access { get; private set; } = AccessKeys.None;
+    public AccessText Access { get; private set; } = AccessKeys.None;
 
-    /// <summary>Gets or sets what <see cref="WrittenShortcut"/> was written for.</summary>
-    internal ShortcutWritten WrittenFor { get; set; }
+    /// <summary>Gets what <see cref="WrittenShortcut"/> was written for.</summary>
+    public ShortcutWritten WrittenFor { get; internal set; }
 
     /// <summary>Chooses the item as the user would: turns a checkable item over, and signals.</summary>
     public void Click()

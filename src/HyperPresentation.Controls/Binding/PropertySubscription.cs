@@ -73,7 +73,7 @@ public sealed class PropertySubscription<TSource, TValue> : IDisposable
     /// <summary>Reports the value again when a change covers the property.</summary>
     /// <param name="sender">The object.</param>
     /// <param name="args">What changed.</param>
-    internal void OnChanged(object? sender, PropertyChangedEventArgs args)
+    public void OnChanged(object? sender, PropertyChangedEventArgs args)
     {
         if (IsFollowing && PropertyChanges.Covers(args.PropertyName, PropertyName))
         {

@@ -8,7 +8,7 @@ using HyperCodecs;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Reads and schedules HyperCodecs pictures on the playback worker.</summary>
-internal static class VideoPlayback
+public static class VideoPlayback
 {
     /// <summary>The shortest timer interval used when a picture is nearly due.</summary>
     private const double MinimumWait = 0.001;
@@ -19,7 +19,7 @@ internal static class VideoPlayback
     /// <param name="cancellationToken">Cancels between packets and pictures and while waiting to present.</param>
     /// <returns>A task that completes at the end of the video.</returns>
     /// <exception cref="NotSupportedException">HyperCodecs does not support the container or any of its video tracks.</exception>
-    internal static async Task PlayAsync(string path, VideoPresentation presentation, CancellationToken cancellationToken)
+    public static async Task PlayAsync(string path, VideoPresentation presentation, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var media = MediaContainers.Open(path) ?? throw new NotSupportedException("HyperCodecs cannot open this media format.");
@@ -39,7 +39,7 @@ internal static class VideoPlayback
     /// <param name="index">Receives the selected track index.</param>
     /// <returns>The decoder, owned by the caller.</returns>
     /// <exception cref="NotSupportedException">There is no supported video track.</exception>
-    internal static VideoDecoder CreateDecoder(IReadOnlyList<MediaTrack> tracks, out int index)
+    public static VideoDecoder CreateDecoder(IReadOnlyList<MediaTrack> tracks, out int index)
     {
         for (index = 0; index < tracks.Count; index++)
         {
@@ -58,7 +58,7 @@ internal static class VideoPlayback
     /// <param name="packet">The packet read from the container.</param>
     /// <param name="cancellationToken">Cancels presentation.</param>
     /// <returns>A task that completes once the packet's pictures are handled.</returns>
-    internal static ValueTask DecodeAsync(VideoSession session, MediaPacket packet, CancellationToken cancellationToken)
+    public static ValueTask DecodeAsync(VideoSession session, MediaPacket packet, CancellationToken cancellationToken)
     {
         if (packet.Track != session.Track)
         {
@@ -73,7 +73,7 @@ internal static class VideoPlayback
     /// <param name="session">The playback session.</param>
     /// <param name="cancellationToken">Cancels presentation.</param>
     /// <returns>A task that completes once the remaining pictures are handled.</returns>
-    internal static ValueTask FlushAsync(VideoSession session, CancellationToken cancellationToken)
+    public static ValueTask FlushAsync(VideoSession session, CancellationToken cancellationToken)
     {
         session.Decoder.Flush(session.Pictures);
         return PresentAsync(session, cancellationToken);

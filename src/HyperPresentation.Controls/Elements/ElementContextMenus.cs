@@ -79,7 +79,7 @@ public static class ElementContextMenus
     /// <param name="x">The point's x.</param>
     /// <param name="y">The point's y.</param>
     /// <returns>The element, or <see langword="null"/> outside the tree.</returns>
-    internal static IElement? Innermost(IElement element, double x, double y)
+    public static IElement? Innermost(IElement element, double x, double y)
     {
         if (!element.IsVisible || !element.Bounds.Contains(x, y))
         {

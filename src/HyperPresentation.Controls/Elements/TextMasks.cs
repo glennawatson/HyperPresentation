@@ -11,7 +11,7 @@ namespace HyperPresentation.Controls.Elements;
 /// prompt, literals stay where the mask puts them, typing fills the next place that takes the character, and deleting empties
 /// places rather than closing them up.
 /// </summary>
-internal static class TextMasks
+public static class TextMasks
 {
     /// <summary>The character an empty place shows.</summary>
     internal const char Prompt = '_';
@@ -22,8 +22,9 @@ internal static class TextMasks
     /// <summary>Reads a mask into its places.</summary>
     /// <param name="mask">The mask, such as <c>(000) 000-0000</c>.</param>
     /// <returns>The places; empty for no mask.</returns>
-    internal static MaskSlot[] Parse(string mask)
+    public static MaskSlot[] Parse(string mask)
     {
+        ArgumentNullException.ThrowIfNull(mask);
         var slots = new List<MaskSlot>(mask.Length);
         for (var i = 0; i < mask.Length; i++)
         {
@@ -45,8 +46,10 @@ internal static class TextMasks
     /// <param name="slots">The mask's places.</param>
     /// <param name="text">The text.</param>
     /// <returns>The text in the mask's shape.</returns>
-    internal static string Apply(MaskSlot[] slots, string text)
+    public static string Apply(MaskSlot[] slots, string text)
     {
+        ArgumentNullException.ThrowIfNull(slots);
+        ArgumentNullException.ThrowIfNull(text);
         var shaped = new char[slots.Length];
         var next = 0;
         for (var i = 0; i < slots.Length; i++)
@@ -80,9 +83,10 @@ internal static class TextMasks
     /// <summary>Types text into a masked field in place of the selection, one character at a time.</summary>
     /// <param name="field">The field.</param>
     /// <param name="insert">The text.</param>
-    internal static void Replace(TextField field, ReadOnlySpan<char> insert)
+    /// <exception cref="ArgumentException">The field has no mask.</exception>
+    public static void Replace(TextField field, ReadOnlySpan<char> insert)
     {
-        var slots = field.MaskSlots;
+        var slots = MaskOf(field);
         var shaped = field.Text.ToCharArray();
         var caret = Clear(slots, shaped, field.SelectionStart, field.SelectionLength);
         foreach (var rune in insert.EnumerateRunes())
@@ -96,9 +100,10 @@ internal static class TextMasks
     /// <summary>Empties the selection's places, or the place before the caret for Backspace or after it for Delete.</summary>
     /// <param name="field">The field.</param>
     /// <param name="backward">Whether the key was Backspace.</param>
-    internal static void Delete(TextField field, bool backward)
+    /// <exception cref="ArgumentException">The field has no mask.</exception>
+    public static void Delete(TextField field, bool backward)
     {
-        var slots = field.MaskSlots;
+        var slots = MaskOf(field);
         var shaped = field.Text.ToCharArray();
         if (field.SelectionLength > 0)
         {
@@ -121,11 +126,20 @@ internal static class TextMasks
     /// <param name="slots">The mask's places.</param>
     /// <param name="text">The text, in the mask's shape.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool IsComplete(MaskSlot[] slots, string text)
+    /// <exception cref="ArgumentException">The text is not in the mask's shape.</exception>
+    public static bool IsComplete(MaskSlot[] slots, string text)
     {
+        ArgumentNullException.ThrowIfNull(slots);
+        ArgumentNullException.ThrowIfNull(text);
+
+        // A field keeps its text in the mask's shape: setting the mask, the text or an edit puts it there.
+        if (text.Length != slots.Length)
+        {
+            throw new ArgumentException("The text is not in the mask's shape.", nameof(text));
+        }
+
         for (var i = 0; i < slots.Length; i++)
         {
-            // The text always has the mask's length: setting the mask, the text or an edit puts it in the mask's shape.
             if (IsRequired(slots[i].Kind) && text[i] == Prompt)
             {
                 return false;
@@ -139,8 +153,10 @@ internal static class TextMasks
     /// <param name="slots">The mask's places.</param>
     /// <param name="text">The text, in the mask's shape.</param>
     /// <returns>The characters.</returns>
-    internal static string Entered(MaskSlot[] slots, string text)
+    public static string Entered(MaskSlot[] slots, string text)
     {
+        ArgumentNullException.ThrowIfNull(slots);
+        ArgumentNullException.ThrowIfNull(text);
         var entered = new StringBuilder(slots.Length);
         for (var i = 0; i < slots.Length && i < text.Length; i++)
         {
@@ -151,6 +167,22 @@ internal static class TextMasks
         }
 
         return entered.ToString();
+    }
+
+    /// <summary>Gets a masked field's places, checking its text is in their shape.</summary>
+    /// <param name="field">The field.</param>
+    /// <returns>The places.</returns>
+    /// <exception cref="ArgumentException">The field has no mask, or its text is not in the mask's shape.</exception>
+    private static MaskSlot[] MaskOf(TextField field)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        var slots = field.MaskSlots;
+        if (slots.Length == 0 || field.Text.Length != slots.Length)
+        {
+            throw new ArgumentException("The field has no mask.", nameof(field));
+        }
+
+        return slots;
     }
 
     /// <summary>Gets what a mask character asks for.</summary>

@@ -42,11 +42,11 @@ public sealed partial class Carousel : IPanel
     /// <summary>Gets the child shown, or <see langword="null"/> when there is none at <see cref="SelectedIndex"/>.</summary>
     public IElement? SelectedItem => SelectedIndex < Children.Count ? Children[SelectedIndex] : null;
 
-    /// <summary>Gets or sets the part of the strip under the pointer.</summary>
-    internal int HoverPart { get; set; } = Painting.CarouselPainter.None;
+    /// <summary>Gets the part of the strip under the pointer.</summary>
+    public int HoverPart { get; internal set; } = Painting.CarouselPainter.None;
 
     /// <summary>Gets the text of the position, kept so frames make no strings.</summary>
-    internal Painting.NumberTexts PositionTexts { get; } = new(1 + 1);
+    public Painting.NumberTexts PositionTexts { get; } = new(1 + 1);
 
     /// <summary>Moves to a child as the user would, looping when <see cref="IsLooping"/> is on, and signals when it moved.</summary>
     /// <param name="index">The child.</param>
@@ -79,7 +79,7 @@ public sealed partial class Carousel : IPanel
     /// <summary>Gets whether a child shows: only the one chosen.</summary>
     /// <param name="child">The child.</param>
     /// <returns><see langword="true"/> when it shows.</returns>
-    internal bool Shows(IElement child) => child == SelectedItem;
+    public bool Shows(IElement child) => child == SelectedItem;
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()

@@ -10,4 +10,4 @@ namespace HyperPresentation.Controls.Elements;
 /// <param name="Position">The place, or 0 when the element is in no set.</param>
 /// <param name="Size">The size, or 0.</param>
 [DebuggerDisplay("SetPlace: {Position} of {Size}")]
-internal readonly record struct SetPlace(int Position, int Size);
+public readonly record struct SetPlace(int Position, int Size);

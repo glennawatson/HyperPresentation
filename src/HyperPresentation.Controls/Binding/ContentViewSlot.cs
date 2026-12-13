@@ -44,8 +44,8 @@ public sealed class ContentViewSlot<T> : IDisposable
     /// <summary>Gets the top element of the view shown, or <see langword="null"/>.</summary>
     public IElement? Root => _view?.Root;
 
-    /// <summary>Gets or sets the subscription to the binding that gives the view models, ended with the slot.</summary>
-    internal IDisposable? Source { get; set; }
+    /// <summary>Gets the subscription to the binding that gives the view models, ended with the slot.</summary>
+    public IDisposable? Source { get; internal set; }
 
     /// <summary>Shows the view of a view model, unless it is already shown.</summary>
     /// <param name="viewModel">The view model, or <see langword="null"/> for none.</param>
