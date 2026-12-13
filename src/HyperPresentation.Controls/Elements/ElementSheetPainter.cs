@@ -34,6 +34,15 @@ public static class ElementSheetPainter
     /// <summary>Makes a colour opaque.</summary>
     private const uint Opaque = 0xFF000000U;
 
+    /// <summary>The bit offset of a colour's opacity.</summary>
+    private const int AlphaShift = 24;
+
+    /// <summary>The opacity of a found mark's fill, so the text under it stays readable.</summary>
+    private const uint FoundAlpha = 0x60;
+
+    /// <summary>The opacity of the current mark's fill.</summary>
+    private const uint CurrentAlpha = 0x99;
+
     /// <summary>How much of the text colour the space around the sheets takes.</summary>
     private const double BackdropMix = 0.08;
 
@@ -179,11 +188,69 @@ public static class ElementSheetPainter
         }
 
         SheetContent(view, frame, sheet, box, visible);
-        if (visible)
+        if (!visible)
         {
-            view.Overlay?.Paint(frame.Pass, new(sheet, frame.ToWindow(box), view.Layout.Options.Scale));
+            return;
+        }
+
+        var place = new SheetPlace(sheet, frame.ToWindow(box), view.Layout.Options.Scale);
+        DrawMarks(look, frame.Pass, view.Marks, place);
+        view.Overlay?.Paint(frame.Pass, place);
+    }
+
+    /// <summary>Draws the marks over one sheet in the selection and focus colours.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="pass">The frame.</param>
+    /// <param name="marks">Every mark of the view.</param>
+    /// <param name="place">Where the sheet is.</param>
+    private static void DrawMarks(ControlLook look, IFramePass pass, SheetMark[] marks, in SheetPlace place)
+    {
+        if (marks.Length == 0)
+        {
+            return;
+        }
+
+        var selection = look.Palette.Selection.Background;
+        var edge = look.Palette.Window.FocusDecoration;
+        var line = look.Metrics.FocusLine;
+        var scale = place.Scale;
+        foreach (ref readonly var mark in marks.AsSpan())
+        {
+            if (mark.Sheet != place.Sheet || !(mark.Width > 0) || !(mark.Height > 0))
+            {
+                continue;
+            }
+
+            var area = new LayoutRect(place.Bounds.X + (mark.X * scale), place.Bounds.Y + (mark.Y * scale), mark.Width * scale, mark.Height * scale);
+            switch (mark.Kind)
+            {
+                case SheetMarkKind.Found:
+                {
+                    pass.FillRect(area, Translucent(selection, FoundAlpha));
+                    break;
+                }
+
+                case SheetMarkKind.Current:
+                {
+                    pass.FillRect(area, Translucent(selection, CurrentAlpha));
+                    ShapePainter.Box(pass, look.Shapes, area, 0, 0, edge, line);
+                    break;
+                }
+
+                default:
+                {
+                    ShapePainter.Box(pass, look.Shapes, area, 0, 0, edge, line);
+                    break;
+                }
+            }
         }
     }
+
+    /// <summary>Gives a colour the opacity asked for.</summary>
+    /// <param name="argb">The colour.</param>
+    /// <param name="alpha">The opacity, out of 255.</param>
+    /// <returns>The colour with that opacity.</returns>
+    private static uint Translucent(uint argb, uint alpha) => (argb & ~Opaque) | (alpha << AlphaShift);
 
     /// <summary>Draws a sheet's preview, stand-in tiles and tiles, and asks for those missing.</summary>
     /// <param name="view">The view.</param>

@@ -1142,8 +1142,10 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `label` | text | What screen readers call the view, such as the document's title. |
+| `marks` | binding to SheetMark[] | The areas drawn over the sheets, such as the matches of a search, in any order. |
 | `overlay` | binding to ISheetOverlay | What the app draws over the sheets and how it takes the pointer on them, or null. |
 | `renderer` | binding to SheetRenderer | The renderer whose threads and cache the view's tiles come from. The app owns it and disposes it after the view. |
+| `sheetClicked` | signal of SheetPoint | The points on sheets the user clicks without dragging, in sheet units from the sheet's top left corner. |
 | `source` | binding to ISheetSource | The sheets shown, or null for none. A new source starts at its first sheet. |
 | `tone` | binding to SheetTone | The paper and ink the sheets are rendered in. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |

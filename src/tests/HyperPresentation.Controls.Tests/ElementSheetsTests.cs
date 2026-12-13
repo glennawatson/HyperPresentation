@@ -414,6 +414,33 @@ public sealed class ElementSheetsTests
         await Assert.That(overlay.Points[0].IsOnSheet).IsTrue();
     }
 
+    /// <summary>Verifies that a press and release in one place signals the point clicked, and a drag, a disabled view or a point on no sheet signals nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Click_SignalsThePointOnlyWithoutADrag()
+    {
+        using var fixture = new SheetViewFixture(Sheets);
+        var view = fixture.View;
+        var clicks = new List<SheetPoint>();
+        using var watch = view.SheetClicked.SubscribeSafe(clicks.Add);
+        var bounds = view.Bounds;
+        var x = (int)(bounds.X + (bounds.Width * Half));
+        var y = (int)(bounds.Y + (bounds.Height * Half));
+        var expected = ElementSheets.PointAt(view, x, y);
+
+        _ = fixture.Down(x, y);
+        _ = fixture.Up(x, y);
+        _ = fixture.Down(x, y);
+        _ = fixture.Send(WindowEventKind.PointerMoved, x, y + (int)(bounds.Height * Half), 0, KeyModifiers.None);
+        _ = fixture.Up(x, y + (int)(bounds.Height * Half));
+        view.Clicked(new(-1, 0, 0));
+        view.IsEnabled = false;
+        view.Clicked(expected);
+
+        await Assert.That(expected.IsOnSheet).IsTrue();
+        await Assert.That(clicks).IsEquivalentTo([expected], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
     /// <summary>Verifies that the overlay sees keys first and a key it takes scrolls nothing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

@@ -5617,6 +5617,10 @@
           "$ref": "#/$defs/text",
           "description": "What screen readers call the view, such as the document's title."
         },
+        "marks": {
+          "$ref": "#/$defs/binding",
+          "description": "The areas drawn over the sheets, such as the matches of a search, in any order."
+        },
         "overlay": {
           "$ref": "#/$defs/binding",
           "description": "What the app draws over the sheets and how it takes the pointer on them, or null."
@@ -5624,6 +5628,10 @@
         "renderer": {
           "$ref": "#/$defs/binding",
           "description": "The renderer whose threads and cache the view's tiles come from. The app owns it and disposes it after the view."
+        },
+        "sheetClicked": {
+          "$ref": "#/$defs/signal",
+          "description": "The points on sheets the user clicks without dragging, in sheet units from the sheet's top left corner."
         },
         "source": {
           "$ref": "#/$defs/binding",

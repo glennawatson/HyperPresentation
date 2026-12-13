@@ -47,6 +47,9 @@ public static class ElementSheets
     /// <summary>A scroll change too small to see.</summary>
     private const double Still = 0.01;
 
+    /// <summary>How far, in device pixels, the pointer may move between press and release for a click.</summary>
+    private const double ClickSlop = 4;
+
     /// <summary>Gets the device pixels per sheet unit a view draws at.</summary>
     /// <param name="look">The look.</param>
     /// <param name="zoom">The zoom.</param>
@@ -691,8 +694,17 @@ public static class ElementSheets
 
         if (view.Dragging != SheetDrag.None)
         {
+            // A drag of the sheets that never left the press is a click on the point under it.
+            var still = view.Dragging == SheetDrag.Sheets
+                && Math.Abs(windowEvent.X - view.DragX) <= ClickSlop
+                && Math.Abs(windowEvent.Y - view.DragY) <= ClickSlop;
             view.Dragging = SheetDrag.None;
             view.Invalidate(false);
+            if (still)
+            {
+                view.Clicked(PointAt(view, windowEvent.X, windowEvent.Y));
+            }
+
             return true;
         }
 

@@ -34,6 +34,9 @@ public sealed partial class SheetView
     /// <summary>Signals each sheet the user scrolls to.</summary>
     private readonly Signal<int> _sheetChanged = new();
 
+    /// <summary>Signals each point on a sheet the user clicks.</summary>
+    private readonly Signal<SheetPoint> _clicked = new();
+
     /// <summary>Follows the renderer's finished tiles.</summary>
     private IDisposable? _arrivals;
 
@@ -94,6 +97,13 @@ public sealed partial class SheetView
         get;
         set => SetPaint(ref field, value);
     }
+
+    /// <summary>Gets or sets the areas drawn over the sheets, such as the matches of a search, in any order.</summary>
+    public SheetMark[] Marks
+    {
+        get;
+        set => SetPaint(ref field, value ?? []);
+    } = [];
 
     /// <summary>Gets or sets the paper and ink the sheets are rendered in.</summary>
     public SheetTone Tone
@@ -167,6 +177,9 @@ public sealed partial class SheetView
 
     /// <summary>Gets the sheets the user scrolls to.</summary>
     public IObservable<int> CurrentSheetChanged => _sheetChanged;
+
+    /// <summary>Gets the points on sheets the user clicks without dragging, in sheet units from the sheet's top left corner.</summary>
+    public IObservable<SheetPoint> SheetClicked => _clicked;
 
     /// <summary>Gets the layout of the sheets, made again in place as the zoom, the arrangement or the width changes.</summary>
     public SheetLayout Layout { get; } = new();
@@ -282,6 +295,18 @@ public sealed partial class SheetView
         _sheetChanged.OnNext(sheet);
     }
 
+    /// <summary>Signals a click on a sheet, as a press and release in one place does; a point on no sheet signals nothing.</summary>
+    /// <param name="point">The point on the sheet.</param>
+    public void Clicked(SheetPoint point)
+    {
+        if (!point.IsOnSheet || !IsEnabled)
+        {
+            return;
+        }
+
+        _clicked.OnNext(point);
+    }
+
     /// <summary>Records a zoom the user reached by easing or a fit they let go of, and signals.</summary>
     /// <param name="zoom">The zoom.</param>
     public void Zoomed(double zoom)
@@ -303,5 +328,7 @@ public sealed partial class SheetView
         _zoomChanged.Dispose();
         _sheetChanged.OnCompleted();
         _sheetChanged.Dispose();
+        _clicked.OnCompleted();
+        _clicked.Dispose();
     }
 }

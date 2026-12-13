@@ -86,6 +86,14 @@ internal static class PropertyValues
     /// <summary>Gets paper and ink colours, or null.</summary>
     internal static Gen<SheetTone?> Tones { get; } = FuzzValues.OrNull(Gen.Select(Gen.UInt, Gen.UInt, static (paper, ink) => new SheetTone(paper, ink)));
 
+    /// <summary>Gets points on and off sheets, with any coordinates.</summary>
+    internal static Gen<SheetPoint> SheetPoints { get; } = Gen.Select(Gen.Int[-1, ListLength], Double, Double, static (sheet, x, y) => new SheetPoint(sheet, x, y));
+
+    /// <summary>Gets marks of every kind, on sheets that may not exist, with any size, or null.</summary>
+    internal static Gen<SheetMark[]?> Marks { get; } = FuzzValues.OrNull(
+        Gen.Select(Gen.Int[-1, ListLength], Rects, Gen.Enum<SheetMarkKind>(), static (sheet, area, kind) => new SheetMark(sheet, area.X, area.Y, area.Width, area.Height, kind))
+            .Array[0, ListLength]);
+
     /// <summary>Gets a fresh accessibility tree, or null.</summary>
     internal static Gen<IAccessibleTree?> AccessibleTrees { get; } = FuzzValues.OrNull(Gen.Const<IAccessibleTree>(static () => new RecordingAccessibleCanvas()));
 
