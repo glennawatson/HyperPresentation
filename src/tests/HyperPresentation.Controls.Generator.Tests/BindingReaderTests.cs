@@ -28,6 +28,9 @@ public sealed class BindingReaderTests
     [Arguments("""{ "type": "NumberBox", "value": { "bind": "Price", "mode": "twoWay" } }""", "viewModel.Price = global::System.Convert.ToDecimal(value)")]
     [Arguments("""{ "type": "NumberBox", "value": { "bind": "Price", "mode": "oneTime" } }""", "_element0!.Value = global::System.Convert.ToDouble(viewModel.Price);")]
     [Arguments("""{ "type": "NumberBox", "value": { "bind": "Count", "mode": "oneTime" } }""", "_element0!.Value = viewModel.Count;")]
+    [Arguments("""{ "type": "ComboBox", "selectedIndex": { "bind": "Sheet", "mode": "twoWay" } }""", "viewModel.Sheet = (global::Sample.Paper)global::System.Convert.ToByte(value)")]
+    [Arguments("""{ "type": "ComboBox", "selectedIndex": { "bind": "Sheet", "mode": "oneTime" } }""", "_element0!.SelectedIndex = global::System.Convert.ToInt32((byte)(viewModel.Sheet));")]
+    [Arguments("""{ "type": "ComboBox", "selectedIndex": { "bind": "Sheets", "mode": "twoWay" } }""", "viewModel.Sheets.OnNext((global::Sample.Paper)global::System.Convert.ToByte(value))")]
     public async Task Binding_IsWritten(string root, string code)
     {
         var outcome = await WideModel.Run(root);

@@ -86,7 +86,7 @@ A nullable property takes the same values as its underlying type. A value of any
 | `invert` | Turns a `bool` over on the way, both ways. |
 | `convert` | The full name of a static method, such as `MyApp.Views.Pictures.ToImage`, that takes each value the path gives and returns the value the element takes. The generated code calls it directly. A converted binding goes one way; `invert` applies after it. |
 
-Numbers of different types bind both ways. A number box or slider takes a `double`, and can be bound to an `int`, `decimal` or any other number. A value C# converts without loss passes as it is. Any other goes through `System.Convert`, which rounds to the nearest whole number, with halves going to the even one. A value the target cannot hold is reported to the binding's error handler.
+Numbers of different types bind both ways. A number box or slider takes a `double`, and can be bound to an `int`, `decimal` or any other number. A value C# converts without loss passes as it is. Any other goes through `System.Convert`, which rounds to the nearest whole number, with halves going to the even one. A value the target cannot hold is reported to the binding's error handler. An enum counts as its underlying number, so `"selectedIndex": { "bind": "Paper", "mode": "twoWay" }` keeps a combo box on an enum property whose members are numbered in the order of the list.
 
 When a step of a path gives `null`, the element gets the property type's default until the step gives an object again. When an earlier step changes, the binding stops following the old owner and follows the new one.
 

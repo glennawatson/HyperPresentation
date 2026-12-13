@@ -15,8 +15,12 @@ internal static class WideModel
 
         public interface IFace { string FromFace { get; } }
 
+        public enum Paper : byte { A4, Letter, Legal }
+
         public sealed class Wide : BaseModel, IFace
         {
+            public Paper Sheet { get; set; }
+            public ReactiveUI.Primitives.Signals.Signal<Paper> Sheets { get; } = new();
             string IFace.FromFace => "";
             public string this[int index] => "";
             public static string Shared { get; set; } = "";
