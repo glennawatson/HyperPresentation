@@ -78,6 +78,7 @@ public sealed class PublicMemberFuzzTests
             ["BindingPaths.WriteBack"] = BindingTest,
             ["PropertyChanges.Observe"] = BindingTest,
             ["WindowTitles.Follow"] = BindingTest,
+            ["InteractionPaths.Follow"] = "Generic over interactions; InteractionPathFuzzTests checks the handler stays on the latest interaction through any changes of the path.",
             ["CalendarPainter.DrawHeading"] =
                 "Takes a span of day initials, which reflection cannot pass; ElementFuzzTests reaches it through Calendar and DatePicker, which draw headings with it.",
             ["CancellationExtensions.ThrowWhenCancelled"] = "Generic over a signal; CancellationExtensionsFuzzTests checks it against a model.",
@@ -105,6 +106,7 @@ public sealed class PublicMemberFuzzTests
             [typeof(Binding.ItemTree<>)] = "Generic over items; ItemTreeFuzzTests checks the rows against any tree of items, back links and selection.",
             [typeof(Binding.ItemList<>)] = "Generic over items; ItemListFuzzTests checks the rows against a collection through any changes, selection and opening.",
             [typeof(Binding.ItemViewList<>)] = BindingTest,
+            [typeof(Binding.InteractionRegistration<>)] = "Generic over interactions; InteractionPathFuzzTests checks the handler stays on the latest interaction through any changes of the path.",
             [typeof(Binding.LatestOwner<>)] = BindingTest,
             [typeof(Binding.PropertyObservable<,>)] = BindingTest,
             [typeof(Binding.PropertySubscription<,>)] = BindingTest,
