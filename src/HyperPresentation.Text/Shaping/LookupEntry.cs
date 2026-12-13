@@ -11,4 +11,4 @@ namespace HyperPresentation.Text.Shaping;
 /// <param name="Mask">The glyph mask bits of the features that use the lookup; the lookup applies to glyphs that have one of them.</param>
 /// <param name="Value">The value of the feature: for an alternate substitution, the one-based alternate to choose.</param>
 [DebuggerDisplay("LookupEntry: lookup {Lookup}")]
-internal readonly record struct LookupEntry(int Lookup, uint Mask, int Value);
+public readonly record struct LookupEntry(int Lookup, uint Mask, int Value);

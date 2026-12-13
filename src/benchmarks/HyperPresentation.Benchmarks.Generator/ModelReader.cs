@@ -2,9 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
+using HyperPresentation.Controls.Generator.Pooling;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -69,10 +68,16 @@ internal static class ModelReader
             return null;
         }
 
-        var argument = context.Attributes[0].ConstructorArguments.FirstOrDefault();
-        var values = argument.Kind == TypedConstantKind.Array ? argument.Values : context.Attributes[0].ConstructorArguments;
-        var literals = string.Join(", ", values.Select(value => Literal(value, member.Type)));
-        return new ParameterModel(member.TypeName, member.Name, member.Type, $"new {member.Type}[] {{ {literals} }}");
+        var arguments = context.Attributes[0].ConstructorArguments;
+        var values = !arguments.IsEmpty && arguments[0].Kind == TypedConstantKind.Array ? arguments[0].Values : arguments;
+        using var code = new PooledStringBuilder();
+        _ = code.Append("new ").Append(member.Type).Append("[] { ");
+        for (var i = 0; i < values.Length; i++)
+        {
+            _ = code.Append(i == 0 ? string.Empty : ", ").Append(Literal(values[i], member.Type));
+        }
+
+        return new ParameterModel(member.TypeName, member.Name, member.Type, code.Append(" }").ToString());
     }
 
     /// <summary>Reads a parameter whose values come from a member of the class.</summary>
@@ -88,8 +93,7 @@ internal static class ModelReader
             return null;
         }
 
-        var source = context.TargetSymbol.ContainingType.GetMembers(name).FirstOrDefault(static s => s is IPropertySymbol or IMethodSymbol { Parameters.Length: 0 });
-        if (source is null)
+        if (Source(context.TargetSymbol.ContainingType, name) is not { } source)
         {
             return null;
         }
@@ -155,7 +159,32 @@ internal static class ModelReader
             return false;
         }
 
-        return type.InstanceConstructors.Any(static c => c.Parameters.IsEmpty && c.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal);
+        foreach (var constructor in type.InstanceConstructors)
+        {
+            if (constructor.Parameters.IsEmpty && constructor.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Finds the member a <c>ParamsSource</c> names: a property, or a method that takes nothing.</summary>
+    /// <param name="type">The class.</param>
+    /// <param name="name">The member's name.</param>
+    /// <returns>The member, or <see langword="null"/> when there is none.</returns>
+    private static ISymbol? Source(INamedTypeSymbol type, string name)
+    {
+        foreach (var symbol in type.GetMembers(name))
+        {
+            if (symbol is IPropertySymbol or IMethodSymbol { Parameters.IsEmpty: true })
+            {
+                return symbol;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Determines whether a type and the types containing it are public or internal.</summary>
@@ -202,9 +231,9 @@ internal static class ModelReader
     /// <summary>Gets the benchmark names a hook attribute is limited to.</summary>
     /// <param name="attribute">The attribute.</param>
     /// <returns>The names; empty when it applies to every benchmark.</returns>
-    private static EquatableArray<string> Targets(AttributeData attribute)
+    private static string[] Targets(AttributeData attribute)
     {
-        var targets = new List<string>();
+        using var targets = new ArrayBuilder<string>();
         foreach (var argument in attribute.ConstructorArguments)
         {
             AddTargets(argument, targets);
@@ -218,13 +247,13 @@ internal static class ModelReader
             }
         }
 
-        return new(targets.ToArray());
+        return targets.ToArray();
     }
 
     /// <summary>Adds the target names a constant holds.</summary>
     /// <param name="constant">A string or an array of strings.</param>
     /// <param name="targets">The names so far.</param>
-    private static void AddTargets(TypedConstant constant, List<string> targets)
+    private static void AddTargets(TypedConstant constant, ArrayBuilder<string> targets)
     {
         if (constant.Kind == TypedConstantKind.Array)
         {

@@ -12,7 +12,7 @@ namespace HyperPresentation.Text.Fonts;
 /// <param name="Right">The greatest x.</param>
 /// <param name="Top">The greatest y.</param>
 [DebuggerDisplay("FontBounds: {Left},{Bottom} to {Right},{Top}")]
-internal readonly record struct FontBounds(float Left, float Bottom, float Right, float Top)
+public readonly record struct FontBounds(float Left, float Bottom, float Right, float Top)
 {
     /// <summary>Makes a box from two corners in any order.</summary>
     /// <param name="x1">One corner's x.</param>
@@ -20,6 +20,6 @@ internal readonly record struct FontBounds(float Left, float Bottom, float Right
     /// <param name="x2">The other corner's x.</param>
     /// <param name="y2">The other corner's y.</param>
     /// <returns>The box.</returns>
-    internal static FontBounds FromCorners(float x1, float y1, float x2, float y2) =>
+    public static FontBounds FromCorners(float x1, float y1, float x2, float y2) =>
         new(Math.Min(x1, x2), Math.Min(y1, y2), Math.Max(x1, x2), Math.Max(y1, y2));
 }

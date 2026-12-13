@@ -11,4 +11,4 @@ namespace HyperPresentation.Text.Shaping;
 /// <param name="Positioning">The GPOS lookups of each stage.</param>
 /// <param name="UsesLegacyKerning">Whether the font has no GPOS kerning, so the kern table is used.</param>
 [DebuggerDisplay("ShapePlan: {Substitution.Length} substitution stages")]
-internal sealed record ShapePlan(LookupEntry[][] Substitution, LookupEntry[][] Positioning, bool UsesLegacyKerning);
+public sealed record ShapePlan(LookupEntry[][] Substitution, LookupEntry[][] Positioning, bool UsesLegacyKerning);

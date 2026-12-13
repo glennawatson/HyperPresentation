@@ -10,4 +10,4 @@ namespace HyperPresentation.Rendering.Vulkan;
 /// <param name="Dmabuf">Whether it can export memory as a dmabuf.</param>
 /// <param name="Swapchain">Whether it can present images to a window.</param>
 [DebuggerDisplay("GpuExtensions dmabuf {Dmabuf}, swapchain {Swapchain}")]
-internal readonly record struct GpuExtensions(bool Dmabuf, bool Swapchain);
+public readonly record struct GpuExtensions(bool Dmabuf, bool Swapchain);

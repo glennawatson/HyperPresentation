@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>What a Myanmar character does in a syllable.</summary>
-internal enum MyanmarCategory
+public enum MyanmarCategory
 {
     /// <summary>A character that is not part of a Myanmar syllable.</summary>
     Other = 0,

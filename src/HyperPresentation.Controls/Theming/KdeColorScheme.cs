@@ -118,7 +118,7 @@ public static class KdeColorScheme
     /// <param name="config">The XDG configuration folder, or empty when unset.</param>
     /// <param name="home">The user's home folder, or empty when there is none.</param>
     /// <returns>The path, or empty when there is neither folder to look in.</returns>
-    internal static string UserGlobalsPath(string? config, string? home)
+    public static string UserGlobalsPath(string? config, string? home)
     {
         if (string.IsNullOrEmpty(config))
         {
@@ -137,7 +137,7 @@ public static class KdeColorScheme
     /// <param name="value">The value's bytes.</param>
     /// <param name="argb">The colour.</param>
     /// <returns><see langword="true"/> when the value is a colour.</returns>
-    internal static bool TryParseColor(ReadOnlySpan<byte> value, out uint argb)
+    public static bool TryParseColor(ReadOnlySpan<byte> value, out uint argb)
     {
         value = value.Trim((byte)' ');
         argb = 0;

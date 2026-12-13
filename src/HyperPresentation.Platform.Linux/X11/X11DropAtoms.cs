@@ -20,7 +20,7 @@ namespace HyperPresentation.Platform.Linux.X11;
 /// <param name="UriList">The type that lists files as addresses.</param>
 /// <param name="Data">The property the dragged data is received in.</param>
 [DebuggerDisplay("X11DropAtoms")]
-internal readonly record struct X11DropAtoms(
+public readonly record struct X11DropAtoms(
     long Aware,
     long Enter,
     long Position,

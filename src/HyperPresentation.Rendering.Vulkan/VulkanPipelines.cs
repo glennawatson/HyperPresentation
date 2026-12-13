@@ -10,7 +10,7 @@ namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>The fixed objects every frame uses: the render pass, the layouts, the two pipelines, the samplers and the pool of descriptor sets.</summary>
 [DebuggerDisplay("VulkanPipelines")]
-internal sealed class VulkanPipelines : IDisposable
+public sealed class VulkanPipelines : IDisposable
 {
     /// <summary>The most descriptor sets the pool holds, which is the most tiles that can be on the GPU at once.</summary>
     internal const uint MaxTiles = 8192;
@@ -21,7 +21,7 @@ internal sealed class VulkanPipelines : IDisposable
     /// <summary>Initializes a new instance of the <see cref="VulkanPipelines"/> class.</summary>
     /// <param name="context">The Vulkan context.</param>
     /// <exception cref="InvalidOperationException">The GPU rejected an object.</exception>
-    internal VulkanPipelines(VulkanContext context)
+    public VulkanPipelines(VulkanContext context)
     {
         _context = context;
         RenderPass = VulkanPipelineParts.CreateRenderPass(context);
@@ -39,28 +39,28 @@ internal sealed class VulkanPipelines : IDisposable
     }
 
     /// <summary>Gets the render pass that draws onto the frame image.</summary>
-    internal ulong RenderPass { get; }
+    public ulong RenderPass { get; }
 
     /// <summary>Gets the layout of the descriptor set that holds one tile.</summary>
-    internal ulong SetLayout { get; }
+    public ulong SetLayout { get; }
 
     /// <summary>Gets the layout shared by both pipelines.</summary>
-    internal ulong PipelineLayout { get; }
+    public ulong PipelineLayout { get; }
 
     /// <summary>Gets the pool the tile descriptor sets come from.</summary>
-    internal ulong DescriptorPool { get; }
+    public ulong DescriptorPool { get; }
 
     /// <summary>Gets the sampler that picks the nearest texel.</summary>
-    internal ulong NearestSampler { get; }
+    public ulong NearestSampler { get; }
 
     /// <summary>Gets the sampler that blends the four nearest texels.</summary>
-    internal ulong LinearSampler { get; }
+    public ulong LinearSampler { get; }
 
     /// <summary>Gets the pipeline that draws a tile.</summary>
-    internal ulong TilePipeline { get; }
+    public ulong TilePipeline { get; }
 
     /// <summary>Gets the pipeline that fills a rectangle.</summary>
-    internal ulong SolidPipeline { get; }
+    public ulong SolidPipeline { get; }
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

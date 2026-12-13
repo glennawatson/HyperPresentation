@@ -100,7 +100,7 @@ public static class ButtonPainter
     /// <param name="bounds">The area.</param>
     /// <param name="glyph">The glyph.</param>
     /// <param name="argb">The colour.</param>
-    internal static void GlyphIn(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, uint argb)
+    public static void GlyphIn(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, uint argb)
     {
         var size = look.Metrics.IconSize;
         var area = new LayoutRect(bounds.X + ((bounds.Width - size) * Ink.Half), bounds.Y + ((bounds.Height - size) * Ink.Half), size, size);

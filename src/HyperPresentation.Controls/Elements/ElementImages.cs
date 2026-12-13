@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Core.Rendering;
@@ -11,12 +10,12 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Measures and draws image views, keeping each picture's backend surface.</summary>
-internal static class ElementImages
+public static class ElementImages
 {
     /// <summary>Measures an image view: its picture's size, or nothing.</summary>
     /// <param name="view">The view.</param>
     /// <returns>The size.</returns>
-    internal static ControlSize Measure(ImageView view)
+    public static ControlSize Measure(ImageView view)
     {
         if (!view.VideoSize.IsEmpty)
         {
@@ -30,14 +29,17 @@ internal static class ElementImages
     /// <param name="bounds">The view's box.</param>
     /// <param name="image">The picture.</param>
     /// <returns>The picture's box.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static LayoutRect Fit(in LayoutRect bounds, ImagePixels image) => Fit(bounds, image.Width, image.Height);
+    public static LayoutRect Fit(in LayoutRect bounds, ImagePixels image)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        return Fit(bounds, image.Width, image.Height);
+    }
 
     /// <summary>Draws an image view's picture, sending its pixels to the backend first when they are new.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
-    internal static void Draw(IFramePass pass, ControlLook look, ImageView view)
+    public static void Draw(IFramePass pass, ControlLook look, ImageView view)
     {
         if (view.Bounds.Width <= 0 || view.Bounds.Height <= 0)
         {
@@ -64,8 +66,10 @@ internal static class ElementImages
     /// <param name="maker">The backend's surfaces.</param>
     /// <param name="image">The picture.</param>
     /// <returns>The surface.</returns>
-    internal static IRenderSurface Upload(IRenderSurfaceFactory maker, ImagePixels image)
+    public static IRenderSurface Upload(IRenderSurfaceFactory maker, ImagePixels image)
     {
+        ArgumentNullException.ThrowIfNull(maker);
+        ArgumentNullException.ThrowIfNull(image);
         var surface = maker.Create(image.Width, image.Height);
         _ = surface.Write(image.Bgra, static (target, in pixels) => CopyRows(target, pixels.Span));
         return surface;
@@ -75,7 +79,7 @@ internal static class ElementImages
     /// <param name="target">The surface's pixels.</param>
     /// <param name="source">The tightly packed BGRA pixels.</param>
     /// <returns><see langword="true"/> once written.</returns>
-    internal static bool CopyRows(RenderTarget target, ReadOnlySpan<byte> source)
+    public static bool CopyRows(RenderTarget target, ReadOnlySpan<byte> source)
     {
         var stride = target.Width * sizeof(uint);
         for (var row = 0; row < target.Height; row++)

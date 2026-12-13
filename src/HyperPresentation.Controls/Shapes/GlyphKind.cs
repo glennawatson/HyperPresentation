@@ -39,4 +39,13 @@ public enum GlyphKind
 
     /// <summary>A minus, as on a button that removes or a window's minimise button.</summary>
     Minus = 9,
+
+    /// <summary>A filled five-pointed star, as on a chosen rating.</summary>
+    Star = 10,
+
+    /// <summary>The outline of a five-pointed star, as on a rating not reached.</summary>
+    StarOutline = 11,
+
+    /// <summary>A square with a round hole, drawn in the colour behind a picture to show the picture as a circle.</summary>
+    CircleMask = 12,
 }

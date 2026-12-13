@@ -10,13 +10,13 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Controls.Shapes;
 
 /// <summary>Draws the tile of one rounded corner: a quarter circle of fill inside a ring of border.</summary>
-internal static class CornerRaster
+public static class CornerRaster
 {
     /// <summary>Writes the corner.</summary>
     /// <param name="target">The tile, <see cref="CornerKey.Radius"/> pixels square.</param>
     /// <param name="key">The corner.</param>
     /// <returns><see langword="true"/>, as the tile always holds the corner.</returns>
-    internal static bool Write(RenderTarget target, in CornerKey key)
+    public static bool Write(RenderTarget target, in CornerKey key)
     {
         RenderTargetShapes.Clear(target);
         var radius = (float)key.Radius;
@@ -51,6 +51,6 @@ internal static class CornerRaster
     /// <param name="corner">The corner.</param>
     /// <param name="radius">The radius, which is the tile's side.</param>
     /// <returns>The centre.</returns>
-    internal static Vector2 CentreOf(Corner corner, float radius) =>
+    public static Vector2 CentreOf(Corner corner, float radius) =>
         new(corner is Corner.TopRight or Corner.BottomRight ? 0 : radius, corner is Corner.BottomLeft or Corner.BottomRight ? 0 : radius);
 }

@@ -423,7 +423,7 @@ Every `*.ui.json` file in a project referencing `HyperPresentation.Controls` is 
 
 ### Build-time layout diagnostics
 
-Layout mistakes fail the build with the exact line and column in the `.ui.json` file. See [layouts](docs/layouts.md) for the complete specification.
+Layout mistakes fail the build with the exact line and column in the `.ui.json` file. `LayoutAnalyzer` reports them, so they also show in the editor as you type; the source generator reports nothing and writes no class for a layout with an error. See [layouts](docs/layouts.md) for the complete specification.
 
 | Rules | What is checked |
 | --- | --- |

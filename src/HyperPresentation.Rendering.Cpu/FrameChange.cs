@@ -13,7 +13,7 @@ namespace HyperPresentation.Rendering.Cpu;
 /// lists share at their start and at their end land in the same order on every pixel, so a pixel that none of the other draws
 /// touches keeps the colour it has. Only the box round those other draws has to be drawn again.
 /// </summary>
-internal static class FrameChange
+public static class FrameChange
 {
     /// <summary>The shift of the alpha byte of a colour.</summary>
     private const int AlphaShift = 24;
@@ -34,7 +34,7 @@ internal static class FrameChange
     /// <see langword="true"/> when drawing the box alone gives the new frame. A list that does not start with an opaque clear, fades
     /// a layer, or changes the clip or the clear between the frames has to be drawn whole.
     /// </returns>
-    internal static bool TryFind(ReadOnlySpan<PassCommand> drawn, ReadOnlySpan<PassCommand> asked, int width, int height, out PixelClip changed)
+    public static bool TryFind(ReadOnlySpan<PassCommand> drawn, ReadOnlySpan<PassCommand> asked, int width, int height, out PixelClip changed)
     {
         changed = default;
         if (!CanLimit(drawn) || !CanLimit(asked) || HasGonePicture(asked))
@@ -60,7 +60,7 @@ internal static class FrameChange
     /// <param name="width">The frame width.</param>
     /// <param name="height">The frame height.</param>
     /// <returns><see langword="true"/> for a draw that lands in the box, and for any draw that changes how others land.</returns>
-    internal static bool Reaches(in PassCommand command, in PixelClip area, int width, int height)
+    public static bool Reaches(in PassCommand command, in PixelClip area, int width, int height)
     {
         if (command.Kind is not (PassCommandKind.Fill or PassCommandKind.Picture))
         {
@@ -75,7 +75,7 @@ internal static class FrameChange
     /// <param name="clip">The clip.</param>
     /// <param name="changed">The changed box, or <see langword="null"/> when the whole frame is drawn.</param>
     /// <returns>The clip that both allow.</returns>
-    internal static PixelClip Within(in PixelClip clip, PixelClip? changed)
+    public static PixelClip Within(in PixelClip clip, PixelClip? changed)
     {
         if (changed is not { } box)
         {

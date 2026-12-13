@@ -7,7 +7,7 @@ using HyperPresentation.Core.Accessibility;
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
 /// <summary>Turns a change to the tree into the AT-SPI events a screen reader listens for.</summary>
-internal static class AtSpiChanges
+public static class AtSpiChanges
 {
     /// <summary>The app states that are announced as AT-SPI state changes, with their AT-SPI names.</summary>
     private static readonly StateName[] AnnouncedStates =
@@ -27,7 +27,7 @@ internal static class AtSpiChanges
     /// <param name="change">The change.</param>
     /// <param name="tree">The tree, to find parents.</param>
     /// <param name="emitter">Where the events are sent.</param>
-    internal static void Apply(AccessibleChange change, IAccessibleTree tree, AtSpiEmitter emitter)
+    public static void Apply(AccessibleChange change, IAccessibleTree tree, AtSpiEmitter emitter)
     {
         switch (change.Kind)
         {

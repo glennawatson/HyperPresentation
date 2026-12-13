@@ -24,6 +24,9 @@ public sealed partial class NumberBox
     /// <summary>The steps a page key moves by.</summary>
     private const double StepsPerPage = 10;
 
+    /// <summary>The largest size a minimum can have and still count steps from it exactly: 2 to the power 53.</summary>
+    private const double MostExact = 9_007_199_254_740_992;
+
     /// <summary>Signals each change the user makes.</summary>
     private readonly Signal<double> _valueChanged = new();
 
@@ -104,10 +107,10 @@ public sealed partial class NumberBox
     public IObservable<double> ValueChanged => _valueChanged;
 
     /// <summary>Gets the field the number is typed in; it is not in the tree.</summary>
-    internal TextField Editor { get; }
+    public TextField Editor { get; }
 
     /// <summary>Gets the step a page key moves by.</summary>
-    internal double PageStep => (Step > 0 ? Step : 1) * StepsPerPage;
+    public double PageStep => (Step > 0 ? Step : 1) * StepsPerPage;
 
     /// <summary>Sets the value as the user would, snapped and kept in range, tidies the text and signals.</summary>
     /// <param name="value">The new value.</param>
@@ -118,7 +121,9 @@ public sealed partial class NumberBox
             return;
         }
 
-        var snapped = Step > 0 ? Minimum + (Math.Round((value - Minimum) / Step) * Step) : value;
+        // Steps count from the minimum, or from 0 when the minimum is too far out to count from without losing the value's digits.
+        var anchor = Math.Abs(Minimum) <= MostExact ? Minimum : 0;
+        var snapped = Step > 0 ? anchor + (Math.Round((value - anchor) / Step) * Step) : value;
         var changed = SetPaint(ref _value, Clamp(snapped));
         Editor.Text = Format(_value);
         if (changed)
@@ -128,7 +133,7 @@ public sealed partial class NumberBox
     }
 
     /// <summary>Reads the typed text: a number in range sets the value at once, without tidying the text being typed.</summary>
-    internal void ReadTyped()
+    public void ReadTyped()
     {
         if (!double.TryParse(Editor.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out var typed) || typed < Minimum || typed > Maximum)
         {

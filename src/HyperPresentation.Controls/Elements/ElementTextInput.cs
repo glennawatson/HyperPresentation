@@ -162,10 +162,16 @@ public static class ElementTextInput
 
     /// <summary>Gets the characters of the code point after the caret: two for a surrogate pair, else one.</summary>
     /// <param name="text">The text.</param>
-    /// <param name="caret">The caret.</param>
+    /// <param name="caret">The caret, from the start of the text to its end.</param>
     /// <returns>The characters.</returns>
-    internal static int StepForward(string text, int caret) =>
-        caret + 1 < text.Length && char.IsHighSurrogate(text[caret]) && char.IsLowSurrogate(text[caret + 1]) ? 1 + 1 : 1;
+    /// <exception cref="ArgumentOutOfRangeException">The caret is outside the text.</exception>
+    public static int StepForward(string text, int caret)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentOutOfRangeException.ThrowIfNegative(caret);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(caret, text.Length);
+        return caret + 1 < text.Length && char.IsHighSurrogate(text[caret]) && char.IsLowSurrogate(text[caret + 1]) ? 1 + 1 : 1;
+    }
 
     /// <summary>Handles the Control shortcuts: select all, copy, cut and paste.</summary>
     /// <param name="field">The field.</param>
@@ -271,6 +277,12 @@ public static class ElementTextInput
             return false;
         }
 
+        if (field.MaskSlots.Length > 0)
+        {
+            TextMasks.Delete(field, key == Core.Input.Key.Back);
+            return true;
+        }
+
         if (field.SelectionLength > 0)
         {
             Replace(field, []);
@@ -297,6 +309,12 @@ public static class ElementTextInput
     /// <param name="insert">The text.</param>
     private static void Replace(TextField field, ReadOnlySpan<char> insert)
     {
+        if (field.MaskSlots.Length > 0)
+        {
+            TextMasks.Replace(field, insert);
+            return;
+        }
+
         var text = field.Text;
         var start = field.SelectionStart;
         var end = start + field.SelectionLength;

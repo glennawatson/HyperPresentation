@@ -8,7 +8,7 @@ using HyperPresentation.Rendering.Direct3D12.Interop;
 namespace HyperPresentation.Rendering.Direct3D12;
 
 /// <summary>Records the copy of a tile's pixels from the upload buffer into its texture.</summary>
-internal static unsafe class Direct3D12Textures
+public static unsafe class Direct3D12Textures
 {
     /// <summary>The DXGI format of 8 bit BGRA.</summary>
     private const uint FormatBgra = 87;
@@ -33,7 +33,7 @@ internal static unsafe class Direct3D12Textures
     /// <param name="height">The height in pixels.</param>
     /// <returns>The size in bytes.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static int UploadSize(int width, int height) => Direct3D12Device.AlignUp(RowPitch(width) * height, PlacementAlignment);
+    public static int UploadSize(int width, int height) => Direct3D12Device.AlignUp(RowPitch(width) * height, PlacementAlignment);
 
     /// <summary>Copies pixels into the upload buffer and records the copy into the texture, between the barriers that allow it.</summary>
     /// <param name="device">The device whose list records the copy.</param>
@@ -41,7 +41,7 @@ internal static unsafe class Direct3D12Textures
     /// <param name="offset">Where the pixels go in the upload buffer. It must be a multiple of the placement alignment, which <see cref="UploadSize"/> keeps.</param>
     /// <param name="target">The texture and the shape of the pixels.</param>
     /// <param name="pixels">The pixels.</param>
-    internal static void Copy(Direct3D12Device device, Direct3D12UploadBuffer upload, int offset, in Direct3D12TextureCopy target, ReadOnlySpan<byte> pixels)
+    public static void Copy(Direct3D12Device device, Direct3D12UploadBuffer upload, int offset, in Direct3D12TextureCopy target, ReadOnlySpan<byte> pixels)
     {
         var pitch = RowPitch(target.Width);
         var rowBytes = target.Width * BytesPerPixel;

@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace HyperPresentation.App;
 
 /// <summary>Opens AppKit windows, which the macOS targets support.</summary>
-internal static class PlatformWindows
+public static class PlatformWindows
 {
     /// <summary>Opens an AppKit window.</summary>
     /// <param name="platform">The platform the app runs on, which a macOS target only builds for.</param>
@@ -22,7 +22,7 @@ internal static class PlatformWindows
     /// <returns>The window and its screen reader bridge.</returns>
     [ExcludeFromCodeCoverage]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static AccessibleWindow Open(NativePlatform platform, string applicationId, RenderBackendPreference preference, ILogger logger) =>
+    public static AccessibleWindow Open(NativePlatform platform, string applicationId, RenderBackendPreference preference, ILogger logger) =>
         // Excluded because it opens a real AppKit window, which needs the main thread of an app bundle; the CocoaWindowRun app
         // opens one through MacOSPlatform, and the macOS test app runs the tests on the thread pool.
         MacOSPlatform.Open(preference);

@@ -5,8 +5,11 @@
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The UI Automation control types the bridge gives elements.</summary>
-internal enum UiaControlType
+public enum UiaControlType
 {
+    /// <summary>No control type. UI Automation gives no control type the value zero.</summary>
+    None = 0,
+
     /// <summary>A push button.</summary>
     Button = 50_000,
 

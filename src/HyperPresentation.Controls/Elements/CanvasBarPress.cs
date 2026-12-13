@@ -10,4 +10,4 @@ namespace HyperPresentation.Controls.Elements;
 /// <param name="Axis">Which bar was pressed.</param>
 /// <param name="ThumbGrab">The distance into the unrounded thumb at the press, or null for a track click.</param>
 [DebuggerDisplay("CanvasBarPress {Axis}: {ThumbGrab}")]
-internal readonly record struct CanvasBarPress(Orientation Axis, double? ThumbGrab);
+public readonly record struct CanvasBarPress(Orientation Axis, double? ThumbGrab);

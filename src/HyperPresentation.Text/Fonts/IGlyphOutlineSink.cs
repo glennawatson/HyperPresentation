@@ -8,7 +8,7 @@ namespace HyperPresentation.Text.Fonts;
 /// Receives a glyph outline as it is decoded, in font units with y pointing up. Font programs call this through a
 /// generic struct parameter, so the calls are devirtualised and a sink can be a ref struct.
 /// </summary>
-internal interface IGlyphOutlineSink
+public interface IGlyphOutlineSink
 {
     /// <summary>Starts a new contour.</summary>
     /// <param name="x">The x coordinate.</param>

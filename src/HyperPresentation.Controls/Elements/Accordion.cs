@@ -13,8 +13,9 @@ public sealed partial class Accordion
 {
     /// <summary>Closes every open section but one, as the user opening it does, and signals each that closes.</summary>
     /// <param name="opened">The section left open.</param>
-    internal void CloseOthers(Expander opened)
+    public void CloseOthers(Expander opened)
     {
+        ArgumentNullException.ThrowIfNull(opened);
         foreach (var child in Children)
         {
             if (child is Expander { IsExpanded: true } other && other != opened)

@@ -10,4 +10,4 @@ namespace HyperPresentation.Rendering.Cpu;
 /// <param name="Surface">The surface.</param>
 /// <param name="Request">Where it goes and how.</param>
 [DebuggerDisplay("DeferredBlit: {Request}")]
-internal readonly record struct DeferredBlit(CpuPixelSurface Surface, BlitRequest Request);
+public readonly record struct DeferredBlit(CpuPixelSurface Surface, BlitRequest Request);

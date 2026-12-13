@@ -65,6 +65,32 @@ public sealed class WindowsAccessibilityServer : IDisposable
         return new(tree, logger);
     }
 
+    /// <summary>Reads Windows's setting that says a screen reader is running, which screen readers switch on as they start.</summary>
+    /// <returns>Whether the setting is on.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsScreenReaderFlagSet() => FlagSet(NativeMethods.SystemParametersInfo(GetScreenReader, 0, out var running, 0), running);
+
+    /// <summary>Tells whether Windows read a setting and found it on.</summary>
+    /// <param name="read">What SystemParametersInfo returned: 0 when it could not read the setting.</param>
+    /// <param name="value">The setting, which counts only when it was read.</param>
+    /// <returns>Whether the setting was read and is on.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool FlagSet(int read, int value) => read != 0 && value != 0;
+
+    /// <summary>Tells whether assistive technology is listening on Windows.</summary>
+    /// <param name="clients">What UiaClientsAreListening returned: not 0 when a UI Automation client asked for events.</param>
+    /// <param name="screenReaderFlag">Reads the setting screen readers switch on, asked only when no client listens.</param>
+    /// <returns>Whether one is listening.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsListening(int clients, Func<bool> screenReaderFlag) => clients != 0 || screenReaderFlag();
+
+    /// <summary>Tells whether assistive technology is listening, asking Windows only on Windows.</summary>
+    /// <param name="onWindows">Whether the app runs on Windows.</param>
+    /// <param name="clients">Asks UI Automation whether a client asked for events.</param>
+    /// <param name="screenReaderFlag">Reads the setting screen readers switch on, asked only when no client listens.</param>
+    /// <returns><see langword="true"/> on Windows when a client listens or the setting is on.</returns>
+    public static bool IsListening(bool onWindows, Func<int> clients, Func<bool> screenReaderFlag) => onWindows && IsListening(clients(), screenReaderFlag);
+
     /// <summary>Makes a window answer UI Automation with the app's elements. Call it on the window's own thread; giving the same window again does nothing.</summary>
     /// <param name="window">The window's handle, as a number.</param>
     public void AttachWindow(long window)
@@ -99,32 +125,6 @@ public sealed class WindowsAccessibilityServer : IDisposable
             hook.Dispose();
         }
     }
-
-    /// <summary>Reads Windows's setting that says a screen reader is running, which screen readers switch on as they start.</summary>
-    /// <returns>Whether the setting is on.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool IsScreenReaderFlagSet() => FlagSet(NativeMethods.SystemParametersInfo(GetScreenReader, 0, out var running, 0), running);
-
-    /// <summary>Tells whether Windows read a setting and found it on.</summary>
-    /// <param name="read">What SystemParametersInfo returned: 0 when it could not read the setting.</param>
-    /// <param name="value">The setting, which counts only when it was read.</param>
-    /// <returns>Whether the setting was read and is on.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool FlagSet(int read, int value) => read != 0 && value != 0;
-
-    /// <summary>Tells whether assistive technology is listening on Windows.</summary>
-    /// <param name="clients">What UiaClientsAreListening returned: not 0 when a UI Automation client asked for events.</param>
-    /// <param name="screenReaderFlag">Reads the setting screen readers switch on, asked only when no client listens.</param>
-    /// <returns>Whether one is listening.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool IsListening(int clients, Func<bool> screenReaderFlag) => clients != 0 || screenReaderFlag();
-
-    /// <summary>Tells whether assistive technology is listening, asking Windows only on Windows.</summary>
-    /// <param name="onWindows">Whether the app runs on Windows.</param>
-    /// <param name="clients">Asks UI Automation whether a client asked for events.</param>
-    /// <param name="screenReaderFlag">Reads the setting screen readers switch on, asked only when no client listens.</param>
-    /// <returns><see langword="true"/> on Windows when a client listens or the setting is on.</returns>
-    internal static bool IsListening(bool onWindows, Func<int> clients, Func<bool> screenReaderFlag) => onWindows && IsListening(clients(), screenReaderFlag);
 
     /// <summary>Forgets the hook of a window that has been destroyed.</summary>
     /// <param name="window">The window's number.</param>

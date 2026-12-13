@@ -59,6 +59,15 @@ public sealed class TileCache : IDisposable
     /// <summary>Gets the number of cached tiles and previews.</summary>
     public int Count => _entries.Count;
 
+    /// <summary>
+    /// Gets the newest tile when it is still cached, the last thing to evict when nothing else is left. When the previews are over
+    /// their share and no other preview can go, the newest tile is the one preview left, so it never names a full tile there.
+    /// </summary>
+    /// <typeparam name="T">The value the list holds.</typeparam>
+    /// <param name="newest">The tile being added, or <see langword="null"/>.</param>
+    /// <returns>The newest tile, or <see langword="null"/> when there is none or it was already evicted.</returns>
+    public static LinkedListNode<T>? StillListed<T>(LinkedListNode<T>? newest) => newest?.List is null ? null : newest;
+
     /// <summary>Looks up a tile and marks it as recently used.</summary>
     /// <param name="key">The key.</param>
     /// <param name="surface">The surface when found.</param>
@@ -168,15 +177,6 @@ public sealed class TileCache : IDisposable
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => Clear();
-
-    /// <summary>
-    /// Gets the newest tile when it is still cached, the last thing to evict when nothing else is left. When the previews are over
-    /// their share and no other preview can go, the newest tile is the one preview left, so it never names a full tile there.
-    /// </summary>
-    /// <typeparam name="T">The value the list holds.</typeparam>
-    /// <param name="newest">The tile being added, or <see langword="null"/>.</param>
-    /// <returns>The newest tile, or <see langword="null"/> when there is none or it was already evicted.</returns>
-    internal static LinkedListNode<T>? StillListed<T>(LinkedListNode<T>? newest) => newest?.List is null ? null : newest;
 
     /// <summary>Finds the entry to evict from a list. Entries looked up since they were last passed get a second chance.</summary>
     /// <param name="list">The list.</param>

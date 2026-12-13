@@ -9,7 +9,7 @@ namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Puts text on the Windows clipboard.</summary>
 [SupportedOSPlatform("windows")]
-internal static unsafe class Win32Clipboard
+public static unsafe class Win32Clipboard
 {
     /// <summary>The clipboard format of UTF-16 text.</summary>
     private const uint UnicodeText = 13;
@@ -21,13 +21,13 @@ internal static unsafe class Win32Clipboard
     /// <param name="window">The window that reads the clipboard.</param>
     /// <returns>The text, or <see langword="null"/> when the clipboard holds no text or another application holds it open.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static string? GetText(nint window) => GetText(window, Win32ClipboardMemory.Native());
+    public static string? GetText(nint window) => GetText(window, Win32ClipboardMemory.Native());
 
     /// <summary>Reads the text on the clipboard through given memory calls.</summary>
     /// <param name="window">The window that reads the clipboard.</param>
     /// <param name="memory">The global memory calls.</param>
     /// <returns>The text, or <see langword="null"/> when the clipboard holds no text, another application holds it open, or its memory cannot be locked.</returns>
-    internal static string? GetText(nint window, Win32ClipboardMemory memory)
+    public static string? GetText(nint window, Win32ClipboardMemory memory)
     {
         if (NativeMethods.OpenClipboard(window) == 0)
         {
@@ -52,14 +52,14 @@ internal static unsafe class Win32Clipboard
     /// <param name="text">The text.</param>
     /// <returns><see langword="true"/> when the clipboard took the text.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool SetText(nint window, string text) => SetText(window, text, Win32ClipboardMemory.Native());
+    public static bool SetText(nint window, string text) => SetText(window, text, Win32ClipboardMemory.Native());
 
     /// <summary>Replaces what is on the clipboard with text, through given memory calls.</summary>
     /// <param name="window">The window that sets the clipboard.</param>
     /// <param name="text">The text.</param>
     /// <param name="memory">The global memory calls.</param>
     /// <returns><see langword="true"/> when the clipboard took the text.</returns>
-    internal static bool SetText(nint window, string text, Win32ClipboardMemory memory)
+    public static bool SetText(nint window, string text, Win32ClipboardMemory memory)
     {
         // The clipboard wants the text with its terminator, in memory it can take over.
         var bytes = (nuint)((text.Length + 1) * sizeof(char));
@@ -97,7 +97,7 @@ internal static unsafe class Win32Clipboard
     /// <param name="placed">What <c>SetClipboardData</c> returned: the data, or 0 when it refused it.</param>
     /// <param name="data">The global memory holding the text.</param>
     /// <returns><see langword="true"/> when the clipboard took the data.</returns>
-    internal static bool Taken(nint placed, nint data)
+    public static bool Taken(nint placed, nint data)
     {
         if (placed != 0)
         {

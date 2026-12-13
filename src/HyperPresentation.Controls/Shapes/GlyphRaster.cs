@@ -13,7 +13,7 @@ namespace HyperPresentation.Controls.Shapes;
 /// Draws a glyph: line segments of round-capped strokes on a unit square, or a dot. The strokes follow the shapes of Breeze's own
 /// marks.
 /// </summary>
-internal static class GlyphRaster
+public static class GlyphRaster
 {
     /// <summary>The numbers of one segment: two points.</summary>
     private const int SegmentNumbers = 4;
@@ -36,6 +36,18 @@ internal static class GlyphRaster
     /// <summary>The middle of the unit square.</summary>
     private const float Middle = 0.5F;
 
+    /// <summary>The points of a star: five tips and the five corners between them.</summary>
+    private const int StarPoints = 10;
+
+    /// <summary>How far a star's tips reach from its centre, as a share of the tile.</summary>
+    private const float StarOuter = 0.42F;
+
+    /// <summary>How far the corners between a star's tips sit from its centre, as a share of the tile.</summary>
+    private const float StarInner = 0.18F;
+
+    /// <summary>How far down a star's centre sits, as a share of the tile, so its five tips look centred.</summary>
+    private const float StarCentre = 0.53F;
+
     /// <summary>Gets the strokes of every glyph, a run of segments each, as x1, y1, x2, y2 on the unit square.</summary>
     private static float[] Segments { get; } =
     [
@@ -57,14 +69,14 @@ internal static class GlyphRaster
     /// <param name="target">The tile, <see cref="GlyphKey.Size"/> pixels square.</param>
     /// <param name="key">The glyph.</param>
     /// <returns><see langword="true"/>, as the tile always holds the glyph.</returns>
-    internal static bool Write(RenderTarget target, in GlyphKey key)
+    public static bool Write(RenderTarget target, in GlyphKey key)
     {
         RenderTargetShapes.Clear(target);
         var path = new ImagePath();
         Outline(key.Kind, key.Size, Math.Max(1, key.Stroke), path);
 
         // The strokes of one glyph overlap where they meet, and the non-zero rule fills the overlap once.
-        RenderTargetShapes.Fill(target, path, key.Color, ImageFillRule.NonZero);
+        RenderTargetShapes.Fill(target, path, key.Color, key.Kind == GlyphKind.CircleMask ? ImageFillRule.EvenOdd : ImageFillRule.NonZero);
         return true;
     }
 
@@ -73,11 +85,26 @@ internal static class GlyphRaster
     /// <param name="size">The side of the glyph's square in pixels.</param>
     /// <param name="width">The stroke width in pixels.</param>
     /// <param name="path">The path the outline is added to.</param>
-    internal static void Outline(GlyphKind kind, float size, float width, ImagePath path)
+    public static void Outline(GlyphKind kind, float size, float width, ImagePath path)
     {
         if (kind == GlyphKind.Dot)
         {
             _ = path.AddEllipse(new(Middle * size, Middle * size), new(DotRadius * size, DotRadius * size));
+            return;
+        }
+
+        if (kind is GlyphKind.Star or GlyphKind.StarOutline)
+        {
+            Star(kind == GlyphKind.Star, size, width, path);
+            return;
+        }
+
+        if (kind == GlyphKind.CircleMask)
+        {
+            // The even-odd rule leaves the square's corners outside the circle.
+            ReadOnlySpan<Vector2> square = [Vector2.Zero, new(size, 0), new(size, size), new(0, size)];
+            _ = path.AddPolygon(square);
+            _ = path.AddEllipse(new(Middle * size, Middle * size), new(Middle * size, Middle * size));
             return;
         }
 
@@ -96,5 +123,29 @@ internal static class GlyphRaster
             ends[1] = new(Segments[s + EndX] * size, Segments[s + EndY] * size);
             ImageStrokes.Outline(ends, closed: false, stroke, path);
         }
+    }
+
+    /// <summary>Adds a five-pointed star, its first tip straight up: filled, or as a closed stroke.</summary>
+    /// <param name="filled">Whether the star is filled.</param>
+    /// <param name="size">The side of the glyph's square in pixels.</param>
+    /// <param name="width">The stroke width in pixels, for an outline.</param>
+    /// <param name="path">The path the star is added to.</param>
+    public static void Star(bool filled, float size, float width, ImagePath path)
+    {
+        Span<Vector2> points = stackalloc Vector2[StarPoints];
+        for (var i = 0; i < StarPoints; i++)
+        {
+            var reach = (i & 1) == 0 ? StarOuter : StarInner;
+            var angle = (MathF.Tau * i / StarPoints) - (MathF.PI * Middle);
+            points[i] = new((Middle + (reach * MathF.Cos(angle))) * size, (StarCentre + (reach * MathF.Sin(angle))) * size);
+        }
+
+        if (filled)
+        {
+            _ = path.AddPolygon(points);
+            return;
+        }
+
+        ImageStrokes.Outline(points, closed: true, new(width, ImageLineCap.Round, ImageLineJoin.Round), path);
     }
 }

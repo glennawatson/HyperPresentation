@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Core.Rendering;
 using HyperPresentation.Windowing.Rendering;
 
@@ -33,33 +34,92 @@ public sealed partial class ImageView
     }
 
     /// <summary>Gets or sets what the picture shows, which screen readers speak; empty marks a picture as decoration.</summary>
+    [DisplayText]
     public string Description
     {
         get;
         set => SetPaint(ref field, value ?? string.Empty);
     } = string.Empty;
 
-    /// <summary>Gets or sets the backend surface holding the picture.</summary>
-    internal IRenderSurface? Surface { get; set; }
+    /// <summary>Gets the backend surface holding the picture.</summary>
+    public IRenderSurface? Surface { get; internal set; }
 
-    /// <summary>Gets or sets the picture the surface holds.</summary>
-    internal ImagePixels? SurfaceImage { get; set; }
+    /// <summary>Gets the picture the surface holds.</summary>
+    public ImagePixels? SurfaceImage { get; internal set; }
 
-    /// <summary>Gets or sets the backend the surface was made by.</summary>
-    internal IRenderSurfaceFactory? SurfaceMaker { get; set; }
+    /// <summary>Gets the backend the surface was made by.</summary>
+    public IRenderSurfaceFactory? SurfaceMaker { get; internal set; }
 
-    /// <summary>Gets or sets the video displayed over the still picture.</summary>
-    internal VideoPresentation? Video { get; set; }
+    /// <summary>Gets the video displayed over the still picture.</summary>
+    public VideoPresentation? Video { get; internal set; }
 
-    /// <summary>Gets or sets the size used to lay out the current video.</summary>
-    internal SurfaceSize VideoSize { get; set; }
+    /// <summary>Gets the size used to lay out the current video.</summary>
+    public SurfaceSize VideoSize { get; internal set; }
+
+    /// <summary>
+    /// Gets or sets a picture that changes, such as video an app decodes itself, shown in place of <see cref="Image"/>; the view copies
+    /// its latest picture now and each time <see cref="FrameVersion"/> changes. <see langword="null"/> shows none.
+    /// </summary>
+    public IFrameSource? Frames
+    {
+        get;
+        set
+        {
+            if (ReferenceEquals(field, value))
+            {
+                return;
+            }
+
+            field = value;
+            ReleaseVideo();
+            ShowFrame();
+            Invalidate(true);
+        }
+    }
+
+    /// <summary>Gets or sets a number that changes with each new picture of <see cref="Frames"/>, which makes the view copy it.</summary>
+    public int FrameVersion
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            ShowFrame();
+        }
+    }
 
     /// <summary>Stops playback and releases its picture.</summary>
-    internal void ReleaseVideo()
+    public void ReleaseVideo()
     {
         Video?.Dispose();
         Video = null;
         VideoSize = default;
+    }
+
+    /// <summary>Copies the latest picture of <see cref="Frames"/>, laying the view out again when the picture's size changes.</summary>
+    private void ShowFrame()
+    {
+        if (Frames is not { } frames)
+        {
+            return;
+        }
+
+        // A frame source draws on the next paint the view asks for, so the presentation needs no frame request of its own.
+        Video ??= new VideoPresentation(static () => { });
+        if (!Video.Publish(frames))
+        {
+            return;
+        }
+
+        var size = Video.Size;
+        var resized = size != VideoSize;
+        VideoSize = size;
+        Invalidate(resized);
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>

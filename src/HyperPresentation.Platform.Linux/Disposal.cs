@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 namespace HyperPresentation.Platform.Linux;
 
 /// <summary>Keeps a resource that passes a check and disposes one that does not, such as a GPU context that cannot draw to the window.</summary>
-internal static class Disposal
+public static class Disposal
 {
     /// <summary>Keeps a resource when it passes a check, and disposes it otherwise.</summary>
     /// <typeparam name="T">The type of the resource.</typeparam>
@@ -15,7 +15,7 @@ internal static class Disposal
     /// <param name="keep">The check.</param>
     /// <returns>The resource, or <see langword="null"/> when there was none or it was disposed.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static T? KeepIf<T>(T? value, Func<T, bool> keep)
+    public static T? KeepIf<T>(T? value, Func<T, bool> keep)
         where T : class, IDisposable => KeepIf(value, keep, static (resource, check) => check(resource));
 
     /// <summary>Keeps a resource when it passes a check that needs some state, and disposes it otherwise.</summary>
@@ -25,7 +25,7 @@ internal static class Disposal
     /// <param name="state">The state the check needs.</param>
     /// <param name="keep">The check.</param>
     /// <returns>The resource, or <see langword="null"/> when there was none or it was disposed.</returns>
-    internal static T? KeepIf<T, TState>(T? value, TState state, Func<T, TState, bool> keep)
+    public static T? KeepIf<T, TState>(T? value, TState state, Func<T, TState, bool> keep)
         where T : class, IDisposable
     {
         ArgumentNullException.ThrowIfNull(keep);

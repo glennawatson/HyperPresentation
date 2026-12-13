@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>Finds the script of a character (Unicode Standard Annex #24) for the scripts the shaper tells apart.</summary>
-internal static class UnicodeScripts
+public static class UnicodeScripts
 {
     /// <summary>The scripts, by index.</summary>
     private static readonly ShapingScript[] Scripts =
@@ -67,7 +67,7 @@ internal static class UnicodeScripts
     /// <summary>Finds the script of a character.</summary>
     /// <param name="codePoint">The character.</param>
     /// <returns>The script; <see cref="ShapingScript.Common"/> when the character belongs to none, as digits, punctuation, spaces and combining marks do.</returns>
-    internal static ShapingScript Of(int codePoint)
+    public static ShapingScript Of(int codePoint)
     {
         var low = 0;
         var high = Ranges.Length - 1;
@@ -95,8 +95,9 @@ internal static class UnicodeScripts
     /// <summary>Finds a script by its ISO 15924 code.</summary>
     /// <param name="name">The code, such as <c>Arab</c> or <c>deva</c>.</param>
     /// <returns>The script; a default-model script with the code as its OpenType tag when the code is not one the shaper knows.</returns>
-    internal static ShapingScript Named(string name)
+    public static ShapingScript Named(string name)
     {
+        ArgumentNullException.ThrowIfNull(name);
         foreach (var script in Scripts)
         {
             if (script.Name.Equals(name, StringComparison.OrdinalIgnoreCase))

@@ -33,8 +33,14 @@ public sealed class ElementState
     /// <summary>Gets or sets the share of a panel's spare room the element takes.</summary>
     public double Grow { get; set; }
 
+    /// <summary>Gets or sets the edge of a dock panel the element keeps to.</summary>
+    public DockSide Dock { get; set; }
+
     /// <summary>Gets or sets the tip shown when the pointer rests on the element.</summary>
     public string ToolTip { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the menu opened on the element, which the element disposes with itself.</summary>
+    public Menu? ContextMenu { get; set; }
 
     /// <summary>Gets or sets the panel that holds the element.</summary>
     public IElement? Parent { get; set; }
@@ -44,6 +50,12 @@ public sealed class ElementState
 
     /// <summary>Gets or sets the host that draws the tree, set on the top element only.</summary>
     public ElementHost? Host { get; set; }
+
+    /// <summary>
+    /// Gets or sets the window title given to the top element before it was in a window, such as by a layout bound before it was
+    /// shown; the host takes it when the tree attaches. <see langword="null"/> when none is waiting.
+    /// </summary>
+    public string? WaitingTitle { get; set; }
 
     /// <summary>Gets or sets the size the element asked for when last measured.</summary>
     public ControlSize Desired { get; set; }

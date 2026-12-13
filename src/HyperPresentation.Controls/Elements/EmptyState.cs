@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Controls.Shapes;
 
 namespace HyperPresentation.Controls.Elements;
@@ -23,6 +24,7 @@ public sealed partial class EmptyState
     } = GlyphKind.None;
 
     /// <summary>Gets or sets the title, such as "No documents open".</summary>
+    [DisplayText]
     public string Title
     {
         get;
@@ -30,6 +32,7 @@ public sealed partial class EmptyState
     } = string.Empty;
 
     /// <summary>Gets or sets the line of help under the title, such as "Drop a file here or press Ctrl+O".</summary>
+    [DisplayText]
     public string Message
     {
         get;

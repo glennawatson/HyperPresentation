@@ -5,8 +5,11 @@
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The UI Automation control patterns the bridge offers.</summary>
-internal enum UiaPatternId
+public enum UiaPatternId
 {
+    /// <summary>No pattern. UI Automation gives no pattern the value zero.</summary>
+    None = 0,
+
     /// <summary>The pattern for clicking.</summary>
     Invoke = 10_000,
 

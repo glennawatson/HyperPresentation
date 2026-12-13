@@ -55,7 +55,7 @@ public static class UiApp
     /// <param name="content">The tree.</param>
     /// <param name="options">How the window opens and looks.</param>
     /// <returns>The running window.</returns>
-    internal static UiWindow Attach(AccessibleWindow opened, IElement content, UiWindowOptions options)
+    public static UiWindow Attach(AccessibleWindow opened, IElement content, UiWindowOptions options)
     {
         try
         {
@@ -70,7 +70,7 @@ public static class UiApp
 
     /// <summary>Reads a window's events until it closes, then disposes it.</summary>
     /// <param name="window">The window, which this now owns.</param>
-    internal static void RunUntilClosed(UiWindow window)
+    public static void RunUntilClosed(UiWindow window)
     {
         using (window)
         {
@@ -82,7 +82,7 @@ public static class UiApp
     /// <param name="isWindows">Whether the app runs on Windows.</param>
     /// <param name="isMacOS">Whether the app runs on macOS.</param>
     /// <returns>The platform; any other system opens Linux windows through Wayland or X11.</returns>
-    internal static NativePlatform Choose(bool isWindows, bool isMacOS) => (isWindows, isMacOS) switch
+    public static NativePlatform Choose(bool isWindows, bool isMacOS) => (isWindows, isMacOS) switch
     {
         (true, _) => NativePlatform.Windows,
         (_, true) => NativePlatform.MacOS,

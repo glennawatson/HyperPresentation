@@ -7,7 +7,7 @@ using HyperPresentation.Text.Fonts;
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>Kerning from a font's legacy 'kern' table (OpenType, "kern": format 0 subtables of horizontal kerning pairs), used when the font has no GPOS kerning.</summary>
-internal static class LegacyKerning
+public static class LegacyKerning
 {
     /// <summary>The offset of the subtable count in the table header.</summary>
     private const int TableCountOffset = 2;
@@ -45,7 +45,7 @@ internal static class LegacyKerning
     /// <summary>Adds the kerning of each pair of neighbouring glyphs to the first glyph's advance.</summary>
     /// <param name="kern">The 'kern' table.</param>
     /// <param name="buffer">The glyphs, with positions.</param>
-    internal static void Apply(ReadOnlySpan<byte> kern, GlyphBuffer buffer)
+    public static void Apply(ReadOnlySpan<byte> kern, GlyphBuffer buffer)
     {
         var items = buffer.Items;
         var positions = buffer.Positions;

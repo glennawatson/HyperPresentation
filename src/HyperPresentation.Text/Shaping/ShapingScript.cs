@@ -11,11 +11,11 @@ namespace HyperPresentation.Text.Shaping;
 /// <param name="Kind">How text in the script is shaped.</param>
 /// <param name="Tags">The OpenType script tags to try, best first.</param>
 [DebuggerDisplay("ShapingScript: {Name}")]
-internal sealed record ShapingScript(string Name, ShapingKind Kind, uint[] Tags)
+public sealed record ShapingScript(string Name, ShapingKind Kind, uint[] Tags)
 {
     /// <summary>Gets the script of characters that belong to no script, such as digits and punctuation; it takes the script of the text around it.</summary>
-    internal static ShapingScript Common { get; } = new("Zyyy", ShapingKind.Default, [OtTags.DefaultScript]);
+    public static ShapingScript Common { get; } = new("Zyyy", ShapingKind.Default, [OtTags.DefaultScript]);
 
     /// <summary>Gets a value indicating whether the script has no script of its own.</summary>
-    internal bool IsCommon => ReferenceEquals(this, Common);
+    public bool IsCommon => ReferenceEquals(this, Common);
 }

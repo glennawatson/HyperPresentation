@@ -10,12 +10,12 @@ using UniformTypeIdentifiers;
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
 /// <summary>Runs the AppKit open or save panel on the window thread.</summary>
-internal static class CocoaFilePanel
+public static class CocoaFilePanel
 {
     /// <summary>Shows the panel and returns the selected filesystem paths.</summary>
     /// <param name="request">The selection requested.</param>
     /// <returns>The chosen paths, empty on cancellation.</returns>
-    internal static string[] Choose(FilePickerRequest request)
+    public static string[] Choose(FilePickerRequest request)
     {
         if (request.SaveName is { } name)
         {
@@ -36,7 +36,7 @@ internal static class CocoaFilePanel
     /// <summary>Gets the paths of the chosen files.</summary>
     /// <param name="urls">The file URLs.</param>
     /// <returns>The paths.</returns>
-    internal static string[] PathsOf(NSUrl[] urls)
+    public static string[] PathsOf(NSUrl[] urls)
     {
         var paths = new string[urls.Length];
         for (var i = 0; i < paths.Length; i++)
@@ -50,7 +50,7 @@ internal static class CocoaFilePanel
     /// <summary>Gets the extensions the filters allow, or none when any filter allows every file.</summary>
     /// <param name="filters">The filters.</param>
     /// <returns>The extensions without their dot.</returns>
-    internal static List<string> ExtensionsOf(IReadOnlyList<FileFilter> filters)
+    public static List<string> ExtensionsOf(IReadOnlyList<FileFilter> filters)
     {
         List<string> extensions = [];
         foreach (var filter in filters)
@@ -74,7 +74,7 @@ internal static class CocoaFilePanel
     /// <param name="url">The URL.</param>
     /// <returns>The path.</returns>
     /// <exception cref="IOException">The panel returned no path.</exception>
-    internal static string PathOf(NSUrl? url) => url?.Path ?? throw new IOException("The file panel returned no path.");
+    public static string PathOf(NSUrl? url) => url?.Path ?? throw new IOException("The file panel returned no path.");
 
     /// <summary>Sets what the open and save panels share: the folder, the title and the allowed extensions.</summary>
     /// <param name="panel">The panel.</param>

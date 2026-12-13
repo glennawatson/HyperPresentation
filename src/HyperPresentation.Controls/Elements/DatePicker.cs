@@ -48,6 +48,7 @@ public sealed partial class DatePicker
     }
 
     /// <summary>Gets or sets the text shown when there is no date.</summary>
+    [DisplayText]
     public string Placeholder
     {
         get;
@@ -58,10 +59,10 @@ public sealed partial class DatePicker
     public IObservable<DateOnly> DateChanged => _dateChanged;
 
     /// <summary>Gets the calendar that opens under the picker.</summary>
-    internal CalendarView Picker { get; }
+    public CalendarView Picker { get; }
 
     /// <summary>Gets the date as shown, made once per date.</summary>
-    internal string Shown { get; private set; } = string.Empty;
+    public string Shown { get; private set; } = string.Empty;
 
     /// <summary>Chooses a date as the user would, and signals.</summary>
     /// <param name="date">The date.</param>

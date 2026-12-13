@@ -5,7 +5,7 @@
 namespace HyperPresentation.Platform.Linux.X11;
 
 /// <summary>Asks the window manager to change a state of a window, such as filling the screen, with the message the desktop standards define.</summary>
-internal static unsafe class X11WindowState
+public static unsafe class X11WindowState
 {
     /// <summary>The size of an X event in bytes.</summary>
     private const int XEventSize = 192;
@@ -59,7 +59,7 @@ internal static unsafe class X11WindowState
     /// <param name="first">The atom of one state.</param>
     /// <param name="second">The atom of another state, which the window must have too.</param>
     /// <returns><see langword="true"/> when the window has both.</returns>
-    internal static bool HasBoth(nint display, nint window, nint property, nint first, nint second) =>
+    public static bool HasBoth(nint display, nint window, nint property, nint first, nint second) =>
         X11Property.Read(display, window, property, MostStates, false, 0) is { } states && states.Longs.Contains(first) && states.Longs.Contains(second);
 
     /// <summary>Asks the window manager to make a window the active one and bring it to the front.</summary>
@@ -67,7 +67,7 @@ internal static unsafe class X11WindowState
     /// <param name="root">The root window, which the message is sent to.</param>
     /// <param name="window">The window.</param>
     /// <param name="activeAtom">The atom of <c>_NET_ACTIVE_WINDOW</c>.</param>
-    internal static void Activate(nint display, nint root, nint window, nint activeAtom)
+    public static void Activate(nint display, nint root, nint window, nint activeAtom)
     {
         byte* message = stackalloc byte[XEventSize];
         new Span<byte>(message, XEventSize).Clear();
@@ -87,7 +87,7 @@ internal static unsafe class X11WindowState
     /// <param name="property">The atom of <c>_NET_WM_STATE</c>.</param>
     /// <param name="state">The atom of the state, such as <c>_NET_WM_STATE_FULLSCREEN</c>.</param>
     /// <param name="on">Whether the state is turned on.</param>
-    internal static void Change(nint display, nint root, nint window, nint property, nint state, bool on)
+    public static void Change(nint display, nint root, nint window, nint property, nint state, bool on)
     {
         byte* message = stackalloc byte[XEventSize];
         new Span<byte>(message, XEventSize).Clear();

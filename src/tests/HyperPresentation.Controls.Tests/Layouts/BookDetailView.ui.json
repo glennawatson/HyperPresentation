@@ -1,0 +1,5 @@
+{
+  "class": "HyperPresentation.Controls.Tests.Layouts.BookDetailView",
+  "viewModel": "HyperPresentation.Controls.Tests.Layouts.BookViewModel",
+  "root": { "type": "Column", "children": [ { "type": "Label", "name": "title", "text": { "bind": "Title" } } ] }
+}

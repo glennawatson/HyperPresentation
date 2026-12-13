@@ -8,7 +8,8 @@ namespace HyperPresentation.Text.Fonts;
 /// Runs Type 2 charstrings (Adobe Technical Note #5177) and sends the outline to a sink. The argument stack and
 /// transient array live inline, so a run does not allocate.
 /// </summary>
-internal ref struct Type2Interpreter
+[System.Diagnostics.DebuggerDisplay("Type2Interpreter: {_data.Length} bytes, width only {_widthOnly}")]
+public ref struct Type2Interpreter
 {
     /// <summary>The first byte that starts an operand.</summary>
     private const int FirstOperandByte = 32;
@@ -268,7 +269,7 @@ internal ref struct Type2Interpreter
     /// <param name="widths">The local subroutines and the default and nominal widths.</param>
     /// <param name="widthOnly">Whether to stop once the width is known.</param>
     /// <param name="scratch">Space for the stack and transient array, at least <see cref="CharstringLimits.ScratchSize"/> values.</param>
-    internal Type2Interpreter(ReadOnlySpan<byte> data, CffIndex globalSubrs, CffPrivate widths, bool widthOnly, Span<float> scratch)
+    public Type2Interpreter(ReadOnlySpan<byte> data, CffIndex globalSubrs, CffPrivate widths, bool widthOnly, Span<float> scratch)
     {
         _data = data;
         _globalSubrs = globalSubrs;
@@ -355,7 +356,7 @@ internal ref struct Type2Interpreter
     }
 
     /// <summary>Gets the width and any accented-character request the run found.</summary>
-    internal CharstringOutcome Outcome { get; private set; }
+    public CharstringOutcome Outcome { get; private set; }
 
     /// <summary>Gets the family of each one-byte operator.</summary>
     private static ReadOnlySpan<byte> Families =>
@@ -375,7 +376,7 @@ internal ref struct Type2Interpreter
     /// <summary>Gets the subroutine bias for a subroutine count.</summary>
     /// <param name="count">The count.</param>
     /// <returns>The bias.</returns>
-    internal static int Bias(int count) => count switch
+    public static int Bias(int count) => count switch
     {
         < SmallBiasLimit => SmallBias,
         < MediumBiasLimit => MediumBias,
@@ -388,7 +389,7 @@ internal ref struct Type2Interpreter
     /// <param name="startX">The starting x, used to place an accent.</param>
     /// <param name="startY">The starting y.</param>
     /// <param name="sink">The sink.</param>
-    internal void Run<TSink>(ReadOnlySpan<byte> charstring, float startX, float startY, ref TSink sink)
+    public void Run<TSink>(ReadOnlySpan<byte> charstring, float startX, float startY, ref TSink sink)
         where TSink : IGlyphOutlineSink, allows ref struct
     {
         _x = startX;

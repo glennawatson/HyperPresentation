@@ -7,7 +7,7 @@ using HyperPresentation.Text.Fonts;
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>Reads Coverage tables (OpenType, "Common table formats": Coverage table), which list glyphs in sorted order.</summary>
-internal static class OtCoverage
+public static class OtCoverage
 {
     /// <summary>The offset of the glyph count or range count.</summary>
     private const int CountOffset = 2;
@@ -35,7 +35,7 @@ internal static class OtCoverage
     /// <param name="offset">The offset of the Coverage table, or zero for none.</param>
     /// <param name="glyph">The glyph.</param>
     /// <returns>The index in the coverage, or -1 when the glyph is not covered.</returns>
-    internal static int IndexOf(ReadOnlySpan<byte> table, int offset, int glyph)
+    public static int IndexOf(ReadOnlySpan<byte> table, int offset, int glyph)
     {
         if (offset <= 0 || offset >= table.Length)
         {

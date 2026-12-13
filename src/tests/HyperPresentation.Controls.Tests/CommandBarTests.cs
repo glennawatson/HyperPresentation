@@ -71,11 +71,11 @@ public sealed class CommandBarTests
         using var driver = new ElementDriver(bar, Wide, Height);
         var look = driver.Host.Look;
         var area = new LayoutRect(0, 0, Wide, Height);
-        var both = ElementCommandBars.Flow(look, bar, area, false);
+        var both = ElementFlows.Flow(look, bar, area, false);
         hidden.IsVisible = false;
 
-        var one = ElementCommandBars.Flow(look, bar, area, false);
-        _ = ElementCommandBars.Flow(look, bar, area, true);
+        var one = ElementFlows.Flow(look, bar, area, false);
+        _ = ElementFlows.Flow(look, bar, area, true);
 
         await Assert.That(one).IsEqualTo(both);
         await Assert.That(hidden.Bounds).IsEqualTo(default(LayoutRect));

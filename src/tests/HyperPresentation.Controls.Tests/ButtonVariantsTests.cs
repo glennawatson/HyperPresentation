@@ -17,6 +17,12 @@ namespace HyperPresentation.Controls.Tests;
 /// <summary>Checks icon buttons, mixed check boxes, menu and split buttons, and radio groups.</summary>
 public sealed class ButtonVariantsTests
 {
+    /// <summary>The menu button's text.</summary>
+    private const string Export = "Export";
+
+    /// <summary>The first menu item's text.</summary>
+    private const string AsPdf = "As PDF";
+
     /// <summary>The close button's tip.</summary>
     private const string CloseTip = "Close";
 
@@ -68,8 +74,8 @@ public sealed class ButtonVariantsTests
     public async Task MenuButton_OpensItsMenu()
     {
         using var window = new FakeWindow(Width, Height);
-        var export = new MenuButton { Text = "Export" };
-        var pdf = new MenuItem { Text = "As PDF" };
+        var export = new MenuButton { Text = Export };
+        var pdf = new MenuItem { Text = AsPdf };
         export.Add(pdf);
         export.Add(new MenuItem { Text = "As text" });
         using var ui = Open(window, export);
@@ -84,6 +90,26 @@ public sealed class ButtonVariantsTests
         await Assert.That(opened).IsTrue();
         await Assert.That(chosen).IsEqualTo(1);
         await Assert.That(ui.Host.IsMenuOpen).IsFalse();
+    }
+
+    /// <summary>Verifies that a menu button is drawn pressed while its menu is open, and plain once it closes.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MenuButton_IsDrawnPressedWhileOpen()
+    {
+        var export = new MenuButton { Text = Export };
+        export.Add(new MenuItem { Text = AsPdf });
+        using var driver = new ElementDriver(export, Width, Height);
+        driver.Layout();
+
+        ElementPanels.OpenMenu(driver.Host, export);
+        driver.Paint();
+        var open = driver.Host.IsMenuOpen;
+        driver.Host.CloseMenus();
+        driver.Paint();
+
+        await Assert.That(open).IsTrue();
+        await Assert.That(driver.Host.IsMenuOpen).IsFalse();
     }
 
     /// <summary>Verifies that a split button's main part does its own action, and only its arrow opens the menu.</summary>
@@ -140,8 +166,8 @@ public sealed class ButtonVariantsTests
         var row = new Row { Padding = Width >> 1 >> 1 >> 1 >> 1 >> 1 };
         row.Add(new Button { Glyph = GlyphKind.Close, ToolTip = CloseTip });
         row.Add(new Button { Glyph = GlyphKind.Plus, Text = "Add page" });
-        var export = new MenuButton { Text = "Export" };
-        export.Add(new MenuItem { Text = "As PDF" });
+        var export = new MenuButton { Text = Export };
+        export.Add(new MenuItem { Text = AsPdf });
         row.Add(export);
         var save = new MenuButton { Text = "Save", IsSplit = true };
         save.Add(new MenuItem { Text = "Save as" });

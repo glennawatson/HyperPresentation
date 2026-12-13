@@ -17,6 +17,7 @@ public sealed partial class Switch
     private readonly Signal<bool> _toggled = new();
 
     /// <summary>Gets or sets the label.</summary>
+    [DisplayText]
     public string Text
     {
         get;

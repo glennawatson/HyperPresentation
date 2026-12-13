@@ -16,4 +16,4 @@ namespace HyperPresentation.Text.Shaping;
 /// <param name="OffsetX">How far the glyph is drawn to the right of the pen.</param>
 /// <param name="OffsetY">How far the glyph is drawn above the pen.</param>
 [DebuggerDisplay("ShapedGlyph: {Glyph} at cluster {Cluster}")]
-internal readonly record struct ShapedGlyph(int Glyph, int Cluster, float Advance, float OffsetX, float OffsetY);
+public readonly record struct ShapedGlyph(int Glyph, int Cluster, float Advance, float OffsetX, float OffsetY);

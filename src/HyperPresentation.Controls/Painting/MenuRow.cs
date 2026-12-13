@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Shapes;
 
 namespace HyperPresentation.Controls.Painting;
@@ -33,9 +34,15 @@ public readonly record struct MenuRow(string Text, string Shortcut, bool Checkab
     /// <summary>Gets the glyph shown before the text when the row is not ticked, or <see cref="GlyphKind.None"/>.</summary>
     public GlyphKind Glyph { get; init; } = GlyphKind.None;
 
+    /// <summary>Gets the app-owned icon shown before the text when the row is not ticked, in place of <see cref="Glyph"/>.</summary>
+    public IToolIcon? Icon { get; init; }
+
     /// <summary>Gets a value indicating whether the row is one of a set of choices, ticked with a dot rather than a check.</summary>
     public bool IsRadio { get; init; }
 
     /// <summary>Gets a value indicating whether the row is a heading over the rows after it, which is never chosen.</summary>
     public bool IsHeading { get; init; }
+
+    /// <summary>Gets where the access key's character is in <see cref="Text"/>, underlined, or <see langword="null"/> for none.</summary>
+    public int? AccessKeyAt { get; init; }
 }

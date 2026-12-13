@@ -5,7 +5,7 @@
 namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>The kinds of drawing a frame records.</summary>
-internal enum VulkanDrawKind
+public enum VulkanDrawKind
 {
     /// <summary>Clears the whole frame to a colour.</summary>
     Clear = 0,

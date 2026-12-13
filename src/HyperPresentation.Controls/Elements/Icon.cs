@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Controls.Shapes;
 
 namespace HyperPresentation.Controls.Elements;
@@ -27,6 +28,7 @@ public sealed partial class Icon
     }
 
     /// <summary>Gets or sets what the icon means, for screen readers; an icon without one is passed over as decoration.</summary>
+    [DisplayText]
     public string Description
     {
         get;

@@ -1,0 +1,14 @@
+{
+  "class": "HyperPresentation.Controls.Tests.Layouts.TranslatedView",
+  "viewModel": "HyperPresentation.Controls.Tests.Layouts.Question",
+  "translate": "HyperPresentation.Controls.Tests.Layouts.Translations.Mark",
+  "root": {
+    "type": "Column",
+    "children": [
+      { "type": "Label", "name": "question", "text": { "bind": "Text", "mode": "oneTime" } },
+      { "type": "Button", "name": "answer", "text": "Answer", "toolTip": "Sends the answer" },
+      { "type": "SegmentedControl", "name": "choice", "items": [ "Yes", "No" ] },
+      { "type": "TextField", "name": "entry", "text": "typed", "placeholder": "Your answer" }
+    ]
+  }
+}

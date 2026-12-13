@@ -7,7 +7,7 @@ using HyperPresentation.Windowing.Windows;
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
 /// <summary>Reads the text a key press types from the characters of its NSEvent.</summary>
-internal static class CocoaText
+public static class CocoaText
 {
     /// <summary>The first character that prints.</summary>
     private const int FirstPrinting = 0x20;
@@ -25,7 +25,7 @@ internal static class CocoaText
     /// <param name="characters">The characters of the key event, or <see langword="null"/> when it has none.</param>
     /// <param name="modifiers">The modifier keys held.</param>
     /// <param name="events">Receives one text event for each character.</param>
-    internal static void Report(string? characters, uint modifiers, IObserver<WindowEvent> events)
+    public static void Report(string? characters, uint modifiers, IObserver<WindowEvent> events)
     {
         foreach (var rune in (characters ?? string.Empty).EnumerateRunes())
         {
@@ -39,5 +39,5 @@ internal static class CocoaText
     /// <summary>Tells whether a character a key reports is text. Arrow and function keys report characters from a private range, which are not.</summary>
     /// <param name="scalar">The Unicode scalar value.</param>
     /// <returns><see langword="true"/> for a character that can be typed into a box.</returns>
-    internal static bool IsText(int scalar) => scalar >= FirstPrinting && scalar != DeleteCharacter && scalar is < FirstFunctionKey or > LastFunctionKey;
+    public static bool IsText(int scalar) => scalar >= FirstPrinting && scalar != DeleteCharacter && scalar is < FirstFunctionKey or > LastFunctionKey;
 }

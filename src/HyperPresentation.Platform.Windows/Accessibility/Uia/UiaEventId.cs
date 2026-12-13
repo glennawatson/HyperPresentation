@@ -5,8 +5,11 @@
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The UI Automation events the bridge raises.</summary>
-internal enum UiaEventId
+public enum UiaEventId
 {
+    /// <summary>No event. UI Automation gives no event the value zero.</summary>
+    None = 0,
+
     /// <summary>The tree of elements changed.</summary>
     StructureChanged = 20_002,
 

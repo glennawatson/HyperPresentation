@@ -10,4 +10,4 @@ namespace HyperPresentation.Text.Fonts;
 /// <param name="X">The horizontal offset in font units.</param>
 /// <param name="Y">The vertical offset in font units.</param>
 [DebuggerDisplay("({X}, {Y})")]
-internal readonly record struct GlyphOrigin(float X, float Y);
+public readonly record struct GlyphOrigin(float X, float Y);

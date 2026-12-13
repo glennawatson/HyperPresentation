@@ -11,4 +11,4 @@ namespace HyperPresentation.Text.Shaping;
 /// <param name="RightToLeft">Whether the run reads right to left.</param>
 /// <param name="Vertical">Whether the run is written vertically.</param>
 [DebuggerDisplay("SegmentKind: {Script.Name} rtl {RightToLeft}")]
-internal readonly record struct SegmentKind(ShapingScript Script, bool RightToLeft, bool Vertical);
+public readonly record struct SegmentKind(ShapingScript Script, bool RightToLeft, bool Vertical);

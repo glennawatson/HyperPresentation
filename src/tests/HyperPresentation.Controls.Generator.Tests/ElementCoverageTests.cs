@@ -19,12 +19,33 @@ public sealed class ElementCoverageTests
             { "type": "BusyIndicator", "text": "Loading", "isActive": true },
             { "type": "TextField", "kind": "password", "placeholder": "Secret" },
             { "type": "TextField", "kind": "multiLine", "rows": 3, "columns": 30 },
+            { "type": "TextField", "mask": "(000) 000-0000" },
+            { "type": "ShortcutField", "text": "Save shortcut", "placeholder": "Press a shortcut" },
+            { "type": "StepIndicator", "steps": [ "Choose file", "Options", "Save" ], "current": 1, "isLinear": false },
+            { "type": "Carousel", "selectedIndex": 1, "isLooping": true, "children": [ { "type": "Label", "text": "One" }, { "type": "Label", "text": "Two" } ] },
+            {
+              "type": "NavigationView", "selectedIndex": 1, "isPaneOpen": true,
+              "children": [
+                { "type": "TabPage", "header": "General", "children": [ { "type": "Label", "text": "General" } ] },
+                { "type": "TabPage", "header": "Reading", "children": [ { "type": "Label", "text": "Reading" } ] }
+              ]
+            },
+            {
+              "type": "DockPanel",
+              "children": [
+                { "type": "Label", "text": "Top", "dock": "top" },
+                { "type": "Label", "text": "Side", "dock": "left" },
+                { "type": "Grid", "columns": 3, "isUniform": true, "children": [ { "type": "Button", "text": "1" }, { "type": "Button", "text": "2" } ] }
+              ]
+            },
             { "type": "TextField", "isReadOnly": true, "error": "Use letters only", "suggestions": [ "Reading guide", "Release notes" ] },
             { "type": "TimePicker", "time": "14:30", "minuteStep": 15 },
             { "type": "MenuButton", "text": "Export", "isSplit": true, "glyph": "plus", "children": [ { "type": "MenuItem", "text": "As PDF" } ] },
             { "type": "RadioGroup", "selectedIndex": 0, "children": [ { "type": "RadioButton", "text": "Small" } ] },
             { "type": "CheckBox", "text": "All", "isIndeterminate": true },
             { "type": "NumberBox", "value": 12, "minimum": 8, "maximum": 28, "step": 2, "decimals": 0 },
+            { "type": "RichLabel", "text": "See the **guide** or run `hyper` and [read more](help)." },
+            { "type": "RangeSlider", "minimum": 1, "maximum": 40, "lower": 3, "upper": 12, "showTicks": true, "isUpperActive": false },
             { "type": "SegmentedControl", "items": [ "Day", "Week" ], "selectedIndex": 1 },
             {
               "type": "Expander", "header": "More", "isExpanded": true,
@@ -58,10 +79,16 @@ public sealed class ElementCoverageTests
             public ReactiveUI.Primitives.Signals.Signal<System.DateOnly?> Due { get; } = new();
             public ReactiveUI.Primitives.Signals.Signal<uint> Accent { get; } = new();
             public ReactiveUI.Primitives.Signals.Signal<double> Split { get; } = new();
+            public ReactiveUI.Primitives.Signals.Signal<double> From { get; } = new();
+            public ReactiveUI.Primitives.Signals.Signal<double> To { get; } = new();
             public ReactiveUI.Primitives.Signals.Signal<bool> Open { get; } = new();
             public System.IObservable<System.Collections.Generic.IReadOnlyList<TreeNode>> Chapters { get; } = null!;
             public System.IObservable<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>> Documents { get; } = null!;
             public System.IObservable<ImagePixels?> Cover { get; } = null!;
+            public System.IObservable<System.Collections.Generic.IReadOnlyList<PropertyItem>> Settings { get; } = null!;
+            public void Apply(PropertyEdit edit) { }
+            public System.IObservable<string> Help { get; } = null!;
+            public void Follow(string target) { }
             public void Read(TreeNode node) { }
             public void Order(TableSort sort) { }
             public void Activate(int row) { }
@@ -73,7 +100,7 @@ public sealed class ElementCoverageTests
     [Test]
     public async Task EveryElement_Compiles()
     {
-        var outcome = GeneratorRun.Run(GeneratorRun.Layout(EveryElement), GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout(EveryElement), GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
@@ -101,13 +128,16 @@ public sealed class ElementCoverageTests
                     { "type": "Table", "rows": { "bind": "Documents" }, "sorted": "Order", "activated": "Activate" }
                   ]
                 },
-                { "type": "ImageView", "image": { "bind": "Cover" } }
+                { "type": "ImageView", "image": { "bind": "Cover" } },
+                { "type": "PropertyGrid", "properties": { "bind": "Settings" }, "edited": "Apply" },
+                { "type": "RangeSlider", "lower": { "bind": "From", "mode": "twoWay" }, "upper": { "bind": "To", "mode": "twoWay" } },
+                { "type": "RichLabel", "text": { "bind": "Help" }, "linkActivated": "Follow" }
               ]
             }
             """;
 
         const string layout = $$"""{ "class": "Sample.View", "viewModel": "Sample.Rich", "root": {{root}} }""";
-        var outcome = GeneratorRun.Run(layout, RichModel);
+        var outcome = await GeneratorRun.Run(layout, RichModel);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
@@ -138,7 +168,7 @@ public sealed class ElementCoverageTests
     [Arguments("""{ "type": "Table", "rows": [ "not a row" ] }""")]
     public async Task BadValue_IsReported(string root)
     {
-        var outcome = GeneratorRun.Run(GeneratorRun.Layout(root), GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout(root), GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).Contains("HUI005");
     }

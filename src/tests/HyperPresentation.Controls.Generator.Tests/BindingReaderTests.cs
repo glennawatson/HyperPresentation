@@ -22,12 +22,21 @@ public sealed class BindingReaderTests
     [Arguments("""{ "type": "Label", "text": { "bind": "Typed" } }""", "viewModel.Typed.SubscribeSafe")]
     [Arguments("""{ "type": "Label", "text": { "bind": "FromBase", "mode": "oneTime" } }""", "_element0!.Text = viewModel.FromBase;")]
     [Arguments("""{ "type": "Label", "text": { "bind": "Typed", "mode": "oneWay" } }""", "viewModel.Typed.SubscribeSafe")]
-    [Arguments("""{ "type": "Label", "text": { "bind": "FromFace", "mode": "oneTime" } }""", "viewModel.FromFace")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "FromFace", "mode": "oneTime" } }""", "((global::Sample.IFace)viewModel).FromFace")]
+    [Arguments("""{ "type": "Slider", "value": { "bind": "Count", "mode": "twoWay" } }""", "viewModel.Count = global::System.Convert.ToInt32(value)")]
+    [Arguments("""{ "type": "Slider", "value": { "bind": "Ints", "mode": "twoWay" } }""", "viewModel.Ints.OnNext(global::System.Convert.ToInt32(value))")]
+    [Arguments("""{ "type": "NumberBox", "value": { "bind": "Price", "mode": "twoWay" } }""", "viewModel.Price = global::System.Convert.ToDecimal(value)")]
+    [Arguments("""{ "type": "NumberBox", "value": { "bind": "Price", "mode": "oneTime" } }""", "_element0!.Value = global::System.Convert.ToDouble(viewModel.Price);")]
+    [Arguments("""{ "type": "NumberBox", "value": { "bind": "Count", "mode": "oneTime" } }""", "_element0!.Value = viewModel.Count;")]
+    [Arguments("""{ "type": "ComboBox", "selectedIndex": { "bind": "Sheet", "mode": "twoWay" } }""", "viewModel.Sheet = (global::Sample.Paper)global::System.Convert.ToByte(value)")]
+    [Arguments("""{ "type": "ComboBox", "selectedIndex": { "bind": "Sheet", "mode": "oneTime" } }""", "_element0!.SelectedIndex = global::System.Convert.ToInt32((byte)(viewModel.Sheet));")]
+    [Arguments("""{ "type": "ComboBox", "selectedIndex": { "bind": "Sheets", "mode": "twoWay" } }""", "viewModel.Sheets.OnNext((global::Sample.Paper)global::System.Convert.ToByte(value))")]
     public async Task Binding_IsWritten(string root, string code)
     {
-        var outcome = WideModel.Run(root);
+        var outcome = await WideModel.Run(root);
 
         await Assert.That(outcome.Ids).IsEmpty();
+        await Assert.That(outcome.Errors).IsEmpty();
         await Assert.That(outcome.Generated).Contains(code);
     }
 
@@ -42,18 +51,18 @@ public sealed class BindingReaderTests
     [Arguments("""{ "type": "Label", "text": { "bind": "Typed", "invert": true } }""", "HUI010")]
     [Arguments("""{ "type": "Label", "text": { "bind": "FromBase", "invert": true } }""", "HUI010")]
     [Arguments("""{ "type": "Label", "text": { "bind": "Item" } }""", "HUI009")]
-    [Arguments("""{ "type": "Label", "text": { "bind": "Shared" } }""", "HUI009")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Shared" } }""", "HUI015")]
     [Arguments("""{ "type": "Label", "text": { "bind": "Hidden" } }""", "HUI009")]
     [Arguments("""{ "type": "Label", "text": { "bind": "Save" } }""", "HUI009")]
     [Arguments("""{ "type": "Label", "text": { "bind": "Nothing" } }""", "HUI009")]
     [Arguments("""{ "type": "Label", "text": { "bind": "FromBase", "mode": "twoWay" } }""", "HUI011")]
-    [Arguments("""{ "type": "Slider", "value": { "bind": "Ints", "mode": "twoWay" } }""", "HUI011")]
     [Arguments("""{ "type": "Slider", "value": { "bind": "OnlyDoubles", "mode": "twoWay" } }""", "HUI011")]
-    [Arguments("""{ "type": "Slider", "value": { "bind": "Count", "mode": "twoWay" } }""", "HUI011")]
+    [Arguments("""{ "type": "Slider", "value": { "bind": "Field", "mode": "twoWay" } }""", "HUI010")]
+    [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Ints", "mode": "twoWay" } }""", "HUI010")]
     [Arguments("""{ "type": "Slider", "value": { "bind": "Fixed", "mode": "twoWay" } }""", "HUI011")]
     [Arguments("""{ "type": "Slider", "value": { "bind": "Locked", "mode": "twoWay" } }""", "HUI011")]
     [Arguments("""{ "type": "Slider", "value": { "bind": "Sealed", "mode": "twoWay" } }""", "HUI011")]
-    [Arguments("""{ "type": "Slider", "value": { "bind": "Pi", "mode": "twoWay" } }""", "HUI009")]
+    [Arguments("""{ "type": "Slider", "value": { "bind": "Pi", "mode": "twoWay" } }""", "HUI011")]
     [Arguments("""{ "type": "Slider", "value": { "bind": "Frozen", "mode": "twoWay" } }""", "HUI011")]
     [Arguments("""{ "type": "Label", "text": { "bind": "FromBase", "mode": "sideways" } }""", "HUI005")]
     [Arguments("""{ "type": "Label", "text": { "bind": "FromBase", "mode": 1 } }""", "HUI005")]
@@ -62,7 +71,7 @@ public sealed class BindingReaderTests
     [Arguments("""{ "type": "Label", "text": { "bind": "FromBase", "colour": 1 } }""", "HUI021")]
     public async Task Binding_IsReported(string root, string id)
     {
-        var outcome = WideModel.Run(root);
+        var outcome = await WideModel.Run(root);
 
         await Assert.That(outcome.Ids).Contains(id);
     }
@@ -72,8 +81,8 @@ public sealed class BindingReaderTests
     [Test]
     public async Task OneWayOnAPlainProperty_IsReportedAsReadOnce()
     {
-        var oneWay = WideModel.Run("""{ "type": "Label", "text": { "bind": "FromBase" } }""");
-        var oneTime = WideModel.Run("""{ "type": "Label", "text": { "bind": "FromBase", "mode": "oneTime" } }""");
+        var oneWay = await WideModel.Run("""{ "type": "Label", "text": { "bind": "FromBase" } }""");
+        var oneTime = await WideModel.Run("""{ "type": "Label", "text": { "bind": "FromBase", "mode": "oneTime" } }""");
 
         await Assert.That(oneWay.Ids).Contains(Diagnostics.ReadOnce.Id);
         await Assert.That(oneTime.Ids).IsEmpty();
@@ -86,7 +95,7 @@ public sealed class BindingReaderTests
     {
         const string layout = """{ "class": "Sample.View", "root": { "type": "Label", "text": { "bind": "Title" } } }""";
 
-        var outcome = GeneratorRun.Run(layout, WideModel.Source);
+        var outcome = await GeneratorRun.Run(layout, WideModel.Source);
 
         await Assert.That(outcome.Ids).Contains(Diagnostics.NoViewModel.Id);
     }

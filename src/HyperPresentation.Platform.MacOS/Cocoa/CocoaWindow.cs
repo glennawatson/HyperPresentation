@@ -132,7 +132,7 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
         _application = NSApplication.SharedApplication;
         _application.ActivationPolicy = NSApplicationActivationPolicy.Regular;
         _application.FinishLaunching();
-        _window = new(new CGRect(0, 0, InitialWidth, InitialHeight), WindowStyle, NSBackingStore.Buffered, false) { AcceptsMouseMovedEvents = true };
+        _window = new CocoaHostedWindow(new CGRect(0, 0, InitialWidth, InitialHeight), WindowStyle, NSBackingStore.Buffered, false) { AcceptsMouseMovedEvents = true, Owner = this };
 
         // Closing hides the window instead of freeing it, so the platform layer can see the close and release the window itself.
         _window.ReleaseWhenClosed(false);
@@ -190,6 +190,62 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
 
     /// <inheritdoc/>
     public IObservable<WindowEvent> Events => _events;
+
+    /// <summary>Tells whether a finished CPU frame can be shown.</summary>
+    /// <param name="disposed">Not 0 once the window is disposed.</param>
+    /// <param name="size">The frame size.</param>
+    /// <param name="layer">The window's layer, or <see langword="null"/> before it has one.</param>
+    /// <returns><see langword="true"/> when the window is open, the frame has pixels and there is a layer to show it in.</returns>
+    public static bool CanPresent(int disposed, SurfaceSize size, CALayer? layer) => disposed == 0 && !size.IsEmpty && layer is not null;
+
+    /// <summary>Turns the pointer leaving a tracking area into a window event; only the window's own area means the pointer left the window.</summary>
+    /// <param name="area">The handle of the tracking area the pointer left.</param>
+    /// <param name="windowArea">The handle of the window's own tracking area.</param>
+    /// <returns>A pointer-left event, or the default for another area.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static WindowEvent Exited(nint area, nint windowArea) => area == windowArea ? new(WindowEventKind.PointerLeft, 0, 0, 0, 0) : default;
+
+    /// <summary>Finds what a Cocoa pointer event changes. Only the left, right and middle buttons are used; others, such as back, are not.</summary>
+    /// <typeparam name="TEvent">The type of the event the button number is read from.</typeparam>
+    /// <param name="type">The event type.</param>
+    /// <param name="cocoaEvent">The event.</param>
+    /// <param name="buttonNumber">Reads the event's button number, asked only for a button past the right one, as only those events have one to give.</param>
+    /// <returns>The change, or none for an event the app does not use.</returns>
+    public static CocoaPointerChange PointerChangeOf<TEvent>(NSEventType type, TEvent cocoaEvent, Func<TEvent, nint> buttonNumber)
+    {
+        // The other-button types are handled before the switch: a guarded arm that fails makes the compiler test the other arms
+        // again for a type it already knows, a branch no event can take.
+        if (type is NSEventType.OtherMouseDown or NSEventType.OtherMouseUp)
+        {
+            var kind = type == NSEventType.OtherMouseDown ? WindowEventKind.PointerDown : WindowEventKind.PointerUp;
+            return buttonNumber(cocoaEvent) == MiddleButtonNumber ? new(kind, PointerButtons.Middle) : default;
+        }
+
+        return type switch
+        {
+            NSEventType.LeftMouseDown => new(WindowEventKind.PointerDown, PointerButtons.Left),
+            NSEventType.LeftMouseUp => new(WindowEventKind.PointerUp, PointerButtons.Left),
+            NSEventType.RightMouseDown => new(WindowEventKind.PointerDown, PointerButtons.Right),
+            NSEventType.RightMouseUp => new(WindowEventKind.PointerUp, PointerButtons.Right),
+            NSEventType.MouseMoved or NSEventType.LeftMouseDragged or NSEventType.RightMouseDragged or NSEventType.OtherMouseDragged =>
+                new(WindowEventKind.PointerMoved, PointerButtons.None),
+            _ => default,
+        };
+    }
+
+    /// <summary>Gets the system cursor of a pointer shape.</summary>
+    /// <param name="cursor">The shape.</param>
+    /// <returns>The cursor.</returns>
+    public static NSCursor CursorOf(PointerCursor cursor) => cursor switch
+    {
+        PointerCursor.Hand => NSCursor.PointingHandCursor,
+        PointerCursor.Cross => NSCursor.CrosshairCursor,
+        PointerCursor.Text => NSCursor.IBeamCursor,
+        PointerCursor.Move => NSCursor.OpenHandCursor,
+        PointerCursor.ResizeAcross => NSCursor.ResizeLeftRightCursor,
+        PointerCursor.ResizeDown => NSCursor.ResizeUpDownCursor,
+        _ => NSCursor.ArrowCursor,
+    };
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -298,6 +354,13 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
 
         ReportWindowChanges();
         (Accessibility as MacAccessibilityBridge)?.FollowVoiceOver();
+
+        // The menu bar belongs to the app, so the window the user works in puts its own menus back on it.
+        if (_window.IsKeyWindow)
+        {
+            _menuBar?.Restore(_application);
+        }
+
         if (Interlocked.Exchange(ref _frameWanted, 0) != 0)
         {
             _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
@@ -334,6 +397,8 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
             return;
         }
 
+        // Events for the native window that arrive after this go nowhere rather than to a window that has gone.
+        ((CocoaHostedWindow)_window).Owner = null;
         Backend.Dispose();
         Accessibility.Dispose();
         _menuBar?.Dispose();
@@ -348,67 +413,11 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
         _window.Dispose();
     }
 
-    /// <summary>Tells whether a finished CPU frame can be shown.</summary>
-    /// <param name="disposed">Not 0 once the window is disposed.</param>
-    /// <param name="size">The frame size.</param>
-    /// <param name="layer">The window's layer, or <see langword="null"/> before it has one.</param>
-    /// <returns><see langword="true"/> when the window is open, the frame has pixels and there is a layer to show it in.</returns>
-    internal static bool CanPresent(int disposed, SurfaceSize size, CALayer? layer) => disposed == 0 && !size.IsEmpty && layer is not null;
-
-    /// <summary>Turns the pointer leaving a tracking area into a window event; only the window's own area means the pointer left the window.</summary>
-    /// <param name="area">The handle of the tracking area the pointer left.</param>
-    /// <param name="windowArea">The handle of the window's own tracking area.</param>
-    /// <returns>A pointer-left event, or the default for another area.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static WindowEvent Exited(nint area, nint windowArea) => area == windowArea ? new(WindowEventKind.PointerLeft, 0, 0, 0, 0) : default;
-
-    /// <summary>Finds what a Cocoa pointer event changes. Only the left, right and middle buttons are used; others, such as back, are not.</summary>
-    /// <typeparam name="TEvent">The type of the event the button number is read from.</typeparam>
-    /// <param name="type">The event type.</param>
-    /// <param name="cocoaEvent">The event.</param>
-    /// <param name="buttonNumber">Reads the event's button number, asked only for a button past the right one, as only those events have one to give.</param>
-    /// <returns>The change, or none for an event the app does not use.</returns>
-    internal static CocoaPointerChange PointerChangeOf<TEvent>(NSEventType type, TEvent cocoaEvent, Func<TEvent, nint> buttonNumber)
-    {
-        // The other-button types are handled before the switch: a guarded arm that fails makes the compiler test the other arms
-        // again for a type it already knows, a branch no event can take.
-        if (type is NSEventType.OtherMouseDown or NSEventType.OtherMouseUp)
-        {
-            var kind = type == NSEventType.OtherMouseDown ? WindowEventKind.PointerDown : WindowEventKind.PointerUp;
-            return buttonNumber(cocoaEvent) == MiddleButtonNumber ? new(kind, PointerButtons.Middle) : default;
-        }
-
-        return type switch
-        {
-            NSEventType.LeftMouseDown => new(WindowEventKind.PointerDown, PointerButtons.Left),
-            NSEventType.LeftMouseUp => new(WindowEventKind.PointerUp, PointerButtons.Left),
-            NSEventType.RightMouseDown => new(WindowEventKind.PointerDown, PointerButtons.Right),
-            NSEventType.RightMouseUp => new(WindowEventKind.PointerUp, PointerButtons.Right),
-            NSEventType.MouseMoved or NSEventType.LeftMouseDragged or NSEventType.RightMouseDragged or NSEventType.OtherMouseDragged =>
-                new(WindowEventKind.PointerMoved, PointerButtons.None),
-            _ => default,
-        };
-    }
-
-    /// <summary>Gets the system cursor of a pointer shape.</summary>
-    /// <param name="cursor">The shape.</param>
-    /// <returns>The cursor.</returns>
-    internal static NSCursor CursorOf(PointerCursor cursor) => cursor switch
-    {
-        PointerCursor.Hand => NSCursor.PointingHandCursor,
-        PointerCursor.Cross => NSCursor.CrosshairCursor,
-        PointerCursor.Text => NSCursor.IBeamCursor,
-        PointerCursor.Move => NSCursor.OpenHandCursor,
-        PointerCursor.ResizeAcross => NSCursor.ResizeLeftRightCursor,
-        PointerCursor.ResizeDown => NSCursor.ResizeUpDownCursor,
-        _ => NSCursor.ArrowCursor,
-    };
-
     /// <summary>Shows a finished CPU frame as the contents of the window's layer.</summary>
     /// <param name="pixels">The premultiplied BGRA frame.</param>
     /// <param name="size">The frame size.</param>
     /// <param name="stride">The bytes per line.</param>
-    internal void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride)
+    public void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride)
     {
         if (!CanPresent(Volatile.Read(ref _disposed), size, _layer))
         {
@@ -496,6 +505,20 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     /// <summary>Reports an event to the app and passes it on to Cocoa, which moves, resizes and closes the window.</summary>
     /// <param name="next">The event.</param>
     private void Dispatch(NSEvent next)
+    {
+        // Every window of the app reads the one application queue, so an event for another of its windows is that window's to report.
+        if (next.Window is CocoaHostedWindow { Owner: { } owner } && !ReferenceEquals(owner, this))
+        {
+            owner.Report(next);
+            return;
+        }
+
+        Report(next);
+    }
+
+    /// <summary>Reports an event of this window and passes it on to AppKit; key events stay with the app.</summary>
+    /// <param name="next">The event.</param>
+    private void Report(NSEvent next)
     {
         var type = next.Type;
         if (type is NSEventType.KeyDown or NSEventType.KeyUp)

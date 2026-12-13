@@ -11,7 +11,7 @@ namespace HyperPresentation.Text.Shaping;
 /// brackets, punctuation and the long vowel mark into the upright forms that suit a column of text (OpenType specification, <c>vert</c>).
 /// </summary>
 [DebuggerDisplay("VerticalForms: {_layout.Substitution.LookupCount} substitutions")]
-internal sealed class VerticalForms
+public sealed class VerticalForms
 {
     /// <summary>The script that decides the substitutions for characters that belong to none, such as brackets and punctuation.</summary>
     private static readonly ShapingScript FallbackScript = UnicodeScripts.Named("Hani");
@@ -25,16 +25,16 @@ internal sealed class VerticalForms
     /// <summary>Initializes a new instance of the <see cref="VerticalForms"/> class.</summary>
     /// <param name="substitution">The font's GSUB table.</param>
     /// <param name="definitions">The font's GDEF table, or empty.</param>
-    internal VerticalForms(ReadOnlyMemory<byte> substitution, ReadOnlyMemory<byte> definitions) => _layout = new(substitution, definitions);
+    public VerticalForms(ReadOnlyMemory<byte> substitution, ReadOnlyMemory<byte> definitions) => _layout = new(substitution, definitions);
 
     /// <summary>Gets a value indicating whether the font has any substitution to apply.</summary>
-    internal bool IsPresent => _layout.Substitution.IsPresent;
+    public bool IsPresent => _layout.Substitution.IsPresent;
 
     /// <summary>Finds a glyph's vertical form.</summary>
     /// <param name="glyph">The glyph drawn for horizontal text.</param>
     /// <param name="codePoint">The character the glyph shows, which picks the script's substitutions.</param>
     /// <returns>The vertical form, or <paramref name="glyph"/> when the font has none.</returns>
-    internal int Substitute(int glyph, int codePoint)
+    public int Substitute(int glyph, int codePoint)
     {
         var script = UnicodeScripts.Of(codePoint) is { IsCommon: false } own ? own : FallbackScript;
         var plan = _layout.PlanFor(script, 0, false, true, null);

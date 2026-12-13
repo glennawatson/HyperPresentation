@@ -6,7 +6,8 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 
 /// <summary>Splits the text of an XKB keyboard map into its words, names, strings and punctuation marks.</summary>
 /// <param name="text">The map, as the compositor sends it.</param>
-internal ref struct XkbTokens(ReadOnlySpan<byte> text)
+[System.Diagnostics.DebuggerDisplay("XkbTokens: at {_at}")]
+public ref struct XkbTokens(ReadOnlySpan<byte> text)
 {
     /// <summary>The map.</summary>
     private readonly ReadOnlySpan<byte> _text = text;
@@ -17,7 +18,7 @@ internal ref struct XkbTokens(ReadOnlySpan<byte> text)
     /// <summary>Reads the next word.</summary>
     /// <param name="word">Receives the word: a word, a key name with its angle brackets, a string with its quotes, or one mark.</param>
     /// <returns><see langword="false"/> at the end of the map.</returns>
-    internal bool Next(out ReadOnlySpan<byte> word)
+    public bool Next(out ReadOnlySpan<byte> word)
     {
         SkipBlanks();
         if (_at >= _text.Length)

@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Sheets;
@@ -64,7 +65,8 @@ public sealed class UiWindow : IDisposable
     /// <param name="content">The tree.</param>
     /// <param name="options">How the window looks.</param>
     /// <param name="owned">What the window disposes with itself.</param>
-    private UiWindow(IPlatformWindow window, IElement content, UiWindowOptions options, IDisposable? owned)
+    /// <param name="context">The context the window's thread runs posted work in, which a post to it wakes the window for.</param>
+    private UiWindow(IPlatformWindow window, IElement content, UiWindowOptions options, IDisposable? owned, WindowSynchronizationContext context)
     {
         _window = window;
         _owned = owned;
@@ -73,6 +75,20 @@ public sealed class UiWindow : IDisposable
         Host = ElementHost.Attach(content, MakeLook(window.Backend, window.Scale));
         Host.Logger = options.Logger;
         Host.Clipboard = new WindowClipboard(window);
+
+        // A title the tree's layout gave before it was in a window wins over the options' first title.
+        if (Host.Title.Length > 0)
+        {
+            Options = options with { Title = Host.Title };
+        }
+        else
+        {
+            Host.Title = options.Title;
+        }
+
+        context.Join(window);
+        Context = context;
+        Host.Platform = window;
         if (window.Accessibility is not { } bridge)
         {
             return;
@@ -94,6 +110,19 @@ public sealed class UiWindow : IDisposable
     /// <summary>Gets a value indicating whether the window is still open.</summary>
     public bool IsOpen { get; private set; } = true;
 
+    /// <summary>
+    /// Gets the context that runs posted work on the thread that pumps the window. <see cref="Run"/> makes it the thread's current
+    /// context, so awaits and schedulers built on it come back to the elements' thread; <see cref="Pump"/> runs what is waiting.
+    /// </summary>
+    public WindowSynchronizationContext Context { get; }
+
+    /// <summary>Gets or sets the window's title; the host's <see cref="ElementHost.Title"/>, which a layout's <c>title</c> binding sets, is the same.</summary>
+    public string Title
+    {
+        get => Host.Title;
+        set => Host.Title = value;
+    }
+
     /// <summary>Runs a tree in a window: shows it, sets its title and size, and follows its events from now on.</summary>
     /// <param name="window">The window.</param>
     /// <param name="content">The tree, which must not be in another host.</param>
@@ -111,11 +140,29 @@ public sealed class UiWindow : IDisposable
     public static UiWindow Attach(IPlatformWindow window, IElement content, UiWindowOptions options, IDisposable? owned)
     {
         ArgumentNullException.ThrowIfNull(window);
+        return Attach(window, content, options, owned, new(window));
+    }
+
+    /// <summary>
+    /// Runs a tree in a window that shares a context with other windows one thread pumps, as the windows of a
+    /// <see cref="UiWindowGroup"/> do: as <see cref="Attach(IPlatformWindow, IElement, UiWindowOptions, IDisposable)"/>, and posts to
+    /// the context wake this window too until it is disposed.
+    /// </summary>
+    /// <param name="window">The window.</param>
+    /// <param name="content">The tree, which must not be in another host.</param>
+    /// <param name="options">How the window opens and looks.</param>
+    /// <param name="owned">What the window disposes with itself, such as the platform window and its bridge.</param>
+    /// <param name="context">The context the windows share.</param>
+    /// <returns>The running window.</returns>
+    public static UiWindow Attach(IPlatformWindow window, IElement content, UiWindowOptions options, IDisposable? owned, WindowSynchronizationContext context)
+    {
+        ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(options);
-        var ui = new UiWindow(window, content, options, owned);
+        ArgumentNullException.ThrowIfNull(context);
+        var ui = new UiWindow(window, content, options, owned, context);
         ui.Follow();
-        window.SetTitle(options.Title);
+        window.SetTitle(ui.Options.Title);
         if (options.Width > 0 && options.Height > 0)
         {
             window.SetSize(options.Width, options.Height);
@@ -126,6 +173,51 @@ public sealed class UiWindow : IDisposable
         return ui;
     }
 
+    /// <summary>
+    /// Runs a layout's view in a window and binds it to its view model: attaches the view's tree first, so bindings that reach the
+    /// window, such as the layout's <c>title</c>, find it, then binds, and ends the bindings when the window is disposed.
+    /// </summary>
+    /// <typeparam name="TViewModel">The view model's type.</typeparam>
+    /// <param name="window">The window.</param>
+    /// <param name="view">The generated view.</param>
+    /// <param name="viewModel">The view model.</param>
+    /// <param name="options">How the window opens and looks; its logger takes the bindings' failures.</param>
+    /// <param name="owned">What the window disposes with itself, such as the platform window and its bridge.</param>
+    /// <returns>The running window.</returns>
+    public static UiWindow Show<TViewModel>(IPlatformWindow window, IView<TViewModel> view, TViewModel viewModel, UiWindowOptions options, IDisposable? owned)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        var ui = Attach(window, view.Root, options, owned);
+        try
+        {
+            ui._subscriptions.Add(view.Bind(viewModel, options.Logger));
+        }
+        catch
+        {
+            ui.Dispose();
+            throw;
+        }
+
+        return ui;
+    }
+
+    /// <summary>Gets the pointer shape for what is under the pointer or held: the text beam over a usable field, the two-headed arrow over a divider, otherwise the arrow.</summary>
+    /// <param name="under">The element under the pointer, or held.</param>
+    /// <param name="host">The element host.</param>
+    /// <returns>The shape.</returns>
+    public static PointerCursor CursorFor(IElement? under, ElementHost host) => under switch
+    {
+        null => PointerCursor.Arrow,
+        _ when !ElementInput.IsUsable(under) => PointerCursor.Arrow,
+        TextField => PointerCursor.Text,
+        RichLabel { HoverLink: >= 0 } => PointerCursor.Hand,
+        Canvas canvas => CanvasCursor(host, canvas),
+        SheetView { Dragging: SheetDrag.Sheets } => PointerCursor.Move,
+        SplitView { IsStacked: true } => PointerCursor.ResizeDown,
+        SplitView or Table { Resizing: >= 0 } or Table { HoverEdge: >= 0 } => PointerCursor.ResizeAcross,
+        _ => PointerCursor.Arrow,
+    };
+
     /// <summary>Changes how the window looks, such as its colours or text size, and lays the tree out again.</summary>
     /// <param name="options">The new options; the title is set again too.</param>
     public void Restyle(UiWindowOptions options)
@@ -133,6 +225,7 @@ public sealed class UiWindow : IDisposable
         ArgumentNullException.ThrowIfNull(options);
         Options = options;
         Host.Logger = options.Logger;
+        Host.Title = options.Title;
         _window.SetTitle(options.Title);
         Host.Look = MakeLook(_window.Backend, _window.Scale);
     }
@@ -177,9 +270,18 @@ public sealed class UiWindow : IDisposable
     /// <summary>Reads the window's events until it closes.</summary>
     public void Run()
     {
-        while (IsOpen)
+        var previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(Context);
+        try
         {
-            Pump(PumpMilliseconds);
+            while (IsOpen)
+            {
+                Pump(PumpMilliseconds);
+            }
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
         }
     }
 
@@ -187,7 +289,10 @@ public sealed class UiWindow : IDisposable
     /// <param name="timeoutMilliseconds">How long to wait for an event.</param>
     public void Pump(int timeoutMilliseconds)
     {
-        _window.PumpEvents(timeoutMilliseconds);
+        // Work posted while the window waited runs first, so a view model's changes are in the tree before its next frame.
+        _ = Context.Drain();
+        _window.PumpEvents(Context.Waiting > 0 ? 0 : timeoutMilliseconds);
+        _ = Context.Drain();
         _ = Host.ExpireToast();
         if (!Host.ToolTipShown && Host.Hovered is { ToolTip.Length: > 0 } && _rest.ElapsedMilliseconds >= Options.ToolTipDelay)
         {
@@ -224,6 +329,7 @@ public sealed class UiWindow : IDisposable
     {
         Close();
         _subscriptions.Dispose();
+        Context.Leave(_window);
 
         // The window unpublishes the tree through its bridge as it closes, so it goes before the tree and the surfaces it drew.
         _owned?.Dispose();
@@ -231,22 +337,6 @@ public sealed class UiWindow : IDisposable
         Host.Dispose();
         _resources.Dispose();
     }
-
-    /// <summary>Gets the pointer shape for what is under the pointer or held: the text beam over a usable field, the two-headed arrow over a divider, otherwise the arrow.</summary>
-    /// <param name="under">The element under the pointer, or held.</param>
-    /// <param name="host">The element host.</param>
-    /// <returns>The shape.</returns>
-    internal static PointerCursor CursorFor(IElement? under, ElementHost host) => under switch
-    {
-        null => PointerCursor.Arrow,
-        _ when !ElementInput.IsUsable(under) => PointerCursor.Arrow,
-        TextField => PointerCursor.Text,
-        Canvas canvas => CanvasCursor(host, canvas),
-        SheetView { Dragging: SheetDrag.Sheets } => PointerCursor.Move,
-        SplitView { IsStacked: true } => PointerCursor.ResizeDown,
-        SplitView or Table { Resizing: >= 0 } or Table { HoverEdge: >= 0 } => PointerCursor.ResizeAcross,
-        _ => PointerCursor.Arrow,
-    };
 
     /// <summary>Releases this window's video without disturbing newer playback started in another window.</summary>
     /// <param name="view">The video view.</param>
@@ -309,6 +399,15 @@ public sealed class UiWindow : IDisposable
         var onError = LogMessages.SignalFailures(Options.Logger);
         _subscriptions.Add(_window.Events.SubscribeSafe(OnEvent, onError));
         _subscriptions.Add(Host.Invalidated.SubscribeSafe(_ => _window.RequestFrame(), onError));
+        _subscriptions.Add(Host.TitleChanged.SubscribeSafe(ShowTitle, onError));
+    }
+
+    /// <summary>Shows a new title in the window and keeps it in the options, so a restyle keeps it.</summary>
+    /// <param name="title">The title.</param>
+    private void ShowTitle(string title)
+    {
+        Options = Options with { Title = title };
+        _window.SetTitle(title);
     }
 
     /// <summary>Handles one window event.</summary>

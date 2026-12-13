@@ -16,7 +16,7 @@ public sealed partial class WaylandWindow
     /// <summary>Starts the Vulkan backend on a context, drawing into images the compositor reads as dmabufs.</summary>
     /// <param name="made">The context, which this now owns, or <see langword="null"/> when the machine has no GPU Vulkan can use.</param>
     /// <returns>The backend, or <see langword="null"/> when the GPU or the compositor cannot share frames, so the CPU backend is used.</returns>
-    internal VulkanRenderBackend? StartVulkan(VulkanContext? made)
+    public VulkanRenderBackend? StartVulkan(VulkanContext? made)
     {
         // Frames reach the compositor as dmabufs, so a GPU that cannot export one is let go.
         if (_dmabuf is not { } buffers || Disposal.KeepIf(made, static context => context.CanExportDmabuf) is not { } context)

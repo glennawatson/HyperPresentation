@@ -44,9 +44,19 @@ public sealed partial class RadioGroup
     public IObservable<int> SelectionChanged => _selectionChanged;
 
     /// <summary>Signals that the user chose one of the group's buttons.</summary>
-    /// <param name="radio">The button.</param>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal void Chosen(RadioButton radio) => _selectionChanged.OnNext(PlaceOf(radio));
+    /// <param name="radio">The button, one of the group's.</param>
+    /// <exception cref="ArgumentException">The button is not in the group.</exception>
+    public void Chosen(RadioButton radio)
+    {
+        ArgumentNullException.ThrowIfNull(radio);
+        var place = PlaceOf(radio);
+        if (place < 0)
+        {
+            throw new ArgumentException("The button is not in this group.", nameof(radio));
+        }
+
+        _selectionChanged.OnNext(place);
+    }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()

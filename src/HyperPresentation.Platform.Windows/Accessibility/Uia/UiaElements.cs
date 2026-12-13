@@ -15,7 +15,7 @@ namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 /// UI Automation calls from its own threads, so every method is safe to call from any thread.
 /// </summary>
 [DebuggerDisplay("UiaElements: {_elements.Count} providers")]
-internal sealed class UiaElements
+public sealed class UiaElements
 {
     /// <summary>The providers by element number.</summary>
     private readonly Dictionary<int, UiaElement> _elements = [];
@@ -25,7 +25,7 @@ internal sealed class UiaElements
 
     /// <summary>Initializes a new instance of the <see cref="UiaElements"/> class that reports nothing.</summary>
     /// <param name="tree">The elements to serve.</param>
-    internal UiaElements(IAccessibleTree tree)
+    public UiaElements(IAccessibleTree tree)
         : this(tree, NullLogger.Instance)
     {
     }
@@ -33,17 +33,27 @@ internal sealed class UiaElements
     /// <summary>Initializes a new instance of the <see cref="UiaElements"/> class.</summary>
     /// <param name="tree">The elements to serve.</param>
     /// <param name="logger">The logger problems are reported to.</param>
-    internal UiaElements(IAccessibleTree tree, ILogger logger)
+    public UiaElements(IAccessibleTree tree, ILogger logger)
     {
         Tree = tree;
         Logger = logger;
     }
 
     /// <summary>Gets the elements being served.</summary>
-    internal IAccessibleTree Tree { get; }
+    public IAccessibleTree Tree { get; }
 
     /// <summary>Gets the logger problems are reported to.</summary>
-    internal ILogger Logger { get; }
+    public ILogger Logger { get; }
+
+    /// <summary>Drops the provider of an element that has gone.</summary>
+    /// <param name="id">The element's number.</param>
+    public void Forget(int id)
+    {
+        lock (_gate)
+        {
+            _ = _elements.Remove(id);
+        }
+    }
 
     /// <summary>Gets the provider of an element, making it the first time.</summary>
     /// <param name="id">The element's number.</param>
@@ -54,16 +64,6 @@ internal sealed class UiaElements
         {
             ref var element = ref CollectionsMarshal.GetValueRefOrAddDefault(_elements, id, out _);
             return element ??= new(this, id);
-        }
-    }
-
-    /// <summary>Drops the provider of an element that has gone.</summary>
-    /// <param name="id">The element's number.</param>
-    internal void Forget(int id)
-    {
-        lock (_gate)
-        {
-            _ = _elements.Remove(id);
         }
     }
 

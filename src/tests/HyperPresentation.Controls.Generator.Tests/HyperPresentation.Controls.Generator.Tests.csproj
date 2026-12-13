@@ -8,5 +8,6 @@
     <!-- Referenced so its assembly sits beside the tests, where the compilations under test find it. -->
     <ProjectReference Include="..\..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="CsCheck" />
   </ItemGroup>
 </Project>

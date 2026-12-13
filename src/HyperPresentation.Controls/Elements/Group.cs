@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Declarative;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -12,6 +13,7 @@ namespace HyperPresentation.Controls.Elements;
 public sealed partial class Group
 {
     /// <summary>Gets or sets the heading over the frame; empty for none.</summary>
+    [DisplayText]
     public string Title
     {
         get;

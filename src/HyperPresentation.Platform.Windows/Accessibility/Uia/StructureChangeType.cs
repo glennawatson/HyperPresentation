@@ -5,7 +5,7 @@
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The ways the tree of elements can change.</summary>
-internal enum StructureChangeType
+public enum StructureChangeType
 {
     /// <summary>A child was added.</summary>
     ChildAdded = 0,

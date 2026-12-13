@@ -15,7 +15,7 @@ namespace HyperPresentation.Rendering.Direct3D;
 /// frame constants, a white texture for solid fills and the vertex buffer that holds a frame's quads.
 /// </summary>
 [DebuggerDisplay("Direct3DPipeline: room for {_vertexCapacity} vertices")]
-internal sealed unsafe class Direct3DPipeline : IDisposable
+public sealed unsafe class Direct3DPipeline : IDisposable
 {
     /// <summary>The DXGI format of two floats.</summary>
     private const uint FormatFloat2 = 16;
@@ -145,13 +145,21 @@ internal sealed unsafe class Direct3DPipeline : IDisposable
     private Direct3DPipeline(Direct3DDevice device) => _device = device;
 
     /// <summary>Gets the view of the white texture, which solid fills sample.</summary>
-    internal void* WhiteView => (void*)_whiteView;
+    public void* WhiteView => (void*)_whiteView;
 
     /// <summary>Gets the sampler that picks the nearest texel.</summary>
-    internal void* Nearest => (void*)_nearest;
+    public void* Nearest => (void*)_nearest;
 
     /// <summary>Gets the sampler that blends the four nearest texels.</summary>
-    internal void* Linear => (void*)_linear;
+    public void* Linear => (void*)_linear;
+
+    /// <summary>Makes a pipeline and all its objects, releasing what was made when Direct3D rejects one.</summary>
+    /// <param name="device">The device.</param>
+    /// <returns>The pipeline.</returns>
+    /// <exception cref="InvalidOperationException">Direct3D rejected one of the objects.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Direct3DPipeline Create(Direct3DDevice device) =>
+        DisposeOnFailure.Run(new Direct3DPipeline(device), static pipeline => pipeline.Build());
 
     /// <inheritdoc/>
     public void Dispose()
@@ -180,18 +188,10 @@ internal sealed unsafe class Direct3DPipeline : IDisposable
         _vertexShader = 0;
     }
 
-    /// <summary>Makes a pipeline and all its objects, releasing what was made when Direct3D rejects one.</summary>
-    /// <param name="device">The device.</param>
-    /// <returns>The pipeline.</returns>
-    /// <exception cref="InvalidOperationException">Direct3D rejected one of the objects.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static Direct3DPipeline Create(Direct3DDevice device) =>
-        DisposeOnFailure.Run(new Direct3DPipeline(device), static pipeline => pipeline.Build());
-
     /// <summary>Binds everything a frame draws with and copies the frame's vertices to the GPU.</summary>
     /// <param name="vertices">The vertices of the frame.</param>
     /// <exception cref="InvalidOperationException">Direct3D could not take the vertices.</exception>
-    internal void BeginFrame(ReadOnlySpan<QuadVertex> vertices)
+    public void BeginFrame(ReadOnlySpan<QuadVertex> vertices)
     {
         var context = _device.Context;
         Upload(vertices);

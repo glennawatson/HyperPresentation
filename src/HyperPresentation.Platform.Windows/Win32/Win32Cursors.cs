@@ -8,7 +8,7 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Constants and small helpers for Win32 windows: cursors, struct offsets, modifier keys and the frame bitmap header.</summary>
-internal static unsafe class Win32Cursors
+public static unsafe class Win32Cursors
 {
     /// <summary>The first window width in pixels.</summary>
     internal const int InitialWidth = 1024;
@@ -94,7 +94,7 @@ internal static unsafe class Win32Cursors
     /// <summary>Gets the system cursor id for an app cursor.</summary>
     /// <param name="cursor">The app cursor.</param>
     /// <returns>The system cursor id.</returns>
-    internal static nint For(PointerCursor cursor) => cursor switch
+    public static nint For(PointerCursor cursor) => cursor switch
     {
         PointerCursor.Hand => Hand,
         PointerCursor.Cross => Cross,
@@ -107,7 +107,7 @@ internal static unsafe class Win32Cursors
 
     /// <summary>Reads which modifier keys are down now.</summary>
     /// <returns>The modifier bits.</returns>
-    internal static uint Modifiers()
+    public static uint Modifiers()
     {
         var bits = 0U;
         bits |= IsDown(ShiftKey) ? ShiftBit : 0;
@@ -119,7 +119,7 @@ internal static unsafe class Win32Cursors
     /// <summary>Writes a top down 32 bit BITMAPINFOHEADER.</summary>
     /// <param name="header">Receives the header, 40 bytes.</param>
     /// <param name="size">The frame size.</param>
-    internal static void WriteBitmapHeader(byte* header, SurfaceSize size)
+    public static void WriteBitmapHeader(byte* header, SurfaceSize size)
     {
         new Span<byte>(header, HeaderSize).Clear();
         *(int*)header = HeaderSize;

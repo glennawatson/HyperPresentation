@@ -5,7 +5,7 @@
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The two ends of a text range.</summary>
-internal enum TextPatternRangeEndpoint
+public enum TextPatternRangeEndpoint
 {
     /// <summary>The start.</summary>
     Start = 0,

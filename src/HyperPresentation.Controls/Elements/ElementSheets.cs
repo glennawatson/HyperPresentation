@@ -47,6 +47,9 @@ public static class ElementSheets
     /// <summary>A scroll change too small to see.</summary>
     private const double Still = 0.01;
 
+    /// <summary>How far, in device pixels, the pointer may move between press and release for a click.</summary>
+    private const double ClickSlop = 4;
+
     /// <summary>Gets the device pixels per sheet unit a view draws at.</summary>
     /// <param name="look">The look.</param>
     /// <param name="zoom">The zoom.</param>
@@ -81,7 +84,38 @@ public static class ElementSheets
             view.Arrived(sheet);
         }
 
+        if (view.PendingArea is { } area && layout.Count > 0)
+        {
+            view.PendingArea = null;
+            FillWith(host.Look, view, area);
+        }
+
         Clamp(view);
+    }
+
+    /// <summary>Zooms a view so an area fills it, lays the sheets out again for the zoom, and scrolls the area to the middle.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="area">The area.</param>
+    public static void FillWith(ControlLook look, SheetView view, SheetArea area)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(view);
+        var bounds = view.Bounds;
+        if (!area.IsUsable || area.Sheet >= view.Layout.Count || bounds.Width <= 0 || bounds.Height <= 0)
+        {
+            return;
+        }
+
+        var perZoom = PixelsPerPoint * look.Metrics.DisplayScale;
+        view.Fit = SheetFit.None;
+        view.Zoomed(Math.Min(bounds.Width / area.Width, bounds.Height / area.Height) / perZoom);
+        Arrange(look, view);
+        var box = view.Layout.BoundsOf(area.Sheet);
+        var scale = view.Layout.Options.Scale;
+        view.ScrollX = box.X + ((area.X + (area.Width * Half)) * scale) - (bounds.Width * Half);
+        view.ScrollY = box.Y + ((area.Y + (area.Height * Half)) * scale) - (bounds.Height * Half);
+        Moved(view);
     }
 
     /// <summary>Gets the point on a sheet under a window point.</summary>
@@ -155,14 +189,14 @@ public static class ElementSheets
     /// <summary>Measures a view: a modest box that grows with its share of a panel.</summary>
     /// <param name="look">The look.</param>
     /// <returns>The size.</returns>
-    internal static ControlSize Measure(ControlLook look) =>
+    public static ControlSize Measure(ControlLook look) =>
         new(look.Metrics.ButtonMinWidth * (AskedRows >> 1), look.Metrics.RowHeight * AskedRows);
 
     /// <summary>Gets the scroll bar down a view, or an empty box when the sheets fit down it.</summary>
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
     /// <returns>The bar.</returns>
-    internal static LayoutRect BarDown(ControlLook look, SheetView view)
+    public static LayoutRect BarDown(ControlLook look, SheetView view)
     {
         var bounds = view.Bounds;
         if (view.Layout.ExtentHeight <= bounds.Height)
@@ -179,7 +213,7 @@ public static class ElementSheets
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
     /// <returns>The bar.</returns>
-    internal static LayoutRect BarAcross(ControlLook look, SheetView view)
+    public static LayoutRect BarAcross(ControlLook look, SheetView view)
     {
         var bounds = view.Bounds;
         if (view.Layout.ExtentWidth <= bounds.Width)
@@ -196,7 +230,7 @@ public static class ElementSheets
     /// <param name="host">The host.</param>
     /// <param name="windowEvent">The event.</param>
     /// <returns><see langword="true"/> when the view used it.</returns>
-    internal static bool Offer(ElementHost host, in WindowEvent windowEvent)
+    public static bool Offer(ElementHost host, in WindowEvent windowEvent)
     {
         if (host.IsMenuOpen || host.OpenList is not null || Target(host, windowEvent) is not { } view || !ElementInput.IsUsable(view))
         {
@@ -211,7 +245,7 @@ public static class ElementSheets
     /// <param name="view">The view.</param>
     /// <param name="windowEvent">The wheel's event.</param>
     /// <returns><see langword="true"/> when the view used it.</returns>
-    internal static bool Wheel(ElementHost host, SheetView view, in WindowEvent windowEvent)
+    public static bool Wheel(ElementHost host, SheetView view, in WindowEvent windowEvent)
     {
         var held = windowEvent.Held;
         if ((held & KeyModifiers.Control) != 0)
@@ -234,7 +268,7 @@ public static class ElementSheets
     /// <param name="amount">The wheel's movement: 120 a notch, positive to zoom in.</param>
     /// <param name="anchorX">The point across the view held still.</param>
     /// <param name="anchorY">The point down the view held still.</param>
-    internal static void WheelZoom(ElementHost host, SheetView view, int amount, double anchorX, double anchorY)
+    public static void WheelZoom(ElementHost host, SheetView view, int amount, double anchorX, double anchorY)
     {
         var ease = view.Ease;
         var target = Math.Clamp((ease.IsRunning ? ease.To : view.Zoom) * Math.Pow(NotchZoom, amount / (double)WindowEvent.ScrollNotch), SheetView.MinZoom, SheetView.MaxZoom);
@@ -259,7 +293,7 @@ public static class ElementSheets
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(ElementHost host, SheetView view, Key key, KeyModifiers held)
+    public static bool Key(ElementHost host, SheetView view, Key key, KeyModifiers held)
     {
         if ((held & KeyModifiers.Control) != 0)
         {
@@ -324,7 +358,7 @@ public static class ElementSheets
     /// <param name="across">How far right.</param>
     /// <param name="down">How far down.</param>
     /// <returns><see langword="true"/> when it scrolled.</returns>
-    internal static bool ScrollBy(SheetView view, double across, double down)
+    public static bool ScrollBy(SheetView view, double across, double down)
     {
         var x = view.ScrollX;
         var y = view.ScrollY;
@@ -342,7 +376,7 @@ public static class ElementSheets
 
     /// <summary>Records the sheet in the middle of the view as reached by the user, and asks for a frame.</summary>
     /// <param name="view">The view.</param>
-    internal static void Moved(SheetView view)
+    public static void Moved(SheetView view)
     {
         Clamp(view);
         var bounds = view.Bounds;
@@ -590,7 +624,9 @@ public static class ElementSheets
         }
         else if (view.Overlay?.Handle(windowEvent, PointAt(view, x, y)) != true)
         {
-            view.Dragging = SheetDrag.Sheets;
+            var choosing = view.PointerMode == SheetPointerMode.Choose;
+            view.Dragging = choosing ? SheetDrag.Choose : SheetDrag.Sheets;
+            view.ChooseStart = choosing ? PointAt(view, x, y) : default;
         }
 
         view.DragX = x;
@@ -649,6 +685,12 @@ public static class ElementSheets
                 return true;
             }
 
+            case SheetDrag.Choose:
+            {
+                view.Chose(new(view.ChooseStart, PointAt(view, windowEvent.X, windowEvent.Y), false));
+                return true;
+            }
+
             case SheetDrag.Down:
             {
                 var bar = BarDown(look, view);
@@ -691,13 +733,42 @@ public static class ElementSheets
 
         if (view.Dragging != SheetDrag.None)
         {
+            // A drag of or over the sheets that never left the press is a click on the point under it; a drag that chose ends its span.
+            var dragged = view.Dragging;
+            var still = Math.Abs(windowEvent.X - view.DragX) <= ClickSlop && Math.Abs(windowEvent.Y - view.DragY) <= ClickSlop;
+            var at = PointAt(view, windowEvent.X, windowEvent.Y);
             view.Dragging = SheetDrag.None;
             view.Invalidate(false);
+            Ended(view, dragged, still, at);
             return true;
         }
 
         _ = view.Overlay?.Handle(windowEvent, PointAt(view, windowEvent.X, windowEvent.Y));
         return true;
+    }
+
+    /// <summary>Signals what a drag of or over the sheets came to: a click where it never moved, or the finished span it chose.</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="dragged">What the drag moved.</param>
+    /// <param name="still">Whether the pointer stayed where it was pressed.</param>
+    /// <param name="at">The point under the release.</param>
+    private static void Ended(SheetView view, SheetDrag dragged, bool still, SheetPoint at)
+    {
+        if (dragged is not (SheetDrag.Sheets or SheetDrag.Choose))
+        {
+            return;
+        }
+
+        if (still)
+        {
+            view.Clicked(at);
+            return;
+        }
+
+        if (dragged == SheetDrag.Choose)
+        {
+            view.Chose(new(view.ChooseStart, at, true));
+        }
     }
 
     /// <summary>Gets a scroll bar's thumb.</summary>
@@ -722,7 +793,9 @@ public static class ElementSheets
     {
         WindowEventKind.KeyDown => host.Focused as SheetView,
         WindowEventKind.PointerMoved or WindowEventKind.PointerUp => host.Pressed as SheetView ?? ElementInput.HitTest(host, windowEvent.X, windowEvent.Y) as SheetView,
-        WindowEventKind.PointerDown => ElementInput.HitTest(host, windowEvent.X, windowEvent.Y) as SheetView,
+
+        // A right press is left to the tree, which opens the context menu.
+        WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Right) == 0 => ElementInput.HitTest(host, windowEvent.X, windowEvent.Y) as SheetView,
         WindowEventKind.Scrolled => ElementInput.HitTest(host, host.PointerAt.X, host.PointerAt.Y) as SheetView,
         _ => null,
     };

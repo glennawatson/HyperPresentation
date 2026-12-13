@@ -9,7 +9,7 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Measures, draws and drives time pickers.</summary>
-internal static class ElementTimes
+public static class ElementTimes
 {
     /// <summary>The characters a time picker leaves room for, such as "12:30 PM".</summary>
     private const int TimeColumns = 9;
@@ -20,7 +20,7 @@ internal static class ElementTimes
     /// <summary>Measures a time picker: room for a 12 hour time with its mark, and the stepper.</summary>
     /// <param name="look">The look.</param>
     /// <returns>The size.</returns>
-    internal static ControlSize Measure(ControlLook look) =>
+    public static ControlSize Measure(ControlLook look) =>
         new(TextFieldPainter.Measure(look, TimeColumns).Width + StepperPainter.Width(look), look.Metrics.ControlHeight);
 
     /// <summary>Draws a time picker as a field with a stepper, the part the keyboard is on selected while it has the keyboard.</summary>
@@ -28,7 +28,7 @@ internal static class ElementTimes
     /// <param name="host">The host.</param>
     /// <param name="picker">The picker.</param>
     /// <param name="state">Its state.</param>
-    internal static void Draw(IFramePass pass, ElementHost host, TimePicker picker, ControlState state)
+    public static void Draw(IFramePass pass, ElementHost host, TimePicker picker, ControlState state)
     {
         var look = host.Look;
         var hours = Math.Max(0, picker.HourLength);
@@ -45,7 +45,7 @@ internal static class ElementTimes
     /// <param name="picker">The picker.</param>
     /// <param name="x">The click's x.</param>
     /// <param name="y">The click's y.</param>
-    internal static void Click(ElementHost host, TimePicker picker, double x, double y)
+    public static void Click(ElementHost host, TimePicker picker, double x, double y)
     {
         var look = host.Look;
         if (StepperPainter.Bounds(look, picker.Bounds).Contains(x, y))
@@ -66,7 +66,7 @@ internal static class ElementTimes
     /// <param name="picker">The picker.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(ElementHost host, TimePicker picker, Key key)
+    public static bool Key(ElementHost host, TimePicker picker, Key key)
     {
         switch (key)
         {
@@ -95,7 +95,7 @@ internal static class ElementTimes
     /// <param name="picker">The picker.</param>
     /// <param name="character">The character.</param>
     /// <returns><see langword="true"/> when it was a digit.</returns>
-    internal static bool Type(TimePicker picker, System.Text.Rune character)
+    public static bool Type(TimePicker picker, System.Text.Rune character)
     {
         if (!System.Text.Rune.IsDigit(character) || character.Value > '9')
         {

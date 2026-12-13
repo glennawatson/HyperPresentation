@@ -7,10 +7,10 @@ using HyperPresentation.Rendering.Vulkan.Interop;
 namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>The layout changes that bracket reading the frame image back to the CPU.</summary>
-internal static class ReadTransitions
+public static class ReadTransitions
 {
     /// <summary>Gets the change from drawing to being copied out.</summary>
-    internal static ImageTransition ToRead { get; } = new(
+    public static ImageTransition ToRead { get; } = new(
         VkEnums.LayoutColorAttachment,
         VkEnums.LayoutTransferSource,
         VkEnums.AccessColorAttachmentWrite,
@@ -19,7 +19,7 @@ internal static class ReadTransitions
         VkEnums.StageTransfer);
 
     /// <summary>Gets the change from being copied out back to drawing.</summary>
-    internal static ImageTransition ToDraw { get; } = new(
+    public static ImageTransition ToDraw { get; } = new(
         VkEnums.LayoutTransferSource,
         VkEnums.LayoutColorAttachment,
         VkEnums.AccessTransferRead,

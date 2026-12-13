@@ -32,17 +32,6 @@ public static class ScrollPainter
     public static LayoutRect ThumbBounds(ControlLook look, in LayoutRect bounds, double start, double length) =>
         ThumbBounds(look, bounds, start, length, bounds.Height >= bounds.Width);
 
-    /// <summary>Draws a scroll bar.</summary>
-    /// <param name="pass">The frame.</param>
-    /// <param name="look">The look.</param>
-    /// <param name="bounds">The bar.</param>
-    /// <param name="start">Where the view starts, as a share of the whole.</param>
-    /// <param name="length">How much of the whole the view shows, as a share.</param>
-    /// <param name="state">The state: hovered shows the track, pressed lights the thumb.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, double start, double length, ControlState state) =>
-        Draw(pass, look, bounds, start, length, state, bounds.Height >= bounds.Width);
-
     /// <summary>Gets the thumb's box for an explicitly oriented bar.</summary>
     /// <param name="look">The look.</param>
     /// <param name="bounds">The bar.</param>
@@ -50,7 +39,7 @@ public static class ScrollPainter
     /// <param name="length">How much of the whole the view shows, as a share.</param>
     /// <param name="down">Whether the bar is vertical.</param>
     /// <returns>The thumb's box.</returns>
-    internal static LayoutRect ThumbBounds(ControlLook look, in LayoutRect bounds, double start, double length, bool down)
+    public static LayoutRect ThumbBounds(ControlLook look, in LayoutRect bounds, double start, double length, bool down)
     {
         ArgumentNullException.ThrowIfNull(look);
         var travel = down ? bounds.Height : bounds.Width;
@@ -62,6 +51,17 @@ public static class ScrollPainter
             : new(Math.Round(bounds.X + offset), bounds.Y, Math.Round(size), bounds.Height);
     }
 
+    /// <summary>Draws a scroll bar.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The bar.</param>
+    /// <param name="start">Where the view starts, as a share of the whole.</param>
+    /// <param name="length">How much of the whole the view shows, as a share.</param>
+    /// <param name="state">The state: hovered shows the track, pressed lights the thumb.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, double start, double length, ControlState state) =>
+        Draw(pass, look, bounds, start, length, state, bounds.Height >= bounds.Width);
+
     /// <summary>Draws an explicitly oriented bar.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>
@@ -70,7 +70,7 @@ public static class ScrollPainter
     /// <param name="length">How much of the whole the view shows, as a share.</param>
     /// <param name="state">Whether the bar is hovered or pressed.</param>
     /// <param name="down">Whether the bar is vertical.</param>
-    internal static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, double start, double length, ControlState state, bool down)
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, double start, double length, ControlState state, bool down)
     {
         ArgumentNullException.ThrowIfNull(look);
         if (length >= 1)

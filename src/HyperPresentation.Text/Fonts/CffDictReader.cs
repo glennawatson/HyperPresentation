@@ -9,12 +9,13 @@ namespace HyperPresentation.Text.Fonts;
 /// <summary>Reads the operator entries of a CFF DICT, collecting each operator's operands in caller-provided space.</summary>
 /// <param name="dict">The DICT data.</param>
 /// <param name="operands">Space for the operands, usually <see cref="CharstringLimits.StackDepth"/> values on the stack.</param>
-internal ref struct CffDictReader(ReadOnlySpan<byte> dict, Span<double> operands)
+[System.Diagnostics.DebuggerDisplay("CffDictReader: {_position} of {_dict.Length}, {Count} operands")]
+public ref struct CffDictReader(ReadOnlySpan<byte> dict, Span<double> operands)
 {
-    /// <summary>The escape byte of two-byte operators.</summary>
+    /// <summary>The escape byte of two-byte operators; constant for the operator tables built from it.</summary>
     internal const int Escape = 12;
 
-    /// <summary>The shift that marks a two-byte operator.</summary>
+    /// <summary>The shift that marks a two-byte operator; constant for the operator tables built from it.</summary>
     internal const int EscapeShift = 8;
 
     /// <summary>The largest one-byte operator.</summary>
@@ -90,21 +91,25 @@ internal ref struct CffDictReader(ReadOnlySpan<byte> dict, Span<double> operands
     private int _position;
 
     /// <summary>Gets the number of operands of the current entry.</summary>
-    internal int Count { get; private set; }
+    public int Count { get; private set; }
 
     /// <summary>Appends the text of one nibble.</summary>
-    /// <param name="nibble">The nibble.</param>
+    /// <param name="nibble">The nibble; any value that is no digit or sign adds nothing.</param>
     /// <param name="text">The text buffer.</param>
-    /// <param name="length">The text length.</param>
+    /// <param name="length">The text length, within the buffer.</param>
     /// <returns><see langword="true"/> when the nibble ends the number.</returns>
-    internal static bool AppendNibble(int nibble, Span<byte> text, ref int length)
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="length"/> is outside the buffer.</exception>
+    public static bool AppendNibble(int nibble, Span<byte> text, ref int length)
     {
-        if (nibble == NibbleEnd || length + MaxNibbleText > text.Length)
+        ArgumentOutOfRangeException.ThrowIfNegative(length);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, text.Length);
+        if (nibble == NibbleEnd || length > text.Length - MaxNibbleText)
         {
             return true;
         }
 
-        if (nibble < NibblePoint)
+        // Compared unsigned so a negative value counts as no digit rather than writing a character before '0'.
+        if ((uint)nibble < NibblePoint)
         {
             text[length] = (byte)('0' + nibble);
             length++;
@@ -128,7 +133,7 @@ internal ref struct CffDictReader(ReadOnlySpan<byte> dict, Span<double> operands
     /// <summary>Reads the next entry.</summary>
     /// <param name="op">The operator; two-byte operators are <c>(12 &lt;&lt; 8) | b1</c>.</param>
     /// <returns><see langword="false"/> at the end of the DICT.</returns>
-    internal bool TryRead(out int op)
+    public bool TryRead(out int op)
     {
         Count = 0;
         while (_position < _dict.Length)
@@ -157,12 +162,12 @@ internal ref struct CffDictReader(ReadOnlySpan<byte> dict, Span<double> operands
     /// <summary>Gets an operand.</summary>
     /// <param name="index">The operand index.</param>
     /// <returns>The operand, or zero when missing.</returns>
-    internal readonly double Get(int index) => (uint)index < (uint)Count ? _operands[index] : 0;
+    public readonly double Get(int index) => (uint)index < (uint)Count ? _operands[index] : 0;
 
     /// <summary>Gets an operand as an integer.</summary>
     /// <param name="index">The operand index.</param>
     /// <returns>The operand, or zero when missing.</returns>
-    internal readonly int GetInt(int index) => (int)Math.Clamp(Get(index), int.MinValue, int.MaxValue);
+    public readonly int GetInt(int index) => (int)Math.Clamp(Get(index), int.MinValue, int.MaxValue);
 
     /// <summary>Reads one operand.</summary>
     /// <param name="b">The first byte.</param>

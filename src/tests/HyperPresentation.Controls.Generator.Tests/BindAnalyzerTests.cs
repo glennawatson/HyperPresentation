@@ -29,7 +29,7 @@ public sealed class BindAnalyzerTests
             }
             """;
 
-        var outcome = GeneratorRun.Run(GeneratorRun.Layout("""{ "type": "Button", "clicked": "Save" }"""), GeneratorRun.Model, use);
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout("""{ "type": "Button", "clicked": "Save" }"""), GeneratorRun.Model, use);
         var found = await GeneratorRun.Analyze(outcome.Compilation);
 
         await Assert.That(outcome.Errors).IsEmpty();
@@ -75,7 +75,7 @@ public sealed class BindAnalyzerTests
             }
             """;
 
-        var outcome = GeneratorRun.Run(GeneratorRun.Layout("""{ "type": "Button", "clicked": "Save" }"""), GeneratorRun.Model, use);
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout("""{ "type": "Button", "clicked": "Save" }"""), GeneratorRun.Model, use);
         var found = await GeneratorRun.Analyze(outcome.Compilation);
 
         await Assert.That(found.Any(static problem => problem.Id == "HUI100")).IsFalse();

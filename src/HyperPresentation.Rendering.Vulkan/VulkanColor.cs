@@ -12,7 +12,7 @@ namespace HyperPresentation.Rendering.Vulkan;
 /// <param name="Blue">The blue, already multiplied by alpha.</param>
 /// <param name="Alpha">The alpha.</param>
 [DebuggerDisplay("VulkanColor ({Red}, {Green}, {Blue}, {Alpha})")]
-internal readonly record struct VulkanColor(float Red, float Green, float Blue, float Alpha)
+public readonly record struct VulkanColor(float Red, float Green, float Blue, float Alpha)
 {
     /// <summary>The largest channel value.</summary>
     private const float Max = 255F;
@@ -32,7 +32,7 @@ internal readonly record struct VulkanColor(float Red, float Green, float Blue, 
     /// <summary>Converts a 0xAARRGGBB colour to premultiplied floats.</summary>
     /// <param name="argb">The colour.</param>
     /// <returns>The premultiplied colour.</returns>
-    internal static VulkanColor FromArgb(uint argb)
+    public static VulkanColor FromArgb(uint argb)
     {
         var alpha = ((argb >> AlphaShift) & ChannelMask) / Max;
         return new(((argb >> RedShift) & ChannelMask) / Max * alpha, ((argb >> GreenShift) & ChannelMask) / Max * alpha, (argb & ChannelMask) / Max * alpha, alpha);

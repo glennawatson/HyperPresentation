@@ -2,14 +2,15 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Collections.Generic;
+using System;
 using System.Diagnostics;
+using HyperPresentation.Controls.Generator.Pooling;
 
 namespace HyperPresentation.Controls.Generator;
 
-/// <summary>What the generator writes for one layout.</summary>
+/// <summary>What the generator writes for one layout, gathered in rented arrays while the layout is read and given back once frozen.</summary>
 [DebuggerDisplay("ViewPlan: {Namespace}.{ClassName}")]
-internal sealed class ViewPlan
+internal sealed class ViewPlan : IDisposable
 {
     /// <summary>Initializes a new instance of the <see cref="ViewPlan"/> class.</summary>
     /// <param name="layout">The layout file's name, for the attribute on the class.</param>
@@ -41,8 +42,20 @@ internal sealed class ViewPlan
     internal string BoundHook { get; set; } = string.Empty;
 
     /// <summary>Gets the elements in build order; the first is the root.</summary>
-    internal List<ElementPlan> Elements { get; } = [];
+    internal ArrayBuilder<ElementPlan> Elements { get; } = new();
 
     /// <summary>Gets the statements of the bind method, as C#.</summary>
-    internal List<string> Bindings { get; } = [];
+    internal ArrayBuilder<string> Bindings { get; } = new();
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        foreach (var element in Elements.WrittenSpan)
+        {
+            element.Dispose();
+        }
+
+        Elements.Dispose();
+        Bindings.Dispose();
+    }
 }

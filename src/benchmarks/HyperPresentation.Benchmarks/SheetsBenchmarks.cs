@@ -42,6 +42,30 @@ public class SheetsBenchmarks
     /// <summary>The milliseconds between looks for tiles.</summary>
     private const int Poll = 5;
 
+    /// <summary>The marks of the search.</summary>
+    private const int MarkCount = 200;
+
+    /// <summary>The marks across a row.</summary>
+    private const int MarksPerRow = 5;
+
+    /// <summary>The rows of marks on a sheet.</summary>
+    private const int RowsPerSheet = 10;
+
+    /// <summary>The left of the first mark, in points.</summary>
+    private const double MarkLeft = 72;
+
+    /// <summary>The top of the first mark, in points.</summary>
+    private const double MarkTop = 72;
+
+    /// <summary>The space between marks, in points.</summary>
+    private const double MarkStep = 60;
+
+    /// <summary>A mark's width, in points.</summary>
+    private const double MarkWidth = 40;
+
+    /// <summary>A mark's height, in points.</summary>
+    private const double MarkHeight = 12;
+
     /// <summary>The CPU backend.</summary>
     private CpuRenderBackend _cpu = null!;
 
@@ -56,6 +80,9 @@ public class SheetsBenchmarks
 
     /// <summary>The window's tree.</summary>
     private ElementHost _host = null!;
+
+    /// <summary>Word-sized marks of a search over the first sheets, one of them the match in hand.</summary>
+    private SheetMark[] _marks = [];
 
     /// <summary>Renders the sheets around the start of the source, both before and after a notch down.</summary>
     [GlobalSetup]
@@ -76,6 +103,13 @@ public class SheetsBenchmarks
         Settle();
         _ = ElementInput.Handle(_host, new(WindowEventKind.Scrolled, 0, WindowEvent.ScrollNotch, 0, 0));
         Settle();
+        _marks = new SheetMark[MarkCount];
+        for (var i = 0; i < _marks.Length; i++)
+        {
+            var row = i / MarksPerRow;
+            var kind = i == 0 ? SheetMarkKind.Current : SheetMarkKind.Found;
+            _marks[i] = new(row / RowsPerSheet, MarkLeft + (i % MarksPerRow * MarkStep), MarkTop + (row % RowsPerSheet * MarkStep), MarkWidth, MarkHeight, kind);
+        }
     }
 
     /// <summary>Releases the view, the renderer, the shapes and the backend.</summary>
@@ -92,6 +126,15 @@ public class SheetsBenchmarks
     /// <summary>Draws the view with every tile in view cached.</summary>
     [Benchmark]
     public void SteadyFrame() => Paint();
+
+    /// <summary>Draws the view with every tile in view cached and a search's marks over its first sheets, then takes the marks away.</summary>
+    [Benchmark]
+    public void MarkedFrame()
+    {
+        _view.Marks = _marks;
+        Paint();
+        _view.Marks = [];
+    }
 
     /// <summary>Scrolls a notch down and draws, then back and draws.</summary>
     /// <returns>Whether both notches scrolled.</returns>

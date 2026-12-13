@@ -8,13 +8,13 @@ using HyperPresentation.Core.Input;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Lights, presses and keys a <see cref="Breadcrumb"/>.</summary>
-internal static class ElementBreadcrumbs
+public static class ElementBreadcrumbs
 {
     /// <summary>Goes back to the place under a press.</summary>
     /// <param name="host">The host.</param>
     /// <param name="crumbs">The trail.</param>
     /// <param name="x">The press's x.</param>
-    internal static void Press(ElementHost host, Breadcrumb crumbs, double x)
+    public static void Press(ElementHost host, Breadcrumb crumbs, double x)
     {
         var index = BreadcrumbPainter.CrumbAt(host.Look, crumbs.Bounds, crumbs.Items, x);
         if (index < 0)
@@ -31,7 +31,7 @@ internal static class ElementBreadcrumbs
     /// <param name="crumbs">The trail.</param>
     /// <param name="x">The pointer's x.</param>
     /// <returns><see langword="true"/> when the lit place changed.</returns>
-    internal static bool Hover(ElementHost host, Breadcrumb crumbs, double x)
+    public static bool Hover(ElementHost host, Breadcrumb crumbs, double x)
     {
         var index = BreadcrumbPainter.CrumbAt(host.Look, crumbs.Bounds, crumbs.Items, x);
         index = index < crumbs.Items.Count - 1 ? index : -1;
@@ -49,7 +49,7 @@ internal static class ElementBreadcrumbs
     /// <param name="crumbs">The trail.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(Breadcrumb crumbs, Key key)
+    public static bool Key(Breadcrumb crumbs, Key key)
     {
         var last = crumbs.Items.Count - (1 + 1);
         if (last < 0)

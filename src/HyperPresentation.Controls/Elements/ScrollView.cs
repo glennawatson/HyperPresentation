@@ -14,15 +14,15 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("ScrollView {Name}: {Children.Count} children")]
 public sealed partial class ScrollView
 {
-    /// <summary>Gets or sets how far the content is scrolled up, in device pixels.</summary>
-    internal double Scroll { get; set; }
+    /// <summary>Gets how far the content is scrolled up, in device pixels.</summary>
+    public double Scroll { get; internal set; }
 
-    /// <summary>Gets or sets the height of the content, as last laid out.</summary>
-    internal double Extent { get; set; }
+    /// <summary>Gets the height of the content, as last laid out.</summary>
+    public double Extent { get; internal set; }
 
-    /// <summary>Gets or sets how far the content is scrolled across.</summary>
-    internal double ScrollAcross { get; set; }
+    /// <summary>Gets how far the content is scrolled across.</summary>
+    public double ScrollAcross { get; internal set; }
 
-    /// <summary>Gets or sets the content's width.</summary>
-    internal double ExtentAcross { get; set; }
+    /// <summary>Gets the content's width.</summary>
+    public double ExtentAcross { get; internal set; }
 }

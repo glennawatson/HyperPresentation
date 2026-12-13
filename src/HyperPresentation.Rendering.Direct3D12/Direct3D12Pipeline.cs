@@ -18,7 +18,7 @@ namespace HyperPresentation.Rendering.Direct3D12;
 /// frame's quads.
 /// </summary>
 [DebuggerDisplay("Direct3D12Pipeline: room for {_vertices.Capacity} vertex bytes")]
-internal sealed unsafe class Direct3D12Pipeline : IDisposable
+public sealed unsafe class Direct3D12Pipeline : IDisposable
 {
     /// <summary>The DXGI format of two floats.</summary>
     private const uint FormatFloat2 = 16;
@@ -197,10 +197,18 @@ internal sealed unsafe class Direct3D12Pipeline : IDisposable
     }
 
     /// <summary>Gets a value indicating whether the white texture still waits for its pixel.</summary>
-    internal bool WhitePending => _whitePending;
+    public bool WhitePending => _whitePending;
 
     /// <summary>Gets the white texture.</summary>
-    internal ulong White => _white;
+    public ulong White => _white;
+
+    /// <summary>Makes a pipeline and all its objects, releasing what was made when Direct3D 12 rejects one.</summary>
+    /// <param name="device">The device.</param>
+    /// <returns>The pipeline.</returns>
+    /// <exception cref="InvalidOperationException">Direct3D 12 rejected one of the objects.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Direct3D12Pipeline Create(Direct3D12Device device) =>
+        DisposeOnFailure.Run(new Direct3D12Pipeline(device), static pipeline => pipeline.Build());
 
     /// <inheritdoc/>
     public void Dispose()
@@ -218,23 +226,15 @@ internal sealed unsafe class Direct3D12Pipeline : IDisposable
         _signature = 0;
     }
 
-    /// <summary>Makes a pipeline and all its objects, releasing what was made when Direct3D 12 rejects one.</summary>
-    /// <param name="device">The device.</param>
-    /// <returns>The pipeline.</returns>
-    /// <exception cref="InvalidOperationException">Direct3D 12 rejected one of the objects.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static Direct3D12Pipeline Create(Direct3D12Device device) =>
-        DisposeOnFailure.Run(new Direct3D12Pipeline(device), static pipeline => pipeline.Build());
-
     /// <summary>Marks the white texture as written, once the frame has recorded its upload.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void WhiteWritten() => _whitePending = false;
+    public void WhiteWritten() => _whitePending = false;
 
     /// <summary>Makes the buffers and the view heap big enough for a frame. The GPU must be idle, as it is between frames.</summary>
     /// <param name="vertexCount">The vertices of the frame.</param>
     /// <param name="viewCount">The texture views the frame writes, including the white one.</param>
     /// <exception cref="InvalidOperationException">Direct3D 12 could not make a larger buffer or heap.</exception>
-    internal void Reserve(int vertexCount, int viewCount)
+    public void Reserve(int vertexCount, int viewCount)
     {
         _vertices.Ensure(vertexCount * sizeof(QuadVertex));
         if (viewCount <= _descriptorCapacity)
@@ -250,7 +250,7 @@ internal sealed unsafe class Direct3D12Pipeline : IDisposable
 
     /// <summary>Records everything a frame draws with and copies the frame's vertices into the vertex buffer.</summary>
     /// <param name="vertices">The vertices of the frame.</param>
-    internal void BeginFrame(ReadOnlySpan<QuadVertex> vertices)
+    public void BeginFrame(ReadOnlySpan<QuadVertex> vertices)
     {
         var list = _device.List;
         if (!vertices.IsEmpty)
@@ -277,18 +277,18 @@ internal sealed unsafe class Direct3D12Pipeline : IDisposable
     /// <param name="slot">The slot, which the draw that follows binds.</param>
     /// <param name="texture">The ID3D12Resource.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void WriteView(int slot, ulong texture) =>
+    public void WriteView(int slot, ulong texture) =>
         Direct3D12Calls.CreateShaderResourceView(_device.Device, (void*)texture, _resourceStart + (nuint)(slot * (int)_resourceStride));
 
     /// <summary>Binds the texture view of a slot for the draws that follow.</summary>
     /// <param name="slot">The slot.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void BindView(int slot) => CommandListCalls.SetRootTable(_device.List, TextureParameter, _resourceGpuStart + (ulong)(slot * (long)_resourceStride));
+    public void BindView(int slot) => CommandListCalls.SetRootTable(_device.List, TextureParameter, _resourceGpuStart + (ulong)(slot * (long)_resourceStride));
 
     /// <summary>Binds one of the two samplers for the draws that follow.</summary>
     /// <param name="smooth">True for the one that blends the four nearest texels, false for the nearest.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void BindSampler(bool smooth) => CommandListCalls.SetRootTable(_device.List, SamplerParameter, _samplerGpuStart + (smooth ? _samplerStride : 0));
+    public void BindSampler(bool smooth) => CommandListCalls.SetRootTable(_device.List, SamplerParameter, _samplerGpuStart + (smooth ? _samplerStride : 0));
 
     /// <summary>Gets the address of static data.</summary>
     /// <param name="data">A UTF-8 literal or a static array property, whose bytes sit in the assembly image.</param>

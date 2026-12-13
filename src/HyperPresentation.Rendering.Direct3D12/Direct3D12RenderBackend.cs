@@ -77,7 +77,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
     public SurfaceSize Size { get; private set; }
 
     /// <summary>Gets the quads of the frame being drawn.</summary>
-    internal QuadBatcher<Direct3D12TileSurface> Quads => _quads;
+    public QuadBatcher<Direct3D12TileSurface> Quads => _quads;
 
     /// <inheritdoc/>
     public void Resize(in SurfaceSize size)
@@ -128,7 +128,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
     }
 
     /// <summary>Draws the gathered runs and finishes the frame.</summary>
-    internal void Present()
+    public void Present()
     {
         if (Size.IsEmpty || !IsAlive || !_device.HasTarget)
         {

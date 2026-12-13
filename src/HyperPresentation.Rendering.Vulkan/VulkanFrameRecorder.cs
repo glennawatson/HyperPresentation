@@ -8,7 +8,7 @@ using HyperPresentation.Rendering.Vulkan.Interop;
 namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>Turns the operations of a frame into GPU work: uploads the tiles that changed, then draws everything in one render pass.</summary>
-internal static unsafe class VulkanFrameRecorder
+public static unsafe class VulkanFrameRecorder
 {
     /// <summary>The bytes per pixel.</summary>
     private const int BytesPerPixel = 4;
@@ -48,7 +48,7 @@ internal static unsafe class VulkanFrameRecorder
     /// <param name="window">The window the finished frame is shown in, or <see langword="null"/> when the frame is only read back.</param>
     /// <returns><see langword="true"/> when the target already held this frame, so the scene was not drawn again.</returns>
     /// <exception cref="InvalidOperationException">The GPU failed.</exception>
-    internal static bool Render(VulkanFrameResources frame, List<VulkanDrawOp> ops, List<VulkanDrawOp>? previous, List<VulkanTileSurface> uploads, IVulkanFrameOutput? window)
+    public static bool Render(VulkanFrameResources frame, List<VulkanDrawOp> ops, List<VulkanDrawOp>? previous, List<VulkanTileSurface> uploads, IVulkanFrameOutput? window)
     {
         var total = PrepareTiles(frame, ops, uploads);
 

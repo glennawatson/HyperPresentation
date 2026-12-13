@@ -3,14 +3,14 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Platform.Linux.DBus;
 using TUnit.Core.Interfaces;
-using Tmds.DBus.Protocol;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
 
 /// <summary>
 /// The private D-Bus daemon that is the session bus of the whole test process, with the fake accessibility services a test starts on it.
-/// The D-Bus library reads the session bus address once and keeps it, so every test in the process has to use the same daemon.
+/// Every test in the process shares the one daemon the session hook starts, as the process has one session bus address.
 /// </summary>
 [DebuggerDisplay("AccessibilityBusFixture: {Bus?.Address}")]
 public sealed class AccessibilityBusFixture : IAsyncInitializer
@@ -39,7 +39,7 @@ public sealed class AccessibilityBusFixture : IAsyncInitializer
     {
         using var timeout = new CancellationTokenSource(FreeTimeout);
         using var timer = new PeriodicTimer(FreeCheck);
-        while (await HasOwnerAsync(connection, name).ConfigureAwait(false))
+        while (await BusNames.HasOwnerAsync(connection, name).ConfigureAwait(false))
         {
             _ = await timer.WaitForNextTickAsync(timeout.Token).ConfigureAwait(false);
         }
@@ -70,23 +70,6 @@ public sealed class AccessibilityBusFixture : IAsyncInitializer
         await WaitUntilFreeAsync(connection, "org.a11y.atspi.Registry").ConfigureAwait(false);
         var registry = await FakeAccessibilityServices.StartRegistryAsync(connection).ConfigureAwait(false);
         return new(connection, registry);
-    }
-
-    /// <summary>Asks the bus whether a name has an owner.</summary>
-    /// <param name="connection">A connection to the bus.</param>
-    /// <param name="name">The well known name.</param>
-    /// <returns>Whether the name has an owner.</returns>
-    private static Task<bool> HasOwnerAsync(DBusConnection connection, string name)
-    {
-        MessageBuffer message;
-        using (var writer = connection.GetMessageWriter())
-        {
-            writer.WriteMethodCallHeader("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner", "s");
-            writer.WriteString(name);
-            message = writer.CreateMessage();
-        }
-
-        return connection.CallMethodAsync(message, static (reply, _) => reply.GetBodyReader().ReadBool());
     }
 
     /// <summary>A fake service and the connection that owns its name.</summary>

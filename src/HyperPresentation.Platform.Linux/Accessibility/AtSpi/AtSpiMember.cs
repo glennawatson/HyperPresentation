@@ -12,4 +12,4 @@ namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 /// <param name="Output">The D-Bus signature of the result; for a property it is the type of the value.</param>
 /// <param name="IsProperty">Whether the member is a read only property rather than a method.</param>
 [DebuggerDisplay("AtSpiMember: {Name} ({Input}) -> {Output}")]
-internal readonly record struct AtSpiMember(string Name, string Input, string Output, bool IsProperty);
+public readonly record struct AtSpiMember(string Name, string Input, string Output, bool IsProperty);

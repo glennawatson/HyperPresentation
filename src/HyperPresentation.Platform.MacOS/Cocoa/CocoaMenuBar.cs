@@ -16,7 +16,7 @@ namespace HyperPresentation.Platform.MacOS.Cocoa;
 /// the menus' delegate calls and the items' actions and hands them to this object.
 /// </summary>
 [DebuggerDisplay("CocoaMenuBar: {_menus.Count} menus")]
-internal sealed class CocoaMenuBar : IDisposable
+public sealed class CocoaMenuBar : IDisposable
 {
     /// <summary>The selector an app item sends.</summary>
     private static readonly Selector ItemChosen = new("itemChosen:");
@@ -44,7 +44,7 @@ internal sealed class CocoaMenuBar : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="CocoaMenuBar"/> class.</summary>
     /// <param name="quit">Asks the window to close, asking first about unsaved changes.</param>
-    internal CocoaMenuBar(Action quit) => _quit = quit;
+    public CocoaMenuBar(Action quit) => _quit = quit;
 
     /// <inheritdoc/>
     public void Dispose()
@@ -61,7 +61,7 @@ internal sealed class CocoaMenuBar : IDisposable
     /// <param name="titles">The app's menus' names.</param>
     /// <param name="build">Makes each menu's entries.</param>
     /// <param name="words">The words of the application menu.</param>
-    internal void Show(NSApplication application, IReadOnlyList<string> titles, Func<int, NativeMenuItem[]> build, NativeAppMenu words)
+    public void Show(NSApplication application, IReadOnlyList<string> titles, Func<int, NativeMenuItem[]> build, NativeAppMenu words)
     {
         _build = build;
         _target ??= new(new(Fill, Choose, Quit));
@@ -81,9 +81,19 @@ internal sealed class CocoaMenuBar : IDisposable
         _mainMenu = mainMenu;
     }
 
+    /// <summary>Puts these menus back on the menu bar when another window's menus replaced them, as when the user returns to this window.</summary>
+    /// <param name="application">The application object.</param>
+    public void Restore(NSApplication application)
+    {
+        if (_mainMenu is { } mainMenu && application.MainMenu?.Handle != mainMenu.Handle)
+        {
+            application.MainMenu = mainMenu;
+        }
+    }
+
     /// <summary>Fills one of the app's menus with its entries as they are now.</summary>
     /// <param name="menu">The menu.</param>
-    internal void Fill(NSMenu menu)
+    public void Fill(NSMenu menu)
     {
         if (!_menus.TryGetValue(menu, out var index))
         {
@@ -98,7 +108,7 @@ internal sealed class CocoaMenuBar : IDisposable
 
     /// <summary>Runs the action of a chosen item.</summary>
     /// <param name="tag">The item's tag, its place in the actions.</param>
-    internal void Choose(nint tag)
+    public void Choose(nint tag)
     {
         if ((ulong)tag < (ulong)_actions.Count)
         {
@@ -108,7 +118,7 @@ internal sealed class CocoaMenuBar : IDisposable
 
     /// <summary>Asks the window to close, as Quit does.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void Quit() => _quit();
+    public void Quit() => _quit();
 
     /// <summary>Makes an empty menu whose items are enabled as the app says rather than by AppKit.</summary>
     /// <param name="title">The menu's name.</param>

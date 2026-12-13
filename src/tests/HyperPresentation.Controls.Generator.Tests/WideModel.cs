@@ -15,8 +15,12 @@ internal static class WideModel
 
         public interface IFace { string FromFace { get; } }
 
+        public enum Paper : byte { A4, Letter, Legal }
+
         public sealed class Wide : BaseModel, IFace
         {
+            public Paper Sheet { get; set; }
+            public ReactiveUI.Primitives.Signals.Signal<Paper> Sheets { get; } = new();
             string IFace.FromFace => "";
             public string this[int index] => "";
             public static string Shared { get; set; } = "";
@@ -25,6 +29,7 @@ internal static class WideModel
             public bool Off;
             public bool On { get; set; }
             public int Count { get; set; }
+            public decimal Price { get; set; }
             public double Size { get; set; }
             public double Fixed { get; init; }
             public double Locked { get; }
@@ -79,5 +84,5 @@ internal static class WideModel
     /// <summary>Runs the generator over a root element bound to the wide model.</summary>
     /// <param name="root">The root element's JSON.</param>
     /// <returns>The outcome.</returns>
-    internal static GeneratorOutcome Run(string root) => GeneratorRun.Run(Layout(root), Source);
+    internal static Task<GeneratorOutcome> Run(string root) => GeneratorRun.Run(Layout(root), Source);
 }

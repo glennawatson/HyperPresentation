@@ -10,4 +10,4 @@ namespace HyperPresentation.Text;
 /// <param name="Text">The text.</param>
 /// <param name="Style">The style.</param>
 [DebuggerDisplay("TextWidthKey: {Text}")]
-internal readonly record struct TextWidthKey(string Text, TextStyle Style);
+public readonly record struct TextWidthKey(string Text, TextStyle Style);

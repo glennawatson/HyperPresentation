@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
-using HyperPresentation.Controls.Elements;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -79,25 +78,34 @@ internal static class GeneratorRun
     /// <returns>The compilation.</returns>
     internal static CSharpCompilation CompileWithoutLibraries(params string[] sources) => CompileWith("Empty", [], sources);
 
-    /// <summary>Runs the generator over one layout file.</summary>
+    /// <summary>Runs the generators and the layout analyzer over one layout file.</summary>
     /// <param name="layout">The layout file's text.</param>
     /// <param name="sources">The project's C# files.</param>
-    /// <returns>What the generator reported, and the compilation with what it wrote.</returns>
-    internal static GeneratorOutcome Run(string layout, params string[] sources) => RunFiles([new LayoutText(LayoutPath, layout)], sources);
+    /// <returns>What the analyzer and the generators reported, and the compilation with what the generators wrote.</returns>
+    internal static Task<GeneratorOutcome> Run(string layout, params string[] sources) => RunFiles([new LayoutText(LayoutPath, layout)], sources);
 
-    /// <summary>Runs the generator over additional files.</summary>
+    /// <summary>Runs the generators and the layout analyzer over additional files.</summary>
     /// <param name="files">The additional files.</param>
     /// <param name="sources">The project's C# files.</param>
-    /// <returns>What the generator reported, and the compilation with what it wrote.</returns>
-    internal static GeneratorOutcome RunFiles(ImmutableArray<AdditionalText> files, params string[] sources)
+    /// <returns>What the analyzer and the generators reported, and the compilation with what the generators wrote.</returns>
+    internal static Task<GeneratorOutcome> RunFiles(ImmutableArray<AdditionalText> files, params string[] sources) => RunFiles(files, new([]), sources);
+
+    /// <summary>Runs the generators and the layout analyzer over additional files in a project with MSBuild properties.</summary>
+    /// <param name="files">The additional files.</param>
+    /// <param name="properties">The project's properties.</param>
+    /// <param name="sources">The project's C# files.</param>
+    /// <returns>What the analyzer and the generators reported, and the compilation with what the generators wrote.</returns>
+    internal static async Task<GeneratorOutcome> RunFiles(ImmutableArray<AdditionalText> files, ProjectProperties properties, params string[] sources)
     {
         var compilation = Compile(sources);
         var driver = CSharpGeneratorDriver.Create(
             [new LayoutGenerator().AsSourceGenerator(), new ElementGenerator().AsSourceGenerator()],
             files,
-            Options);
-        _ = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var problems);
-        return new(problems, output);
+            Options,
+            properties);
+        _ = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var generated);
+        var analyzed = await compilation.WithAnalyzers([new LayoutAnalyzer()], new AnalyzerOptions(files, properties)).GetAnalyzerDiagnosticsAsync();
+        return new(analyzed, generated, output);
     }
 
     /// <summary>Runs the view analyzer over a compilation.</summary>
@@ -133,8 +141,8 @@ internal static class GeneratorRun
             references.Add(MetadataReference.CreateFromFile(path));
         }
 
-        var beside = Path.GetDirectoryName(typeof(IElement).Assembly.Location)!;
-        foreach (var path in Directory.GetFiles(beside, "*.dll"))
+        // The test's own folder holds the toolkit's assemblies, copied there by the project references.
+        foreach (var path in Directory.GetFiles(AppContext.BaseDirectory, "*.dll"))
         {
             var name = Path.GetFileName(path);
             if (name.StartsWith("HyperPresentation.", StringComparison.Ordinal) || name.StartsWith("ReactiveUI.", StringComparison.Ordinal))

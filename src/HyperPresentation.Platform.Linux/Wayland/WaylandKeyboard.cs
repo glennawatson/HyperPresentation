@@ -15,7 +15,7 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 /// HyperPresentation keys and typed characters by the user's layout, and by key position only when no layout could be read.
 /// </summary>
 [DebuggerDisplay("WaylandKeyboard: group {_group}")]
-internal sealed class WaylandKeyboard
+public sealed class WaylandKeyboard
 {
     /// <summary>The XKB key code of a kernel key code is this much larger.</summary>
     private const uint KeycodeOffset = 8;
@@ -69,20 +69,20 @@ internal sealed class WaylandKeyboard
     private int _group;
 
     /// <summary>Gets the modifier keys held, as <see cref="KeyModifiers"/> bits.</summary>
-    internal uint Modifiers { get; private set; }
+    public uint Modifiers { get; private set; }
 
     /// <summary>Tells whether an error means the key map could not be read or named, so keys fall back to their positions.</summary>
     /// <param name="error">The error.</param>
     /// <returns><see langword="true"/> for a file that cannot be read or a missing libX11.</returns>
     /// <remarks>.NET 10 reports a file that cannot be read at a position, such as a pipe, as not supported rather than as an I/O error.</remarks>
-    internal static bool IsMapFailure(Exception error) =>
+    public static bool IsMapFailure(Exception error) =>
         error is IOException or UnauthorizedAccessException or NotSupportedException or DllNotFoundException or EntryPointNotFoundException;
 
     /// <summary>Reads the layout from the file the compositor sent, and closes the file.</summary>
     /// <param name="descriptor">The file descriptor.</param>
     /// <param name="format">The wl_keyboard key map format.</param>
     /// <param name="size">The bytes in the file.</param>
-    internal void LoadKeymap(int descriptor, uint format, uint size)
+    public void LoadKeymap(int descriptor, uint format, uint size)
     {
         using var file = new SafeFileHandle(descriptor, true);
         _keymap = null;
@@ -119,7 +119,7 @@ internal sealed class WaylandKeyboard
     /// <param name="latched">The modifiers latched for the next key.</param>
     /// <param name="locked">The modifiers locked on.</param>
     /// <param name="group">The layout group in use.</param>
-    internal void SetModifiers(uint depressed, uint latched, uint locked, uint group)
+    public void SetModifiers(uint depressed, uint latched, uint locked, uint group)
     {
         _held = depressed | latched;
         _locked = locked;
@@ -132,7 +132,7 @@ internal sealed class WaylandKeyboard
     /// <summary>Finds the app key of a key.</summary>
     /// <param name="code">The kernel's key code.</param>
     /// <returns>The key.</returns>
-    internal Key ToKey(uint code)
+    public Key ToKey(uint code)
     {
         if (_keymap is not { } keymap)
         {
@@ -150,7 +150,7 @@ internal sealed class WaylandKeyboard
     /// <summary>Finds the character a key types with the modifiers held.</summary>
     /// <param name="code">The kernel's key code.</param>
     /// <returns>The Unicode scalar value, or 0 when the key types nothing.</returns>
-    internal uint ToScalar(uint code)
+    public uint ToScalar(uint code)
     {
         var shift = (_held & ShiftMask) != 0;
         if (_keymap is not { } keymap)

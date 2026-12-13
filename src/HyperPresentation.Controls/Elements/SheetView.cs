@@ -34,6 +34,15 @@ public sealed partial class SheetView
     /// <summary>Signals each sheet the user scrolls to.</summary>
     private readonly Signal<int> _sheetChanged = new();
 
+    /// <summary>Signals each point on a sheet the user clicks.</summary>
+    private readonly Signal<SheetPoint> _clicked = new();
+
+    /// <summary>Signals each point a context menu is asked for, before it opens.</summary>
+    private readonly Signal<SheetPoint> _contextRequested = new();
+
+    /// <summary>Signals each span the user drags over the sheets while choosing.</summary>
+    private readonly Signal<SheetSpan> _spanChosen = new();
+
     /// <summary>Follows the renderer's finished tiles.</summary>
     private IDisposable? _arrivals;
 
@@ -95,6 +104,13 @@ public sealed partial class SheetView
         set => SetPaint(ref field, value);
     }
 
+    /// <summary>Gets or sets the areas drawn over the sheets, such as the matches of a search, in any order.</summary>
+    public SheetMark[] Marks
+    {
+        get;
+        set => SetPaint(ref field, value ?? []);
+    } = [];
+
     /// <summary>Gets or sets the paper and ink the sheets are rendered in.</summary>
     public SheetTone Tone
     {
@@ -107,6 +123,36 @@ public sealed partial class SheetView
             }
         }
     } = SheetTone.None;
+
+    /// <summary>
+    /// Gets or sets an area the view zooms and scrolls to fill itself with, as a zoom to area tool asks; the view lets go of a fit and
+    /// signals the zoom as the user's. An area on no sheet or with no room does nothing.
+    /// </summary>
+    public SheetArea ShownArea
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            PendingArea = value.IsUsable ? value : null;
+            Invalidate(false);
+        }
+    }
+
+    /// <summary>Gets the area the next settle fills the view with, or <see langword="null"/>.</summary>
+    public SheetArea? PendingArea { get; internal set; }
+
+    /// <summary>Gets or sets what a drag with the main button does: move the sheets, or choose a span over them.</summary>
+    public SheetPointerMode PointerMode
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
 
     /// <summary>Gets or sets how the sheets are set out.</summary>
     public SheetArrangement Arrangement
@@ -155,6 +201,7 @@ public sealed partial class SheetView
     }
 
     /// <summary>Gets or sets what screen readers call the view, such as the document's title.</summary>
+    [DisplayText]
     public string Label
     {
         get;
@@ -167,71 +214,89 @@ public sealed partial class SheetView
     /// <summary>Gets the sheets the user scrolls to.</summary>
     public IObservable<int> CurrentSheetChanged => _sheetChanged;
 
+    /// <summary>Gets the points on sheets the user clicks without dragging, in sheet units from the sheet's top left corner.</summary>
+    public IObservable<SheetPoint> SheetClicked => _clicked;
+
+    /// <summary>
+    /// Gets the points a context menu is asked for, by a right click or from the keyboard at the middle of the view, signalled before
+    /// the menu opens so a view model can fill the menu for what is under the point. A point beside the sheets is on no sheet.
+    /// </summary>
+    public IObservable<SheetPoint> ContextRequested => _contextRequested;
+
+    /// <summary>
+    /// Gets the spans the user drags while <see cref="PointerMode"/> chooses: one as the pointer moves, then a finished one when the
+    /// button is let go. A press and release in one place is a click instead.
+    /// </summary>
+    public IObservable<SheetSpan> SpanChosen => _spanChosen;
+
+    /// <summary>Gets the point a drag that chooses started on.</summary>
+    public SheetPoint ChooseStart { get; internal set; }
+
     /// <summary>Gets the layout of the sheets, made again in place as the zoom, the arrangement or the width changes.</summary>
     public SheetLayout Layout { get; } = new();
 
     /// <summary>Gets the generation the view's render requests carry, so requests for a view no longer shown are dropped.</summary>
-    internal RenderClient Client { get; } = new();
+    public RenderClient Client { get; } = new();
 
-    /// <summary>Gets or sets how far the layout is scrolled across, in device pixels.</summary>
-    internal double ScrollX { get; set; }
+    /// <summary>Gets how far the layout is scrolled across, in device pixels.</summary>
+    public double ScrollX { get; internal set; }
 
-    /// <summary>Gets or sets how far the layout is scrolled down, in device pixels.</summary>
-    internal double ScrollY { get; set; }
+    /// <summary>Gets how far the layout is scrolled down, in device pixels.</summary>
+    public double ScrollY { get; internal set; }
 
-    /// <summary>Gets or sets the point across the view held still when the layout changes, or NaN for the middle.</summary>
-    internal double AnchorX { get; set; } = double.NaN;
+    /// <summary>Gets the point across the view held still when the layout changes, or NaN for the middle.</summary>
+    public double AnchorX { get; internal set; } = double.NaN;
 
-    /// <summary>Gets or sets the point down the view held still when the layout changes, or NaN for the middle.</summary>
-    internal double AnchorY { get; set; } = double.NaN;
+    /// <summary>Gets the point down the view held still when the layout changes, or NaN for the middle.</summary>
+    public double AnchorY { get; internal set; } = double.NaN;
 
-    /// <summary>Gets or sets the sheet code asked to scroll to, or -1.</summary>
-    internal int PendingSheet { get; set; } = -1;
+    /// <summary>Gets the sheet code asked to scroll to, or -1.</summary>
+    public int PendingSheet { get; internal set; } = -1;
 
-    /// <summary>Gets or sets the zoom easing now, or the last one.</summary>
-    internal SheetZoomEase Ease { get; set; }
+    /// <summary>Gets the zoom easing now, or the last one.</summary>
+    public SheetZoomEase Ease { get; internal set; }
 
-    /// <summary>Gets or sets what the last frame's render requests were made for.</summary>
-    internal SheetViewStamp Requested { get; set; }
+    /// <summary>Gets what the last frame's render requests were made for.</summary>
+    public SheetViewStamp Requested { get; internal set; }
 
-    /// <summary>Gets or sets what the last frame's look-ahead depended on.</summary>
-    internal SheetFrameStamp LastLookAhead { get; set; }
+    /// <summary>Gets what the last frame's look-ahead depended on.</summary>
+    public SheetFrameStamp LastLookAhead { get; internal set; }
 
-    /// <summary>Gets or sets a value indicating whether the last frame asked for nothing ahead.</summary>
-    internal bool LookAheadSettled { get; set; }
+    /// <summary>Gets a value indicating whether the last frame asked for nothing ahead.</summary>
+    public bool LookAheadSettled { get; internal set; }
 
-    /// <summary>Gets or sets a value indicating whether this frame skips the look-ahead.</summary>
-    internal bool SkipLookAhead { get; set; }
+    /// <summary>Gets a value indicating whether this frame skips the look-ahead.</summary>
+    public bool SkipLookAhead { get; internal set; }
 
-    /// <summary>Gets or sets the render requests made in the frame.</summary>
-    internal int Requests { get; set; }
+    /// <summary>Gets the render requests made in the frame.</summary>
+    public int Requests { get; internal set; }
 
-    /// <summary>Gets or sets the scale of the last frame whose sheets in view were all sharp, drawn while newer tiles render.</summary>
-    internal float FallbackScale { get; set; }
+    /// <summary>Gets the scale of the last frame whose sheets in view were all sharp, drawn while newer tiles render.</summary>
+    public float FallbackScale { get; internal set; }
 
-    /// <summary>Gets or sets a value indicating whether every sheet in view had its sharp tiles in the frame being drawn.</summary>
-    internal bool FrameComplete { get; set; }
+    /// <summary>Gets a value indicating whether every sheet in view had its sharp tiles in the frame being drawn.</summary>
+    public bool FrameComplete { get; internal set; }
 
-    /// <summary>Gets or sets the top of the view at the last frame, to tell which way the reader scrolls.</summary>
-    internal double LastTop { get; set; }
+    /// <summary>Gets the top of the view at the last frame, to tell which way the reader scrolls.</summary>
+    public double LastTop { get; internal set; }
 
-    /// <summary>Gets or sets a value indicating whether the reader last scrolled towards the end.</summary>
-    internal bool ScrollingDown { get; set; } = true;
+    /// <summary>Gets a value indicating whether the reader last scrolled towards the end.</summary>
+    public bool ScrollingDown { get; internal set; } = true;
 
-    /// <summary>Gets or sets what a drag on the view moves.</summary>
-    internal SheetDrag Dragging { get; set; }
+    /// <summary>Gets what a drag on the view moves.</summary>
+    public SheetDrag Dragging { get; internal set; }
 
-    /// <summary>Gets or sets where the drag started, across.</summary>
-    internal double DragX { get; set; }
+    /// <summary>Gets where the drag started, across.</summary>
+    public double DragX { get; internal set; }
 
-    /// <summary>Gets or sets where the drag started, down.</summary>
-    internal double DragY { get; set; }
+    /// <summary>Gets where the drag started, down.</summary>
+    public double DragY { get; internal set; }
 
-    /// <summary>Gets or sets the scroll across when the drag started.</summary>
-    internal double DragScrollX { get; set; }
+    /// <summary>Gets the scroll across when the drag started.</summary>
+    public double DragScrollX { get; internal set; }
 
-    /// <summary>Gets or sets the scroll down when the drag started.</summary>
-    internal double DragScrollY { get; set; }
+    /// <summary>Gets the scroll down when the drag started.</summary>
+    public double DragScrollY { get; internal set; }
 
     /// <summary>Zooms as the user would, holding the middle of the view still, lets go of a fit, and signals.</summary>
     /// <param name="zoom">The new zoom.</param>
@@ -266,11 +331,11 @@ public sealed partial class SheetView
 
     /// <summary>Records the sheet a jump from code ended on, which signals nothing, as the jump itself does not.</summary>
     /// <param name="sheet">The sheet.</param>
-    internal void Arrived(int sheet) => _sheet = sheet;
+    public void Arrived(int sheet) => _sheet = sheet;
 
     /// <summary>Records the sheet in the middle of the view as the user reached it, and signals.</summary>
     /// <param name="sheet">The sheet.</param>
-    internal void Reached(int sheet)
+    public void Reached(int sheet)
     {
         if (sheet == _sheet || sheet < 0)
         {
@@ -281,9 +346,45 @@ public sealed partial class SheetView
         _sheetChanged.OnNext(sheet);
     }
 
+    /// <summary>Signals a click on a sheet, as a press and release in one place does; a point on no sheet signals nothing.</summary>
+    /// <param name="point">The point on the sheet.</param>
+    public void Clicked(SheetPoint point)
+    {
+        if (!point.IsOnSheet || !IsEnabled)
+        {
+            return;
+        }
+
+        _clicked.OnNext(point);
+    }
+
+    /// <summary>Signals a span the user drags over the sheets.</summary>
+    /// <param name="span">The span.</param>
+    public void Chose(SheetSpan span)
+    {
+        if (!IsEnabled)
+        {
+            return;
+        }
+
+        _spanChosen.OnNext(span);
+    }
+
+    /// <summary>Signals that a context menu is asked for at a point, before it opens.</summary>
+    /// <param name="point">The point, on a sheet or beside them.</param>
+    public void AskContextAt(SheetPoint point)
+    {
+        if (!IsEnabled)
+        {
+            return;
+        }
+
+        _contextRequested.OnNext(point);
+    }
+
     /// <summary>Records a zoom the user reached by easing or a fit they let go of, and signals.</summary>
     /// <param name="zoom">The zoom.</param>
-    internal void Zoomed(double zoom)
+    public void Zoomed(double zoom)
     {
         Zoom = zoom;
         _zoomChanged.OnNext(_zoom);
@@ -291,7 +392,7 @@ public sealed partial class SheetView
 
     /// <summary>Sets the zoom the layout follows, as a fit or an easing step does, without signalling.</summary>
     /// <param name="zoom">The zoom.</param>
-    internal void Follow(double zoom) => _zoom = Math.Clamp(zoom, LeastZoom, MostZoom);
+    public void Follow(double zoom) => _zoom = Math.Clamp(zoom, LeastZoom, MostZoom);
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()
@@ -302,5 +403,11 @@ public sealed partial class SheetView
         _zoomChanged.Dispose();
         _sheetChanged.OnCompleted();
         _sheetChanged.Dispose();
+        _clicked.OnCompleted();
+        _clicked.Dispose();
+        _contextRequested.OnCompleted();
+        _contextRequested.Dispose();
+        _spanChosen.OnCompleted();
+        _spanChosen.Dispose();
     }
 }

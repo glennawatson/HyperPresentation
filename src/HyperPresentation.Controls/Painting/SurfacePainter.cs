@@ -41,9 +41,17 @@ public static class SurfacePainter
     public static void Group(IFramePass pass, ControlLook look, in LayoutRect bounds)
     {
         ArgumentNullException.ThrowIfNull(look);
+        ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, GroupFill(look), Shades.Separator(look.Palette.Window), look.Metrics.Line);
+    }
+
+    /// <summary>Gets the faint tint a group frame is filled with.</summary>
+    /// <param name="look">The look.</param>
+    /// <returns>The colour.</returns>
+    public static uint GroupFill(ControlLook look)
+    {
+        ArgumentNullException.ThrowIfNull(look);
         var window = look.Palette.Window;
-        var fill = ColorMath.Mix(window.Background, window.Foreground, GroupTint);
-        ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, fill, Shades.Separator(window), look.Metrics.Line);
+        return ColorMath.Mix(window.Background, window.Foreground, GroupTint);
     }
 
     /// <summary>Draws a card: a box on the view's background with a fine edge and a soft shadow under it.</summary>

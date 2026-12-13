@@ -7,7 +7,7 @@ using HyperPresentation.Rendering.Vulkan.Interop;
 namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>Allocates, fills and frees the descriptor sets that let the tile shader sample a tile image.</summary>
-internal static unsafe class VulkanDescriptors
+public static unsafe class VulkanDescriptors
 {
     /// <summary>A size that holds any structure built here.</summary>
     private const int StructSize = 96;
@@ -17,7 +17,7 @@ internal static unsafe class VulkanDescriptors
     /// <param name="pipelines">The pipelines that own the pool and the set layout.</param>
     /// <returns>The set.</returns>
     /// <exception cref="InvalidOperationException">The pool is full.</exception>
-    internal static ulong Allocate(VulkanContext context, VulkanPipelines pipelines)
+    public static ulong Allocate(VulkanContext context, VulkanPipelines pipelines)
     {
         var layout = pipelines.SetLayout;
         byte* info = stackalloc byte[StructSize];
@@ -36,7 +36,7 @@ internal static unsafe class VulkanDescriptors
     /// <param name="set">The descriptor set.</param>
     /// <param name="sampler">The sampler.</param>
     /// <param name="view">The image view.</param>
-    internal static void Write(VulkanContext context, ulong set, ulong sampler, ulong view)
+    public static void Write(VulkanContext context, ulong set, ulong sampler, ulong view)
     {
         byte* image = stackalloc byte[StructSize];
         var imageWriter = new VkWriter(new(image, StructSize));
@@ -64,7 +64,7 @@ internal static unsafe class VulkanDescriptors
     /// <param name="pipelines">The pipelines that own the pool.</param>
     /// <param name="first">The first set, or zero.</param>
     /// <param name="second">The second set, or zero.</param>
-    internal static void Free(VulkanContext context, VulkanPipelines pipelines, ulong first, ulong second)
+    public static void Free(VulkanContext context, VulkanPipelines pipelines, ulong first, ulong second)
     {
         ulong* sets = stackalloc ulong[] { first, second };
         _ = NativeMethods.FreeDescriptorSets(context.Device, pipelines.DescriptorPool, VkEnums.SetsPerTile, sets);

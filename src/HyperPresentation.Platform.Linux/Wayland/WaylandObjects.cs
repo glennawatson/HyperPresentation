@@ -5,56 +5,57 @@
 namespace HyperPresentation.Platform.Linux.Wayland;
 
 /// <summary>The object ids of one window's protocol objects. An id of zero means the object does not exist yet.</summary>
-internal sealed class WaylandObjects
+[System.Diagnostics.DebuggerDisplay("WaylandObjects: surface {Surface}, toplevel {Toplevel}")]
+public sealed class WaylandObjects
 {
     /// <summary>Gets or sets the wl_registry id.</summary>
-    internal uint Registry { get; set; }
+    public uint Registry { get; set; }
 
     /// <summary>Gets or sets the sync wl_callback id.</summary>
-    internal uint Callback { get; set; }
+    public uint Callback { get; set; }
 
     /// <summary>Gets or sets the wl_compositor id.</summary>
-    internal uint Compositor { get; set; }
+    public uint Compositor { get; set; }
 
     /// <summary>Gets or sets the wl_shm id.</summary>
-    internal uint Shm { get; set; }
+    public uint Shm { get; set; }
 
     /// <summary>Gets or sets the xdg_wm_base id.</summary>
-    internal uint WmBase { get; set; }
+    public uint WmBase { get; set; }
 
     /// <summary>Gets or sets the wl_seat id.</summary>
-    internal uint Seat { get; set; }
+    public uint Seat { get; set; }
 
     /// <summary>Gets or sets the wl_surface id.</summary>
-    internal uint Surface { get; set; }
+    public uint Surface { get; set; }
 
     /// <summary>Gets or sets the xdg_surface id.</summary>
-    internal uint XdgSurface { get; set; }
+    public uint XdgSurface { get; set; }
 
     /// <summary>Gets or sets the zxdg_toplevel_decoration_v1 id, 0 when the compositor was not asked to draw the frame.</summary>
-    internal uint Decoration { get; set; }
+    public uint Decoration { get; set; }
 
     /// <summary>Gets or sets the xdg_toplevel id.</summary>
-    internal uint Toplevel { get; set; }
+    public uint Toplevel { get; set; }
 
     /// <summary>Gets or sets the wl_pointer id.</summary>
-    internal uint Pointer { get; set; }
+    public uint Pointer { get; set; }
 
     /// <summary>Gets or sets the wp_cursor_shape_manager_v1 id, 0 when the compositor cannot set pointer shapes by name.</summary>
-    internal uint CursorShapes { get; set; }
+    public uint CursorShapes { get; set; }
 
     /// <summary>Gets or sets the wp_cursor_shape_device_v1 id of the pointer, 0 until there is a pointer and a manager.</summary>
-    internal uint CursorDevice { get; set; }
+    public uint CursorDevice { get; set; }
 
     /// <summary>Gets or sets the wl_keyboard id.</summary>
-    internal uint Keyboard { get; set; }
+    public uint Keyboard { get; set; }
 
     /// <summary>Gets or sets the wl_output id, 0 when the compositor offers no display that reports a scale.</summary>
-    internal uint Output { get; set; }
+    public uint Output { get; set; }
 
     /// <summary>Gets or sets the wp_fractional_scale_v1 id of the surface, 0 when the compositor only reports whole-number scales.</summary>
-    internal uint FractionalScale { get; set; }
+    public uint FractionalScale { get; set; }
 
     /// <summary>Gets or sets the wp_viewport id of the surface, 0 when the surface is shown at its buffer's size.</summary>
-    internal uint Viewport { get; set; }
+    public uint Viewport { get; set; }
 }

@@ -15,7 +15,7 @@ namespace HyperPresentation.Controls.Elements;
 /// Wraps, draws and moves through a multi-line text field. Lines are wrapped once per text and width and kept on the field,
 /// so a frame only draws the lines in view.
 /// </summary>
-internal static class ElementTextArea
+public static class ElementTextArea
 {
     /// <summary>The share of the text size a line break is drawn as when a selection runs over it.</summary>
     private const double BreakShare = 0.5;
@@ -27,7 +27,7 @@ internal static class ElementTextArea
     /// <param name="look">The look.</param>
     /// <param name="field">The field.</param>
     /// <returns>The size.</returns>
-    internal static ControlSize Measure(ControlLook look, TextField field)
+    public static ControlSize Measure(ControlLook look, TextField field)
     {
         var width = TextFieldPainter.Measure(look, field.Columns).Width;
         var inset = Inset(look);
@@ -38,7 +38,7 @@ internal static class ElementTextArea
     /// <param name="look">The look.</param>
     /// <param name="bounds">The field.</param>
     /// <returns>The box.</returns>
-    internal static LayoutRect Area(ControlLook look, in LayoutRect bounds)
+    public static LayoutRect Area(ControlLook look, in LayoutRect bounds)
     {
         var padding = look.Metrics.Padding;
         var inset = Inset(look);
@@ -49,7 +49,7 @@ internal static class ElementTextArea
     /// <param name="look">The look.</param>
     /// <param name="field">The field.</param>
     /// <returns>The lines.</returns>
-    internal static TextLines Lines(ControlLook look, TextField field)
+    public static TextLines Lines(ControlLook look, TextField field)
     {
         var lines = field.Lines;
         var width = Area(look, ElementTextInput.BoxOf(look, field)).Width;
@@ -68,7 +68,7 @@ internal static class ElementTextArea
     /// <param name="x">The point's x.</param>
     /// <param name="y">The point's y.</param>
     /// <returns>The caret position.</returns>
-    internal static int IndexAt(ControlLook look, TextField field, double x, double y)
+    public static int IndexAt(ControlLook look, TextField field, double x, double y)
     {
         var lines = Lines(look, field);
         var area = Area(look, ElementTextInput.BoxOf(look, field));
@@ -82,8 +82,10 @@ internal static class ElementTextArea
     /// <param name="text">The text.</param>
     /// <param name="target">The distance from the text's start.</param>
     /// <returns>The position in the text.</returns>
-    internal static int Nearest(ControlLook look, string text, double target)
+    public static int Nearest(ControlLook look, string text, double target)
     {
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(text);
         var previous = 0.0;
         for (var i = 1; i <= text.Length; i++)
         {
@@ -106,7 +108,7 @@ internal static class ElementTextArea
     /// <param name="held">The modifiers held: Shift extends the selection; Home and End with Control are left to the whole text.</param>
     /// <param name="conventions">The platform's conventions: on macOS Command with Left and Right goes to the line's ends, with Up and Down to the text's.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(ControlLook look, TextField field, Key key, KeyModifiers held, in Conventions.InputConventions conventions)
+    public static bool Key(ControlLook look, TextField field, Key key, KeyModifiers held, in Conventions.InputConventions conventions)
     {
         var whole = (held & KeyModifiers.Control) != 0;
         var lines = Lines(look, field);
@@ -142,7 +144,7 @@ internal static class ElementTextArea
     /// <param name="field">The field.</param>
     /// <param name="by">How far down; negative scrolls up.</param>
     /// <returns>The new scroll, which may be the old one at an end.</returns>
-    internal static double ScrollBy(ControlLook look, TextField field, double by)
+    public static double ScrollBy(ControlLook look, TextField field, double by)
     {
         var lines = Lines(look, field);
         var most = Math.Max(0, (lines.Count * LineStep(look)) - Area(look, ElementTextInput.BoxOf(look, field)).Height);
@@ -154,7 +156,7 @@ internal static class ElementTextArea
     /// <param name="host">The host.</param>
     /// <param name="field">The field.</param>
     /// <param name="state">Its state.</param>
-    internal static void Draw(IFramePass pass, ElementHost host, TextField field, ControlState state)
+    public static void Draw(IFramePass pass, ElementHost host, TextField field, ControlState state)
     {
         var look = host.Look;
         var colors = Shades.View(look, state);
@@ -185,8 +187,14 @@ internal static class ElementTextArea
     /// <param name="text">The text.</param>
     /// <param name="at">The break, a character inside the text.</param>
     /// <returns>The break, before the pair when it would split one; the caller keeps at least one character on the line.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static int KeepPair(string text, int at) => char.IsLowSurrogate(text[at]) ? at - 1 : at;
+    /// <exception cref="ArgumentOutOfRangeException">The break is not a character inside the text.</exception>
+    public static int KeepPair(string text, int at)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentOutOfRangeException.ThrowIfNegative(at);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(at, text.Length);
+        return char.IsLowSurrogate(text[at]) ? at - 1 : at;
+    }
 
     /// <summary>Gives the scroll that puts the caret's line in view, moving no further than it has to.</summary>
     /// <param name="scrollTop">The scroll now.</param>
@@ -195,7 +203,7 @@ internal static class ElementTextArea
     /// <param name="shown">The height of the text box.</param>
     /// <param name="most">The furthest the text can scroll.</param>
     /// <returns>The scroll, between 0 and the furthest.</returns>
-    internal static double CaretScroll(double scrollTop, double top, double height, double shown, double most)
+    public static double CaretScroll(double scrollTop, double top, double height, double shown, double most)
     {
         // A box shorter than a line cannot show all of it, so it shows the line's top.
         var lowest = Math.Min(top + height - shown, top);

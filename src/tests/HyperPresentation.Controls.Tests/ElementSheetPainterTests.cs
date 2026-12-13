@@ -88,6 +88,45 @@ public sealed class ElementSheetPainterTests
         await Assert.That(overlay.Painted).Contains(0);
     }
 
+    /// <summary>Verifies that each kind of mark is drawn over its own sheet only, and an empty mark is drawn nowhere.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Marks_AreDrawnOverTheirSheetOnly()
+    {
+        using var fixture = new SheetViewFixture(Sheets, true);
+        var view = fixture.View;
+        var centre = CentreOfSheet(fixture, 0);
+        var drawn = await fixture.PaintUntilAsync(() => fixture.Frame.Pixel(centre.X, centre.Y) == ScriptedSource.Ink);
+        var size = fixture.Source.SizeOf(0);
+        var plain = fixture.Frame.Pixel(centre.X, centre.Y);
+        var pixels = new List<uint>();
+        SheetMark[][] cases =
+        [
+            [new(1, 0, 0, size.Width, size.Height, SheetMarkKind.Found)],
+            [new(0, 0, 0, 0, size.Height, SheetMarkKind.Found)],
+            [new(0, 0, 0, size.Width, size.Height, SheetMarkKind.Found)],
+            [new(0, 0, 0, size.Width, size.Height, SheetMarkKind.Current)],
+            [new(0, 0, 0, size.Width, size.Height, SheetMarkKind.Outline)],
+        ];
+        foreach (var marks in cases)
+        {
+            view.Marks = marks;
+            fixture.Paint();
+            pixels.Add(fixture.Frame.Pixel(centre.X, centre.Y));
+        }
+
+        view.Marks = null!;
+
+        await Assert.That(drawn).IsTrue();
+        await Assert.That(view.Marks).IsEmpty();
+        await Assert.That(pixels[0]).IsEqualTo(plain);
+        await Assert.That(pixels[1]).IsEqualTo(plain);
+        await Assert.That(pixels[2]).IsNotEqualTo(plain);
+        await Assert.That(pixels[3]).IsNotEqualTo(plain);
+        await Assert.That(pixels[3]).IsNotEqualTo(pixels[2]);
+        await Assert.That(pixels[4]).IsEqualTo(plain);
+    }
+
     /// <summary>Verifies that sheets too small to need tiles are drawn from their previews, which are asked for and then kept.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

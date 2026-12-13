@@ -15,10 +15,6 @@
     <PackageVersion Include="ReactiveUI.Primitives" Version="11.1.0" />
   </ItemGroup>
 
-  <ItemGroup Label="Platform">
-    <PackageVersion Include="Tmds.DBus.Protocol" Version="0.95.2" />
-  </ItemGroup>
-
   <ItemGroup Label="Imaging">
     <PackageVersion Include="HyperCodecs" Version="3.6.0" />
     <PackageVersion Include="HyperCodecs.Imaging" Version="3.6.0" />
@@ -31,6 +27,7 @@
     <PackageVersion Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
     <PackageVersion Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="4.0.2" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup Label="Packaging tools">

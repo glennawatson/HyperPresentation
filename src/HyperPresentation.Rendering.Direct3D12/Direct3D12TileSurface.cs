@@ -12,7 +12,7 @@ namespace HyperPresentation.Rendering.Direct3D12;
 
 /// <summary>A tile whose pixels the renderer writes on any thread and the render thread uploads to a texture when they changed.</summary>
 [DebuggerDisplay("Direct3D12TileSurface: {Width} x {Height}")]
-internal sealed class Direct3D12TileSurface : IRenderSurface
+public sealed class Direct3D12TileSurface : IRenderSurface
 {
     /// <summary>The pixels, written by the renderer.</summary>
     private readonly CpuPixelSurface _pixels;
@@ -27,7 +27,7 @@ internal sealed class Direct3D12TileSurface : IRenderSurface
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
     /// <param name="retired">The queue of GPU textures to release.</param>
-    internal Direct3D12TileSurface(int width, int height, ConcurrentQueue<Direct3D12Retired> retired)
+    public Direct3D12TileSurface(int width, int height, ConcurrentQueue<Direct3D12Retired> retired)
     {
         _pixels = new(width, height);
         _retired = retired;
@@ -42,20 +42,20 @@ internal sealed class Direct3D12TileSurface : IRenderSurface
     /// <inheritdoc/>
     public long ByteSize => _pixels.ByteSize;
 
-    /// <summary>Gets or sets the texture, or 0 before the first upload. Only the render thread touches it.</summary>
-    internal ulong Texture { get; set; }
+    /// <summary>Gets the texture, or 0 before the first upload. Only the render thread sets it.</summary>
+    public ulong Texture { get; internal set; }
 
     /// <summary>Gets the pixels to upload.</summary>
-    internal ReadOnlySpan<byte> Pixels => _pixels.Pixels;
+    public ReadOnlySpan<byte> Pixels => _pixels.Pixels;
 
     /// <summary>Gets the bytes per line of the pixels.</summary>
-    internal int Stride => _pixels.Stride;
+    public int Stride => _pixels.Stride;
 
     /// <summary>
-    /// Gets or sets a value indicating whether the frame being drawn sized the upload buffer for this tile and has yet to copy it. Only the
-    /// render thread touches it.
+    /// Gets a value indicating whether the frame being drawn sized the upload buffer for this tile and has yet to copy it. Only the
+    /// render thread sets it.
     /// </summary>
-    internal bool UploadPending { get; set; }
+    public bool UploadPending { get; internal set; }
 
     /// <inheritdoc/>
     public bool Write<TState>(in TState state, SurfaceWriter<TState> writer)
@@ -80,5 +80,5 @@ internal sealed class Direct3D12TileSurface : IRenderSurface
     /// <summary>Takes the dirty flag, so the caller uploads once per change.</summary>
     /// <returns><see langword="true"/> when the pixels changed since the last call.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool TakeDirty() => Interlocked.Exchange(ref _dirty, 0) != 0;
+    public bool TakeDirty() => Interlocked.Exchange(ref _dirty, 0) != 0;
 }

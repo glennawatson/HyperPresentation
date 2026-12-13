@@ -8,7 +8,7 @@ using System.Runtime.CompilerServices;
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>Finds the bidirectional type of a character from its script range and general category (Unicode Standard Annex #9, 3.2).</summary>
-internal static class BidiClasses
+public static class BidiClasses
 {
     /// <summary>The number of characters in the Basic Latin block.</summary>
     private const int AsciiLength = 128;
@@ -53,8 +53,9 @@ internal static class BidiClasses
     /// <summary>Gets the type of a character.</summary>
     /// <param name="codePoint">The character.</param>
     /// <returns>The type.</returns>
-    internal static BidiClass Of(int codePoint) =>
-        codePoint < AsciiLength ? Ascii[codePoint] : Find(Exceptions, codePoint) ?? OfBlockOrCategory(codePoint);
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a Unicode code point.</exception>
+    public static BidiClass Of(int codePoint) =>
+        (uint)codePoint < AsciiLength ? Ascii[codePoint] : Find(Exceptions, codePoint) ?? OfBlockOrCategory(codePoint);
 
     /// <summary>Gets the type of a character beyond ASCII that is not an exception: marks are non-spacing, Hebrew blocks read as R, and Arabic blocks give AL to letters.</summary>
     /// <param name="codePoint">The character.</param>

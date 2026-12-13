@@ -12,7 +12,7 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Draws a tile view's rows: each tile's picture fitted in its square, its caption under it, and the current and pointed-at tiles lit.</summary>
-internal static class ElementTilePainter
+public static class ElementTilePainter
 {
     /// <summary>Draws one row of tiles.</summary>
     /// <param name="pass">The frame.</param>
@@ -21,7 +21,7 @@ internal static class ElementTilePainter
     /// <param name="row">The row.</param>
     /// <param name="box">The row's box.</param>
     /// <param name="ink">The caption colour.</param>
-    internal static void DrawRow(IFramePass pass, ControlLook look, TileView tiles, int row, in LayoutRect box, uint ink)
+    public static void DrawRow(IFramePass pass, ControlLook look, TileView tiles, int row, in LayoutRect box, uint ink)
     {
         var width = ElementRows.CellWidth(look, tiles);
         var first = row * tiles.Columns;
@@ -35,7 +35,7 @@ internal static class ElementTilePainter
 
     /// <summary>Lets go the surfaces of pictures not drawn in the frame just drawn, and starts the next frame's count.</summary>
     /// <param name="tiles">The view.</param>
-    internal static void LetGo(TileView tiles)
+    public static void LetGo(TileView tiles)
     {
         var gone = tiles.Gone;
         foreach (var picture in tiles.Surfaces.Keys)

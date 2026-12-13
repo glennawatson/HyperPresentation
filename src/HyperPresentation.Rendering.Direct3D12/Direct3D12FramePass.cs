@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Core.Rendering;
@@ -11,7 +12,8 @@ namespace HyperPresentation.Rendering.Direct3D12;
 
 /// <summary>Collects the drawing of one frame and runs it on the GPU when disposed. The backend keeps one pass and hands it out for every frame.</summary>
 /// <param name="owner">The backend that owns the GPU objects.</param>
-internal sealed class Direct3D12FramePass(Direct3D12RenderBackend owner) : IFramePass
+[DebuggerDisplay("Direct3D12FramePass: {Size}")]
+public sealed class Direct3D12FramePass(Direct3D12RenderBackend owner) : IFramePass
 {
     /// <inheritdoc/>
     public SurfaceSize Size => owner.Size;

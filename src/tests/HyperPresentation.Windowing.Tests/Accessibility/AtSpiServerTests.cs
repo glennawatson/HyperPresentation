@@ -5,10 +5,10 @@
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Platform.Linux.Accessibility;
 using HyperPresentation.Platform.Linux.Accessibility.AtSpi;
+using HyperPresentation.Platform.Linux.DBus;
 using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
-using Tmds.DBus.Protocol;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
 
@@ -83,7 +83,7 @@ public sealed class AtSpiServerTests(AccessibilityBusFixture fixture)
         using var registry = await fixture.StartRegistryAsync();
         var tree = new ScriptedAccessibleTree();
         using var listener = await fixture.Bus!.ConnectAsync();
-        var signals = await AtSpiSignalListener.StartAsync(listener, new() { Type = MessageType.Signal, Interface = AtSpiNames.ObjectEventInterface });
+        var signals = await AtSpiSignalListener.StartAsync(listener, new(null, null, AtSpiNames.ObjectEventInterface, null));
         var server = await LinuxAccessibility.Start(tree).ToTask();
 
         tree.Publish(new(AccessibleChangeKind.Announcement, ScriptedAccessibleTree.WindowId, null, null) { Message = "Hello" });
@@ -96,16 +96,13 @@ public sealed class AtSpiServerTests(AccessibilityBusFixture fixture)
     }
 
     /// <summary>Verifies that a connection to the accessibility bus that fails gives no server and logs why.</summary>
-    /// <param name="io">Whether the failure is an I/O error rather than a D-Bus connection error.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [Arguments(false)]
-    [Arguments(true)]
-    public async Task CarryOnUnconnected_FailedConnection_GivesNothing(bool io)
+    public async Task CarryOnUnconnected_FailedConnection_GivesNothing()
     {
         var logger = new RecordingLogger();
         using var bus = new DBusConnection(DeadAddress);
-        Exception failure = io ? new IOException("lost") : new DBusConnectionException("refused");
+        var failure = new IOException("refused");
 
         var server = await AtSpiServer.CarryOnUnconnected(Signal.Throw<AtSpiServer?>(failure), bus, logger).ToTask();
 
@@ -114,20 +111,18 @@ public sealed class AtSpiServerTests(AccessibilityBusFixture fixture)
     }
 
     /// <summary>Verifies that each way the registry can refuse, time out or lose the bus counts as not accepted yet.</summary>
-    /// <param name="kind">Which failure: a refusal, a lost connection, a time-out or an I/O error.</param>
+    /// <param name="kind">Which failure: a refusal, a time-out or a lost connection.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Arguments("refused")]
-    [Arguments("lost")]
     [Arguments("timeout")]
-    [Arguments("io")]
+    [Arguments("lost")]
     public async Task CarryOnRefused_EachFailure_IsNotAcceptedYet(string kind)
     {
         var logger = new RecordingLogger();
         Exception failure = kind switch
         {
-            "refused" => new DBusErrorReplyException("org.a11y.Refused", "no"),
-            "lost" => new DBusConnectionException("lost"),
+            "refused" => new DBusErrorException("org.a11y.Refused", "no"),
             "timeout" => new TimeoutException(),
             _ => new IOException("lost"),
         };

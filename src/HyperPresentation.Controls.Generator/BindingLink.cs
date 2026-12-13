@@ -7,12 +7,26 @@ using Microsoft.CodeAnalysis;
 
 namespace HyperPresentation.Controls.Generator;
 
-/// <summary>The two ends of one binding as it is read.</summary>
+/// <summary>One binding of an element property to a view model path, while the layout is read.</summary>
 /// <param name="Context">The reading.</param>
 /// <param name="Plan">The view's plan.</param>
 /// <param name="Element">The element.</param>
 /// <param name="Property">The element's bound property.</param>
-/// <param name="Member">The view model's member.</param>
+/// <param name="Path">The resolved path.</param>
 /// <param name="Options">What the binding asks for.</param>
-[DebuggerDisplay("BindingLink: {Property.Name} to {Member.Name}")]
-internal sealed record BindingLink(LayoutContext Context, ViewPlan Plan, ElementPlan Element, IPropertySymbol Property, ISymbol Member, BindingOptions Options);
+/// <param name="Converter">The converter the values go through, or <see langword="null"/> for none.</param>
+[DebuggerDisplay("BindingLink: {Property.Name} to {Options.Member}")]
+internal sealed record BindingLink(LayoutContext Context, ViewPlan Plan, ElementPlan Element, IPropertySymbol Property, PathPlan Path, BindingOptions Options, Converter? Converter)
+{
+    /// <summary>
+    /// Writes the C# that turns a value the path gives into the one the element takes: converted when asked, then turned over when
+    /// asked, or made into the element's type of number.
+    /// </summary>
+    /// <param name="value">The C# for the value.</param>
+    /// <returns>The C# for the element's value.</returns>
+    internal string Shown(string value)
+    {
+        var converted = Converter is { } converter ? converter.Call(value) : value;
+        return Options.Invert ? $"!{converted}" : NumberConversions.Convert(Context, converted, Path.ValueType, Property.Type);
+    }
+}

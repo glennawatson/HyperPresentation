@@ -11,7 +11,7 @@ namespace HyperPresentation.Text.Fonts;
 /// <param name="DefaultWidth">The width of glyphs that give none.</param>
 /// <param name="NominalWidth">The width added to explicit widths.</param>
 [DebuggerDisplay("CffPrivate: {Subrs.Count} subrs")]
-internal readonly record struct CffPrivate(CffIndex Subrs, float DefaultWidth, float NominalWidth)
+public readonly record struct CffPrivate(CffIndex Subrs, float DefaultWidth, float NominalWidth)
 {
     /// <summary>The Subrs operator.</summary>
     private const int SubrsOperator = 19;
@@ -28,7 +28,7 @@ internal readonly record struct CffPrivate(CffIndex Subrs, float DefaultWidth, f
     /// <param name="offset">The DICT's offset.</param>
     /// <returns>The values; defaults when the DICT is missing.</returns>
     /// <exception cref="FontFormatException">The parsed range exceeds the available data or its numeric width.</exception>
-    internal static CffPrivate Read(ReadOnlySpan<byte> data, int size, int offset)
+    public static CffPrivate Read(ReadOnlySpan<byte> data, int size, int offset)
     {
         if (size == 0)
         {
@@ -84,7 +84,7 @@ internal readonly record struct CffPrivate(CffIndex Subrs, float DefaultWidth, f
     /// <param name="relative">The relative subroutine offset.</param>
     /// <returns>The absolute offset.</returns>
     /// <exception cref="FontFormatException">The parsed range exceeds the available data or its numeric width.</exception>
-    internal static int RelativeOffset(ReadOnlySpan<byte> data, int offset, int relative)
+    public static int RelativeOffset(ReadOnlySpan<byte> data, int offset, int relative)
     {
         if (relative < 0 || offset < 0 || offset > data.Length || relative > data.Length - offset)
         {

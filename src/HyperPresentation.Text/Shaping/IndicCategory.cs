@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>The part a character of an Indic script plays in a syllable.</summary>
-internal enum IndicCategory
+public enum IndicCategory
 {
     /// <summary>A character outside syllables: a digit, danda, sign or a character of another script.</summary>
     Other = 0,

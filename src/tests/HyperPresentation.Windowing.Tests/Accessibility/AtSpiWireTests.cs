@@ -4,8 +4,8 @@
 
 using System.Diagnostics;
 using HyperPresentation.Platform.Linux.Accessibility.AtSpi;
+using HyperPresentation.Platform.Linux.DBus;
 using Microsoft.Extensions.Logging.Abstractions;
-using Tmds.DBus.Protocol;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
 
@@ -52,8 +52,8 @@ public sealed class AtSpiWireTests
     {
         await using var fixture = await RequireFixtureAsync();
 
-        var role = await fixture.CallAsync(HeadingPath, AtSpiNames.AccessibleInterface, RoleNameMethod, null, null, static (m, _) => m.GetBodyReader().ReadString());
-        var level = await fixture.CallAsync(HeadingPath, AtSpiNames.AccessibleInterface, AttributesMethod, null, null, static (m, _) => ReadAttribute(m, "level"));
+        var role = await fixture.CallAsync(HeadingPath, AtSpiNames.AccessibleInterface, RoleNameMethod, null, null, AtSpiReplies.ReadString);
+        var level = await fixture.CallAsync(HeadingPath, AtSpiNames.AccessibleInterface, AttributesMethod, null, null, static m => ReadAttribute(m, "level"));
 
         await Assert.That(role).IsEqualTo("heading");
         await Assert.That(level).IsEqualTo("2");
@@ -66,8 +66,8 @@ public sealed class AtSpiWireTests
     {
         await using var fixture = await RequireFixtureAsync();
 
-        var position = await fixture.CallAsync(ButtonPath, AtSpiNames.AccessibleInterface, AttributesMethod, null, null, static (m, _) => ReadAttribute(m, "posinset"));
-        var size = await fixture.CallAsync(ButtonPath, AtSpiNames.AccessibleInterface, AttributesMethod, null, null, static (m, _) => ReadAttribute(m, "setsize"));
+        var position = await fixture.CallAsync(ButtonPath, AtSpiNames.AccessibleInterface, AttributesMethod, null, null, static m => ReadAttribute(m, "posinset"));
+        var size = await fixture.CallAsync(ButtonPath, AtSpiNames.AccessibleInterface, AttributesMethod, null, null, static m => ReadAttribute(m, "setsize"));
 
         await Assert.That(position).IsEqualTo("1");
         await Assert.That(size).IsEqualTo("3");
@@ -80,7 +80,7 @@ public sealed class AtSpiWireTests
     {
         await using var fixture = await RequireFixtureAsync();
 
-        var child = await fixture.CallAsync(AtSpiNames.RootPath, AtSpiNames.AccessibleInterface, "GetChildren", null, null, static (m, _) => ReadFirstChildPath(m));
+        var child = await fixture.CallAsync(AtSpiNames.RootPath, AtSpiNames.AccessibleInterface, "GetChildren", null, null, ReadFirstChildPath);
 
         await Assert.That(child).IsEqualTo(WindowPath);
     }
@@ -97,12 +97,12 @@ public sealed class AtSpiWireTests
             AtSpiNames.PropertiesInterface,
             "Get",
             "ss",
-            static (ref MessageWriter writer) =>
+            static (ref DBusMessageWriter writer) =>
             {
                 writer.WriteString(AtSpiNames.AccessibleInterface);
                 writer.WriteString("Name");
             },
-            static (m, _) => m.GetBodyReader().ReadVariantValue().GetString());
+            AtSpiReplies.ReadVariantString);
 
         await Assert.That(name).IsEqualTo("Test window");
     }
@@ -119,12 +119,12 @@ public sealed class AtSpiWireTests
             AtSpiNames.TextInterface,
             "GetStringAtOffset",
             "iu",
-            static (ref MessageWriter writer) =>
+            static (ref DBusMessageWriter writer) =>
             {
                 writer.WriteInt32(InsideFirstSentence);
                 writer.WriteUInt32(SentenceGranularity);
             },
-            static (m, _) => m.GetBodyReader().ReadString());
+            AtSpiReplies.ReadString);
 
         await Assert.That(sentence).IsEqualTo("First sentence here. ");
     }
@@ -136,8 +136,8 @@ public sealed class AtSpiWireTests
     {
         await using var fixture = await RequireFixtureAsync();
 
-        await Assert.That(async () => await fixture.CallAsync(MissingPath, AtSpiNames.AccessibleInterface, RoleNameMethod, null, null, static (m, _) => m.GetBodyReader().ReadString()))
-            .Throws<DBusErrorReplyException>();
+        await Assert.That(async () => await fixture.CallAsync(MissingPath, AtSpiNames.AccessibleInterface, RoleNameMethod, null, null, AtSpiReplies.ReadString))
+            .Throws<DBusErrorException>();
     }
 
     /// <summary>Verifies that <c>busctl</c> can find and call a method by name, which needs the introspection data to be complete.</summary>
@@ -181,7 +181,7 @@ public sealed class AtSpiWireTests
     /// <param name="message">The reply.</param>
     /// <param name="attributeName">The attribute's name.</param>
     /// <returns>The value, or an empty string when the map has no such attribute.</returns>
-    private static string ReadAttribute(Message message, string attributeName)
+    private static string ReadAttribute(DBusMessage message, string attributeName)
     {
         var reader = message.GetBodyReader();
         var end = reader.ReadDictionaryStart();
@@ -202,15 +202,13 @@ public sealed class AtSpiWireTests
     /// <summary>Reads the object path of the first element in a list of references.</summary>
     /// <param name="message">The reply.</param>
     /// <returns>The path.</returns>
-    private static string ReadFirstChildPath(Message message)
+    private static string ReadFirstChildPath(DBusMessage message)
     {
         var reader = message.GetBodyReader();
-        var end = reader.ReadArrayStart(DBusType.Struct);
+        _ = reader.ReadArrayStart(DBusProtocol.StructAlignment);
         reader.AlignStruct();
         _ = reader.ReadString();
-        var path = reader.ReadObjectPathAsString();
-        reader.SkipTo(end);
-        return path;
+        return reader.ReadObjectPath();
     }
 
     /// <summary>Runs a tool and returns what it prints.</summary>
@@ -279,7 +277,7 @@ public sealed class AtSpiWireTests
 
             var server = await bus.ConnectAsync().ConfigureAwait(false);
             var client = await bus.ConnectAsync().ConfigureAwait(false);
-            server.AddMethodHandler(new AtSpiObjectHandler(new(new FakeAccessibleTree(), server.UniqueName ?? string.Empty, NullLogger.Instance)));
+            AtSpiObjectHandler.Serve(server, new(new FakeAccessibleTree(), server.UniqueName ?? string.Empty, NullLogger.Instance));
             return new(bus, server, client);
         }
 
@@ -292,7 +290,7 @@ public sealed class AtSpiWireTests
         /// <param name="arguments">Writes the arguments, or <see langword="null"/> for none.</param>
         /// <param name="reader">Reads the result.</param>
         /// <returns>The result.</returns>
-        internal Task<T> CallAsync<T>(string path, string interfaceName, string member, string? signature, WriteCallArguments? arguments, MessageValueReader<T> reader) =>
+        internal Task<T> CallAsync<T>(string path, string interfaceName, string member, string? signature, WriteCallArguments? arguments, Func<DBusMessage, T> reader) =>
             AtSpiCalls.CallAsync(new(_client, ServerName), path, interfaceName, member, signature, arguments, reader);
     }
 }

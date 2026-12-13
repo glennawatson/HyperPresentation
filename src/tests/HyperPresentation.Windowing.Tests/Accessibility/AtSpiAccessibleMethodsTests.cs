@@ -4,7 +4,7 @@
 
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Platform.Linux.Accessibility.AtSpi;
-using Tmds.DBus.Protocol;
+using HyperPresentation.Platform.Linux.DBus;
 using static HyperPresentation.Windowing.Tests.Accessibility.AtSpiReplies;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
@@ -13,7 +13,7 @@ namespace HyperPresentation.Windowing.Tests.Accessibility;
 public sealed class AtSpiAccessibleMethodsTests
 {
     /// <summary>The interface every element has.</summary>
-    private const string Accessible = AtSpiNames.AccessibleInterface;
+    private const string Accessible = "org.a11y.atspi.Accessible";
 
     /// <summary>The method that gets a role.</summary>
     private const string RoleMethod = "GetRole";
@@ -147,9 +147,9 @@ public sealed class AtSpiAccessibleMethodsTests
         var relations = await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, Accessible, "GetRelationSet", ReadRelationCount);
 
         await Assert.That(relations).IsEqualTo(0);
-        WriteCallArguments writeIndex = (ref MessageWriter writer) => writer.WriteInt32(index);
+        WriteCallArguments writeIndex = (ref DBusMessageWriter writer) => writer.WriteInt32(index);
         await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.PagePath, Accessible, ChildAtIndexMethod, IndexSignature, writeIndex, ReadReferencePath))
-            .Throws<DBusErrorReplyException>();
+            .Throws<DBusErrorException>();
     }
 
     /// <summary>Verifies the string properties of an element.</summary>
@@ -183,15 +183,15 @@ public sealed class AtSpiAccessibleMethodsTests
             AtSpiNames.PropertiesInterface,
             "Get",
             "ss",
-            static (ref MessageWriter writer) =>
+            static (ref DBusMessageWriter writer) =>
             {
                 writer.WriteString(Accessible);
                 writer.WriteString("Parent");
             },
-            static (message, _) => message.GetBodyReader().ReadVariantValue().Type);
+            static message => message.GetBodyReader().ReadSignature());
 
         await Assert.That(count).IsEqualTo(PageChildren);
-        await Assert.That(parent).IsEqualTo(VariantValueType.Struct);
+        await Assert.That(parent).IsEqualTo("(so)");
     }
 
     /// <summary>Verifies that all the properties of an interface are read at once, and that an interface without properties gives none.</summary>
@@ -220,7 +220,7 @@ public sealed class AtSpiAccessibleMethodsTests
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
         await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.WindowPath, AtSpiNames.PropertiesInterface, member, "ss", WriteInterfaceAndMissingProperty, ReadString))
-            .Throws<DBusErrorReplyException>();
+            .Throws<DBusErrorException>();
     }
 
     /// <summary>Verifies the errors for a missing element, an unknown interface, an interface the element does not offer and an unknown method.</summary>
@@ -230,11 +230,11 @@ public sealed class AtSpiAccessibleMethodsTests
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
-        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.MissingPath, Accessible, RoleMethod, ReadUInt)).Throws<DBusErrorReplyException>();
-        await Assert.That(async () => await harness.CallAsync("/org/a11y/atspi/accessible/not_a_number", Accessible, RoleMethod, ReadUInt)).Throws<DBusErrorReplyException>();
-        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, "org.example.Nothing", RoleMethod, ReadUInt)).Throws<DBusErrorReplyException>();
-        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, AtSpiNames.TextInterface, "GetText", ReadString)).Throws<DBusErrorReplyException>();
-        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, Accessible, "NoSuchMethod", ReadUInt)).Throws<DBusErrorReplyException>();
+        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.MissingPath, Accessible, RoleMethod, ReadUInt)).Throws<DBusErrorException>();
+        await Assert.That(async () => await harness.CallAsync("/org/a11y/atspi/accessible/not_a_number", Accessible, RoleMethod, ReadUInt)).Throws<DBusErrorException>();
+        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, "org.example.Nothing", RoleMethod, ReadUInt)).Throws<DBusErrorException>();
+        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, AtSpiNames.TextInterface, "GetText", ReadString)).Throws<DBusErrorException>();
+        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, Accessible, "NoSuchMethod", ReadUInt)).Throws<DBusErrorException>();
     }
 
     /// <summary>Verifies that a request with missing arguments is answered with an error and does not stop the server.</summary>
@@ -244,7 +244,7 @@ public sealed class AtSpiAccessibleMethodsTests
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
-        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.EditPath, AtSpiNames.TextInterface, "GetText", ReadString)).Throws<DBusErrorReplyException>();
+        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.EditPath, AtSpiNames.TextInterface, "GetText", ReadString)).Throws<DBusErrorException>();
         var role = await harness.CallAsync(ScriptedAccessibleTree.EditPath, Accessible, RoleNameMethod, ReadString);
 
         await Assert.That(role).IsEqualTo("entry");
@@ -262,7 +262,7 @@ public sealed class AtSpiAccessibleMethodsTests
         await Assert.That(xml).Contains(AtSpiNames.TextInterface);
         await Assert.That(xml).Contains(AtSpiNames.ActionInterface);
         await Assert.That(xml).DoesNotContain(AtSpiNames.DocumentInterface);
-        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.MissingPath, IntrospectableInterface, IntrospectMethod, ReadString)).Throws<DBusErrorReplyException>();
+        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.MissingPath, IntrospectableInterface, IntrospectMethod, ReadString)).Throws<DBusErrorException>();
     }
 
     /// <summary>Verifies that the kind of a landmark is an attribute.</summary>
@@ -300,8 +300,8 @@ public sealed class AtSpiAccessibleMethodsTests
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
-        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, null!, RoleMethod, null, null, ReadUInt)).Throws<DBusErrorReplyException>();
-        await Assert.That(async () => await harness.CallAsync("/org/a11y/atspi/accessible/abc", IntrospectableInterface, IntrospectMethod, ReadString)).Throws<DBusErrorReplyException>();
+        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, null!, RoleMethod, null, null, ReadUInt)).Throws<DBusErrorException>();
+        await Assert.That(async () => await harness.CallAsync("/org/a11y/atspi/accessible/abc", IntrospectableInterface, IntrospectMethod, ReadString)).Throws<DBusErrorException>();
     }
 
     /// <summary>Reads all the properties of an interface of the window.</summary>
@@ -314,16 +314,16 @@ public sealed class AtSpiAccessibleMethodsTests
             AtSpiNames.PropertiesInterface,
             "GetAll",
             "s",
-            (ref MessageWriter writer) => writer.WriteString(interfaceName),
+            (ref DBusMessageWriter writer) => writer.WriteString(interfaceName),
             ReadPropertyNames);
 
     /// <summary>Writes the index of the page's second child.</summary>
     /// <param name="writer">The writer.</param>
-    private static void WriteSecondChild(ref MessageWriter writer) => writer.WriteInt32(SecondChild);
+    private static void WriteSecondChild(ref DBusMessageWriter writer) => writer.WriteInt32(SecondChild);
 
     /// <summary>Writes the name of an interface and a property that does not exist.</summary>
     /// <param name="writer">The writer.</param>
-    private static void WriteInterfaceAndMissingProperty(ref MessageWriter writer)
+    private static void WriteInterfaceAndMissingProperty(ref DBusMessageWriter writer)
     {
         writer.WriteString(Accessible);
         writer.WriteString(MissingProperty);

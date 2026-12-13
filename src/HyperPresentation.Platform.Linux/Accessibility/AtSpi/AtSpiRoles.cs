@@ -7,13 +7,13 @@ using HyperPresentation.Core.Accessibility;
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
 /// <summary>Turns the app's roles into AT-SPI role numbers and the role names screen readers speak.</summary>
-internal static class AtSpiRoles
+public static class AtSpiRoles
 {
     /// <summary>The AT-SPI role number of an unknown element.</summary>
-    internal const uint Unknown = 67;
+    public static readonly uint Unknown = 67;
 
     /// <summary>The AT-SPI role number of a landmark.</summary>
-    internal const uint Landmark = 110;
+    public static readonly uint Landmark = 110;
 
     /// <summary>The AT-SPI role numbers, indexed by the app's role value.</summary>
     private static readonly uint[] Numbers =
@@ -116,10 +116,10 @@ internal static class AtSpiRoles
     /// <summary>Gets the AT-SPI role number of a role.</summary>
     /// <param name="role">The role.</param>
     /// <returns>The number.</returns>
-    internal static uint GetNumber(AccessibleRole role) => (uint)role < Numbers.Length ? Numbers[(int)role] : Unknown;
+    public static uint GetNumber(AccessibleRole role) => (uint)role < Numbers.Length ? Numbers[(int)role] : Unknown;
 
     /// <summary>Gets the name screen readers speak for a role.</summary>
     /// <param name="role">The role.</param>
     /// <returns>The name.</returns>
-    internal static string GetName(AccessibleRole role) => (uint)role < Names.Length ? Names[(int)role] : Names[0];
+    public static string GetName(AccessibleRole role) => (uint)role < Names.Length ? Names[(int)role] : Names[0];
 }

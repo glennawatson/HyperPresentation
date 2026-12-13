@@ -8,7 +8,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HyperPresentation.Testing;
 
-/// <summary>Edge-heavy generators of the plain .NET values public members take, shared by the fuzz tests of every test project.</summary>
+/// <summary>
+/// Edge-heavy generators of the plain .NET values public members take, shared by the fuzz tests of every test project. The test
+/// generator draws each type's values from the property here of that type, and builds arrays, spans, lists, sets and enumerations
+/// with <see cref="ArrayOf{T}(Gen{T})"/> and <see cref="Enumeration{T}(T[], Func{int, T})"/>.
+/// </summary>
 internal static class FuzzValues
 {
     /// <summary>The longest generated array or list.</summary>
@@ -16,6 +20,9 @@ internal static class FuzzValues
 
     /// <summary>The largest ordinary index or count, and how far past an enumeration's last value an undefined one lands.</summary>
     internal const int IndexLimit = 400;
+
+    /// <summary>The most items of a sequence whose items are each built from their constructor, as the test generator writes three.</summary>
+    internal const int BuiltLength = 3;
 
     /// <summary>The largest ordinary number generated for a size or position.</summary>
     private const int Ordinary = 2_000;
@@ -52,87 +59,105 @@ internal static class FuzzValues
         (FuzzCounts.Common, Gen.String.Select(static text => (string?)text)),
         (FuzzCounts.Rare, Gen.Const((string?)null)));
 
-    /// <summary>Gets a generator of a plain .NET type's values, such as a number, text, an enumeration, a buffer or a logger.</summary>
-    /// <param name="type">The type.</param>
-    /// <returns>The generator, or <see langword="null"/> when the type is not a plain .NET type.</returns>
-    internal static Gen<object?>? For(Type type)
-    {
-        if (type.IsEnum)
-        {
-            return Enumeration(type);
-        }
+    /// <summary>Gets flags.</summary>
+    internal static Gen<bool> Bool { get; } = Gen.Bool;
 
-        return Nullable.GetUnderlyingType(type) is { } underlying ? OrNone(For(underlying)) : Number(type) ?? Other(type);
+    /// <summary>Gets a flag that is set now and then, for a value that is now and then missing.</summary>
+    internal static Gen<bool> Rarely { get; } = Gen.Frequency((FuzzCounts.Common, Gen.Const(false)), (FuzzCounts.Rare, Gen.Const(true)));
+
+    /// <summary>Gets single precision sizes and positions, with the same edges as <see cref="Double"/>.</summary>
+    internal static Gen<float> Float { get; } = Double.Select(static value => (float)value);
+
+    /// <summary>Gets long integers: mostly ordinary indexes, now and then any value.</summary>
+    internal static Gen<long> Long { get; } = Gen.Frequency((FuzzCounts.Common, Int.Select(static value => (long)value)), (FuzzCounts.Rare, Gen.Long));
+
+    /// <summary>Gets short integers from the ordinary indexes, clamped to their range.</summary>
+    internal static Gen<short> Short { get; } = Int.Select(static value => (short)Math.Clamp(value, short.MinValue, short.MaxValue));
+
+    /// <summary>Gets any unsigned short integer.</summary>
+    internal static Gen<ushort> UShort { get; } = Gen.UShort;
+
+    /// <summary>Gets any byte.</summary>
+    internal static Gen<byte> Byte { get; } = Gen.Byte;
+
+    /// <summary>Gets any signed byte.</summary>
+    internal static Gen<sbyte> SByte { get; } = Gen.SByte;
+
+    /// <summary>Gets any unsigned integer.</summary>
+    internal static Gen<uint> UInt { get; } = Gen.UInt;
+
+    /// <summary>Gets any unsigned long integer.</summary>
+    internal static Gen<ulong> ULong { get; } = Gen.ULong;
+
+    /// <summary>Gets native integers from the ordinary indexes.</summary>
+    internal static Gen<nint> NInt { get; } = Int.Select(static value => (nint)value);
+
+    /// <summary>Gets any character, surrogates included.</summary>
+    internal static Gen<char> Char { get; } = Gen.Char[char.MinValue, char.MaxValue];
+
+    /// <summary>Gets byte buffers up to a few dozen bytes, or null.</summary>
+    internal static Gen<byte[]?> Bytes { get; } = OrNull(Gen.Byte.Array[0, MostBytes]);
+
+    /// <summary>Gets read-only memory over byte buffers up to a few dozen bytes.</summary>
+    internal static Gen<ReadOnlyMemory<byte>> ReadOnlyByteMemory { get; } = Gen.Byte.Array[0, MostBytes].Select(static bytes => new ReadOnlyMemory<byte>(bytes));
+
+    /// <summary>Gets memory over byte buffers up to a few dozen bytes.</summary>
+    internal static Gen<Memory<byte>> ByteMemory { get; } = Gen.Byte.Array[0, MostBytes].Select(static bytes => new Memory<byte>(bytes));
+
+    /// <summary>Gets time spans either way of zero.</summary>
+    internal static Gen<TimeSpan> Durations { get; } = Gen.Int[-Milliseconds, Milliseconds].Select(static value => TimeSpan.FromMilliseconds(value));
+
+    /// <summary>Gets tokens, some already cancelled.</summary>
+    internal static Gen<CancellationToken> Tokens { get; } = Gen.Bool.Select(static cancelled => new CancellationToken(cancelled));
+
+    /// <summary>Gets loggers: one that writes nothing, and one that records what it is given.</summary>
+    internal static Gen<ILogger> Loggers { get; } = Gen.OneOf(Gen.Const<ILogger>(NullLogger.Instance), Gen.Const<ILogger>(static () => new RecordingLogger()));
+
+    /// <summary>Gets an exception to report, or null.</summary>
+    internal static Gen<Exception?> Exceptions { get; } = OrNull(Gen.Const<Exception>(static () => new InvalidOperationException("fuzzed")));
+
+    /// <summary>Gets Unicode scalar values across the whole range, a surrogate becoming the replacement character.</summary>
+    internal static Gen<System.Text.Rune> Runes { get; } = Gen.Frequency(
+        (FuzzCounts.Common, Gen.Int[0, char.MaxValue]),
+        (FuzzCounts.Rare, Gen.Int[0, 0x10FFFF]))
+        .Select(static value => System.Text.Rune.IsValid(value) ? new System.Text.Rune(value) : System.Text.Rune.ReplacementChar);
+
+    /// <summary>Gets how many of a built sequence's items it keeps.</summary>
+    internal static Gen<int> BuiltCount { get; } = Gen.Int[0, BuiltLength];
+
+    /// <summary>Keeps the first items of a built sequence.</summary>
+    /// <typeparam name="T">The item type.</typeparam>
+    /// <param name="items">The items built.</param>
+    /// <param name="count">How many to keep.</param>
+    /// <returns>The kept items.</returns>
+    internal static T[] Take<T>(T[] items, int count)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        return items[..Math.Clamp(count, 0, items.Length)];
     }
 
-    /// <summary>Boxes a generator's values.</summary>
-    /// <typeparam name="T">The value type.</typeparam>
-    /// <param name="values">The generator.</param>
-    /// <returns>The boxed generator.</returns>
-    internal static Gen<object?> Box<T>(Gen<T> values) => values.Select(static value => (object?)value);
-
-    /// <summary>Boxes a generator's values and gives null now and then, as callers without nullable annotations can pass.</summary>
-    /// <typeparam name="T">The value type.</typeparam>
-    /// <param name="values">The generator.</param>
-    /// <returns>The boxed generator.</returns>
-    internal static Gen<object?> OrNull<T>(Gen<T> values) => Gen.Frequency((FuzzCounts.Common, Box(values)), (FuzzCounts.Rare, Gen.Const((object?)null)));
-
-    /// <summary>Gives null now and then among a nullable value type's values.</summary>
-    /// <param name="values">The underlying type's values, or <see langword="null"/> when it has none.</param>
-    /// <returns>The generator, or <see langword="null"/> when the underlying type has none.</returns>
-    internal static Gen<object?>? OrNone(Gen<object?>? values) =>
-        values is null ? null : Gen.Frequency((FuzzCounts.Common, values), (FuzzCounts.Rare, Gen.Const((object?)null)));
+    /// <summary>Gets arrays of drawn items, leaving out null items, or null now and then.</summary>
+    /// <typeparam name="T">The item type.</typeparam>
+    /// <param name="items">The items' generator.</param>
+    /// <returns>The generator.</returns>
+    internal static Gen<T[]?> ArrayOf<T>(Gen<T> items) => OrNull(items.Where(static item => item is not null).Array[0, ListLength]);
 
     /// <summary>Gets an enumeration's defined values, and now and then a value it does not define.</summary>
-    /// <param name="type">The enumeration.</param>
+    /// <typeparam name="T">The enumeration.</typeparam>
+    /// <param name="defined">Its defined values.</param>
+    /// <param name="undefined">Turns a number into a value of it, which it may not define.</param>
     /// <returns>The generator.</returns>
-    private static Gen<object?> Enumeration(Type type)
+    internal static Gen<T> Enumeration<T>(T[] defined, Func<int, T> undefined)
     {
-        var values = Enum.GetValuesAsUnderlyingType(type);
-        var count = values.Length;
-        return Gen.Int[-1, count + 1].Select(index => (object?)Enum.ToObject(type, index >= 0 && index < count ? values.GetValue(index)! : index + IndexLimit));
+        ArgumentNullException.ThrowIfNull(defined);
+        var count = defined.Length;
+        return Gen.Int[-1, count + 1].Select(index => index >= 0 && index < count ? defined[index] : undefined(index + IndexLimit));
     }
 
-    /// <summary>Gets a generator of a number or character type.</summary>
-    /// <param name="type">The type.</param>
-    /// <returns>The generator, or <see langword="null"/> when the type is not a number.</returns>
-    private static Gen<object?>? Number(Type type) => type switch
-    {
-        _ when type == typeof(bool) => Box(Gen.Bool),
-        _ when type == typeof(double) => Box(Double),
-        _ when type == typeof(float) => Box(Double.Select(static value => (float)value)),
-        _ when type == typeof(int) => Box(Int),
-        _ when type == typeof(long) => Box(Gen.Frequency((FuzzCounts.Common, Int.Select(static value => (long)value)), (FuzzCounts.Rare, Gen.Long))),
-        _ when type == typeof(short) => Box(Int.Select(static value => (short)Math.Clamp(value, short.MinValue, short.MaxValue))),
-        _ when type == typeof(ushort) => Box(Gen.UShort),
-        _ when type == typeof(byte) => Box(Gen.Byte),
-        _ when type == typeof(sbyte) => Box(Gen.SByte),
-        _ when type == typeof(uint) => Box(Gen.UInt),
-        _ when type == typeof(ulong) => Box(Gen.ULong),
-        _ when type == typeof(nint) => Box(Int.Select(static value => (nint)value)),
-        _ when type == typeof(char) => Box(Gen.Char[char.MinValue, char.MaxValue]),
-        _ => null,
-    };
-
-    /// <summary>Gets a generator of text, a buffer, a list, a time span, a cancellation token, a logger or an exception.</summary>
-    /// <param name="type">The type.</param>
-    /// <returns>The generator, or <see langword="null"/> when the type is none of those.</returns>
-    private static Gen<object?>? Other(Type type) => type switch
-    {
-        _ when type == typeof(string) => Box(Text),
-        _ when type == typeof(byte[]) => OrNull(Gen.Byte.Array[0, MostBytes]),
-        _ when type == typeof(ReadOnlyMemory<byte>) || type == typeof(Memory<byte>) =>
-            Gen.Byte.Array[0, MostBytes].Select(bytes => type == typeof(Memory<byte>) ? (object?)new Memory<byte>(bytes) : new ReadOnlyMemory<byte>(bytes)),
-        _ when type == typeof(int[]) || type == typeof(IReadOnlyList<int>) => OrNull(Int.Array[0, ListLength]),
-        _ when type == typeof(uint[]) || type == typeof(IReadOnlyList<uint>) => OrNull(Gen.UInt.Array[0, ListLength]),
-        _ when type == typeof(double[]) || type == typeof(IReadOnlyList<double>) => OrNull(Double.Array[0, ListLength]),
-        _ when type == typeof(string[]) || type == typeof(IReadOnlyList<string>) || type == typeof(IEnumerable<string>) =>
-            OrNull(Text.Select(static text => text ?? string.Empty).Array[0, ListLength]),
-        _ when type == typeof(IReadOnlySet<int>) => OrNull(Int.Array[0, ListLength].Select(static values => new HashSet<int>(values))),
-        _ when type == typeof(TimeSpan) => Box(Gen.Int[-Milliseconds, Milliseconds].Select(static value => TimeSpan.FromMilliseconds(value))),
-        _ when type == typeof(CancellationToken) => Box(Gen.Bool.Select(static cancelled => new CancellationToken(cancelled))),
-        _ when type == typeof(ILogger) => Box(Gen.OneOf(Gen.Const<ILogger>(NullLogger.Instance), Gen.Const<ILogger>(static () => new RecordingLogger()))),
-        _ when type == typeof(Exception) => OrNull(Gen.Const<Exception>(static () => new InvalidOperationException("fuzzed"))),
-        _ => null,
-    };
+    /// <summary>Gives null now and then among a generator's values, as callers without nullable annotations can pass.</summary>
+    /// <typeparam name="T">The value type.</typeparam>
+    /// <param name="values">The values' generator.</param>
+    /// <returns>The generator that also gives null.</returns>
+    internal static Gen<T?> OrNull<T>(Gen<T> values)
+        where T : class => Gen.Frequency((FuzzCounts.Common, values.Select(static value => (T?)value)), (FuzzCounts.Rare, Gen.Const((T?)null)));
 }

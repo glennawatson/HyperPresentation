@@ -4,14 +4,13 @@
 
 using System;
 using System.Globalization;
-using System.Runtime.CompilerServices;
-using System.Text;
-using HyperPresentation.Controls.Generator.Json;
+using System.Text.Json;
+using HyperPresentation.Controls.Generator.Pooling;
 using Microsoft.CodeAnalysis;
 
 namespace HyperPresentation.Controls.Generator;
 
-/// <summary>Turns a literal JSON value into C# for a property of a given type, or reports why it does not fit.</summary>
+/// <summary>Turns a literal JSON value into C# for a property of a given type as it streams, or reports why it does not fit.</summary>
 internal static class ValueReader
 {
     /// <summary>The metadata name of a date.</summary>
@@ -22,6 +21,12 @@ internal static class ValueReader
 
     /// <summary>The metadata name of a tree view's item.</summary>
     private const string TreeNodeName = $"{KnownSymbols.ElementsNamespace}TreeNode";
+
+    /// <summary>The tree item member that holds its text.</summary>
+    private const string TextKey = "text";
+
+    /// <summary>The tree item member that holds the items under it.</summary>
+    private const string ChildrenKey = "children";
 
     /// <summary>The length of an ISO date, such as 2026-03-15.</summary>
     private const int IsoDateLength = 10;
@@ -38,85 +43,114 @@ internal static class ValueReader
     /// <summary>The alpha of an opaque colour.</summary>
     private const uint Opaque = 0xFF000000;
 
-    /// <summary>The name of each JSON value kind for a message, in the order of <see cref="JsonKind"/>.</summary>
-    private static readonly string[] KindNames = ["object", "array", "string", "number", "true or false", "true or false", "null"];
-
-    /// <summary>Gets the C# for a literal value.</summary>
+    /// <summary>Gets the C# for a literal value as it streams.</summary>
     /// <param name="context">The reading.</param>
-    /// <param name="node">The value.</param>
+    /// <param name="json">The stream, on the value's first token; left on its last.</param>
     /// <param name="type">The property's type.</param>
     /// <returns>The C#, or <see langword="null"/> when the value does not fit.</returns>
-    internal static string? Literal(LayoutContext context, JsonNode node, ITypeSymbol type)
+    internal static string? Literal(LayoutContext context, LayoutStream json, ITypeSymbol type)
     {
-        var code = Value(context, node, type);
+        var kind = json.Token;
+        var span = json.Span;
+        var code = Value(context, json, type);
         if (code is null)
         {
-            context.Report(Diagnostics.WrongValue, node.Span, $"A JSON {Describe(node)} cannot be written into {type.ToDisplayString()}");
+            context.Report(Diagnostics.WrongValue, span, $"A JSON {Describe(kind)} cannot be written into {type.ToDisplayString()}");
         }
 
         return code;
     }
 
-    /// <summary>Gets the C# for a value, or <see langword="null"/>, reporting only a bad enum name.</summary>
+    /// <summary>Gets the C# for a literal value already read off the stream, such as a command's parameter.</summary>
     /// <param name="context">The reading.</param>
-    /// <param name="node">The value.</param>
+    /// <param name="value">The value.</param>
     /// <param name="type">The type it goes into.</param>
-    /// <returns>The C#, or <see langword="null"/>.</returns>
-    private static string? Value(LayoutContext context, JsonNode node, ITypeSymbol type)
+    /// <returns>The C#, or <see langword="null"/> when the value does not fit.</returns>
+    internal static string? Literal(LayoutContext context, WrittenValue value, ITypeSymbol type)
     {
-        var target = Underlying(type);
-        return target.TypeKind == TypeKind.Enum && node.Kind == JsonKind.String ? EnumValue(context, node, target) : Special(node, target.SpecialType) ?? Typed(context, node, target);
+        var code = Scalar(context, value, Underlying(type));
+        if (code is null)
+        {
+            context.Report(Diagnostics.WrongValue, value.Span, $"A JSON {Describe(value.Kind)} cannot be written into {type.ToDisplayString()}");
+        }
+
+        return code;
     }
 
+    /// <summary>Gets the C# for a value as it streams, or <see langword="null"/>, reporting only a bad enum name.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="json">The stream, on the value's first token; left on its last.</param>
+    /// <param name="type">The type it goes into.</param>
+    /// <returns>The C#, or <see langword="null"/>.</returns>
+    private static string? Value(LayoutContext context, LayoutStream json, ITypeSymbol type)
+    {
+        var target = Underlying(type);
+        if (json.Token == JsonTokenType.StartArray && ItemOf(context, target) is { } item)
+        {
+            return List(context, json, item);
+        }
+
+        return json.Token == JsonTokenType.StartObject && target.ToDisplayString() == TreeNodeName ? TreeNode(context, json, target) : Scalar(context, json.Value(), target);
+    }
+
+    /// <summary>Gets the C# for a value that is no list or tree item.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="value">The value.</param>
+    /// <param name="target">The type it goes into, not nullable.</param>
+    /// <returns>The C#, or <see langword="null"/>.</returns>
+    private static string? Scalar(LayoutContext context, WrittenValue value, ITypeSymbol target) =>
+        target.TypeKind == TypeKind.Enum && value.IsString ? EnumValue(context, value, target) : Special(value, target.SpecialType) ?? Typed(value, target);
+
     /// <summary>Gets the C# for a value of a built-in type.</summary>
-    /// <param name="node">The value.</param>
+    /// <param name="value">The value.</param>
     /// <param name="type">The type.</param>
     /// <returns>The C#, or <see langword="null"/>.</returns>
-    private static string? Special(JsonNode node, SpecialType type) => type switch
+    private static string? Special(WrittenValue value, SpecialType type) => type switch
     {
-        SpecialType.System_String when node.Kind == JsonKind.String => Names.Literal(node.Text),
-        SpecialType.System_Boolean when node.Kind is JsonKind.True or JsonKind.False => node.Kind == JsonKind.True ? "true" : "false",
-        SpecialType.System_Double when node.Kind == JsonKind.Number => node.Text,
-        SpecialType.System_Single when node.Kind == JsonKind.Number => $"{node.Text}f",
-        SpecialType.System_Decimal when node.Kind == JsonKind.Number => $"{node.Text}m",
-        SpecialType.System_Int32 or SpecialType.System_Int64 when node.Kind == JsonKind.Number && IsWhole(node.Text) => node.Text,
-        SpecialType.System_UInt32 => Color(node),
+        SpecialType.System_String when value.IsString => Names.Literal(value.Text),
+        SpecialType.System_Boolean when value.Kind is JsonTokenType.True or JsonTokenType.False => value.Text,
+        SpecialType.System_Double when value.Kind == JsonTokenType.Number => value.Text,
+        SpecialType.System_Single when value.Kind == JsonTokenType.Number => $"{value.Text}f",
+        SpecialType.System_Decimal when value.Kind == JsonTokenType.Number => $"{value.Text}m",
+        SpecialType.System_Int32 or SpecialType.System_Int64 when value.Kind == JsonTokenType.Number && IsWhole(value.Text) => value.Text,
+        SpecialType.System_UInt32 => Color(value),
         _ => null,
     };
 
-    /// <summary>Gets the C# for a value of a type the layer knows: a date, a tree item, or a list of any value it can write.</summary>
-    /// <param name="context">The reading.</param>
-    /// <param name="node">The value.</param>
+    /// <summary>Gets the C# for a text of a type the layer knows: a date, a time or a tree item that is a leaf.</summary>
+    /// <param name="value">The value.</param>
     /// <param name="type">The type.</param>
     /// <returns>The C#, or <see langword="null"/>.</returns>
-    private static string? Typed(LayoutContext context, JsonNode node, ITypeSymbol type)
+    private static string? Typed(WrittenValue value, ITypeSymbol type)
     {
+        if (!value.IsString)
+        {
+            return null;
+        }
+
         var name = type.ToDisplayString();
         if (name == DateOnlyName || name == TimeOnlyName)
         {
-            return node.Kind == JsonKind.String ? DateOrTime(name, node.Text) : null;
+            return DateOrTime(name, value.Text);
         }
 
-        if (name == TreeNodeName)
-        {
-            return TreeNode(context, node, type);
-        }
-
-        return node.Kind == JsonKind.Array && ItemOf(context, type) is { } item ? List(context, node, item) : null;
+        return name == TreeNodeName ? $"new {type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}({Names.Literal(value.Text)})" : null;
     }
 
-    /// <summary>Gets the C# for a list: an array of its items' type, each written as that type.</summary>
+    /// <summary>Gets the C# for a list as it streams: an array of its items' type, each written as that type.</summary>
     /// <param name="context">The reading.</param>
-    /// <param name="node">The array.</param>
+    /// <param name="json">The stream, on the array's start; left on its end.</param>
     /// <param name="item">The items' type.</param>
     /// <returns>The C#, or <see langword="null"/> when an item does not fit.</returns>
-    private static string? List(LayoutContext context, JsonNode node, ITypeSymbol item)
+    private static string? List(LayoutContext context, LayoutStream json, ITypeSymbol item)
     {
-        var code = new StringBuilder("new ").Append(item.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).Append("[] { ");
-        foreach (var each in node.Items)
+        using var code = new PooledStringBuilder();
+        _ = code.Append("new ").Append(item.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).Append("[] { ");
+        while (json.NextItem())
         {
-            if (Value(context, each, item) is not { } value)
+            if (Value(context, json, item) is not { } value)
             {
+                json.SkipItems();
                 return null;
             }
 
@@ -142,31 +176,41 @@ internal static class ValueReader
         return item is not null && context.Symbols.Converts(context.Symbols.Compilation.CreateArrayTypeSymbol(item), type) ? item : null;
     }
 
-    /// <summary>Gets the C# for a tree item: a string for a leaf, or an object with its text and children.</summary>
+    /// <summary>Gets the C# for a tree item written as an object with its text and children, as it streams.</summary>
     /// <param name="context">The reading.</param>
-    /// <param name="node">The value.</param>
+    /// <param name="json">The stream, on the object's start; left on its end.</param>
     /// <param name="type">The tree item's type.</param>
     /// <returns>The C#, or <see langword="null"/>.</returns>
-    private static string? TreeNode(LayoutContext context, JsonNode node, ITypeSymbol type)
+    private static string? TreeNode(LayoutContext context, LayoutStream json, ITypeSymbol type)
     {
-        var full = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        if (node.Kind == JsonKind.String)
+        WrittenValue? text = null;
+        var children = string.Empty;
+        var fits = true;
+        while (json.NextMember())
         {
-            return $"new {full}({Names.Literal(node.Text)})";
+            var isText = json.Is(TextKey);
+            var isChildren = !isText && json.Is(ChildrenKey);
+            _ = json.Read();
+            if (isChildren)
+            {
+                var list = json.Token == JsonTokenType.StartArray ? List(context, json, type) : null;
+                json.Skip();
+                fits &= list is not null;
+                children = list ?? string.Empty;
+                continue;
+            }
+
+            var value = json.Value();
+            text = isText ? value : text;
         }
 
-        if (node.Kind != JsonKind.Object || node.Member("text") is not { Value.Kind: JsonKind.String } text)
+        if (text is not { IsString: true } written || !fits)
         {
             return null;
         }
 
-        if (node.Member("children") is not { } children)
-        {
-            return $"new {full}({Names.Literal(text.Value.Text)})";
-        }
-
-        var list = children.Value.Kind == JsonKind.Array ? List(context, children.Value, type) : null;
-        return list is null ? null : $"new {full}({Names.Literal(text.Value.Text)}, {list})";
+        var full = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        return children.Length == 0 ? $"new {full}({Names.Literal(written.Text)})" : $"new {full}({Names.Literal(written.Text)}, {children})";
     }
 
     /// <summary>Gets the C# for a date written as an ISO date, or a time written as 24 hour hours and minutes.</summary>
@@ -196,12 +240,12 @@ internal static class ValueReader
     }
 
     /// <summary>Gets the C# for a colour: a whole number, or a hex code such as #3D6FB6 or #FF3D6FB6.</summary>
-    /// <param name="node">The value.</param>
+    /// <param name="value">The value.</param>
     /// <returns>The C#, or <see langword="null"/>.</returns>
-    private static string? Color(JsonNode node) => node.Kind switch
+    private static string? Color(WrittenValue value) => value.Kind switch
     {
-        JsonKind.Number when IsWhole(node.Text) && uint.TryParse(node.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var number) => $"{number}u",
-        JsonKind.String => HexColor(node.Text),
+        JsonTokenType.Number when IsWhole(value.Text) && uint.TryParse(value.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var number) => $"{number}u",
+        JsonTokenType.String => HexColor(value.Text),
         _ => null,
     };
 
@@ -251,19 +295,19 @@ internal static class ValueReader
 
     /// <summary>Gets the C# for an enum member written by name, in any casing.</summary>
     /// <param name="context">The reading.</param>
-    /// <param name="node">The value.</param>
+    /// <param name="value">The value.</param>
     /// <param name="type">The enum.</param>
     /// <returns>The C#, or <see langword="null"/> after reporting an unknown name.</returns>
-    private static string? EnumValue(LayoutContext context, JsonNode node, ITypeSymbol type)
+    private static string? EnumValue(LayoutContext context, WrittenValue value, ITypeSymbol type)
     {
         // An enum's only member that is not one of its values is value__, which a name made Pascal case never matches.
-        var name = Names.Pascal(node.Text);
+        var name = Names.Pascal(value.Text);
         if (!type.GetMembers(name).IsEmpty)
         {
             return $"{type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{name}";
         }
 
-        context.Report(Diagnostics.UnknownEnumMember, node.Span, node.Text, type.ToDisplayString());
+        context.Report(Diagnostics.UnknownEnumMember, value.Span, value.Text, type.ToDisplayString());
         return null;
     }
 
@@ -273,8 +317,15 @@ internal static class ValueReader
     private static bool IsWhole(string digits) => digits.IndexOf('.') < 0 && digits.IndexOf('e') < 0 && digits.IndexOf('E') < 0;
 
     /// <summary>Names a JSON value's kind for a message.</summary>
-    /// <param name="node">The value.</param>
+    /// <param name="kind">The value's first token.</param>
     /// <returns>The kind's name.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string Describe(JsonNode node) => KindNames[(int)node.Kind];
+    private static string Describe(JsonTokenType kind) => kind switch
+    {
+        JsonTokenType.StartObject => "object",
+        JsonTokenType.StartArray => "array",
+        JsonTokenType.String => "string",
+        JsonTokenType.Number => "number",
+        JsonTokenType.True or JsonTokenType.False => "true or false",
+        _ => "null",
+    };
 }

@@ -22,14 +22,28 @@ public sealed partial class MenuItem
     /// <summary>Signals each time the item is chosen.</summary>
     private readonly Signal<RxVoid> _clicked = new();
 
+    /// <summary>Signals each item of the menu chosen, with the item.</summary>
+    private readonly Signal<IElement> _itemClicked = new();
+
     /// <summary>Signals each change the user makes to a checkable item.</summary>
     private readonly Signal<bool> _checkedChanged = new();
 
-    /// <summary>Gets or sets the label.</summary>
+    /// <summary>
+    /// Gets or sets the label. An underscore before a character makes it the access key, shown underlined: in an open menu the
+    /// key chooses the item, and with Alt it opens a menu bar's title. Two underscores write one.
+    /// </summary>
+    [DisplayText]
     public string Text
     {
         get;
-        set => SetPaint(ref field, value ?? string.Empty);
+        set
+        {
+            var text = value ?? string.Empty;
+            if (SetPaint(ref field, text))
+            {
+                Access = AccessKeys.Read(text);
+            }
+        }
     } = string.Empty;
 
     /// <summary>Gets or sets the keys shown against the row's end, such as "Ctrl+S"; empty to write them from <see cref="ShortcutKey"/> the platform's way.</summary>
@@ -67,6 +81,13 @@ public sealed partial class MenuItem
         set => SetPaint(ref field, value);
     } = GlyphKind.None;
 
+    /// <summary>Gets or sets the app-owned icon shown before the label when the item is not ticked, in place of <see cref="Glyph"/>.</summary>
+    public IToolIcon? Icon
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
     /// <summary>
     /// Gets or sets the set of choices the item belongs to, or empty for none. Choosing an item of a set ticks it with a dot and clears
     /// the others of its menu in the same set, as radio buttons do.
@@ -84,25 +105,44 @@ public sealed partial class MenuItem
         set => SetPaint(ref field, value);
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the item is drawn as a line between groups of items, which is never chosen or reached
+    /// by the keys, as a Win32 separator item is. It lets a menu built from one kind of view model draw its separators.
+    /// </summary>
+    public bool IsSeparator
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
     /// <summary>Gets a value indicating whether the item opens a menu of its own.</summary>
     public bool HasSubmenu => Children.Count > 0;
 
     /// <summary>Gets the times the item is chosen.</summary>
     public IObservable<RxVoid> Clicked => _clicked;
 
+    /// <summary>
+    /// Gets the items of the item's menu as each is chosen, after the item's own <see cref="Clicked"/>. With <c>itemViews</c> a layout
+    /// gets the view model the chosen item shows, so one command can answer a menu of documents or recent files.
+    /// </summary>
+    public IObservable<IElement> ItemClicked => _itemClicked;
+
     /// <summary>Gets the changes the user makes to a checkable item.</summary>
     public IObservable<bool> CheckedChanged => _checkedChanged;
 
-    /// <summary>Gets or sets the shortcut label written from the key, kept until the key or the platform's way of writing it changes.</summary>
-    internal string WrittenShortcut { get; set; } = string.Empty;
+    /// <summary>Gets the shortcut label written from the key, kept until the key or the platform's way of writing it changes.</summary>
+    public string WrittenShortcut { get; internal set; } = string.Empty;
 
-    /// <summary>Gets or sets what <see cref="WrittenShortcut"/> was written for.</summary>
-    internal ShortcutWritten WrittenFor { get; set; }
+    /// <summary>Gets the label read for its access key: the text shown, where the key is in it, and the key.</summary>
+    public AccessText Access { get; private set; } = AccessKeys.None;
+
+    /// <summary>Gets what <see cref="WrittenShortcut"/> was written for.</summary>
+    public ShortcutWritten WrittenFor { get; internal set; }
 
     /// <summary>Chooses the item as the user would: turns a checkable item over, and signals.</summary>
     public void Click()
     {
-        if (!IsEnabled || HasSubmenu || IsHeading)
+        if (!IsEnabled || HasSubmenu || IsHeading || IsSeparator)
         {
             return;
         }
@@ -118,6 +158,10 @@ public sealed partial class MenuItem
         }
 
         _clicked.OnNext(RxVoid.Default);
+        if (Parent is MenuItem menu)
+        {
+            menu._itemClicked.OnNext(this);
+        }
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
@@ -127,6 +171,8 @@ public sealed partial class MenuItem
         _clicked.Dispose();
         _checkedChanged.OnCompleted();
         _checkedChanged.Dispose();
+        _itemClicked.OnCompleted();
+        _itemClicked.Dispose();
     }
 
     /// <summary>Ticks the item and clears the others of its set in its menu, signalling each change.</summary>

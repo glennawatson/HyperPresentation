@@ -100,6 +100,28 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         return tree;
     }
 
+    /// <summary>Gets the role of an element.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The role.</returns>
+    public static AccessibleRole RoleOf(IElement element) => element switch
+    {
+        Dialog => AccessibleRole.Dialog,
+        MenuBar => AccessibleRole.MenuBar,
+        Menu => AccessibleRole.Menu,
+        MenuItem { IsSeparator: true } => AccessibleRole.Separator,
+        MenuItem => AccessibleRole.MenuItem,
+        TabView => AccessibleRole.TabList,
+        TabPage => AccessibleRole.TabItem,
+        Group => AccessibleRole.Group,
+        IPanel => AccessibleRole.Panel,
+        Label { Kind: Painting.LabelKind.Heading or Painting.LabelKind.Title } => AccessibleRole.Heading,
+        Label => AccessibleRole.Label,
+        Button => AccessibleRole.Button,
+        CheckBox => AccessibleRole.CheckBox,
+        RadioButton => AccessibleRole.RadioButton,
+        _ => FieldRoleOf(element),
+    };
+
     /// <inheritdoc/>
     public AccessibleNode? Get(int id)
     {
@@ -202,31 +224,10 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         _changes.Dispose();
     }
 
-    /// <summary>Gets the role of an element.</summary>
-    /// <param name="element">The element.</param>
-    /// <returns>The role.</returns>
-    internal static AccessibleRole RoleOf(IElement element) => element switch
-    {
-        Dialog => AccessibleRole.Dialog,
-        MenuBar => AccessibleRole.MenuBar,
-        Menu => AccessibleRole.Menu,
-        MenuItem => AccessibleRole.MenuItem,
-        TabView => AccessibleRole.TabList,
-        TabPage => AccessibleRole.TabItem,
-        Group => AccessibleRole.Group,
-        IPanel => AccessibleRole.Panel,
-        Label { Kind: Painting.LabelKind.Heading or Painting.LabelKind.Title } => AccessibleRole.Heading,
-        Label => AccessibleRole.Label,
-        Button => AccessibleRole.Button,
-        CheckBox => AccessibleRole.CheckBox,
-        RadioButton => AccessibleRole.RadioButton,
-        _ => FieldRoleOf(element),
-    };
-
     /// <summary>Registers any accessible canvas trees below a branch just added to the host.</summary>
     /// <param name="element">The new root of the branch.</param>
     /// <param name="announce">Whether to announce the mounted roots.</param>
-    internal void AttachBranch(IElement element, bool announce)
+    public void AttachBranch(IElement element, bool announce)
     {
         if (element is Canvas { AccessibleContent: { } content } canvas)
         {
@@ -246,7 +247,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
 
     /// <summary>Removes a branch and releases all its mounted sources without disposing app-owned trees.</summary>
     /// <param name="element">The detached branch.</param>
-    internal void DetachBranch(IElement element)
+    public void DetachBranch(IElement element)
     {
         if (element is Canvas canvas)
         {
@@ -268,7 +269,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Changes a canvas's app-owned subtree.</summary>
     /// <param name="canvas">The canvas.</param>
     /// <param name="tree">The replacement source, or null to remove it.</param>
-    internal void ChangeCanvas(Canvas canvas, IAccessibleTree? tree)
+    public void ChangeCanvas(Canvas canvas, IAccessibleTree? tree)
     {
         if (tree is not null && !IsAttached(canvas))
         {
@@ -280,17 +281,17 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
 
     /// <summary>Records the current canvas viewports after layout.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void UpdateCanvasViewports() => _canvases.UpdateViewports();
+    public void UpdateCanvasViewports() => _canvases.UpdateViewports();
 
     /// <summary>Updates a canvas viewport after its internal scroll bars change.</summary>
     /// <param name="canvas">The canvas that changed.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void UpdateCanvasViewport(Canvas canvas) => _canvases.UpdateViewport(canvas);
+    public void UpdateCanvasViewport(Canvas canvas) => _canvases.UpdateViewport(canvas);
 
     /// <summary>Forwards an app change after its identifiers and bounds have been translated.</summary>
     /// <param name="canvas">The canvas mounting the source.</param>
     /// <param name="change">The translated change.</param>
-    internal void PublishCanvasChange(Canvas canvas, AccessibleChange change)
+    public void PublishCanvasChange(Canvas canvas, AccessibleChange change)
     {
         if (Volatile.Read(ref _disposed) != 0)
         {
@@ -315,12 +316,12 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Allocates a new identifier that does not collide with any earlier identifier.</summary>
     /// <returns>The identifier.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal int NextId() => Interlocked.Increment(ref _lastId);
+    public int NextId() => Interlocked.Increment(ref _lastId);
 
     /// <summary>Gets or assigns an identifier to a host-owned element.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The window-wide identifier.</returns>
-    internal int IdOf(IElement element)
+    public int IdOf(IElement element)
     {
         lock (_idGate)
         {
@@ -339,7 +340,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Has screen readers speak words that appear without the keyboard moving, such as a toast.</summary>
     /// <param name="message">The words.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal void Announce(string message) => _changes.OnNext(new(AccessibleChangeKind.Announcement, RootId, null, null) { Message = message });
+    public void Announce(string message) => _changes.OnNext(new(AccessibleChangeKind.Announcement, RootId, null, null) { Message = message });
 
     /// <summary>Gets an element's heading level: one for a title, two for a heading, none for anything else.</summary>
     /// <param name="element">The element.</param>
@@ -372,18 +373,54 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     {
         Group group => group.Title,
         Dialog dialog => dialog.Title,
-        MenuItem item => item.Text,
+        MenuItem item => item.Access.Shown,
         TabView tabs => tabs.SelectedPage?.Header ?? tabs.Name,
         TabPage page => page.Header,
         Label label => label.Text,
         Button button => string.IsNullOrEmpty(button.Text) ? button.ToolTip : button.Text,
         CheckBox check => check.Text,
         RadioButton radio => radio.Text,
-        TextField field => field.Placeholder,
-        ComboBox combo => combo.SelectedText,
+        TextField field => FieldName(field),
+        ComboBox combo => LabelBefore(combo) ?? combo.SelectedText,
         ListView list => list.SelectedIndex >= 0 ? list.Items[list.SelectedIndex] : list.Name,
-        _ => ElementKinds.NameOf(element) ?? element.Name,
+        _ => Said(ElementKinds.NameOf(element)) ?? LabelBefore(element) ?? element.Name,
     };
+
+    /// <summary>Gets the name of a text field: its hint, else the label before it, else its name.</summary>
+    /// <param name="field">The text field.</param>
+    /// <returns>The name.</returns>
+    private static string FieldName(TextField field) => field.Placeholder.Length > 0 ? field.Placeholder : LabelBefore(field) ?? field.Name;
+
+    /// <summary>
+    /// Gets the text of the label just before a control in its panel, which names a control with no name of its own as a form's label
+    /// names its field; <see langword="null"/> for an element that does not take the keyboard or has no label before it.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The label's text, or <see langword="null"/>.</returns>
+    private static string? LabelBefore(IElement element)
+    {
+        if (element.Parent is not IPanel panel || !ElementInput.IsFocusable(element))
+        {
+            return null;
+        }
+
+        var children = panel.Children;
+        for (var i = 1; i < children.Count; i++)
+        {
+            if (children[i] == element)
+            {
+                return children[i - 1] is Label { Text.Length: > 0 } label ? label.Text : null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Gets a name when it has text, so an empty name falls through to the next way of naming.</summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The name, or <see langword="null"/> when it is empty.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static string? Said(string? name) => string.IsNullOrEmpty(name) ? null : name;
 
     /// <summary>Gets the value a reader follows for an element, to notice when it changes.</summary>
     /// <param name="element">The element.</param>
@@ -404,7 +441,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <returns>The actions' names.</returns>
     private static string[] ActionsOf(IElement element) => element switch
     {
-        Button or MenuItem { IsHeading: false } => ActionSets.Click,
+        Button or MenuItem { IsHeading: false, IsSeparator: false } => ActionSets.Click,
         CheckBox => ActionSets.Toggle,
         RadioButton or TabPage => ActionSets.Select,
         _ => ElementKinds.Actions(element) ?? ActionSets.None,
@@ -741,7 +778,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
 
         for (var i = 0; i < panel.Children.Count; i++)
         {
-            if (panel.Children[i].IsVisible)
+            if (panel.Children[i].IsVisible && ElementPanels.Shows(panel, panel.Children[i]))
             {
                 ids.Add(IdOf(panel.Children[i]));
             }

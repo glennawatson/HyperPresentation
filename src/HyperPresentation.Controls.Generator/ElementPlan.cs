@@ -3,14 +3,14 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
+using HyperPresentation.Controls.Generator.Pooling;
 
 namespace HyperPresentation.Controls.Generator;
 
 /// <summary>How the generated code builds one element.</summary>
 [DebuggerDisplay("ElementPlan: {Variable} {TypeName}")]
-internal sealed class ElementPlan
+internal sealed class ElementPlan : IDisposable
 {
     /// <summary>Initializes a new instance of the <see cref="ElementPlan"/> class.</summary>
     /// <param name="index">The element's place in build order.</param>
@@ -29,8 +29,11 @@ internal sealed class ElementPlan
     /// <summary>Gets the element's type, fully qualified.</summary>
     internal string TypeName { get; }
 
-    /// <summary>Gets the place of the panel that holds it, or -1 for the root.</summary>
+    /// <summary>Gets the place of the panel that holds it, or -1 for the root and for a context menu.</summary>
     internal int Parent { get; }
+
+    /// <summary>Gets or sets the place of the element whose context menu it is, or -1.</summary>
+    internal int MenuOf { get; set; } = -1;
 
     /// <summary>Gets the local the build method keeps it in.</summary>
     internal string Variable => FormattableString.Invariant($"element{Index}");
@@ -41,9 +44,28 @@ internal sealed class ElementPlan
     /// <summary>Gets or sets a value indicating whether bindings reach it, so the class keeps it in a field.</summary>
     internal bool Bound { get; set; }
 
+    /// <summary>Gets or sets the local that holds the element's item views, or empty when it has none.</summary>
+    internal string Items { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the type of the element's items, while the layout is read, or <see langword="null"/>.</summary>
+    internal Microsoft.CodeAnalysis.ITypeSymbol? ItemType { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the element was given children in the layout.</summary>
+    internal bool HasChildren { get; set; }
+
+    /// <summary>Gets or sets the member that fills the element with bound views, or empty when none does.</summary>
+    internal string ViewsMember { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the first of the element's signals read, or empty while none is.</summary>
+    internal string FirstSignal { get; set; } = string.Empty;
+
     /// <summary>Gets the field the class keeps it in, by its place alone, so a binding read before the element's name reaches the same field.</summary>
     internal string Field => $"_{Variable}";
 
     /// <summary>Gets the property assignments of its object initializer, as C#.</summary>
-    internal List<string> Initializers { get; } = [];
+    internal ArrayBuilder<string> Initializers { get; } = new();
+
+    /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => Initializers.Dispose();
 }

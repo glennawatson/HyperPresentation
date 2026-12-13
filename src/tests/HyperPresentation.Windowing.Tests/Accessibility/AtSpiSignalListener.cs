@@ -4,7 +4,7 @@
 
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using Tmds.DBus.Protocol;
+using HyperPresentation.Platform.Linux.DBus;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
 
@@ -25,10 +25,12 @@ internal sealed class AtSpiSignalListener
     /// <param name="client">The connection that listens.</param>
     /// <param name="rule">The signals wanted.</param>
     /// <returns>The listener.</returns>
-    internal static async Task<AtSpiSignalListener> StartAsync(DBusConnection client, MatchRule rule)
+    internal static async Task<AtSpiSignalListener> StartAsync(DBusConnection client, DBusMatchRule rule)
     {
         var listener = new AtSpiSignalListener();
-        _ = await client.AddMatchAsync(rule, ReadEvent, listener.Collect, false).ConfigureAwait(false);
+
+        // The subscription lasts as long as the client's connection, which the harness disposes.
+        _ = await client.SubscribeAsync(rule, listener.Collect, static _ => { }, CancellationToken.None).ConfigureAwait(false);
         return listener;
     }
 
@@ -79,26 +81,19 @@ internal sealed class AtSpiSignalListener
 
     /// <summary>Reads the body of an AT-SPI event signal.</summary>
     /// <param name="message">The signal.</param>
-    /// <param name="state">Not used.</param>
     /// <returns>What the signal says.</returns>
-    private static AtSpiSignal ReadEvent(Message message, object? state)
+    private static AtSpiSignal ReadEvent(DBusMessage message)
     {
         var reader = message.GetBodyReader();
         var detail = reader.ReadString();
         var first = reader.ReadInt32();
         var second = reader.ReadInt32();
-        var value = reader.ReadVariantValue();
-        var text = value.Type == VariantValueType.String ? value.GetString() : string.Empty;
-        return new(message.PathAsString ?? string.Empty, message.InterfaceAsString ?? string.Empty, message.MemberAsString ?? string.Empty, detail, first, second, text);
+        var type = reader.ReadSignature();
+        var text = type == "s" ? reader.ReadString() : string.Empty;
+        return new(message.Path, message.Interface, message.Member, detail, first, second, text);
     }
 
     /// <summary>Keeps a signal.</summary>
-    /// <param name="notification">The signal.</param>
-    private void Collect(Notification<AtSpiSignal> notification)
-    {
-        if (notification.HasValue)
-        {
-            _signals.Enqueue(notification.Value!);
-        }
-    }
+    /// <param name="message">The signal.</param>
+    private void Collect(DBusMessage message) => _signals.Enqueue(ReadEvent(message));
 }

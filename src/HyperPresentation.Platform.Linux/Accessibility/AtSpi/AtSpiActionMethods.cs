@@ -3,28 +3,28 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using Tmds.DBus.Protocol;
+using HyperPresentation.Platform.Linux.DBus;
 
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
 /// <summary>Answers the methods and properties of <c>org.a11y.atspi.Action</c>: what an element does when it is activated.</summary>
-internal static class AtSpiActionMethods
+public static class AtSpiActionMethods
 {
     /// <summary>Gets the methods by name.</summary>
-    internal static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
+    public static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
     {
-        ["GetActions"] = static (in AtSpiCall call, ref Reader reader) => ReplyActions(call),
-        ["DoAction"] = static (in AtSpiCall call, ref Reader reader) => call.ReplyBool(call.Session.Tree.DoAction(call.Node.Id, reader.ReadInt32())),
-        ["GetName"] = static (in AtSpiCall call, ref Reader reader) => ReplyName(call, reader.ReadInt32()),
-        ["GetDescription"] = static (in AtSpiCall call, ref Reader reader) => ReplyName(call, reader.ReadInt32()),
-        ["GetLocalizedName"] = static (in AtSpiCall call, ref Reader reader) => ReplyName(call, reader.ReadInt32()),
-        ["GetKeyBinding"] = static (in AtSpiCall call, ref Reader reader) => call.ReplyString(string.Empty),
+        ["GetActions"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyActions(call),
+        ["DoAction"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyBool(call.Session.Tree.DoAction(call.Node.Id, reader.ReadInt32())),
+        ["GetName"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyName(call, reader.ReadInt32()),
+        ["GetDescription"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyName(call, reader.ReadInt32()),
+        ["GetLocalizedName"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyName(call, reader.ReadInt32()),
+        ["GetKeyBinding"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyString(string.Empty),
     };
 
     /// <summary>Gets the properties by name.</summary>
-    internal static Dictionary<string, AtSpiProperty> Properties { get; } = new(StringComparer.Ordinal)
+    public static Dictionary<string, AtSpiProperty> Properties { get; } = new(StringComparer.Ordinal)
     {
-        ["NActions"] = static (in AtSpiCall call, ref MessageWriter writer) => writer.WriteVariantInt32(call.Node.Actions.Length),
+        ["NActions"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantInt32(call.Node.Actions.Length),
     };
 
     /// <summary>Replies with the name of an action.</summary>
@@ -38,8 +38,8 @@ internal static class AtSpiActionMethods
     /// <param name="call">The request.</param>
     private static void ReplyActions(in AtSpiCall call)
     {
-        using var writer = call.Context.CreateReplyWriter("a(sss)");
-        var start = writer.WriteArrayStart(DBusType.Struct);
+        using var writer = call.Request.CreateReplyWriter("a(sss)");
+        var start = writer.WriteArrayStart(DBusProtocol.StructAlignment);
         foreach (var action in call.Node.Actions)
         {
             writer.WriteStructureStart();
@@ -49,6 +49,6 @@ internal static class AtSpiActionMethods
         }
 
         writer.WriteArrayEnd(start);
-        call.Context.Reply(writer.CreateMessage());
+        call.Request.Reply(writer.CreateMessage());
     }
 }

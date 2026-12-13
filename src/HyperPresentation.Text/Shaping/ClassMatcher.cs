@@ -9,7 +9,8 @@ namespace HyperPresentation.Text.Shaping;
 /// <summary>Matches glyphs against a rule that lists glyph classes (sequence context format 2).</summary>
 /// <param name="ClassDef">The offset of the Class Definition table, or zero when every glyph is in class zero.</param>
 /// <param name="ArrayOffset">The offset of the rule's array of classes.</param>
-internal readonly record struct ClassMatcher(int ClassDef, int ArrayOffset) : IGlyphMatcher<ClassMatcher>
+[System.Diagnostics.DebuggerDisplay("ClassMatcher: classes {ClassDef}, array {ArrayOffset}")]
+public readonly record struct ClassMatcher(int ClassDef, int ArrayOffset) : IGlyphMatcher<ClassMatcher>
 {
     /// <inheritdoc/>
     public ClassMatcher At(int arrayOffset) => this with { ArrayOffset = arrayOffset };

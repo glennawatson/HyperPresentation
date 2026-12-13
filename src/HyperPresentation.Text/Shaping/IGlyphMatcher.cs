@@ -6,7 +6,7 @@ namespace HyperPresentation.Text.Shaping;
 
 /// <summary>Tests whether a glyph fits one position of a contextual rule.</summary>
 /// <typeparam name="TSelf">The matcher's own type.</typeparam>
-internal interface IGlyphMatcher<TSelf>
+public interface IGlyphMatcher<TSelf>
     where TSelf : struct, IGlyphMatcher<TSelf>
 {
     /// <summary>Makes a matcher for the array of a rule.</summary>

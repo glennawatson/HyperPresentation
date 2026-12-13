@@ -7,14 +7,14 @@ using HyperPresentation.Core.Accessibility;
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>Moves through the tree of elements for UI Automation. A window's element is a root: UI Automation links it to its parent itself.</summary>
-internal static class UiaNavigation
+public static class UiaNavigation
 {
     /// <summary>Finds the element in a direction from another.</summary>
     /// <param name="tree">The elements.</param>
     /// <param name="node">The element to start from.</param>
     /// <param name="direction">The direction.</param>
     /// <returns>The number of the element there, or -1 when there is none.</returns>
-    internal static int Find(IAccessibleTree tree, AccessibleNode node, NavigateDirection direction) =>
+    public static int Find(IAccessibleTree tree, AccessibleNode node, NavigateDirection direction) =>
         direction switch
         {
             NavigateDirection.Parent => IsRoot(tree, node) ? -1 : node.ParentId,

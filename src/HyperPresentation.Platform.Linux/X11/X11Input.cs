@@ -8,7 +8,7 @@ using HyperPresentation.Core.Input;
 namespace HyperPresentation.Platform.Linux.X11;
 
 /// <summary>Turns X11 key symbols, button numbers and state bits into the app's own input types.</summary>
-internal static class X11Input
+public static class X11Input
 {
     /// <summary>The key symbol of Home.</summary>
     private const uint HomeSymbol = 0xFF50;
@@ -235,12 +235,29 @@ internal static class X11Input
         [0xFFC6] = Key.F9,
         [0xFFC7] = Key.F10,
         [0xFF67] = Key.Menu,
+        [0x6A] = Key.J,
+        [0x6B] = Key.K,
+        [0x6C] = Key.L,
+        [0x71] = Key.Q,
+        [0x72] = Key.R,
+        [0x75] = Key.U,
+        [0x33] = Key.Digit3,
+        [0x35] = Key.Digit5,
+        [0x36] = Key.Digit6,
+        [0x37] = Key.Digit7,
+        [0x38] = Key.Digit8,
+        [0x39] = Key.Digit9,
+        [0xFFBE] = Key.F1,
+        [0xFFC5] = Key.F8,
+        [0xFFC9] = Key.F12,
+        [0xFF63] = Key.Insert,
+        [0xFF9E] = Key.Insert,
     };
 
     /// <summary>Finds the app key of a key symbol.</summary>
     /// <param name="symbol">The key symbol.</param>
     /// <returns>The key, or <see cref="Key.Other"/> for a key the app has no use for.</returns>
-    internal static Key ToKey(uint symbol)
+    public static Key ToKey(uint symbol)
     {
         var lower = symbol is >= FirstUpperCase and <= LastUpperCase ? symbol | LowerCaseBit : symbol;
         return AppKeys.GetValueOrDefault(lower);
@@ -249,7 +266,7 @@ internal static class X11Input
     /// <summary>Finds the character a key symbol types, in any script.</summary>
     /// <param name="symbol">The key symbol with Shift applied.</param>
     /// <returns>The Unicode scalar value, or 0 when the symbol types nothing the app can use.</returns>
-    internal static uint ToScalar(uint symbol) => symbol switch
+    public static uint ToScalar(uint symbol) => symbol switch
     {
         (>= FirstPrinting and <= LastAscii) or (>= FirstUpperLatin and <= LastLatin) => symbol,
         > UnicodeSymbolBase and <= LastUnicodeSymbol => symbol - UnicodeSymbolBase,
@@ -261,12 +278,12 @@ internal static class X11Input
     /// <param name="state">The state bits of an input event.</param>
     /// <returns>The modifiers.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static KeyModifiers ToModifiers(uint state) => new ModifierMasks(ShiftState, ControlState, AltState, MetaState).Read(state);
+    public static KeyModifiers ToModifiers(uint state) => new ModifierMasks(ShiftState, ControlState, AltState, MetaState).Read(state);
 
     /// <summary>Turns X11 state bits into the pointer buttons held.</summary>
     /// <param name="state">The state bits of an input event.</param>
     /// <returns>The buttons.</returns>
-    internal static PointerButtons ToHeldButtons(uint state) =>
+    public static PointerButtons ToHeldButtons(uint state) =>
         ((state & LeftButtonState) != 0 ? PointerButtons.Left : PointerButtons.None)
         | ((state & MiddleButtonState) != 0 ? PointerButtons.Middle : PointerButtons.None)
         | ((state & RightButtonState) != 0 ? PointerButtons.Right : PointerButtons.None);
@@ -274,7 +291,7 @@ internal static class X11Input
     /// <summary>Turns an X11 button number into a pointer button.</summary>
     /// <param name="button">The button number.</param>
     /// <returns>The button, or <see cref="PointerButtons.None"/> for a wheel or extra button.</returns>
-    internal static PointerButtons ToButton(uint button) => button switch
+    public static PointerButtons ToButton(uint button) => button switch
     {
         LeftButton => PointerButtons.Left,
         MiddleButton => PointerButtons.Middle,
@@ -285,7 +302,7 @@ internal static class X11Input
     /// <summary>Finds the scroll a wheel button stands for.</summary>
     /// <param name="button">The button number.</param>
     /// <returns>The scroll in notch units, sideways and then up and down, or the default when the button is not a wheel.</returns>
-    internal static WheelStep ToWheel(uint button) => button switch
+    public static WheelStep ToWheel(uint button) => button switch
     {
         WheelUp => new(0, Windowing.Windows.WindowEvent.ScrollNotch),
         WheelDown => new(0, -Windowing.Windows.WindowEvent.ScrollNotch),

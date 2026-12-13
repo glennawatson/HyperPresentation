@@ -11,17 +11,17 @@ namespace HyperPresentation.Text.Shaping;
 /// <param name="XOffset">The shift of the drawn glyph to the right.</param>
 /// <param name="YOffset">The shift of the drawn glyph upward.</param>
 [DebuggerDisplay("GlyphPosition: advance {XAdvance} offset {XOffset},{YOffset}")]
-internal record struct GlyphPosition(int XAdvance, int XOffset, int YOffset)
+public record struct GlyphPosition(int XAdvance, int XOffset, int YOffset)
 {
     /// <summary>Gets or sets the glyph this one is attached to, or -1.</summary>
-    internal int AttachTo { get; set; } = -1;
+    public int AttachTo { get; set; } = -1;
 
     /// <summary>Gets or sets how the glyph is attached.</summary>
-    internal AttachKind Attach { get; set; }
+    public AttachKind Attach { get; set; }
 
     /// <summary>Gets or sets the horizontal distance from the attached glyph's anchor to this glyph's anchor.</summary>
-    internal int AttachX { get; set; }
+    public int AttachX { get; set; }
 
     /// <summary>Gets or sets the vertical distance from the attached glyph's anchor to this glyph's anchor.</summary>
-    internal int AttachY { get; set; }
+    public int AttachY { get; set; }
 }

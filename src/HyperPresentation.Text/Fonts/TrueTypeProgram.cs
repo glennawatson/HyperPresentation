@@ -14,7 +14,7 @@ namespace HyperPresentation.Text.Fonts;
 /// metrics rather than errors.
 /// </summary>
 [DebuggerDisplay("TrueTypeProgram: {GlyphCount} glyphs")]
-internal sealed class TrueTypeProgram
+public sealed class TrueTypeProgram
 {
     /// <summary>The composite flag for 16-bit arguments.</summary>
     private const int ArgsAreWords = 0x0001;
@@ -172,36 +172,36 @@ internal sealed class TrueTypeProgram
     }
 
     /// <summary>Gets the number of glyphs.</summary>
-    internal int GlyphCount { get; }
+    public int GlyphCount { get; }
 
     /// <summary>Gets the units of one em.</summary>
-    internal float UnitsPerEm { get; }
+    public float UnitsPerEm { get; }
 
     /// <summary>Gets the box every glyph fits in, in font units.</summary>
-    internal FontBounds BoundingBox { get; }
+    public FontBounds BoundingBox { get; }
 
     /// <summary>Gets the height above the baseline a line keeps clear, in font units.</summary>
-    internal float Ascent { get; }
+    public float Ascent { get; }
 
     /// <summary>Gets the depth below the baseline a line keeps clear, in font units; negative.</summary>
-    internal float Descent { get; }
+    public float Descent { get; }
 
     /// <summary>Gets a value indicating whether outlines come from a CFF table.</summary>
-    internal bool HasCffOutlines => _cff is not null;
+    public bool HasCffOutlines => _cff is not null;
 
     /// <summary>Parses a TrueType or OpenType font.</summary>
     /// <param name="data">The font data; the program keeps a reference to it.</param>
     /// <param name="program">The program.</param>
     /// <returns><see langword="true"/> when the data has an sfnt table directory.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool TryParse(ReadOnlyMemory<byte> data, [NotNullWhen(true)] out TrueTypeProgram? program) => TryParse(data, 0, out program);
+    public static bool TryParse(ReadOnlyMemory<byte> data, [NotNullWhen(true)] out TrueTypeProgram? program) => TryParse(data, 0, out program);
 
     /// <summary>Reads one face of a font or font collection.</summary>
     /// <param name="data">The font data.</param>
     /// <param name="face">The face of a collection; 0 for a single font.</param>
     /// <param name="program">The face, when it could be read.</param>
     /// <returns><see langword="true"/> when the face was read.</returns>
-    internal static bool TryParse(ReadOnlyMemory<byte> data, int face, [NotNullWhen(true)] out TrueTypeProgram? program)
+    public static bool TryParse(ReadOnlyMemory<byte> data, int face, [NotNullWhen(true)] out TrueTypeProgram? program)
     {
         program = SfntDirectory.TryRead(data.Span, face, out var directory) ? new TrueTypeProgram(data, directory) : null;
         return program is not null;
@@ -210,7 +210,7 @@ internal sealed class TrueTypeProgram
     /// <summary>Gets the bytes of a table, as the shaper reads GSUB, GPOS, GDEF and kern.</summary>
     /// <param name="tag">The table tag.</param>
     /// <returns>The table, or empty when the face has none.</returns>
-    internal ReadOnlyMemory<byte> Table(uint tag)
+    public ReadOnlyMemory<byte> Table(uint tag)
     {
         var range = _directory.Find(_data.Span, tag);
         return range.IsEmpty ? ReadOnlyMemory<byte>.Empty : _data.Slice(range.Offset, range.Length);
@@ -220,7 +220,7 @@ internal sealed class TrueTypeProgram
     /// <typeparam name="TSink">The sink's type.</typeparam>
     /// <param name="glyph">The glyph.</param>
     /// <param name="sink">The sink.</param>
-    internal void DecodeGlyph<TSink>(int glyph, ref TSink sink)
+    public void DecodeGlyph<TSink>(int glyph, ref TSink sink)
         where TSink : IGlyphOutlineSink, allows ref struct
     {
         if (_cff is not null)
@@ -235,7 +235,7 @@ internal sealed class TrueTypeProgram
     /// <summary>Finds the glyph of a Unicode code point.</summary>
     /// <param name="codePoint">The code point.</param>
     /// <returns>The glyph, or 0 for the missing glyph.</returns>
-    internal int GetGlyphByUnicode(int codePoint)
+    public int GetGlyphByUnicode(int codePoint)
     {
         var glyph = LookupUnicode(codePoint);
         return glyph >= 0 ? glyph : 0;
@@ -244,7 +244,7 @@ internal sealed class TrueTypeProgram
     /// <summary>Gets how far a glyph moves the pen, in font units.</summary>
     /// <param name="glyph">The glyph.</param>
     /// <returns>The advance.</returns>
-    internal float GetAdvanceWidth(int glyph)
+    public float GetAdvanceWidth(int glyph)
     {
         if (_metricCount == 0 || (uint)glyph >= (uint)GlyphCount)
         {

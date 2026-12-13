@@ -7,13 +7,13 @@ using System.Text;
 namespace HyperPresentation.Platform.Linux.X11;
 
 /// <summary>Takes files dragged from a file manager and dropped on the window, with the drag and drop protocol (XDND) version 5.</summary>
-internal static unsafe class X11Drops
+public static unsafe class X11Drops
 {
     /// <summary>The event type of a client message.</summary>
-    internal const int ClientMessageType = 33;
+    public static readonly int ClientMessageType = 33;
 
     /// <summary>The event type that says a selection was converted.</summary>
-    internal const int SelectionNotifyType = 31;
+    public static readonly int SelectionNotifyType = 31;
 
     /// <summary>The size of an X event in bytes.</summary>
     private const int XEventSize = 192;
@@ -79,7 +79,7 @@ internal static unsafe class X11Drops
     /// <param name="display">The display.</param>
     /// <param name="window">The window.</param>
     /// <param name="atoms">The atoms of the protocol.</param>
-    internal static void Declare(nint display, nint window, in X11DropAtoms atoms)
+    public static void Declare(nint display, nint window, in X11DropAtoms atoms)
     {
         int* version = stackalloc int[] { ProtocolVersion };
         _ = NativeMethods.XChangeProperty(display, window, (nint)atoms.Aware, AtomType, ThirtyTwoBits, Replace, (byte*)version, 1);
@@ -93,7 +93,7 @@ internal static unsafe class X11Drops
     /// <param name="raw">The X event bytes.</param>
     /// <param name="files">Receives the files when a drop is complete.</param>
     /// <returns><see langword="true"/> when the event belonged to a drop.</returns>
-    internal static bool Handle(nint display, nint window, in X11DropAtoms atoms, ref X11DropOffer offer, byte* raw, out string[] files)
+    public static bool Handle(nint display, nint window, in X11DropAtoms atoms, ref X11DropOffer offer, byte* raw, out string[] files)
     {
         files = [];
         var type = *(int*)raw;

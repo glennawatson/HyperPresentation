@@ -8,7 +8,7 @@ using HyperPresentation.Windowing.Windows;
 namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Turns a Win32 window message into a <see cref="WindowEvent"/>.</summary>
-internal static class Win32MessageReader
+public static class Win32MessageReader
 {
     /// <summary>The WM_CLOSE message.</summary>
     internal const uint Close = 0x0010;
@@ -91,7 +91,7 @@ internal static class Win32MessageReader
     /// <param name="secondary">The second parameter.</param>
     /// <param name="modifiers">The modifier bits at the time of the message.</param>
     /// <returns>The event, or a default event when the app does not use the message.</returns>
-    internal static WindowEvent Read(uint message, nuint primary, nint secondary, uint modifiers) => message switch
+    public static WindowEvent Read(uint message, nuint primary, nint secondary, uint modifiers) => message switch
     {
         Close => new(WindowEventKind.CloseRequested, 0, 0, 0, 0),
         Size when primary != SizeMinimized => new(WindowEventKind.Resized, LowWord(secondary), HighWord(secondary), 0, 0),

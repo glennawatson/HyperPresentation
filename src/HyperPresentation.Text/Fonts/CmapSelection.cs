@@ -12,7 +12,7 @@ namespace HyperPresentation.Text.Fonts;
 /// <param name="Symbol">The Microsoft symbol subtable (3,0).</param>
 /// <param name="Mac">The Macintosh Roman subtable (1,0).</param>
 [DebuggerDisplay("CmapSelection: {UnicodeBmp} {Symbol} {Mac}")]
-internal readonly record struct CmapSelection(int UnicodeFull, int UnicodeBmp, int Symbol, int Mac)
+public readonly record struct CmapSelection(int UnicodeFull, int UnicodeBmp, int Symbol, int Mac)
 {
     /// <summary>The Unicode platform.</summary>
     private const int UnicodePlatform = 0;
@@ -48,14 +48,14 @@ internal readonly record struct CmapSelection(int UnicodeFull, int UnicodeBmp, i
     private const int RecordSubtable = 4;
 
     /// <summary>Gets a selection with no subtables.</summary>
-    internal static CmapSelection None => new(-1, -1, -1, -1);
+    public static CmapSelection None => new(-1, -1, -1, -1);
 
     /// <summary>Chooses the subtables of a 'cmap' table. The first supported subtable of each kind wins.</summary>
     /// <param name="data">The font data.</param>
     /// <param name="cmap">The 'cmap' table.</param>
     /// <returns>The selection.</returns>
     /// <exception cref="FontFormatException">The parsed range exceeds the available data or its numeric width.</exception>
-    internal static CmapSelection Read(ReadOnlySpan<byte> data, TableRange cmap)
+    public static CmapSelection Read(ReadOnlySpan<byte> data, TableRange cmap)
     {
         var selection = None;
         var table = cmap.Of(data);

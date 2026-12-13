@@ -73,7 +73,7 @@ public static unsafe class CommonItemDialog
     /// <returns>The path.</returns>
     /// <exception cref="IOException">The Shell returned no path.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static string PathText(nint text) => Marshal.PtrToStringUni(text) ?? throw new IOException("The Shell returned no path.");
+    public static string PathText(nint text) => Marshal.PtrToStringUni(text) ?? throw new IOException("The Shell returned no path.");
 
     /// <summary>Configures filesystem selection while keeping the Shell's validation and overwrite prompts.</summary>
     /// <param name="dialog">The dialog interface.</param>

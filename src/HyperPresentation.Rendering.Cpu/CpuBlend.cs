@@ -32,21 +32,11 @@ public static class CpuBlend
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsOpaque(ReadOnlySpan<byte> row) => IsOpaque(row, Vector128.IsHardwareAccelerated);
 
-    /// <summary>Mixes two rows of the same length into a destination row by a weight out of 256.</summary>
-    /// <param name="to">The destination row.</param>
-    /// <param name="upper">The row the weight moves away from.</param>
-    /// <param name="lower">The row the weight moves toward.</param>
-    /// <param name="weight">The weight of the lower row, from 0 to 255.</param>
-    /// <exception cref="ArgumentException"><paramref name="upper"/> or <paramref name="lower"/> is shorter than <paramref name="to"/>.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void MixRows(Span<byte> to, ReadOnlySpan<byte> upper, ReadOnlySpan<byte> lower, uint weight) =>
-        MixRows(to, upper, lower, weight, Vector256.IsHardwareAccelerated, Vector128.IsHardwareAccelerated);
-
     /// <summary>Tells whether every pixel of a row is fully opaque, on the vector path or only the scalar one.</summary>
     /// <param name="row">The BGRA row.</param>
     /// <param name="narrow">Whether to check 16 bytes at a time first.</param>
     /// <returns><see langword="true"/> when every alpha byte is 255.</returns>
-    internal static bool IsOpaque(ReadOnlySpan<byte> row, bool narrow)
+    public static bool IsOpaque(ReadOnlySpan<byte> row, bool narrow)
     {
         var pixels = MemoryMarshal.Cast<byte, uint>(row);
         var i = 0;
@@ -74,6 +64,16 @@ public static class CpuBlend
         return rest == AlphaMask;
     }
 
+    /// <summary>Mixes two rows of the same length into a destination row by a weight out of 256.</summary>
+    /// <param name="to">The destination row.</param>
+    /// <param name="upper">The row the weight moves away from.</param>
+    /// <param name="lower">The row the weight moves toward.</param>
+    /// <param name="weight">The weight of the lower row, from 0 to 255.</param>
+    /// <exception cref="ArgumentException"><paramref name="upper"/> or <paramref name="lower"/> is shorter than <paramref name="to"/>.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void MixRows(Span<byte> to, ReadOnlySpan<byte> upper, ReadOnlySpan<byte> lower, uint weight) =>
+        MixRows(to, upper, lower, weight, Vector256.IsHardwareAccelerated, Vector128.IsHardwareAccelerated);
+
     /// <summary>Mixes two rows by a weight out of 256, using the vector widths asked for and the scalar path for the rest.</summary>
     /// <param name="to">The destination row.</param>
     /// <param name="upper">The row the weight moves away from.</param>
@@ -82,7 +82,7 @@ public static class CpuBlend
     /// <param name="wide">Whether to mix 32 bytes at a time first.</param>
     /// <param name="narrow">Whether to mix 16 bytes at a time next.</param>
     /// <exception cref="ArgumentException"><paramref name="upper"/> or <paramref name="lower"/> is shorter than <paramref name="to"/>.</exception>
-    internal static void MixRows(Span<byte> to, ReadOnlySpan<byte> upper, ReadOnlySpan<byte> lower, uint weight, bool wide, bool narrow)
+    public static void MixRows(Span<byte> to, ReadOnlySpan<byte> upper, ReadOnlySpan<byte> lower, uint weight, bool wide, bool narrow)
     {
         // The vector loops load without bounds checks as far as the destination reaches, so shorter rows are refused first.
         if (upper.Length < to.Length || lower.Length < to.Length)

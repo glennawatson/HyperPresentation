@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
+using HyperPresentation.Text.Fonts;
 
 namespace HyperPresentation.Text;
 
@@ -14,7 +15,7 @@ namespace HyperPresentation.Text;
 /// Everything here runs on the window thread.
 /// </summary>
 [DebuggerDisplay("FallbackFonts: {_kept.Count} kept, {_read} files read")]
-internal sealed class FallbackFonts
+public sealed class FallbackFonts
 {
     /// <summary>The bits of a code point that tell characters of one small block apart. A font that has one character of a block usually has the rest.</summary>
     private const int BlockShift = 7;
@@ -81,21 +82,26 @@ internal sealed class FallbackFonts
     private int _read;
 
     /// <summary>Initializes a new instance of the <see cref="FallbackFonts"/> class that searches the system's font folders.</summary>
-    internal FallbackFonts()
+    public FallbackFonts()
         : this(FontFolders())
     {
     }
 
     /// <summary>Initializes a new instance of the <see cref="FallbackFonts"/> class that searches some folders.</summary>
     /// <param name="folders">The folders, which may not all exist.</param>
-    internal FallbackFonts(string[] folders) => _folders = folders;
+    /// <exception cref="ArgumentNullException"><paramref name="folders"/> is <see langword="null"/>.</exception>
+    public FallbackFonts(string[] folders)
+    {
+        ArgumentNullException.ThrowIfNull(folders);
+        _folders = folders;
+    }
 
     /// <summary>Lists the folders a system keeps fonts in.</summary>
     /// <param name="isWindows">Whether the system is Windows.</param>
     /// <param name="isMacOS">Whether the system is macOS.</param>
     /// <param name="places">The user's folders the font folders are found from.</param>
     /// <returns>The folders, which may not all exist; any other system is searched as Linux is.</returns>
-    internal static string[] FontFolders(bool isWindows, bool isMacOS, FontPlaces places)
+    public static string[] FontFolders(bool isWindows, bool isMacOS, FontPlaces places)
     {
         if (isWindows)
         {
@@ -110,7 +116,7 @@ internal sealed class FallbackFonts
     /// <summary>Finds a system font that has a character.</summary>
     /// <param name="rune">The character.</param>
     /// <returns>The font, or <see langword="null"/> when none was found.</returns>
-    internal FontFace? Find(Rune rune)
+    public FontFace? Find(Rune rune)
     {
         // A character no font was found for stays without one, even once its block keeps a font that has it, as a later search can
         // find such a font after this one ran out of files to read. Otherwise the same text would measure differently the next time.
@@ -204,21 +210,27 @@ internal sealed class FallbackFonts
         return sorted;
     }
 
-    /// <summary>Opens the first face of a font file that has a character.</summary>
+    /// <summary>
+    /// Opens the first face of a font file that has a character. Whether a face has it is read from the file's directory and
+    /// 'cmap' table, so the whole file is read only for the face that is kept.
+    /// </summary>
     /// <param name="path">The font file.</param>
     /// <param name="rune">The character.</param>
     /// <returns>The face, or <see langword="null"/> when the file cannot be read or no face tried has the character.</returns>
     private static FontFace? OpenFor(string path, Rune rune)
     {
-        byte[] bytes;
         try
         {
-            if (new FileInfo(path).Length > LargestFile)
+            using var file = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read, FileOptions.RandomAccess);
+            var length = RandomAccess.GetLength(file);
+            var face = length > LargestFile ? -1 : SfntFileCmap.FaceWith(file, rune, FacesPerFile);
+            if (face < 0)
             {
                 return null;
             }
 
-            bytes = File.ReadAllBytes(path);
+            var bytes = new byte[length];
+            return SfntFileCmap.Read(file, bytes, 0) == bytes.Length && FontFace.Open(bytes, face) is { } font && font.Has(rune) ? font : null;
         }
         catch (IOException)
         {
@@ -228,22 +240,6 @@ internal sealed class FallbackFonts
         {
             return null;
         }
-
-        // A file past its last face does not open, which ends the loop for a single font after its one face.
-        for (var index = 0; index < FacesPerFile; index++)
-        {
-            if (index >= FontFace.FaceCount(bytes) || FontFace.Open(bytes, index) is not { } font)
-            {
-                return null;
-            }
-
-            if (font.Has(rune))
-            {
-                return font;
-            }
-        }
-
-        return null;
     }
 
     /// <summary>Finds the font that ships with the app for a character, when no installed font has it, and keeps it.</summary>

@@ -5,7 +5,7 @@
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The states of an element that opens and closes.</summary>
-internal enum ExpandCollapseState
+public enum ExpandCollapseState
 {
     /// <summary>The element is closed.</summary>
     Collapsed = 0,

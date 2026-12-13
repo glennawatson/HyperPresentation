@@ -11,7 +11,7 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 /// Turns the Linux input codes a Wayland compositor reports into the app's own input types. The codes name key positions, so the
 /// letter and sign keys are found where a US layout has them; the navigation keys are the same on every layout.
 /// </summary>
-internal static class EvdevInput
+public static class EvdevInput
 {
     /// <summary>The code of Escape.</summary>
     private const uint EscapeCode = 1;
@@ -167,6 +167,22 @@ internal static class EvdevInput
         [0x43] = Key.F9,
         [0x44] = Key.F10,
         [0x7F] = Key.Menu,
+        [0x24] = Key.J,
+        [0x25] = Key.K,
+        [0x26] = Key.L,
+        [0x10] = Key.Q,
+        [0x13] = Key.R,
+        [0x16] = Key.U,
+        [0x04] = Key.Digit3,
+        [0x06] = Key.Digit5,
+        [0x07] = Key.Digit6,
+        [0x08] = Key.Digit7,
+        [0x09] = Key.Digit8,
+        [0x0A] = Key.Digit9,
+        [0x3B] = Key.F1,
+        [0x42] = Key.F8,
+        [0x58] = Key.F12,
+        [0x6E] = Key.Insert,
     };
 
     /// <summary>Gets the character of each key code without Shift, by position on a US keyboard, with 0 for keys that type nothing.</summary>
@@ -179,12 +195,12 @@ internal static class EvdevInput
     /// <param name="code">The key code.</param>
     /// <returns>The key, or <see cref="Key.Other"/> for a key the app has no use for.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static Key ToKey(uint code) => AppKeys.GetValueOrDefault(code);
+    public static Key ToKey(uint code) => AppKeys.GetValueOrDefault(code);
 
     /// <summary>Turns a button code into a pointer button.</summary>
     /// <param name="code">The button code.</param>
     /// <returns>The button, or <see cref="PointerButtons.None"/> for an extra button.</returns>
-    internal static PointerButtons ToButton(uint code) => code switch
+    public static PointerButtons ToButton(uint code) => code switch
     {
         LeftButtonCode => PointerButtons.Left,
         MiddleButtonCode => PointerButtons.Middle,
@@ -196,7 +212,7 @@ internal static class EvdevInput
     /// <param name="code">The evdev key code.</param>
     /// <param name="shift">Whether Shift is held.</param>
     /// <returns>The Unicode scalar value, or 0 for a key that types nothing.</returns>
-    internal static uint ToScalar(uint code, bool shift)
+    public static uint ToScalar(uint code, bool shift)
     {
         var table = shift ? ShiftedCharacters : PlainCharacters;
         return code < (uint)table.Length ? table[(int)code] : 0U;
@@ -205,5 +221,5 @@ internal static class EvdevInput
     /// <summary>Turns a wl_pointer axis amount into scroll units. Wayland counts down and right as positive, and the app counts up and left as positive.</summary>
     /// <param name="amount">The axis amount.</param>
     /// <returns>The scroll in notch units.</returns>
-    internal static int ToScroll(double amount) => (int)Math.Round(-amount * Windowing.Windows.WindowEvent.ScrollNotch / AxisPerNotch);
+    public static int ToScroll(double amount) => (int)Math.Round(-amount * Windowing.Windows.WindowEvent.ScrollNotch / AxisPerNotch);
 }

@@ -7,4 +7,5 @@ namespace HyperPresentation.Text;
 /// <summary>Where a piece of text starts.</summary>
 /// <param name="X">The x of the first glyph's origin in pixels.</param>
 /// <param name="Baseline">The y of the baseline in pixels, growing downwards.</param>
-internal readonly record struct TextOrigin(float X, float Baseline);
+[System.Diagnostics.DebuggerDisplay("TextOrigin: {X}, {Baseline}")]
+public readonly record struct TextOrigin(float X, float Baseline);

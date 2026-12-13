@@ -80,25 +80,25 @@ public sealed partial class TimePicker
     public IObservable<TimeOnly> TimeChanged => _timeChanged;
 
     /// <summary>Gets the time as shown, such as "14:30" or "2:30 PM", or "--:--" for none.</summary>
-    internal string Shown { get; private set; } = "--:--";
+    public string Shown { get; private set; } = "--:--";
 
-    /// <summary>Gets or sets the part the keyboard is on: 0 for the hours, 1 for the minutes.</summary>
-    internal int Part { get; set; }
+    /// <summary>Gets the part the keyboard is on: 0 for the hours, 1 for the minutes.</summary>
+    public int Part { get; internal set; }
 
-    /// <summary>Gets or sets the digits typed into the part so far.</summary>
-    internal int Typed { get; set; }
+    /// <summary>Gets the digits typed into the part so far.</summary>
+    public int Typed { get; internal set; }
 
     /// <summary>Gets a value indicating whether the clock shows 12 hours with morning and afternoon marks.</summary>
-    internal bool TwelveHours { get; }
+    public bool TwelveHours { get; }
 
     /// <summary>Gets the morning mark.</summary>
-    internal string Morning { get; }
+    public string Morning { get; }
 
     /// <summary>Gets the afternoon mark.</summary>
-    internal string Afternoon { get; }
+    public string Afternoon { get; }
 
     /// <summary>Gets the length of the hours as shown, which the minutes follow after the colon.</summary>
-    internal int HourLength => Shown.IndexOf(':', StringComparison.Ordinal);
+    public int HourLength => Shown.IndexOf(':', StringComparison.Ordinal);
 
     /// <summary>Sets the time as the user would, and signals.</summary>
     /// <param name="time">The time.</param>
@@ -116,7 +116,7 @@ public sealed partial class TimePicker
     /// <summary>Moves the part the keyboard is on by a number of steps: an hour or <see cref="MinuteStep"/> minutes each, wrapping round the clock.</summary>
     /// <param name="from">The time to step from when there is none yet.</param>
     /// <param name="steps">The steps; negative steps back.</param>
-    internal void Step(TimeOnly from, int steps)
+    public void Step(TimeOnly from, int steps)
     {
         var time = Time ?? from;
         Typed = 0;
@@ -129,7 +129,7 @@ public sealed partial class TimePicker
     /// </summary>
     /// <param name="from">The time to type into when there is none yet.</param>
     /// <param name="digit">The digit, from 0 to 9.</param>
-    internal void TypeDigit(TimeOnly from, int digit)
+    public void TypeDigit(TimeOnly from, int digit)
     {
         var time = Time ?? from;
         var value = (Typed * Decimal) + digit;

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Rendering;
 
@@ -10,7 +11,8 @@ namespace HyperPresentation.Rendering.Direct3D;
 
 /// <summary>Makes the tiles of the Direct3D backend.</summary>
 /// <param name="retired">The queue disposed tiles leave their GPU objects on.</param>
-internal sealed class Direct3DSurfaceFactory(ConcurrentQueue<Direct3DRetired> retired) : IRenderSurfaceFactory
+[DebuggerDisplay("Direct3DSurfaceFactory: {retired.Count} retired")]
+public sealed class Direct3DSurfaceFactory(ConcurrentQueue<Direct3DRetired> retired) : IRenderSurfaceFactory
 {
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

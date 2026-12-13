@@ -11,13 +11,19 @@ namespace HyperPresentation.Windowing.Tests.Accessibility;
 public sealed class AtSpiChangesTests
 {
     /// <summary>The state change signal.</summary>
-    private const string StateChanged = AtSpiNames.StateChangedSignal;
+    private const string StateChanged = "StateChanged";
 
     /// <summary>The text change signal.</summary>
-    private const string TextChanged = AtSpiNames.TextChangedSignal;
+    private const string TextChanged = "TextChanged";
 
     /// <summary>The marker signal the tests send last, so they know every earlier signal has arrived.</summary>
-    private const string Marker = AtSpiNames.AnnouncementSignal;
+    private const string Marker = "Announcement";
+
+    /// <summary>The signal a window sends when it becomes active.</summary>
+    private const string Activated = "Activate";
+
+    /// <summary>The signal a window sends when it stops being active.</summary>
+    private const string Deactivated = "Deactivate";
 
     /// <summary>A count of two signals.</summary>
     private const int Pair = 2;
@@ -147,9 +153,9 @@ public sealed class AtSpiChangesTests
         var turnedOff = await ApplyAsync(harness, [new(AccessibleChangeKind.States, button.Id, on, off)]);
 
         await Assert.That(turnedOn.Count(static signal => signal.Member == StateChanged && signal.First == 1)).IsEqualTo(AnnouncedStates);
-        await Assert.That(turnedOn.Count(static signal => signal.Member == AtSpiNames.ActivateSignal)).IsEqualTo(1);
+        await Assert.That(turnedOn.Count(static signal => signal.Member == Activated)).IsEqualTo(1);
         await Assert.That(turnedOff.Count(static signal => signal.Member == StateChanged && signal.First == 0)).IsEqualTo(AnnouncedStates);
-        await Assert.That(turnedOff.Count(static signal => signal.Member == AtSpiNames.DeactivateSignal)).IsEqualTo(1);
+        await Assert.That(turnedOff.Count(static signal => signal.Member == Deactivated)).IsEqualTo(1);
     }
 
     /// <summary>Verifies that a state change without both the old and the new element, or without a difference, announces nothing.</summary>

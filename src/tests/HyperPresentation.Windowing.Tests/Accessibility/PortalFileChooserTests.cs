@@ -3,9 +3,10 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Platform.Linux;
+using HyperPresentation.Platform.Linux.DBus;
+using HyperPresentation.Windowing.Tests.DBus;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
-using Tmds.DBus.Protocol;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
 
@@ -26,6 +27,9 @@ public sealed class PortalFileChooserTests(AccessibilityBusFixture fixture)
 
     /// <summary>A second file address.</summary>
     private const string SecondUri = "file:///tmp/c.txt";
+
+    /// <summary>The path of the second file address.</summary>
+    private const string SecondPath = "/tmp/c.txt";
 
     /// <summary>The number of files an answer with two file addresses gives.</summary>
     private const int TwoFiles = 2;
@@ -48,7 +52,7 @@ public sealed class PortalFileChooserTests(AccessibilityBusFixture fixture)
 
         var paths = await PickerFor(request).ToTask();
 
-        await Assert.That(paths).IsEquivalentTo(["/tmp/a b.txt", "/tmp/c.txt"]);
+        await Assert.That(paths).IsEquivalentTo(["/tmp/a b.txt", SecondPath]);
         await Assert.That(portal.Calls.Count).IsEqualTo(1);
         await Assert.That(portal.Calls[0].Method).IsEqualTo("OpenFile");
         await Assert.That(portal.Calls[0].Parent).IsEqualTo(Parent);
@@ -71,7 +75,7 @@ public sealed class PortalFileChooserTests(AccessibilityBusFixture fixture)
 
         var paths = await PickerFor(request).ToTask();
 
-        await Assert.That(paths).IsEquivalentTo(["/tmp/c.txt"]);
+        await Assert.That(paths).IsEquivalentTo([SecondPath]);
         await Assert.That(portal.Calls[0].Method).IsEqualTo("SaveFile");
         await Assert.That(portal.Calls[0].Options["current_name"]).IsEqualTo("report.pdf");
         await Assert.That(portal.Calls[0].Options.ContainsKey("multiple")).IsFalse();
@@ -172,6 +176,56 @@ public sealed class PortalFileChooserTests(AccessibilityBusFixture fixture)
         using var cancel = new CancellationTokenSource(CancelAfterMilliseconds);
 
         await Assert.That(async () => await PickerFor(request).ToTask(cancel.Token)).Throws<OperationCanceledException>();
+    }
+
+    /// <summary>
+    /// Verifies that a response is read for its file addresses alone: other results, and addresses of a type that is not a list of
+    /// strings, are passed over.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ReadPaths_PassesOverOtherResults()
+    {
+        var builder = new WireBuilder(false);
+        builder.Header(DBusMessageType.Signal, DBusProtocol.NoReplyExpected, 1);
+        builder.EndHeader();
+        builder.UInt32(0);
+        var results = builder.ArrayStart(DBusProtocol.StructAlignment);
+        Result(builder, "choices", "u", static b => b.UInt32(1));
+        Result(builder, "uris", "s", static b => b.String(FirstUri));
+        Result(builder, "uris", "as", static b =>
+        {
+            var uris = b.ArrayStart(DBusProtocol.IntAlignment);
+            b.String(SecondUri);
+            b.ArrayEnd(uris);
+        });
+        builder.ArrayEnd(results);
+        using var response = WireMessages.Read(builder.ToMessage());
+
+        await Assert.That(PortalFileChooser.ReadPaths(response)).IsEquivalentTo([SecondPath]);
+    }
+
+    /// <summary>Verifies that with no session bus in the environment there is no chooser.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Pick_NoSessionBusInTheEnvironment_GivesNothing()
+    {
+        using var scope = new SessionBusAddressScope(string.Empty);
+
+        await Assert.That(PortalFileChooser.Pick(new(Folder, null, false, false, "Open"), Parent)).IsNull();
+    }
+
+    /// <summary>Writes one result of a response: its name, then its value as a variant.</summary>
+    /// <param name="builder">The builder.</param>
+    /// <param name="key">The result's name.</param>
+    /// <param name="type">The value's signature.</param>
+    /// <param name="value">Writes the value.</param>
+    private static void Result(WireBuilder builder, string key, string type, Action<WireBuilder> value)
+    {
+        builder.Pad(DBusProtocol.StructAlignment);
+        builder.String(key);
+        builder.Signature(type);
+        value(builder);
     }
 
     /// <summary>Starts a pick for a request.</summary>

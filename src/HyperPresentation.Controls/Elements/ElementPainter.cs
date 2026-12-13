@@ -25,16 +25,8 @@ public static class ElementPainter
         host.Clip = default;
         host.IsAnimating = false;
         Draw(pass, host, host.Content);
-        if (host.Dialog is { } dialog)
-        {
-            DrawDialog(pass, host, dialog);
-        }
-
-        if (host.Popup is { } popup)
-        {
-            MenuPainter.Popup(pass, host.Look, popup.Bounds);
-            Draw(pass, host, popup);
-        }
+        DrawDialogs(pass, host);
+        DrawPopups(pass, host);
 
         if (host.IsMenuOpen)
         {
@@ -119,11 +111,7 @@ public static class ElementPainter
             SurfacePainter.Card(pass, host.Look, card.Bounds);
         }
 
-        var children = panel.Children;
-        for (var i = 0; i < children.Count; i++)
-        {
-            Draw(pass, host, children[i]);
-        }
+        DrawChildren(pass, host, panel);
     }
 
     /// <summary>Draws the panels that draw their own way: scrolled views, menu bars and tab views.</summary>
@@ -147,7 +135,7 @@ public static class ElementPainter
                 return true;
             }
 
-            case Expander or SplitView or MenuButton:
+            case Expander or SplitView or MenuButton or Carousel:
             {
                 DrawParts(pass, host, (IPanel)element);
                 return true;
@@ -178,7 +166,7 @@ public static class ElementPainter
         }
     }
 
-    /// <summary>Draws a panel's children.</summary>
+    /// <summary>Draws a panel's children that show.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
     /// <param name="panel">The panel.</param>
@@ -187,7 +175,10 @@ public static class ElementPainter
         var children = panel.Children;
         for (var i = 0; i < children.Count; i++)
         {
-            Draw(pass, host, children[i]);
+            if (ElementPanels.Shows(panel, children[i]))
+            {
+                Draw(pass, host, children[i]);
+            }
         }
     }
 
@@ -232,6 +223,10 @@ public static class ElementPainter
         if (panel is SplitView { Divider.Width: > 0 } split)
         {
             DividerPainter.Draw(pass, host.Look, split.Divider, state);
+        }
+        else if (panel is Carousel carousel)
+        {
+            ElementCarousels.DrawStrip(pass, host.Look, carousel, state);
         }
     }
 
@@ -498,5 +493,44 @@ public static class ElementPainter
         var below = element.Bounds.Bottom + look.Metrics.Spacing;
         var y = below + size.Height > viewport.Bottom ? element.Bounds.Y - look.Metrics.Spacing - size.Height : below;
         TooltipPainter.Draw(pass, look, new(x, y, size.Width, size.Height), element.ToolTip);
+    }
+
+    /// <summary>Draws every open dialog in stacking order.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    private static void DrawDialogs(IFramePass pass, ElementHost host)
+    {
+        for (var i = 0; i < host.StackedDialogs.Count; i++)
+        {
+            DrawDialog(pass, host, (Dialog)host.StackedDialogs[i].Root);
+        }
+
+        if (host.Dialog is not { } dialog)
+        {
+            return;
+        }
+
+        DrawDialog(pass, host, dialog);
+    }
+
+    /// <summary>Draws every open popup in stacking order.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    private static void DrawPopups(IFramePass pass, ElementHost host)
+    {
+        for (var i = 0; i < host.StackedPopups.Count; i++)
+        {
+            var lower = host.StackedPopups[i].Root;
+            MenuPainter.Popup(pass, host.Look, lower.Bounds);
+            Draw(pass, host, lower);
+        }
+
+        if (host.Popup is not { } popup)
+        {
+            return;
+        }
+
+        MenuPainter.Popup(pass, host.Look, popup.Bounds);
+        Draw(pass, host, popup);
     }
 }

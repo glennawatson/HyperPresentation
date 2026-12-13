@@ -10,4 +10,4 @@ namespace HyperPresentation.Text.Fonts;
 /// <param name="Ascent">The distance from the baseline to the top.</param>
 /// <param name="Descent">The distance from the baseline to the bottom, normally negative.</param>
 [DebuggerDisplay("Ascent {Ascent}, descent {Descent}")]
-internal readonly record struct VerticalMetrics(float Ascent, float Descent);
+public readonly record struct VerticalMetrics(float Ascent, float Descent);

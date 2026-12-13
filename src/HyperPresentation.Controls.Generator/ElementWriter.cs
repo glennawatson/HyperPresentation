@@ -2,7 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Text;
+using HyperPresentation.Controls.Generator.Pooling;
 
 namespace HyperPresentation.Controls.Generator;
 
@@ -77,10 +77,25 @@ internal static class ElementWriter
             }
 
             /// <inheritdoc/>
+            public DockSide Dock
+            {
+                get => _elementState.Dock;
+                set => _elementState.Dock = ElementChanges.Layout(this, _elementState.Dock, value);
+            }
+
+            /// <inheritdoc/>
+            [global::HyperPresentation.Controls.Declarative.DisplayText]
             public string ToolTip
             {
                 get => _elementState.ToolTip;
                 set => _elementState.ToolTip = ElementChanges.Paint(this, _elementState.ToolTip, ElementChanges.OrEmpty(value));
+            }
+
+            /// <inheritdoc/>
+            public Menu? ContextMenu
+            {
+                get => _elementState.ContextMenu;
+                set => _elementState.ContextMenu = value;
             }
 
             /// <inheritdoc/>
@@ -172,7 +187,8 @@ internal static class ElementWriter
     /// <returns>The source.</returns>
     internal static string Write(ElementModel model)
     {
-        var text = new StringBuilder(Header)
+        using var text = new PooledStringBuilder(PooledStringBuilder.SourceCapacity);
+        _ = text.Append(Header)
             .AppendLine("#nullable enable")
             .AppendLine()
             .AppendLine("using System;")
@@ -217,7 +233,7 @@ internal static class ElementWriter
     /// <summary>Writes the state fields of a panel or a row view; the element's own field comes with the common members.</summary>
     /// <param name="text">The source so far.</param>
     /// <param name="model">The element.</param>
-    private static void AppendFields(StringBuilder text, ElementModel model)
+    private static void AppendFields(PooledStringBuilder text, ElementModel model)
     {
         if (model.Shape == ChildrenShape)
         {
@@ -236,7 +252,7 @@ internal static class ElementWriter
     /// <summary>Writes the methods: invalidating, disposing, a panel's children, and the private forwards the class uses.</summary>
     /// <param name="text">The source so far.</param>
     /// <param name="model">The element.</param>
-    private static void AppendMethods(StringBuilder text, ElementModel model)
+    private static void AppendMethods(PooledStringBuilder text, ElementModel model)
     {
         _ = text.AppendLine("    /// <inheritdoc/>")
             .AppendLine("    public void Invalidate(bool layout) => ElementChanges.Invalidate(this, layout);")
@@ -245,18 +261,12 @@ internal static class ElementWriter
             .AppendLine("    public void Dispose()")
             .AppendLine("    {");
         var panel = model.Shape == ChildrenShape;
-        if (panel || model.Uses.Release)
-        {
-            _ = text.AppendLine("        if (_elementState.Retire())")
-                .AppendLine("        {")
-                .Append(panel ? "            Panels.DisposeChildren(this);\n" : string.Empty)
-                .Append(model.Uses.Release ? "            Release();\n" : string.Empty)
-                .AppendLine("        }");
-        }
-        else
-        {
-            _ = text.AppendLine("        _ = _elementState.Retire();");
-        }
+        _ = text.AppendLine("        if (_elementState.Retire())")
+            .AppendLine("        {")
+            .AppendLine("            _elementState.ContextMenu?.Dispose();")
+            .Append(panel ? "            Panels.DisposeChildren(this);\n" : string.Empty)
+            .Append(model.Uses.Release ? "            Release();\n" : string.Empty)
+            .AppendLine("        }");
 
         // A sealed class has no finalizer to skip, and the analyzers flag the call there.
         _ = text.Append(model.Uses.Sealed ? string.Empty : "\n        GC.SuppressFinalize(this);\n")

@@ -10,4 +10,4 @@ namespace HyperPresentation.Text.Fonts;
 /// <param name="Platform">The platform id.</param>
 /// <param name="Encoding">The encoding id.</param>
 [DebuggerDisplay("Platform {Platform}, encoding {Encoding}")]
-internal readonly record struct CmapEncodingId(int Platform, int Encoding);
+public readonly record struct CmapEncodingId(int Platform, int Encoding);

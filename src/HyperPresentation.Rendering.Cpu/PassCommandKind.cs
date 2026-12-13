@@ -5,7 +5,7 @@
 namespace HyperPresentation.Rendering.Cpu;
 
 /// <summary>The kinds of draw a frame pass holds until the frame ends.</summary>
-internal enum PassCommandKind
+public enum PassCommandKind
 {
     /// <summary>The whole frame is filled with one colour.</summary>
     Clear = 0,

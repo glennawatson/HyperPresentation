@@ -74,25 +74,25 @@ public sealed partial class CalendarView
     public IObservable<DateOnly> DateChanged => _dateChanged;
 
     /// <summary>Gets the culture that names the months and days.</summary>
-    internal CultureInfo Culture { get; }
+    public CultureInfo Culture { get; }
 
     /// <summary>Gets the day a week starts on.</summary>
-    internal DayOfWeek FirstDay { get; }
+    public DayOfWeek FirstDay { get; }
 
     /// <summary>Gets the shortest day names in the order the week is shown.</summary>
-    internal string[] Initials { get; }
+    public string[] Initials { get; }
 
     /// <summary>Gets the month's name and year, made once per month.</summary>
-    internal string Title { get; private set; } = string.Empty;
+    public string Title { get; private set; } = string.Empty;
 
-    /// <summary>Gets or sets the day the keyboard is on.</summary>
-    internal DateOnly Current { get; set; }
+    /// <summary>Gets the day the keyboard is on.</summary>
+    public DateOnly Current { get; internal set; }
 
-    /// <summary>Gets or sets the day cell under the pointer, from 0 to 41, or -1.</summary>
-    internal int HoverCell { get; set; } = -1;
+    /// <summary>Gets the day cell under the pointer, from 0 to 41, or -1.</summary>
+    public int HoverCell { get; internal set; } = -1;
 
     /// <summary>Gets the first day shown: the start of the week the month starts in.</summary>
-    internal DateOnly GridStart
+    public DateOnly GridStart
     {
         get
         {
@@ -118,7 +118,7 @@ public sealed partial class CalendarView
 
     /// <summary>Moves the keyboard's day, turning the page when it leaves the month shown.</summary>
     /// <param name="date">The day.</param>
-    internal void MoveTo(DateOnly date)
+    public void MoveTo(DateOnly date)
     {
         Current = date;
         Month = date;

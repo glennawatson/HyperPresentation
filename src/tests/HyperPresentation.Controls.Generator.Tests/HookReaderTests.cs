@@ -26,7 +26,7 @@ public sealed class HookReaderTests
             }
             """;
 
-        var outcome = GeneratorRun.Run(Layout, WideModel.Source, view);
+        var outcome = await GeneratorRun.Run(Layout, WideModel.Source, view);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
@@ -51,7 +51,7 @@ public sealed class HookReaderTests
             }
             """;
 
-        var outcome = GeneratorRun.Run(Layout, WideModel.Source, view);
+        var outcome = await GeneratorRun.Run(Layout, WideModel.Source, view);
 
         await Assert.That(outcome.Generated).DoesNotContain("partial void OnBuilt");
         await Assert.That(outcome.Generated).DoesNotContain("OnBound(viewModel, bindings);");

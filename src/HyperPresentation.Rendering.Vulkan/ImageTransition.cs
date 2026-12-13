@@ -14,4 +14,4 @@ namespace HyperPresentation.Rendering.Vulkan;
 /// <param name="SourceStage">The pipeline stage of the earlier work.</param>
 /// <param name="DestinationStage">The pipeline stage of the later work.</param>
 [DebuggerDisplay("ImageTransition {OldLayout} to {NewLayout}")]
-internal readonly record struct ImageTransition(uint OldLayout, uint NewLayout, uint SourceAccess, uint DestinationAccess, uint SourceStage, uint DestinationStage);
+public readonly record struct ImageTransition(uint OldLayout, uint NewLayout, uint SourceAccess, uint DestinationAccess, uint SourceStage, uint DestinationStage);

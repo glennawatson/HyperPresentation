@@ -10,7 +10,7 @@ namespace HyperPresentation.Controls.Elements;
 /// Offers a field's suggestions as the user types: the ones that hold the text open in a list under the field, which Down and Up walk
 /// and Enter or a click takes, while the keyboard stays in the field. Escape closes the list.
 /// </summary>
-internal static class ElementSuggestions
+public static class ElementSuggestions
 {
     /// <summary>The most suggestions the list shows.</summary>
     private const int MostShown = 8;
@@ -18,7 +18,7 @@ internal static class ElementSuggestions
     /// <summary>Finds the suggestions that hold the field's text, and opens, fills or closes the list.</summary>
     /// <param name="host">The host.</param>
     /// <param name="field">The field.</param>
-    internal static void Update(ElementHost host, TextField field)
+    public static void Update(ElementHost host, TextField field)
     {
         if (field.Suggestions.Count == 0)
         {
@@ -57,7 +57,7 @@ internal static class ElementSuggestions
     /// <param name="field">The field.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    internal static bool Key(ElementHost host, TextField field, Key key)
+    public static bool Key(ElementHost host, TextField field, Key key)
     {
         var list = field.SuggestionList;
         if (host.Popup != list)
@@ -95,7 +95,7 @@ internal static class ElementSuggestions
     /// <summary>Puts the lit suggestion in the field, with the caret at its end, and closes the list.</summary>
     /// <param name="host">The host.</param>
     /// <param name="field">The field.</param>
-    internal static void Take(ElementHost host, TextField field)
+    public static void Take(ElementHost host, TextField field)
     {
         var list = field.SuggestionList;
         if (list.SelectedIndex >= 0 && list.SelectedIndex < list.Items.Count)
@@ -110,7 +110,7 @@ internal static class ElementSuggestions
     /// <summary>Closes a field's suggestions.</summary>
     /// <param name="host">The host.</param>
     /// <param name="field">The field.</param>
-    internal static void Close(ElementHost host, TextField field)
+    public static void Close(ElementHost host, TextField field)
     {
         if (host.Popup == field.SuggestionList)
         {

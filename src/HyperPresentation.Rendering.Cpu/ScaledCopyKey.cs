@@ -11,4 +11,4 @@ namespace HyperPresentation.Rendering.Cpu;
 /// <param name="Width">The width it is drawn at, in pixels.</param>
 /// <param name="Height">The height it is drawn at, in pixels.</param>
 [DebuggerDisplay("ScaledCopyKey {Width} x {Height}")]
-internal readonly record struct ScaledCopyKey(CpuPixelSurface Surface, int Width, int Height);
+public readonly record struct ScaledCopyKey(CpuPixelSurface Surface, int Width, int Height);

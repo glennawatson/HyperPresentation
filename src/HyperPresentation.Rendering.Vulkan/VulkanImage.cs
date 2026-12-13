@@ -9,7 +9,7 @@ namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>A 2D BGRA image in GPU memory with a view, used for tiles and for the frame the compositor draws.</summary>
 [DebuggerDisplay("VulkanImage: {Width} x {Height}")]
-internal sealed unsafe class VulkanImage : IDisposable
+public sealed unsafe class VulkanImage : IDisposable
 {
     /// <summary>A size that holds any structure built here.</summary>
     private const int InfoSize = 96;
@@ -32,7 +32,7 @@ internal sealed unsafe class VulkanImage : IDisposable
     /// <param name="height">The height in pixels.</param>
     /// <param name="usage">The image usage bits.</param>
     /// <exception cref="InvalidOperationException">The GPU could not create or back the image.</exception>
-    internal VulkanImage(VulkanContext context, int width, int height, uint usage)
+    public VulkanImage(VulkanContext context, int width, int height, uint usage)
     {
         _context = context;
         Width = width;
@@ -68,16 +68,16 @@ internal sealed unsafe class VulkanImage : IDisposable
     }
 
     /// <summary>Gets the width in pixels.</summary>
-    internal int Width { get; }
+    public int Width { get; }
 
     /// <summary>Gets the height in pixels.</summary>
-    internal int Height { get; }
+    public int Height { get; }
 
     /// <summary>Gets the image handle.</summary>
-    internal ulong Handle { get; }
+    public ulong Handle { get; }
 
     /// <summary>Gets the view handle.</summary>
-    internal ulong View { get; }
+    public ulong View { get; }
 
     /// <inheritdoc/>
     public void Dispose()

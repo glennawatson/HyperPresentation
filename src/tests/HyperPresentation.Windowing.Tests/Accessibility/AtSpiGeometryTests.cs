@@ -21,11 +21,11 @@ public sealed class AtSpiGeometryTests
     /// <param name="x">The expected left edge.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [Arguments(AtSpiGeometry.ScreenCoordinates, ScriptedAccessibleTree.WindowX + 10)]
-    [Arguments(AtSpiGeometry.WindowCoordinates, 10)]
-    [Arguments(AtSpiGeometry.ParentCoordinates, 10)]
-    [Arguments(99U, ScriptedAccessibleTree.WindowX + 10)]
-    public async Task Extents_AreMeasuredFromTheSpaceAskedFor(uint coordinateType, int x)
+    [Arguments(AtSpiCoordinateType.Screen, ScriptedAccessibleTree.WindowX + 10)]
+    [Arguments(AtSpiCoordinateType.Window, 10)]
+    [Arguments(AtSpiCoordinateType.Parent, 10)]
+    [Arguments((AtSpiCoordinateType)99U, ScriptedAccessibleTree.WindowX + 10)]
+    public async Task Extents_AreMeasuredFromTheSpaceAskedFor(AtSpiCoordinateType coordinateType, int x)
     {
         var tree = new ScriptedAccessibleTree();
 
@@ -41,7 +41,7 @@ public sealed class AtSpiGeometryTests
     {
         var tree = new ScriptedAccessibleTree();
 
-        var origin = AtSpiGeometry.OriginOf(tree, tree.Get(ScriptedAccessibleTree.ApplicationId)!, AtSpiGeometry.WindowCoordinates);
+        var origin = AtSpiGeometry.OriginOf(tree, tree.Get(ScriptedAccessibleTree.ApplicationId)!, AtSpiCoordinateType.Window);
 
         await Assert.That(origin.X).IsEqualTo(0);
         await Assert.That(origin.Y).IsEqualTo(0);

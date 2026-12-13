@@ -12,7 +12,7 @@ namespace HyperPresentation.Controls.Sheets;
 /// the scheduler's gate guards it.
 /// </summary>
 [DebuggerDisplay("RequestQueue: {Count} queued")]
-internal sealed class RequestQueue
+public sealed class RequestQueue
 {
     /// <summary>The number of requests the queue holds before it grows.</summary>
     private const int InitialCapacity = 8;
@@ -27,11 +27,11 @@ internal sealed class RequestQueue
     private QueuedRequest[] _items = new QueuedRequest[InitialCapacity];
 
     /// <summary>Gets the number of queued requests.</summary>
-    internal int Count { get; private set; }
+    public int Count { get; private set; }
 
     /// <summary>Adds a request.</summary>
     /// <param name="item">The request and its stamp.</param>
-    internal void Enqueue(in QueuedRequest item)
+    public void Enqueue(in QueuedRequest item)
     {
         if (Count == _items.Length)
         {
@@ -59,7 +59,7 @@ internal sealed class RequestQueue
     /// <summary>Removes the request with the smallest stamp.</summary>
     /// <param name="item">Receives the request.</param>
     /// <returns><see langword="true"/> when the queue was not empty.</returns>
-    internal bool TryDequeue(out QueuedRequest item)
+    public bool TryDequeue(out QueuedRequest item)
     {
         if (Count == 0)
         {

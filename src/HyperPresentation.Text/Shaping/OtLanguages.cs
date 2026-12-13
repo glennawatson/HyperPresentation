@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>Maps BCP 47 language tags to the OpenType language system tags a font may have (OpenType, "Language system tags").</summary>
-internal static class OtLanguages
+public static class OtLanguages
 {
     /// <summary>The characters in a primary language subtag that is looked up.</summary>
     private const int PrimaryLength = 2;
@@ -60,7 +60,7 @@ internal static class OtLanguages
     /// <summary>Gets the OpenType language system tag for a language.</summary>
     /// <param name="language">The BCP 47 language tag, such as <c>ar</c> or <c>zh-Hant</c>, or <see langword="null"/>.</param>
     /// <returns>The tag; zero when the language is not known, so the script's default language system is used.</returns>
-    internal static uint TagFor(string? language)
+    public static uint TagFor(string? language)
     {
         if (string.IsNullOrEmpty(language))
         {

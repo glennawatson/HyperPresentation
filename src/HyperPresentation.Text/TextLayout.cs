@@ -15,7 +15,7 @@ namespace HyperPresentation.Text;
 /// are placed one after another.
 /// </summary>
 [DebuggerDisplay("TextLayout: {_placed.Count} glyphs")]
-internal sealed class TextLayout
+public sealed class TextLayout
 {
     /// <summary>The system fonts used for characters the first font lacks.</summary>
     private readonly FallbackFonts _fallback = new();
@@ -27,14 +27,14 @@ internal sealed class TextLayout
     private readonly List<PlacedGlyph> _placed = [];
 
     /// <summary>Gets the glyphs of the text laid out last, in the order they are drawn.</summary>
-    internal List<PlacedGlyph> Placed => _placed;
+    public List<PlacedGlyph> Placed => _placed;
 
     /// <summary>Lays out a piece of text.</summary>
     /// <param name="text">The text.</param>
     /// <param name="first">The font tried first for every character.</param>
     /// <param name="size">The text size in pixels.</param>
     /// <returns>The width of the text in pixels.</returns>
-    internal float Run(ReadOnlySpan<char> text, FontFace first, float size)
+    public float Run(ReadOnlySpan<char> text, FontFace first, float size)
     {
         _placed.Clear();
         var width = 0F;

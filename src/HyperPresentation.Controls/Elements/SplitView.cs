@@ -40,8 +40,8 @@ public sealed partial class SplitView
     /// <summary>Gets the moves the user makes, with the new position.</summary>
     public IObservable<double> PositionChanged => _positionChanged;
 
-    /// <summary>Gets or sets the divider's grab area, placed by layout.</summary>
-    internal Core.Layout.LayoutRect Divider { get; set; }
+    /// <summary>Gets the divider's grab area, placed by layout.</summary>
+    public Core.Layout.LayoutRect Divider { get; internal set; }
 
     /// <summary>Moves the divider as the user would, and signals when that moves it.</summary>
     /// <param name="position">The new position, from 0 to 1.</param>

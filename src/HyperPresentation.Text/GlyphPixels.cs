@@ -9,13 +9,13 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Text;
 
 /// <summary>Writes glyph outlines into the premultiplied pixels of a surface.</summary>
-internal static class GlyphPixels
+public static class GlyphPixels
 {
     /// <summary>Replaces the target's pixels with the outlines filled in their colour over a clear background.</summary>
     /// <param name="target">The surface pixels.</param>
     /// <param name="ink">The outlines and their colour.</param>
     /// <returns>Always <see langword="true"/>, since every pixel is written.</returns>
-    internal static bool Write(RenderTarget target, in GlyphInk ink)
+    public static bool Write(RenderTarget target, in GlyphInk ink)
     {
         RenderTargetShapes.Clear(target);
 

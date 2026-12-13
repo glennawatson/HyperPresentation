@@ -56,7 +56,7 @@ public static class ElementMenus
             }
 
             var state = ElementPainter.StateOf(host, title) | (title == open ? ControlState.Checked : ControlState.None);
-            ToolButtonPainter.Draw(pass, host.Look, title.Bounds, title.Text, state);
+            MenuPainter.Title(pass, host.Look, title.Bounds, title.Access, state);
         }
     }
 
@@ -174,7 +174,7 @@ public static class ElementMenus
 
             default:
             {
-                return Across(host, key, depth);
+                return ChooseByAccessKey(host, key, depth) || Across(host, key, depth);
             }
         }
 
@@ -204,27 +204,36 @@ public static class ElementMenus
     public static bool OpenFirst(ElementHost host)
     {
         ArgumentNullException.ThrowIfNull(host);
-        if (FindBar(host.Content) is not { } bar || FirstTitle(bar, 0, 1) is not { } title)
+        return FindBar(host.Content) is { } bar && FirstTitle(bar, 0, 1) is { } title && OpenLit(host, bar, title);
+    }
+
+    /// <summary>Opens the menu of the window's first menu bar whose title has a key as its access key, as Alt with the key does.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when a menu opened.</returns>
+    public static bool OpenByAccessKey(ElementHost host, Key key)
+    {
+        if (key == Core.Input.Key.Other || FindBar(host.Content) is not { } bar)
         {
             return false;
         }
 
-        OpenFromBar(host, bar, title);
-        if (host.Menus.Count == 0)
+        foreach (var child in bar.Children)
         {
-            // The title has no menu to open.
-            return false;
+            if (child is MenuItem { IsVisible: true } title && title.Access.Key == key)
+            {
+                return OpenLit(host, bar, title);
+            }
         }
 
-        Light(host, host.Menus[0], NextRow(host.Menus[0], -1, 1), false);
-        return true;
+        return false;
     }
 
     /// <summary>Scrolls the visible menu at the pointer without moving the tree beneath it.</summary>
     /// <param name="host">The host.</param>
     /// <param name="amount">Wheel movement, positive up.</param>
     /// <returns>Whether the popup scrolled.</returns>
-    internal static bool ScrollWheel(ElementHost host, int amount)
+    public static bool ScrollWheel(ElementHost host, int amount)
     {
         var at = host.PointerAt;
         var depth = MenuAt(host, at.X, at.Y);
@@ -252,7 +261,7 @@ public static class ElementMenus
     /// <param name="source">The menu or item.</param>
     /// <param name="x">The point's x.</param>
     /// <param name="y">The point's y.</param>
-    internal static void Open(ElementHost host, IPanel source, double x, double y)
+    public static void Open(ElementHost host, IPanel source, double x, double y)
     {
         var back = !host.OpenMenusOnHover && host.Menus.Count > 0 ? host.MenuBack : null;
         var open = new OpenMenu(source, new(x, y, 0, 0), back);
@@ -263,7 +272,7 @@ public static class ElementMenus
 
     /// <summary>Fits the open popup chain to the current window and text size.</summary>
     /// <param name="host">The host.</param>
-    internal static void Reflow(ElementHost host)
+    public static void Reflow(ElementHost host)
     {
         var root = host.Menus[0];
         var anchor = RootAnchor(host, root);
@@ -290,7 +299,7 @@ public static class ElementMenus
     /// <param name="x">The window x position.</param>
     /// <param name="y">The window y position.</param>
     /// <returns>The item, or null outside the actionable rows.</returns>
-    internal static MenuItem? Hit(ElementHost host, double x, double y)
+    public static MenuItem? Hit(ElementHost host, double x, double y)
     {
         var depth = MenuAt(host, x, y);
         return depth < 0 ? null : Item(host.Menus[depth], RowAt(host.Look, host.Menus[depth], x, y));
@@ -300,7 +309,7 @@ public static class ElementMenus
     /// <param name="host">The host.</param>
     /// <param name="item">The item a screen reader chose.</param>
     /// <returns>Whether it belongs to a visible popup.</returns>
-    internal static bool Activate(ElementHost host, MenuItem item)
+    public static bool Activate(ElementHost host, MenuItem item)
     {
         for (var depth = FirstShown(host); depth < host.Menus.Count; depth++)
         {
@@ -321,7 +330,7 @@ public static class ElementMenus
     /// <param name="host">The host.</param>
     /// <param name="item">The item.</param>
     /// <returns>The clipped row bounds, or the ordinary bounds when not in an open popup.</returns>
-    internal static LayoutRect AccessibleBounds(ElementHost host, MenuItem item)
+    public static LayoutRect AccessibleBounds(ElementHost host, MenuItem item)
     {
         for (var depth = FirstShown(host); depth < host.Menus.Count; depth++)
         {
@@ -341,8 +350,10 @@ public static class ElementMenus
     /// <param name="open">The menu.</param>
     /// <param name="index">The row.</param>
     /// <returns>The row's box.</returns>
-    internal static LayoutRect RowBounds(ControlLook look, OpenMenu open, int index)
+    public static LayoutRect RowBounds(ControlLook look, OpenMenu open, int index)
     {
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(open);
         var area = RowsArea(look, open);
         var y = area.Y - open.Scroll;
         for (var i = 0; i < index; i++)
@@ -357,7 +368,7 @@ public static class ElementMenus
     /// <param name="host">The host.</param>
     /// <param name="item">The item.</param>
     /// <returns>The label, or empty.</returns>
-    internal static string ShortcutOf(ElementHost host, MenuItem item)
+    public static string ShortcutOf(ElementHost host, MenuItem item)
     {
         if (item.Shortcut.Length > 0 || item.ShortcutKey == Core.Input.Key.Other)
         {
@@ -421,7 +432,7 @@ public static class ElementMenus
                 continue;
             }
 
-            if (child is not MenuItem item)
+            if (child is not MenuItem { IsSeparator: false } item)
             {
                 MenuPainter.Separator(pass, look, row);
                 continue;
@@ -521,7 +532,7 @@ public static class ElementMenus
         {
             var child = children[i];
             height += HeightOf(look, child);
-            if (child is MenuItem { IsVisible: true } item)
+            if (child is MenuItem { IsVisible: true, IsSeparator: false } item)
             {
                 width = Math.Max(width, MenuPainter.MeasureRow(look, RowOf(host, item)).Width);
             }
@@ -541,7 +552,7 @@ public static class ElementMenus
             return 0;
         }
 
-        return child is MenuItem ? look.Metrics.RowHeight : MenuPainter.SeparatorHeight(look);
+        return child is MenuItem { IsSeparator: false } ? look.Metrics.RowHeight : MenuPainter.SeparatorHeight(look);
     }
 
     /// <summary>Gets the item of a row, or <see langword="null"/> for a separator.</summary>
@@ -549,14 +560,21 @@ public static class ElementMenus
     /// <param name="index">The row.</param>
     /// <returns>The item.</returns>
     private static MenuItem? Item(OpenMenu open, int index) =>
-        index >= 0 && index < open.Count && open.At(index) is MenuItem { IsHeading: false, IsVisible: true } item ? item : null;
+        index >= 0 && index < open.Count && open.At(index) is MenuItem { IsHeading: false, IsSeparator: false, IsVisible: true } item ? item : null;
 
     /// <summary>Gets what an item's row shows.</summary>
     /// <param name="host">The host.</param>
     /// <param name="item">The item.</param>
     /// <returns>The row.</returns>
     private static MenuRow RowOf(ElementHost host, MenuItem item) =>
-        new(item.Text, ShortcutOf(host, item), item.IsCheckable || item.Group.Length > 0, item.HasSubmenu) { Glyph = item.Glyph, IsRadio = item.Group.Length > 0, IsHeading = item.IsHeading };
+        new(item.Access.Shown, ShortcutOf(host, item), item.IsCheckable || item.Group.Length > 0, item.HasSubmenu)
+        {
+            Glyph = item.Glyph,
+            Icon = item.Icon,
+            IsRadio = item.Group.Length > 0,
+            IsHeading = item.IsHeading,
+            AccessKeyAt = item.Access.Index < 0 ? null : item.Access.Index,
+        };
 
     /// <summary>Gets the innermost open menu under a point.</summary>
     /// <param name="host">The host.</param>
@@ -723,6 +741,45 @@ public static class ElementMenus
 
         host.CloseMenus();
         item.Click();
+    }
+
+    /// <summary>Opens a bar title's menu with its first row lit.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="bar">The bar.</param>
+    /// <param name="title">The title.</param>
+    /// <returns><see langword="true"/> when a menu opened; a title with no menu, or one that cannot be used, opens none.</returns>
+    private static bool OpenLit(ElementHost host, MenuBar bar, MenuItem title)
+    {
+        OpenFromBar(host, bar, title);
+        if (host.Menus.Count == 0)
+        {
+            return false;
+        }
+
+        Light(host, host.Menus[0], NextRow(host.Menus[0], -1, 1), false);
+        return true;
+    }
+
+    /// <summary>Chooses the first item of the innermost open menu whose access key a key is, as a click would.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="depth">The innermost menu's depth.</param>
+    /// <returns><see langword="true"/> when an item has the key.</returns>
+    private static bool ChooseByAccessKey(ElementHost host, Key key, int depth)
+    {
+        var open = host.Menus[depth];
+        for (var row = 0; key != Core.Input.Key.Other && row < open.Count; row++)
+        {
+            if (open.At(row) is not MenuItem { IsVisible: true } item || item.Access.Key != key)
+            {
+                continue;
+            }
+
+            Choose(host, depth, row);
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>Handles Left, Right and Escape: in and out of submenus, across a bar's titles, and closing menus.</summary>

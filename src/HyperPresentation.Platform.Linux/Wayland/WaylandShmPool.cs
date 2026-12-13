@@ -9,10 +9,11 @@ using Microsoft.Win32.SafeHandles;
 namespace HyperPresentation.Platform.Linux.Wayland;
 
 /// <summary>A shared memory pool holding two frame buffers, so the compositor can read one while the next frame is drawn into the other.</summary>
-internal sealed unsafe class WaylandShmPool : IDisposable
+[System.Diagnostics.DebuggerDisplay("WaylandShmPool: pool {_poolId}, {_bufferBytes} bytes a buffer")]
+public sealed unsafe class WaylandShmPool : IDisposable
 {
     /// <summary>The number of buffers in the pool.</summary>
-    internal const int BufferCount = 2;
+    public static readonly int BufferCount = 2;
 
     /// <summary>The bytes per pixel.</summary>
     private const int BytesPerPixel = 4;
@@ -65,7 +66,7 @@ internal sealed unsafe class WaylandShmPool : IDisposable
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
     /// <exception cref="IOException">The system could not create the shared memory file.</exception>
-    internal WaylandShmPool(WaylandConnection connection, uint shmId, int width, int height)
+    public WaylandShmPool(WaylandConnection connection, uint shmId, int width, int height)
     {
         _connection = connection;
         Width = width;
@@ -107,13 +108,13 @@ internal sealed unsafe class WaylandShmPool : IDisposable
     }
 
     /// <summary>Gets the width of each buffer in pixels.</summary>
-    internal int Width { get; }
+    public int Width { get; }
 
     /// <summary>Gets the height of each buffer in pixels.</summary>
-    internal int Height { get; }
+    public int Height { get; }
 
     /// <summary>Gets the bytes per line.</summary>
-    internal int Stride { get; }
+    public int Stride { get; }
 
     /// <inheritdoc/>
     public void Dispose()
@@ -136,7 +137,7 @@ internal sealed unsafe class WaylandShmPool : IDisposable
     /// <summary>Finds a buffer the compositor has released and marks it busy.</summary>
     /// <param name="index">Receives the buffer number.</param>
     /// <returns><see langword="true"/> when a buffer was free.</returns>
-    internal bool TryAcquire(out int index)
+    public bool TryAcquire(out int index)
     {
         index = Array.IndexOf(_busy, false);
         if (index < 0)
@@ -151,18 +152,18 @@ internal sealed unsafe class WaylandShmPool : IDisposable
     /// <summary>Gets the pixels of a buffer.</summary>
     /// <param name="index">The buffer number.</param>
     /// <returns>The pixels.</returns>
-    internal Span<byte> Pixels(int index) => new(_base + (index * _bufferBytes), _bufferBytes);
+    public Span<byte> Pixels(int index) => new(_base + (index * _bufferBytes), _bufferBytes);
 
     /// <summary>Gets the wl_buffer object id of a buffer.</summary>
     /// <param name="index">The buffer number.</param>
     /// <returns>The object id.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal uint BufferId(int index) => _bufferIds[index];
+    public uint BufferId(int index) => _bufferIds[index];
 
     /// <summary>Marks a buffer free after the compositor released it.</summary>
     /// <param name="bufferId">The wl_buffer object id.</param>
     /// <returns><see langword="true"/> when the buffer belongs to this pool.</returns>
-    internal bool Release(uint bufferId)
+    public bool Release(uint bufferId)
     {
         var index = Array.IndexOf(_bufferIds, bufferId);
         if (index < 0)

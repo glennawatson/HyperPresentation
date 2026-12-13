@@ -191,7 +191,7 @@ public static class Shades
     /// <param name="background">The background.</param>
     /// <returns>The faded colour.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static uint Fade(uint argb, uint background) => ColorMath.Mix(argb, background, DisabledMix);
+    public static uint Fade(uint argb, uint background) => ColorMath.Mix(argb, background, DisabledMix);
 
     /// <summary>Fades every colour of a frame, the text less, so it stays legible.</summary>
     /// <param name="colors">The colours.</param>

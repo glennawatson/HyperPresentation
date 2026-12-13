@@ -67,6 +67,13 @@ public sealed class TextRuns : IDisposable
     /// <summary>Gets the bundled faces text is drawn with.</summary>
     public BundledFaces Faces { get; }
 
+    /// <summary>Gets the height of a line of text in a face.</summary>
+    /// <param name="face">The face, or <see langword="null"/> when no bundled face could be read.</param>
+    /// <param name="size">The size in pixels per em.</param>
+    /// <returns>The height in pixels, with a pixel of room above and below; 0 with no face, never negative, and at most <see cref="int.MaxValue"/>.</returns>
+    public static int LineHeightOf(FontFace? face, float size) =>
+        face is null ? 0 : (int)Math.Clamp(Math.Ceiling((double)face.Ascent(size) + face.Descent(size)) + Padding + Padding, 0, int.MaxValue);
+
     /// <summary>Gets the height of a line of text, from the top of its run to the bottom.</summary>
     /// <param name="style">The style.</param>
     /// <returns>The height in pixels, with a pixel of room above and below; never negative, and at most <see cref="int.MaxValue"/>.</returns>
@@ -139,17 +146,10 @@ public sealed class TextRuns : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => Clear();
 
-    /// <summary>Gets the height of a line of text in a face.</summary>
-    /// <param name="face">The face, or <see langword="null"/> when no bundled face could be read.</param>
-    /// <param name="size">The size in pixels per em.</param>
-    /// <returns>The height in pixels, with a pixel of room above and below; 0 with no face, never negative, and at most <see cref="int.MaxValue"/>.</returns>
-    internal static int LineHeightOf(FontFace? face, float size) =>
-        face is null ? 0 : (int)Math.Clamp(Math.Ceiling((double)face.Ascent(size) + face.Descent(size)) + Padding + Padding, 0, int.MaxValue);
-
     /// <summary>Gets the face a style draws with: the bundled face of its family and weight, else the sans regular.</summary>
     /// <param name="style">The style.</param>
     /// <returns>The face, or <see langword="null"/> when no bundled face could be read.</returns>
-    internal FontFace? FaceOf(in TextStyle style) =>
+    public FontFace? FaceOf(in TextStyle style) =>
         Faces.Get(style.Family, style.Weight == TextWeight.Strong, false) ?? Faces.Get(TextFamily.Sans, false, false);
 
     /// <summary>Rasterises a run into a new surface.</summary>

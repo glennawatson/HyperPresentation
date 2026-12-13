@@ -5,48 +5,49 @@
 namespace HyperPresentation.Platform.Linux.Wayland;
 
 /// <summary>The globals the platform layer needs, as the compositor advertised them.</summary>
-internal sealed class WaylandGlobals
+[System.Diagnostics.DebuggerDisplay("WaylandGlobals: compositor {Compositor.Name}, seat {Seat.Name}")]
+public sealed class WaylandGlobals
 {
     /// <summary>Gets the compositor global.</summary>
-    internal WaylandGlobal Compositor { get; private set; }
+    public WaylandGlobal Compositor { get; private set; }
 
     /// <summary>Gets the shared memory global.</summary>
-    internal WaylandGlobal Shm { get; private set; }
+    public WaylandGlobal Shm { get; private set; }
 
     /// <summary>Gets the xdg shell global.</summary>
-    internal WaylandGlobal WmBase { get; private set; }
+    public WaylandGlobal WmBase { get; private set; }
 
     /// <summary>Gets the exporter that gives desktop dialogs a parent window.</summary>
-    internal WaylandGlobal Exporter { get; private set; }
+    public WaylandGlobal Exporter { get; private set; }
 
     /// <summary>Gets the seat global, which stays empty on a machine with no input device.</summary>
-    internal WaylandGlobal Seat { get; private set; }
+    public WaylandGlobal Seat { get; private set; }
 
     /// <summary>Gets the clipboard manager global, which stays empty on a compositor that has none.</summary>
-    internal WaylandGlobal DataDeviceManager { get; private set; }
+    public WaylandGlobal DataDeviceManager { get; private set; }
 
     /// <summary>Gets the first display global that reports a scale, which stays empty on a compositor too old to report one.</summary>
-    internal WaylandGlobal Output { get; private set; }
+    public WaylandGlobal Output { get; private set; }
 
     /// <summary>Gets the global that reports scales that are not whole numbers, empty when the compositor has none.</summary>
-    internal WaylandGlobal FractionalScale { get; private set; }
+    public WaylandGlobal FractionalScale { get; private set; }
 
     /// <summary>Gets the global that takes GPU images as buffers, empty when the compositor has none.</summary>
-    internal WaylandGlobal Dmabuf { get; private set; }
+    public WaylandGlobal Dmabuf { get; private set; }
 
     /// <summary>Gets the global that shows a surface at another size than its buffer, empty when the compositor has none.</summary>
-    internal WaylandGlobal Viewporter { get; private set; }
+    public WaylandGlobal Viewporter { get; private set; }
 
     /// <summary>Gets the global that lets the compositor draw the window's title bar and frame, empty when the compositor has none.</summary>
-    internal WaylandGlobal Decoration { get; private set; }
+    public WaylandGlobal Decoration { get; private set; }
 
     /// <summary>Gets the global that sets pointer shapes by name, empty when the compositor has none.</summary>
-    internal WaylandGlobal CursorShapes { get; private set; }
+    public WaylandGlobal CursorShapes { get; private set; }
 
     /// <summary>Keeps a global when it is one the platform layer uses.</summary>
     /// <param name="interfaceName">The interface name.</param>
     /// <param name="global">The advertised global.</param>
-    internal void Record(string? interfaceName, in WaylandGlobal global)
+    public void Record(string? interfaceName, in WaylandGlobal global)
     {
         switch (interfaceName)
         {

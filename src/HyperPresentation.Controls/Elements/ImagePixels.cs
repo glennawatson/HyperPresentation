@@ -130,6 +130,16 @@ public sealed record ImagePixels(int Width, int Height, ReadOnlyMemory<byte> Bgr
         return Convert(image.Size, image.Pixels.ToArray(), cancellationToken);
     }
 
+    /// <summary>Gives back an image's size when it has no more pixels than a limit, before anything is allocated for them.</summary>
+    /// <param name="size">The size the image's header gives.</param>
+    /// <param name="mostPixels">The most pixels allowed.</param>
+    /// <returns>The size.</returns>
+    /// <exception cref="InvalidDataException">The image has more pixels than the limit.</exception>
+    public static ImageSize Limited(ImageSize size, long mostPixels) =>
+        (long)size.Width * size.Height <= mostPixels
+            ? size
+            : throw new InvalidDataException($"The image is {size.Width} by {size.Height} pixels, more than the {mostPixels} pixels allowed.");
+
     /// <summary>Saves the image using the HyperCodecs encoder for the file extension.</summary>
     /// <param name="path">The destination path ending with a supported image extension.</param>
     /// <param name="cancellationToken">Cancels conversion, encoding or writing.</param>
@@ -139,16 +149,6 @@ public sealed record ImagePixels(int Width, int Height, ReadOnlyMemory<byte> Bgr
         var image = RedGreenBlueAlphaImage.CopyFromPremultipliedBlueGreenRedAlpha(new(Width, Height), Bgra.Span, Stride, cancellationToken);
         return ImageFiles.SaveAsync(path, image, cancellationToken);
     }
-
-    /// <summary>Gives back an image's size when it has no more pixels than a limit, before anything is allocated for them.</summary>
-    /// <param name="size">The size the image's header gives.</param>
-    /// <param name="mostPixels">The most pixels allowed.</param>
-    /// <returns>The size.</returns>
-    /// <exception cref="InvalidDataException">The image has more pixels than the limit.</exception>
-    internal static ImageSize Limited(ImageSize size, long mostPixels) =>
-        (long)size.Width * size.Height <= mostPixels
-            ? size
-            : throw new InvalidDataException($"The image is {size.Width} by {size.Height} pixels, more than the {mostPixels} pixels allowed.");
 
     /// <summary>Converts an owned image from straight RGBA to premultiplied BGRA in place.</summary>
     /// <param name="size">The image dimensions.</param>

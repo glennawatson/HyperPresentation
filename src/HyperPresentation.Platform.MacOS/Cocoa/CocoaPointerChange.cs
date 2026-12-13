@@ -12,4 +12,4 @@ namespace HyperPresentation.Platform.MacOS.Cocoa;
 /// <param name="Kind">The window event it becomes: a press, a release, a move, or none.</param>
 /// <param name="Button">The button pressed or released; none for a move.</param>
 [DebuggerDisplay("CocoaPointerChange {Kind} {Button}")]
-internal readonly record struct CocoaPointerChange(WindowEventKind Kind, PointerButtons Button);
+public readonly record struct CocoaPointerChange(WindowEventKind Kind, PointerButtons Button);

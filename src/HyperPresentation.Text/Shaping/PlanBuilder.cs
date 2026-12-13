@@ -11,13 +11,13 @@ namespace HyperPresentation.Text.Shaping;
 /// Arabic Script", "Developing OpenType Fonts for Devanagari Script" and "Default features"), and compiles them into the
 /// lookups of a font.
 /// </summary>
-internal static class PlanBuilder
+public static class PlanBuilder
 {
     /// <summary>The index of the Indic stage that applies the rphf feature.</summary>
-    internal const int IndicReph = 3;
+    public static readonly int IndicReph = 3;
 
     /// <summary>The index of the Indic stage after which the pre-base consonants have their half forms.</summary>
-    internal const int IndicLastBasic = 11;
+    public static readonly int IndicLastBasic = 11;
 
     /// <summary>Builds the plan for a script in a font.</summary>
     /// <param name="font">The font's layout tables.</param>
@@ -27,7 +27,7 @@ internal static class PlanBuilder
     /// <param name="vertical">Whether the run is written vertically.</param>
     /// <param name="overrides">The caller's feature settings, or <see langword="null"/>.</param>
     /// <returns>The plan.</returns>
-    internal static ShapePlan Build(OtFontLayout font, ShapingScript script, uint language, bool rightToLeft, bool vertical, IReadOnlyList<FontFeature>? overrides)
+    public static ShapePlan Build(OtFontLayout font, ShapingScript script, uint language, bool rightToLeft, bool vertical, IReadOnlyList<FontFeature>? overrides)
     {
         var substitution = script.Kind switch
         {

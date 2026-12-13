@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>Four-character OpenType tags (OpenType, "Data types": Tag) as numbers.</summary>
-internal static class OtTag
+public static class OtTag
 {
     /// <summary>The characters in a tag.</summary>
     private const int TagLength = 4;
@@ -22,7 +22,7 @@ internal static class OtTag
     /// <summary>Makes a tag from up to four ASCII characters; a short tag is padded with spaces.</summary>
     /// <param name="text">The characters.</param>
     /// <returns>The tag.</returns>
-    internal static uint Of(ReadOnlySpan<char> text)
+    public static uint Of(ReadOnlySpan<char> text)
     {
         uint tag = 0;
         for (var i = 0; i < TagLength; i++)

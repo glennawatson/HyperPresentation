@@ -73,7 +73,7 @@ public sealed class ElementGeneratorTests
     [Test]
     public async Task EveryShape_Compiles()
     {
-        var outcome = GeneratorRun.RunFiles([], Panel, Rows, Global);
+        var outcome = await GeneratorRun.RunFiles([], Panel, Rows, Global);
         var elements = outcome.Elements;
 
         await Assert.That(outcome.Errors).IsEmpty();
@@ -84,7 +84,8 @@ public sealed class ElementGeneratorTests
         await Assert.That(elements).Contains("private bool SetLayout<T>");
         await Assert.That(elements).Contains("public partial class Rows : IRowView");
         await Assert.That(elements).Contains("private readonly RowViewState _rowViewState = new();");
-        await Assert.That(elements).Contains("_ = _elementState.Retire();");
+        await Assert.That(elements).Contains("_elementState.ContextMenu?.Dispose();");
+        await Assert.That(elements).Contains("public Menu? ContextMenu");
         await Assert.That(elements).Contains("GC.SuppressFinalize(this);");
         await Assert.That(elements).Contains("public partial class Plain : IElement");
         await Assert.That(elements).Contains("            Release();");
@@ -108,7 +109,7 @@ public sealed class ElementGeneratorTests
             public sealed partial class Odd { }
             """;
 
-        var outcome = GeneratorRun.RunFiles([], source);
+        var outcome = await GeneratorRun.RunFiles([], source);
 
         await Assert.That(outcome.Elements).Contains("public partial class Odd : IElement");
     }

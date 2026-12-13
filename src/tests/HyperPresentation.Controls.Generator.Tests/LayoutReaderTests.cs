@@ -2,6 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using Microsoft.CodeAnalysis;
+
 namespace HyperPresentation.Controls.Generator.Tests;
 
 /// <summary>Checks how a layout file is read: its class, view model and root, and each way the file can be refused.</summary>
@@ -32,7 +34,7 @@ public sealed class LayoutReaderTests
     [Arguments($$"""{ "class": "Sample.View", "extra": 1, "root": {{Root}} }""", "HUI021")]
     public async Task Layout_IsReported(string layout, string id)
     {
-        var outcome = GeneratorRun.Run(layout, WideModel.Source);
+        var outcome = await GeneratorRun.Run(layout, WideModel.Source);
 
         await Assert.That(outcome.Ids).Contains(id);
     }
@@ -42,7 +44,7 @@ public sealed class LayoutReaderTests
     [Test]
     public async Task Layout_ClassWithNoNamespaceIsBuilt()
     {
-        var outcome = GeneratorRun.Run($$"""{ "$schema": "x", "class": "View", "root": {{Root}} }""", WideModel.Source);
+        var outcome = await GeneratorRun.Run($$"""{ "$schema": "x", "class": "View", "root": {{Root}} }""", WideModel.Source);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Generated).Contains("class View");
@@ -53,9 +55,11 @@ public sealed class LayoutReaderTests
     [Test]
     public async Task Layout_WithoutTheControlsIsReported()
     {
-        var result = LayoutReader.Read(new("/project/Views/View.ui.json", "{}"), null);
+        var problems = new List<Diagnostic>();
+        var spec = LayoutReader.Read(new("/project/Views/View.ui.json", "{}"), null, [], problems.Add);
 
-        await Assert.That(result.Plan).IsNull();
-        await Assert.That(result.Problems.Select(static problem => problem.Id)).IsEquivalentTo([Diagnostics.NoControls.Id]);
+        await Assert.That(spec).IsNull();
+        await Assert.That(problems.Select(static problem => problem.Id)).IsEquivalentTo([Diagnostics.NoControls.Id]);
+        await Assert.That(LayoutReader.Read(new("/project/Views/View.ui.json", "{}"), null, [])).IsNull();
     }
 }

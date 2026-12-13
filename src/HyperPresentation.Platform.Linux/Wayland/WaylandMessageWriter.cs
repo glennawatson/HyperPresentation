@@ -9,7 +9,8 @@ using System.Text;
 namespace HyperPresentation.Platform.Linux.Wayland;
 
 /// <summary>Builds Wayland requests in a reused buffer, so sending a request allocates nothing once the buffer has grown.</summary>
-internal sealed class WaylandMessageWriter
+[System.Diagnostics.DebuggerDisplay("WaylandMessageWriter: request {_opcode} from {_start}")]
+public sealed class WaylandMessageWriter
 {
     /// <summary>The Wayland word size in bytes.</summary>
     private const int Word = 4;
@@ -33,15 +34,15 @@ internal sealed class WaylandMessageWriter
     private int _opcode;
 
     /// <summary>Gets the bytes of every finished message since the last <see cref="Clear"/>.</summary>
-    internal ReadOnlySpan<byte> Written => _buffer.AsSpan(0, Length);
+    public ReadOnlySpan<byte> Written => _buffer.AsSpan(0, Length);
 
     /// <summary>Gets the number of bytes written.</summary>
-    internal int Length { get; private set; }
+    public int Length { get; private set; }
 
     /// <summary>Starts a message.</summary>
     /// <param name="objectId">The object the request is for.</param>
     /// <param name="opcode">The request number.</param>
-    internal void Begin(uint objectId, int opcode)
+    public void Begin(uint objectId, int opcode)
     {
         _start = Length;
         _opcode = opcode;
@@ -52,16 +53,16 @@ internal sealed class WaylandMessageWriter
     /// <summary>Writes an unsigned argument, which also covers object ids and enums.</summary>
     /// <param name="value">The value.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void WriteUInt(uint value) => WriteWord(value);
+    public void WriteUInt(uint value) => WriteWord(value);
 
     /// <summary>Writes a signed argument.</summary>
     /// <param name="value">The value.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void WriteInt(int value) => WriteWord((uint)value);
+    public void WriteInt(int value) => WriteWord((uint)value);
 
     /// <summary>Writes a string argument: its length with the terminator, the UTF-8 bytes, a zero and padding to a whole word.</summary>
     /// <param name="value">The string.</param>
-    internal void WriteString(string value)
+    public void WriteString(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
         var byteCount = Encoding.UTF8.GetByteCount(value);
@@ -75,14 +76,14 @@ internal sealed class WaylandMessageWriter
     }
 
     /// <summary>Finishes the message by writing its size and opcode into the head.</summary>
-    internal void End()
+    public void End()
     {
         var second = ((uint)(Length - _start) << SizeShift) | (uint)_opcode;
         BinaryPrimitives.WriteUInt32LittleEndian(_buffer.AsSpan(_start + Word, Word), second);
     }
 
     /// <summary>Forgets everything written, keeping the buffer.</summary>
-    internal void Clear()
+    public void Clear()
     {
         Length = 0;
         _start = 0;

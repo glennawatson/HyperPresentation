@@ -12,4 +12,4 @@ namespace HyperPresentation.Rendering.Cpu;
 /// <param name="Frame">The frame the scaling was last drawn in.</param>
 /// <param name="Confirmed">Whether more than one frame drew the scaling, so it is kept for a while when it goes off screen.</param>
 [DebuggerDisplay("ScaledCopy: version {Version}, frame {Frame}")]
-internal readonly record struct ScaledCopy(byte[] Pixels, int Version, int Frame, bool Confirmed);
+public readonly record struct ScaledCopy(byte[] Pixels, int Version, int Frame, bool Confirmed);

@@ -9,7 +9,7 @@ using HyperPresentation.Core.Accessibility;
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>Reads the properties of an element that UI Automation asks for, from the element's node.</summary>
-internal static class UiaProperties
+public static class UiaProperties
 {
     /// <summary>The name of the class UI Automation reports for every element.</summary>
     private const string ClassName = "HyperPresentation";
@@ -70,16 +70,10 @@ internal static class UiaProperties
     /// <returns>The value, or an empty variant when the element has none.</returns>
     private delegate ComVariant PropertyReader(AccessibleNode node);
 
-    /// <summary>Reads a property of an element.</summary>
-    /// <param name="propertyId">The property, a <see cref="UiaPropertyId"/>.</param>
-    /// <param name="node">The element.</param>
-    /// <returns>The value, or an empty variant when the provider has none.</returns>
-    internal static ComVariant Read(int propertyId, AccessibleNode node) => Readers.TryGetValue(propertyId, out var reader) ? reader(node) : default;
-
     /// <summary>Gets the toggle state an element's flags stand for.</summary>
     /// <param name="node">The element.</param>
     /// <returns>The state.</returns>
-    internal static ToggleState ToggleOf(AccessibleNode node)
+    public static ToggleState ToggleOf(AccessibleNode node)
     {
         if (Has(node, AccessibleStates.Indeterminate))
         {
@@ -92,7 +86,7 @@ internal static class UiaProperties
     /// <summary>Gets the open or closed state an element's flags stand for.</summary>
     /// <param name="node">The element.</param>
     /// <returns>The state.</returns>
-    internal static ExpandCollapseState ExpandOf(AccessibleNode node)
+    public static ExpandCollapseState ExpandOf(AccessibleNode node)
     {
         if (!Has(node, AccessibleStates.Expandable))
         {
@@ -101,6 +95,12 @@ internal static class UiaProperties
 
         return Has(node, AccessibleStates.Expanded) ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
     }
+
+    /// <summary>Reads a property of an element.</summary>
+    /// <param name="propertyId">The property, a <see cref="UiaPropertyId"/>.</param>
+    /// <param name="node">The element.</param>
+    /// <returns>The value, or an empty variant when the provider has none.</returns>
+    internal static ComVariant Read(int propertyId, AccessibleNode node) => Readers.TryGetValue(propertyId, out var reader) ? reader(node) : default;
 
     /// <summary>Checks whether an element has a state.</summary>
     /// <param name="node">The element.</param>

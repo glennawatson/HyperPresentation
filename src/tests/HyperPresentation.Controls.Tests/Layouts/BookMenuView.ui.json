@@ -1,0 +1,10 @@
+{
+  "class": "HyperPresentation.Controls.Tests.Layouts.BookMenuView",
+  "viewModel": "HyperPresentation.Controls.Tests.Layouts.LibraryViewModel",
+  "root": {
+    "type": "MenuBar",
+    "children": [
+      { "type": "MenuItem", "name": "books", "text": "_Books", "itemViews": { "bind": "Books", "view": "HyperPresentation.Controls.Tests.Layouts.BookMenuItemView" }, "itemClicked": "Close" }
+    ]
+  }
+}

@@ -10,14 +10,14 @@ namespace HyperPresentation.Text.Shaping;
 
 /// <summary>A font's layout tables (GSUB, GPOS, GDEF and the legacy kern table), with the shaping plans made from them kept for reuse.</summary>
 [DebuggerDisplay("OtFontLayout: {Substitution.LookupCount} substitutions, {Positioning.LookupCount} positionings")]
-internal sealed class OtFontLayout
+public sealed class OtFontLayout
 {
     /// <summary>The plans made so far.</summary>
     private readonly ConcurrentDictionary<PlanKey, ShapePlan> _plans = new();
 
     /// <summary>Initializes a new instance of the <see cref="OtFontLayout"/> class.</summary>
     /// <param name="font">The font face.</param>
-    internal OtFontLayout(ShapingFont font)
+    public OtFontLayout(ShapingFont font)
     {
         Substitution = new(font.TableMemory(SfntTags.Gsub));
         Positioning = new(font.TableMemory(SfntTags.Gpos));
@@ -28,7 +28,7 @@ internal sealed class OtFontLayout
     /// <summary>Initializes a new instance of the <see cref="OtFontLayout"/> class from the substitution tables alone.</summary>
     /// <param name="substitution">The GSUB table, or empty.</param>
     /// <param name="definitions">The GDEF table, or empty.</param>
-    internal OtFontLayout(ReadOnlyMemory<byte> substitution, ReadOnlyMemory<byte> definitions)
+    public OtFontLayout(ReadOnlyMemory<byte> substitution, ReadOnlyMemory<byte> definitions)
     {
         Substitution = new(substitution);
         Positioning = new(default);
@@ -36,16 +36,16 @@ internal sealed class OtFontLayout
     }
 
     /// <summary>Gets the glyph substitution table.</summary>
-    internal OtLayoutTable Substitution { get; }
+    public OtLayoutTable Substitution { get; }
 
     /// <summary>Gets the glyph positioning table.</summary>
-    internal OtLayoutTable Positioning { get; }
+    public OtLayoutTable Positioning { get; }
 
     /// <summary>Gets the glyph definitions.</summary>
-    internal OtGdef Definitions { get; }
+    public OtGdef Definitions { get; }
 
     /// <summary>Gets the legacy 'kern' table, or empty.</summary>
-    internal ReadOnlyMemory<byte> LegacyKerning { get; }
+    public ReadOnlyMemory<byte> LegacyKerning { get; }
 
     /// <summary>Gets the plan for a script, language and direction, making it on first use.</summary>
     /// <param name="script">The script.</param>
@@ -54,7 +54,7 @@ internal sealed class OtFontLayout
     /// <param name="vertical">Whether the run is written vertically.</param>
     /// <param name="features">The caller's feature settings, or <see langword="null"/>.</param>
     /// <returns>The plan.</returns>
-    internal ShapePlan PlanFor(ShapingScript script, uint language, bool rightToLeft, bool vertical, IReadOnlyList<FontFeature>? features)
+    public ShapePlan PlanFor(ShapingScript script, uint language, bool rightToLeft, bool vertical, IReadOnlyList<FontFeature>? features)
     {
         var key = new PlanKey(script.Name, language, rightToLeft, vertical, Signature(features));
         return _plans.TryGetValue(key, out var plan)

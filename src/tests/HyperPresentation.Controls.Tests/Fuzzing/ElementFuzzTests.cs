@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reflection;
 using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
@@ -15,7 +14,8 @@ namespace HyperPresentation.Controls.Tests.Fuzzing;
 
 /// <summary>
 /// A generated pass over every public element: random calls to every public setter and method it can generate arguments for,
-/// then random input through a real window drawn on the CPU backend, then a screen reader's questions.
+/// then random input through a real window drawn on the CPU backend, then a screen reader's questions. The test generator writes the
+/// element kinds and their calls, so no element is found, made or called by reflection.
 /// </summary>
 public sealed class ElementFuzzTests
 {
@@ -65,30 +65,6 @@ public sealed class ElementFuzzTests
         SetCaret = 4,
     }
 
-    /// <summary>Gets every public element type with a public parameterless constructor.</summary>
-    private static Type[] ElementTypes { get; } = [.. typeof(IElement).Assembly.GetExportedTypes()
-        .Where(static type => type.IsAssignableTo(typeof(IElement)) && !type.IsAbstract && type.GetConstructor(Type.EmptyTypes) is not null)
-        .OrderBy(static type => type.FullName, StringComparer.Ordinal)];
-
-    /// <summary>
-    /// Gets the parameter types left out on purpose: services and backends the app supplies, which other tests cover with doubles,
-    /// and elements, which the fuzz cases add as children instead.
-    /// </summary>
-    private static HashSet<Type> Unfuzzable { get; } =
-    [
-        typeof(ICanvasContent),
-        typeof(ITextClipboard),
-        typeof(Sheets.ISheetSource),
-        typeof(Sheets.ISheetOverlay),
-        typeof(Sheets.SheetRenderer),
-        typeof(Sheets.RenderClient),
-        typeof(TimeProvider),
-        typeof(CancellationToken),
-        typeof(IReadOnlyList<Tile>),
-        typeof(IElement),
-        typeof(TabPage),
-    ];
-
     /// <summary>Gets window input of every kind, mostly inside the window.</summary>
     private static Gen<WindowEvent> Events { get; } = Gen.Select(
         Gen.OneOf(
@@ -111,17 +87,24 @@ public sealed class ElementFuzzTests
     private static Gen<ReaderStep> ReaderSteps { get; } = Gen.Select(Gen.Enum<ReaderAsk>(), Gen.Int[0, CodeLimit], PropertyValues.Int, static (ask, pick, number) => new ReaderStep(ask, pick, number));
 
     /// <summary>Gets one random case.</summary>
-    private static Gen<ElementCase> Cases { get; } = Gen.OneOf(ElementTypes).SelectMany(static type => Gen.Select(
-        PublicCalls.Calls(type).Array[0, MostCalls],
-        Gen.OneOf(ElementTypes).Array[0, MostChildren],
+    private static Gen<ElementCase> Cases { get; } = Gen.OneOf(ElementKindCatalogue.All).SelectMany(static kind => Gen.Select(
+        kind.Calls.Array[0, MostCalls],
+        Gen.OneOf(ElementKindCatalogue.All).Array[0, MostChildren],
         Events.Array[0, MostEvents],
         ReaderSteps.Array[0, MostEvents],
         Gen.Bool,
-        (calls, children, events, reader, bridge) => new ElementCase(type, calls, children, events, reader, bridge)));
+        (calls, children, events, reader, bridge) => new ElementCase(kind, calls, children, events, reader, bridge)));
 
-    /// <summary>Gets every public element type, with and without a screen reader bridge, one test case each.</summary>
-    /// <returns>The element types and whether the window publishes to screen readers.</returns>
-    public static IEnumerable<(Type Type, bool Bridge)> EveryElementType() => ElementTypes.SelectMany(static type => new[] { (type, true), (type, false) });
+    /// <summary>Gets every element kind, with and without a screen reader bridge, one test case each.</summary>
+    /// <returns>The kinds and whether the window publishes to screen readers.</returns>
+    public static IEnumerable<Func<ElementSweep>> EveryElementKind()
+    {
+        foreach (var kind in ElementKindCatalogue.All)
+        {
+            yield return () => new(kind.Name, true);
+            yield return () => new(kind.Name, false);
+        }
+    }
 
     /// <summary>Verifies that any public element, after any public calls, handles any input and any screen reader question without failing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -130,47 +113,35 @@ public sealed class ElementFuzzTests
     {
         Cases.Sample(Run, iter: FuzzCounts.CostlyIterations, threads: 1);
 
-        await Assert.That(ElementTypes.Length).IsGreaterThan(MostEvents);
+        await Assert.That(ElementKindCatalogue.All.Length).IsGreaterThan(MostEvents);
     }
 
     /// <summary>Verifies that every public member's parameter types are known to the generator, so no public member is left unfuzzed by accident.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task EveryPublicMember_HasAGenerator()
-    {
-        var missing = ElementTypes
-            .SelectMany(PublicCalls.Ungenerated)
-            .Where(static type => !Unfuzzable.Contains(type))
-            .Select(static type => type.FullName)
-            .Distinct()
-            .ToArray();
-
-        await Assert.That(missing).IsEmpty();
-    }
+    public async Task EveryPublicMember_HasAGenerator() => await Assert.That(ElementKindCatalogue.Ungenerated).IsEmpty();
 
     /// <summary>Verifies that an element takes every edge value through every public member, drawing after each call, then handles a script of every kind of input.</summary>
-    /// <param name="type">The element type.</param>
-    /// <param name="bridge">Whether the window publishes the tree to screen readers.</param>
+    /// <param name="sweep">The element kind, and whether the window publishes the tree to screen readers.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [MethodDataSource(nameof(EveryElementType))]
-    public async Task EveryMember_TakesEveryEdgeValue(Type type, bool bridge)
+    [MethodDataSource(nameof(EveryElementKind))]
+    public async Task EveryMember_TakesEveryEdgeValue(ElementSweep sweep)
     {
-        using var window = new FakeWindow(Width, Height) { HasBridge = bridge };
-        var element = Create(type, [typeof(Label)]);
-        using var ui = UiWindow.Attach(window, element.Root, new("Edges", 0, 0));
+        ArgumentNullException.ThrowIfNull(sweep);
+        var kind = Array.Find(ElementKindCatalogue.All, kind => kind.Name == sweep.Kind)!;
+        using var window = new FakeWindow(Width, Height) { HasBridge = sweep.Bridge };
+        var tree = Create(kind, [Array.Find(ElementKindCatalogue.All, static kind => kind.Name == nameof(Label))!]);
+        using var ui = UiWindow.Attach(window, tree.Root, new("Edges", 0, 0));
         var calls = 0;
-        foreach (var method in PublicCalls.Of(type))
+        foreach (var call in kind.EdgeCalls())
         {
-            foreach (var call in PublicCalls.EdgeCalls(method))
-            {
-                PublicCalls.Invoke(element.Element, call);
-                ui.Draw();
-                calls++;
-            }
+            Refusals.Allow(() => call.Run(tree.Element));
+            ui.Draw();
+            calls++;
         }
 
-        foreach (var input in Script(element.Element))
+        foreach (var input in Script(tree.Element))
         {
             _ = ElementInput.Handle(ui.Host, input);
             ui.Draw();
@@ -181,29 +152,20 @@ public sealed class ElementFuzzTests
 
     /// <summary>
     /// Verifies that every non-nullable text or list property of every element turns null into an empty value, as callers without
-    /// nullable annotations, such as generated layouts or reflection, can pass null.
+    /// nullable annotations, such as generated layouts, can pass null.
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task NullForANonNullableProperty_ReadsBackEmpty()
     {
-        var nullability = new NullabilityInfoContext();
         var kept = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var type in ElementTypes)
+        foreach (var kind in ElementKindCatalogue.All)
         {
-            foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            foreach (var check in kind.NullChecks)
             {
-                if (property.SetMethod is not { IsPublic: true } || property.PropertyType.IsValueType || (property.PropertyType.IsInterface && !property.PropertyType.IsGenericType)
-                    || nullability.Create(property).WriteState == NullabilityState.Nullable)
+                if (check.KeepsNull())
                 {
-                    continue;
-                }
-
-                var element = (IElement)Activator.CreateInstance(type)!;
-                property.SetValue(element, null);
-                if (property.GetValue(element) is null)
-                {
-                    _ = kept.Add($"{property.DeclaringType!.Name}.{property.Name}");
+                    _ = kept.Add(check.Member);
                 }
             }
         }
@@ -212,19 +174,19 @@ public sealed class ElementFuzzTests
     }
 
     /// <summary>Makes an element in a column, with children when it is a panel that takes them.</summary>
-    /// <param name="type">The element type.</param>
-    /// <param name="children">The child types to try adding.</param>
+    /// <param name="kind">The element's kind.</param>
+    /// <param name="children">The kinds of children to try adding.</param>
     /// <returns>The element and its root.</returns>
-    private static FuzzTree Create(Type type, Type[] children)
+    private static FuzzTree Create(ElementKind kind, ElementKind[] children)
     {
-        var element = (IElement)Activator.CreateInstance(type)!;
+        var element = kind.Make();
         var root = new Column();
         root.Add(element);
         if (element is IPanel panel)
         {
             foreach (var child in children)
             {
-                Refusals.Allow(() => panel.Add((IElement)Activator.CreateInstance(child)!));
+                Refusals.Allow(() => panel.Add(child.Make()));
             }
         }
 
@@ -268,7 +230,7 @@ public sealed class ElementFuzzTests
     private static void Run(ElementCase fuzz)
     {
         using var window = new FakeWindow(Width, Height) { HasBridge = fuzz.Bridge };
-        var tree = Create(fuzz.Type, fuzz.Children);
+        var tree = Create(fuzz.Kind, fuzz.Children);
         Call(tree.Element, fuzz.Calls, false);
         using var ui = UiWindow.Attach(window, tree.Root, new("Fuzz", 0, 0));
         ui.Draw();
@@ -297,13 +259,13 @@ public sealed class ElementFuzzTests
     /// <param name="element">The element.</param>
     /// <param name="calls">The calls.</param>
     /// <param name="late">Whether to make the late ones.</param>
-    private static void Call(IElement element, PublicCall[] calls, bool late)
+    private static void Call(IElement element, ElementCall[] calls, bool late)
     {
         foreach (var call in calls)
         {
             if (call.Late == late)
             {
-                PublicCalls.Invoke(element, call);
+                Refusals.Allow(() => call.Run(element));
             }
         }
     }
@@ -354,17 +316,17 @@ public sealed class ElementFuzzTests
     private sealed record FuzzTree(Column Root, IElement Element);
 
     /// <summary>One fuzz case.</summary>
-    /// <param name="Type">The element type.</param>
+    /// <param name="Kind">The element's kind.</param>
     /// <param name="Calls">The calls to its public members.</param>
-    /// <param name="Children">The children added when the element is a panel.</param>
+    /// <param name="Children">The kinds of children added when the element is a panel.</param>
     /// <param name="Events">The window input.</param>
     /// <param name="Reader">The screen reader's questions after the input.</param>
     /// <param name="Bridge">Whether the window publishes the tree to screen readers.</param>
-    private sealed record ElementCase(Type Type, PublicCall[] Calls, Type[] Children, WindowEvent[] Events, ReaderStep[] Reader, bool Bridge)
+    private sealed record ElementCase(ElementKind Kind, ElementCall[] Calls, ElementKind[] Children, WindowEvent[] Events, ReaderStep[] Reader, bool Bridge)
     {
         /// <inheritdoc/>
         public override string ToString() =>
-            $"{Type.Name} bridge {Bridge} calls [{string.Join("; ", Calls.Select(static call => call.ToString()))}] children [{string.Join(", ", Children.Select(static child => child.Name))}] "
+            $"{Kind.Name} bridge {Bridge} calls [{string.Join("; ", Calls.Select(static call => call.ToString()))}] children [{string.Join(", ", Children.Select(static child => child.Name))}] "
             + $"events [{string.Join(", ", Events)}] reader [{string.Join(", ", Reader)}]";
     }
 

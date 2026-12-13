@@ -9,8 +9,11 @@ namespace HyperPresentation.Platform.Linux.X11;
 /// <summary>Source generated entry points of Xlib (libX11, loaded at run time) for the window platform layer.</summary>
 internal static unsafe partial class NativeMethods
 {
-    /// <summary>The native library name, resolved through <see cref="Core.Platform.NativeLibraries"/>.</summary>
-    internal const string Library = "X11";
+    /// <summary>
+    /// The native library's file name. The versioned name is the one the runtime package installs; only the development package
+    /// adds the bare name.
+    /// </summary>
+    internal const string Library = "libX11.so.6";
 
     /// <summary>Native <c>XOpenDisplay</c>.</summary>
     /// <param name="name">The UTF-8 display name, or null for the default.</param>

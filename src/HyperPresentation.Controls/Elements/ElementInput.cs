@@ -41,6 +41,8 @@ public static class ElementInput
         {
             WindowEventKind.PointerMoved => PointerMoved(host, windowEvent.X, windowEvent.Y),
             WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerDown(host, windowEvent.X, windowEvent.Y, windowEvent.Held),
+            WindowEventKind.PointerDown when (windowEvent.Buttons & (PointerButtons.Middle | PointerButtons.Right)) != 0 =>
+                AlternatePress(host, windowEvent.X, windowEvent.Y, windowEvent.Buttons),
             WindowEventKind.PointerUp when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerUp(host, windowEvent.X, windowEvent.Y),
             WindowEventKind.PointerLeft => PointerLeft(host),
             WindowEventKind.KeyDown => KeyDown(host, windowEvent.Key, windowEvent.Held),
@@ -157,6 +159,23 @@ public static class ElementInput
                 return true;
             }
 
+            case ScrollBar bar:
+            {
+                return ElementChoices.Drag(host.Look, bar, x, y);
+            }
+
+            case RangeSlider range:
+            {
+                ElementRangeSliders.Drag(host.Look, range, x);
+                return true;
+            }
+
+            case InkPad pad:
+            {
+                ElementInk.Drag(pad, x, y);
+                return true;
+            }
+
             default:
             {
                 return false;
@@ -261,10 +280,8 @@ public static class ElementInput
         var hit = HitTest(host.Look, host.InputRoot, x, y);
         host.Hovered = hit;
         host.ToolTipShown = false;
-        if (hit is null && host.Popup is not null)
+        if (DismissOutsidePopups(host, ref hit, x, y))
         {
-            // A press outside an open popup closes it, and goes no further.
-            host.ClosePopup();
             return true;
         }
 
@@ -282,6 +299,36 @@ public static class ElementInput
 
         PressAt(host, hit, x, y, (held & KeyModifiers.Shift) != 0);
         host.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>Closes any open popups outside the pressed point, letting a press inside a lower stacked popup reach its control.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="hit">The element hit in the current input root, updated if a stacked popup is uncovered.</param>
+    /// <param name="x">The press's x.</param>
+    /// <param name="y">The press's y.</param>
+    /// <returns><see langword="true"/> when the press only dismissed open popups.</returns>
+    private static bool DismissOutsidePopups(ElementHost host, ref IElement? hit, double x, double y)
+    {
+        if (hit is not null || host.Popup is null)
+        {
+            return false;
+        }
+
+        host.ClosePopup();
+        if (host.Popup is null)
+        {
+            return true;
+        }
+
+        hit = HitTest(host.Look, host.InputRoot, x, y);
+        host.Hovered = hit;
+        if (hit is not null)
+        {
+            return false;
+        }
+
+        host.CloseAllPopups();
         return true;
     }
 
@@ -309,17 +356,62 @@ public static class ElementInput
         {
             slider.Change(slider.Minimum + (SliderPainter.FractionAt(host.Look, slider.Bounds, x, y, slider.IsVertical) * (slider.Maximum - slider.Minimum)));
         }
-        else if (hit is ListView list)
+        else
         {
-            PressList(host, list, y);
+            PressView(host, hit, x, y);
         }
-        else if (hit is TabView tabs)
+    }
+
+    /// <summary>Acts on a press on a view of rows, a tab strip or a scroll bar.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="hit">The pressed control.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    private static void PressView(ElementHost host, IElement hit, double x, double y)
+    {
+        switch (hit)
         {
-            TabStrip.Press(host.Look, tabs, x, y);
-        }
-        else if (hit is IRowView rows)
-        {
-            ElementRows.Press(host, rows, x, y);
+            case ListView list:
+            {
+                PressList(host, list, y);
+                break;
+            }
+
+            case TabView tabs:
+            {
+                TabStrip.Press(host.Look, tabs, x, y);
+                break;
+            }
+
+            case IRowView rows:
+            {
+                ElementRows.Press(host, rows, x, y);
+                break;
+            }
+
+            case ScrollBar scrollBar:
+            {
+                ElementChoices.Press(host.Look, scrollBar, x, y);
+                break;
+            }
+
+            case RangeSlider range:
+            {
+                ElementRangeSliders.Press(host.Look, range, x);
+                break;
+            }
+
+            case InkPad pad:
+            {
+                ElementInk.Press(pad, x, y);
+                break;
+            }
+
+            default:
+            {
+                // Other kinds act on the click, or not at all.
+                break;
+            }
         }
     }
 
@@ -361,6 +453,14 @@ public static class ElementInput
             return true;
         }
 
+        if (pressed is InkPad pad)
+        {
+            // The stroke ends wherever the pointer is let go, even outside the pad.
+            pad.Finish();
+            host.Invalidate(false);
+            return true;
+        }
+
         if (HitTest(host.Look, host.InputRoot, x, y) == pressed)
         {
             Activate(host, pressed, x, y);
@@ -369,6 +469,16 @@ public static class ElementInput
         host.Invalidate(false);
         return true;
     }
+
+    /// <summary>Handles a middle or right press: a tab's own action first, then a right press opens the context menu under it.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="x">The press's x.</param>
+    /// <param name="y">The press's y.</param>
+    /// <param name="buttons">The buttons held.</param>
+    /// <returns><see langword="true"/> when the press was used.</returns>
+    private static bool AlternatePress(ElementHost host, double x, double y, PointerButtons buttons) =>
+        TabStrip.AlternatePress(host, x, y, buttons)
+        || ((buttons & PointerButtons.Right) != 0 && host.OpenList is null && ElementContextMenus.OpenAt(host, x, y));
 
     /// <summary>Handles the pointer leaving the window.</summary>
     /// <param name="host">The host.</param>
@@ -380,6 +490,8 @@ public static class ElementInput
             return false;
         }
 
+        // The control under the pointer loses its lit part, as it would if the pointer moved onto another control.
+        LeaveHovered(host);
         host.Hovered = null;
         host.ToolTipShown = false;
         host.Invalidate(false);
@@ -398,7 +510,7 @@ public static class ElementInput
             return ListKey(host, combo, key);
         }
 
-        if (MenuKey(host, key, held))
+        if (FirstKey(host, key, held))
         {
             return true;
         }
@@ -418,15 +530,35 @@ public static class ElementInput
         return WindowKey(host, key);
     }
 
-    /// <summary>Opens the menu bar for F10 and chooses the menu item whose shortcut a Control or Alt key is.</summary>
+    /// <summary>Lets a shortcut field record the key before a menu can take it as its shortcut, then lets the menus have it.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when a shortcut field or a menu used the key.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool FirstKey(ElementHost host, Key key, KeyModifiers held) =>
+        ElementShortcuts.Record(host, key, held) || ElementRangeSliders.Tab(host, key, held) || ElementRichLabels.Tab(host, key, held) || MenuKey(host, key, held);
+
+    /// <summary>Opens the context menu for the Menu key or Shift+F10, the menu bar for F10, and chooses the menu item whose shortcut a Control or Alt key is.</summary>
     /// <param name="host">The host.</param>
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when a menu used the key.</returns>
     private static bool MenuKey(ElementHost host, Key key, KeyModifiers held)
     {
+        if (ElementContextMenus.OpenForKey(host, key, held))
+        {
+            return true;
+        }
+
+        if (key == Key.F10)
+        {
+            return ElementMenus.OpenFirst(host);
+        }
+
+        // A shortcut written on an item wins over a title's access key with the same keys.
         var chord = (held & (KeyModifiers.Control | KeyModifiers.Alt)) != 0;
-        return key == Key.F10 ? ElementMenus.OpenFirst(host) : chord && ElementMenus.Shortcut(host, key, held);
+        return chord && (ElementMenus.Shortcut(host, key, held) || (held == KeyModifiers.Alt && ElementMenus.OpenByAccessKey(host, key)));
     }
 
     /// <summary>Moves the keyboard with Tab, or turns tab pages with Control+Tab, Control+PageDown and their reverses.</summary>
@@ -437,7 +569,15 @@ public static class ElementInput
     private static bool Navigate(ElementHost host, Key key, KeyModifiers held)
     {
         var backwards = key == Key.PageUp || (held & KeyModifiers.Shift) != 0;
-        return (held & KeyModifiers.Control) != 0 ? TabStrip.Cycle(host.Focused ?? host.InputRoot, backwards) : MoveFocus(host, backwards);
+        if ((held & KeyModifiers.Control) != 0)
+        {
+            return TabStrip.Cycle(host.Focused ?? host.InputRoot, backwards);
+        }
+
+        var moved = MoveFocus(host, backwards);
+        ElementRangeSliders.Entered(host.Focused, backwards);
+        ElementRichLabels.Entered(host.Focused, backwards);
+        return moved;
     }
 
     /// <summary>Handles the keys that act on the whole window: Escape closes a dialog, Enter presses the default button.</summary>
@@ -840,7 +980,7 @@ public static class ElementInput
         var children = panel.Children;
         for (var i = children.Count - 1; i >= 0; i--)
         {
-            if (HitTest(look, children[i], x, y) is { } hit)
+            if (ElementPanels.Shows(panel, children[i]) && HitTest(look, children[i], x, y) is { } hit)
             {
                 return hit;
             }
@@ -892,7 +1032,10 @@ public static class ElementInput
         var children = panel.Children;
         for (var i = 0; i < children.Count; i++)
         {
-            Walk(children[i], walk);
+            if (ElementPanels.Shows(panel, children[i]))
+            {
+                Walk(children[i], walk);
+            }
         }
     }
 

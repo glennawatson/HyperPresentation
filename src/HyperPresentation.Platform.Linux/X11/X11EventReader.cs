@@ -8,7 +8,7 @@ using HyperPresentation.Windowing.Windows;
 namespace HyperPresentation.Platform.Linux.X11;
 
 /// <summary>Reads the fields of an XEvent from its raw bytes on 64 bit Linux and translates them into the app's input types.</summary>
-internal static unsafe class X11EventReader
+public static unsafe class X11EventReader
 {
     /// <summary>The XEvent type of a key press.</summary>
     private const int KeyPressType = 2;
@@ -66,7 +66,7 @@ internal static unsafe class X11EventReader
     /// <param name="deleteAtom">The WM_DELETE_WINDOW atom.</param>
     /// <param name="windowEvent">Receives the event.</param>
     /// <returns><see langword="true"/> when the event is one the app handles.</returns>
-    internal static bool TryRead(byte* raw, nint deleteAtom, out WindowEvent windowEvent)
+    public static bool TryRead(byte* raw, nint deleteAtom, out WindowEvent windowEvent)
     {
         var type = *(int*)raw;
         windowEvent = type switch
@@ -89,7 +89,7 @@ internal static unsafe class X11EventReader
     /// <param name="raw">The XEvent bytes of a key press.</param>
     /// <param name="typed">Receives the text event.</param>
     /// <returns><see langword="true"/> when the key types a character and neither Control nor Alt is held.</returns>
-    internal static bool TryReadText(byte* raw, out WindowEvent typed)
+    public static bool TryReadText(byte* raw, out WindowEvent typed)
     {
         typed = default;
         var modifiers = X11Input.ToModifiers(*(uint*)(raw + InputStateOffset));

@@ -11,7 +11,7 @@ namespace HyperPresentation.Controls.Elements;
 /// <summary>A choice of one item from a list that opens below the box.</summary>
 [GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ComboBox {Name}: {SelectedText}")]
-public sealed partial class ComboBox
+public sealed partial class ComboBox : ITextRows
 {
     /// <summary>Signals each choice the user makes.</summary>
     private readonly Signal<int> _selectionChanged = new();
@@ -23,6 +23,7 @@ public sealed partial class ComboBox
     private int _selectedIndex = -1;
 
     /// <summary>Gets or sets the items.</summary>
+    [DisplayText]
     public IReadOnlyList<string> Items
     {
         get => _items;

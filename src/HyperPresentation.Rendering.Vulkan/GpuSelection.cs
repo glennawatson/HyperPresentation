@@ -14,4 +14,4 @@ namespace HyperPresentation.Rendering.Vulkan;
 /// <param name="CanExportDmabuf">Whether the GPU has the extensions that export memory as a dmabuf.</param>
 /// <param name="HasSwapchain">Whether the GPU has the extension that presents images to a window.</param>
 [DebuggerDisplay("GpuSelection {Name}, score {Score}")]
-internal readonly record struct GpuSelection(ulong PhysicalDevice, string Name, uint QueueFamily, int Score, bool CanExportDmabuf, bool HasSwapchain);
+public readonly record struct GpuSelection(ulong PhysicalDevice, string Name, uint QueueFamily, int Score, bool CanExportDmabuf, bool HasSwapchain);

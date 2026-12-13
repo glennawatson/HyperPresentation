@@ -10,7 +10,7 @@ namespace HyperPresentation.Text.Shaping;
 /// the front of its syllable and takes the pre-base form, and a vowel sign written before the base moves there too. Subscript
 /// consonants and the signs after the base are marked so the font's below-base, above-base and post-base forms apply to them.
 /// </summary>
-internal static class KhmerShaper
+public static class KhmerShaper
 {
     /// <summary>The first consonant.</summary>
     private const int FirstConsonant = 0x1780;
@@ -56,7 +56,7 @@ internal static class KhmerShaper
     /// <param name="first">Receives the sign that goes before the base.</param>
     /// <param name="second">Receives the sign that stays after it.</param>
     /// <returns><see langword="true"/> when the character is such a vowel sign.</returns>
-    internal static bool TrySplitVowel(int codePoint, out int first, out int second)
+    public static bool TrySplitVowel(int codePoint, out int first, out int second)
     {
         first = FirstPreVowel;
         second = codePoint;
@@ -65,7 +65,7 @@ internal static class KhmerShaper
 
     /// <summary>Puts each syllable's glyphs in the order the font's features expect and marks them.</summary>
     /// <param name="buffer">The glyphs.</param>
-    internal static void Reorder(GlyphBuffer buffer)
+    public static void Reorder(GlyphBuffer buffer)
     {
         var start = 0;
         while (start < buffer.Count)

@@ -11,7 +11,7 @@ namespace HyperPresentation.Text.Shaping;
 /// joins the letters before and after it according to its joining type, and so takes its isolated, initial, medial or
 /// final form, which the font's isol, init, medi and fina features then substitute.
 /// </summary>
-internal static class ArabicJoining
+public static class ArabicJoining
 {
     /// <summary>The first Arabic block character.</summary>
     private const int ArabicStart = 0x0600;
@@ -81,7 +81,7 @@ internal static class ArabicJoining
     /// <summary>Gets the joining type of a character.</summary>
     /// <param name="codePoint">The character.</param>
     /// <returns>The joining type.</returns>
-    internal static JoiningType TypeOf(int codePoint) => codePoint switch
+    public static JoiningType TypeOf(int codePoint) => codePoint switch
     {
         Tatweel or ZeroWidthJoiner => JoiningType.Causing,
         ZeroWidthNonJoiner or MongolianVowelSeparator => JoiningType.None,
@@ -91,8 +91,14 @@ internal static class ArabicJoining
     /// <summary>Assigns each character of a run the form it takes.</summary>
     /// <param name="codePoints">The characters of the run, in logical order.</param>
     /// <param name="masks">Receives the feature mask of each character: the bit of the form it takes, or zero.</param>
-    internal static void AssignForms(ReadOnlySpan<int> codePoints, Span<uint> masks)
+    /// <exception cref="ArgumentException"><paramref name="masks"/> is shorter than <paramref name="codePoints"/>.</exception>
+    public static void AssignForms(ReadOnlySpan<int> codePoints, Span<uint> masks)
     {
+        if (masks.Length < codePoints.Length)
+        {
+            throw new ArgumentException("There must be a mask for each character.", nameof(masks));
+        }
+
         var previous = JoiningType.None;
         var previousIndex = -1;
         for (var i = 0; i < codePoints.Length; i++)

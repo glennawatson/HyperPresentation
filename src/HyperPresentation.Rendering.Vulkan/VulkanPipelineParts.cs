@@ -8,7 +8,7 @@ using HyperPresentation.Rendering.Vulkan.Interop;
 namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>Builds the individual objects of <see cref="VulkanPipelines"/>.</summary>
-internal static unsafe class VulkanPipelineParts
+public static unsafe class VulkanPipelineParts
 {
     /// <summary>A size that holds any structure built here.</summary>
     private const int InfoSize = 160;
@@ -55,7 +55,7 @@ internal static unsafe class VulkanPipelineParts
     /// <summary>Destroys every object of a <see cref="VulkanPipelines"/>.</summary>
     /// <param name="context">The Vulkan context.</param>
     /// <param name="pipelines">The pipelines.</param>
-    internal static void Destroy(VulkanContext context, VulkanPipelines pipelines)
+    public static void Destroy(VulkanContext context, VulkanPipelines pipelines)
     {
         var device = context.Device;
         NativeMethods.DestroyPipeline(device, pipelines.TilePipeline, null);
@@ -73,7 +73,7 @@ internal static unsafe class VulkanPipelineParts
     /// <param name="vertex">The vertex shader module.</param>
     /// <param name="tileFragment">The tile fragment shader module.</param>
     /// <param name="solidFragment">The solid fragment shader module.</param>
-    internal static void DestroyShaderModules(VulkanContext context, ulong vertex, ulong tileFragment, ulong solidFragment)
+    public static void DestroyShaderModules(VulkanContext context, ulong vertex, ulong tileFragment, ulong solidFragment)
     {
         NativeMethods.DestroyShaderModule(context.Device, vertex, null);
         NativeMethods.DestroyShaderModule(context.Device, tileFragment, null);
@@ -84,7 +84,7 @@ internal static unsafe class VulkanPipelineParts
     /// <param name="context">The Vulkan context.</param>
     /// <returns>The render pass.</returns>
     /// <exception cref="InvalidOperationException">The GPU rejected the render pass.</exception>
-    internal static ulong CreateRenderPass(VulkanContext context)
+    public static ulong CreateRenderPass(VulkanContext context)
     {
         byte* attachment = stackalloc byte[PartSize];
         var description = new VkWriter(new(attachment, PartSize));
@@ -135,7 +135,7 @@ internal static unsafe class VulkanPipelineParts
     /// <param name="context">The Vulkan context.</param>
     /// <returns>The layout.</returns>
     /// <exception cref="InvalidOperationException">The GPU rejected the layout.</exception>
-    internal static ulong CreateSetLayout(VulkanContext context)
+    public static ulong CreateSetLayout(VulkanContext context)
     {
         byte* binding = stackalloc byte[PartSize];
         var bindingWriter = new VkWriter(new(binding, PartSize));
@@ -161,7 +161,7 @@ internal static unsafe class VulkanPipelineParts
     /// <param name="setLayout">The descriptor set layout.</param>
     /// <returns>The layout.</returns>
     /// <exception cref="InvalidOperationException">The GPU rejected the layout.</exception>
-    internal static ulong CreatePipelineLayout(VulkanContext context, ulong setLayout)
+    public static ulong CreatePipelineLayout(VulkanContext context, ulong setLayout)
     {
         byte* range = stackalloc byte[PartSize];
         var rangeWriter = new VkWriter(new(range, PartSize));
@@ -186,7 +186,7 @@ internal static unsafe class VulkanPipelineParts
     /// <param name="context">The Vulkan context.</param>
     /// <returns>The pool.</returns>
     /// <exception cref="InvalidOperationException">The GPU rejected the pool.</exception>
-    internal static ulong CreateDescriptorPool(VulkanContext context)
+    public static ulong CreateDescriptorPool(VulkanContext context)
     {
         byte* size = stackalloc byte[PartSize];
         var sizeWriter = new VkWriter(new(size, PartSize));
@@ -210,7 +210,7 @@ internal static unsafe class VulkanPipelineParts
     /// <param name="filter">The filter, nearest or linear.</param>
     /// <returns>The sampler.</returns>
     /// <exception cref="InvalidOperationException">The GPU rejected the sampler.</exception>
-    internal static ulong CreateSampler(VulkanContext context, uint filter)
+    public static ulong CreateSampler(VulkanContext context, uint filter)
     {
         byte* info = stackalloc byte[InfoSize];
         var create = new VkWriter(new(info, InfoSize));
@@ -241,7 +241,7 @@ internal static unsafe class VulkanPipelineParts
     /// <param name="code">The SPIR-V bytes.</param>
     /// <returns>The module.</returns>
     /// <exception cref="InvalidOperationException">The GPU rejected the shader.</exception>
-    internal static ulong CreateShaderModule(VulkanContext context, ReadOnlySpan<byte> code)
+    public static ulong CreateShaderModule(VulkanContext context, ReadOnlySpan<byte> code)
     {
         // SPIR-V is read as 32 bit words, so the bytes are copied to memory that is aligned for them.
         var words = new uint[code.Length / WordSize];
@@ -268,7 +268,7 @@ internal static unsafe class VulkanPipelineParts
     /// <param name="renderPass">The render pass.</param>
     /// <returns>The pipeline.</returns>
     /// <exception cref="InvalidOperationException">The GPU rejected the pipeline.</exception>
-    internal static ulong CreatePipeline(VulkanContext context, ulong vertex, ulong fragment, ulong layout, ulong renderPass)
+    public static ulong CreatePipeline(VulkanContext context, ulong vertex, ulong fragment, ulong layout, ulong renderPass)
     {
         fixed (byte* entry = "main\0"u8)
         {

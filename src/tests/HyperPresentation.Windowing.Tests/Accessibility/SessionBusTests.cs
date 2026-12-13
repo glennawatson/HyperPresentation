@@ -7,32 +7,39 @@ using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
 
-/// <summary>Picks the session bus address and connects to it.</summary>
-public sealed class SessionBusTests
+/// <summary>Connects to the session bus at an address.</summary>
+/// <param name="fixture">The private bus the tests share.</param>
+[ClassDataSource<AccessibilityBusFixture>(Shared = SharedType.PerClass)]
+public sealed class SessionBusTests(AccessibilityBusFixture fixture)
 {
-    /// <summary>An address the variable gives.</summary>
-    private const string VariableAddress = "unix:path=/run/variable";
-
-    /// <summary>An address the library read when the process started.</summary>
-    private const string StartAddress = "unix:path=/run/start";
-
-    /// <summary>Verifies that the variable as it is now wins, and the address read at start is used only when the variable is empty.</summary>
-    /// <param name="variable">The variable's value.</param>
-    /// <param name="atStart">The address read at start.</param>
-    /// <param name="expected">The address picked.</param>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Arguments(VariableAddress, StartAddress, VariableAddress)]
-    [Arguments(null, StartAddress, StartAddress)]
-    [Arguments("", StartAddress, StartAddress)]
-    [Arguments(null, null, null)]
-    [Arguments("", "", null)]
-    public async Task AddressOf_PrefersTheVariable(string? variable, string? atStart, string? expected) =>
-        await Assert.That(SessionBus.AddressOf(variable, atStart)).IsEqualTo(expected);
+    /// <summary>An address where no bus listens.</summary>
+    private const string DeadAddress = "unix:path=/nonexistent/hyperpresentation-session.sock";
 
     /// <summary>Verifies that no address gives no connection.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task TryConnect_WithoutAnAddress_GivesNothing() =>
         await Assert.That(await SessionBus.TryConnect(null).ToTask()).IsNull();
+
+    /// <summary>Verifies that an address where no bus listens gives no connection.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TryConnect_NoBusThere_GivesNothing() =>
+        await Assert.That(await SessionBus.TryConnect(DeadAddress).ToTask()).IsNull();
+
+    /// <summary>Verifies that a bus that is there gives a connection with a unique name.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TryConnect_BusThere_GivesAConnection()
+    {
+        if (fixture.Bus is null)
+        {
+            Skip.Test("dbus-daemon is not installed.");
+        }
+
+        using var connection = await SessionBus.TryConnect(fixture.Bus!.Address).ToTask();
+
+        await Assert.That(connection).IsNotNull();
+        await Assert.That(connection!.UniqueName).StartsWith(":");
+    }
 }

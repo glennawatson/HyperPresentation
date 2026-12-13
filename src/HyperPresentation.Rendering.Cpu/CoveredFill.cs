@@ -13,7 +13,7 @@ namespace HyperPresentation.Rendering.Cpu;
 /// The pictures are drawn after it either way, so the frame comes out exactly as if nothing had been held back.
 /// </summary>
 [DebuggerDisplay("CoveredFill: waiting {IsWaiting}, {_count} pictures")]
-internal sealed class CoveredFill
+public sealed class CoveredFill
 {
     /// <summary>The most pictures held back over one fill: more tiles than a page shows at once on a large display.</summary>
     private const int MaxBlits = 48;
@@ -34,12 +34,12 @@ internal sealed class CoveredFill
     private bool _isClear;
 
     /// <summary>Gets a value indicating whether a fill is held back.</summary>
-    internal bool IsWaiting { get; private set; }
+    public bool IsWaiting { get; private set; }
 
     /// <summary>Holds a fill back. Any fill held before must have been painted.</summary>
     /// <param name="area">The pixels it fills, inside the frame and the clip.</param>
     /// <param name="color">Its opaque colour.</param>
-    internal void Begin(in BlitRows area, uint color)
+    public void Begin(in BlitRows area, uint color)
     {
         _area = area;
         _color = color;
@@ -50,7 +50,7 @@ internal sealed class CoveredFill
     /// <summary>Holds back the clear that starts a frame. Any fill held before must have been painted.</summary>
     /// <param name="area">The whole frame.</param>
     /// <param name="color">Its opaque colour.</param>
-    internal void BeginClear(in BlitRows area, uint color)
+    public void BeginClear(in BlitRows area, uint color)
     {
         Begin(area, color);
         _isClear = true;
@@ -63,7 +63,7 @@ internal sealed class CoveredFill
     /// <param name="owner">The backend that paints.</param>
     /// <param name="rows">The pixels the opaque fill covers.</param>
     /// <returns><see langword="true"/> when the clear is now only the margin, painted, and nothing is held.</returns>
-    internal bool TryNarrowClear(CpuRenderBackend owner, in BlitRows rows)
+    public bool TryNarrowClear(CpuRenderBackend owner, in BlitRows rows)
     {
         if (!IsWaiting || !_isClear || _count != 0)
         {
@@ -89,7 +89,7 @@ internal sealed class CoveredFill
     /// <param name="surface">The picture.</param>
     /// <param name="request">Where it goes and how.</param>
     /// <returns><see langword="true"/> when it was held back; <see langword="false"/> when the caller must paint what is waiting and draw it.</returns>
-    internal bool TryDefer(CpuPixelSurface surface, in BlitRequest request)
+    public bool TryDefer(CpuPixelSurface surface, in BlitRequest request)
     {
         if (!IsWaiting || _count == MaxBlits || !request.Opaque || request.Width != surface.Width || request.Height != surface.Height)
         {
@@ -103,7 +103,7 @@ internal sealed class CoveredFill
 
     /// <summary>Paints what is waiting: the fill where the pictures do not cover it, then the pictures.</summary>
     /// <param name="owner">The backend that owns the frame buffer.</param>
-    internal void Flush(CpuRenderBackend owner)
+    public void Flush(CpuRenderBackend owner)
     {
         if (!IsWaiting)
         {

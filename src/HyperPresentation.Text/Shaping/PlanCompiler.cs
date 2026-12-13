@@ -9,7 +9,7 @@ namespace HyperPresentation.Text.Shaping;
 /// (OpenType, "Script and language system selection"), finds each feature's lookups and sorts them into lookup list order,
 /// which is the order lookups apply in (OpenType, "Lookup Processing").
 /// </summary>
-internal static class PlanCompiler
+public static class PlanCompiler
 {
     /// <summary>Compiles the stages of a plan for one table.</summary>
     /// <param name="table">The GSUB or GPOS table.</param>
@@ -17,7 +17,7 @@ internal static class PlanCompiler
     /// <param name="language">The language tag, or zero for the script's default.</param>
     /// <param name="stages">The features of each stage.</param>
     /// <returns>The lookups of each stage in lookup list order; the stages are empty when the table has no matching script.</returns>
-    internal static LookupEntry[][] Compile(OtLayoutTable table, ReadOnlySpan<uint> scripts, uint language, FeatureRequest[][] stages)
+    public static LookupEntry[][] Compile(OtLayoutTable table, ReadOnlySpan<uint> scripts, uint language, FeatureRequest[][] stages)
     {
         var compiled = new LookupEntry[stages.Length][];
         var langSys = table.IsPresent ? FindLangSys(table, scripts, language) : -1;

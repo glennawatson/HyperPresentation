@@ -38,7 +38,7 @@ public static partial class LinuxWindows
     /// <summary>Tells whether a Wayland window that could not open is a reason to try X11 rather than a failure.</summary>
     /// <param name="error">Why the window could not open.</param>
     /// <returns><see langword="true"/> for a compositor without xdg-shell or wl_shm, or one that stops answering.</returns>
-    internal static bool IsReasonToTryX11(Exception error) => error is PlatformNotSupportedException or TimeoutException or IOException;
+    public static bool IsReasonToTryX11(Exception error) => error is PlatformNotSupportedException or TimeoutException or IOException;
 
     /// <summary>Tells whether the session names an X server.</summary>
     /// <returns><see langword="true"/> when DISPLAY is set.</returns>

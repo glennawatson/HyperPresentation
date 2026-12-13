@@ -10,7 +10,7 @@ namespace HyperPresentation.Platform.Linux;
 
 /// <summary>Lets a window wait for its display connection without spinning, and lets any thread end that wait early.</summary>
 [DebuggerDisplay("EventWake")]
-internal sealed unsafe class EventWake : IDisposable
+public sealed unsafe class EventWake : IDisposable
 {
     /// <summary>The eventfd flag that closes the descriptor in child processes.</summary>
     private const int CloseOnExec = 0x80000;
@@ -47,7 +47,7 @@ internal sealed unsafe class EventWake : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="EventWake"/> class.</summary>
     /// <exception cref="IOException">The kernel could not make the wake-up descriptor.</exception>
-    internal EventWake() =>
+    public EventWake() =>
         _descriptor = NativeResult.Descriptor(NativeMethods.EventDescriptor(0, CloseOnExec | NonBlocking), "The wake-up descriptor could not be made.");
 
     /// <inheritdoc/>
@@ -60,7 +60,7 @@ internal sealed unsafe class EventWake : IDisposable
     }
 
     /// <summary>Ends a wait that is running now, or the next one. Safe from any thread.</summary>
-    internal void Signal()
+    public void Signal()
     {
         if (Volatile.Read(ref _disposed) != 0)
         {
@@ -76,14 +76,14 @@ internal sealed unsafe class EventWake : IDisposable
     /// <param name="timeoutMilliseconds">The longest wait, or -1 for no limit.</param>
     /// <returns><see langword="true"/> when the display connection has data or a terminal status to read.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool Wait(int connection, int timeoutMilliseconds) => Wait(connection, timeoutMilliseconds, out _);
+    public bool Wait(int connection, int timeoutMilliseconds) => Wait(connection, timeoutMilliseconds, out _);
 
     /// <summary>Waits for data, terminal status, or a wake-up.</summary>
     /// <param name="connection">The descriptor of the display connection.</param>
     /// <param name="timeoutMilliseconds">The longest wait, or -1 for no limit.</param>
     /// <param name="hungUp">Whether the peer closed, even if data remains to be read.</param>
     /// <returns>Whether the connection has data or a terminal status to read.</returns>
-    internal bool Wait(int connection, int timeoutMilliseconds, out bool hungUp)
+    public bool Wait(int connection, int timeoutMilliseconds, out bool hungUp)
     {
         hungUp = false;
         byte* entries = stackalloc byte[PollEntrySize * PollEntries];

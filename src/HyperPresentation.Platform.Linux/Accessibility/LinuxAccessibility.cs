@@ -11,7 +11,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
-using Tmds.DBus.Protocol;
 
 namespace HyperPresentation.Platform.Linux.Accessibility;
 
@@ -64,22 +63,21 @@ public static class LinuxAccessibility
     /// <returns>A cold signal giving once whether it is on.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<bool> ReadFlag(DBusConnection session, string property, ILogger logger) =>
-        Signal.Defer(() =>
-        {
-            MessageBuffer message;
-            using (var writer = session.GetMessageWriter())
+        Signal.FromAsync(token => session.CallAsync(GetFlagCall(property), static reply => reply.GetBodyReader().ReadVariantBool(), token))
+            .Catch<bool, DBusErrorException>(ex =>
             {
-                writer.WriteMethodCallHeader(AtSpiNames.BusService, AtSpiNames.BusPath, AtSpiNames.PropertiesInterface, "Get", "ss");
-                writer.WriteString(AtSpiNames.StatusInterface);
-                writer.WriteString(property);
-                message = writer.CreateMessage();
-            }
+                LogMessages.CarriedOn(logger, ex, $"Could not read {property}.");
+                return Signal.Return(false);
+            });
 
-            // The D-Bus library's own async call, awaited once here.
-            return Signal.FromAsync(() => session.CallMethodAsync(message, static (reply, _) => reply.GetBodyReader().ReadVariantValue().GetBool()));
-        }).Catch<bool, DBusErrorReplyException>(ex =>
-        {
-            LogMessages.CarriedOn(logger, ex, $"Could not read {property}.");
-            return Signal.Return(false);
-        });
+    /// <summary>Writes the call that reads one of the accessibility service's switches.</summary>
+    /// <param name="property">The switch.</param>
+    /// <returns>The call.</returns>
+    private static DBusOutgoingMessage GetFlagCall(string property)
+    {
+        using var writer = DBusMessageWriter.MethodCall(AtSpiNames.BusService, AtSpiNames.BusPath, AtSpiNames.PropertiesInterface, "Get", "ss");
+        writer.WriteString(AtSpiNames.StatusInterface);
+        writer.WriteString(property);
+        return writer.CreateMessage();
+    }
 }

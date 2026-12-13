@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Fonts;
 
 /// <summary>An outline sink that ignores everything, used when only a glyph's width is wanted.</summary>
-internal readonly record struct NullOutlineSink : IGlyphOutlineSink
+public readonly record struct NullOutlineSink : IGlyphOutlineSink
 {
     /// <inheritdoc/>
     public void MoveTo(float x, float y)

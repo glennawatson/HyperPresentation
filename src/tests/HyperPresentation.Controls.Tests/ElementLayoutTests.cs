@@ -16,6 +16,12 @@ public sealed class ElementLayoutTests
     /// <summary>The viewport's height.</summary>
     private const int ViewHeight = 400;
 
+    /// <summary>The height a view asks for of its own.</summary>
+    private const int SizedHeight = 50;
+
+    /// <summary>The buttons in a bar, more than fit across the viewport.</summary>
+    private const int WrappedButtons = 8;
+
     /// <summary>Verifies that a column stretches a field across and keeps a button at its own width.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -53,6 +59,62 @@ public sealed class ElementLayoutTests
         await Assert.That(three.Bounds.Width - three.ElementState.Desired.Width).IsEqualTo(Math.Round(spare * (1 + 1) / (1 + 1 + 1))).Within(1);
         await Assert.That(three.Bounds.X).IsEqualTo(one.Bounds.Right + host.Look.Metrics.Spacing).Within(1);
         await Assert.That(hidden.Bounds.Width).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies that views of an area fill a row's height, while a button and a view with a height of its own keep theirs.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Row_StretchesAreaViewsDown()
+    {
+        using var frame = new CpuFrame(ViewWidth, ViewHeight);
+        var list = new ListView { Items = ["One"] };
+        var tree = new TreeView();
+        var canvas = new Canvas();
+        var sheets = new SheetView { Grow = 1 };
+        var sized = new ListView { Height = SizedHeight };
+        var button = new Button { Text = "Go" };
+        var row = new Row();
+        row.Add(list);
+        row.Add(tree);
+        row.Add(canvas);
+        row.Add(sheets);
+        row.Add(sized);
+        row.Add(button);
+        using var host = Laid(frame, row);
+
+        await Assert.That(list.Bounds.Height).IsEqualTo(ViewHeight);
+        await Assert.That(tree.Bounds.Height).IsEqualTo(ViewHeight);
+        await Assert.That(canvas.Bounds.Height).IsEqualTo(ViewHeight);
+        await Assert.That(sheets.Bounds.Height).IsEqualTo(ViewHeight);
+        await Assert.That(sized.Bounds.Height).IsEqualTo(SizedHeight);
+        await Assert.That(button.Bounds.Height).IsEqualTo(button.ElementState.Desired.Height);
+    }
+
+    /// <summary>Verifies that a tab view measures its pages within its width, so a wrapping bar asks for every row it lays out.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TabView_MeasuresWrappingBarsWithinItsWidth()
+    {
+        using var frame = new CpuFrame(ViewWidth, ViewHeight);
+        var bar = new ToolBar { Wrap = true };
+        for (var i = 0; i < WrappedButtons; i++)
+        {
+            bar.Add(new Button { Text = "A wide button" });
+        }
+
+        var after = new Button { Text = "After" };
+        var content = new Column();
+        content.Add(bar);
+        content.Add(after);
+        var page = new TabPage { Header = "Page" };
+        page.Add(content);
+        var tabs = new TabView();
+        tabs.Add(page);
+        using var host = Laid(frame, tabs);
+
+        var last = bar.Children[^1];
+        await Assert.That(last.Bounds.Y).IsGreaterThan(bar.Children[0].Bounds.Y);
+        await Assert.That(after.Bounds.Y).IsGreaterThanOrEqualTo(last.Bounds.Bottom);
     }
 
     /// <summary>Verifies that a group puts its children inside its frame, below its heading and the look's margin.</summary>

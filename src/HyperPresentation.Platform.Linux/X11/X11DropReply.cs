@@ -12,4 +12,4 @@ namespace HyperPresentation.Platform.Linux.X11;
 /// <param name="Flags">Whether the window takes the drop.</param>
 /// <param name="Action">The atom of what the window does with the drop, or 0 for nothing.</param>
 [DebuggerDisplay("X11DropReply: flags {Flags}")]
-internal readonly record struct X11DropReply(long Type, long Sender, long Flags, long Action);
+public readonly record struct X11DropReply(long Type, long Sender, long Flags, long Action);

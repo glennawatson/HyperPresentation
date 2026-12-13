@@ -5,7 +5,7 @@
 namespace HyperPresentation.Platform.Linux.X11;
 
 /// <summary>Reads window properties, copying each value out of Xlib's memory so nothing native outlives the read.</summary>
-internal static unsafe class X11Property
+public static unsafe class X11Property
 {
     /// <summary>The format of a property whose elements are C longs.</summary>
     private const int LongFormat = 32;
@@ -21,7 +21,7 @@ internal static unsafe class X11Property
     /// <param name="delete">Whether the property is removed once read.</param>
     /// <param name="requestType">The type wanted, or 0 for any.</param>
     /// <returns>The value, or <see langword="null"/> when the window does not have the property or does not exist.</returns>
-    internal static X11PropertyValue? Read(nint display, nint window, nint property, nint length, bool delete, nint requestType)
+    public static X11PropertyValue? Read(nint display, nint window, nint property, nint length, bool delete, nint requestType)
     {
         nint type;
         nuint count;
@@ -49,5 +49,5 @@ internal static unsafe class X11Property
     /// A failed request may leave the outputs unset, so its address is not looked at. Whether Xlib reports a failed request through
     /// its result depends on the error handler installed for the whole process, so the rule is tested here rather than through a server.
     /// </remarks>
-    internal static bool Succeeded(int read, nint data) => read == 0 && data != 0;
+    public static bool Succeeded(int read, nint data) => read == 0 && data != 0;
 }

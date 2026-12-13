@@ -3,7 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Platform.Linux.Accessibility.AtSpi;
-using Tmds.DBus.Protocol;
+using HyperPresentation.Platform.Linux.DBus;
 using static HyperPresentation.Windowing.Tests.Accessibility.AtSpiReplies;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
@@ -56,7 +56,7 @@ public sealed class AtSpiComponentMethodsTests
     public async Task Component_ReportsGeometryInACoordinateSpace(uint coordinateType, int x, int y)
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
-        WriteCallArguments writeType = (ref MessageWriter writer) => writer.WriteUInt32(coordinateType);
+        WriteCallArguments writeType = (ref DBusMessageWriter writer) => writer.WriteUInt32(coordinateType);
 
         var box = await CallEditAsync(harness, "GetExtents", TypeSignature, writeType, ReadBox);
         var position = await CallEditAsync(harness, "GetPosition", TypeSignature, writeType, ReadTwoInts);
@@ -89,7 +89,7 @@ public sealed class AtSpiComponentMethodsTests
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Arguments(InsideTextBox, InsideTextBox, InWindow, ScriptedAccessibleTree.EditPath)]
-    [Arguments(FarAway, FarAway, Screen, AtSpiNames.NullPath)]
+    [Arguments(FarAway, FarAway, Screen, "/org/a11y/atspi/null")]
     public async Task Component_FindsTheElementAtAPoint(int x, int y, uint coordinateType, string expected) =>
         await Assert.That(await CallAtPointAsync("GetAccessibleAtPoint", x, y, coordinateType, ReadReferencePath)).IsEqualTo(expected);
 
@@ -149,10 +149,10 @@ public sealed class AtSpiComponentMethodsTests
     /// <param name="coordinateType">What the place is measured from.</param>
     /// <param name="reader">Reads the result.</param>
     /// <returns>The result.</returns>
-    private static async Task<T> CallAtPointAsync<T>(string member, int x, int y, uint coordinateType, MessageValueReader<T> reader)
+    private static async Task<T> CallAtPointAsync<T>(string member, int x, int y, uint coordinateType, Func<DBusMessage, T> reader)
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
-        return await CallEditAsync(harness, member, PointSignature, (ref MessageWriter writer) => WritePoint(ref writer, x, y, coordinateType), reader);
+        return await CallEditAsync(harness, member, PointSignature, (ref DBusMessageWriter writer) => WritePoint(ref writer, x, y, coordinateType), reader);
     }
 
     /// <summary>Calls a component method on the text box.</summary>
@@ -163,6 +163,6 @@ public sealed class AtSpiComponentMethodsTests
     /// <param name="arguments">Writes the arguments, or <see langword="null"/>.</param>
     /// <param name="reader">Reads the result.</param>
     /// <returns>The result.</returns>
-    private static Task<T> CallEditAsync<T>(AtSpiHandlerHarness harness, string member, string? signature, WriteCallArguments? arguments, MessageValueReader<T> reader) =>
+    private static Task<T> CallEditAsync<T>(AtSpiHandlerHarness harness, string member, string? signature, WriteCallArguments? arguments, Func<DBusMessage, T> reader) =>
         harness.CallAsync(ScriptedAccessibleTree.EditPath, AtSpiNames.ComponentInterface, member, signature, arguments, reader);
 }

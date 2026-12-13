@@ -8,7 +8,7 @@ namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Shows the system's colour chooser, open on its full form with the custom colours beside the basic ones.</summary>
 [SupportedOSPlatform("windows")]
-internal static unsafe class Win32ColorChooser
+public static unsafe class Win32ColorChooser
 {
     /// <summary>Starts on the colour given, and opens the custom colour part at once.</summary>
     private const uint StartOpen = 0x01 | 0x02;
@@ -26,7 +26,7 @@ internal static unsafe class Win32ColorChooser
     /// <param name="owner">The owner window.</param>
     /// <param name="initial">The colour it starts on, as ARGB.</param>
     /// <returns>The colour chosen as opaque ARGB, or null on cancellation.</returns>
-    internal static uint? Choose(nint owner, uint initial)
+    public static uint? Choose(nint owner, uint initial)
     {
         uint* custom = stackalloc uint[CustomColors];
         var choice = new ColorChoice(owner, Swap(initial & ColorBits), (nint)custom, StartOpen);

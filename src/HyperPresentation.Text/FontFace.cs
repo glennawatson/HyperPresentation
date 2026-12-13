@@ -45,7 +45,7 @@ public sealed class FontFace
     private FontFace(TrueTypeProgram program) => Program = program;
 
     /// <summary>Gets the font program.</summary>
-    internal TrueTypeProgram Program { get; }
+    public TrueTypeProgram Program { get; }
 
     /// <summary>Gets the number of faces in font data: the faces of a collection, or 1 for a single font.</summary>
     /// <param name="font">The font file's bytes.</param>
@@ -120,7 +120,7 @@ public sealed class FontFace
     /// <summary>Shapes a text with the face's OpenType layout tables: joining, reordering, ligatures, marks and kerning.</summary>
     /// <param name="text">The text, all in this face.</param>
     /// <param name="glyphs">Receives the glyphs in visual order, with advances and offsets as shares of an em.</param>
-    internal void Shape(ReadOnlySpan<char> text, List<ShapedGlyph> glyphs)
+    public void Shape(ReadOnlySpan<char> text, List<ShapedGlyph> glyphs)
     {
         if (Volatile.Read(ref _unshaped) == 0)
         {
@@ -142,12 +142,12 @@ public sealed class FontFace
     /// <param name="glyph">The glyph.</param>
     /// <param name="size">The size in pixels per em.</param>
     /// <returns>The advance in pixels.</returns>
-    internal float Advance(int glyph, float size) => AdvanceUnits(glyph) * size / Program.UnitsPerEm;
+    public float Advance(int glyph, float size) => AdvanceUnits(glyph) * size / Program.UnitsPerEm;
 
     /// <summary>Gets the glyph of a code point from the character map, or none when the map is damaged.</summary>
     /// <param name="codePoint">The code point.</param>
     /// <returns>The glyph, or 0 or less when the face has none.</returns>
-    internal int GlyphOfCodePoint(int codePoint)
+    public int GlyphOfCodePoint(int codePoint)
     {
         try
         {
@@ -163,14 +163,14 @@ public sealed class FontFace
     /// <param name="rune">The character.</param>
     /// <returns>The glyph.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal int GlyphOf(Rune rune) => Math.Max(Lookup(rune), 0);
+    public int GlyphOf(Rune rune) => Math.Max(Lookup(rune), 0);
 
     /// <summary>Draws a text in this face alone into a path.</summary>
     /// <param name="text">The text.</param>
     /// <param name="size">The size in pixels per em.</param>
     /// <param name="origin">Where the text starts on its baseline.</param>
     /// <param name="outlines">The path the outlines are added to, in pixels.</param>
-    internal void Draw(ReadOnlySpan<char> text, float size, TextOrigin origin, ImagePath outlines)
+    public void Draw(ReadOnlySpan<char> text, float size, TextOrigin origin, ImagePath outlines)
     {
         var x = origin.X;
         foreach (var rune in text.EnumerateRunes())
@@ -186,7 +186,7 @@ public sealed class FontFace
     /// <param name="size">The size in pixels per em.</param>
     /// <param name="origin">Where the glyph's origin goes on the baseline.</param>
     /// <param name="outlines">The path the outlines are added to, in pixels.</param>
-    internal void DrawGlyph(int glyph, float size, TextOrigin origin, ImagePath outlines)
+    public void DrawGlyph(int glyph, float size, TextOrigin origin, ImagePath outlines)
     {
         var pen = new OutlinePen(outlines, size / Program.UnitsPerEm, origin.X, origin.Baseline);
         try

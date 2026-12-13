@@ -30,6 +30,12 @@ public class MediaPresentationBenchmarks
     /// <summary>The video buffer handoff and surface.</summary>
     private VideoPresentation _video = null!;
 
+    /// <summary>The handoff and surface of pictures an app decodes itself.</summary>
+    private VideoPresentation _frames = null!;
+
+    /// <summary>The app's source of decoded pictures.</summary>
+    private FilledFrames _source = null!;
+
     /// <summary>The backend that accepts the frame upload.</summary>
     private CpuRenderBackend _backend = null!;
 
@@ -47,7 +53,10 @@ public class MediaPresentationBenchmarks
         _picture = new(Width, Height, 0);
         _video = new(static () => { });
         _backend = new(static (_, _, _) => { });
+        _frames = new(static () => { });
+        _source = new(Width, Height);
         _ = PresentVideoPicture();
+        _ = PresentSourcePicture();
     }
 
     /// <summary>Releases the video surface and its backing buffer.</summary>
@@ -55,6 +64,7 @@ public class MediaPresentationBenchmarks
     public void Cleanup()
     {
         _video.Dispose();
+        _frames.Dispose();
         _backend.Dispose();
     }
 
@@ -70,5 +80,33 @@ public class MediaPresentationBenchmarks
     {
         _video.Publish(_picture, MediaCodec.H264, CancellationToken.None);
         return _video.GetSurface(_backend.Surfaces);
+    }
+
+    /// <summary>Copies a picture an app decoded itself and uploads it onto the retained surface.</summary>
+    /// <returns>The updated render surface.</returns>
+    [Benchmark]
+    public IRenderSurface? PresentSourcePicture()
+    {
+        _ = _frames.Publish(_source);
+        return _frames.GetSurface(_backend.Surfaces);
+    }
+
+    /// <summary>A source whose pictures are white, as an app's decoder would hand over.</summary>
+    /// <param name="width">The pictures' width.</param>
+    /// <param name="height">The pictures' height.</param>
+    private sealed class FilledFrames(int width, int height) : IFrameSource
+    {
+        /// <inheritdoc/>
+        public int FrameWidth => width;
+
+        /// <inheritdoc/>
+        public int FrameHeight => height;
+
+        /// <inheritdoc/>
+        public bool TryCopyFrame(Span<byte> destination)
+        {
+            destination.Fill(byte.MaxValue);
+            return true;
+        }
     }
 }

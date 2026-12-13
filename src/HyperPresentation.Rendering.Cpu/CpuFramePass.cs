@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using HyperPresentation.Core.Layout;
@@ -13,7 +14,8 @@ namespace HyperPresentation.Rendering.Cpu;
 
 /// <summary>Draws one frame into the CPU backend's buffer and presents it on dispose. The backend keeps one pass and hands it out for every frame, so a frame allocates nothing.</summary>
 /// <param name="owner">The backend that owns the frame buffer.</param>
-internal sealed class CpuFramePass(CpuRenderBackend owner) : IFramePass
+[DebuggerDisplay("CpuFramePass: {_asked.Count} draws asked, {_drawn.Count} drawn last frame")]
+public sealed class CpuFramePass(CpuRenderBackend owner) : IFramePass
 {
     /// <summary>The bytes per pixel.</summary>
     private const int BytesPerPixel = 4;

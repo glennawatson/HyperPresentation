@@ -14,6 +14,11 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- The layout generator's rented builders and array comparison, compiled in so both generators manage memory the same way. -->
+  <ItemGroup>
+    <Compile Include="..\..\HyperPresentation.Controls.Generator\Pooling\*.cs" Link="Pooling\%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <!-- The shared props alias System.Threading.Lock, which netstandard2.0 does not have. -->
   <ItemGroup>
     <Using Remove="System.Threading.Lock" />

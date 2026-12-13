@@ -5,8 +5,8 @@
 using System.Diagnostics;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Platform.Linux.Accessibility.AtSpi;
+using HyperPresentation.Platform.Linux.DBus;
 using Microsoft.Extensions.Logging.Abstractions;
-using Tmds.DBus.Protocol;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
 
@@ -81,8 +81,8 @@ internal sealed class AtSpiHandlerHarness : IAsyncDisposable
         var server = await bus!.ConnectAsync().ConfigureAwait(false);
         var client = await bus.ConnectAsync().ConfigureAwait(false);
         var harness = new AtSpiHandlerHarness(bus, server, client, tree);
-        server.AddMethodHandler(new AtSpiObjectHandler(harness.Session));
-        var rule = new MatchRule { Type = MessageType.Signal, Sender = harness.ServerName };
+        AtSpiObjectHandler.Serve(server, harness.Session);
+        var rule = new DBusMatchRule(harness.ServerName, null, null, null);
         harness._listener = await AtSpiSignalListener.StartAsync(client, rule).ConfigureAwait(false);
         return harness;
     }
@@ -96,7 +96,7 @@ internal sealed class AtSpiHandlerHarness : IAsyncDisposable
     /// <param name="arguments">Writes the arguments, or <see langword="null"/> for none.</param>
     /// <param name="reader">Reads the result.</param>
     /// <returns>The result.</returns>
-    internal Task<T> CallAsync<T>(string path, string interfaceName, string member, string? signature, WriteCallArguments? arguments, MessageValueReader<T> reader) =>
+    internal Task<T> CallAsync<T>(string path, string interfaceName, string member, string? signature, WriteCallArguments? arguments, Func<DBusMessage, T> reader) =>
         AtSpiCalls.CallAsync(new(_client, ServerName), path, interfaceName, member, signature, arguments, reader);
 
     /// <summary>Calls a method that takes no arguments.</summary>
@@ -106,7 +106,7 @@ internal sealed class AtSpiHandlerHarness : IAsyncDisposable
     /// <param name="member">The method.</param>
     /// <param name="reader">Reads the result.</param>
     /// <returns>The result.</returns>
-    internal Task<T> CallAsync<T>(string path, string interfaceName, string member, MessageValueReader<T> reader) =>
+    internal Task<T> CallAsync<T>(string path, string interfaceName, string member, Func<DBusMessage, T> reader) =>
         CallAsync(path, interfaceName, member, null, null, reader);
 
     /// <summary>Turns a change of the tree into event signals, the way the server does.</summary>
@@ -124,8 +124,8 @@ internal sealed class AtSpiHandlerHarness : IAsyncDisposable
             AtSpiNames.PropertiesInterface,
             GetMethod,
             TwoStringsSignature,
-            (ref MessageWriter writer) => WriteTwoStrings(ref writer, interfaceName, name),
-            static (message, _) => message.GetBodyReader().ReadVariantValue().GetString());
+            (ref DBusMessageWriter writer) => WriteTwoStrings(ref writer, interfaceName, name),
+            AtSpiReplies.ReadVariantString);
 
     /// <summary>Reads a 32 bit property through the standard properties interface.</summary>
     /// <param name="path">The object path.</param>
@@ -138,8 +138,8 @@ internal sealed class AtSpiHandlerHarness : IAsyncDisposable
             AtSpiNames.PropertiesInterface,
             GetMethod,
             TwoStringsSignature,
-            (ref MessageWriter writer) => WriteTwoStrings(ref writer, interfaceName, name),
-            static (message, _) => message.GetBodyReader().ReadVariantValue().GetInt32());
+            (ref DBusMessageWriter writer) => WriteTwoStrings(ref writer, interfaceName, name),
+            AtSpiReplies.ReadVariantInt);
 
     /// <summary>Waits for a signal of a name.</summary>
     /// <param name="member">The signal's name.</param>
@@ -155,7 +155,7 @@ internal sealed class AtSpiHandlerHarness : IAsyncDisposable
     /// <param name="writer">The writer.</param>
     /// <param name="first">The first string.</param>
     /// <param name="second">The second string.</param>
-    private static void WriteTwoStrings(ref MessageWriter writer, string first, string second)
+    private static void WriteTwoStrings(ref DBusMessageWriter writer, string first, string second)
     {
         writer.WriteString(first);
         writer.WriteString(second);

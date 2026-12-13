@@ -1,0 +1,5 @@
+{
+  "class": "HyperPresentation.Controls.Tests.Layouts.BookMenuItemView",
+  "viewModel": "HyperPresentation.Controls.Tests.Layouts.BookViewModel",
+  "root": { "type": "MenuItem", "text": { "bind": "Title" } }
+}

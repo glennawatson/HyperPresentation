@@ -5,8 +5,11 @@
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The UI Automation properties the bridge answers or reports a change of, with the numbers from <c>UIAutomationClient.h</c>.</summary>
-internal enum UiaPropertyId
+public enum UiaPropertyId
 {
+    /// <summary>No property. UI Automation gives no property the value zero.</summary>
+    None = 0,
+
     /// <summary>The runtime identifier.</summary>
     RuntimeId = 30_000,
 

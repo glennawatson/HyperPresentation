@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using AppKit;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
@@ -10,4 +11,5 @@ namespace HyperPresentation.Platform.MacOS.Cocoa;
 /// <param name="Fill">Fills a menu just before it opens.</param>
 /// <param name="Choose">Runs the item with a tag.</param>
 /// <param name="Quit">Asks the window to close.</param>
-internal sealed record CocoaMenuActions(Action<NSMenu> Fill, Action<nint> Choose, Action Quit);
+[DebuggerDisplay("CocoaMenuActions")]
+public sealed record CocoaMenuActions(Action<NSMenu> Fill, Action<nint> Choose, Action Quit);

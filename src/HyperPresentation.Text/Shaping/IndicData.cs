@@ -11,7 +11,7 @@ namespace HyperPresentation.Text.Shaping;
 /// Oriya, Tamil, Telugu, Kannada and Malayalam share (each block is 128 characters in the order of ISCII), and from the
 /// script-specific rules of the OpenType Indic script development specifications.
 /// </summary>
-internal static class IndicData
+public static class IndicData
 {
     /// <summary>The first Indic block, Devanagari.</summary>
     private const int FirstBlock = 0x0900;
@@ -110,7 +110,7 @@ internal static class IndicData
     /// <summary>Gets the category of a character.</summary>
     /// <param name="codePoint">The character.</param>
     /// <returns>The category; <see cref="IndicCategory.Other"/> for characters outside the Indic blocks.</returns>
-    internal static IndicCategory CategoryOf(int codePoint)
+    public static IndicCategory CategoryOf(int codePoint)
     {
         if (codePoint == ZeroWidthJoiner)
         {
@@ -141,17 +141,17 @@ internal static class IndicData
     /// <summary>Determines whether a character is ra, the consonant that forms a reph before a virama.</summary>
     /// <param name="codePoint">The character.</param>
     /// <returns><see langword="true"/> for ra.</returns>
-    internal static bool IsRa(int codePoint) => codePoint is >= FirstBlock and <= LastBlockEnd && (codePoint & OffsetMask) == RaOffset;
+    public static bool IsRa(int codePoint) => codePoint is >= FirstBlock and <= LastBlockEnd && (codePoint & OffsetMask) == RaOffset;
 
     /// <summary>Determines whether a script writes the consonants after a virama below the first consonant, so the base is the first consonant.</summary>
     /// <param name="codePoint">A character of the script.</param>
     /// <returns><see langword="true"/> for Telugu and Kannada.</returns>
-    internal static bool BaseIsFirstConsonant(int codePoint) => (codePoint & BlockMask) is Telugu or Kannada;
+    public static bool BaseIsFirstConsonant(int codePoint) => (codePoint & BlockMask) is Telugu or Kannada;
 
     /// <summary>Determines whether a consonant takes a below-base or post-base form after a virama, so it is not the base of the syllable.</summary>
     /// <param name="codePoint">The consonant.</param>
     /// <returns><see langword="true"/> for ra, and in Bengali also ya, which become subjoined signs.</returns>
-    internal static bool IsSubjoiningConsonant(int codePoint)
+    public static bool IsSubjoiningConsonant(int codePoint)
     {
         var offset = codePoint & OffsetMask;
         return offset == RaOffset || ((codePoint & BlockMask) == Bengali && offset == YaOffset);
@@ -162,7 +162,7 @@ internal static class IndicData
     /// <param name="first">Receives the part written first.</param>
     /// <param name="second">Receives the part written second.</param>
     /// <returns><see langword="true"/> when the character splits.</returns>
-    internal static bool TrySplitVowelSign(int codePoint, out int first, out int second)
+    public static bool TrySplitVowelSign(int codePoint, out int first, out int second)
     {
         first = 0;
         second = 0;

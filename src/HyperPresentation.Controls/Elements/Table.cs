@@ -31,6 +31,7 @@ public sealed partial class Table
     private int _selectedIndex = -1;
 
     /// <summary>Gets or sets the column headings.</summary>
+    [DisplayText]
     public IReadOnlyList<string> Columns
     {
         get;
@@ -88,40 +89,40 @@ public sealed partial class Table
     public int CurrentRow => _selectedIndex;
 
     /// <summary>Gets each column's width across the table now.</summary>
-    internal List<double> Widths { get; } = [];
+    public List<double> Widths { get; } = [];
 
     /// <summary>Gets each column's width as its text needs.</summary>
-    internal List<double> Natural { get; } = [];
+    public List<double> Natural { get; } = [];
 
-    /// <summary>Gets or sets the headings the natural widths were found for.</summary>
-    internal IReadOnlyList<string>? NaturalColumns { get; set; }
+    /// <summary>Gets the headings the natural widths were found for.</summary>
+    public IReadOnlyList<string>? NaturalColumns { get; internal set; }
 
-    /// <summary>Gets or sets the rows the natural widths were found for.</summary>
-    internal IReadOnlyList<IReadOnlyList<string>>? NaturalRows { get; set; }
+    /// <summary>Gets the rows the natural widths were found for.</summary>
+    public IReadOnlyList<IReadOnlyList<string>>? NaturalRows { get; internal set; }
 
-    /// <summary>Gets or sets the width the column widths were fitted to, or -1.</summary>
-    internal double FittedTo { get; set; } = -1;
+    /// <summary>Gets the width the column widths were fitted to, or -1.</summary>
+    public double FittedTo { get; internal set; } = -1;
 
-    /// <summary>Gets or sets the heading under the pointer, or -1.</summary>
-    internal int HoverColumn { get; set; } = -1;
+    /// <summary>Gets the heading under the pointer, or -1.</summary>
+    public int HoverColumn { get; internal set; } = -1;
 
-    /// <summary>Gets or sets the column whose right edge is under the pointer, which a drag resizes, or -1.</summary>
-    internal int HoverEdge { get; set; } = -1;
+    /// <summary>Gets the column whose right edge is under the pointer, which a drag resizes, or -1.</summary>
+    public int HoverEdge { get; internal set; } = -1;
 
-    /// <summary>Gets or sets the column being resized, or -1.</summary>
-    internal int Resizing { get; set; } = -1;
+    /// <summary>Gets the column being resized, or -1.</summary>
+    public int Resizing { get; internal set; } = -1;
 
-    /// <summary>Gets or sets where the resize started.</summary>
-    internal double ResizeFrom { get; set; }
+    /// <summary>Gets where the resize started.</summary>
+    public double ResizeFrom { get; internal set; }
 
-    /// <summary>Gets or sets the width of the column being resized when the drag started.</summary>
-    internal double ResizeLeft { get; set; }
+    /// <summary>Gets the width of the column being resized when the drag started.</summary>
+    public double ResizeLeft { get; internal set; }
 
-    /// <summary>Gets or sets the width of the column after it when the drag started.</summary>
-    internal double ResizeRight { get; set; }
+    /// <summary>Gets the width of the column after it when the drag started.</summary>
+    public double ResizeRight { get; internal set; }
 
-    /// <summary>Gets or sets a value indicating whether the user has sized the columns, so a new width scales their sizes rather than fitting the text again.</summary>
-    internal bool UserSized { get; set; }
+    /// <summary>Gets a value indicating whether the user has sized the columns, so a new width scales their sizes rather than fitting the text again.</summary>
+    public bool UserSized { get; internal set; }
 
     /// <summary>Makes a row current as the user would, and signals.</summary>
     /// <param name="index">The row.</param>

@@ -16,7 +16,7 @@ namespace HyperPresentation.Controls.Elements;
 /// <summary>Keeps only the latest video picture and its reusable render surface.</summary>
 /// <param name="requestFrame">Wakes the native window when a picture arrives.</param>
 [DebuggerDisplay("VideoPresentation {_size}")]
-internal sealed class VideoPresentation(Action requestFrame) : IDisposable
+public sealed class VideoPresentation(Action requestFrame) : IDisposable
 {
     /// <summary>Protects the handoff from the decoder to the rendering thread.</summary>
     private readonly Lock _gate = new();
@@ -43,7 +43,7 @@ internal sealed class VideoPresentation(Action requestFrame) : IDisposable
     private bool _disposed;
 
     /// <summary>Gets the decoded picture size, or the empty size before playback produces a picture.</summary>
-    internal SurfaceSize Size
+    public SurfaceSize Size
     {
         get
         {
@@ -52,6 +52,33 @@ internal sealed class VideoPresentation(Action requestFrame) : IDisposable
                 return _size;
             }
         }
+    }
+
+    /// <summary>Selects the colour matrix: full-range BT.601 for codecs that store JPEG-style colour, otherwise the matrix for the picture height.</summary>
+    /// <param name="codec">The video codec.</param>
+    /// <param name="height">The picture height.</param>
+    /// <returns>The matrix that turns the picture into RGB.</returns>
+    public static ColorMatrix MatrixFor(MediaCodec codec, int height) =>
+        codec is MediaCodec.MotionJpeg or MediaCodec.MotionJpeg2000 or MediaCodec.ScreenVideo or MediaCodec.ScreenVideo2
+            ? ColorMatrix.Bt601Full
+            : ColorMatrix.For(height);
+
+    /// <summary>Applies the video opacity plane to packed colours.</summary>
+    /// <param name="pixels">The colour pixels.</param>
+    /// <param name="alpha">The optional opacity plane.</param>
+    /// <param name="cancellationToken">Cancels conversion.</param>
+    public static void ApplyAlpha(Span<byte> pixels, ReadOnlySpan<byte> alpha, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        const int alphaOffset = 3;
+        var covered = pixels[..(alpha.Length * sizeof(uint))];
+        for (var index = 0; index < alpha.Length; index++)
+        {
+            covered[(index * sizeof(uint)) + alphaOffset] = alpha[index];
+        }
+
+        // The colour channels are multiplied alike, so the BGRA order of the pixels does not matter.
+        ImageAlpha.Premultiply(covered, covered);
     }
 
     /// <inheritdoc/>
@@ -75,38 +102,11 @@ internal sealed class VideoPresentation(Action requestFrame) : IDisposable
         }
     }
 
-    /// <summary>Selects the colour matrix: full-range BT.601 for codecs that store JPEG-style colour, otherwise the matrix for the picture height.</summary>
-    /// <param name="codec">The video codec.</param>
-    /// <param name="height">The picture height.</param>
-    /// <returns>The matrix that turns the picture into RGB.</returns>
-    internal static ColorMatrix MatrixFor(MediaCodec codec, int height) =>
-        codec is MediaCodec.MotionJpeg or MediaCodec.MotionJpeg2000 or MediaCodec.ScreenVideo or MediaCodec.ScreenVideo2
-            ? ColorMatrix.Bt601Full
-            : ColorMatrix.For(height);
-
-    /// <summary>Applies the video opacity plane to packed colours.</summary>
-    /// <param name="pixels">The colour pixels.</param>
-    /// <param name="alpha">The optional opacity plane.</param>
-    /// <param name="cancellationToken">Cancels conversion.</param>
-    internal static void ApplyAlpha(Span<byte> pixels, ReadOnlySpan<byte> alpha, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        const int alphaOffset = 3;
-        var covered = pixels[..(alpha.Length * sizeof(uint))];
-        for (var index = 0; index < alpha.Length; index++)
-        {
-            covered[(index * sizeof(uint)) + alphaOffset] = alpha[index];
-        }
-
-        // The colour channels are multiplied alike, so the BGRA order of the pixels does not matter.
-        ImageAlpha.Premultiply(covered, covered);
-    }
-
     /// <summary>Starts decoding without blocking the window thread.</summary>
     /// <param name="path">The video file.</param>
     /// <param name="cancellationToken">Cancels playback.</param>
     /// <returns>The playback task.</returns>
-    internal Task StartAsync(string path, CancellationToken cancellationToken)
+    public Task StartAsync(string path, CancellationToken cancellationToken)
     {
         var playback = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
@@ -124,7 +124,7 @@ internal sealed class VideoPresentation(Action requestFrame) : IDisposable
     /// <param name="picture">The decoder's picture.</param>
     /// <param name="codec">The codec, used to select the picture's colour range.</param>
     /// <param name="cancellationToken">Cancels colour conversion or delivery.</param>
-    internal void Publish(VideoFrame picture, MediaCodec codec, CancellationToken cancellationToken)
+    public void Publish(VideoFrame picture, MediaCodec codec, CancellationToken cancellationToken)
     {
         var size = new ImageSize(picture.Width, picture.Height);
         var length = size.RedGreenBlueAlphaByteCount;
@@ -155,10 +155,54 @@ internal sealed class VideoPresentation(Action requestFrame) : IDisposable
         }
     }
 
+    /// <summary>Replaces the pending frame with the latest picture of a source an app decodes itself, and requests a draw.</summary>
+    /// <param name="source">The source.</param>
+    /// <returns><see langword="true"/> when the source gave a picture.</returns>
+    public bool Publish(IFrameSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var width = source.FrameWidth;
+        var height = source.FrameHeight;
+        if (width <= 0 || height <= 0)
+        {
+            return false;
+        }
+
+        var length = new ImageSize(width, height).RedGreenBlueAlphaByteCount;
+        var buffer = ArrayPool<byte>.Shared.Rent(length);
+        try
+        {
+            if (!source.TryCopyFrame(buffer.AsSpan(0, length)))
+            {
+                return false;
+            }
+
+            lock (_gate)
+            {
+                if (_disposed)
+                {
+                    return false;
+                }
+
+                var previous = _pixels;
+                _pixels = buffer;
+                buffer = previous;
+                _size = new(width, height);
+                _changed = true;
+                requestFrame();
+                return true;
+            }
+        }
+        finally
+        {
+            Return(buffer);
+        }
+    }
+
     /// <summary>Gets the latest picture as a surface on the current backend.</summary>
     /// <param name="factory">The current surface factory.</param>
     /// <returns>A surface, or null before the first picture.</returns>
-    internal IRenderSurface? GetSurface(IRenderSurfaceFactory factory)
+    public IRenderSurface? GetSurface(IRenderSurfaceFactory factory)
     {
         lock (_gate)
         {

@@ -135,7 +135,6 @@ internal sealed unsafe class X11Peer : IDisposable
     /// <exception cref="InvalidOperationException">The server cannot be reached.</exception>
     internal X11Peer(string name)
     {
-        Platform.Linux.LinuxLibraries.Register();
         var bytes = Encoding.ASCII.GetBytes($"{name}\0");
         fixed (byte* text = bytes)
         {

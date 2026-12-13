@@ -9,13 +9,13 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Measures, draws and names the feedback elements: <see cref="ProgressRing"/>, <see cref="Meter"/>, <see cref="Badge"/> and <see cref="EmptyState"/>.</summary>
-internal static class ElementFeedback
+public static class ElementFeedback
 {
     /// <summary>Measures a feedback element.</summary>
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
     /// <returns>The size, or <see langword="null"/> for another kind.</returns>
-    internal static ControlSize? Measure(ControlLook look, IElement element) => element switch
+    public static ControlSize? Measure(ControlLook look, IElement element) => element switch
     {
         ProgressRing => FeedbackPainter.MeasureRing(look),
         Meter => FeedbackPainter.MeasureMeter(look),
@@ -31,7 +31,7 @@ internal static class ElementFeedback
     /// <param name="element">The element.</param>
     /// <param name="state">Its state.</param>
     /// <returns><see langword="true"/> when it was one.</returns>
-    internal static bool Draw(IFramePass pass, ControlLook look, IElement element, ControlState state)
+    public static bool Draw(IFramePass pass, ControlLook look, IElement element, ControlState state)
     {
         var bounds = element.Bounds;
         switch (element)
@@ -76,7 +76,7 @@ internal static class ElementFeedback
     /// <summary>Gets the role a reader takes a feedback element to have.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The role, or <see langword="null"/>.</returns>
-    internal static AccessibleRole? RoleOf(IElement element) => element switch
+    public static AccessibleRole? RoleOf(IElement element) => element switch
     {
         ProgressRing or Meter => AccessibleRole.ProgressBar,
         Badge or EmptyState => AccessibleRole.Label,
@@ -87,7 +87,7 @@ internal static class ElementFeedback
     /// <summary>Gets the name a reader speaks for a feedback element.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The name, or <see langword="null"/>.</returns>
-    internal static string? NameOf(IElement element) => element switch
+    public static string? NameOf(IElement element) => element switch
     {
         ProgressRing ring => ring.Text,
         Meter meter => meter.Text,
@@ -100,7 +100,7 @@ internal static class ElementFeedback
     /// <summary>Gets the value a reader follows for a feedback element.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The value, or <see langword="null"/>.</returns>
-    internal static object? ValueOf(IElement element) => element switch
+    public static object? ValueOf(IElement element) => element switch
     {
         ProgressRing ring => ring.Value,
         Meter meter => meter.Fraction,
@@ -110,7 +110,7 @@ internal static class ElementFeedback
     /// <summary>Gets the kind of a meter's level: success below the warning, then warning, then error from the critical level.</summary>
     /// <param name="meter">The meter.</param>
     /// <returns>The kind.</returns>
-    internal static InfoKind LevelOf(Meter meter)
+    public static InfoKind LevelOf(Meter meter)
     {
         if (meter.Value >= meter.Critical)
         {

@@ -5,7 +5,7 @@
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The directions UI Automation moves through the tree of elements.</summary>
-internal enum NavigateDirection
+public enum NavigateDirection
 {
     /// <summary>To the parent.</summary>
     Parent = 0,

@@ -16,7 +16,7 @@ namespace HyperPresentation.Rendering.Vulkan;
 /// <param name="Color">The colour, for a clear or fill.</param>
 /// <param name="Smooth">Whether a tile is sampled smoothly.</param>
 [DebuggerDisplay("VulkanDrawOp {Kind}")]
-internal readonly record struct VulkanDrawOp(VulkanDrawKind Kind, VulkanTileSurface? Tile, float X, float Y, float Width, float Height, VulkanColor Color, bool Smooth)
+public readonly record struct VulkanDrawOp(VulkanDrawKind Kind, VulkanTileSurface? Tile, float X, float Y, float Width, float Height, VulkanColor Color, bool Smooth)
 {
     /// <summary>Tells whether another operation is the same operation, comparing each field directly.</summary>
     /// <param name="other">The other operation.</param>

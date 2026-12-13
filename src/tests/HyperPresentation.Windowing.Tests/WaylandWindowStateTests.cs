@@ -4,11 +4,11 @@
 
 using System.Diagnostics;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Platform.Linux.DBus;
 using HyperPresentation.Platform.Linux.Wayland;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
-using Tmds.DBus.Protocol;
 
 namespace HyperPresentation.Windowing.Tests;
 
@@ -287,7 +287,7 @@ public sealed class WaylandWindowStateTests
 
         var picker = harness.Window.PickPaths(request);
 
-        await Assert.That(picker is null).IsEqualTo(string.IsNullOrEmpty(DBusAddress.Session));
+        await Assert.That(picker is null).IsEqualTo(DBusAddress.Session() is null);
     }
 
     /// <summary>Verifies a window cannot open without a bridge or an application id.</summary>

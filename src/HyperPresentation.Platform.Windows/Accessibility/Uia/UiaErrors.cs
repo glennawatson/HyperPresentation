@@ -11,7 +11,7 @@ namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 /// Makes the errors a provider gives UI Automation. UI Automation reads only the HRESULT an error carries, which tells it what went
 /// wrong rather than only that something did, so the errors have no message.
 /// </summary>
-internal static class UiaErrors
+public static class UiaErrors
 {
     /// <summary>The element has gone, so UI Automation should drop it (<c>UIA_E_ELEMENTNOTAVAILABLE</c>).</summary>
     private const uint ElementNotAvailableCode = 0x80040201;
@@ -25,10 +25,10 @@ internal static class UiaErrors
     /// <summary>Makes the error for an element that has gone. The generated COM code turns the error into its HRESULT.</summary>
     /// <returns>The error.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static Exception ElementGone() => Marshal.GetExceptionForHR(unchecked((int)ElementNotAvailableCode), IgnoreErrorInfo)!;
+    public static Exception ElementGone() => Marshal.GetExceptionForHR(unchecked((int)ElementNotAvailableCode), IgnoreErrorInfo)!;
 
     /// <summary>Makes the error for a call the element does not support. The generated COM code turns the error into its HRESULT.</summary>
     /// <returns>The error.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static Exception Unsupported() => Marshal.GetExceptionForHR(unchecked((int)NotSupportedCode), IgnoreErrorInfo)!;
+    public static Exception Unsupported() => Marshal.GetExceptionForHR(unchecked((int)NotSupportedCode), IgnoreErrorInfo)!;
 }

@@ -11,8 +11,8 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 /// <param name="Opcode">The request or event number on that object.</param>
 /// <param name="Size">The whole message size in bytes, head included.</param>
 [DebuggerDisplay("WaylandHeader object {ObjectId} opcode {Opcode} size {Size}")]
-internal readonly record struct WaylandHeader(uint ObjectId, int Opcode, int Size)
+public readonly record struct WaylandHeader(uint ObjectId, int Opcode, int Size)
 {
     /// <summary>The size of the head in bytes.</summary>
-    internal const int Length = 8;
+    public static readonly int Length = 8;
 }

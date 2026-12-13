@@ -3,8 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
-using System.Collections.Generic;
-using System.Collections.Immutable;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
@@ -13,9 +11,14 @@ namespace HyperPresentation.Controls.Generator;
 
 /// <summary>
 /// Turns every <c>*.ui.json</c> additional file into a partial class that builds its element tree and binds it to a view model.
-/// Layouts are checked against the compilation, so an unknown element, property or view model member is an error at its place in
-/// the layout, not a failure when the app runs; the generated code uses no reflection and is trim and Native AOT safe.
+/// The generated code uses no reflection and is trim and Native AOT safe. The generator reports nothing: <see cref="LayoutAnalyzer"/>
+/// reads the same layouts and reports each problem at its place, and the generator writes no class for a layout with an error.
 /// </summary>
+/// <remarks>
+/// Every value that moves between pipeline steps is plain and compared by value: the files, the catalogue of layout heads, and
+/// each layout's frozen <see cref="ViewSpec"/>, whose arrays are compared item by item. Symbols are used only inside the step that reads one layout, so an edit
+/// elsewhere in the project rereads layouts but writes nothing unless a layout's result changed.
+/// </remarks>
 [Generator(LanguageNames.CSharp)]
 public sealed class LayoutGenerator : IIncrementalGenerator
 {
@@ -25,50 +28,44 @@ public sealed class LayoutGenerator : IIncrementalGenerator
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var layouts = context.AdditionalTextsProvider
+        var files = context.AdditionalTextsProvider
             .Where(static text => text.Path.EndsWith(LayoutSuffix, StringComparison.OrdinalIgnoreCase))
             .Select(static (text, token) => new LayoutFile(text.Path, text.GetText(token)?.ToString() ?? string.Empty))
-            .WithTrackingName("Layouts")
-            .Collect();
+            .WithTrackingName("Layouts");
 
-        context.RegisterSourceOutput(layouts.Combine(context.CompilationProvider), static (output, all) => Generate(in output, all.Left, all.Right));
+        var catalog = files
+            .Select(static (file, _) => LayoutCatalog.Read(file))
+            .Collect()
+            .Select(static (views, _) => LayoutCatalog.Gather(views))
+            .WithComparer(Pooling.ArrayComparer<LayoutView>.Instance)
+            .WithTrackingName(nameof(LayoutCatalog));
+
+        var translate = context.AnalyzerConfigOptionsProvider
+            .Select(static (options, _) => TranslateReader.ProjectMethod(options))
+            .WithTrackingName(nameof(TranslateReader));
+        var results = files
+            .Combine(catalog)
+            .Combine(translate)
+            .Combine(context.CompilationProvider)
+            .Select(static (input, token) =>
+            {
+                token.ThrowIfCancellationRequested();
+                var layout = input.Left.Left;
+                return LayoutReader.Read(layout.Left, KnownSymbols.From(input.Right), layout.Right, input.Left.Right);
+            })
+            .WithTrackingName("LayoutSpecs");
+
+        context.RegisterSourceOutput(results, static (output, spec) => Emit(in output, spec));
     }
 
-    /// <summary>Reads every layout and writes the classes of those without errors.</summary>
-    /// <param name="output">Where the source and problems go.</param>
-    /// <param name="files">The layout files.</param>
-    /// <param name="compilation">The compilation.</param>
-    private static void Generate(in SourceProductionContext output, ImmutableArray<LayoutFile> files, Compilation compilation)
+    /// <summary>Writes a layout's class, unless the layout has an error.</summary>
+    /// <param name="output">Where the source goes.</param>
+    /// <param name="spec">The class to write, or <see langword="null"/>.</param>
+    private static void Emit(in SourceProductionContext output, ViewSpec? spec)
     {
-        if (files.IsDefaultOrEmpty)
+        if (spec is not null)
         {
-            return;
-        }
-
-        var symbols = KnownSymbols.From(compilation);
-        var classes = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var file in files)
-        {
-            output.CancellationToken.ThrowIfCancellationRequested();
-            var result = LayoutReader.Read(file, symbols);
-            foreach (var problem in result.Problems)
-            {
-                output.ReportDiagnostic(problem);
-            }
-
-            if (result.Plan is not { Elements.Count: > 0 } plan)
-            {
-                continue;
-            }
-
-            var full = plan.Namespace.Length == 0 ? plan.ClassName : $"{plan.Namespace}.{plan.ClassName}";
-            if (!classes.Add(full))
-            {
-                output.ReportDiagnostic(Diagnostic.Create(Diagnostics.DuplicateClass, Location.Create(file.Path, default, default), full));
-                continue;
-            }
-
-            output.AddSource($"{full}.ui.g.cs", SourceText.From(LayoutEmitter.Emit(plan), Encoding.UTF8));
+            output.AddSource($"{spec.FullName}.ui.g.cs", SourceText.From(LayoutEmitter.Emit(spec), Encoding.UTF8));
         }
     }
 }

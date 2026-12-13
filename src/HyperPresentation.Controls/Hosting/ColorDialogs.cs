@@ -66,7 +66,7 @@ public static class ColorDialogs
                 cancel.Clicked.SubscribeSafe(_ => Answer(answer, observer, null), onError),
                 dialog.Closed.SubscribeSafe(_ => Answer(answer, observer, null), onError),
             };
-            Host.ShowDialog(dialog);
+            Host.PushDialog(dialog);
             return subscriptions.DisposeWith(answer.TakeDown);
         }
 

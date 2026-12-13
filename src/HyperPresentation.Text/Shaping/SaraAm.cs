@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>Splits the Thai and Lao vowel sign "am" into the nikhahit mark and the long a it is made of, for fonts that have no glyph for the sign as a whole.</summary>
-internal static class SaraAm
+public static class SaraAm
 {
     /// <summary>The Thai vowel sign am.</summary>
     private const int ThaiSaraAm = 0x0E33;
@@ -30,7 +30,7 @@ internal static class SaraAm
     /// <param name="mark">Receives the mark that goes above the consonant.</param>
     /// <param name="vowel">Receives the long a that follows.</param>
     /// <returns><see langword="true"/> when the character is an "am" sign.</returns>
-    internal static bool TrySplit(int codePoint, out int mark, out int vowel)
+    public static bool TrySplit(int codePoint, out int mark, out int vowel)
     {
         switch (codePoint)
         {

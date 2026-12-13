@@ -62,7 +62,7 @@ public sealed class MetalRenderBackend : IRenderBackend
     public SurfaceSize Size { get; private set; }
 
     /// <summary>Gets the quads of the frame being drawn.</summary>
-    internal QuadBatcher<MetalTileSurface> Quads => _quads;
+    public QuadBatcher<MetalTileSurface> Quads => _quads;
 
     /// <inheritdoc/>
     public void Resize(in SurfaceSize size)
@@ -110,7 +110,7 @@ public sealed class MetalRenderBackend : IRenderBackend
     }
 
     /// <summary>Draws the gathered runs and finishes the frame.</summary>
-    internal void Present()
+    public void Present()
     {
         if (Size.IsEmpty || !IsAlive)
         {

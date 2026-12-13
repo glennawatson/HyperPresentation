@@ -2,8 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using HyperPresentation.Platform.Linux.Accessibility.AtSpi;
-using Tmds.DBus.Protocol;
+using HyperPresentation.Platform.Linux.DBus;
 using static HyperPresentation.Windowing.Tests.Accessibility.AtSpiReplies;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
@@ -12,7 +11,7 @@ namespace HyperPresentation.Windowing.Tests.Accessibility;
 public sealed class AtSpiActionMethodsTests
 {
     /// <summary>The interface of the actions.</summary>
-    private const string Action = AtSpiNames.ActionInterface;
+    private const string Action = "org.a11y.atspi.Action";
 
     /// <summary>The method that names an action.</summary>
     private const string NameMethod = "GetName";
@@ -51,7 +50,7 @@ public sealed class AtSpiActionMethodsTests
         var tree = new ScriptedAccessibleTree();
         await using var harness = await AtSpiHandlerHarness.StartAsync(tree);
 
-        var done = await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, Action, "DoAction", IndexSignature, static (ref MessageWriter writer) => writer.WriteInt32(SecondAction), ReadBool);
+        var done = await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, Action, "DoAction", IndexSignature, static (ref DBusMessageWriter writer) => writer.WriteInt32(SecondAction), ReadBool);
 
         await Assert.That(done).IsTrue();
         await Assert.That(tree.LastAction).IsEqualTo("5:1");
@@ -72,7 +71,7 @@ public sealed class AtSpiActionMethodsTests
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
-        var name = await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, Action, member, IndexSignature, (ref MessageWriter writer) => writer.WriteInt32(index), ReadString);
+        var name = await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, Action, member, IndexSignature, (ref DBusMessageWriter writer) => writer.WriteInt32(index), ReadString);
 
         await Assert.That(name).IsEqualTo(expected);
     }
@@ -84,7 +83,7 @@ public sealed class AtSpiActionMethodsTests
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
-        var binding = await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, Action, "GetKeyBinding", IndexSignature, static (ref MessageWriter writer) => writer.WriteInt32(0), ReadString);
+        var binding = await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, Action, "GetKeyBinding", IndexSignature, static (ref DBusMessageWriter writer) => writer.WriteInt32(0), ReadString);
 
         await Assert.That(binding).IsEqualTo(string.Empty);
     }
@@ -96,6 +95,6 @@ public sealed class AtSpiActionMethodsTests
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
-        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.WindowPath, Action, "GetActions", ReadActionNames)).Throws<DBusErrorReplyException>();
+        await Assert.That(async () => await harness.CallAsync(ScriptedAccessibleTree.WindowPath, Action, "GetActions", ReadActionNames)).Throws<DBusErrorException>();
     }
 }

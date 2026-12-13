@@ -9,15 +9,9 @@ using HyperPresentation.Testing;
 
 namespace HyperPresentation.Core.Tests;
 
-/// <summary>Checks that native libraries load from the file names listed for them, and that an assembly's resolver is installed once.</summary>
+/// <summary>Checks that native libraries load from the file names listed for them.</summary>
 public sealed class NativeLibrariesTests
 {
-    /// <summary>A library name no table lists.</summary>
-    private const string Unlisted = "hyperpresentation-never-listed";
-
-    /// <summary>A library listed with bare names the system can load.</summary>
-    private const string ByName = "hyperpresentation-by-name";
-
     /// <summary>A file name that no operating system has.</summary>
     private const string Missing = "hyperpresentation-missing-one";
 
@@ -35,15 +29,11 @@ public sealed class NativeLibrariesTests
         (FuzzCounts.Common, Gen.OneOf([Missing, .. SystemLibraries])),
         (FuzzCounts.Rare, Gen.OneOf(Gen.Const(string.Empty), Gen.Const("\0"), Gen.Const("libc.so.6\0junk"), Gen.String)));
 
-    /// <summary>Verifies that missing arguments are refused.</summary>
+    /// <summary>Verifies that a missing list of names is refused.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task MissingArguments_AreRefused()
-    {
-        await Assert.That(static () => NativeLibraries.Register(null!, new Dictionary<string, string[]>())).Throws<ArgumentNullException>();
-        await Assert.That(static () => NativeLibraries.Register(typeof(NativeLibraries).Assembly, null!)).Throws<ArgumentNullException>();
+    public async Task MissingNames_AreRefused() =>
         await Assert.That(static () => NativeLibraries.TryLoad(null!, out _)).Throws<ArgumentNullException>();
-    }
 
     /// <summary>Verifies that a library loads from the first file name that can, whether a bare name or a full path.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -110,40 +100,5 @@ public sealed class NativeLibrariesTests
             iter: FuzzCounts.CostlyIterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
-    }
-
-    /// <summary>Verifies that an import resolves through the table's names, and a library the table does not list is left to the runtime.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task Resolve_UsesTheTable()
-    {
-        var table = new Dictionary<string, string[]>(StringComparer.Ordinal) { [ByName] = [Missing, .. SystemLibraries] };
-
-        await Assert.That(NativeLibraries.Resolve(table, ByName)).IsNotEqualTo(0);
-        await Assert.That(NativeLibraries.Resolve(table, Unlisted)).IsEqualTo(0);
-    }
-
-    /// <summary>
-    /// Verifies that the first registration installs an assembly's resolver and later ones change nothing, as for an assembly
-    /// that installed a resolver of its own.
-    /// </summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task Register_InstallsOncePerAssembly()
-    {
-        var table = new Dictionary<string, string[]>(StringComparer.Ordinal) { [ByName] = SystemLibraries };
-        var own = typeof(Assert).Assembly;
-        NativeLibrary.SetDllImportResolver(own, static (_, _, _) => 0);
-
-        var first = NativeLibraries.Register(typeof(NativeLibrariesTests).Assembly, table);
-        var second = NativeLibraries.Register(typeof(NativeLibrariesTests).Assembly, table);
-        var theirs = NativeLibraries.Register(own, table);
-
-        using (Assert.Multiple())
-        {
-            await Assert.That(first).IsTrue();
-            await Assert.That(second).IsFalse();
-            await Assert.That(theirs).IsFalse();
-        }
     }
 }

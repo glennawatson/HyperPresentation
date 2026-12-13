@@ -9,7 +9,7 @@ namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>One command buffer, its pool and a fence. A frame records into it, submits it and waits, so the next frame can reuse everything.</summary>
 [DebuggerDisplay("VulkanFrameCommands")]
-internal sealed unsafe class VulkanFrameCommands : IDisposable
+public sealed unsafe class VulkanFrameCommands : IDisposable
 {
     /// <summary>A size that holds any structure built here.</summary>
     private const int StructSize = 96;
@@ -26,7 +26,7 @@ internal sealed unsafe class VulkanFrameCommands : IDisposable
     /// <summary>Initializes a new instance of the <see cref="VulkanFrameCommands"/> class.</summary>
     /// <param name="context">The Vulkan context.</param>
     /// <exception cref="InvalidOperationException">The GPU could not create the objects.</exception>
-    internal VulkanFrameCommands(VulkanContext context)
+    public VulkanFrameCommands(VulkanContext context)
     {
         _context = context;
         byte* poolInfo = stackalloc byte[StructSize];
@@ -62,7 +62,7 @@ internal sealed unsafe class VulkanFrameCommands : IDisposable
     }
 
     /// <summary>Gets the command buffer handle.</summary>
-    internal ulong Buffer { get; }
+    public ulong Buffer { get; }
 
     /// <inheritdoc/>
     public void Dispose()
@@ -72,7 +72,7 @@ internal sealed unsafe class VulkanFrameCommands : IDisposable
     }
 
     /// <summary>Starts recording a new command buffer.</summary>
-    internal void Begin()
+    public void Begin()
     {
         _ = NativeMethods.ResetCommandPool(_context.Device, _pool, 0);
         byte* info = stackalloc byte[StructSize];
@@ -86,7 +86,7 @@ internal sealed unsafe class VulkanFrameCommands : IDisposable
 
     /// <summary>Finishes recording, submits the commands and waits for the GPU to finish them.</summary>
     /// <exception cref="InvalidOperationException">The GPU did not finish in time.</exception>
-    internal void SubmitAndWait()
+    public void SubmitAndWait()
     {
         _ = NativeMethods.EndCommandBuffer(Buffer);
         var buffer = Buffer;

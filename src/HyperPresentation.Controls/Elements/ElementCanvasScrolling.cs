@@ -11,7 +11,7 @@ using HyperPresentation.Windowing.Windows;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Keeps virtual canvas scrolling and its bars in device pixels without laying out the content.</summary>
-internal static class ElementCanvasScrolling
+public static class ElementCanvasScrolling
 {
     /// <summary>The rows one notch of the wheel scrolls.</summary>
     private const int RowsPerNotch = 3;
@@ -20,7 +20,7 @@ internal static class ElementCanvasScrolling
     /// <param name="canvas">The canvas.</param>
     /// <param name="extent">The full content size.</param>
     /// <returns>Whether the state changed.</returns>
-    internal static bool Resize(Canvas canvas, ControlSize extent)
+    public static bool Resize(Canvas canvas, ControlSize extent)
     {
         var width = Math.Max(0, canvas.Bounds.Width);
         var height = Math.Max(0, canvas.Bounds.Height);
@@ -40,7 +40,7 @@ internal static class ElementCanvasScrolling
     /// <param name="x">The new horizontal offset.</param>
     /// <param name="y">The new vertical offset.</param>
     /// <returns>Whether the offset changed.</returns>
-    internal static bool MoveTo(Canvas canvas, double x, double y)
+    public static bool MoveTo(Canvas canvas, double x, double y)
     {
         if (!canvas.SetScrollState(Clamp(canvas.Scroll with { X = x, Y = y })))
         {
@@ -54,7 +54,7 @@ internal static class ElementCanvasScrolling
     /// <summary>Returns the canvas box available to the app, excluding its scroll bars.</summary>
     /// <param name="canvas">The canvas.</param>
     /// <returns>The viewport in window coordinates.</returns>
-    internal static LayoutRect VisibleBox(Canvas canvas) => canvas.HasScrollExtent
+    public static LayoutRect VisibleBox(Canvas canvas) => canvas.HasScrollExtent
         ? canvas.Bounds with { Width = canvas.Scroll.Viewport.Width, Height = canvas.Scroll.Viewport.Height }
         : canvas.Bounds;
 
@@ -63,7 +63,7 @@ internal static class ElementCanvasScrolling
     /// <param name="canvas">The canvas.</param>
     /// <param name="windowEvent">The input.</param>
     /// <returns>Whether it scrolled.</returns>
-    internal static bool Navigate(ElementHost host, Canvas canvas, in WindowEvent windowEvent)
+    public static bool Navigate(ElementHost host, Canvas canvas, in WindowEvent windowEvent)
     {
         var line = (double)host.Look.Metrics.RowHeight;
         if (windowEvent.Kind == WindowEventKind.Scrolled && windowEvent.Held is KeyModifiers.None or KeyModifiers.Shift)
@@ -90,7 +90,7 @@ internal static class ElementCanvasScrolling
     /// <param name="windowEvent">The input.</param>
     /// <param name="usable">Whether the canvas can start a new press.</param>
     /// <returns>Whether to keep the event from the content.</returns>
-    internal static bool OfferPointer(ElementHost host, Canvas canvas, in WindowEvent windowEvent, bool usable) => windowEvent.Kind switch
+    public static bool OfferPointer(ElementHost host, Canvas canvas, in WindowEvent windowEvent, bool usable) => windowEvent.Kind switch
     {
         WindowEventKind.PointerDown when usable => Press(host, canvas, windowEvent),
         WindowEventKind.PointerMoved when usable || (host.Pressed == canvas && canvas.BarPress is not null) => Move(host, canvas, windowEvent, usable),
@@ -102,7 +102,7 @@ internal static class ElementCanvasScrolling
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
     /// <param name="canvas">The canvas.</param>
-    internal static void Draw(IFramePass pass, ElementHost host, Canvas canvas)
+    public static void Draw(IFramePass pass, ElementHost host, Canvas canvas)
     {
         DrawBar(pass, host, canvas, Orientation.Vertical);
         DrawBar(pass, host, canvas, Orientation.Horizontal);

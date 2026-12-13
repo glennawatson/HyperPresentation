@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Core.Rendering;
@@ -11,7 +12,8 @@ namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>Collects the drawing of one frame and runs it on the GPU when disposed.</summary>
 /// <param name="owner">The backend that owns the GPU objects.</param>
-internal sealed class VulkanFramePass(VulkanRenderBackend owner) : IFramePass
+[DebuggerDisplay("VulkanFramePass: {Size}")]
+public sealed class VulkanFramePass(VulkanRenderBackend owner) : IFramePass
 {
     /// <summary>The alpha of a colour that is fully opaque.</summary>
     private const uint OpaqueAlpha = 255;

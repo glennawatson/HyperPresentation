@@ -25,11 +25,25 @@ public sealed class LayoutDiagnosticsTests
             }
             """;
 
-        var outcome = GeneratorRun.Run(GeneratorRun.Layout(root), GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout(root), GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
         await Assert.That(outcome.Generated).Contains("public global::HyperPresentation.Controls.Elements.Button Save");
+    }
+
+    /// <summary>Verifies that a dialog's result can follow a view model's answer, a yes or no signal, with no problems.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DialogResult_FollowsAnAnswerSignal()
+    {
+        const string root = """{ "type": "Dialog", "title": "Asked", "dialogResult": { "bind": "Ready" }, "children": [ { "type": "Label", "text": "Sure?" } ] }""";
+
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout(root), GeneratorRun.Model);
+
+        await Assert.That(outcome.Ids).IsEmpty();
+        await Assert.That(outcome.Errors).IsEmpty();
+        await Assert.That(outcome.Generated).Contains("DialogResult");
     }
 
     /// <summary>Verifies that a mistake in an element is reported by its rule and stops the class being written.</summary>
@@ -56,9 +70,10 @@ public sealed class LayoutDiagnosticsTests
     [Arguments("""{ "type": "Label", "text": { "bind": "Title", "mode": "sideways" } }""", "HUI005")]
     public async Task ElementMistake_IsReported(string root, string rule)
     {
-        var outcome = GeneratorRun.Run(GeneratorRun.Layout(root), GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout(root), GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).Contains(rule);
+        await Assert.That(outcome.GeneratorProblems).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
         await Assert.That(outcome.Compilation.SyntaxTrees.Count()).IsEqualTo(1);
     }
@@ -78,7 +93,7 @@ public sealed class LayoutDiagnosticsTests
     [Arguments("""{ "class": "Sample.View", "root": { "type": "Label" }, "theme": "dark" }""", "HUI021")]
     public async Task LayoutMistake_IsReported(string layout, string rule)
     {
-        var outcome = GeneratorRun.Run(layout, GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(layout, GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).Contains(rule);
     }
@@ -88,7 +103,7 @@ public sealed class LayoutDiagnosticsTests
     [Test]
     public async Task PlainMember_WarnsItIsReadOnce()
     {
-        var outcome = GeneratorRun.Run(GeneratorRun.Layout("""{ "type": "Label", "text": { "bind": "Title" } }"""), GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout("""{ "type": "Label", "text": { "bind": "Title" } }"""), GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).IsEquivalentTo(["HUI015"]);
         await Assert.That(outcome.Errors).IsEmpty();
@@ -114,7 +129,7 @@ public sealed class LayoutDiagnosticsTests
         const int line = 5;
         const int column = 16;
 
-        var outcome = GeneratorRun.Run(layout, GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(layout, GeneratorRun.Model);
         var span = outcome.Problems.Single().Location.GetLineSpan();
 
         await Assert.That(span.Path).IsEqualTo(GeneratorRun.LayoutPath);
@@ -132,33 +147,66 @@ public sealed class LayoutDiagnosticsTests
             { "class": "Sample.View", /* no model */ "root": { "type": "Label", "text": "Hi" } }
             """;
 
-        var outcome = GeneratorRun.Run(layout, GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(layout, GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
     }
 
-    /// <summary>Verifies that a layout streams in any member order: the root before the class and view model, and an element's type after its other members.</summary>
+    /// <summary>
+    /// Verifies that a member the stream reaches after one that needs it is reported: the class, view model and translation come
+    /// before the root, and the view model before the members that bind to it.
+    /// </summary>
+    /// <param name="layout">The layout.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task MembersInAnyOrder_AreRead()
+    [Arguments("""{ "root": { "type": "Column" }, "class": "Sample.View" }""")]
+    [Arguments("""{ "class": "Sample.View", "root": { "type": "Column" }, "viewModel": "Sample.Model" }""")]
+    [Arguments("""{ "class": "Sample.View", "root": { "type": "Column" }, "translate": "Sample.Model.Missing" }""")]
+    [Arguments("""{ "class": "Sample.View", "title": { "bind": "Title" }, "viewModel": "Sample.Model", "root": { "type": "Column" } }""")]
+    [Arguments("""{ "interactions": [], "class": "Sample.View", "viewModel": "Sample.Model", "root": { "type": "Column" } }""")]
+    [Arguments("""{ "class": "Sample.View", "root": { "type": "Column" }, "class": "Sample.Other" }""")]
+    public async Task MemberOutOfOrder_IsReported(string layout)
+    {
+        var outcome = await GeneratorRun.Run(layout, GeneratorRun.Model);
+
+        await Assert.That(outcome.Ids).Contains("HUI028");
+        await Assert.That(outcome.Errors).IsEmpty();
+    }
+
+    /// <summary>Verifies that the window members of a layout whose class cannot be read are passed over, with only the class reported.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WindowMembers_OfABadClass_ArePassedOver()
+    {
+        const string layout = """{ "class": "Not a class", "viewModel": "Sample.Model", "title": { "bind": "Title" }, "root": { "type": "Column" } }""";
+
+        var outcome = await GeneratorRun.Run(layout, GeneratorRun.Model);
+
+        await Assert.That(outcome.Ids).IsEquivalentTo(["HUI002"]);
+    }
+
+    /// <summary>Verifies that a layout in order streams in one pass, each element whole before the next, the view model before the class.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MembersInOrder_AreRead()
     {
         const string layout = """
             {
+              "viewModel": "Sample.Model",
+              "class": "Sample.View",
               "root": {
+                "type": "Column",
                 "name": "body",
                 "children": [
-                  { "text": { "bind": "Title", "mode": "oneTime" }, "type": "Label" },
-                  { "clicked": "Save", "name": "save", "type": "Button" }
-                ],
-                "type": "Column"
-              },
-              "viewModel": "Sample.Model",
-              "class": "Sample.View"
+                  { "type": "Label", "text": { "bind": "Title", "mode": "oneTime" } },
+                  { "type": "Button", "clicked": "Save", "name": "save" }
+                ]
+              }
             }
             """;
 
-        var outcome = GeneratorRun.Run(layout, GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(layout, GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
@@ -182,7 +230,7 @@ public sealed class LayoutDiagnosticsTests
             }
             """;
 
-        var outcome = GeneratorRun.Run(GeneratorRun.Layout("""{ "type": "Label" }"""), GeneratorRun.Model, half);
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout("""{ "type": "Label" }"""), GeneratorRun.Model, half);
 
         await Assert.That(outcome.Errors).IsEmpty();
         await Assert.That(outcome.Generated).Contains("private partial void OnBuilt(");

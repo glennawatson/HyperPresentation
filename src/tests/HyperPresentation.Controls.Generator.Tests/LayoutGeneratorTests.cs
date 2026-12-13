@@ -18,7 +18,7 @@ public sealed class LayoutGeneratorTests
     [Test]
     public async Task NoFiles_WritesNothing()
     {
-        var outcome = GeneratorRun.RunFiles([], WideModel.Source);
+        var outcome = await GeneratorRun.RunFiles([], WideModel.Source);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Generated).DoesNotContain("class View");
@@ -29,8 +29,8 @@ public sealed class LayoutGeneratorTests
     [Test]
     public async Task OtherFiles_AreIgnoredAndUnreadableLayoutsAreReported()
     {
-        var other = GeneratorRun.RunFiles([new LayoutText("/project/notes.txt", "not json")], WideModel.Source);
-        var unreadable = GeneratorRun.RunFiles([new UnreadableText("/project/Views/View.ui.json")], WideModel.Source);
+        var other = await GeneratorRun.RunFiles([new LayoutText("/project/notes.txt", "not json")], WideModel.Source);
+        var unreadable = await GeneratorRun.RunFiles([new UnreadableText("/project/Views/View.ui.json")], WideModel.Source);
 
         await Assert.That(other.Ids).IsEmpty();
         await Assert.That(unreadable.Ids).Contains(Diagnostics.InvalidJson.Id);
@@ -43,7 +43,7 @@ public sealed class LayoutGeneratorTests
     {
         ImmutableArray<AdditionalText> files = [new LayoutText("/project/A.ui.json", Sound), new LayoutText("/project/B.ui.json", Sound)];
 
-        var outcome = GeneratorRun.RunFiles(files, WideModel.Source);
+        var outcome = await GeneratorRun.RunFiles(files, WideModel.Source);
 
         await Assert.That(outcome.Ids).IsEquivalentTo([Diagnostics.DuplicateClass.Id]);
     }

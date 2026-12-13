@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>The base direction of a line of text, which decides how runs of different directions are ordered (Unicode Standard Annex #9).</summary>
-internal enum TextDirection
+public enum TextDirection
 {
     /// <summary>The direction of the first strong letter, or left to right when there is none.</summary>
     Auto = 0,

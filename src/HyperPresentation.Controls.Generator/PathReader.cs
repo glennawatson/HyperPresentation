@@ -1,0 +1,136 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Text;
+
+namespace HyperPresentation.Controls.Generator;
+
+/// <summary>
+/// Resolves a binding path such as <c>SelectedTab.Title</c> against the view model and writes the observable that follows it. Each
+/// step is followed in the way its member allows: an <c>IObservable&lt;T&gt;</c> member is subscribed, a property of an object that
+/// implements <c>INotifyPropertyChanged</c> is followed through its change reports, and any other member is read when the step
+/// before it gives a new object.
+/// </summary>
+internal static class PathReader
+{
+    /// <summary>The helper that follows a property's change reports.</summary>
+    private const string Observe = "global::HyperPresentation.Controls.Binding.PropertyChanges.Observe";
+
+    /// <summary>The helper that follows one more step of a path.</summary>
+    private const string Then = "global::HyperPresentation.Controls.Binding.BindingPaths.Then";
+
+    /// <summary>The helper that gives one value.</summary>
+    private const string Return = "global::ReactiveUI.Primitives.Signals.Signal.Return";
+
+    /// <summary>Resolves a path, reporting the first step that is not a member.</summary>
+    /// <param name="context">The reading, with a view model.</param>
+    /// <param name="path">The path.</param>
+    /// <param name="span">The path's place in the file.</param>
+    /// <returns>The plan, or <see langword="null"/> when a step is not found.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static PathPlan? Resolve(LayoutContext context, string path, TextSpan span) => Resolve(context, path, span, true);
+
+    /// <summary>Resolves a path, reporting the first step that is not a member.</summary>
+    /// <param name="context">The reading, with a view model.</param>
+    /// <param name="path">The path.</param>
+    /// <param name="span">The path's place in the file.</param>
+    /// <param name="followLast">
+    /// Whether a last step that is an <c>IObservable&lt;T&gt;</c> gives its values; otherwise it gives the member itself, as a
+    /// command path needs for a ReactiveUI command, which is both a command and an observable of its results.
+    /// </param>
+    /// <returns>The plan, or <see langword="null"/> when a step is not found.</returns>
+    internal static PathPlan? Resolve(LayoutContext context, string path, TextSpan span, bool followLast)
+    {
+        var steps = path.Split('.');
+        ITypeSymbol owner = context.ViewModel!;
+        var observable = string.Empty;
+        var owners = string.Empty;
+        ITypeSymbol? value = null;
+        ISymbol? last = null;
+        for (var i = 0; i < steps.Length; i++)
+        {
+            if (Find(context, owner, steps[i], i == 0) is not { } member)
+            {
+                context.Report(Diagnostics.MemberNotFound, span, steps[i], owner.ToDisplayString());
+                return null;
+            }
+
+            owners = observable;
+            var step = Step(context, owner, member, Source(member, i), followLast || i < steps.Length - 1, out value);
+            observable = i == 0 ? step : $"{Then}<{Names.Type(owner)}, {Names.Type(value)}>({observable}, static o => {step}, default({Names.Type(value)})!)";
+            last = member;
+            if (i < steps.Length - 1)
+            {
+                owner = value;
+            }
+        }
+
+        var readOnce = steps.Length == 1 && ReadsOnce(context, last!, followLast);
+        return new(observable, value!, last!, owners, Names.Type(owner), readOnce);
+    }
+
+    /// <summary>Finds a step's member: an instance member of its owner, or for the first step a static member of the view model.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="owner">The step's owner type.</param>
+    /// <param name="name">The step.</param>
+    /// <param name="first">Whether it is the path's first step.</param>
+    /// <returns>The member, or <see langword="null"/>.</returns>
+    private static ISymbol? Find(LayoutContext context, ITypeSymbol owner, string name, bool first) =>
+        ViewModelMembers.ValueOf(context, owner, name) ?? (first ? ViewModelMembers.StaticValue(context, name) : null);
+
+    /// <summary>Writes the C# that names a step's owner: the view model, the previous step's value, or a static member's declaring type.</summary>
+    /// <param name="member">The step's member.</param>
+    /// <param name="index">The step's place in the path.</param>
+    /// <returns>The C#.</returns>
+    private static string Source(ISymbol member, int index)
+    {
+        if (member.IsStatic)
+        {
+            return Names.Type(member.ContainingType);
+        }
+
+        return index == 0 ? "viewModel" : "o";
+    }
+
+    /// <summary>Gets whether a one-step path gives one value only: a static member, or a member of a view model that reports no changes and is no observable followed.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="last">The step's member.</param>
+    /// <param name="followLast">Whether an observable member gives its values.</param>
+    /// <returns><see langword="true"/> when it reads once.</returns>
+    private static bool ReadsOnce(LayoutContext context, ISymbol last, bool followLast)
+    {
+        if (last.IsStatic)
+        {
+            return true;
+        }
+
+        return (!followLast || context.Symbols.ObservedBy(ViewModelMembers.TypeOf(last)) is null) && !context.Symbols.Notifies(context.ViewModel!);
+    }
+
+    /// <summary>Writes the observable of one step from an object.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="owner">The object's type.</param>
+    /// <param name="member">The step's member.</param>
+    /// <param name="source">The C# that names the object.</param>
+    /// <param name="follow">Whether a member that is an <c>IObservable&lt;T&gt;</c> gives its values rather than itself.</param>
+    /// <param name="value">The type of the step's values.</param>
+    /// <returns>C# for an observable of the step's values.</returns>
+    private static string Step(LayoutContext context, ITypeSymbol owner, ISymbol member, string source, bool follow, out ITypeSymbol value)
+    {
+        var type = ViewModelMembers.TypeOf(member);
+        if (follow && context.Symbols.ObservedBy(type) is { } observed)
+        {
+            value = observed;
+            return ViewModelMembers.Access(member, source);
+        }
+
+        value = type;
+
+        // A static member has no owner to report its changes, so it is read once.
+        return !member.IsStatic && context.Symbols.Notifies(owner)
+            ? $"{Observe}<{Names.Type(owner)}, {Names.Type(type)}>({source}, {Names.Literal(member.Name)}, static s => {ViewModelMembers.Access(member, "s")})"
+            : $"{Return}<{Names.Type(type)}>({ViewModelMembers.Access(member, source)})";
+    }
+}

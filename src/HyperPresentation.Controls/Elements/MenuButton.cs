@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Controls.Shapes;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
@@ -21,6 +22,7 @@ public sealed partial class MenuButton
     private readonly Signal<RxVoid> _clicked = new();
 
     /// <summary>Gets or sets the label.</summary>
+    [DisplayText]
     public string Text
     {
         get;

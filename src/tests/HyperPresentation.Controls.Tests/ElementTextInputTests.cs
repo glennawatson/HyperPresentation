@@ -39,6 +39,35 @@ public sealed class ElementTextInputTests
         await Assert.That(field.Text).IsEqualTo(Hello);
     }
 
+    /// <summary>Verifies the arrows let go of a selection at its near end, Shift with an arrow extends it, and other keys are not used to move.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Arrows_LetGoOfOrExtendTheSelection()
+    {
+        var field = new TextField { Text = Words };
+        var gnome = InputConventions.Gnome;
+
+        field.Select(Pair, Triple);
+        _ = ElementTextInput.Key(field, Key.Left, KeyModifiers.None, null, gnome);
+        var leftEnd = field.Caret;
+        field.Select(Pair, Triple);
+        _ = ElementTextInput.Key(field, Key.Right, KeyModifiers.None, null, gnome);
+        var rightEnd = field.Caret;
+        field.Select(Pair, Triple);
+        _ = ElementTextInput.Key(field, Key.Right, KeyModifiers.Shift, null, gnome);
+        var extendedRight = field.SelectionLength;
+        field.Select(Pair, Triple);
+        _ = ElementTextInput.Key(field, Key.Left, KeyModifiers.Shift, null, gnome);
+        var extendedLeft = field.SelectionLength;
+        var other = ElementTextInput.Key(field, Key.F5, KeyModifiers.None, null, gnome);
+
+        await Assert.That(leftEnd).IsEqualTo(Pair);
+        await Assert.That(rightEnd).IsEqualTo(Pair + Triple);
+        await Assert.That(extendedRight).IsEqualTo(Triple + 1);
+        await Assert.That(extendedLeft).IsEqualTo(Triple - 1);
+        await Assert.That(other).IsFalse();
+    }
+
     /// <summary>Verifies that Command with a key other than an arrow keeps its meaning on macOS, and word moves cross spaces at either end of the text.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

@@ -8,7 +8,7 @@ using HyperPresentation.Windowing.Windows;
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
 /// <summary>Shows a message as an NSAlert: the heading in bold, the message under it, and the default button at the right.</summary>
-internal static class CocoaAlert
+public static class CocoaAlert
 {
     /// <summary>The response of the first button added, the rightmost; the next is one more.</summary>
     private const nint FirstButton = (nint)NSAlertButtonReturn.First;
@@ -16,7 +16,7 @@ internal static class CocoaAlert
     /// <summary>Shows an alert and waits for the user's choice.</summary>
     /// <param name="request">The message.</param>
     /// <returns>The button chosen.</returns>
-    internal static MessageResult Show(MessageRequest request)
+    public static MessageResult Show(MessageRequest request)
     {
         using var alert = new NSAlert { MessageText = request.Title, InformativeText = request.Message, AlertStyle = StyleOf(request.Kind) };
         var answers = AnswersOf(request.Buttons);
@@ -31,7 +31,7 @@ internal static class CocoaAlert
     /// <summary>Gets the alert style of a kind of message.</summary>
     /// <param name="kind">The kind.</param>
     /// <returns>The style.</returns>
-    internal static NSAlertStyle StyleOf(MessageKind kind) => kind switch
+    public static NSAlertStyle StyleOf(MessageKind kind) => kind switch
     {
         MessageKind.Warning => NSAlertStyle.Warning,
         MessageKind.Error => NSAlertStyle.Critical,
@@ -43,7 +43,7 @@ internal static class CocoaAlert
     /// <param name="answers">The answers, in the order the buttons were added.</param>
     /// <param name="dismissed">The answer when the alert closed without a button.</param>
     /// <returns>The answer.</returns>
-    internal static MessageResult AnswerOf(nint response, MessageResult[] answers, MessageResult dismissed)
+    public static MessageResult AnswerOf(nint response, MessageResult[] answers, MessageResult dismissed)
     {
         var chosen = response - FirstButton;
         return chosen >= 0 && chosen < answers.Length ? answers[chosen] : dismissed;
@@ -52,7 +52,7 @@ internal static class CocoaAlert
     /// <summary>Gets the answers in the order AppKit adds buttons: the default first, at the right, and Cancel last.</summary>
     /// <param name="buttons">The buttons offered.</param>
     /// <returns>The answers.</returns>
-    internal static MessageResult[] AnswersOf(MessageButtons buttons) => buttons switch
+    public static MessageResult[] AnswersOf(MessageButtons buttons) => buttons switch
     {
         MessageButtons.OkCancel => [MessageResult.Ok, MessageResult.Cancel],
         MessageButtons.YesNo => [MessageResult.Yes, MessageResult.No],
@@ -63,7 +63,7 @@ internal static class CocoaAlert
     /// <summary>Gets a button's title.</summary>
     /// <param name="answer">The answer it gives.</param>
     /// <returns>The title.</returns>
-    internal static string TitleOf(MessageResult answer) => answer switch
+    public static string TitleOf(MessageResult answer) => answer switch
     {
         MessageResult.Cancel => "Cancel",
         MessageResult.Yes => "Yes",

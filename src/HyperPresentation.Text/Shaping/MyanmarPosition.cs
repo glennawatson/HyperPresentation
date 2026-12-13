@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>Where a glyph of a Myanmar syllable goes, in the order the glyphs are put in.</summary>
-internal enum MyanmarPosition
+public enum MyanmarPosition
 {
     /// <summary>A vowel sign written before the base.</summary>
     PreMatra = 0,

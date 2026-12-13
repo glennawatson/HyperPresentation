@@ -5,7 +5,7 @@
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The states of a toggle.</summary>
-internal enum ToggleState
+public enum ToggleState
 {
     /// <summary>Switched off.</summary>
     Off = 0,

@@ -8,7 +8,7 @@ using HyperPresentation.Core.Input;
 namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Turns Windows virtual key codes and mouse key state into the app's own input types.</summary>
-internal static class Win32Input
+public static class Win32Input
 {
     /// <summary>The virtual key code of Backspace.</summary>
     private const uint BackKey = 0x08;
@@ -157,18 +157,34 @@ internal static class Win32Input
         [0x78] = Key.F9,
         [0x79] = Key.F10,
         [0x5D] = Key.Menu,
+        [0x4A] = Key.J,
+        [0x4B] = Key.K,
+        [0x4C] = Key.L,
+        [0x51] = Key.Q,
+        [0x52] = Key.R,
+        [0x55] = Key.U,
+        [0x33] = Key.Digit3,
+        [0x35] = Key.Digit5,
+        [0x36] = Key.Digit6,
+        [0x37] = Key.Digit7,
+        [0x38] = Key.Digit8,
+        [0x39] = Key.Digit9,
+        [0x70] = Key.F1,
+        [0x77] = Key.F8,
+        [0x7B] = Key.F12,
+        [0x2D] = Key.Insert,
     };
 
     /// <summary>Finds the app key of a virtual key code.</summary>
     /// <param name="virtualKey">The virtual key code.</param>
     /// <returns>The key, or <see cref="Key.Other"/> for a key the app has no use for.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static Key ToKey(uint virtualKey) => AppKeys.GetValueOrDefault(virtualKey);
+    public static Key ToKey(uint virtualKey) => AppKeys.GetValueOrDefault(virtualKey);
 
     /// <summary>Turns the mouse key state of a mouse message into the buttons held.</summary>
     /// <param name="keyState">The first parameter of the message.</param>
     /// <returns>The buttons.</returns>
-    internal static PointerButtons ToHeldButtons(nuint keyState) =>
+    public static PointerButtons ToHeldButtons(nuint keyState) =>
         ((keyState & LeftHeld) != 0 ? PointerButtons.Left : PointerButtons.None)
         | ((keyState & MiddleHeld) != 0 ? PointerButtons.Middle : PointerButtons.None)
         | ((keyState & RightHeld) != 0 ? PointerButtons.Right : PointerButtons.None);
