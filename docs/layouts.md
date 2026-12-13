@@ -126,6 +126,8 @@ A `ListView` shows a collection of view model items with `itemList`:
 
 `bind` is a path to an `IEnumerable<T>`, and `text` names the member of an item that gives its row's text, or a static method that takes the item, or without it the item's own `ToString()`. An `INotifyCollectionChanged` collection is followed through its changes. `selected` works as it does for a tree, and `activated` is a path to an `ICommand` run with the item of each row the user opens, when it can run with it.
 
+A `ComboBox` takes `itemList` too, as a WinForms combo box takes a data source, a display member and a selected item: `{ "type": "ComboBox", "itemList": { "bind": "Printers", "text": "Name", "selected": "SelectedPrinter" } }`. Its rows are chosen but never opened, so it takes no `activated`.
+
 ## Translation
 
 A layout's text can go through the app's translation, so the view shows it in the reader's language and follows a change of language while it is open. Name a public static method that takes the text as the layout writes it and gives it in the current language, again each time the language changes:

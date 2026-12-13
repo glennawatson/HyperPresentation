@@ -114,6 +114,11 @@ internal static partial class LayoutSchema
         "the list shows a row for each item of a view model collection, its text read through the member named, following the collection's changes, "
         + "with the selected item kept in step and a command run with each row opened.";
 
+    /// <summary>The description of a combo box's collection of items.</summary>
+    private const string ItemChoicesAbout =
+        "the box offers each item of a view model collection, its text read through the member named, following the collection's changes, "
+        + "with the chosen item kept in step.";
+
     /// <summary>The description of a tree view's tree of items.</summary>
     private const string ItemTreeAbout =
         "the tree shows a row for each item of a view model tree, its text and the items under it read through the members named, with the selected item kept in step.";
@@ -209,6 +214,11 @@ internal static partial class LayoutSchema
                 _ = text.Append("\n`itemList`: ").Append(ItemListAbout).Append('\n');
             }
 
+            if (kind.Name == nameof(ComboBox))
+            {
+                _ = text.Append("\n`itemList`: ").Append(ItemChoicesAbout).Append('\n');
+            }
+
             _ = text.Append("\n| Member | Takes | Description |\n| --- | --- | --- |\n");
             foreach (var member in kind.Members)
             {
@@ -263,9 +273,9 @@ internal static partial class LayoutSchema
             properties[ItemTreeKey] = ItemTree();
         }
 
-        if (kind.Name == nameof(ListView))
+        if (kind.Name is nameof(ListView) or nameof(ComboBox))
         {
-            properties[ItemListKey] = ItemList();
+            properties[ItemListKey] = ItemList(kind.Name == nameof(ListView));
         }
 
         foreach (var member in kind.Members)
@@ -413,22 +423,24 @@ internal static partial class LayoutSchema
         },
     };
 
-    /// <summary>Gets the schema of a list view's collection of items.</summary>
+    /// <summary>Gets the schema of a list view's or combo box's collection of items.</summary>
+    /// <param name="opens">Whether rows can be opened, as a list view's can, so a command can run with them.</param>
     /// <returns>The schema.</returns>
-    private static JsonObject ItemList() => new()
+    private static JsonObject ItemList(bool opens)
     {
-        [DescriptionKey] = ItemListAbout,
-        [TypeKey] = ObjectType,
-        [RequiredKey] = new JsonArray("bind"),
-        [AdditionalKey] = false,
-        [PropertiesKey] = new JsonObject
+        var members = new JsonObject
         {
             ["bind"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the collection." },
             ["text"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The member of an item that gives its text; without it, the item's own text." },
-            [SelectedKey] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the selected item, kept in step with the list's selected row." },
-            ["activated"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to an ICommand run with the item of each row the user opens." },
-        },
-    };
+            [SelectedKey] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to the selected item, kept in step with the selected row." },
+        };
+        if (opens)
+        {
+            members["activated"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to an ICommand run with the item of each row the user opens." };
+        }
+
+        return new() { [DescriptionKey] = opens ? ItemListAbout : ItemChoicesAbout, [TypeKey] = ObjectType, [RequiredKey] = new JsonArray("bind"), [AdditionalKey] = false, [PropertiesKey] = members };
+    }
 
     /// <summary>Gets the schema of a panel's view binding.</summary>
     /// <param name="items">Whether it shows a view per item, which can follow a selection.</param>

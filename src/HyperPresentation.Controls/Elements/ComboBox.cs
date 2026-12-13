@@ -11,7 +11,7 @@ namespace HyperPresentation.Controls.Elements;
 /// <summary>A choice of one item from a list that opens below the box.</summary>
 [GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ComboBox {Name}: {SelectedText}")]
-public sealed partial class ComboBox
+public sealed partial class ComboBox : ITextRows
 {
     /// <summary>Signals each choice the user makes.</summary>
     private readonly Signal<int> _selectionChanged = new();

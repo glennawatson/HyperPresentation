@@ -14,7 +14,7 @@ namespace HyperPresentation.Controls.Elements;
 /// </summary>
 [GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ListView {Name}: {Items.Count} items")]
-public sealed partial class ListView
+public sealed partial class ListView : ITextRows
 {
     /// <summary>The rows a list shows when no height is asked for.</summary>
     private const int DefaultRows = 8;

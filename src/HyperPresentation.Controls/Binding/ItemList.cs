@@ -12,13 +12,16 @@ using ReactiveUI.Primitives.Disposables;
 
 namespace HyperPresentation.Controls.Binding;
 
-/// <summary>A list view's rows built from a collection of items, kept in step with its changes, with the item to keep selected.</summary>
+/// <summary>
+/// The rows of a list view or combo box built from a collection of items, kept in step with its changes, with the item to keep
+/// selected.
+/// </summary>
 /// <typeparam name="TItem">The item type.</typeparam>
 [DebuggerDisplay("ItemList: {Count} items")]
 public sealed class ItemList<TItem> : IDisposable
 {
-    /// <summary>The list view.</summary>
-    private readonly ListView _list;
+    /// <summary>The element that shows the rows.</summary>
+    private readonly ITextRows _list;
 
     /// <summary>Gives an item's text.</summary>
     private readonly Func<TItem, string?> _text;
@@ -33,9 +36,9 @@ public sealed class ItemList<TItem> : IDisposable
     private TItem? _selected;
 
     /// <summary>Initializes a new instance of the <see cref="ItemList{TItem}"/> class.</summary>
-    /// <param name="list">The list view.</param>
+    /// <param name="list">The list view or combo box.</param>
     /// <param name="text">Gives an item's text.</param>
-    public ItemList(ListView list, Func<TItem, string?> text)
+    public ItemList(ITextRows list, Func<TItem, string?> text)
     {
         ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(text);
@@ -70,17 +73,26 @@ public sealed class ItemList<TItem> : IDisposable
         return selected.SubscribeSafe(Select, onError);
     }
 
-    /// <summary>Runs the latest command a binding gives with the item of each row the user opens, when the command can run with it.</summary>
+    /// <summary>
+    /// Runs the latest command a binding gives with the item of each row the user opens, when the command can run with it. Only a
+    /// list view opens rows; the rows of a combo box are only chosen.
+    /// </summary>
     /// <param name="commands">The commands, or <see langword="null"/> for none.</param>
     /// <param name="onError">Takes a failure of the binding or of the command.</param>
     /// <returns>The subscriptions.</returns>
+    /// <exception cref="InvalidOperationException">The rows are not a list view's.</exception>
     public IDisposable FollowActivation(IObservable<ICommand?> commands, Action<Exception> onError)
     {
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentNullException.ThrowIfNull(onError);
+        if (_list is not ListView view)
+        {
+            throw new InvalidOperationException("Only the rows of a list view can be opened.");
+        }
+
         ICommand? latest = null;
         var following = commands.SubscribeSafe(command => latest = command, onError);
-        var opening = _list.Activated.SubscribeSafe(
+        var opening = view.Activated.SubscribeSafe(
             index =>
             {
                 var item = ItemAt(index);

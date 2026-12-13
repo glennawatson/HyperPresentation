@@ -38,7 +38,7 @@ public sealed class ItemListFuzzTests
     public async Task Rows_MatchTheCollection()
     {
         var cases = 0;
-        Gen.Select(Steps, Gen.Int[0, MostSteps], static (steps, pick) => new ListCase(steps, pick)).Sample(
+        Gen.Select(Steps, Gen.Int[0, MostSteps], Gen.Bool, static (steps, pick, onComboBox) => new ListCase(steps, pick, onComboBox)).Sample(
             shape =>
             {
                 _ = Interlocked.Increment(ref cases);
@@ -84,12 +84,32 @@ public sealed class ItemListFuzzTests
         await Assert.That(failures.Count).IsEqualTo(1);
     }
 
+    /// <summary>Verifies that a combo box's rows are chosen but never opened, so following opened rows is refused.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ComboBoxRows_CannotBeOpened()
+    {
+        using var box = new ComboBox();
+        using var commands = new Signal<ICommand?>();
+        var failures = new List<Exception>();
+        using var rows = ItemLists.Bind(box, Signal.Return<IEnumerable<string?>?>([Opened, Refused]), static item => item, failures.Add);
+
+        await Assert.That(box.Items.Count).IsEqualTo(1 + 1);
+        await Assert.That(() => rows.FollowActivation(commands, failures.Add)).Throws<InvalidOperationException>();
+        await Assert.That(failures.Count).IsEqualTo(0);
+    }
+
+    /// <summary>Makes the element that shows a case's rows.</summary>
+    /// <param name="onComboBox">Whether it is a combo box rather than a list view.</param>
+    /// <returns>The element.</returns>
+    private static ITextRows RowsFor(bool onComboBox) => onComboBox ? new ComboBox() : new ListView();
+
     /// <summary>Applies a case's steps to a bound collection and checks the rows after each.</summary>
     /// <param name="shape">The case.</param>
     /// <returns><see langword="true"/> when every check holds.</returns>
     private static bool RowsHold(ListCase shape)
     {
-        using var view = new ListView();
+        using var view = RowsFor(shape.OnComboBox);
         using var sources = new Signal<IEnumerable<string>?>();
         using var selections = new Signal<string?>();
         var failures = new List<Exception>();
@@ -173,8 +193,9 @@ public sealed class ItemListFuzzTests
         }
     }
 
-    /// <summary>One case: the collection's changes and which item to select once there is one.</summary>
+    /// <summary>One case: the collection's changes, which item to select once there is one, and which element shows the rows.</summary>
     /// <param name="Steps">The changes.</param>
     /// <param name="Pick">Picks the selected item from the collection.</param>
-    private sealed record ListCase(CollectionStep[] Steps, int Pick);
+    /// <param name="OnComboBox">Whether a combo box shows the rows rather than a list view.</param>
+    private sealed record ListCase(CollectionStep[] Steps, int Pick, bool OnComboBox);
 }

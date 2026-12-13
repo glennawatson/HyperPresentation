@@ -275,6 +275,8 @@ A choice of one item from a list that opens below the box.
 
 `contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
+`itemList`: the box offers each item of a view model collection, its text read through the member named, following the collection's changes, with the chosen item kept in step.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |

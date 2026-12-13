@@ -41,6 +41,7 @@ public sealed class BindingFeatureTests
           { "type": "ListView", "itemList": { "bind": "Items" } },
           { "type": "ListView", "itemList": { "bind": "Items", "text": "Sample.Shows.Named" } },
           { "type": "ComboBox", "items": { "bind": "Choices", "mode": "oneTime" } },
+          { "type": "ComboBox", "itemList": { "bind": "Items", "text": "Name", "selected": "Current" } },
           { "type": "Label", "text": { "bind": "Shared", "mode": "oneTime" } },
           { "type": "Label", "text": { "bind": "SharedItem.Name" } },
           { "type": "Label", "text": { "bind": "Index", "convert": "Sample.Shows.Text" } },
@@ -302,6 +303,7 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "activated": "Go" } }""", "HUI021")]
     [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "children": "Name" } }""", "HUI021")]
     [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "Plain" } }""", "HUI023")]
+    [Arguments("""{ "type": "ComboBox", "itemList": { "bind": "Items", "text": "Name", "activated": "CloseItem" } }""", "HUI021")]
     [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "a..b" } }""", "HUI005")]
     [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "Missing" } }""", "HUI009")]
     public async Task ConverterOrRowsMistake_IsReported(string root, string rule)

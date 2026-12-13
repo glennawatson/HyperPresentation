@@ -44,7 +44,7 @@ internal static class ItemRowsReader
     /// <param name="json">The stream, on the member's value; left on its last token.</param>
     internal static void Read(LayoutContext context, ViewPlan plan, ElementPlan element, INamedTypeSymbol type, MemberName member, LayoutStream json)
     {
-        var shape = member.Name == TreeKey ? RowsShape.Tree : RowsShape.List;
+        var shape = RowsShape.Of(member.Name, type.ToDisplayString());
         var start = json.Span;
         if (type.ToDisplayString() != shape.Element)
         {
@@ -112,7 +112,7 @@ internal static class ItemRowsReader
             ReadSelection(context, plan, element, shape, item, named, selected);
         }
 
-        if (!tree && rows.Extra is { } activated)
+        if (shape == RowsShape.List && rows.Extra is { } activated)
         {
             ReadActivation(context, plan, named, activated);
         }
@@ -331,7 +331,7 @@ internal static class ItemRowsReader
     /// <param name="Extra">The binding member only this kind takes.</param>
     /// <param name="ItemOf">The method of the rows that gives the item of a selection signal's value.</param>
     /// <param name="Shown">The binding's shape, for problems.</param>
-    private sealed record RowsShape(string Element, string Helper, string Extra, string ItemOf, string Shown)
+    private sealed record RowsShape(string Element, string Helper, string? Extra, string ItemOf, string Shown)
     {
         /// <summary>The binding member that names an item's children.</summary>
         private const string ChildrenKey = "children";
@@ -355,7 +355,29 @@ internal static class ItemRowsReader
             "ItemAt",
             "\"itemList\" is { \"bind\": \"Path\", \"text\": \"Member\", \"selected\": \"Path\", \"activated\": \"CommandPath\" }");
 
+        /// <summary>Gets the rows of a combo box, which are chosen but never opened.</summary>
+        internal static RowsShape Choice { get; } = new(
+            "HyperPresentation.Controls.Elements.ComboBox",
+            "global::HyperPresentation.Controls.Binding.ItemLists.Bind",
+            null,
+            "ItemAt",
+            "\"itemList\" on a combo box is { \"bind\": \"Path\", \"text\": \"Member\", \"selected\": \"Path\" }");
+
         /// <summary>Gets the members the binding takes.</summary>
-        internal string[] Keys { get; } = [MemberReader.BindKey, TextKey, SelectedKey, Extra];
+        internal string[] Keys { get; } = Extra is null ? [MemberReader.BindKey, TextKey, SelectedKey] : [MemberReader.BindKey, TextKey, SelectedKey, Extra];
+
+        /// <summary>Gets the kind of rows a member fills on an element.</summary>
+        /// <param name="member">The member's name.</param>
+        /// <param name="element">The element type's full name.</param>
+        /// <returns>The rows of a tree, of a combo box, or of a list view for any other element, which is then refused.</returns>
+        internal static RowsShape Of(string member, string element)
+        {
+            if (member == TreeKey)
+            {
+                return Tree;
+            }
+
+            return element == Choice.Element ? Choice : List;
+        }
     }
 }

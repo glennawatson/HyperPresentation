@@ -1581,6 +1581,28 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "itemList": {
+          "description": "the box offers each item of a view model collection, its text read through the member named, following the collection's changes, with the chosen item kept in step.",
+          "type": "object",
+          "required": [
+            "bind"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "bind": {
+              "type": "string",
+              "description": "A path to the collection."
+            },
+            "text": {
+              "type": "string",
+              "description": "The member of an item that gives its text; without it, the item's own text."
+            },
+            "selected": {
+              "type": "string",
+              "description": "A path to the selected item, kept in step with the selected row."
+            }
+          }
+        },
         "dock": {
           "oneOf": [
             {
@@ -3116,7 +3138,7 @@
             },
             "selected": {
               "type": "string",
-              "description": "A path to the selected item, kept in step with the list's selected row."
+              "description": "A path to the selected item, kept in step with the selected row."
             },
             "activated": {
               "type": "string",
