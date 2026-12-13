@@ -89,15 +89,23 @@ internal static class GeneratorRun
     /// <param name="files">The additional files.</param>
     /// <param name="sources">The project's C# files.</param>
     /// <returns>What the analyzer and the generators reported, and the compilation with what the generators wrote.</returns>
-    internal static async Task<GeneratorOutcome> RunFiles(ImmutableArray<AdditionalText> files, params string[] sources)
+    internal static Task<GeneratorOutcome> RunFiles(ImmutableArray<AdditionalText> files, params string[] sources) => RunFiles(files, new([]), sources);
+
+    /// <summary>Runs the generators and the layout analyzer over additional files in a project with MSBuild properties.</summary>
+    /// <param name="files">The additional files.</param>
+    /// <param name="properties">The project's properties.</param>
+    /// <param name="sources">The project's C# files.</param>
+    /// <returns>What the analyzer and the generators reported, and the compilation with what the generators wrote.</returns>
+    internal static async Task<GeneratorOutcome> RunFiles(ImmutableArray<AdditionalText> files, ProjectProperties properties, params string[] sources)
     {
         var compilation = Compile(sources);
         var driver = CSharpGeneratorDriver.Create(
             [new LayoutGenerator().AsSourceGenerator(), new ElementGenerator().AsSourceGenerator()],
             files,
-            Options);
+            Options,
+            properties);
         _ = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var generated);
-        var analyzed = await compilation.WithAnalyzers([new LayoutAnalyzer()], new AnalyzerOptions(files)).GetAnalyzerDiagnosticsAsync();
+        var analyzed = await compilation.WithAnalyzers([new LayoutAnalyzer()], new AnalyzerOptions(files, properties)).GetAnalyzerDiagnosticsAsync();
         return new(analyzed, generated, output);
     }
 

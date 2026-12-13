@@ -35,6 +35,7 @@ public sealed partial class ListView
     private int _selectedIndex = -1;
 
     /// <summary>Gets or sets the items.</summary>
+    [DisplayText]
     public IReadOnlyList<string> Items
     {
         get => _items;

@@ -264,6 +264,12 @@ internal static partial class LayoutSchema
             [ItemsKey] = Ref("interaction"),
             [DescriptionKey] = "The view model's interactions the view answers while bound, with a dialog or the file chooser.",
         },
+        ["translate"] = new JsonObject
+        {
+            [TypeKey] = StringType,
+            [DescriptionKey] = "A public static method, as Namespace.Type.Method, that takes a text and gives IObservable<string> of it in the app's language; "
+                + "the layout's text people read follows it while bound. Empty turns off the project's HyperPresentationTranslate.",
+        },
     };
 
     /// <summary>Builds one element's schema: its description, its members and, for a panel, its children.</summary>

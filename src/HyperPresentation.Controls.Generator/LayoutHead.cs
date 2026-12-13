@@ -25,4 +25,7 @@ internal sealed class LayoutHead
 
     /// <summary>Gets or sets the window title's value, or <see langword="null"/>.</summary>
     internal JsonNode? Title { get; set; }
+
+    /// <summary>Gets or sets the <c>translate</c> member's value, or <see langword="null"/> when there is none.</summary>
+    internal JsonNode? Translate { get; set; }
 }

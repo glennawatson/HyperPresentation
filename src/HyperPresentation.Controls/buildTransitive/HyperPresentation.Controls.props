@@ -1,6 +1,8 @@
 <Project>
   <!-- Every *.ui.json layout in the project is handed to the HyperPresentation layout generator, which writes a partial class for it. -->
+  <!-- HyperPresentationTranslate names the app's static method, as Namespace.Type.Method, that every layout's text goes through. -->
   <ItemGroup>
+    <CompilerVisibleProperty Include="HyperPresentationTranslate" />
     <AdditionalFiles Include="$(MSBuildProjectDirectory)/**/*.ui.json" Exclude="$(MSBuildProjectDirectory)/bin/**;$(MSBuildProjectDirectory)/obj/**" />
   </ItemGroup>
 </Project>

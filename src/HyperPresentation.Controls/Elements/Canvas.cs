@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
 using ReactiveUI.Primitives.Signals;
@@ -53,6 +54,7 @@ public sealed partial class Canvas
     }
 
     /// <summary>Gets or sets what screen readers call the canvas, such as the open document's title.</summary>
+    [DisplayText]
     public string Label
     {
         get;

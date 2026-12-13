@@ -66,7 +66,8 @@ public sealed class LayoutAnalyzer : DiagnosticAnalyzer
             }
 
             var symbols = KnownSymbols.From(start.Compilation);
-            start.RegisterAdditionalFileAction(file => Check(in file, symbols, catalog));
+            var translate = TranslateReader.ProjectMethod(start.Options.AnalyzerConfigOptionsProvider);
+            start.RegisterAdditionalFileAction(file => Check(in file, symbols, catalog, translate));
         });
     }
 
@@ -99,14 +100,15 @@ public sealed class LayoutAnalyzer : DiagnosticAnalyzer
     /// <param name="context">The file and where its problems go.</param>
     /// <param name="symbols">The known types, or <see langword="null"/> when HyperPresentation.Controls is not referenced.</param>
     /// <param name="catalog">The views of every layout in the compilation.</param>
-    private static void Check(in AdditionalFileAnalysisContext context, KnownSymbols? symbols, LayoutView[] catalog)
+    /// <param name="translate">The translation the project names for every layout, or empty for none.</param>
+    private static void Check(in AdditionalFileAnalysisContext context, KnownSymbols? symbols, LayoutView[] catalog, string translate)
     {
         if (!IsLayout(context.AdditionalFile))
         {
             return;
         }
 
-        _ = LayoutReader.Read(Open(context.AdditionalFile, context.CancellationToken), symbols, catalog, context.ReportDiagnostic);
+        _ = LayoutReader.Read(Open(context.AdditionalFile, context.CancellationToken), symbols, catalog, translate, context.ReportDiagnostic);
     }
 
     /// <summary>Gets whether an additional file is a layout.</summary>

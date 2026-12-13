@@ -35,15 +35,34 @@ internal static class LayoutReader
     /// <param name="catalog">The views of every layout in the compilation, in file order.</param>
     /// <returns>The class to write, or <see langword="null"/> when the layout has an error.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static ViewSpec? Read(LayoutFile file, KnownSymbols? symbols, LayoutView[] catalog) => Read(file, symbols, catalog, null);
+    internal static ViewSpec? Read(LayoutFile file, KnownSymbols? symbols, LayoutView[] catalog) => Read(file, symbols, catalog, string.Empty, null);
 
-    /// <summary>Reads a layout among the other layouts of its compilation.</summary>
+    /// <summary>Reads a layout for the generator, which reports nothing, with the project's translation.</summary>
+    /// <param name="file">The file.</param>
+    /// <param name="symbols">The known types, or <see langword="null"/> when HyperPresentation.Controls is not referenced.</param>
+    /// <param name="catalog">The views of every layout in the compilation, in file order.</param>
+    /// <param name="translate">The translation the project names for every layout, or empty for none.</param>
+    /// <returns>The class to write, or <see langword="null"/> when the layout has an error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static ViewSpec? Read(LayoutFile file, KnownSymbols? symbols, LayoutView[] catalog, string translate) => Read(file, symbols, catalog, translate, null);
+
+    /// <summary>Reads a layout among the other layouts of its compilation, with no project translation.</summary>
     /// <param name="file">The file.</param>
     /// <param name="symbols">The known types, or <see langword="null"/> when HyperPresentation.Controls is not referenced.</param>
     /// <param name="catalog">The views of every layout in the compilation, in file order.</param>
     /// <param name="report">Takes each problem, or <see langword="null"/> to report nothing.</param>
     /// <returns>The class to write, or <see langword="null"/> when the layout has an error.</returns>
-    internal static ViewSpec? Read(LayoutFile file, KnownSymbols? symbols, LayoutView[] catalog, Action<Diagnostic>? report)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static ViewSpec? Read(LayoutFile file, KnownSymbols? symbols, LayoutView[] catalog, Action<Diagnostic>? report) => Read(file, symbols, catalog, string.Empty, report);
+
+    /// <summary>Reads a layout among the other layouts of its compilation.</summary>
+    /// <param name="file">The file.</param>
+    /// <param name="symbols">The known types, or <see langword="null"/> when HyperPresentation.Controls is not referenced.</param>
+    /// <param name="catalog">The views of every layout in the compilation, in file order.</param>
+    /// <param name="translate">The translation the project names for every layout, or empty for none.</param>
+    /// <param name="report">Takes each problem, or <see langword="null"/> to report nothing.</param>
+    /// <returns>The class to write, or <see langword="null"/> when the layout has an error.</returns>
+    internal static ViewSpec? Read(LayoutFile file, KnownSymbols? symbols, LayoutView[] catalog, string translate, Action<Diagnostic>? report)
     {
         if (symbols is null)
         {
@@ -56,7 +75,7 @@ internal static class LayoutReader
         ViewPlan? plan = null;
         try
         {
-            plan = ReadLayout(context, json);
+            plan = ReadLayout(context, json, translate);
             json.End();
             return Finish(context, plan);
         }
@@ -98,8 +117,9 @@ internal static class LayoutReader
     /// </summary>
     /// <param name="context">The reading.</param>
     /// <param name="json">The reader.</param>
+    /// <param name="translate">The translation the project names, or empty for none.</param>
     /// <returns>The plan, or <see langword="null"/>.</returns>
-    private static ViewPlan? ReadLayout(LayoutContext context, JsonParser json)
+    private static ViewPlan? ReadLayout(LayoutContext context, JsonParser json, string translate)
     {
         if (json.PeekValue() != '{')
         {
@@ -130,6 +150,7 @@ internal static class LayoutReader
         }
 
         HookReader.Read(context, plan);
+        TranslateReader.Read(context, head.Translate, translate);
         json.Position = head.Root;
         ElementReader.Read(context, plan, json, -1);
         json.Position = end;
@@ -177,6 +198,12 @@ internal static class LayoutReader
             case TitleReader.Key:
             {
                 head.Title = json.ReadValue();
+                break;
+            }
+
+            case TranslateReader.Key:
+            {
+                head.Translate = json.ReadValue();
                 break;
             }
 

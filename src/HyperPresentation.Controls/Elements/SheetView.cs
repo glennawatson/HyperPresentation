@@ -155,6 +155,7 @@ public sealed partial class SheetView
     }
 
     /// <summary>Gets or sets what screen readers call the view, such as the document's title.</summary>
+    [DisplayText]
     public string Label
     {
         get;

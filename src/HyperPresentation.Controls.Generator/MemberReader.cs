@@ -43,10 +43,13 @@ internal static class MemberReader
             return;
         }
 
-        if (ValueReader.Literal(context, member.Value, property.Type) is { } code)
+        if (ValueReader.Literal(context, member.Value, property.Type) is not { } code)
         {
-            element.Initializers.Add($"{property.Name} = {code}");
+            return;
         }
+
+        element.Initializers.Add($"{property.Name} = {code}");
+        TranslateReader.Read(context, plan, element, property, member.Value);
     }
 
     /// <summary>Finds a public instance property of a type or its bases.</summary>

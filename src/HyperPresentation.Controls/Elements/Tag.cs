@@ -24,6 +24,7 @@ public sealed partial class Tag
     private readonly Signal<RxVoid> _removed = new();
 
     /// <summary>Gets or sets the word.</summary>
+    [DisplayText]
     public string Text
     {
         get;

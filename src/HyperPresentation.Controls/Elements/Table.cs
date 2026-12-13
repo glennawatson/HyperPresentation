@@ -31,6 +31,7 @@ public sealed partial class Table
     private int _selectedIndex = -1;
 
     /// <summary>Gets or sets the column headings.</summary>
+    [DisplayText]
     public IReadOnlyList<string> Columns
     {
         get;

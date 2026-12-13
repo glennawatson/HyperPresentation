@@ -44,6 +44,7 @@ public sealed partial class Pager
     }
 
     /// <summary>Gets or sets what is paged, for screen readers, such as "Search results".</summary>
+    [DisplayText]
     public string Text
     {
         get;

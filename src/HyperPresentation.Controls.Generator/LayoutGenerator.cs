@@ -40,13 +40,18 @@ public sealed class LayoutGenerator : IIncrementalGenerator
             .WithComparer(Pooling.ArrayComparer<LayoutView>.Instance)
             .WithTrackingName(nameof(LayoutCatalog));
 
+        var translate = context.AnalyzerConfigOptionsProvider
+            .Select(static (options, _) => TranslateReader.ProjectMethod(options))
+            .WithTrackingName(nameof(TranslateReader));
         var results = files
             .Combine(catalog)
+            .Combine(translate)
             .Combine(context.CompilationProvider)
             .Select(static (input, token) =>
             {
                 token.ThrowIfCancellationRequested();
-                return LayoutReader.Read(input.Left.Left, KnownSymbols.From(input.Right), input.Left.Right);
+                var layout = input.Left.Left;
+                return LayoutReader.Read(layout.Left, KnownSymbols.From(input.Right), layout.Right, input.Left.Right);
             })
             .WithTrackingName("LayoutSpecs");
 

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Core.Rendering;
 using HyperPresentation.Windowing.Rendering;
 
@@ -33,6 +34,7 @@ public sealed partial class ImageView
     }
 
     /// <summary>Gets or sets what the picture shows, which screen readers speak; empty marks a picture as decoration.</summary>
+    [DisplayText]
     public string Description
     {
         get;

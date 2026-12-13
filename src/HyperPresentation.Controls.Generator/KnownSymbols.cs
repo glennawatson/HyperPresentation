@@ -31,6 +31,7 @@ internal sealed class KnownSymbols
         Observable = compilation.GetTypeByMetadataName("System.IObservable`1");
         Observer = compilation.GetTypeByMetadataName("System.IObserver`1");
         UserChanges = compilation.GetTypeByMetadataName("HyperPresentation.Controls.Declarative.UserChangesAttribute");
+        DisplayText = compilation.GetTypeByMetadataName("HyperPresentation.Controls.Declarative.DisplayTextAttribute");
         StringArray = compilation.CreateArrayTypeSymbol(compilation.GetSpecialType(SpecialType.System_String));
         Notifier = compilation.GetTypeByMetadataName("System.ComponentModel.INotifyPropertyChanged");
         Command = compilation.GetTypeByMetadataName("System.Windows.Input.ICommand");
@@ -57,6 +58,9 @@ internal sealed class KnownSymbols
 
     /// <summary>Gets the attribute that names a property's signal of user changes.</summary>
     internal INamedTypeSymbol? UserChanges { get; }
+
+    /// <summary>Gets the attribute that marks a property whose text people read, or <see langword="null"/> before it existed.</summary>
+    internal INamedTypeSymbol? DisplayText { get; }
 
     /// <summary>Gets <c>string[]</c>.</summary>
     internal IArrayTypeSymbol StringArray { get; }
@@ -158,6 +162,23 @@ internal sealed class KnownSymbols
     /// <returns>The value type, or <see langword="null"/> when the type is not an observer.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal ITypeSymbol? ObserverOf(ITypeSymbol type) => ArgumentOf(type, Observer);
+
+    /// <summary>Gets whether a property holds text people read, which a layout's translation reaches.</summary>
+    /// <param name="property">The property.</param>
+    /// <returns><see langword="true"/> when it is marked with <c>DisplayText</c>.</returns>
+    internal bool IsDisplayText(IPropertySymbol property)
+    {
+        // Against an older HyperPresentation without the attribute, DisplayText is null and no attribute matches it.
+        foreach (var attribute in property.GetAttributes())
+        {
+            if (SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, DisplayText))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Gets whether a type reports changes to its properties.</summary>
     /// <param name="type">The type.</param>

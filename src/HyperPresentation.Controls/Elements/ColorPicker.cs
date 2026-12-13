@@ -43,6 +43,7 @@ public sealed partial class ColorPicker
     } = CalmColors;
 
     /// <summary>Gets or sets the colours' names, which screen readers speak, in the same order.</summary>
+    [DisplayText]
     public IReadOnlyList<string> ColorNames
     {
         get;

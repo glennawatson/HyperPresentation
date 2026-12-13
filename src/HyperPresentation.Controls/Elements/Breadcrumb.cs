@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -20,6 +21,7 @@ public sealed partial class Breadcrumb
     private readonly Signal<int> _activated = new();
 
     /// <summary>Gets or sets the places, outermost first; the last is where the user is.</summary>
+    [DisplayText]
     public IReadOnlyList<string> Items
     {
         get;

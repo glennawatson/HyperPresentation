@@ -34,6 +34,10 @@
         "$ref": "#/$defs/interaction"
       },
       "description": "The view model's interactions the view answers while bound, with a dialog or the file chooser."
+    },
+    "translate": {
+      "type": "string",
+      "description": "A public static method, as Namespace.Type.Method, that takes a text and gives IObservable<string> of it in the app's language; the layout's text people read follows it while bound. Empty turns off the project's HyperPresentationTranslate."
     }
   },
   "$defs": {

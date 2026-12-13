@@ -17,6 +17,7 @@ public sealed partial class CheckBox
     private readonly Signal<bool> _checkedChanged = new();
 
     /// <summary>Gets or sets the label.</summary>
+    [DisplayText]
     public string Text
     {
         get;

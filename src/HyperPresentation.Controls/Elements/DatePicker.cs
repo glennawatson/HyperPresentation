@@ -48,6 +48,7 @@ public sealed partial class DatePicker
     }
 
     /// <summary>Gets or sets the text shown when there is no date.</summary>
+    [DisplayText]
     public string Placeholder
     {
         get;

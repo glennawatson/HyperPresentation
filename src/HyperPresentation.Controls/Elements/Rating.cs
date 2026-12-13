@@ -50,6 +50,7 @@ public sealed partial class Rating
     }
 
     /// <summary>Gets or sets what is rated, for screen readers, such as "Your rating".</summary>
+    [DisplayText]
     public string Text
     {
         get;

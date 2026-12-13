@@ -22,6 +22,7 @@ public sealed partial class ToolButton
     private readonly Signal<bool> _checkedChanged = new();
 
     /// <summary>Gets or sets the label; empty for a glyph alone, which then needs a tool tip.</summary>
+    [DisplayText]
     public string Text
     {
         get;
@@ -50,6 +51,7 @@ public sealed partial class ToolButton
     } = true;
 
     /// <summary>Gets or sets the name spoken by screen readers, or empty to use the text or tool tip.</summary>
+    [DisplayText]
     public string AccessibleName
     {
         get;

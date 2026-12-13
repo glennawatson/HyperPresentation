@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -22,6 +23,7 @@ public sealed partial class Dialog
     private readonly Signal<RxVoid> _closed = new();
 
     /// <summary>Gets or sets the heading.</summary>
+    [DisplayText]
     public string Title
     {
         get;

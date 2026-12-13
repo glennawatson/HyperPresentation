@@ -18,6 +18,7 @@ public sealed partial class Expander
     private readonly Signal<bool> _expandedChanged = new();
 
     /// <summary>Gets or sets the heading the user clicks.</summary>
+    [DisplayText]
     public string Header
     {
         get;

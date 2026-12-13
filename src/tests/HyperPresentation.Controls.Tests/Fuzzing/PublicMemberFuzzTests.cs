@@ -81,6 +81,7 @@ public sealed class PublicMemberFuzzTests
             ["BindingPaths.WriteBack"] = BindingTest,
             ["PropertyChanges.Observe"] = BindingTest,
             ["WindowTitles.Follow"] = BindingTest,
+            ["TranslatedTexts.Follow"] = "Takes the app's translation, which reflection cannot make; TranslatedTextsTests follows any texts through any changes of language.",
             ["InteractionPaths.Follow"] = "Generic over interactions; InteractionPathFuzzTests checks the handler stays on the latest interaction through any changes of the path.",
             ["CalendarPainter.DrawHeading"] =
                 "Takes a span of day initials, which reflection cannot pass; ElementFuzzTests reaches it through Calendar and DatePicker, which draw headings with it.",

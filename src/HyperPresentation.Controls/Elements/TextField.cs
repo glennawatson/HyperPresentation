@@ -67,6 +67,7 @@ public sealed partial class TextField
     }
 
     /// <summary>Gets or sets the hint shown while the field is empty.</summary>
+    [DisplayText]
     public string Placeholder
     {
         get;
@@ -91,6 +92,7 @@ public sealed partial class TextField
     /// Gets or sets why the text is not valid, shown under the field in the warning colour with the field outlined, and read to screen
     /// readers; empty when it is valid.
     /// </summary>
+    [DisplayText]
     public string Error
     {
         get;

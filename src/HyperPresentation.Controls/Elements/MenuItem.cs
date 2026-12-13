@@ -26,6 +26,7 @@ public sealed partial class MenuItem
     private readonly Signal<bool> _checkedChanged = new();
 
     /// <summary>Gets or sets the label.</summary>
+    [DisplayText]
     public string Text
     {
         get;

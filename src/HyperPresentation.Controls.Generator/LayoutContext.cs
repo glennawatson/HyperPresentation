@@ -66,6 +66,9 @@ internal sealed class LayoutContext
     /// <summary>Gets or sets the view model type, or <see langword="null"/> when the layout names none.</summary>
     internal INamedTypeSymbol? ViewModel { get; set; }
 
+    /// <summary>Gets or sets the translation the layout's text goes through, as C# that names the method, or empty for none.</summary>
+    internal string Translate { get; set; } = string.Empty;
+
     /// <summary>Gets a value indicating whether an error was found.</summary>
     internal bool Failed { get; private set; }
 

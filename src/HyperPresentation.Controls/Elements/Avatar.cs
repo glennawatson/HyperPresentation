@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Core.Rendering;
 
 namespace HyperPresentation.Controls.Elements;
@@ -16,6 +17,7 @@ namespace HyperPresentation.Controls.Elements;
 public sealed partial class Avatar
 {
     /// <summary>Gets or sets the person's name, which gives the initials and the name a screen reader speaks.</summary>
+    [DisplayText]
     public string Text
     {
         get;

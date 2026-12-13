@@ -23,6 +23,7 @@ public sealed partial class StepIndicator
     private readonly Signal<int> _currentChanged = new();
 
     /// <summary>Gets or sets the names of the steps, in order; at most twenty are shown.</summary>
+    [DisplayText]
     public IReadOnlyList<string> Steps
     {
         get;

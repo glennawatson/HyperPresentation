@@ -281,13 +281,13 @@ internal static class InteractionReader
     /// <returns>C# for the handler's body, or empty after a problem.</returns>
     private static string MethodAnswer(LayoutContext context, InteractionShape shape, JsonNode method)
     {
-        if (StaticMethod(context, shape.Input, method) is not { } found)
+        if (method.Kind != JsonKind.String || StaticMethods.Find(context, method.Text, shape.Input) is not { } found)
         {
             context.Report(Diagnostics.WrongValue, method.Span, $"\"{MethodKey}\" names a public static method, as Namespace.Type.Method, that takes {shape.Input.ToDisplayString()}");
             return string.Empty;
         }
 
-        var call = $"{Names.Type(found.ContainingType)}.{found.Name}({Input})";
+        var call = $"{StaticMethods.Qualified(found)}({Input})";
         var output = shape.Output.SpecialType == SpecialType.System_Boolean ? "true" : Default;
         if (!found.ReturnsVoid && context.Symbols.Converts(found.ReturnType, shape.Output))
         {
@@ -297,31 +297,6 @@ internal static class InteractionReader
         return found.ReturnsVoid
             ? $"{{ {call}; context.SetOutput({output}); return {Return}(true); }}"
             : $"{{ var answered = {call}; context.SetOutput({output}); return {Return}(answered); }}";
-    }
-
-    /// <summary>Finds the public static method a <c>method</c> value names that takes one value of the input's type.</summary>
-    /// <param name="context">The reading.</param>
-    /// <param name="input">The input's type.</param>
-    /// <param name="method">The <c>method</c> value.</param>
-    /// <returns>The method, or <see langword="null"/>.</returns>
-    private static IMethodSymbol? StaticMethod(LayoutContext context, ITypeSymbol input, JsonNode method)
-    {
-        var dot = method.Kind == JsonKind.String ? method.Text.LastIndexOf('.') : -1;
-        if (dot <= 0 || context.Symbols.Compilation.GetTypeByMetadataName(method.Text.Substring(0, dot)) is not { } type)
-        {
-            return null;
-        }
-
-        foreach (var member in type.GetMembers(method.Text.Substring(dot + 1)))
-        {
-            if (member is IMethodSymbol { IsStatic: true, DeclaredAccessibility: Accessibility.Public, IsGenericMethod: false, Parameters.Length: 1 } found
-                && context.Symbols.Converts(input, found.Parameters[0].Type))
-            {
-                return found;
-            }
-        }
-
-        return null;
     }
 
     /// <summary>Writes the answer that copies the input to the window's clipboard or pastes the text there.</summary>

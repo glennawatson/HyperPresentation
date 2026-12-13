@@ -84,6 +84,7 @@ internal static class ElementWriter
             }
 
             /// <inheritdoc/>
+            [global::HyperPresentation.Controls.Declarative.DisplayText]
             public string ToolTip
             {
                 get => _elementState.ToolTip;

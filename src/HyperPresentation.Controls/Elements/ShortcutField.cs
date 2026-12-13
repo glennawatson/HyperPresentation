@@ -32,6 +32,7 @@ public sealed partial class ShortcutField
     }
 
     /// <summary>Gets or sets what the shortcut does, for screen readers, such as "Save shortcut".</summary>
+    [DisplayText]
     public string Text
     {
         get;
@@ -39,6 +40,7 @@ public sealed partial class ShortcutField
     } = string.Empty;
 
     /// <summary>Gets or sets the hint shown while there is no shortcut, such as "Press a shortcut".</summary>
+    [DisplayText]
     public string Placeholder
     {
         get;

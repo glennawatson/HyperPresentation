@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -20,6 +21,7 @@ public sealed partial class RichLabel
     private readonly Signal<string> _linkActivated = new();
 
     /// <summary>Gets or sets the marked text.</summary>
+    [DisplayText]
     public string Text
     {
         get;

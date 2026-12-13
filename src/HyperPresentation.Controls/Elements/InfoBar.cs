@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -27,6 +28,7 @@ public sealed partial class InfoBar
     }
 
     /// <summary>Gets or sets the heading, in strong text; empty for none.</summary>
+    [DisplayText]
     public string Title
     {
         get;
@@ -34,6 +36,7 @@ public sealed partial class InfoBar
     } = string.Empty;
 
     /// <summary>Gets or sets the message.</summary>
+    [DisplayText]
     public string Message
     {
         get;

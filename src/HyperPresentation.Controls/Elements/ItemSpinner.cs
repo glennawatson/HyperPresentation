@@ -26,6 +26,7 @@ public sealed partial class ItemSpinner
     private int _selectedIndex = -1;
 
     /// <summary>Gets or sets the choices, in order.</summary>
+    [DisplayText]
     public IReadOnlyList<string> Items
     {
         get;
@@ -61,6 +62,7 @@ public sealed partial class ItemSpinner
     } = DefaultColumns;
 
     /// <summary>Gets or sets the label read to screen readers.</summary>
+    [DisplayText]
     public string Text
     {
         get;

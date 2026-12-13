@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Declarative;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -35,6 +36,7 @@ public sealed partial class Skeleton
     } = DefaultLines;
 
     /// <summary>Gets or sets what is loading, for screen readers, such as "Loading comments".</summary>
+    [DisplayText]
     public string Text
     {
         get;

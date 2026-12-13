@@ -113,6 +113,31 @@ A `ListView` shows a collection of view model items with `itemList`:
 
 `bind` is a path to an `IEnumerable<T>`, and `text` names the member of an item that gives its row's text, or without it the item's own `ToString()`. An `INotifyCollectionChanged` collection is followed through its changes. `selected` works as it does for a tree, and `activated` is a path to an `ICommand` run with the item of each row the user opens, when it can run with it.
 
+## Translation
+
+A layout's text can go through the app's translation, so the view shows it in the reader's language and follows a change of language while it is open. Name a public static method that takes the text as the layout writes it and gives it in the current language, again each time the language changes:
+
+```csharp
+public static class LayoutText
+{
+    public static IObservable<string> Watch(string text) => Strings.Changes.Select(_ => Strings.Get(text));
+}
+```
+
+Name it for every layout in the project with an MSBuild property, or for one layout with `translate`:
+
+```xml
+<PropertyGroup>
+  <HyperPresentationTranslate>MyApp.Views.LayoutText.Watch</HyperPresentationTranslate>
+</PropertyGroup>
+```
+
+```json
+{ "class": "MyApp.Views.SettingsView", "viewModel": "MyApp.SettingsViewModel", "translate": "MyApp.Views.LayoutText.Watch", "root": { } }
+```
+
+While the view is bound, each text the layout writes for a property that holds text people read follows the translation: labels, button and menu text, titles, headers, place holders, tool tips, messages, accessible names and the choices of a list. A field's own text, names, addresses and patterns are left as written, and so is text bound to the view model, which the view model translates itself. `"translate": ""` turns the project's translation off for one layout. A layout without a view model is never bound, so it keeps its text as written. Element properties that hold text people read are marked with `DisplayText`.
+
 ## Commands
 
 `{ "command": "Path" }` wires a signal to a view model `ICommand`, such as a ReactiveUI `[ReactiveCommand]`:
@@ -214,7 +239,7 @@ Mistakes are reported at their line and column in the layout:
 | HUI002 | error | `class` is missing or not a class name. |
 | HUI003 | error | The element type is unknown. |
 | HUI004 | error | The property is unknown, read-only, or not a signal. |
-| HUI005 | error | The value does not fit the property's type: a date that is not a real ISO date, a colour that is not a hex code, a tree item without text. |
+| HUI005 | error | The value does not fit the property's type: a date that is not a real ISO date, a colour that is not a hex code, a tree item without text, or a `method` or `translate` that names no method of the right shape. |
 | HUI006 | error | An element name is used twice. |
 | HUI007 | error | An element name cannot be a property of the class. |
 | HUI008 | error | The view model type is not found. |

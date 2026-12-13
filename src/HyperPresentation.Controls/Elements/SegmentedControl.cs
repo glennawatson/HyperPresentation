@@ -20,6 +20,7 @@ public sealed partial class SegmentedControl
     private int _selectedIndex;
 
     /// <summary>Gets or sets the segments' text.</summary>
+    [DisplayText]
     public IReadOnlyList<string> Items
     {
         get;
