@@ -21,6 +21,7 @@ public sealed class ElementCoverageTests
             { "type": "TextField", "kind": "multiLine", "rows": 3, "columns": 30 },
             { "type": "TextField", "mask": "(000) 000-0000" },
             { "type": "ShortcutField", "text": "Save shortcut", "placeholder": "Press a shortcut" },
+            { "type": "StepIndicator", "steps": [ "Choose file", "Options", "Save" ], "current": 1, "isLinear": false },
             {
               "type": "DockPanel",
               "children": [

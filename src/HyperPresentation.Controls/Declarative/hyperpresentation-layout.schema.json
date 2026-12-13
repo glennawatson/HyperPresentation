@@ -5503,6 +5503,75 @@
         }
       }
     },
+    "StepIndicator": {
+      "description": "Shows where the user is in a task of several steps, as a wizard's step list does: each step numbered with its name under it, the steps done ticked, and a line joining them. The user can go back to a step done; with IsLinear off, to any step.",
+      "properties": {
+        "contextMenu": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "current": {
+          "$ref": "#/$defs/integer",
+          "description": "The step the user is on, from 0; the number of steps once every step is done. Setting it from code signals nothing."
+        },
+        "currentChanged": {
+          "$ref": "#/$defs/signal",
+          "description": "The steps the user goes to."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isLinear": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the user can go back only to steps done; off lets them go to any step."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "steps": {
+          "$ref": "#/$defs/strings",
+          "description": "The names of the steps, in order; at most twenty are shown."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
     "Switch": {
       "description": "An on or off setting that applies at once, drawn as a sliding switch with its label after it.",
       "properties": {
@@ -6783,6 +6852,7 @@
                 "Spacer",
                 "SplitView",
                 "StatusBar",
+                "StepIndicator",
                 "Switch",
                 "TabPage",
                 "TabView",
@@ -7443,6 +7513,18 @@
           },
           "then": {
             "$ref": "#/$defs/StatusBar"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "StepIndicator"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/StepIndicator"
           }
         },
         {

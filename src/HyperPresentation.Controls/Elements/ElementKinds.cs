@@ -57,7 +57,7 @@ internal static class ElementKinds
         Canvas => ElementCanvases.Measure(look),
         SheetView => ElementSheets.Measure(look),
         ShortcutField => ElementShortcuts.Measure(look),
-        _ => ElementChoices.Measure(look, element) ?? ElementTokens.Measure(look, element),
+        _ => ElementChoices.Measure(look, element) ?? ElementTokens.Measure(look, element) ?? ElementStepIndicators.Measure(look, element),
     };
 
     /// <summary>Gets whether an element of a kind kept here stretches across a column.</summary>
@@ -71,7 +71,7 @@ internal static class ElementKinds
     /// <returns><see langword="true"/> when it does.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static bool TakesKeyboard(IElement element) => KeyboardKinds.Contains(element.GetType()) || element is Canvas { IsFocusable: true } or SheetView
-        || ElementChoices.Owns(element) || ElementTokens.TakesKeyboard(element);
+        || ElementChoices.Owns(element) || ElementTokens.TakesKeyboard(element) || ElementStepIndicators.Owns(element);
 
     /// <summary>Draws an element of a kind kept here.</summary>
     /// <param name="pass">The frame.</param>
@@ -124,7 +124,7 @@ internal static class ElementKinds
             default:
             {
                 if (!ElementFeedback.Draw(pass, look, element, state) && !ElementChoices.Draw(pass, look, element, state) && !ElementTokens.Draw(pass, look, element, state)
-                    && !ElementShortcuts.Draw(pass, host, element, state))
+                    && !ElementShortcuts.Draw(pass, host, element, state) && !ElementStepIndicators.Draw(pass, look, element, state))
                 {
                     DrawInput(pass, host, element, state);
                 }
@@ -286,7 +286,7 @@ internal static class ElementKinds
         DatePicker picker => ElementDates.Key(host, picker, key, held),
         TimePicker time => ElementTimes.Key(host, time, key),
         ColorPicker colors => ElementColors.Key(colors, key),
-        _ => ElementChoices.Key(element, key) || ElementTokens.Key(element, key),
+        _ => ElementChoices.Key(element, key) || ElementTokens.Key(element, key) || ElementStepIndicators.Key(element, key),
     };
 
     /// <summary>Lets an element of a kind kept here take typed text.</summary>
@@ -345,7 +345,7 @@ internal static class ElementKinds
 
         if (element is not SegmentedControl segments)
         {
-            return ElementChoices.Hover(host.Look, element, x) || ElementTokens.Hover(host.Look, element, x);
+            return ElementChoices.Hover(host.Look, element, x) || ElementTokens.Hover(host.Look, element, x) || ElementStepIndicators.Hover(host.Look, element, x);
         }
 
         var segment = SegmentPainter.SegmentAt(segments.Bounds, segments.Items.Count, x);
@@ -387,6 +387,7 @@ internal static class ElementKinds
         {
             ElementChoices.Leave(element);
             ElementTokens.Leave(element);
+            ElementStepIndicators.Leave(element);
         }
     }
 
@@ -422,19 +423,19 @@ internal static class ElementKinds
     /// <param name="element">The element.</param>
     /// <returns>The role, or <see langword="null"/>.</returns>
     internal static AccessibleRole? FamilyRole(IElement element) =>
-        ElementFeedback.RoleOf(element) ?? ElementChoices.RoleOf(element) ?? ElementTokens.RoleOf(element) ?? ElementShortcuts.RoleOf(element);
+        ElementFeedback.RoleOf(element) ?? ElementChoices.RoleOf(element) ?? ElementTokens.RoleOf(element) ?? ElementShortcuts.RoleOf(element) ?? ElementStepIndicators.RoleOf(element);
 
     /// <summary>Gets the name a reader speaks for an element the feedback, chooser, token or shortcut families keep.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The name, or <see langword="null"/>.</returns>
     internal static string? FamilyName(IElement element) =>
-        ElementFeedback.NameOf(element) ?? ElementChoices.NameOf(element) ?? ElementTokens.NameOf(element) ?? ElementShortcuts.NameOf(element);
+        ElementFeedback.NameOf(element) ?? ElementChoices.NameOf(element) ?? ElementTokens.NameOf(element) ?? ElementShortcuts.NameOf(element) ?? ElementStepIndicators.NameOf(element);
 
     /// <summary>Gets the value a reader follows for an element the feedback, chooser or shortcut families keep.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The value, or <see langword="null"/>.</returns>
     internal static object? FamilyValue(IElement element) =>
-        ElementFeedback.ValueOf(element) ?? ElementChoices.ValueOf(element) ?? ElementShortcuts.ValueOf(element);
+        ElementFeedback.ValueOf(element) ?? ElementChoices.ValueOf(element) ?? ElementShortcuts.ValueOf(element) ?? ElementStepIndicators.ValueOf(element);
 
     /// <summary>Gets the name a reader speaks for an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
@@ -590,7 +591,7 @@ internal static class ElementKinds
             default:
             {
                 // Other kinds act on the press, or not at all.
-                _ = ElementChoices.Click(host.Look, element, x, y) || ElementTokens.Click(host.Look, element, x);
+                _ = ElementChoices.Click(host.Look, element, x, y) || ElementTokens.Click(host.Look, element, x) || ElementStepIndicators.Click(host.Look, element, x);
                 break;
             }
         }
