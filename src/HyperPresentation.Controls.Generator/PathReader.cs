@@ -123,14 +123,14 @@ internal static class PathReader
         if (follow && context.Symbols.ObservedBy(type) is { } observed)
         {
             value = observed;
-            return $"{source}.{member.Name}";
+            return ViewModelMembers.Access(member, source);
         }
 
         value = type;
 
         // A static member has no owner to report its changes, so it is read once.
         return !member.IsStatic && context.Symbols.Notifies(owner)
-            ? $"{Observe}<{Names.Type(owner)}, {Names.Type(type)}>({source}, {Names.Literal(member.Name)}, static s => s.{member.Name})"
-            : $"{Return}<{Names.Type(type)}>({source}.{member.Name})";
+            ? $"{Observe}<{Names.Type(owner)}, {Names.Type(type)}>({source}, {Names.Literal(member.Name)}, static s => {ViewModelMembers.Access(member, "s")})"
+            : $"{Return}<{Names.Type(type)}>({ViewModelMembers.Access(member, source)})";
     }
 }

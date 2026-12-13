@@ -74,6 +74,16 @@ internal static class ViewModelMembers
         return null;
     }
 
+    /// <summary>
+    /// Writes the C# that reads a member of an object. A member found on an interface goes through a cast to it, because a class that
+    /// implements it explicitly does not have it by name.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <param name="source">The C# that names the object.</param>
+    /// <returns>The C#.</returns>
+    internal static string Access(ISymbol member, string source) =>
+        member.ContainingType.TypeKind == TypeKind.Interface ? $"(({Names.Type(member.ContainingType)}){source}).{member.Name}" : $"{source}.{member.Name}";
+
     /// <summary>Gets the instance members of the view model with a name that the generated code can reach, its bases' and interfaces' included.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="name">The name.</param>

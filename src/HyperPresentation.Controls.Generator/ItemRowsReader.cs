@@ -170,11 +170,10 @@ internal static class ItemRowsReader
         }
 
         var chosen = $"{Select}({element.Field}!.SelectionChanged, row => {rows}.{shape.ItemOf}(row)!)";
-        var name = path.Last.Name;
         var writeBack = $"global::HyperPresentation.Controls.Binding.BindingPaths.WriteBack<{path.OwnerType}, {Names.Type(item)}>";
         var write = path.IsSingle
-            ? $"{chosen}.SubscribeSafe(value => viewModel.{name} = value, {BindingReader.ErrorHandler})"
-            : $"{writeBack}({path.Owners}, {chosen}, static (o, value) => o.{name} = value, {BindingReader.ErrorHandler})";
+            ? $"{chosen}.SubscribeSafe(value => {ViewModelMembers.Access(path.Last, "viewModel")} = value, {BindingReader.ErrorHandler})"
+            : $"{writeBack}({path.Owners}, {chosen}, static (o, value) => {ViewModelMembers.Access(path.Last, "o")} = value, {BindingReader.ErrorHandler})";
         plan.Bindings.Add($"bindings.Add({write});");
     }
 

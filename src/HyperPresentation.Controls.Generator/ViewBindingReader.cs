@@ -167,11 +167,10 @@ internal static class ViewBindingReader
         }
 
         var chosen = $"global::ReactiveUI.Primitives.LinqExtensions.Select({element.Field}!.SelectionChanged, index => {items}.ItemAt(index)!)";
-        var name = selected.Last.Name;
         var writeBack = $"global::HyperPresentation.Controls.Binding.BindingPaths.WriteBack<{selected.OwnerType}, {Names.Type(item)}>";
         var write = selected.IsSingle
-            ? $"{chosen}.SubscribeSafe(value => viewModel.{name} = value, {BindingReader.ErrorHandler})"
-            : $"{writeBack}({selected.Owners}, {chosen}, static (o, value) => o.{name} = value, {BindingReader.ErrorHandler})";
+            ? $"{chosen}.SubscribeSafe(value => {ViewModelMembers.Access(selected.Last, "viewModel")} = value, {BindingReader.ErrorHandler})"
+            : $"{writeBack}({selected.Owners}, {chosen}, static (o, value) => {ViewModelMembers.Access(selected.Last, "o")} = value, {BindingReader.ErrorHandler})";
         plan.Bindings.Add($"bindings.Add({write});");
     }
 

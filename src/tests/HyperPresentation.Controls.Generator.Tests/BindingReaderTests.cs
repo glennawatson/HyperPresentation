@@ -22,12 +22,18 @@ public sealed class BindingReaderTests
     [Arguments("""{ "type": "Label", "text": { "bind": "Typed" } }""", "viewModel.Typed.SubscribeSafe")]
     [Arguments("""{ "type": "Label", "text": { "bind": "FromBase", "mode": "oneTime" } }""", "_element0!.Text = viewModel.FromBase;")]
     [Arguments("""{ "type": "Label", "text": { "bind": "Typed", "mode": "oneWay" } }""", "viewModel.Typed.SubscribeSafe")]
-    [Arguments("""{ "type": "Label", "text": { "bind": "FromFace", "mode": "oneTime" } }""", "viewModel.FromFace")]
+    [Arguments("""{ "type": "Label", "text": { "bind": "FromFace", "mode": "oneTime" } }""", "((global::Sample.IFace)viewModel).FromFace")]
+    [Arguments("""{ "type": "Slider", "value": { "bind": "Count", "mode": "twoWay" } }""", "viewModel.Count = global::System.Convert.ToInt32(value)")]
+    [Arguments("""{ "type": "Slider", "value": { "bind": "Ints", "mode": "twoWay" } }""", "viewModel.Ints.OnNext(global::System.Convert.ToInt32(value))")]
+    [Arguments("""{ "type": "NumberBox", "value": { "bind": "Price", "mode": "twoWay" } }""", "viewModel.Price = global::System.Convert.ToDecimal(value)")]
+    [Arguments("""{ "type": "NumberBox", "value": { "bind": "Price", "mode": "oneTime" } }""", "_element0!.Value = global::System.Convert.ToDouble(viewModel.Price);")]
+    [Arguments("""{ "type": "NumberBox", "value": { "bind": "Count", "mode": "oneTime" } }""", "_element0!.Value = viewModel.Count;")]
     public async Task Binding_IsWritten(string root, string code)
     {
         var outcome = await WideModel.Run(root);
 
         await Assert.That(outcome.Ids).IsEmpty();
+        await Assert.That(outcome.Errors).IsEmpty();
         await Assert.That(outcome.Generated).Contains(code);
     }
 
@@ -47,9 +53,9 @@ public sealed class BindingReaderTests
     [Arguments("""{ "type": "Label", "text": { "bind": "Save" } }""", "HUI009")]
     [Arguments("""{ "type": "Label", "text": { "bind": "Nothing" } }""", "HUI009")]
     [Arguments("""{ "type": "Label", "text": { "bind": "FromBase", "mode": "twoWay" } }""", "HUI011")]
-    [Arguments("""{ "type": "Slider", "value": { "bind": "Ints", "mode": "twoWay" } }""", "HUI011")]
     [Arguments("""{ "type": "Slider", "value": { "bind": "OnlyDoubles", "mode": "twoWay" } }""", "HUI011")]
-    [Arguments("""{ "type": "Slider", "value": { "bind": "Count", "mode": "twoWay" } }""", "HUI011")]
+    [Arguments("""{ "type": "Slider", "value": { "bind": "Field", "mode": "twoWay" } }""", "HUI010")]
+    [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Ints", "mode": "twoWay" } }""", "HUI010")]
     [Arguments("""{ "type": "Slider", "value": { "bind": "Fixed", "mode": "twoWay" } }""", "HUI011")]
     [Arguments("""{ "type": "Slider", "value": { "bind": "Locked", "mode": "twoWay" } }""", "HUI011")]
     [Arguments("""{ "type": "Slider", "value": { "bind": "Sealed", "mode": "twoWay" } }""", "HUI011")]

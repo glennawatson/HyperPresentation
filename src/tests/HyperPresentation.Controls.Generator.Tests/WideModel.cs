@@ -25,6 +25,7 @@ internal static class WideModel
             public bool Off;
             public bool On { get; set; }
             public int Count { get; set; }
+            public decimal Price { get; set; }
             public double Size { get; set; }
             public double Fixed { get; init; }
             public double Locked { get; }

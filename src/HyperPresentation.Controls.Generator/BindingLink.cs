@@ -18,8 +18,15 @@ namespace HyperPresentation.Controls.Generator;
 [DebuggerDisplay("BindingLink: {Property.Name} to {Options.Member}")]
 internal sealed record BindingLink(LayoutContext Context, ViewPlan Plan, ElementPlan Element, IPropertySymbol Property, PathPlan Path, BindingOptions Options, Converter? Converter)
 {
-    /// <summary>Writes the C# that turns a value the path gives into the one the element takes: converted when asked, then turned over when asked.</summary>
+    /// <summary>
+    /// Writes the C# that turns a value the path gives into the one the element takes: converted when asked, then turned over when
+    /// asked, or made into the element's type of number.
+    /// </summary>
     /// <param name="value">The C# for the value.</param>
     /// <returns>The C# for the element's value.</returns>
-    internal string Shown(string value) => (Options.Invert ? "!" : string.Empty) + (Converter is { } converter ? converter.Call(value) : value);
+    internal string Shown(string value)
+    {
+        var converted = Converter is { } converter ? converter.Call(value) : value;
+        return Options.Invert ? $"!{converted}" : NumberConversions.Convert(Context, converted, Path.ValueType, Property.Type);
+    }
 }

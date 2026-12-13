@@ -86,6 +86,8 @@ A nullable property takes the same values as its underlying type. A value of any
 | `invert` | Turns a `bool` over on the way, both ways. |
 | `convert` | The full name of a static method, such as `MyApp.Views.Pictures.ToImage`, that takes each value the path gives and returns the value the element takes. The generated code calls it directly. A converted binding goes one way; `invert` applies after it. |
 
+Numbers of different types bind both ways. A number box or slider takes a `double`, and can be bound to an `int`, `decimal` or any other number. A value C# converts without loss passes as it is. Any other goes through `System.Convert`, which rounds to the nearest whole number, with halves going to the even one. A value the target cannot hold is reported to the binding's error handler.
+
 When a step of a path gives `null`, the element gets the property type's default until the step gives an object again. When an earlier step changes, the binding stops following the old owner and follows the new one.
 
 A property can be bound two-way when its element marks it `[UserChanges(nameof(Signal))]`: the element reports only the user's changes on that signal, never changes made from code, so a binding never echoes back to the view model. Every built-in input marks its value: `isChecked`, `isOn`, `text`, `value`, `selectedIndex`, `selectedNode`, `selectedDate`, `date`, `selectedColor`, `isExpanded` and `position`.

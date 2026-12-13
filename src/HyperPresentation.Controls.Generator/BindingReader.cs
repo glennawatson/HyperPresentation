@@ -20,6 +20,9 @@ internal static class BindingReader
     /// <summary>The helper that writes the user's changes along a path.</summary>
     private const string WriteBack = "global::HyperPresentation.Controls.Binding.BindingPaths.WriteBack";
 
+    /// <summary>The name of the value in the lambdas the bindings write.</summary>
+    private const string Value = "value";
+
     /// <summary>Reads a binding.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="plan">The view's plan.</param>
@@ -66,14 +69,16 @@ internal static class BindingReader
         }
     }
 
-    /// <summary>Gets whether values of one type can be put into another, turned over first when asked.</summary>
+    /// <summary>Gets whether values of one type can be put into another, turned over first when asked, or converted when both are numbers.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="from">The values' type.</param>
     /// <param name="to">The target type.</param>
     /// <param name="invert">Whether a bool is turned over on the way.</param>
     /// <returns><see langword="true"/> when they fit.</returns>
     internal static bool Fits(LayoutContext context, ITypeSymbol from, ITypeSymbol to, bool invert) =>
-        invert ? from.SpecialType == SpecialType.System_Boolean && to.SpecialType == SpecialType.System_Boolean : context.Symbols.Converts(from, to);
+        invert
+            ? from.SpecialType == SpecialType.System_Boolean && to.SpecialType == SpecialType.System_Boolean
+            : context.Symbols.Converts(from, to) || NumberConversions.Joins(context, from, to);
 
     /// <summary>Applies a binding's converter to its path: the values become the converter's results, and a converted binding goes one way.</summary>
     /// <param name="context">The reading.</param>
@@ -113,7 +118,7 @@ internal static class BindingReader
         var target = $"{link.Element.Field}!.{link.Property.Name}";
         if (path.IsSingle && (path.ReadOnce || link.Options.Mode == BindingMode.OneTime) && context.Symbols.ObservedBy(path.LastType) is null)
         {
-            link.Plan.Bindings.Add($"{target} = {link.Shown($"{path.Root}.{path.Last.Name}")};");
+            link.Plan.Bindings.Add($"{target} = {link.Shown(ViewModelMembers.Access(path.Last, path.Root))};");
             if (link.Options.Mode == BindingMode.OneWay)
             {
                 context.Report(Diagnostics.ReadOnce, link.Options.Span, context.ViewModel!.ToDisplayString(), path.Last.Name);
@@ -122,7 +127,7 @@ internal static class BindingReader
             return true;
         }
 
-        link.Plan.Bindings.Add($"bindings.Add({path.Observable}.SubscribeSafe(value => {target} = {link.Shown("value")}, {ErrorHandler}));");
+        link.Plan.Bindings.Add($"bindings.Add({path.Observable}.SubscribeSafe(value => {target} = {link.Shown(Value)}, {ErrorHandler}));");
         return true;
     }
 
@@ -174,7 +179,8 @@ internal static class BindingReader
                 return null;
             }
 
-            return owner => $"{owner}.{member.Name}.OnNext({not}value)";
+            var sent = NumberConversions.Convert(context, Value, changed, observer);
+            return owner => $"{ViewModelMembers.Access(member, owner)}.OnNext({not}{sent})";
         }
 
         if (!ViewModelMembers.IsWritable(context, member) || !Fits(context, changed, memberType, link.Options.Invert))
@@ -183,7 +189,8 @@ internal static class BindingReader
             return null;
         }
 
-        return owner => $"{owner}.{member.Name} = {not}value";
+        var stored = NumberConversions.Convert(context, Value, changed, memberType);
+        return owner => $"{ViewModelMembers.Access(member, owner)} = {not}{stored}";
     }
 
     /// <summary>Finds the signal a property's [UserChanges] names.</summary>
