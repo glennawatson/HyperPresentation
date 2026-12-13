@@ -143,14 +143,52 @@ internal static class SignalReader
                 : string.Empty;
         }
 
+        return LiteralParameter(context, command, written);
+    }
+
+    /// <summary>Writes a literal parameter: as the type the command takes when it is typed, and otherwise as the JSON value.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="command">The command's type.</param>
+    /// <param name="written">The parameter written in the layout.</param>
+    /// <returns>C# for the parameter argument of the command helper, or empty after a problem.</returns>
+    private static string LiteralParameter(LayoutContext context, ITypeSymbol command, JsonNode written)
+    {
+        if (written.Kind is not (JsonKind.String or JsonKind.Number or JsonKind.True or JsonKind.False))
+        {
+            return Refuse(context, written);
+        }
+
+        // A typed command gets the literal as its own type, so "hand" runs a command of an enum with its Hand value.
+        if (TypedParameter(command) is { } taken)
+        {
+            return ValueReader.Literal(context, written, taken) is { } typed ? $"static _ => (object?){typed}" : string.Empty;
+        }
+
         return written.Kind switch
         {
             JsonKind.String => $"static _ => (object?){Names.Literal(written.Text)}",
             JsonKind.Number => $"static _ => (object?){written.Text}",
-            JsonKind.True => "static _ => (object?)true",
-            JsonKind.False => "static _ => (object?)false",
-            _ => Refuse(context, written),
+            _ => written.Kind == JsonKind.True ? "static _ => (object?)true" : "static _ => (object?)false",
         };
+    }
+
+    /// <summary>Gets the type a command's typed <c>Execute</c> takes, as a ReactiveUI command's does.</summary>
+    /// <param name="command">The command's type.</param>
+    /// <returns>The type of the first <c>Execute</c> of one parameter that is not <c>object</c>, or <see langword="null"/> when it has none.</returns>
+    private static ITypeSymbol? TypedParameter(ITypeSymbol command)
+    {
+        for (var at = command; at is not null; at = at.BaseType)
+        {
+            foreach (var member in at.GetMembers("Execute"))
+            {
+                if (member is IMethodSymbol { Parameters.Length: 1 } method && method.Parameters[0].Type.SpecialType != SpecialType.System_Object)
+                {
+                    return method.Parameters[0].Type;
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Reports a parameter that is not a literal or a binding.</summary>

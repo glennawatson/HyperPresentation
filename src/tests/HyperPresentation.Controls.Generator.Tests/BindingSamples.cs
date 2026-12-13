@@ -81,6 +81,33 @@ internal static class BindingSamples
             public void Execute(Item item) { }
         }
 
+        public enum Mode
+        {
+            Plain,
+            Bold,
+        }
+
+        public sealed class ModeCommand : System.Windows.Input.ICommand
+        {
+            public event System.EventHandler? CanExecuteChanged { add { } remove { } }
+            public bool CanExecute(object? parameter) => true;
+            public void Execute(object? parameter) { }
+            public void Execute(Mode mode) { }
+        }
+
+        public class ExecuteBase
+        {
+            public int Execute { get; }
+        }
+
+        public sealed class HiddenCommand : ExecuteBase, System.Windows.Input.ICommand
+        {
+            public event System.EventHandler? CanExecuteChanged { add { } remove { } }
+            public bool CanExecute(object? parameter) => true;
+            public new void Execute(object? parameter) { }
+            public void Execute() { }
+        }
+
         public sealed class ResultCommand : System.Windows.Input.ICommand, System.IObservable<int>
         {
             public event System.EventHandler? CanExecuteChanged { add { } remove { } }
@@ -144,6 +171,8 @@ internal static class BindingSamples
             public string Field = "";
             public ItemCommand CloseItem { get; } = new();
             public ResultCommand Produce { get; } = new();
+            public ModeCommand Pick { get; } = new();
+            public HiddenCommand Hidden { get; } = new();
             public Wrong Broken { get; } = new();
             public Odd OddOne { get; } = new();
             public Ask<Item, bool> AskedField = new();

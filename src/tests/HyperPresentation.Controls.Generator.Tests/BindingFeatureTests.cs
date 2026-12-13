@@ -22,6 +22,8 @@ public sealed class BindingFeatureTests
           { "type": "Button", "clicked": { "command": "Go", "parameter": 3 } },
           { "type": "Button", "clicked": { "command": "Go", "parameter": true } },
           { "type": "Button", "clicked": { "command": "Go", "parameter": false } },
+          { "type": "Button", "clicked": { "command": "Pick", "parameter": "bold" } },
+          { "type": "Button", "clicked": { "command": "Hidden", "parameter": "text" } },
           { "type": "TabView", "itemViews": { "bind": "Items", "selected": "Current" }, "closeRequested": "Close" },
           { "type": "Column", "contentView": "Current" },
           { "type": "TabView", "itemViews": "Items", "closeRequested": { "command": "CloseItem" } },
@@ -94,6 +96,9 @@ public sealed class BindingFeatureTests
         await Assert.That(generated).Contains("BindingPaths.WriteBack<global::Sample.Item");
         await Assert.That(generated).Contains("CommandBindings.Bind");
 
+        // A literal parameter of a typed command is written as the type its Execute takes.
+        await Assert.That(generated).Contains("static _ => (object?)global::Sample.Mode.Bold");
+
         // A command that is also an observable of its results binds as the command, as a ReactiveUI command must.
         await Assert.That(generated).Contains("global::Sample.ResultCommand>(viewModel, \"Produce\"");
         await Assert.That(generated).Contains("ItemViews.Bind<global::Sample.Item>");
@@ -146,6 +151,8 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "type": "Button", "clicked": { "command": "Missing" } }""", "[]", "HUI009")]
     [Arguments("""{ "type": "Button", "clicked": { "command": 3 } }""", "[]", "HUI005")]
     [Arguments("""{ "type": "Button", "clicked": { "command": "Go", "parameter": [ 1 ] } }""", "[]", "HUI005")]
+    [Arguments("""{ "type": "Button", "clicked": { "command": "Pick", "parameter": "italic" } }""", "[]", "HUI016")]
+    [Arguments("""{ "type": "Button", "clicked": { "command": "CloseItem", "parameter": 3 } }""", "[]", "HUI005")]
     [Arguments("""{ "type": "Button", "clicked": { "command": "Go", "parameter": { "bind": "Missing" } } }""", "[]", "HUI009")]
     [Arguments("""{ "type": "Button", "clicked": { "command": "Go", "extra": 1 } }""", "[]", "HUI021")]
     [Arguments("""{ "type": "Button", "clicked": 3 }""", "[]", "HUI005")]
