@@ -235,6 +235,23 @@ internal static class X11Input
         [0xFFC6] = Key.F9,
         [0xFFC7] = Key.F10,
         [0xFF67] = Key.Menu,
+        [0x6A] = Key.J,
+        [0x6B] = Key.K,
+        [0x6C] = Key.L,
+        [0x71] = Key.Q,
+        [0x72] = Key.R,
+        [0x75] = Key.U,
+        [0x33] = Key.Digit3,
+        [0x35] = Key.Digit5,
+        [0x36] = Key.Digit6,
+        [0x37] = Key.Digit7,
+        [0x38] = Key.Digit8,
+        [0x39] = Key.Digit9,
+        [0xFFBE] = Key.F1,
+        [0xFFC5] = Key.F8,
+        [0xFFC9] = Key.F12,
+        [0xFF63] = Key.Insert,
+        [0xFF9E] = Key.Insert,
     };
 
     /// <summary>Finds the app key of a key symbol.</summary>

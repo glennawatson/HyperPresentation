@@ -99,7 +99,14 @@ public sealed class ShortcutLabelsTests
     [Test]
     [Arguments(Key.Digit0, "0")]
     [Arguments(Key.Digit2, "2")]
+    [Arguments(Key.Digit3, "3")]
     [Arguments(Key.Digit4, "4")]
+    [Arguments(Key.Digit5, "5")]
+    [Arguments(Key.Digit6, "6")]
+    [Arguments(Key.Digit7, "7")]
+    [Arguments(Key.Digit8, "8")]
+    [Arguments(Key.Digit9, "9")]
+    [Arguments(Key.Insert, "Insert")]
     public async Task Label_WritesDigitsAsFigures(Key key, string label) =>
         await Assert.That(ShortcutLabels.Label(InputConventions.Gnome, key, KeyModifiers.None)).IsEqualTo(label);
 }

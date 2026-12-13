@@ -165,4 +165,52 @@ public enum Key
 
     /// <summary>The X key, which with Control cuts.</summary>
     X = 52,
+
+    /// <summary>The J key.</summary>
+    J = 53,
+
+    /// <summary>The K key.</summary>
+    K = 54,
+
+    /// <summary>The L key.</summary>
+    L = 55,
+
+    /// <summary>The Q key.</summary>
+    Q = 56,
+
+    /// <summary>The R key.</summary>
+    R = 57,
+
+    /// <summary>The U key.</summary>
+    U = 58,
+
+    /// <summary>The 3 key on the main keys.</summary>
+    Digit3 = 59,
+
+    /// <summary>The 5 key on the main keys.</summary>
+    Digit5 = 60,
+
+    /// <summary>The 6 key on the main keys.</summary>
+    Digit6 = 61,
+
+    /// <summary>The 7 key on the main keys.</summary>
+    Digit7 = 62,
+
+    /// <summary>The 8 key on the main keys.</summary>
+    Digit8 = 63,
+
+    /// <summary>The 9 key on the main keys.</summary>
+    Digit9 = 64,
+
+    /// <summary>The F1 key, which by custom opens help.</summary>
+    F1 = 65,
+
+    /// <summary>The F8 key.</summary>
+    F8 = 66,
+
+    /// <summary>The F12 key.</summary>
+    F12 = 67,
+
+    /// <summary>The Insert key, the Help key on a Mac keyboard.</summary>
+    Insert = 68,
 }

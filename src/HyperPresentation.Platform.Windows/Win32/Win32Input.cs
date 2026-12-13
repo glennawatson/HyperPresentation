@@ -157,6 +157,22 @@ internal static class Win32Input
         [0x78] = Key.F9,
         [0x79] = Key.F10,
         [0x5D] = Key.Menu,
+        [0x4A] = Key.J,
+        [0x4B] = Key.K,
+        [0x4C] = Key.L,
+        [0x51] = Key.Q,
+        [0x52] = Key.R,
+        [0x55] = Key.U,
+        [0x33] = Key.Digit3,
+        [0x35] = Key.Digit5,
+        [0x36] = Key.Digit6,
+        [0x37] = Key.Digit7,
+        [0x38] = Key.Digit8,
+        [0x39] = Key.Digit9,
+        [0x70] = Key.F1,
+        [0x77] = Key.F8,
+        [0x7B] = Key.F12,
+        [0x2D] = Key.Insert,
     };
 
     /// <summary>Finds the app key of a virtual key code.</summary>

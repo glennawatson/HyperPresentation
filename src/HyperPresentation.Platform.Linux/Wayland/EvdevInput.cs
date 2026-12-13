@@ -167,6 +167,22 @@ internal static class EvdevInput
         [0x43] = Key.F9,
         [0x44] = Key.F10,
         [0x7F] = Key.Menu,
+        [0x24] = Key.J,
+        [0x25] = Key.K,
+        [0x26] = Key.L,
+        [0x10] = Key.Q,
+        [0x13] = Key.R,
+        [0x16] = Key.U,
+        [0x04] = Key.Digit3,
+        [0x06] = Key.Digit5,
+        [0x07] = Key.Digit6,
+        [0x08] = Key.Digit7,
+        [0x09] = Key.Digit8,
+        [0x0A] = Key.Digit9,
+        [0x3B] = Key.F1,
+        [0x42] = Key.F8,
+        [0x58] = Key.F12,
+        [0x6E] = Key.Insert,
     };
 
     /// <summary>Gets the character of each key code without Shift, by position on a US keyboard, with 0 for keys that type nothing.</summary>

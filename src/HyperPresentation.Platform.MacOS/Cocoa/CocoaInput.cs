@@ -166,6 +166,22 @@ internal static class CocoaInput
         [0x62] = Key.F7,
         [0x65] = Key.F9,
         [0x6D] = Key.F10,
+        [0x26] = Key.J,
+        [0x28] = Key.K,
+        [0x25] = Key.L,
+        [0x0C] = Key.Q,
+        [0x0F] = Key.R,
+        [0x20] = Key.U,
+        [0x14] = Key.Digit3,
+        [0x17] = Key.Digit5,
+        [0x16] = Key.Digit6,
+        [0x1A] = Key.Digit7,
+        [0x1C] = Key.Digit8,
+        [0x19] = Key.Digit9,
+        [0x7A] = Key.F1,
+        [0x64] = Key.F8,
+        [0x6F] = Key.F12,
+        [0x72] = Key.Insert,
     };
 
     /// <summary>Finds the app key of a key code.</summary>

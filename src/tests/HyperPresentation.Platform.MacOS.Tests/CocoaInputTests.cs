@@ -83,6 +83,29 @@ public sealed class CocoaInputTests
     [Arguments((ushort)0x6D, Key.F10)]
     public async Task KeyCodeFindsItsKey(ushort code, Key expected) => await Assert.That(CocoaInput.ToKey(code)).IsEqualTo(expected);
 
+    /// <summary>Each letter, figure and function key a shortcut or access key may use comes from its key code.</summary>
+    /// <param name="code">The key code.</param>
+    /// <param name="expected">The key.</param>
+    /// <returns>A task.</returns>
+    [Test]
+    [Arguments((ushort)0x26, Key.J)]
+    [Arguments((ushort)0x28, Key.K)]
+    [Arguments((ushort)0x25, Key.L)]
+    [Arguments((ushort)0x0C, Key.Q)]
+    [Arguments((ushort)0x0F, Key.R)]
+    [Arguments((ushort)0x20, Key.U)]
+    [Arguments((ushort)0x14, Key.Digit3)]
+    [Arguments((ushort)0x17, Key.Digit5)]
+    [Arguments((ushort)0x16, Key.Digit6)]
+    [Arguments((ushort)0x1A, Key.Digit7)]
+    [Arguments((ushort)0x1C, Key.Digit8)]
+    [Arguments((ushort)0x19, Key.Digit9)]
+    [Arguments((ushort)0x7A, Key.F1)]
+    [Arguments((ushort)0x64, Key.F8)]
+    [Arguments((ushort)0x6F, Key.F12)]
+    [Arguments((ushort)0x72, Key.Insert)]
+    public Task MoreKeyCodesFindTheirKeys(ushort code, Key expected) => KeyCodeFindsItsKey(code, expected);
+
     /// <summary>A key code the app has no use for is the other key.</summary>
     /// <param name="code">A key code with no key.</param>
     /// <returns>A task.</returns>
