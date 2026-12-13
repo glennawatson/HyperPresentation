@@ -8,7 +8,7 @@ using HyperPresentation.Core.Accessibility;
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>Maps the app's roles and landmark kinds to what UI Automation calls them.</summary>
-internal static class UiaRoles
+public static class UiaRoles
 {
     /// <summary>The landmark number of a landmark with no standard kind.</summary>
     private const int CustomLandmark = 80_000;
@@ -84,13 +84,13 @@ internal static class UiaRoles
     /// <param name="role">The role.</param>
     /// <returns>The control type.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static UiaControlType ControlTypeOf(AccessibleRole role) =>
+    public static UiaControlType ControlTypeOf(AccessibleRole role) =>
         (uint)role < (uint)ControlTypes.Length ? ControlTypes[(int)role] : UiaControlType.Custom;
 
     /// <summary>Gets the UI Automation number of a landmark kind.</summary>
     /// <param name="landmark">The kind, such as "main".</param>
     /// <returns>The number.</returns>
-    internal static int LandmarkNumber(string landmark) =>
+    public static int LandmarkNumber(string landmark) =>
         landmark switch
         {
             "main" => MainLandmark,
@@ -104,5 +104,5 @@ internal static class UiaRoles
     /// <param name="level">The level from 1.</param>
     /// <returns>The number.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static int HeadingLevelNumber(int level) => FirstHeadingLevel + Math.Clamp(level, 1, MaxHeadingLevel) - 1;
+    public static int HeadingLevelNumber(int level) => FirstHeadingLevel + Math.Clamp(level, 1, MaxHeadingLevel) - 1;
 }

@@ -6,7 +6,7 @@ namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>How UI Automation treats a provider.</summary>
 [Flags]
-internal enum ProviderOptions
+public enum ProviderOptions
 {
     /// <summary>No options are set.</summary>
     None = 0,

@@ -8,7 +8,7 @@ using HyperPresentation.Core.Input;
 namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Turns Windows virtual key codes and mouse key state into the app's own input types.</summary>
-internal static class Win32Input
+public static class Win32Input
 {
     /// <summary>The virtual key code of Backspace.</summary>
     private const uint BackKey = 0x08;
@@ -179,12 +179,12 @@ internal static class Win32Input
     /// <param name="virtualKey">The virtual key code.</param>
     /// <returns>The key, or <see cref="Key.Other"/> for a key the app has no use for.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static Key ToKey(uint virtualKey) => AppKeys.GetValueOrDefault(virtualKey);
+    public static Key ToKey(uint virtualKey) => AppKeys.GetValueOrDefault(virtualKey);
 
     /// <summary>Turns the mouse key state of a mouse message into the buttons held.</summary>
     /// <param name="keyState">The first parameter of the message.</param>
     /// <returns>The buttons.</returns>
-    internal static PointerButtons ToHeldButtons(nuint keyState) =>
+    public static PointerButtons ToHeldButtons(nuint keyState) =>
         ((keyState & LeftHeld) != 0 ? PointerButtons.Left : PointerButtons.None)
         | ((keyState & MiddleHeld) != 0 ? PointerButtons.Middle : PointerButtons.None)
         | ((keyState & RightHeld) != 0 ? PointerButtons.Right : PointerButtons.None);

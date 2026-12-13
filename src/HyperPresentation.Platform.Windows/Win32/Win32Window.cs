@@ -217,6 +217,40 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <summary>Gets the native window handle (HWND), for code that talks to the shell or UI Automation about this window.</summary>
     public long WindowHandle => _window;
 
+    /// <summary>Checks that Windows made the window, releasing the handle that would have found it when it did not.</summary>
+    /// <param name="window">What CreateWindowEx returned: 0 when it failed.</param>
+    /// <param name="self">The handle the window procedure would have used to find the window.</param>
+    /// <returns>The window.</returns>
+    /// <exception cref="PlatformNotSupportedException">Windows could not create the window.</exception>
+    public static long Created(nint window, GCHandle self)
+    {
+        if (window != 0)
+        {
+            return window;
+        }
+
+        self.Free();
+        throw new PlatformNotSupportedException("Windows could not create the window.");
+    }
+
+    /// <summary>Gets the backend of a window that finished opening.</summary>
+    /// <param name="backend">The backend, which is <see langword="null"/> only while Windows still sends messages from inside CreateWindowEx.</param>
+    /// <returns>The backend.</returns>
+    /// <exception cref="InvalidOperationException">The window is not open yet.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IRenderBackend Opened(IRenderBackend? backend) => backend ?? throw new InvalidOperationException("The window is not open yet.");
+
+    /// <summary>Resizes the backend, when there is one yet: Windows sends the first size from inside CreateWindowEx, before it exists.</summary>
+    /// <param name="backend">The backend, or <see langword="null"/>.</param>
+    /// <param name="size">The new size.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Resize(IRenderBackend? backend, SurfaceSize size) => backend?.Resize(size);
+
+    /// <summary>Disposes the backend, when the window got as far as making one.</summary>
+    /// <param name="backend">The backend, or <see langword="null"/>.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Release(IRenderBackend? backend) => backend?.Dispose();
+
     /// <inheritdoc/>
     public IObservable<string[]> PickPaths(FilePickerRequest request)
     {
@@ -366,40 +400,6 @@ public sealed unsafe class Win32Window : IPlatformWindow
         _ = NativeMethods.DestroyWindow((nint)_window);
         _self.Free();
     }
-
-    /// <summary>Checks that Windows made the window, releasing the handle that would have found it when it did not.</summary>
-    /// <param name="window">What CreateWindowEx returned: 0 when it failed.</param>
-    /// <param name="self">The handle the window procedure would have used to find the window.</param>
-    /// <returns>The window.</returns>
-    /// <exception cref="PlatformNotSupportedException">Windows could not create the window.</exception>
-    internal static long Created(nint window, GCHandle self)
-    {
-        if (window != 0)
-        {
-            return window;
-        }
-
-        self.Free();
-        throw new PlatformNotSupportedException("Windows could not create the window.");
-    }
-
-    /// <summary>Gets the backend of a window that finished opening.</summary>
-    /// <param name="backend">The backend, which is <see langword="null"/> only while Windows still sends messages from inside CreateWindowEx.</param>
-    /// <returns>The backend.</returns>
-    /// <exception cref="InvalidOperationException">The window is not open yet.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static IRenderBackend Opened(IRenderBackend? backend) => backend ?? throw new InvalidOperationException("The window is not open yet.");
-
-    /// <summary>Resizes the backend, when there is one yet: Windows sends the first size from inside CreateWindowEx, before it exists.</summary>
-    /// <param name="backend">The backend, or <see langword="null"/>.</param>
-    /// <param name="size">The new size.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Resize(IRenderBackend? backend, SurfaceSize size) => backend?.Resize(size);
-
-    /// <summary>Disposes the backend, when the window got as far as making one.</summary>
-    /// <param name="backend">The backend, or <see langword="null"/>.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Release(IRenderBackend? backend) => backend?.Dispose();
 
     /// <summary>The window procedure shared by every window of the class.</summary>
     /// <param name="window">The window.</param>

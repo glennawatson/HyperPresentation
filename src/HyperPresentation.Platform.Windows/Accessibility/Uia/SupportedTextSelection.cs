@@ -5,7 +5,7 @@
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>How much of a text a user can select.</summary>
-internal enum SupportedTextSelection
+public enum SupportedTextSelection
 {
     /// <summary>Nothing can be selected.</summary>
     None = 0,

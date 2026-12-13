@@ -7,13 +7,13 @@ using HyperPresentation.Core.Accessibility;
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>Decides which UI Automation patterns an element offers, from the actions and text it lists.</summary>
-internal static class UiaPatterns
+public static class UiaPatterns
 {
     /// <summary>Checks whether an element offers a pattern.</summary>
     /// <param name="pattern">The pattern, a <see cref="UiaPatternId"/>.</param>
     /// <param name="node">The element.</param>
     /// <returns>Whether it does.</returns>
-    internal static bool Offers(int pattern, AccessibleNode node) =>
+    public static bool Offers(int pattern, AccessibleNode node) =>
         (UiaPatternId)pattern switch
         {
             UiaPatternId.Invoke => HasAction(node, AccessibleActions.Click),
@@ -29,7 +29,7 @@ internal static class UiaPatterns
     /// <param name="node">The element.</param>
     /// <param name="action">The action's name.</param>
     /// <returns>The index in the element's actions, or -1 when it has no such action.</returns>
-    internal static int IndexOf(AccessibleNode node, string action)
+    public static int IndexOf(AccessibleNode node, string action)
     {
         for (var index = 0; index < node.Actions.Length; index++)
         {

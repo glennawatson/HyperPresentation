@@ -9,7 +9,7 @@ namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Shows the system's message box, whose buttons Windows writes in the user's language and orders its own way.</summary>
 [SupportedOSPlatform("windows")]
-internal static class Win32MessageBox
+public static class Win32MessageBox
 {
     /// <summary>The OK button chosen.</summary>
     private const int ChoseOk = 1;
@@ -30,7 +30,7 @@ internal static class Win32MessageBox
     /// <param name="owner">The owner window.</param>
     /// <param name="request">The message.</param>
     /// <returns>The button chosen.</returns>
-    internal static MessageResult Show(nint owner, MessageRequest request)
+    public static MessageResult Show(nint owner, MessageRequest request)
     {
         var type = ButtonFlags[(int)request.Buttons & 0x03] | IconFlags[(int)request.Kind & 0x03];
         var chosen = NativeMethods.MessageBox(owner, request.Message, request.Title, type);

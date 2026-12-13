@@ -14,4 +14,4 @@ namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 /// <param name="Height">The height.</param>
 [StructLayout(LayoutKind.Sequential)]
 [DebuggerDisplay("UiaRect: {Left}, {Top}, {Width} x {Height}")]
-internal readonly record struct UiaRect(double Left, double Top, double Width, double Height);
+public readonly record struct UiaRect(double Left, double Top, double Width, double Height);

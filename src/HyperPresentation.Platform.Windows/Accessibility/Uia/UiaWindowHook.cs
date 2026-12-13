@@ -15,7 +15,7 @@ namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 /// Any failure passes the request on to the window's own procedure, so a screen reader still gets the UI framework's elements.
 /// </summary>
 [DebuggerDisplay("UiaWindowHook: {_window}")]
-internal sealed unsafe class UiaWindowHook : IDisposable
+public sealed unsafe class UiaWindowHook : IDisposable
 {
     /// <summary>The message a window gets when something asks for its accessible object.</summary>
     private const uint GetObjectMessage = 0x003D;
@@ -55,6 +55,26 @@ internal sealed unsafe class UiaWindowHook : IDisposable
         _gone = gone;
     }
 
+    /// <summary>Puts the hook in front of a window's procedure. Call it on the window's own thread.</summary>
+    /// <param name="window">The window's number.</param>
+    /// <param name="elements">The elements to answer with.</param>
+    /// <param name="gone">Called once the window has gone.</param>
+    /// <returns>The hook, or <see langword="null"/> when Windows refused it.</returns>
+    public static UiaWindowHook? Install(long window, UiaElements elements, Action<long> gone)
+    {
+        var hook = new UiaWindowHook(window, elements, gone);
+        hook._self = GCHandle.Alloc(hook);
+        if (NativeMethods.SetWindowSubclass((nint)window, &SubclassProcedure, SubclassId, (nuint)GCHandle.ToIntPtr(hook._self)) == 0)
+        {
+            hook._self.Free();
+            return null;
+        }
+
+        // A screen reader that already asked the window for its elements holds the UI framework's; make it ask again.
+        _ = NativeMethods.UiaReturnRawElementProvider((nint)window, 0, 0, 0);
+        return hook;
+    }
+
     /// <inheritdoc/>
     public void Dispose()
     {
@@ -71,26 +91,6 @@ internal sealed unsafe class UiaWindowHook : IDisposable
         {
             Release();
         }
-    }
-
-    /// <summary>Puts the hook in front of a window's procedure. Call it on the window's own thread.</summary>
-    /// <param name="window">The window's number.</param>
-    /// <param name="elements">The elements to answer with.</param>
-    /// <param name="gone">Called once the window has gone.</param>
-    /// <returns>The hook, or <see langword="null"/> when Windows refused it.</returns>
-    internal static UiaWindowHook? Install(long window, UiaElements elements, Action<long> gone)
-    {
-        var hook = new UiaWindowHook(window, elements, gone);
-        hook._self = GCHandle.Alloc(hook);
-        if (NativeMethods.SetWindowSubclass((nint)window, &SubclassProcedure, SubclassId, (nuint)GCHandle.ToIntPtr(hook._self)) == 0)
-        {
-            hook._self.Free();
-            return null;
-        }
-
-        // A screen reader that already asked the window for its elements holds the UI framework's; make it ask again.
-        _ = NativeMethods.UiaReturnRawElementProvider((nint)window, 0, 0, 0);
-        return hook;
     }
 
     /// <summary>Gets the logger of the hook a subclass call carries, or one that writes nothing when the hook is gone.</summary>

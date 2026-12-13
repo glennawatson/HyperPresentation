@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using HyperPresentation.Windowing.Windows;
@@ -13,7 +14,8 @@ namespace HyperPresentation.Platform.Windows.Shell;
 /// the strings while it is open, so they are kept until this is disposed.
 /// </summary>
 [SupportedOSPlatform("windows")]
-internal sealed unsafe class FileTypes : IDisposable
+[DebuggerDisplay("FileTypes: {_held.Count} native blocks held")]
+public sealed unsafe class FileTypes : IDisposable
 {
     /// <summary>The IFileDialog.SetFileTypes slot.</summary>
     private const int SetFileTypes = 4;
@@ -24,22 +26,11 @@ internal sealed unsafe class FileTypes : IDisposable
     /// <summary>The native strings and the array, freed on disposal.</summary>
     private readonly List<nint> _held = [];
 
-    /// <inheritdoc/>
-    public void Dispose()
-    {
-        foreach (var held in _held)
-        {
-            Marshal.FreeHGlobal(held);
-        }
-
-        _held.Clear();
-    }
-
     /// <summary>Gives a dialog the kinds of file it offers.</summary>
     /// <param name="dialog">The IFileDialog.</param>
     /// <param name="filters">The kinds of file; empty offers every file.</param>
     /// <returns>What holds the strings until the dialog closes.</returns>
-    internal static FileTypes Set(nint dialog, IReadOnlyList<FileFilter> filters)
+    public static FileTypes Set(nint dialog, IReadOnlyList<FileFilter> filters)
     {
         var types = new FileTypes();
         if (filters.Count == 0)
@@ -59,6 +50,17 @@ internal sealed unsafe class FileTypes : IDisposable
         var call = (delegate* unmanaged[Stdcall]<nint, uint, nint*, int>)(*(nint**)dialog)[SetFileTypes];
         Marshal.ThrowExceptionForHR(call(dialog, (uint)filters.Count, specs));
         return types;
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        foreach (var held in _held)
+        {
+            Marshal.FreeHGlobal(held);
+        }
+
+        _held.Clear();
     }
 
     /// <summary>Copies a string to native memory that lives until disposal.</summary>

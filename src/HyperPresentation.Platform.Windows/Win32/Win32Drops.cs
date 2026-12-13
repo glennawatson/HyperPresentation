@@ -5,7 +5,7 @@
 namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Reads the files out of a drop, which Windows hands over as a handle.</summary>
-internal static unsafe class Win32Drops
+public static unsafe class Win32Drops
 {
     /// <summary>The index that asks for the number of files instead of one of them.</summary>
     private const uint Count = 0xFFFFFFFF;
@@ -13,7 +13,7 @@ internal static unsafe class Win32Drops
     /// <summary>Reads every path of a drop and lets the drop go.</summary>
     /// <param name="drop">The handle from the drop message.</param>
     /// <returns>The paths of the files dropped.</returns>
-    internal static string[] Read(nint drop)
+    public static string[] Read(nint drop)
     {
         var files = NativeMethods.DragQueryFile(drop, Count, null, 0);
         var paths = new string[files];

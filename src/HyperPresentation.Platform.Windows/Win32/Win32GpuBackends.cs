@@ -12,13 +12,13 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Starts the graphics backend a Windows window draws with, in the order the user's choice asks for, so a choice the system cannot use falls to the next one.</summary>
-internal static class Win32GpuBackends
+public static class Win32GpuBackends
 {
     /// <summary>Starts the first graphics backend that works, following the preference. Direct3D 11 is the default because it runs on every Windows GPU driver.</summary>
     /// <param name="preference">The choice of the settings.</param>
     /// <param name="window">The native window handle.</param>
     /// <returns>The backend, or <see langword="null"/> when none could start, so the caller uses the processor.</returns>
-    internal static IRenderBackend? Start(RenderBackendPreference preference, nint window) => preference switch
+    public static IRenderBackend? Start(RenderBackendPreference preference, nint window) => preference switch
     {
         RenderBackendPreference.Direct3D12 => Direct3D12(window) ?? Direct3D11(window) ?? (IRenderBackend?)Vulkan(window),
         RenderBackendPreference.Vulkan => Vulkan(window) ?? Direct3D11(window) ?? (IRenderBackend?)Direct3D12(window),
@@ -30,21 +30,21 @@ internal static class Win32GpuBackends
     /// <returns><see langword="true"/> for a missing device, a missing d3d12.dll or a missing entry point in it.</returns>
     /// <remarks>Windows before version 10 has no d3d12.dll, and a GPU without a Direct3D 12 driver fails to make a device.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool MeansNoDirect3D12(Exception error) => error is InvalidOperationException or DllNotFoundException or EntryPointNotFoundException;
+    public static bool MeansNoDirect3D12(Exception error) => error is InvalidOperationException or DllNotFoundException or EntryPointNotFoundException;
 
     /// <summary>Attaches Vulkan to the window, when the machine has a Vulkan driver.</summary>
     /// <param name="context">The Vulkan context, or <see langword="null"/> when the machine has no driver.</param>
     /// <param name="window">The native window handle.</param>
     /// <returns>The backend, or <see langword="null"/> when there is no driver or it cannot present to a Windows window.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static VulkanRenderBackend? Vulkan(VulkanContext? context, nint window) => WhenMade(context, window, Attach);
+    public static VulkanRenderBackend? Vulkan(VulkanContext? context, nint window) => WhenMade(context, window, Attach);
 
     /// <summary>Keeps something made when it is usable, and disposes it when it is not, such as a backend that cannot present to a window.</summary>
     /// <typeparam name="T">What was made.</typeparam>
     /// <param name="made">What was made, which this owns when it is not kept.</param>
     /// <param name="usable">Whether it can be used.</param>
     /// <returns>What was made, or <see langword="null"/> once it is disposed.</returns>
-    internal static T? KeptIf<T>(T made, bool usable)
+    public static T? KeptIf<T>(T made, bool usable)
         where T : class, IDisposable
     {
         ArgumentNullException.ThrowIfNull(made);
@@ -65,7 +65,7 @@ internal static class Win32GpuBackends
     /// <param name="state">The rest of the use's arguments.</param>
     /// <param name="use">The use.</param>
     /// <returns>What the use gives, or <see langword="null"/> when nothing was made.</returns>
-    internal static TResult? WhenMade<TMade, TState, TResult>(TMade? made, TState state, Func<TMade, TState, TResult?> use)
+    public static TResult? WhenMade<TMade, TState, TResult>(TMade? made, TState state, Func<TMade, TState, TResult?> use)
         where TMade : class
         where TResult : class => made is null ? null : use(made, state);
 

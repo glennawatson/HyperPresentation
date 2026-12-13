@@ -5,7 +5,7 @@
 namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Makes a window fill the screen it is on with nothing round it, and puts it back as it was.</summary>
-internal static unsafe class Win32FullScreen
+public static unsafe class Win32FullScreen
 {
     /// <summary>The index of the window style in the window's long values.</summary>
     private const int StyleIndex = -16;
@@ -37,7 +37,7 @@ internal static unsafe class Win32FullScreen
     /// <summary>Makes the window fill its screen.</summary>
     /// <param name="window">The window.</param>
     /// <returns>Where the window was and how it looked, to put it back with.</returns>
-    internal static Win32Placement Enter(nint window)
+    public static Win32Placement Enter(nint window)
     {
         var style = NativeMethods.GetWindowLongPtr(window, StyleIndex);
         int* rect = stackalloc int[RectInts];
@@ -57,7 +57,7 @@ internal static unsafe class Win32FullScreen
     /// <param name="read">What GetMonitorInfo returned: 0 when it could not read the screen.</param>
     /// <param name="screen">The screen's left, top, right and bottom, read only when <paramref name="read"/> is not 0.</param>
     /// <returns><see langword="true"/> when the window now fills its screen.</returns>
-    internal static bool FillScreen(nint window, nint style, int read, int* screen)
+    public static bool FillScreen(nint window, nint style, int read, int* screen)
     {
         if (read == 0)
         {
@@ -72,7 +72,7 @@ internal static unsafe class Win32FullScreen
     /// <summary>Puts the window back as it was before it filled the screen.</summary>
     /// <param name="window">The window.</param>
     /// <param name="before">Where the window was and how it looked.</param>
-    internal static void Leave(nint window, Win32Placement before)
+    public static void Leave(nint window, Win32Placement before)
     {
         _ = NativeMethods.SetWindowLongPtr(window, StyleIndex, (nint)before.Style);
         _ = NativeMethods.SetWindowPos(window, 0, before.X, before.Y, before.Width, before.Height, FrameChanged);

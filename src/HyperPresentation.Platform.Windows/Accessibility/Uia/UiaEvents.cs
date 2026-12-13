@@ -16,7 +16,7 @@ namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 /// children of an element come in bursts when a page is rebuilt, so they are gathered and sent once for each parent.
 /// </summary>
 [DebuggerDisplay("UiaEvents")]
-internal sealed class UiaEvents : IDisposable
+public sealed class UiaEvents : IDisposable
 {
     /// <summary>The UI Automation notification kind for something that fits no other kind.</summary>
     private const int NotificationKindOther = 4;
@@ -60,14 +60,10 @@ internal sealed class UiaEvents : IDisposable
     /// <param name="elements">The elements events are raised for.</param>
     private UiaEvents(UiaElements elements) => _elements = elements;
 
-    /// <inheritdoc/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Dispose() => Stop(_subscription, _flush);
-
     /// <summary>Starts raising events for the changes of a tree.</summary>
     /// <param name="elements">The elements events are raised for.</param>
     /// <returns>The events, to dispose when the elements are no longer served.</returns>
-    internal static UiaEvents Start(UiaElements elements)
+    public static UiaEvents Start(UiaElements elements)
     {
         var events = new UiaEvents(elements);
         events._flush = new(static state => ((UiaEvents)state!).SendStructureChanges(), events, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -80,7 +76,7 @@ internal sealed class UiaEvents : IDisposable
     /// <summary>Stops listening to the tree and sending structure changes, for whichever of the two was started.</summary>
     /// <param name="subscription">The subscription to the tree, or <see langword="null"/>.</param>
     /// <param name="flush">The timer that sends structure changes, or <see langword="null"/>.</param>
-    internal static void Stop(IDisposable? subscription, IDisposable? flush)
+    public static void Stop(IDisposable? subscription, IDisposable? flush)
     {
         subscription?.Dispose();
         flush?.Dispose();
@@ -89,14 +85,14 @@ internal sealed class UiaEvents : IDisposable
     /// <summary>Starts the wait before the gathered structure changes are sent, once the timer is made.</summary>
     /// <param name="flush">The timer, or <see langword="null"/>.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Gather(Timer? flush) => _ = flush?.Change(GatherPeriod, Timeout.InfiniteTimeSpan);
+    public static void Gather(Timer? flush) => _ = flush?.Change(GatherPeriod, Timeout.InfiniteTimeSpan);
 
     /// <summary>Raises a notification, unless this version of Windows has no way to.</summary>
     /// <typeparam name="TState">The type of what the raise needs.</typeparam>
     /// <param name="state">What the raise needs.</param>
     /// <param name="raise">The raise.</param>
     /// <returns><see langword="true"/> when the notification was raised.</returns>
-    internal static bool RaiseIfSupported<TState>(TState state, Action<TState> raise)
+    public static bool RaiseIfSupported<TState>(TState state, Action<TState> raise)
     {
         try
         {
@@ -110,10 +106,14 @@ internal sealed class UiaEvents : IDisposable
         }
     }
 
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => Stop(_subscription, _flush);
+
     /// <summary>Sends the events for one change, given whether a client is listening.</summary>
     /// <param name="change">The change.</param>
     /// <param name="listening">Whether a UI Automation client is listening.</param>
-    internal void Apply(AccessibleChange change, bool listening)
+    public void Apply(AccessibleChange change, bool listening)
     {
         if (change.Kind == AccessibleChangeKind.Removed)
         {

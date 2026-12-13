@@ -10,6 +10,7 @@ using HyperPresentation.Platform.Linux.Wayland;
 using HyperPresentation.Platform.Linux.X11;
 using HyperPresentation.Platform.Windows;
 using HyperPresentation.Platform.Windows.Accessibility;
+using HyperPresentation.Platform.Windows.Accessibility.Uia;
 using HyperPresentation.Platform.Windows.Shell;
 using HyperPresentation.Platform.Windows.Win32;
 using HyperPresentation.Rendering.Direct3D;
@@ -118,6 +119,28 @@ namespace HyperPresentation.Windowing.Tests;
 [FuzzedElsewhere(typeof(WindowsAccessibilityServer), "Hosts UI Automation providers for a Win32 window on Windows only; WindowsPlatformTests drives it on Windows runners.")]
 [FuzzedElsewhere(typeof(CommonItemDialog), "Shows the Windows file dialog, which waits for a person; Win32DialogTests drives it with Win32DialogDriver on Windows runners.")]
 [FuzzedElsewhere(typeof(Win32Window), $"{OpensWindows}; the Win32Window tests drive it on Windows runners, and Win32MessageReaderFuzzTests reads any messages.")]
+[FuzzedElsewhere(typeof(UiaElements), "Holds the UI Automation providers of a tree; UiaElementsTests, UiaElementTests and UiaProviderTests serve scripted trees.")]
+[FuzzedElsewhere(typeof(UiaErrors), "Makes the errors UI Automation expects; UiaElementTests.GoneElement_FailsEveryCall checks their codes.")]
+[FuzzedElsewhere(typeof(UiaEvents), "Raises UI Automation events, which reach Windows; UiaEventsTests raises every change to a listening client on Windows runners.")]
+[FuzzedElsewhere(typeof(UiaNavigation), "Walks a tree; UiaNavigationTests moves in every direction over scripted trees, including elements that have gone.")]
+[FuzzedElsewhere(typeof(UiaPatterns), "Chooses the patterns an element offers; UiaPatternsTests and UiaProviderTests check each pattern against the element's actions.")]
+[FuzzedElsewhere(typeof(UiaProperties), "Reads the properties of an element; UiaPropertiesTests and UiaProviderTests check every property and state.")]
+[FuzzedElsewhere(typeof(UiaRect), "The bounds a provider gives UI Automation; UiaElementTests reads them from scripted elements.")]
+[FuzzedElsewhere(typeof(UiaRoles), "Maps roles to UI Automation numbers; UiaRolesFuzzTests maps any role, landmark name and heading level.")]
+[FuzzedElsewhere(typeof(UiaWindowHook), $"{OpensWindows}; UiaWindowHookTests and WindowsAccessibilityServerTests hook real windows on Windows runners.")]
+[FuzzedElsewhere(typeof(FileTypes), "Hands file kinds to the Windows file dialog, which waits for a person; Win32DialogTests offers them through Win32DialogDriver on Windows runners.")]
+[FuzzedElsewhere(typeof(Win32Clipboard), $"{OpensWindows}; Win32WindowLifecycleTests round-trips text and refuses a held clipboard on Windows runners.")]
+[FuzzedElsewhere(typeof(Win32ClipboardMemory), "Allocates clipboard memory; Win32WindowLifecycleTests replaces each call with Win32ClipboardStandIns to make it fail.")]
+[FuzzedElsewhere(typeof(Win32ColorChooser), "Shows the Windows colour dialog, which waits for a person; Win32DialogTests.ColorChooser_GivesTheColourOrNothing drives it on Windows runners.")]
+[FuzzedElsewhere(typeof(Win32Cursors), $"{OpensWindows}; Win32CursorsTests maps every cursor and checks the native structures, and Win32CursorsModifiersTests reads the keys down.")]
+[FuzzedElsewhere(typeof(Win32Drops), $"{OpensWindows}; Win32WindowMessageTests.DroppedFiles_AreReported drops files on a real window on Windows runners.")]
+[FuzzedElsewhere(typeof(Win32FullScreen), $"{OpensWindows}; Win32WindowLifecycleTests.FullScreen_EntersAndLeaves and Win32FullScreenTests drive it on Windows runners.")]
+[FuzzedElsewhere(typeof(Win32GpuBackends), $"{NeedsGpu} on Windows; Win32GpuBackendsTests starts every preference for a real window.")]
+[FuzzedElsewhere(typeof(Win32Input), "Reads Windows key codes; Win32InputFuzzTests reads any virtual key and any key state word.")]
+[FuzzedElsewhere(typeof(Win32MessageBox), "Shows the Windows message box, which waits for a person; Win32DialogTests.MessageBox_GivesTheButtonPressed drives it on Windows runners.")]
+[FuzzedElsewhere(typeof(Win32MessageReader), "Reads window messages; Win32MessageReaderFuzzTests reads any message with any parameters.")]
+[FuzzedElsewhere(typeof(Win32Placement), $"{OpensWindows}; Win32WindowLifecycleTests.FullScreen_EntersAndLeaves keeps and restores it on Windows runners.")]
+[FuzzedElsewhere(typeof(Win32WindowSize), $"{OpensWindows}; Win32WindowLifecycleTests.Window_TakesItsCommands resizes a real window on Windows runners.")]
 [FuzzedElsewhere(typeof(WindowsPlatform), $"{OpensWindows}; WindowsPlatformTests opens them on Windows runners.")]
 [FuzzedElsewhere(typeof(DmabufFrame), "Data handed between a Wayland window and the Vulkan backend, with no code of its own; VulkanDmabufChainTests passes real frames.")]
 [FuzzedElsewhere(typeof(VulkanContext), $"{NeedsGpu}; VulkanContextTests opens it where a Vulkan driver exists, including a software one.")]
