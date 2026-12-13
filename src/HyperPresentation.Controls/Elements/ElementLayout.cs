@@ -359,7 +359,7 @@ public static class ElementLayout
     /// <returns>The size.</returns>
     private static ControlSize MeasureCore(ControlLook look, IElement element, double width) => element switch
     {
-        TabView tabs => MeasureTabs(look, tabs),
+        TabView tabs => MeasureTabs(look, tabs, width),
         MenuItem item => ToolButtonPainter.Measure(look, item.Text),
         IPanel panel => ElementPanels.Measure(look, panel) ?? MeasurePanel(look, panel, width),
         Label label => LabelPainter.Measure(look, label.Text, label.Kind),
@@ -399,16 +399,18 @@ public static class ElementLayout
     /// <summary>Measures a tab view: its strip over its largest page, so it keeps one size whichever page is open.</summary>
     /// <param name="look">The look.</param>
     /// <param name="tabs">The view.</param>
+    /// <param name="available">The width the view has, which its pages wrap within.</param>
     /// <returns>The size.</returns>
-    private static ControlSize MeasureTabs(ControlLook look, TabView tabs)
+    private static ControlSize MeasureTabs(ControlLook look, TabView tabs, double available)
     {
         var strip = 0.0;
         var width = 0.0;
         var height = 0.0;
         var margin = look.Metrics.Margin;
+        var pageWidth = Math.Max(0, available - margin - margin);
         for (var i = 0; i < tabs.Children.Count; i++)
         {
-            var page = Measure(look, tabs.Children[i]);
+            var page = MeasureWithin(look, tabs.Children[i], pageWidth);
             strip += TabPainter.Measure(look, TabStrip.HeaderOf(tabs.Children[i]), TabStrip.IsClosable(tabs.Children[i])).Width;
             width = Math.Max(width, page.Width + margin + margin);
             height = Math.Max(height, page.Height + margin + margin);
@@ -557,7 +559,7 @@ public static class ElementLayout
     /// <summary>Gets whether a child is stretched across its panel.</summary>
     /// <param name="child">The child.</param>
     /// <param name="vertical">Whether the panel runs top to bottom.</param>
-    /// <returns><see langword="true"/> for fields, sliders, bars, separators and nested panels with no size asked for.</returns>
+    /// <returns><see langword="true"/> for nested panels, separators and, with no size asked for, fields across a column and views down a row.</returns>
     private static bool Stretches(IElement child, bool vertical)
     {
         if (!double.IsNaN(vertical ? child.Width : child.Height))
@@ -565,8 +567,13 @@ public static class ElementLayout
             return false;
         }
 
-        return child is IPanel or Separator || (vertical && StretchesAcross(child));
+        return child is IPanel or Separator || (vertical ? StretchesAcross(child) : FillsArea(child));
     }
+
+    /// <summary>Gets whether a control shows an area of content, such as a list or a page view, and so fills a row's height.</summary>
+    /// <param name="child">The control.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private static bool FillsArea(IElement child) => child is ListView or IRowView or Canvas or SheetView;
 
     /// <summary>Applies the size an element asks for in place of what it measured.</summary>
     /// <param name="element">The element.</param>
