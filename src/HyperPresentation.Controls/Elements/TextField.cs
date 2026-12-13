@@ -33,7 +33,7 @@ public sealed partial class TextField
     private int _caret;
 
     /// <summary>The dots last shown for a password.</summary>
-    private string _mask = string.Empty;
+    private string _bullets = string.Empty;
 
     /// <summary>The other end of the selection, in characters; the caret's place when nothing is selected.</summary>
     private int _anchor;
@@ -170,12 +170,12 @@ public sealed partial class TextField
                 return _text;
             }
 
-            if (_mask.Length != _text.Length)
+            if (_bullets.Length != _text.Length)
             {
-                _mask = new(MaskCharacter, _text.Length);
+                _bullets = new(MaskCharacter, _text.Length);
             }
 
-            return _mask;
+            return _bullets;
         }
     }
 
