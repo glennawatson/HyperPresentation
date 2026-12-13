@@ -13,7 +13,7 @@ namespace HyperPresentation.Windowing.Tests.Accessibility;
 public sealed class AtSpiAccessibleMethodsTests
 {
     /// <summary>The interface every element has.</summary>
-    private const string Accessible = AtSpiNames.AccessibleInterface;
+    private const string Accessible = "org.a11y.atspi.Accessible";
 
     /// <summary>The method that gets a role.</summary>
     private const string RoleMethod = "GetRole";

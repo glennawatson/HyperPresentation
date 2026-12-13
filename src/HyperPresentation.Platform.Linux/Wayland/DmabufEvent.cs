@@ -5,7 +5,7 @@
 namespace HyperPresentation.Platform.Linux.Wayland;
 
 /// <summary>What the GPU buffer pool did with a compositor event.</summary>
-internal enum DmabufEvent
+public enum DmabufEvent
 {
     /// <summary>The event was not for the pool.</summary>
     None = 0,

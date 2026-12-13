@@ -10,7 +10,7 @@ namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 /// Describes each AT-SPI interface the server offers, with the signature of every method and property. Screen readers do not ask for
 /// this, but D-Bus tools such as <c>busctl</c> and <c>d-feet</c> do, and they cannot call a method they cannot find in it.
 /// </summary>
-internal static class AtSpiIntrospection
+public static class AtSpiIntrospection
 {
     /// <summary>The signature of a reference to an element.</summary>
     private const string Reference = "(so)";
@@ -124,12 +124,12 @@ internal static class AtSpiIntrospection
     /// <summary>Gets the members of an interface.</summary>
     /// <param name="interfaceName">The interface.</param>
     /// <returns>The members, or an empty array for an interface the server does not describe.</returns>
-    internal static AtSpiMember[] MembersOf(string interfaceName) => Members.TryGetValue(interfaceName, out var members) ? members : [];
+    public static AtSpiMember[] MembersOf(string interfaceName) => Members.TryGetValue(interfaceName, out var members) ? members : [];
 
     /// <summary>Writes the introspection XML of one interface as UTF-8.</summary>
     /// <param name="interfaceName">The interface.</param>
     /// <returns>The XML.</returns>
-    internal static ReadOnlyMemory<byte> Describe(string interfaceName)
+    public static ReadOnlyMemory<byte> Describe(string interfaceName)
     {
         var xml = new StringBuilder();
         _ = xml.Append("<interface name=\"").Append(interfaceName).Append("\">");

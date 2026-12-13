@@ -198,7 +198,7 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     public IObservable<string[]> FileDrops => _clipboard.Drops;
 
     /// <summary>Gets the GPU buffers the window shows, or <see langword="null"/> when the compositor has no zwp_linux_dmabuf_v1.</summary>
-    internal WaylandDmabufPool? Dmabuf => _dmabuf;
+    public WaylandDmabufPool? Dmabuf => _dmabuf;
 
     /// <summary>Tells whether a Wayland compositor looks reachable, without opening a window.</summary>
     /// <returns><see langword="true"/> when WAYLAND_DISPLAY names a socket that exists.</returns>

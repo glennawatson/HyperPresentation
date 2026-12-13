@@ -10,8 +10,8 @@ namespace HyperPresentation.Platform.Linux.X11;
 /// <param name="Source">The window the drag came from, or 0 when no drag is over the window.</param>
 /// <param name="Accepts">Whether the drag offers files, which are the only thing the window takes.</param>
 [DebuggerDisplay("X11DropOffer: from {Source}, accepts {Accepts}")]
-internal readonly record struct X11DropOffer(long Source, bool Accepts)
+public readonly record struct X11DropOffer(long Source, bool Accepts)
 {
     /// <summary>Gets the state while no drag is over the window.</summary>
-    internal static X11DropOffer None => default;
+    public static X11DropOffer None => default;
 }

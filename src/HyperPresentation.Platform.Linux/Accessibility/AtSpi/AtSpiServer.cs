@@ -22,7 +22,7 @@ namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 /// answers requests about elements and sends events when the tree changes.
 /// </summary>
 [DebuggerDisplay("AtSpiServer: {_bus.UniqueName}")]
-internal sealed class AtSpiServer : IDisposable
+public sealed class AtSpiServer : IDisposable
 {
     /// <summary>How long the registry may take to accept the application.</summary>
     private static readonly TimeSpan EmbedTimeout = TimeSpan.FromSeconds(5);
@@ -54,24 +54,11 @@ internal sealed class AtSpiServer : IDisposable
         _changes = session.Tree.Changes.SubscribeSafe(change => AtSpiChanges.Apply(change, session.Tree, emitter), LogMessages.SignalFailures(session.Logger));
     }
 
-    /// <inheritdoc/>
-    public void Dispose()
-    {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0)
-        {
-            return;
-        }
-
-        _embedding.Dispose();
-        _changes.Dispose();
-        _bus.Dispose();
-    }
-
     /// <summary>Connects to the accessibility bus, answers requests and attaches to the registry, trying again if the registry is not there yet.</summary>
     /// <param name="tree">The elements to serve.</param>
     /// <param name="logger">The logger problems are reported to.</param>
     /// <returns>A cold signal giving once the server, or <see langword="null"/> when there is no accessibility bus.</returns>
-    internal static IObservable<AtSpiServer?> TryStart(IAccessibleTree tree, ILogger logger)
+    public static IObservable<AtSpiServer?> TryStart(IAccessibleTree tree, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(tree);
         ArgumentNullException.ThrowIfNull(logger);
@@ -87,7 +74,7 @@ internal sealed class AtSpiServer : IDisposable
     /// <param name="logger">The logger the failure is reported to.</param>
     /// <returns>The server, or <see langword="null"/> when the bus could not be reached.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static IObservable<AtSpiServer?> CarryOnUnconnected(IObservable<AtSpiServer?> connecting, DBusConnection bus, ILogger logger) =>
+    public static IObservable<AtSpiServer?> CarryOnUnconnected(IObservable<AtSpiServer?> connecting, DBusConnection bus, ILogger logger) =>
         connecting.Catch<AtSpiServer?, IOException>(ex => ConnectFailed(ex, bus, logger));
 
     /// <summary>Turns an attempt to attach to the registry that is refused, times out or loses the bus into a refusal to try again.</summary>
@@ -95,7 +82,7 @@ internal sealed class AtSpiServer : IDisposable
     /// <param name="logger">The logger a refused attempt is reported to.</param>
     /// <returns>Whether the registry accepted the application.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static IObservable<bool> CarryOnRefused(IObservable<bool> attempt, ILogger logger) =>
+    public static IObservable<bool> CarryOnRefused(IObservable<bool> attempt, ILogger logger) =>
         attempt
             .Catch<bool, DBusErrorException>(ex => NotAcceptedYet(ex, logger))
             .Catch<bool, TimeoutException>(ex => NotAcceptedYet(ex, logger))
@@ -109,10 +96,23 @@ internal sealed class AtSpiServer : IDisposable
     /// <param name="logger">The logger a failure is reported to.</param>
     /// <returns>The subscription, which stops the attempts when disposed.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static IDisposable Attach(IEnumerable<IObservable<bool>> attempts, ILogger logger) =>
+    public static IDisposable Attach(IEnumerable<IObservable<bool>> attempts, ILogger logger) =>
         LazySequence.Concat(attempts)
             .TakeWhile(static accepted => !accepted)
             .SubscribeSafe(static _ => { }, error => LogMessages.Failed(logger, error, "Attaching to the AT-SPI registry"));
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        _embedding.Dispose();
+        _changes.Dispose();
+        _bus.Dispose();
+    }
 
     /// <summary>Asks the session bus for the address of the accessibility bus.</summary>
     /// <param name="logger">The logger problems are reported to.</param>

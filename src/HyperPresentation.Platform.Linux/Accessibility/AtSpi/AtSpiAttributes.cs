@@ -11,7 +11,7 @@ namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 /// Builds the object attributes a screen reader reads beside the role: the heading level, the place in a set, the
 /// landmark kind and the toolkit. Orca takes <c>level</c>, <c>posinset</c> and <c>setsize</c> from these.
 /// </summary>
-internal static class AtSpiAttributes
+public static class AtSpiAttributes
 {
     /// <summary>The attribute that names the toolkit.</summary>
     private const string ToolkitKey = "toolkit";
@@ -34,7 +34,7 @@ internal static class AtSpiAttributes
     /// <summary>Gets the attributes of an element.</summary>
     /// <param name="node">The element.</param>
     /// <returns>The attributes.</returns>
-    internal static Dictionary<string, string> For(AccessibleNode node)
+    public static Dictionary<string, string> For(AccessibleNode node)
     {
         var attributes = new Dictionary<string, string>(StringComparer.Ordinal) { [ToolkitKey] = AtSpiNames.ToolkitName };
         AddHeading(node, attributes);

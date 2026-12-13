@@ -320,14 +320,14 @@ public sealed class AtSpiTextMethodsTests
     public async Task Application_ReportsTheToolkit()
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
-        const string Application = AtSpiNames.ApplicationInterface;
+        var application = AtSpiNames.ApplicationInterface;
 
-        var locale = await harness.CallAsync(AtSpiNames.RootPath, Application, "GetLocale", ReadString);
-        var address = await harness.CallAsync(AtSpiNames.RootPath, Application, "GetApplicationBusAddress", ReadString);
-        var toolkit = await harness.GetStringPropertyAsync(AtSpiNames.RootPath, Application, "ToolkitName");
-        var version = await harness.GetStringPropertyAsync(AtSpiNames.RootPath, Application, "AtspiVersion");
-        var process = await harness.GetIntPropertyAsync(AtSpiNames.RootPath, Application, "Id");
-        var appVersion = await harness.GetStringPropertyAsync(AtSpiNames.RootPath, Application, AtSpiNames.VersionProperty);
+        var locale = await harness.CallAsync(AtSpiNames.RootPath, application, "GetLocale", ReadString);
+        var address = await harness.CallAsync(AtSpiNames.RootPath, application, "GetApplicationBusAddress", ReadString);
+        var toolkit = await harness.GetStringPropertyAsync(AtSpiNames.RootPath, application, "ToolkitName");
+        var version = await harness.GetStringPropertyAsync(AtSpiNames.RootPath, application, "AtspiVersion");
+        var process = await harness.GetIntPropertyAsync(AtSpiNames.RootPath, application, "Id");
+        var appVersion = await harness.GetStringPropertyAsync(AtSpiNames.RootPath, application, AtSpiNames.VersionProperty);
 
         await Assert.That(locale).IsEqualTo(string.Empty);
         await Assert.That(address).IsEqualTo(string.Empty);

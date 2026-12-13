@@ -15,13 +15,13 @@ namespace HyperPresentation.Platform.Linux.X11;
 /// <param name="window">The window that owns the selection.</param>
 /// <param name="atoms">The atoms the clipboard uses.</param>
 [DebuggerDisplay("X11Clipboard: {_text.Length} bytes")]
-internal sealed unsafe class X11Clipboard(nint display, nint window, X11ClipboardAtoms atoms)
+public sealed unsafe class X11Clipboard(nint display, nint window, X11ClipboardAtoms atoms)
 {
     /// <summary>The XEvent type of a lost selection.</summary>
-    internal const int SelectionClearType = 29;
+    public static readonly int SelectionClearType = 29;
 
     /// <summary>The XEvent type of a request for the selection.</summary>
-    internal const int SelectionRequestType = 30;
+    public static readonly int SelectionRequestType = 30;
 
     /// <summary>The XEvent type of the answer to a request.</summary>
     private const int SelectionNotifyType = 31;
@@ -97,7 +97,7 @@ internal sealed unsafe class X11Clipboard(nint display, nint window, X11Clipboar
 
     /// <summary>Takes the clipboard with new text.</summary>
     /// <param name="text">The text.</param>
-    internal void SetText(string text)
+    public void SetText(string text)
     {
         _text = Encoding.UTF8.GetBytes(text);
         _owned = true;
@@ -106,7 +106,7 @@ internal sealed unsafe class X11Clipboard(nint display, nint window, X11Clipboar
     }
 
     /// <summary>Forgets the text after another application took the clipboard.</summary>
-    internal void Clear()
+    public void Clear()
     {
         _text = [];
         _owned = false;
@@ -114,7 +114,7 @@ internal sealed unsafe class X11Clipboard(nint display, nint window, X11Clipboar
 
     /// <summary>Reads the text on the clipboard. The owning application is asked and given a short time to answer.</summary>
     /// <returns>The text, or <see langword="null"/> when the clipboard holds no text or its owner does not answer in time.</returns>
-    internal string? GetText()
+    public string? GetText()
     {
         if (_owned)
         {
@@ -144,7 +144,7 @@ internal sealed unsafe class X11Clipboard(nint display, nint window, X11Clipboar
 
     /// <summary>Answers an application that asked for the clipboard.</summary>
     /// <param name="request">The XSelectionRequestEvent.</param>
-    internal void Answer(byte* request)
+    public void Answer(byte* request)
     {
         var requestor = *(nint*)(request + RequestorOffset);
         var target = *(nint*)(request + RequestTargetOffset);

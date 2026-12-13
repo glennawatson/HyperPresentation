@@ -6,4 +6,4 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 
 /// <summary>Receives one event while the connection is read.</summary>
 /// <param name="reader">The event, positioned at its first argument.</param>
-internal delegate void WaylandMessageHandler(ref WaylandMessageReader reader);
+public delegate void WaylandMessageHandler(ref WaylandMessageReader reader);

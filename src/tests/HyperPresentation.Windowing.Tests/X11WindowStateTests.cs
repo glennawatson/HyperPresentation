@@ -169,10 +169,10 @@ public sealed class X11WindowStateTests
     [Test]
     public async Task NativeFailures_AreHandled()
     {
-        await Assert.That(X11Window.PutImage(0, new(0, 0, 0, 0), 0, new(1, 1))).IsFalse();
-        await Assert.That(X11Window.OriginOf(0, PlaceX, PlaceY)).IsEqualTo(default(ScreenPoint));
+        await Assert.That(X11Display.PutImage(0, new(0, 0, 0, 0), 0, new(1, 1))).IsFalse();
+        await Assert.That(X11Display.OriginOf(0, PlaceX, PlaceY)).IsEqualTo(default(ScreenPoint));
         ScreenPoint placed = new(PlaceX, PlaceY);
-        await Assert.That(X11Window.OriginOf(1, PlaceX, PlaceY)).IsEqualTo(placed);
+        await Assert.That(X11Display.OriginOf(1, PlaceX, PlaceY)).IsEqualTo(placed);
     }
 
     /// <summary>Verifies a window that draws with the CPU lets go of a GPU it was handed and never used.</summary>
@@ -200,13 +200,13 @@ public sealed class X11WindowStateTests
     public async Task CloseDisplay_ClosesAnOpenConnection()
     {
         using var harness = await X11WindowHarness.StartAsync();
-        var display = X11Window.Open(harness.Name);
+        var display = X11Display.Open(harness.Name);
 
         await Assert.That(display).IsNotEqualTo(0);
         await Assert.That(() =>
         {
-            X11Window.CloseDisplay(display);
-            X11Window.CloseDisplay(0);
+            X11Display.Close(display);
+            X11Display.Close(0);
         }).ThrowsNothing();
     }
 

@@ -8,7 +8,8 @@ using System.Text;
 namespace HyperPresentation.Platform.Linux.Wayland;
 
 /// <summary>Reads one Wayland event from a span of bytes.</summary>
-internal ref struct WaylandMessageReader
+[System.Diagnostics.DebuggerDisplay("WaylandMessageReader: at {_position}")]
+public ref struct WaylandMessageReader
 {
     /// <summary>The Wayland word size in bytes.</summary>
     private const int Word = 4;
@@ -31,7 +32,7 @@ internal ref struct WaylandMessageReader
     /// <summary>Initializes a new instance of the <see cref="WaylandMessageReader"/> struct.</summary>
     /// <param name="header">The message head.</param>
     /// <param name="body">The bytes after the head.</param>
-    internal WaylandMessageReader(in WaylandHeader header, ReadOnlySpan<byte> body)
+    public WaylandMessageReader(in WaylandHeader header, ReadOnlySpan<byte> body)
     {
         Header = header;
         _body = body;
@@ -39,13 +40,13 @@ internal ref struct WaylandMessageReader
     }
 
     /// <summary>Gets the message head.</summary>
-    internal readonly WaylandHeader Header { get; }
+    public readonly WaylandHeader Header { get; }
 
     /// <summary>Tries to read a message head from the front of the stream.</summary>
     /// <param name="stream">The received bytes.</param>
     /// <param name="header">Receives the head.</param>
     /// <returns><see langword="true"/> when the whole message is present.</returns>
-    internal static bool TryReadHeader(ReadOnlySpan<byte> stream, out WaylandHeader header)
+    public static bool TryReadHeader(ReadOnlySpan<byte> stream, out WaylandHeader header)
     {
         header = default;
         if (stream.Length < WaylandHeader.Length)
@@ -66,7 +67,7 @@ internal ref struct WaylandMessageReader
 
     /// <summary>Reads an unsigned argument.</summary>
     /// <returns>The value.</returns>
-    internal uint ReadUInt()
+    public uint ReadUInt()
     {
         var value = BinaryPrimitives.ReadUInt32LittleEndian(_body[_position..]);
         _position += Word;
@@ -75,11 +76,11 @@ internal ref struct WaylandMessageReader
 
     /// <summary>Reads a signed argument.</summary>
     /// <returns>The value.</returns>
-    internal int ReadInt() => (int)ReadUInt();
+    public int ReadInt() => (int)ReadUInt();
 
     /// <summary>Reads a string argument.</summary>
     /// <returns>The string without its terminator, or <see langword="null"/> for a null string.</returns>
-    internal string? ReadString()
+    public string? ReadString()
     {
         var length = (int)ReadUInt();
         if (length == 0)
@@ -94,11 +95,11 @@ internal ref struct WaylandMessageReader
 
     /// <summary>Reads a fixed point argument, which holds 24 whole bits and 8 fraction bits.</summary>
     /// <returns>The value.</returns>
-    internal double ReadFixed() => ReadInt() / FixedScale;
+    public double ReadFixed() => ReadInt() / FixedScale;
 
     /// <summary>Skips an array argument, which the head does not use.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The array, with its padding, runs past the end of the message.</exception>
-    internal void SkipArray()
+    public void SkipArray()
     {
         // A length past the rest of the message is refused, as reading past it is, before padding it can wrap the length round.
         var length = ReadUInt();

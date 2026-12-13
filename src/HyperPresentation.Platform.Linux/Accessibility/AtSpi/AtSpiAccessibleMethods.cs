@@ -8,13 +8,13 @@ using HyperPresentation.Platform.Linux.DBus;
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
 /// <summary>Answers the methods and properties of <c>org.a11y.atspi.Accessible</c>, which every element has.</summary>
-internal static class AtSpiAccessibleMethods
+public static class AtSpiAccessibleMethods
 {
     /// <summary>The empty answer to a relation set request.</summary>
     private const string RelationSetSignature = "a(ua(so))";
 
     /// <summary>Gets the methods by name.</summary>
-    internal static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
+    public static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
     {
         ["GetRole"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyUInt32(AtSpiRoles.GetNumber(call.Node.Role)),
         ["GetRoleName"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyString(AtSpiRoles.GetName(call.Node.Role)),
@@ -30,7 +30,7 @@ internal static class AtSpiAccessibleMethods
     };
 
     /// <summary>Gets the properties by name.</summary>
-    internal static Dictionary<string, AtSpiProperty> Properties { get; } = new(StringComparer.Ordinal)
+    public static Dictionary<string, AtSpiProperty> Properties { get; } = new(StringComparer.Ordinal)
     {
         ["Name"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantString(call.Node.Name),
         ["Description"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantString(call.Node.Description),
@@ -44,7 +44,7 @@ internal static class AtSpiAccessibleMethods
     /// <param name="node">The element.</param>
     /// <param name="rootId">The number of the application element.</param>
     /// <returns>The interface names.</returns>
-    internal static List<string> InterfacesOf(AccessibleNode node, int rootId)
+    public static List<string> InterfacesOf(AccessibleNode node, int rootId)
     {
         var interfaces = new List<string> { AtSpiNames.AccessibleInterface, AtSpiNames.ComponentInterface };
         if (node.Id == rootId)

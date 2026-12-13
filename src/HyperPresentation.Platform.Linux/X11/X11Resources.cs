@@ -7,7 +7,7 @@ using System.Buffers.Text;
 namespace HyperPresentation.Platform.Linux.X11;
 
 /// <summary>Reads settings from the X resource text desktops keep on the root window, which they rewrite when the user changes a setting.</summary>
-internal static class X11Resources
+public static class X11Resources
 {
     /// <summary>Gets the name of the resource that holds the dots per inch of the display.</summary>
     private static ReadOnlySpan<byte> DpiName => "Xft.dpi:"u8;
@@ -15,7 +15,7 @@ internal static class X11Resources
     /// <summary>Finds the dots per inch the desktop set.</summary>
     /// <param name="resources">The resource text: one setting a line, as <c>name:</c>, white space and the value.</param>
     /// <returns>The dots per inch, or 0 when the text sets none.</returns>
-    internal static double ReadDpi(ReadOnlySpan<byte> resources)
+    public static double ReadDpi(ReadOnlySpan<byte> resources)
     {
         while (!resources.IsEmpty)
         {

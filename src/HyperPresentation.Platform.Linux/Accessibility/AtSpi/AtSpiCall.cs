@@ -9,13 +9,14 @@ using HyperPresentation.Platform.Linux.DBus;
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
 /// <summary>One request from a screen reader to one element, with the helpers that write the replies.</summary>
-internal readonly ref struct AtSpiCall
+[System.Diagnostics.DebuggerDisplay("AtSpiCall: element {Node.Id}")]
+public readonly ref struct AtSpiCall
 {
     /// <summary>Initializes a new instance of the <see cref="AtSpiCall"/> struct.</summary>
     /// <param name="session">The server the request came to.</param>
     /// <param name="node">The element the request is for.</param>
     /// <param name="request">The D-Bus call, which is answered once.</param>
-    internal AtSpiCall(AtSpiSession session, AccessibleNode node, DBusRequest request)
+    public AtSpiCall(AtSpiSession session, AccessibleNode node, DBusRequest request)
     {
         Session = session;
         Node = node;
@@ -23,17 +24,17 @@ internal readonly ref struct AtSpiCall
     }
 
     /// <summary>Gets the server the request came to.</summary>
-    internal AtSpiSession Session { get; }
+    public AtSpiSession Session { get; }
 
     /// <summary>Gets the element the request is for.</summary>
-    internal AccessibleNode Node { get; }
+    public AccessibleNode Node { get; }
 
     /// <summary>Gets the D-Bus call.</summary>
-    internal DBusRequest Request { get; }
+    public DBusRequest Request { get; }
 
     /// <summary>Replies with a string.</summary>
     /// <param name="value">The string.</param>
-    internal void ReplyString(string value)
+    public void ReplyString(string value)
     {
         using var writer = Request.CreateReplyWriter("s");
         writer.WriteString(value);
@@ -42,7 +43,7 @@ internal readonly ref struct AtSpiCall
 
     /// <summary>Replies with a 32 bit number.</summary>
     /// <param name="value">The number.</param>
-    internal void ReplyInt32(int value)
+    public void ReplyInt32(int value)
     {
         using var writer = Request.CreateReplyWriter("i");
         writer.WriteInt32(value);
@@ -51,7 +52,7 @@ internal readonly ref struct AtSpiCall
 
     /// <summary>Replies with an unsigned 32 bit number.</summary>
     /// <param name="value">The number.</param>
-    internal void ReplyUInt32(uint value)
+    public void ReplyUInt32(uint value)
     {
         using var writer = Request.CreateReplyWriter("u");
         writer.WriteUInt32(value);
@@ -60,7 +61,7 @@ internal readonly ref struct AtSpiCall
 
     /// <summary>Replies with a boolean.</summary>
     /// <param name="value">The value.</param>
-    internal void ReplyBool(bool value)
+    public void ReplyBool(bool value)
     {
         using var writer = Request.CreateReplyWriter("b");
         writer.WriteBool(value);
@@ -69,7 +70,7 @@ internal readonly ref struct AtSpiCall
 
     /// <summary>Replies with a reference to an element.</summary>
     /// <param name="id">The element's number, or -1 for no element.</param>
-    internal void ReplyReference(int id)
+    public void ReplyReference(int id)
     {
         var writer = Request.CreateReplyWriter("(so)");
         try
@@ -85,7 +86,7 @@ internal readonly ref struct AtSpiCall
 
     /// <summary>Replies with a string to string map.</summary>
     /// <param name="map">The map.</param>
-    internal void ReplyStringMap(IReadOnlyDictionary<string, string> map)
+    public void ReplyStringMap(IReadOnlyDictionary<string, string> map)
     {
         var writer = Request.CreateReplyWriter("a{ss}");
         try
@@ -101,5 +102,5 @@ internal readonly ref struct AtSpiCall
 
     /// <summary>Replies with an error that says the request is not understood.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void ReplyUnknownMethod() => Request.ReplyUnknownMethod();
+    public void ReplyUnknownMethod() => Request.ReplyUnknownMethod();
 }

@@ -16,12 +16,12 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 /// <param name="connection">The compositor connection.</param>
 /// <param name="manager">The zwp_linux_dmabuf_v1 object.</param>
 [DebuggerDisplay("WaylandDmabufPool: {_count} buffers, {_waiting} waiting")]
-internal sealed class WaylandDmabufPool(WaylandConnection connection, uint manager)
+public sealed class WaylandDmabufPool(WaylandConnection connection, uint manager)
 {
     /// <summary>The zwp_linux_dmabuf_v1 version the platform layer binds, the last that lists the formats in plain events.</summary>
-    internal const uint Version = 3;
+    public static readonly uint Version = 3;
 
-    /// <summary>The interface name of the global.</summary>
+    /// <summary>The interface name of the global; constant for the registry's <see langword="case"/> labels.</summary>
     internal const string Interface = "zwp_linux_dmabuf_v1";
 
     /// <summary>The most buffers the pool holds.</summary>
@@ -79,17 +79,17 @@ internal sealed class WaylandDmabufPool(WaylandConnection connection, uint manag
     private bool _linear;
 
     /// <summary>Gets a value indicating whether the compositor has answered for every buffer.</summary>
-    internal bool IsSettled => _waiting == 0;
+    public bool IsSettled => _waiting == 0;
 
     /// <summary>Gets a value indicating whether the compositor refused a buffer.</summary>
-    internal bool HasFailed { get; private set; }
+    public bool HasFailed { get; private set; }
 
     /// <summary>Gets the size of the buffers.</summary>
-    internal Windowing.Rendering.SurfaceSize Size { get; private set; }
+    public Windowing.Rendering.SurfaceSize Size { get; private set; }
 
     /// <summary>Asks the compositor to make a buffer of each GPU image, in place of the buffers made before.</summary>
     /// <param name="frames">The images. Their descriptors are closed once sent.</param>
-    internal void SetFrames(ReadOnlySpan<DmabufFrame> frames)
+    public void SetFrames(ReadOnlySpan<DmabufFrame> frames)
     {
         Release();
         _count = Math.Min(frames.Length, MaxBuffers);
@@ -128,7 +128,7 @@ internal sealed class WaylandDmabufPool(WaylandConnection connection, uint manag
 
     /// <summary>Finds a buffer the compositor is not using and marks it as in use.</summary>
     /// <returns>The buffer's place, or -1 when none is free or made yet.</returns>
-    internal int TakeFree()
+    public int TakeFree()
     {
         for (var i = 0; i < _count; i++)
         {
@@ -148,14 +148,14 @@ internal sealed class WaylandDmabufPool(WaylandConnection connection, uint manag
     /// <param name="index">The buffer's place.</param>
     /// <returns>The id.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal uint BufferId(int index) => _buffers[index];
+    public uint BufferId(int index) => _buffers[index];
 
     /// <summary>Handles an event of the dmabuf global, of a buffer being made or of a buffer.</summary>
     /// <param name="objectId">The object the event is for.</param>
     /// <param name="opcode">The event.</param>
     /// <param name="reader">The event arguments.</param>
     /// <returns><see cref="DmabufEvent.BuffersReady"/> when the last buffer was made, so a frame can be drawn.</returns>
-    internal DmabufEvent Handle(uint objectId, int opcode, ref WaylandMessageReader reader)
+    public DmabufEvent Handle(uint objectId, int opcode, ref WaylandMessageReader reader)
     {
         if (objectId == manager)
         {
@@ -175,7 +175,7 @@ internal sealed class WaylandDmabufPool(WaylandConnection connection, uint manag
     }
 
     /// <summary>Destroys the buffers and forgets the ones still being made.</summary>
-    internal void Release()
+    public void Release()
     {
         var writer = connection.Writer;
         for (var i = 0; i < _count; i++)

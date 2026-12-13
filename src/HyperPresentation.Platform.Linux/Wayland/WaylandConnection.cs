@@ -9,7 +9,8 @@ using System.Runtime.InteropServices;
 namespace HyperPresentation.Platform.Linux.Wayland;
 
 /// <summary>A client connection to a Wayland compositor: it sends the requests built in <see cref="Writer"/> and reads events into a reused buffer.</summary>
-internal sealed unsafe class WaylandConnection : IDisposable
+[System.Diagnostics.DebuggerDisplay("WaylandConnection: {_receivedLength} bytes waiting, next id {_nextId}")]
+public sealed unsafe class WaylandConnection : IDisposable
 {
     /// <summary>The receive buffer size in bytes.</summary>
     private const int ReceiveCapacity = 64 * 1024;
@@ -89,30 +90,20 @@ internal sealed unsafe class WaylandConnection : IDisposable
     }
 
     /// <summary>Gets the writer for building requests. Call <see cref="Flush"/> to send them.</summary>
-    internal WaylandMessageWriter Writer { get; } = new();
+    public WaylandMessageWriter Writer { get; } = new();
 
     /// <summary>Gets the descriptor of the socket, so a poller can wait on it.</summary>
-    internal Socket Socket => _socket;
+    public Socket Socket => _socket;
 
     /// <summary>Gets a value indicating whether the compositor has ended the stream at an event boundary.</summary>
-    internal bool Ended => Volatile.Read(ref _ended) != 0;
+    public bool Ended => Volatile.Read(ref _ended) != 0;
 
     /// <summary>Gets whether the connection can still send requests.</summary>
-    internal bool CanSend => !Ended && Volatile.Read(ref _drainingEnd) == 0;
-
-    /// <inheritdoc/>
-    public void Dispose()
-    {
-        _socket.Dispose();
-        while (_descriptors.TryDequeue(out var descriptor))
-        {
-            _ = NativeMethods.Close(descriptor);
-        }
-    }
+    public bool CanSend => !Ended && Volatile.Read(ref _drainingEnd) == 0;
 
     /// <summary>Connects to the compositor named by the environment.</summary>
     /// <returns>The connection, or <see langword="null"/> when no compositor is reachable.</returns>
-    internal static WaylandConnection? TryConnect()
+    public static WaylandConnection? TryConnect()
     {
         var name = Environment.GetEnvironmentVariable("WAYLAND_DISPLAY");
         if (string.IsNullOrEmpty(name))
@@ -134,7 +125,7 @@ internal sealed unsafe class WaylandConnection : IDisposable
     /// <summary>Keeps the file descriptors in the control data of a received message, in the order they were sent.</summary>
     /// <param name="control">The control data the kernel wrote.</param>
     /// <param name="descriptors">Receives the descriptors.</param>
-    internal static void ReadDescriptors(ReadOnlySpan<byte> control, Queue<int> descriptors)
+    public static void ReadDescriptors(ReadOnlySpan<byte> control, Queue<int> descriptors)
     {
         var size = 0;
 
@@ -163,12 +154,22 @@ internal sealed unsafe class WaylandConnection : IDisposable
         }
     }
 
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        _socket.Dispose();
+        while (_descriptors.TryDequeue(out var descriptor))
+        {
+            _ = NativeMethods.Close(descriptor);
+        }
+    }
+
     /// <summary>Gives out the next object id for a new object.</summary>
     /// <returns>The id.</returns>
-    internal uint NewId() => ++_nextId;
+    public uint NewId() => ++_nextId;
 
     /// <summary>Sends everything built in the writer.</summary>
-    internal void Flush()
+    public void Flush()
     {
         if (CanSend)
         {
@@ -181,7 +182,7 @@ internal sealed unsafe class WaylandConnection : IDisposable
     /// <summary>Sends everything built in the writer with a file descriptor attached to it.</summary>
     /// <param name="descriptor">The descriptor to pass.</param>
     /// <exception cref="IOException">The compositor connection did not take the whole request.</exception>
-    internal void FlushWithDescriptor(int descriptor)
+    public void FlushWithDescriptor(int descriptor)
     {
         if (!CanSend)
         {
@@ -223,7 +224,7 @@ internal sealed unsafe class WaylandConnection : IDisposable
     /// <param name="handler">Receives each event.</param>
     /// <returns><see langword="true"/> when at least one event was handled.</returns>
     /// <exception cref="EndOfStreamException">The compositor closed the connection in the middle of an event.</exception>
-    internal bool Pump(int timeoutMilliseconds, EventWake wake, WaylandMessageHandler handler)
+    public bool Pump(int timeoutMilliseconds, EventWake wake, WaylandMessageHandler handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
         if (Ended || !wake.Wait((int)_socket.Handle, timeoutMilliseconds, out var hangup))
@@ -259,7 +260,7 @@ internal sealed unsafe class WaylandConnection : IDisposable
     /// <param name="descriptor">Receives the descriptor, which the caller must close.</param>
     /// <returns><see langword="true"/> when there was one.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool TryTakeDescriptor(out int descriptor) => _descriptors.TryDequeue(out descriptor);
+    public bool TryTakeDescriptor(out int descriptor) => _descriptors.TryDequeue(out descriptor);
 
     /// <summary>Records an orderly end only when no event was cut short.</summary>
     /// <exception cref="EndOfStreamException">The compositor closed the connection in the middle of an event.</exception>

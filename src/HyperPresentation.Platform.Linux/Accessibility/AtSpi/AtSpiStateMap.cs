@@ -7,7 +7,7 @@ using HyperPresentation.Core.Accessibility;
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
 /// <summary>Turns the app's element states into the AT-SPI state set: a 64 bit mask sent as two 32 bit numbers.</summary>
-internal static class AtSpiStateMap
+public static class AtSpiStateMap
 {
     /// <summary>The number of bits in each half of the sent state set.</summary>
     private const int HalfBits = 32;
@@ -127,7 +127,7 @@ internal static class AtSpiStateMap
     /// <param name="states">The element's states.</param>
     /// <param name="role">The element's role, which adds the states that follow from it.</param>
     /// <returns>The mask, with the state numbered N in bit N.</returns>
-    internal static ulong ToMask(AccessibleStates states, AccessibleRole role)
+    public static ulong ToMask(AccessibleStates states, AccessibleRole role)
     {
         var mask = 0UL;
         foreach (var (flag, bits) in Table)
@@ -151,7 +151,7 @@ internal static class AtSpiStateMap
     /// <summary>Splits a state set into the two 32 bit numbers that go on the wire.</summary>
     /// <param name="mask">The mask.</param>
     /// <returns>The low half and the high half.</returns>
-    internal static uint[] Split(ulong mask) => [(uint)(mask & uint.MaxValue), (uint)(mask >> HalfBits)];
+    public static uint[] Split(ulong mask) => [(uint)(mask & uint.MaxValue), (uint)(mask >> HalfBits)];
 
     /// <summary>Gets the mask bit of a state number.</summary>
     /// <param name="id">The state.</param>

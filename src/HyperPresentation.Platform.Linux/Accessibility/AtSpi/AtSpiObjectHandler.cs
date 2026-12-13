@@ -11,7 +11,7 @@ namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
 /// <summary>Receives every request to an element of the tree, under <c>/org/a11y/atspi/accessible</c>, and hands it to the dispatcher.</summary>
 [DebuggerDisplay("AtSpiObjectHandler: {Path}")]
-internal sealed class AtSpiObjectHandler
+public sealed class AtSpiObjectHandler
 {
     /// <summary>The start of an introspection document, with the interface that describes the object.</summary>
     private static readonly byte[] IntrospectionStart =
@@ -31,15 +31,15 @@ internal sealed class AtSpiObjectHandler
 
     /// <summary>Initializes a new instance of the <see cref="AtSpiObjectHandler"/> class.</summary>
     /// <param name="session">The server the requests are for.</param>
-    internal AtSpiObjectHandler(AtSpiSession session) => _session = session;
+    public AtSpiObjectHandler(AtSpiSession session) => _session = session;
 
     /// <summary>Gets the path under which every element is served.</summary>
-    internal static string Path => AtSpiNames.ObjectPrefix;
+    public static string Path => AtSpiNames.ObjectPrefix;
 
     /// <summary>Answers the calls to every element on a connection.</summary>
     /// <param name="connection">The connection.</param>
     /// <param name="session">The server the requests are for.</param>
-    internal static void Serve(DBusConnection connection, AtSpiSession session)
+    public static void Serve(DBusConnection connection, AtSpiSession session)
     {
         ArgumentNullException.ThrowIfNull(connection);
         var handler = new AtSpiObjectHandler(session);
@@ -48,7 +48,7 @@ internal sealed class AtSpiObjectHandler
 
     /// <summary>Answers one request.</summary>
     /// <param name="request">The request.</param>
-    internal void Handle(DBusRequest request)
+    public void Handle(DBusRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (request.IsIntrospection)

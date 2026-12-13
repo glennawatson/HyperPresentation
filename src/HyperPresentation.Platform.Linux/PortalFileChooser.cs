@@ -13,7 +13,7 @@ using ReactiveUI.Primitives.Signals;
 namespace HyperPresentation.Platform.Linux;
 
 /// <summary>Opens the desktop file chooser through the session bus.</summary>
-internal static class PortalFileChooser
+public static class PortalFileChooser
 {
     /// <summary>The service that selects the file chooser for the current desktop.</summary>
     private const string Desktop = "org.freedesktop.portal.Desktop";
@@ -47,14 +47,14 @@ internal static class PortalFileChooser
     /// <param name="parent">The exported window identifier.</param>
     /// <returns>The paths selected, or null when there is no session bus.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static IObservable<string[]>? Pick(FilePickerRequest request, string parent) => Pick(request, parent, DBusAddress.Session());
+    public static IObservable<string[]>? Pick(FilePickerRequest request, string parent) => Pick(request, parent, DBusAddress.Session());
 
     /// <summary>Requests a selection through the session bus at an address.</summary>
     /// <param name="request">The selection requested.</param>
     /// <param name="parent">The exported window identifier.</param>
     /// <param name="address">The session bus address, or <see langword="null"/> or empty when there is no session bus.</param>
     /// <returns>The paths selected, or null when there is no session bus.</returns>
-    internal static IObservable<string[]>? Pick(FilePickerRequest request, string parent, string? address) =>
+    public static IObservable<string[]>? Pick(FilePickerRequest request, string parent, string? address) =>
         string.IsNullOrEmpty(address)
             ? null
             : Signal.FromAsync(token => ChooseAsync(address, parent, request, token))
@@ -63,7 +63,7 @@ internal static class PortalFileChooser
     /// <summary>Reads the local paths from a chooser's response: none when the user cancelled or the response names no files.</summary>
     /// <param name="response">The response signal.</param>
     /// <returns>The paths.</returns>
-    internal static string[] ReadPaths(DBusMessage response)
+    public static string[] ReadPaths(DBusMessage response)
     {
         ArgumentNullException.ThrowIfNull(response);
         var reader = response.GetBodyReader();

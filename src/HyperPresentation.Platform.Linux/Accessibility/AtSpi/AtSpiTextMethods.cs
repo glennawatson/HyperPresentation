@@ -11,7 +11,7 @@ namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 /// Answers the methods and properties of <c>org.a11y.atspi.Text</c>, which is how a screen reader moves through the page
 /// by character, word, sentence and line.
 /// </summary>
-internal static class AtSpiTextMethods
+public static class AtSpiTextMethods
 {
     /// <summary>The boundary type for a character.</summary>
     private const uint BoundaryCharacter = 0;
@@ -66,7 +66,7 @@ internal static class AtSpiTextMethods
     }
 
     /// <summary>Gets the methods by name.</summary>
-    internal static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
+    public static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
     {
         ["GetText"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyText(call, reader.ReadInt32(), reader.ReadInt32()),
         ["SetCaretOffset"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyBool(call.Session.Tree.SetCaret(call.Node.Id, reader.ReadInt32())),
@@ -91,7 +91,7 @@ internal static class AtSpiTextMethods
     };
 
     /// <summary>Gets the properties by name.</summary>
-    internal static Dictionary<string, AtSpiProperty> Properties { get; } = new(StringComparer.Ordinal)
+    public static Dictionary<string, AtSpiProperty> Properties { get; } = new(StringComparer.Ordinal)
     {
         ["CharacterCount"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantInt32(call.Node.Text?.Value.Length ?? 0),
         ["CaretOffset"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantInt32(call.Node.Text?.CaretOffset ?? -1),
@@ -100,7 +100,7 @@ internal static class AtSpiTextMethods
     /// <summary>Gets the text of the element.</summary>
     /// <param name="node">The element.</param>
     /// <returns>The text, or an empty string for an element without text.</returns>
-    internal static string ValueOf(AccessibleNode node) => node.Text?.Value ?? string.Empty;
+    public static string ValueOf(AccessibleNode node) => node.Text?.Value ?? string.Empty;
 
     /// <summary>Maps an old style boundary type to a size of stretch.</summary>
     /// <param name="boundary">The boundary type.</param>
@@ -187,7 +187,7 @@ internal static class AtSpiTextMethods
             _ = reader.ReadInt32();
         }
 
-        var bounds = AtSpiGeometry.Extents(call.Session.Tree, call.Node, reader.ReadUInt32());
+        var bounds = AtSpiGeometry.Extents(call.Session.Tree, call.Node, (AtSpiCoordinateType)reader.ReadUInt32());
         var writer = call.Request.CreateReplyWriter("(iiii)");
         try
         {

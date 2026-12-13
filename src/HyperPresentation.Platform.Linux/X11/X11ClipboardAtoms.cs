@@ -9,4 +9,5 @@ namespace HyperPresentation.Platform.Linux.X11;
 /// <param name="Targets">The type an application asks for to learn what it can have.</param>
 /// <param name="Utf8String">The type of UTF-8 text.</param>
 /// <param name="Paste">The property on the window that another application writes pasted text into.</param>
-internal readonly record struct X11ClipboardAtoms(long Clipboard, long Targets, long Utf8String, long Paste);
+[System.Diagnostics.DebuggerDisplay("X11ClipboardAtoms: clipboard {Clipboard}, paste {Paste}")]
+public readonly record struct X11ClipboardAtoms(long Clipboard, long Targets, long Utf8String, long Paste);

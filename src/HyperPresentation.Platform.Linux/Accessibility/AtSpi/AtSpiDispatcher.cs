@@ -9,7 +9,7 @@ using HyperPresentation.Platform.Linux.DBus;
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
 /// <summary>Routes a request from a screen reader to the interface that answers it.</summary>
-internal static class AtSpiDispatcher
+public static class AtSpiDispatcher
 {
     /// <summary>The error for an element that no longer exists.</summary>
     private const string UnknownObjectError = "org.freedesktop.DBus.Error.UnknownObject";
@@ -26,7 +26,7 @@ internal static class AtSpiDispatcher
     /// <summary>Answers a request.</summary>
     /// <param name="session">The server.</param>
     /// <param name="request">The request.</param>
-    internal static void Handle(AtSpiSession session, DBusRequest request)
+    public static void Handle(AtSpiSession session, DBusRequest request)
     {
         var message = request.Message;
         if (!AtSpiPaths.TryParse(message.Path, session.RootId, out var id) || session.Tree.Get(id) is not { } node)

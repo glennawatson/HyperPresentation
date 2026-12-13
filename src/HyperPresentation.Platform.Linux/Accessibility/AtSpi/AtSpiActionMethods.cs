@@ -8,10 +8,10 @@ using HyperPresentation.Platform.Linux.DBus;
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
 /// <summary>Answers the methods and properties of <c>org.a11y.atspi.Action</c>: what an element does when it is activated.</summary>
-internal static class AtSpiActionMethods
+public static class AtSpiActionMethods
 {
     /// <summary>Gets the methods by name.</summary>
-    internal static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
+    public static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
     {
         ["GetActions"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyActions(call),
         ["DoAction"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyBool(call.Session.Tree.DoAction(call.Node.Id, reader.ReadInt32())),
@@ -22,7 +22,7 @@ internal static class AtSpiActionMethods
     };
 
     /// <summary>Gets the properties by name.</summary>
-    internal static Dictionary<string, AtSpiProperty> Properties { get; } = new(StringComparer.Ordinal)
+    public static Dictionary<string, AtSpiProperty> Properties { get; } = new(StringComparer.Ordinal)
     {
         ["NActions"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantInt32(call.Node.Actions.Length),
     };

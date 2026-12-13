@@ -9,9 +9,9 @@ namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 /// <summary>Answers one AT-SPI method: reads its arguments and sends exactly one reply.</summary>
 /// <param name="call">The request and the helpers that reply to it.</param>
 /// <param name="reader">The arguments, read in order.</param>
-internal delegate void AtSpiMethod(in AtSpiCall call, ref DBusMessageReader reader);
+public delegate void AtSpiMethod(in AtSpiCall call, ref DBusMessageReader reader);
 
 /// <summary>Writes the value of one AT-SPI property as the content of a variant.</summary>
 /// <param name="call">The request.</param>
 /// <param name="writer">The writer, positioned where a variant starts.</param>
-internal delegate void AtSpiProperty(in AtSpiCall call, ref DBusMessageWriter writer);
+public delegate void AtSpiProperty(in AtSpiCall call, ref DBusMessageWriter writer);

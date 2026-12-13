@@ -10,4 +10,4 @@ namespace HyperPresentation.Platform.Linux;
 /// <param name="Sideways">The sideways amount, positive to the left.</param>
 /// <param name="Upward">The up and down amount, positive upward.</param>
 [DebuggerDisplay("WheelStep ({Sideways}, {Upward})")]
-internal readonly record struct WheelStep(int Sideways, int Upward);
+public readonly record struct WheelStep(int Sideways, int Upward);

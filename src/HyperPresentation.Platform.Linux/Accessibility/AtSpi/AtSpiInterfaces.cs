@@ -5,7 +5,7 @@
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
 /// <summary>Finds the method and property tables of each AT-SPI interface by its name.</summary>
-internal static class AtSpiInterfaces
+public static class AtSpiInterfaces
 {
     /// <summary>The method tables by interface name.</summary>
     private static readonly Dictionary<string, Dictionary<string, AtSpiMethod>> MethodTables = new(StringComparer.Ordinal)
@@ -32,7 +32,7 @@ internal static class AtSpiInterfaces
     /// <param name="member">The method name.</param>
     /// <param name="method">The method.</param>
     /// <returns>Whether the interface has the method.</returns>
-    internal static bool TryGetMethod(string interfaceName, string member, out AtSpiMethod method)
+    public static bool TryGetMethod(string interfaceName, string member, out AtSpiMethod method)
     {
         method = null!;
         return MethodTables.TryGetValue(interfaceName, out var table) && table.TryGetValue(member, out method!);
@@ -43,7 +43,7 @@ internal static class AtSpiInterfaces
     /// <param name="name">The property name.</param>
     /// <param name="property">The property.</param>
     /// <returns>Whether the interface has the property.</returns>
-    internal static bool TryGetProperty(string interfaceName, string name, out AtSpiProperty property)
+    public static bool TryGetProperty(string interfaceName, string name, out AtSpiProperty property)
     {
         property = null!;
         return PropertyTables.TryGetValue(interfaceName, out var table) && table.TryGetValue(name, out property!);
@@ -52,18 +52,18 @@ internal static class AtSpiInterfaces
     /// <summary>Lists the names of the methods an interface answers.</summary>
     /// <param name="interfaceName">The interface.</param>
     /// <returns>The names, or none for an interface without methods.</returns>
-    internal static IEnumerable<string> GetMethodNames(string interfaceName) =>
+    public static IEnumerable<string> GetMethodNames(string interfaceName) =>
         MethodTables.TryGetValue(interfaceName, out var table) ? table.Keys : [];
 
     /// <summary>Lists the names of the properties an interface answers.</summary>
     /// <param name="interfaceName">The interface.</param>
     /// <returns>The names, or none for an interface without properties.</returns>
-    internal static IEnumerable<string> GetPropertyNames(string interfaceName) =>
+    public static IEnumerable<string> GetPropertyNames(string interfaceName) =>
         PropertyTables.TryGetValue(interfaceName, out var table) ? table.Keys : [];
 
     /// <summary>Gets all the properties of an interface.</summary>
     /// <param name="interfaceName">The interface.</param>
     /// <returns>The properties by name, or an empty table.</returns>
-    internal static Dictionary<string, AtSpiProperty> GetProperties(string interfaceName) =>
+    public static Dictionary<string, AtSpiProperty> GetProperties(string interfaceName) =>
         PropertyTables.TryGetValue(interfaceName, out var table) ? table : [];
 }

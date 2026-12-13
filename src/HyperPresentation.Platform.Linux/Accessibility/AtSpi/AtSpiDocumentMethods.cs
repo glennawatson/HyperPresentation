@@ -7,10 +7,10 @@ using HyperPresentation.Platform.Linux.DBus;
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
 /// <summary>Answers the methods of <c>org.a11y.atspi.Document</c>, which the pages element has.</summary>
-internal static class AtSpiDocumentMethods
+public static class AtSpiDocumentMethods
 {
     /// <summary>Gets the methods by name.</summary>
-    internal static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
+    public static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
     {
         ["GetLocale"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyString(string.Empty),
         ["GetAttributeValue"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyString(string.Empty),

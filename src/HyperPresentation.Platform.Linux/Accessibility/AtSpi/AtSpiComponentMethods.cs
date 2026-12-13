@@ -8,13 +8,13 @@ using HyperPresentation.Platform.Linux.DBus;
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
 /// <summary>Answers the methods of <c>org.a11y.atspi.Component</c>: where an element is and how to move focus to it.</summary>
-internal static class AtSpiComponentMethods
+public static class AtSpiComponentMethods
 {
     /// <summary>The layer of ordinary controls, which AT-SPI calls the widget layer.</summary>
     private const uint WidgetLayer = 3;
 
     /// <summary>Gets the methods by name.</summary>
-    internal static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
+    public static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
     {
         ["Contains"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyContains(call, reader.ReadInt32(), reader.ReadInt32(), reader.ReadUInt32()),
         ["GetAccessibleAtPoint"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyAtPoint(call, reader.ReadInt32(), reader.ReadInt32(), reader.ReadUInt32()),
@@ -39,7 +39,7 @@ internal static class AtSpiComponentMethods
     /// <param name="coordinateType">The coordinate type.</param>
     private static void ReplyContains(in AtSpiCall call, int x, int y, uint coordinateType)
     {
-        var bounds = AtSpiGeometry.Extents(call.Session.Tree, call.Node, coordinateType);
+        var bounds = AtSpiGeometry.Extents(call.Session.Tree, call.Node, (AtSpiCoordinateType)coordinateType);
         call.ReplyBool(x >= bounds.X && y >= bounds.Y && x < bounds.X + bounds.Width && y < bounds.Y + bounds.Height);
     }
 
@@ -50,7 +50,7 @@ internal static class AtSpiComponentMethods
     /// <param name="coordinateType">The coordinate type.</param>
     private static void ReplyAtPoint(in AtSpiCall call, int x, int y, uint coordinateType)
     {
-        var origin = AtSpiGeometry.OriginOf(call.Session.Tree, call.Node, coordinateType);
+        var origin = AtSpiGeometry.OriginOf(call.Session.Tree, call.Node, (AtSpiCoordinateType)coordinateType);
         call.ReplyReference(call.Session.Tree.HitTest(origin.X + x, origin.Y + y));
     }
 
@@ -59,7 +59,7 @@ internal static class AtSpiComponentMethods
     /// <param name="coordinateType">The coordinate type.</param>
     private static void ReplyExtents(in AtSpiCall call, uint coordinateType)
     {
-        var bounds = AtSpiGeometry.Extents(call.Session.Tree, call.Node, coordinateType);
+        var bounds = AtSpiGeometry.Extents(call.Session.Tree, call.Node, (AtSpiCoordinateType)coordinateType);
         var writer = call.Request.CreateReplyWriter("(iiii)");
         try
         {
@@ -77,7 +77,7 @@ internal static class AtSpiComponentMethods
     /// <param name="coordinateType">The coordinate type.</param>
     private static void ReplyPosition(in AtSpiCall call, uint coordinateType)
     {
-        var bounds = AtSpiGeometry.Extents(call.Session.Tree, call.Node, coordinateType);
+        var bounds = AtSpiGeometry.Extents(call.Session.Tree, call.Node, (AtSpiCoordinateType)coordinateType);
         using var writer = call.Request.CreateReplyWriter("ii");
         writer.WriteInt32(bounds.X);
         writer.WriteInt32(bounds.Y);

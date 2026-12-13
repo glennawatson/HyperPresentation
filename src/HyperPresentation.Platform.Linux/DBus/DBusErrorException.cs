@@ -45,7 +45,7 @@ public sealed class DBusErrorException : Exception
     /// <param name="reply">The error reply.</param>
     /// <returns>The exception.</returns>
     /// <exception cref="InvalidDataException">The reply's text runs past its end.</exception>
-    internal static DBusErrorException From(DBusMessage reply)
+    public static DBusErrorException From(DBusMessage reply)
     {
         ArgumentNullException.ThrowIfNull(reply);
         var name = reply.ErrorName ?? FailedError;

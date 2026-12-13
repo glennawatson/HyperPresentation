@@ -9,23 +9,16 @@ using HyperPresentation.Platform.Linux.DBus;
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
 /// <summary>Sends AT-SPI event signals on the accessibility bus, which is how a screen reader hears that something changed.</summary>
+/// <param name="connection">The connection the signals are sent on.</param>
+/// <param name="session">The server the signals come from.</param>
 [DebuggerDisplay("AtSpiEmitter: {_session.BusName}")]
-internal sealed class AtSpiEmitter
+public sealed class AtSpiEmitter(DBusConnection connection, AtSpiSession session)
 {
     /// <summary>The connection the signals are sent on.</summary>
-    private readonly DBusConnection _connection;
+    private readonly DBusConnection _connection = connection ?? throw new ArgumentNullException(nameof(connection));
 
     /// <summary>The server the signals come from.</summary>
-    private readonly AtSpiSession _session;
-
-    /// <summary>Initializes a new instance of the <see cref="AtSpiEmitter"/> class.</summary>
-    /// <param name="connection">The connection the signals are sent on.</param>
-    /// <param name="session">The server the signals come from.</param>
-    internal AtSpiEmitter(DBusConnection connection, AtSpiSession session)
-    {
-        _connection = connection;
-        _session = session;
-    }
+    private readonly AtSpiSession _session = session ?? throw new ArgumentNullException(nameof(session));
 
     /// <summary>The kind of value an event carries after its two numbers.</summary>
     private enum Payload
@@ -45,7 +38,7 @@ internal sealed class AtSpiEmitter
     /// <param name="state">The state's name, such as "checked".</param>
     /// <param name="on">Whether the state is now set.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void StateChanged(int id, string state, bool on) =>
+    public void StateChanged(int id, string state, bool on) =>
         Emit(id, AtSpiNames.ObjectEventInterface, AtSpiNames.StateChangedSignal, new(state, on ? 1 : 0, 0, Payload.Number, 0, string.Empty));
 
     /// <summary>Tells screen readers a property of an element changed.</summary>
@@ -53,14 +46,14 @@ internal sealed class AtSpiEmitter
     /// <param name="property">The property, such as "accessible-name".</param>
     /// <param name="value">The new value.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void PropertyChanged(int id, string property, string value) =>
+    public void PropertyChanged(int id, string property, string value) =>
         Emit(id, AtSpiNames.ObjectEventInterface, AtSpiNames.PropertyChangeSignal, new(property, 0, 0, Payload.Text, 0, value));
 
     /// <summary>Has screen readers speak a message, politely: after what they are saying now.</summary>
     /// <param name="id">The element the message is about.</param>
     /// <param name="message">The words to speak.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void Announce(int id, string message) =>
+    public void Announce(int id, string message) =>
         Emit(id, AtSpiNames.ObjectEventInterface, AtSpiNames.AnnouncementSignal, new(string.Empty, 1, 0, Payload.Text, 0, message));
 
     /// <summary>Tells screen readers a child was added to or removed from an element.</summary>
@@ -69,14 +62,14 @@ internal sealed class AtSpiEmitter
     /// <param name="index">The child's index among the parent's children.</param>
     /// <param name="childId">The child.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void ChildrenChanged(int parentId, bool added, int index, int childId) =>
+    public void ChildrenChanged(int parentId, bool added, int index, int childId) =>
         Emit(parentId, AtSpiNames.ObjectEventInterface, AtSpiNames.ChildrenChangedSignal, new(added ? "add" : "remove", index, 0, Payload.Reference, childId, string.Empty));
 
     /// <summary>Tells screen readers the caret moved.</summary>
     /// <param name="id">The element.</param>
     /// <param name="offset">The new offset.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void CaretMoved(int id, int offset) =>
+    public void CaretMoved(int id, int offset) =>
         Emit(id, AtSpiNames.ObjectEventInterface, AtSpiNames.TextCaretMovedSignal, new(string.Empty, offset, 0, Payload.Number, 0, string.Empty));
 
     /// <summary>Tells screen readers text was inserted or deleted.</summary>
@@ -85,19 +78,19 @@ internal sealed class AtSpiEmitter
     /// <param name="offset">Where the change starts.</param>
     /// <param name="text">The text that was inserted or deleted.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void TextChanged(int id, bool inserted, int offset, string text) =>
+    public void TextChanged(int id, bool inserted, int offset, string text) =>
         Emit(id, AtSpiNames.ObjectEventInterface, AtSpiNames.TextChangedSignal, new(inserted ? "insert" : "delete", offset, text.Length, Payload.Text, 0, text));
 
     /// <summary>Tells screen readers a window became active or stopped being active.</summary>
     /// <param name="id">The window.</param>
     /// <param name="active">Whether it is now active.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void WindowActivity(int id, bool active) =>
+    public void WindowActivity(int id, bool active) =>
         Emit(id, AtSpiNames.WindowEventInterface, active ? AtSpiNames.ActivateSignal : AtSpiNames.DeactivateSignal, new(string.Empty, 0, 0, Payload.Number, 0, string.Empty));
 
     /// <summary>Tells screen readers the keyboard focus moved to an element, in the old and the new style of event.</summary>
     /// <param name="id">The element.</param>
-    internal void FocusMoved(int id)
+    public void FocusMoved(int id)
     {
         StateChanged(id, "focused", true);
         Emit(id, AtSpiNames.FocusEventInterface, AtSpiNames.FocusSignal, new(string.Empty, 0, 0, Payload.Number, 0, string.Empty));

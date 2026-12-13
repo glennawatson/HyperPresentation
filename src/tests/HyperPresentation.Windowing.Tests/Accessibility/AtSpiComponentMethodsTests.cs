@@ -89,7 +89,7 @@ public sealed class AtSpiComponentMethodsTests
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Arguments(InsideTextBox, InsideTextBox, InWindow, ScriptedAccessibleTree.EditPath)]
-    [Arguments(FarAway, FarAway, Screen, AtSpiNames.NullPath)]
+    [Arguments(FarAway, FarAway, Screen, "/org/a11y/atspi/null")]
     public async Task Component_FindsTheElementAtAPoint(int x, int y, uint coordinateType, string expected) =>
         await Assert.That(await CallAtPointAsync("GetAccessibleAtPoint", x, y, coordinateType, ReadReferencePath)).IsEqualTo(expected);
 

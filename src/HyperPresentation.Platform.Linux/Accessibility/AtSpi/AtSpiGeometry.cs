@@ -7,17 +7,8 @@ using HyperPresentation.Core.Accessibility;
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
 /// <summary>Converts between the screen, window and parent coordinates a screen reader may ask for.</summary>
-internal static class AtSpiGeometry
+public static class AtSpiGeometry
 {
-    /// <summary>The coordinate type for the whole screen.</summary>
-    internal const uint ScreenCoordinates = 0;
-
-    /// <summary>The coordinate type for the element's top level window.</summary>
-    internal const uint WindowCoordinates = 1;
-
-    /// <summary>The coordinate type for the element's parent.</summary>
-    internal const uint ParentCoordinates = 2;
-
     /// <summary>The most parents followed when looking for a window, which keeps a cycle from looping.</summary>
     private const int MaxDepth = 256;
 
@@ -26,8 +17,9 @@ internal static class AtSpiGeometry
     /// <param name="node">The element.</param>
     /// <param name="coordinateType">The coordinate type.</param>
     /// <returns>The bounds.</returns>
-    internal static AccessibleBounds Extents(IAccessibleTree tree, AccessibleNode node, uint coordinateType)
+    public static AccessibleBounds Extents(IAccessibleTree tree, AccessibleNode node, AtSpiCoordinateType coordinateType)
     {
+        ArgumentNullException.ThrowIfNull(node);
         var origin = OriginOf(tree, node, coordinateType);
         return new(node.Bounds.X - origin.X, node.Bounds.Y - origin.Y, node.Bounds.Width, node.Bounds.Height);
     }
@@ -37,12 +29,14 @@ internal static class AtSpiGeometry
     /// <param name="node">The element.</param>
     /// <param name="coordinateType">The coordinate type.</param>
     /// <returns>The corner in screen coordinates.</returns>
-    internal static Origin OriginOf(IAccessibleTree tree, AccessibleNode node, uint coordinateType)
+    public static Origin OriginOf(IAccessibleTree tree, AccessibleNode node, AtSpiCoordinateType coordinateType)
     {
+        ArgumentNullException.ThrowIfNull(tree);
+        ArgumentNullException.ThrowIfNull(node);
         var anchor = coordinateType switch
         {
-            WindowCoordinates => WindowOf(tree, node),
-            ParentCoordinates => tree.Get(node.ParentId),
+            AtSpiCoordinateType.Window => WindowOf(tree, node),
+            AtSpiCoordinateType.Parent => tree.Get(node.ParentId),
             _ => null,
         };
 
@@ -53,8 +47,9 @@ internal static class AtSpiGeometry
     /// <param name="tree">The tree.</param>
     /// <param name="node">The element.</param>
     /// <returns>The window, or <see langword="null"/> when the element is not inside one.</returns>
-    internal static AccessibleNode? WindowOf(IAccessibleTree tree, AccessibleNode node)
+    public static AccessibleNode? WindowOf(IAccessibleTree tree, AccessibleNode node)
     {
+        ArgumentNullException.ThrowIfNull(tree);
         var current = node;
         for (var depth = 0; depth < MaxDepth && current is not null; depth++)
         {

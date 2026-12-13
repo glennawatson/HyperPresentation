@@ -13,13 +13,13 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 /// read from the XKB map text, so keys type what the user's layout says rather than what a US keyboard has in the same place.
 /// </summary>
 [DebuggerDisplay("XkbKeymap: {GroupCount} groups")]
-internal sealed class XkbKeymap
+public sealed class XkbKeymap
 {
     /// <summary>The layout groups kept for a key.</summary>
-    internal const int Groups = 4;
+    public static readonly int Groups = 4;
 
     /// <summary>The shift levels kept for a group: plain, Shift, the third level and the third level with Shift.</summary>
-    internal const int Levels = 4;
+    public static readonly int Levels = 4;
 
     /// <summary>The key codes a map can name.</summary>
     private const int Keys = 256;
@@ -43,12 +43,12 @@ internal sealed class XkbKeymap
     }
 
     /// <summary>Gets the layout groups the map uses, at least one.</summary>
-    internal int GroupCount { get; }
+    public int GroupCount { get; }
 
     /// <summary>Reads a map.</summary>
     /// <param name="text">The XKB map text.</param>
     /// <returns>The layout, or <see langword="null"/> when the text names no keys.</returns>
-    internal static XkbKeymap? Parse(ReadOnlySpan<byte> text)
+    public static XkbKeymap? Parse(ReadOnlySpan<byte> text)
     {
         // Key symbol names and the characters they type come from libX11's tables.
         LinuxLibraries.Register();
@@ -76,7 +76,7 @@ internal sealed class XkbKeymap
     /// <param name="group">The layout group in use.</param>
     /// <param name="level">The shift level.</param>
     /// <returns>The key symbol, or 0 when the key has none there.</returns>
-    internal uint Symbol(uint keycode, int group, int level)
+    public uint Symbol(uint keycode, int group, int level)
     {
         if (keycode >= Keys || (uint)level >= Levels)
         {

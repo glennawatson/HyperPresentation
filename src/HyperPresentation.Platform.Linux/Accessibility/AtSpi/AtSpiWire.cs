@@ -10,13 +10,13 @@ namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 /// Writes the shapes AT-SPI uses on the wire that the D-Bus writer has no single call for. The writer is a <c>ref struct</c> that keeps
 /// its position inside itself, so every method takes it by reference; a copy would lose what is written.
 /// </summary>
-internal static class AtSpiWire
+public static class AtSpiWire
 {
     /// <summary>Writes a reference to an element: the bus name and the object path, as a structure.</summary>
     /// <param name="writer">The writer.</param>
     /// <param name="session">The server, which supplies the bus name.</param>
     /// <param name="id">The element's number, or a negative number for no element.</param>
-    internal static void WriteReference(ref DBusMessageWriter writer, AtSpiSession session, int id)
+    public static void WriteReference(ref DBusMessageWriter writer, AtSpiSession session, int id)
     {
         writer.WriteStructureStart();
         if (id < 0)
@@ -34,7 +34,7 @@ internal static class AtSpiWire
     /// <param name="writer">The writer.</param>
     /// <param name="session">The server, which supplies the bus name.</param>
     /// <param name="id">The element's number.</param>
-    internal static void WriteReferenceVariant(ref DBusMessageWriter writer, AtSpiSession session, int id)
+    public static void WriteReferenceVariant(ref DBusMessageWriter writer, AtSpiSession session, int id)
     {
         writer.WriteSignature("(so)");
         WriteReference(ref writer, session, id);
@@ -43,7 +43,7 @@ internal static class AtSpiWire
     /// <summary>Writes a map of strings to strings.</summary>
     /// <param name="writer">The writer.</param>
     /// <param name="map">The map.</param>
-    internal static void WriteStringMap(ref DBusMessageWriter writer, IReadOnlyDictionary<string, string> map)
+    public static void WriteStringMap(ref DBusMessageWriter writer, IReadOnlyDictionary<string, string> map)
     {
         var start = writer.WriteDictionaryStart();
         foreach (var (key, value) in map)
@@ -62,7 +62,7 @@ internal static class AtSpiWire
     /// <param name="second">The second number.</param>
     /// <param name="third">The third number.</param>
     /// <param name="fourth">The fourth number.</param>
-    internal static void WriteRectangle(ref DBusMessageWriter writer, int first, int second, int third, int fourth)
+    public static void WriteRectangle(ref DBusMessageWriter writer, int first, int second, int third, int fourth)
     {
         writer.WriteStructureStart();
         writer.WriteInt32(first);

@@ -10,4 +10,4 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 /// <param name="Name">The registry name used to bind it. Zero means the compositor did not offer it.</param>
 /// <param name="Version">The newest version the compositor supports.</param>
 [DebuggerDisplay("WaylandGlobal {Name} v{Version}")]
-internal readonly record struct WaylandGlobal(uint Name, uint Version);
+public readonly record struct WaylandGlobal(uint Name, uint Version);

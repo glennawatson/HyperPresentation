@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 using HyperPresentation.Platform.Linux.DBus;
 using static HyperPresentation.Windowing.Tests.Accessibility.AtSpiReplies;
 
@@ -12,7 +11,7 @@ namespace HyperPresentation.Windowing.Tests.Accessibility;
 public sealed class AtSpiActionMethodsTests
 {
     /// <summary>The interface of the actions.</summary>
-    private const string Action = AtSpiNames.ActionInterface;
+    private const string Action = "org.a11y.atspi.Action";
 
     /// <summary>The method that names an action.</summary>
     private const string NameMethod = "GetName";

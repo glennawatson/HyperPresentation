@@ -10,4 +10,4 @@ namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 /// <param name="X">Pixels from the left of the screen.</param>
 /// <param name="Y">Pixels from the top of the screen.</param>
 [DebuggerDisplay("Origin: {X}, {Y}")]
-internal readonly record struct Origin(int X, int Y);
+public readonly record struct Origin(int X, int Y);

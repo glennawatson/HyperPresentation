@@ -5,10 +5,10 @@
 namespace HyperPresentation.Platform.Linux;
 
 /// <summary>Reads the list of file addresses a file manager hands over when files are dropped, whichever window system it drops them through.</summary>
-internal static class FileUris
+public static class FileUris
 {
     /// <summary>The type that lists files as addresses.</summary>
-    internal const string ListType = "text/uri-list";
+    public static readonly string ListType = "text/uri-list";
 
     /// <summary>The scheme of a dropped file's address.</summary>
     private const string FileScheme = "file://";
@@ -16,7 +16,7 @@ internal static class FileUris
     /// <summary>Turns a list of addresses, one on each line, into the paths of the files it names. Anything that is not a file is left out.</summary>
     /// <param name="text">The list.</param>
     /// <returns>The paths.</returns>
-    internal static string[] PathsOf(string text)
+    public static string[] PathsOf(string text)
     {
         var paths = new List<string>();
         foreach (var line in text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))

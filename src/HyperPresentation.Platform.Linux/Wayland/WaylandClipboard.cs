@@ -15,7 +15,7 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 /// </summary>
 /// <param name="connection">The compositor connection.</param>
 [DebuggerDisplay("WaylandClipboard: {_text.Length} bytes")]
-internal sealed unsafe class WaylandClipboard(WaylandConnection connection) : IDisposable
+public sealed unsafe class WaylandClipboard(WaylandConnection connection) : IDisposable
 {
     /// <summary>The ends of a pipe.</summary>
     private const int PipeEnds = 2;
@@ -78,7 +78,7 @@ internal sealed unsafe class WaylandClipboard(WaylandConnection connection) : ID
     private bool _selectionHasText;
 
     /// <summary>Gets the files dropped on the window, one list for each drop.</summary>
-    internal IObservable<string[]> Drops => _drops;
+    public IObservable<string[]> Drops => _drops;
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -87,7 +87,7 @@ internal sealed unsafe class WaylandClipboard(WaylandConnection connection) : ID
     /// <summary>Starts the clipboard for a seat.</summary>
     /// <param name="manager">The bound wl_data_device_manager.</param>
     /// <param name="seat">The bound wl_seat.</param>
-    internal void Attach(uint manager, uint seat)
+    public void Attach(uint manager, uint seat)
     {
         _manager = manager;
         _device = connection.NewId();
@@ -102,7 +102,7 @@ internal sealed unsafe class WaylandClipboard(WaylandConnection connection) : ID
     /// <summary>Offers text as the clipboard.</summary>
     /// <param name="text">The text.</param>
     /// <param name="serial">The serial of the input event that caused the copy, which the compositor checks.</param>
-    internal void SetText(string text, uint serial)
+    public void SetText(string text, uint serial)
     {
         if (_device == 0)
         {
@@ -135,7 +135,7 @@ internal sealed unsafe class WaylandClipboard(WaylandConnection connection) : ID
     /// <param name="opcode">The event.</param>
     /// <param name="reader">The event arguments.</param>
     /// <returns><see langword="true"/> when the event was the clipboard's.</returns>
-    internal bool TryHandle(uint objectId, int opcode, ref WaylandMessageReader reader)
+    public bool TryHandle(uint objectId, int opcode, ref WaylandMessageReader reader)
     {
         if (objectId == _device)
         {
@@ -163,7 +163,7 @@ internal sealed unsafe class WaylandClipboard(WaylandConnection connection) : ID
 
     /// <summary>Reads the text on the clipboard. The owning application is given a short time to write it.</summary>
     /// <returns>The text, or <see langword="null"/> when the clipboard holds no text or its owner does not answer in time.</returns>
-    internal string? GetText()
+    public string? GetText()
     {
         if (_sources.Count > 0)
         {

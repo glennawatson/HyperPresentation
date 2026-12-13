@@ -15,4 +15,4 @@ namespace HyperPresentation.Platform.Linux.X11;
 /// <param name="Visual">The visual of the screen.</param>
 /// <param name="CloseAtom">The close request protocol atom.</param>
 [DebuggerDisplay("X11Ids window {Window}")]
-internal readonly record struct X11Ids(long Window, long Gc, long Visual, long CloseAtom);
+public readonly record struct X11Ids(long Window, long Gc, long Visual, long CloseAtom);
