@@ -11,7 +11,7 @@ namespace HyperPresentation.Platform.MacOS.Cocoa;
 /// Turns macOS virtual key codes and modifier flags into the app's own input types. The key codes name key positions, so the
 /// letter and sign keys are found where a US layout has them; the navigation keys are the same on every layout.
 /// </summary>
-internal static class CocoaInput
+public static class CocoaInput
 {
     /// <summary>The key code of the A key.</summary>
     private const ushort LetterA = 0;
@@ -188,7 +188,7 @@ internal static class CocoaInput
     /// <param name="keyCode">The key code.</param>
     /// <returns>The key, or <see cref="Key.Other"/> for a key the app has no use for.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static Key ToKey(ushort keyCode) => AppKeys.GetValueOrDefault(keyCode);
+    public static Key ToKey(ushort keyCode) => AppKeys.GetValueOrDefault(keyCode);
 
     /// <summary>
     /// Turns modifier flags into the modifier keys held. Command does on a Mac what Control does elsewhere, such as copying and
@@ -197,5 +197,5 @@ internal static class CocoaInput
     /// <param name="flags">The modifier flags of an event.</param>
     /// <returns>The modifiers.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static KeyModifiers ToModifiers(ulong flags) => new ModifierMasks(ShiftFlag, CommandFlag, OptionFlag, ControlFlag).Read(flags);
+    public static KeyModifiers ToModifiers(ulong flags) => new ModifierMasks(ShiftFlag, CommandFlag, OptionFlag, ControlFlag).Read(flags);
 }

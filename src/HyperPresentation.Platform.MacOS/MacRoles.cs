@@ -7,10 +7,10 @@ using HyperPresentation.Core.Accessibility;
 namespace HyperPresentation.Platform.MacOS;
 
 /// <summary>Names each accessible role as AppKit's accessibility does, so VoiceOver speaks a control as the platform's own.</summary>
-internal static class MacRoles
+public static class MacRoles
 {
     /// <summary>The role of an element VoiceOver should read as plain text.</summary>
-    internal const string StaticText = "AXStaticText";
+    public static readonly string StaticText = "AXStaticText";
 
     /// <summary>The role of a container.</summary>
     private const string Group = "AXGroup";
@@ -71,7 +71,7 @@ internal static class MacRoles
     /// <param name="role">The app's role.</param>
     /// <param name="states">The node's states, which turn an editable field with several lines into a text area.</param>
     /// <returns>The AppKit role.</returns>
-    internal static string RoleOf(AccessibleRole role, AccessibleStates states)
+    public static string RoleOf(AccessibleRole role, AccessibleStates states)
     {
         if (role == AccessibleRole.Edit && (states & AccessibleStates.MultiLine) != 0)
         {
@@ -84,7 +84,7 @@ internal static class MacRoles
     /// <summary>Gets the AppKit subrole of a node, or <see langword="null"/> for none.</summary>
     /// <param name="role">The app's role.</param>
     /// <returns>The subrole.</returns>
-    internal static string? SubroleOf(AccessibleRole role) => role switch
+    public static string? SubroleOf(AccessibleRole role) => role switch
     {
         AccessibleRole.ToggleButton => SwitchSubrole,
         AccessibleRole.Dialog => "AXDialog",

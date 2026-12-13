@@ -25,7 +25,7 @@ namespace HyperPresentation.Rendering.Metal;
 /// handles of the objects made here, and draws without allocating.
 /// </remarks>
 [DebuggerDisplay("MetalDevice: {Width} x {Height}")]
-internal sealed unsafe class MetalDevice : IDisposable
+public sealed unsafe class MetalDevice : IDisposable
 {
     /// <summary>The size of the frame constants: the two scale floats and two unused floats.</summary>
     private const int FrameConstantsFloats = 4;
@@ -105,39 +105,24 @@ internal sealed unsafe class MetalDevice : IDisposable
     }
 
     /// <summary>Gets the frame width in pixels.</summary>
-    internal int Width { get; private set; }
+    public int Width { get; private set; }
 
     /// <summary>Gets the frame height in pixels.</summary>
-    internal int Height { get; private set; }
-
-    /// <inheritdoc/>
-    public void Dispose()
-    {
-        _frameTexture?.Dispose();
-        _vertices?.Dispose();
-        _white?.Dispose();
-        _linear?.Dispose();
-        _nearest?.Dispose();
-        _pipeline?.Dispose();
-        _queue?.Dispose();
-        _attachment.Dispose();
-        _pass.Dispose();
-        _device.Dispose();
-    }
+    public int Height { get; private set; }
 
     /// <summary>Makes a device on the machine's GPU.</summary>
     /// <param name="layer">The CAMetalLayer, or <see langword="null"/> to draw into a texture.</param>
     /// <returns>The device.</returns>
     /// <exception cref="InvalidOperationException">The machine has no GPU Metal can use, or Metal rejected the shaders.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static MetalDevice Create(CAMetalLayer? layer) => Create(layer, MTLDevice.SystemDefault);
+    public static MetalDevice Create(CAMetalLayer? layer) => Create(layer, MTLDevice.SystemDefault);
 
     /// <summary>Makes a device on a given GPU, releasing what was made when Metal rejects one of its objects.</summary>
     /// <param name="layer">The CAMetalLayer, or <see langword="null"/> to draw into a texture.</param>
     /// <param name="device">The GPU, or <see langword="null"/> when the machine has none.</param>
     /// <returns>The device.</returns>
     /// <exception cref="InvalidOperationException">There is no GPU, or Metal rejected the shaders.</exception>
-    internal static MetalDevice Create(CAMetalLayer? layer, IMTLDevice? device)
+    public static MetalDevice Create(CAMetalLayer? layer, IMTLDevice? device)
     {
         if (device is null)
         {
@@ -157,7 +142,7 @@ internal sealed unsafe class MetalDevice : IDisposable
 
     /// <summary>Releases the textures of tiles that were disposed since the last frame.</summary>
     /// <param name="retired">The textures.</param>
-    internal static void ReleaseRetired(ConcurrentQueue<IMTLTexture> retired)
+    public static void ReleaseRetired(ConcurrentQueue<IMTLTexture> retired)
     {
         while (retired.TryDequeue(out var texture))
         {
@@ -170,7 +155,7 @@ internal sealed unsafe class MetalDevice : IDisposable
     /// <param name="shaders">The shader source, with a vertexMain and a fragmentMain function.</param>
     /// <returns>The pipeline state.</returns>
     /// <exception cref="InvalidOperationException">Metal rejected the shaders or the pipeline.</exception>
-    internal static IMTLRenderPipelineState CreatePipeline(IMTLDevice device, string shaders)
+    public static IMTLRenderPipelineState CreatePipeline(IMTLDevice device, string shaders)
     {
         using var options = new MTLCompileOptions();
         using var library = device.CreateLibrary(shaders, options, out _) ?? throw new InvalidOperationException("Metal rejected the compositor shaders.");
@@ -191,13 +176,13 @@ internal sealed unsafe class MetalDevice : IDisposable
     /// <param name="pipeline">The pipeline state, or <see langword="null"/> when Metal rejected it.</param>
     /// <returns>The pipeline state.</returns>
     /// <exception cref="InvalidOperationException">Metal rejected the pipeline.</exception>
-    internal static IMTLRenderPipelineState Made(IMTLRenderPipelineState? pipeline) =>
+    public static IMTLRenderPipelineState Made(IMTLRenderPipelineState? pipeline) =>
         pipeline ?? throw new InvalidOperationException("Metal rejected the compositor pipeline.");
 
     /// <summary>Gets the clear colour of the first run, as Metal takes it, from a colour in 0xAARRGGBB.</summary>
     /// <param name="argb">The colour.</param>
     /// <returns>The premultiplied colour with each channel from 0 to 1.</returns>
-    internal static MTLClearColor ClearColorOf(uint argb)
+    public static MTLClearColor ClearColorOf(uint argb)
     {
         var color = PremultipliedColor.FromArgb(argb);
         return new(
@@ -207,11 +192,26 @@ internal sealed unsafe class MetalDevice : IDisposable
             (color >> AlphaShift) / ChannelMax);
     }
 
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        _frameTexture?.Dispose();
+        _vertices?.Dispose();
+        _white?.Dispose();
+        _linear?.Dispose();
+        _nearest?.Dispose();
+        _pipeline?.Dispose();
+        _queue?.Dispose();
+        _attachment.Dispose();
+        _pass.Dispose();
+        _device.Dispose();
+    }
+
     /// <summary>Makes the frame target again for a new size.</summary>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
     /// <exception cref="InvalidOperationException">Metal made no texture to draw the frame into.</exception>
-    internal void Resize(int width, int height)
+    public void Resize(int width, int height)
     {
         Width = width;
         Height = height;
@@ -236,7 +236,7 @@ internal sealed unsafe class MetalDevice : IDisposable
 
     /// <summary>Uploads what changed, draws the runs of a frame and presents it.</summary>
     /// <param name="quads">The quads of the frame.</param>
-    internal void DrawFrame(QuadBatcher<MetalTileSurface> quads)
+    public void DrawFrame(QuadBatcher<MetalTileSurface> quads)
     {
         // The drawable and the command buffer are autoreleased, so each frame has its own pool.
         var pool = NativeMethods.AutoreleasePoolPush();
@@ -272,7 +272,7 @@ internal sealed unsafe class MetalDevice : IDisposable
     /// <summary>Reads the frame texture as BGRA with the top line first. Only frames drawn without a layer can be read.</summary>
     /// <param name="destination">Receives width * height * 4 bytes.</param>
     /// <exception cref="InvalidOperationException">The frame goes to a layer.</exception>
-    internal void ReadPixels(Span<byte> destination)
+    public void ReadPixels(Span<byte> destination)
     {
         if (_frameTexture is null)
         {

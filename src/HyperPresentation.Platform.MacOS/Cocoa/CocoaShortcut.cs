@@ -2,12 +2,15 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
+
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
 /// <summary>A shortcut as a Cocoa menu item shows it: the key and the modifier keys held with it.</summary>
 /// <param name="Key">The key's character, or empty when the item shows no shortcut.</param>
 /// <param name="Modifiers">The <c>NSEventModifierFlags</c> of the keys held with it.</param>
-internal readonly record struct CocoaShortcut(string Key, ulong Modifiers)
+[DebuggerDisplay("CocoaShortcut {Key} {Modifiers}")]
+public readonly record struct CocoaShortcut(string Key, ulong Modifiers)
 {
     /// <summary>The Command key; the app reads Command as Control, so a Control shortcut is shown with Command.</summary>
     private const ulong CommandKey = 1 << 20;
@@ -57,12 +60,12 @@ internal readonly record struct CocoaShortcut(string Key, ulong Modifiers)
     };
 
     /// <summary>Gets the shortcut of an item that shows none; its key is empty rather than <see langword="null"/>, as AppKit needs a string.</summary>
-    internal static CocoaShortcut None { get; } = new(string.Empty, 0);
+    public static CocoaShortcut None { get; } = new(string.Empty, 0);
 
     /// <summary>Reads a shortcut as the app writes it, such as "Ctrl+Shift+Z", "Ctrl++" or "Delete".</summary>
     /// <param name="gesture">The shortcut, or <see langword="null"/>.</param>
     /// <returns>The shortcut; empty when there is none or its key has no character AppKit shows.</returns>
-    internal static CocoaShortcut From(string? gesture)
+    public static CocoaShortcut From(string? gesture)
     {
         if (string.IsNullOrEmpty(gesture))
         {
