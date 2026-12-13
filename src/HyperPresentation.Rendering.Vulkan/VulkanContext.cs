@@ -74,7 +74,9 @@ public sealed unsafe class VulkanContext : IDisposable
         Queue = queue;
         DeviceName = selection.Name;
         QueueFamily = selection.QueueFamily;
-        CanExportDmabuf = selection.CanExportDmabuf;
+
+        // Set last: the trial export uses the handles above.
+        CanExportDmabuf = selection.CanExportDmabuf && VulkanDmabufChain.Shares(this);
     }
 
     /// <summary>Gets the name of the GPU.</summary>

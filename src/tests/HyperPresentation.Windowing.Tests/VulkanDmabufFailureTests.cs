@@ -40,6 +40,22 @@ public sealed class VulkanDmabufFailureTests
         await Assert.That(window.Offers).IsEqualTo(0);
     }
 
+    /// <summary>Verifies the trial export a context makes at start fails when the GPU refuses any of its steps.</summary>
+    /// <param name="step">The step the GPU refuses.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(RefusedStep.CreateImage)]
+    [Arguments(RefusedStep.Allocate)]
+    [Arguments(RefusedStep.BindImageMemory)]
+    [Arguments(RefusedStep.GetMemoryFd)]
+    public async Task TrialExport_FailsWhenAStepIsRefused(RefusedStep step)
+    {
+        using var context = NewDmabufContext();
+
+        await Assert.That(VulkanDmabufChain.Shares(context, DmabufStandIns.Refusing(context, step))).IsFalse();
+        await Assert.That(VulkanDmabufChain.Shares(context)).IsTrue();
+    }
+
     /// <summary>Verifies a chain is made only where the GPU can share images and has vkGetMemoryFdKHR.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
