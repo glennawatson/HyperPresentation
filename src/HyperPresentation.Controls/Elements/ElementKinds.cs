@@ -54,6 +54,7 @@ public static class ElementKinds
         TimePicker => ElementTimes.Measure(look),
         ColorPicker colors => ElementColors.Measure(look, colors),
         ImageView image => ElementImages.Measure(image),
+        InkPad => ElementInk.Measure(look),
         Canvas => ElementCanvases.Measure(look),
         SheetView => ElementSheets.Measure(look),
         ShortcutField => ElementShortcuts.Measure(look),
@@ -187,9 +188,9 @@ public static class ElementKinds
                 break;
             }
 
-            case ImageView image:
+            case ImageView or InkPad:
             {
-                ElementImages.Draw(pass, look, image);
+                DrawPictures(pass, look, element, state);
                 break;
             }
 
@@ -440,14 +441,14 @@ public static class ElementKinds
     /// <returns>The role, or <see langword="null"/>.</returns>
     public static AccessibleRole? FamilyRole(IElement element) =>
         ElementFeedback.RoleOf(element) ?? ElementChoices.RoleOf(element) ?? ElementTokens.RoleOf(element) ?? ElementShortcuts.RoleOf(element) ?? ElementStepIndicators.RoleOf(element)
-        ?? ElementCarousels.RoleOf(element) ?? ElementRangeSliders.RoleOf(element) ?? ElementRichLabels.RoleOf(element);
+        ?? ElementCarousels.RoleOf(element) ?? ElementRangeSliders.RoleOf(element) ?? ElementRichLabels.RoleOf(element) ?? ElementInk.RoleOf(element);
 
     /// <summary>Gets the name a reader speaks for an element the feedback, chooser, token or shortcut families keep.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The name, or <see langword="null"/>.</returns>
     public static string? FamilyName(IElement element) =>
         ElementFeedback.NameOf(element) ?? ElementChoices.NameOf(element) ?? ElementTokens.NameOf(element) ?? ElementShortcuts.NameOf(element) ?? ElementStepIndicators.NameOf(element)
-        ?? ElementRichLabels.NameOf(element);
+        ?? ElementRichLabels.NameOf(element) ?? ElementInk.NameOf(element);
 
     /// <summary>Gets the value a reader follows for an element the feedback, chooser or shortcut families keep.</summary>
     /// <param name="element">The element.</param>
@@ -559,6 +560,23 @@ public static class ElementKinds
         else if (element is TimePicker time)
         {
             ElementTimes.Draw(pass, host, time, state);
+        }
+    }
+
+    /// <summary>Draws an image view's picture or an ink pad's ink.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="state">Its state.</param>
+    private static void DrawPictures(IFramePass pass, ControlLook look, IElement element, ControlState state)
+    {
+        if (element is ImageView image)
+        {
+            ElementImages.Draw(pass, look, image);
+        }
+        else if (element is InkPad pad)
+        {
+            ElementInk.Draw(pass, look, pad, state);
         }
     }
 

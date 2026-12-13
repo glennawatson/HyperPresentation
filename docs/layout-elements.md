@@ -526,6 +526,26 @@ A notice across a window or form, such as "The file was saved" or "No connection
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
+## InkPad
+
+A box the user draws in with a mouse, pen or finger, such as a pad for a handwritten signature. Each stroke from a press to its release is kept and signalled. The strokes are only drawn, never read, so a layout should offer another way to give the same answer, such as typing a name.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `inkWidth` | number | The width of the ink in device pixels, from 1 to 32. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `strokeDrawn` | signal of InkStroke | The strokes the user finishes, each as it is let go. |
+| `strokes` | binding to IReadOnlyList<InkStroke> | The strokes shown, oldest first. Setting them from code signals nothing, so a binding never echoes. |
+| `text` | text | What the pad is for, for screen readers, such as "Draw your signature". |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
 ## ItemSpinner
 
 One choice from a short ordered list, stepped through with up and down arrows, such as a size or a day of the week. It takes the room of a number box and suits a list whose order matters more than seeing every choice at once.

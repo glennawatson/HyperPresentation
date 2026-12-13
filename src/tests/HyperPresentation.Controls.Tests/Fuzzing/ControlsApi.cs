@@ -76,6 +76,8 @@ namespace HyperPresentation.Controls.Tests.Fuzzing;
 [FuzzedElsewhere(typeof(RenderScheduler), SheetViewTest)]
 [FuzzedElsewhere(typeof(SheetFrame), SheetViewTest)]
 [FuzzedElsewhere(typeof(SheetRenderer), SheetViewTest)]
+[FuzzedElsewhere(typeof(InkStroke), InkPadTest)]
+[FuzzedElsewhere(typeof(InkFill), InkPadTest)]
 [FuzzExplained("BindingPaths.Write", BindingTest)]
 [FuzzExplained("ElementImages.Upload", "Uploads into a backend's surfaces; PictureElementsTests uploads pictures on a real frame, and ElementFuzzTests draws every image view.")]
 [FuzzExplained("ElementMenus.RowBounds", "Takes an open menu, which a host makes; ElementMenusTests measures rows of open menus, submenus and menus clipped to the window.")]
@@ -130,6 +132,9 @@ internal static partial class ControlsApi
     private const string HostTest =
         "Hosts elements for a window; ElementFuzzTests attaches every element to a UiWindow, sends it any input through its ElementHost, "
         + "and asks its ElementAccessibility tree what a screen reader would.";
+
+    /// <summary>Why the ink types are left to the ink pad test.</summary>
+    private const string InkPadTest = "InkPadFuzzTests draws any gestures on a pad and checks each stroke and the outline its ink is filled from.";
 
     /// <summary>Why the rendering types are left to the sheet view test.</summary>
     private const string SheetViewTest =

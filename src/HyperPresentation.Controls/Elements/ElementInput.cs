@@ -170,6 +170,12 @@ public static class ElementInput
                 return true;
             }
 
+            case InkPad pad:
+            {
+                ElementInk.Drag(pad, x, y);
+                return true;
+            }
+
             default:
             {
                 return false;
@@ -395,6 +401,12 @@ public static class ElementInput
                 break;
             }
 
+            case InkPad pad:
+            {
+                ElementInk.Press(pad, x, y);
+                break;
+            }
+
             default:
             {
                 // Other kinds act on the click, or not at all.
@@ -438,6 +450,14 @@ public static class ElementInput
         if (pressed is Table { Resizing: >= 0 } resized)
         {
             resized.Resizing = -1;
+            return true;
+        }
+
+        if (pressed is InkPad pad)
+        {
+            // The stroke ends wherever the pointer is let go, even outside the pad.
+            pad.Finish();
+            host.Invalidate(false);
             return true;
         }
 
