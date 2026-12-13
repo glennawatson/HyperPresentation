@@ -91,7 +91,7 @@ public static class ElementContextMenus
             var children = panel.Children;
             for (var i = children.Count - 1; i >= 0; i--)
             {
-                if (Innermost(children[i], x, y) is { } inner)
+                if (ElementPanels.Shows(panel, children[i]) && Innermost(children[i], x, y) is { } inner)
                 {
                     return inner;
                 }

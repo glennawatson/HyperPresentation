@@ -19,6 +19,12 @@ internal static class ElementPanels
     /// <returns><see langword="true"/> when the children show.</returns>
     internal static bool IsOpen(IPanel panel) => panel is not (Expander { IsExpanded: false } or MenuButton);
 
+    /// <summary>Gets whether a child of an open panel shows: all do, but a navigation view shows only its list and the page chosen.</summary>
+    /// <param name="panel">The panel.</param>
+    /// <param name="child">The child.</param>
+    /// <returns><see langword="true"/> when the child shows.</returns>
+    internal static bool Shows(IPanel panel, IElement child) => panel is not NavigationView navigation || navigation.Shows(child);
+
     /// <summary>Measures a panel kept here.</summary>
     /// <param name="look">The look.</param>
     /// <param name="panel">The panel.</param>
@@ -30,6 +36,7 @@ internal static class ElementPanels
         MenuButton button => MenuButtonPainter.Measure(look, button.Text, button.Glyph != Shapes.GlyphKind.None),
         Grid grid => MeasureGrid(look, grid),
         DockPanel dock => ElementDocking.Measure(look, dock),
+        NavigationView navigation => ElementNavigation.Measure(look, navigation),
         SplitView split => MeasureSplit(look, split),
         _ => null,
     };
@@ -64,6 +71,12 @@ internal static class ElementPanels
             case DockPanel dock:
             {
                 ElementDocking.Arrange(look, dock, bounds);
+                return true;
+            }
+
+            case NavigationView navigation:
+            {
+                ElementNavigation.Arrange(look, navigation, bounds);
                 return true;
             }
 

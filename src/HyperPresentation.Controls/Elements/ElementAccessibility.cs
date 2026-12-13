@@ -741,7 +741,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
 
         for (var i = 0; i < panel.Children.Count; i++)
         {
-            if (panel.Children[i].IsVisible)
+            if (panel.Children[i].IsVisible && ElementPanels.Shows(panel, panel.Children[i]))
             {
                 ids.Add(IdOf(panel.Children[i]));
             }

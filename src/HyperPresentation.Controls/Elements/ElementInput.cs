@@ -933,7 +933,7 @@ public static class ElementInput
         var children = panel.Children;
         for (var i = children.Count - 1; i >= 0; i--)
         {
-            if (HitTest(look, children[i], x, y) is { } hit)
+            if (ElementPanels.Shows(panel, children[i]) && HitTest(look, children[i], x, y) is { } hit)
             {
                 return hit;
             }
@@ -985,7 +985,10 @@ public static class ElementInput
         var children = panel.Children;
         for (var i = 0; i < children.Count; i++)
         {
-            Walk(children[i], walk);
+            if (ElementPanels.Shows(panel, children[i]))
+            {
+                Walk(children[i], walk);
+            }
         }
     }
 

@@ -712,6 +712,31 @@ A level within a range, such as storage used or reading time left, as a thick ba
 | `warning` | number | The level from which the meter shows amber, or NaN for never. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
+## NavigationView
+
+Pages chosen from a list down the side, as a settings window or an app's main sections are: the list names each page by its Header, and the page chosen fills the room beside it. The list takes the keyboard and is read to screen readers as a list; the pages not chosen are neither drawn nor reached.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
+`children`: The elements inside, in order.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isPaneOpen` | true or false | Whether the list of pages shows; off gives the page the whole room. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `selectedIndex` | whole number | The page shown, from 0 and kept within the pages; one set before the pages are added is kept within them once they are laid out. Setting it from code signals nothing. |
+| `selectionChanged` | signal of int | The pages the user chooses. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
 ## NumberBox
 
 A number typed or stepped: a field with arrows at its end. The arrow keys, the page keys and the arrows step it; typed text that reads as a number in range sets it as it is typed, and Enter tidies the text.

@@ -23,6 +23,13 @@ public sealed class ElementCoverageTests
             { "type": "ShortcutField", "text": "Save shortcut", "placeholder": "Press a shortcut" },
             { "type": "StepIndicator", "steps": [ "Choose file", "Options", "Save" ], "current": 1, "isLinear": false },
             {
+              "type": "NavigationView", "selectedIndex": 1, "isPaneOpen": true,
+              "children": [
+                { "type": "TabPage", "header": "General", "children": [ { "type": "Label", "text": "General" } ] },
+                { "type": "TabPage", "header": "Reading", "children": [ { "type": "Label", "text": "Reading" } ] }
+              ]
+            },
+            {
               "type": "DockPanel",
               "children": [
                 { "type": "Label", "text": "Top", "dock": "top" },

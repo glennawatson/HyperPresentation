@@ -111,11 +111,7 @@ public static class ElementPainter
             SurfacePainter.Card(pass, host.Look, card.Bounds);
         }
 
-        var children = panel.Children;
-        for (var i = 0; i < children.Count; i++)
-        {
-            Draw(pass, host, children[i]);
-        }
+        DrawChildren(pass, host, panel);
     }
 
     /// <summary>Draws the panels that draw their own way: scrolled views, menu bars and tab views.</summary>
@@ -170,7 +166,7 @@ public static class ElementPainter
         }
     }
 
-    /// <summary>Draws a panel's children.</summary>
+    /// <summary>Draws a panel's children that show.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="host">The host.</param>
     /// <param name="panel">The panel.</param>
@@ -179,7 +175,10 @@ public static class ElementPainter
         var children = panel.Children;
         for (var i = 0; i < children.Count; i++)
         {
-            Draw(pass, host, children[i]);
+            if (ElementPanels.Shows(panel, children[i]))
+            {
+                Draw(pass, host, children[i]);
+            }
         }
     }
 
