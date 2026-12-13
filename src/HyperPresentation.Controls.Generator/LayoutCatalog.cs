@@ -2,9 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System;
 using System.Collections.Immutable;
-using HyperPresentation.Controls.Generator.Json;
+using System.Text.Json;
 using HyperPresentation.Controls.Generator.Pooling;
 
 namespace HyperPresentation.Controls.Generator;
@@ -22,6 +21,9 @@ internal static class LayoutCatalog
     /// <summary>The layout member that names the view model.</summary>
     private const string ViewModelKey = "viewModel";
 
+    /// <summary>The layout member that holds the root element, after the class and view model.</summary>
+    private const string RootKey = "root";
+
     /// <summary>Reads the head of one layout.</summary>
     /// <param name="file">The layout file.</param>
     /// <returns>The view, or <see langword="null"/> when the layout cannot be read or names no class.</returns>
@@ -29,24 +31,29 @@ internal static class LayoutCatalog
     {
         var className = string.Empty;
         var viewModel = string.Empty;
+        using var json = new LayoutStream(file.Text);
         try
         {
-            var json = JsonParser.Open(file.Text);
-            if (json.PeekValue() != '{')
+            // The reader throws on text with no JSON value, so the first read always gives a token.
+            _ = json.Read();
+            if (json.Token != JsonTokenType.StartObject)
             {
                 return null;
             }
 
-            _ = json.StartObject();
-            for (var first = true; json.NextMember(first, out var name, out _); first = false)
+            // A layout names its class and view model before its root, so the stream stops there.
+            while (json.NextMember() && !json.Is(RootKey))
             {
-                var value = json.ReadValue();
-                var written = value.Kind == JsonKind.String ? value.Text : string.Empty;
-                className = name == ClassKey ? written : className;
-                viewModel = name == ViewModelKey ? written : viewModel;
+                var isClass = json.Is(ClassKey);
+                var isViewModel = json.Is(ViewModelKey);
+                _ = json.Read();
+                var value = json.Value();
+                var written = value.IsString ? value.Text : string.Empty;
+                className = isClass ? written : className;
+                viewModel = isViewModel ? written : viewModel;
             }
         }
-        catch (FormatException)
+        catch (JsonException)
         {
             return null;
         }

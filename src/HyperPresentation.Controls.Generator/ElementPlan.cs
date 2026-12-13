@@ -53,6 +53,12 @@ internal sealed class ElementPlan : IDisposable
     /// <summary>Gets or sets a value indicating whether the element was given children in the layout.</summary>
     internal bool HasChildren { get; set; }
 
+    /// <summary>Gets or sets the member that fills the element with bound views, or empty when none does.</summary>
+    internal string ViewsMember { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the first of the element's signals read, or empty while none is.</summary>
+    internal string FirstSignal { get; set; } = string.Empty;
+
     /// <summary>Gets the field the class keeps it in, by its place alone, so a binding read before the element's name reaches the same field.</summary>
     internal string Field => $"_{Variable}";
 

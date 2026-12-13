@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Globalization;
-using HyperPresentation.Controls.Generator.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -79,6 +78,7 @@ public sealed class ValueReaderTests
     [Arguments("Time", "\"14:30\"", "new global::System.TimeOnly(14, 30)")]
     [Arguments("Node", "\"Leaf\"", $"{Tree}\"Leaf\")")]
     [Arguments("Node", """{ "text": "Folder" }""", $"{Tree}\"Folder\")")]
+    [Arguments("Node", """{ "other": 1, "text": "Folder" }""", $"{Tree}\"Folder\")")]
     [Arguments("Node", """{ "text": "Folder", "children": [] }""", $"{Tree}\"Folder\", new global::HyperPresentation.Controls.Elements.TreeNode[] {{ }})")]
     [Arguments("Strings", """["a", "b"]""", "new string[] { \"a\", \"b\", }")]
     [Arguments("Names", """["a"]""", "new string[] { \"a\", }")]
@@ -142,6 +142,7 @@ public sealed class ValueReaderTests
     [Arguments("Node", """{ "text": "a", "children": [ 5 ] }""")]
     [Arguments("Strings", "\"x\"")]
     [Arguments("Strings", "[1]")]
+    [Arguments("Strings", """["a", 1, ["b"], { "c": 2 }, "d"]""")]
     [Arguments("Ints", "[1]")]
     [Arguments("Map", "[1]")]
     [Arguments("Any", "[1]")]
@@ -193,7 +194,9 @@ public sealed class ValueReaderTests
         var type = ((IFieldSymbol)holder.GetMembers(field).Single()).Type;
         var problems = new List<Diagnostic>();
         var context = new LayoutContext(new("/project/View.ui.json", json), KnownSymbols.From(Compilation)!, [], problems.Add);
-        var code = ValueReader.Literal(context, JsonParser.Open(json).ReadValue(), type);
+        using var stream = new LayoutStream(json);
+        _ = stream.Read();
+        var code = ValueReader.Literal(context, stream, type);
         return new(code, [.. problems.Select(static problem => problem.Id)], [.. problems.Select(static problem => problem.GetMessage(CultureInfo.InvariantCulture))]);
     }
 

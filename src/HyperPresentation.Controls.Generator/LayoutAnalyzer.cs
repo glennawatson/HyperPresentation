@@ -50,6 +50,7 @@ public sealed class LayoutAnalyzer : DiagnosticAnalyzer
         Diagnostics.NotItems,
         Diagnostics.NotInteraction,
         Diagnostics.NotViewHolder,
+        Diagnostics.MemberOrder,
     ];
 
     /// <inheritdoc/>

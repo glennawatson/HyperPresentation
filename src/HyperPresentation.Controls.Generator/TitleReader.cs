@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using HyperPresentation.Controls.Generator.Json;
 using Microsoft.CodeAnalysis;
 
 namespace HyperPresentation.Controls.Generator;
@@ -16,19 +15,20 @@ internal static class TitleReader
     /// <summary>Reads the title binding.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="plan">The view's plan.</param>
-    /// <param name="node">The title's value.</param>
-    internal static void Read(LayoutContext context, ViewPlan plan, JsonNode node)
+    /// <param name="json">The stream, on the title's first token; left on its last.</param>
+    internal static void Read(LayoutContext context, ViewPlan plan, LayoutStream json)
     {
+        var start = json.Span;
         if (context.ViewModel is null)
         {
-            context.Report(Diagnostics.NoViewModel, node.Span, Key);
+            context.Report(Diagnostics.NoViewModel, start, Key);
+            json.Skip();
             return;
         }
 
-        var bind = node.Kind == JsonKind.Object ? node.Member(MemberReader.BindKey)?.Value : null;
-        if (bind is not { Kind: JsonKind.String } || !Names.IsPath(bind.Text))
+        if (json.ValueOf(MemberReader.BindKey) is not { IsString: true } bind || !Names.IsPath(bind.Text))
         {
-            context.Report(Diagnostics.WrongValue, node.Span, "\"title\" binds the window title to a view model path, as { \"bind\": \"Path\" }");
+            context.Report(Diagnostics.WrongValue, start, "\"title\" binds the window title to a view model path, as { \"bind\": \"Path\" }");
             return;
         }
 

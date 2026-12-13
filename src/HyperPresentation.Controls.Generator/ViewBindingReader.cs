@@ -2,7 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using HyperPresentation.Controls.Generator.Json;
+using System.Text.Json;
 using Microsoft.CodeAnalysis;
 
 namespace HyperPresentation.Controls.Generator;
@@ -31,6 +31,9 @@ internal static class ViewBindingReader
     /// <summary>The helper that fills a panel with one view.</summary>
     private const string ContentViews = "global::HyperPresentation.Controls.Binding.ContentViews.Bind";
 
+    /// <summary>The members a view binding object takes.</summary>
+    private static readonly string[] Keys = [MemberReader.BindKey, ViewKey, SelectedKey];
+
     /// <summary>Gets whether a member is one this reader reads.</summary>
     /// <param name="name">The member's name.</param>
     /// <returns><see langword="true"/> for <c>itemViews</c>, <c>contentView</c>, <c>itemTree</c> and <c>itemList</c>.</returns>
@@ -41,27 +44,29 @@ internal static class ViewBindingReader
     /// <param name="plan">The view's plan.</param>
     /// <param name="element">The element.</param>
     /// <param name="type">The element's type.</param>
-    /// <param name="member">The member.</param>
-    internal static void Read(LayoutContext context, ViewPlan plan, ElementPlan element, INamedTypeSymbol type, JsonMember member)
+    /// <param name="member">The member's name.</param>
+    /// <param name="json">The stream, on the member's value; left on its last token.</param>
+    internal static void Read(LayoutContext context, ViewPlan plan, ElementPlan element, INamedTypeSymbol type, MemberName member, LayoutStream json)
     {
         if (ItemRowsReader.Owns(member.Name))
         {
-            ItemRowsReader.Read(context, plan, element, type, member);
+            ItemRowsReader.Read(context, plan, element, type, member, json);
             return;
         }
 
-        if (!context.Symbols.IsPanel(type) || element.HasChildren)
+        if (!Holds(context, element, type, member))
         {
-            context.Report(Diagnostics.NotViewHolder, member.NameSpan, type.ToDisplayString(), member.Name);
+            json.Skip();
             return;
         }
 
-        if (Options(context, member) is not { } binding || PathReader.Resolve(context, binding.Path, binding.Span) is not { } path)
+        if (Options(context, member.Name, json) is not { } binding || PathReader.Resolve(context, binding.Path, binding.Span) is not { } path)
         {
             return;
         }
 
         element.Bound = true;
+        element.ViewsMember = member.Name;
         if (member.Name == ContentViewKey)
         {
             if (ViewFactory.Build(context, path.ValueType, binding.View, "model", binding.Span) is { } content)
@@ -73,6 +78,30 @@ internal static class ViewBindingReader
         }
 
         ReadItems(context, plan, element, type, path, binding);
+    }
+
+    /// <summary>Checks that an element can be filled with bound views by a member at this point of the layout.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="type">The element's type.</param>
+    /// <param name="member">The member's name.</param>
+    /// <returns><see langword="true"/> when it can; otherwise the problem is reported.</returns>
+    private static bool Holds(LayoutContext context, ElementPlan element, INamedTypeSymbol type, MemberName member)
+    {
+        if (!context.Symbols.IsPanel(type) || element.HasChildren || element.ViewsMember.Length > 0)
+        {
+            context.Report(Diagnostics.NotViewHolder, member.Span, type.ToDisplayString(), member.Name);
+            return false;
+        }
+
+        // A signal hands on the item of the child view it reports only when the item views are known as it is read.
+        if (member.Name == ItemViewsKey && element.FirstSignal.Length > 0)
+        {
+            context.Report(Diagnostics.MemberOrder, member.Span, member.Name, element.FirstSignal);
+            return false;
+        }
+
+        return true;
     }
 
     /// <summary>Reads the views of a collection's items.</summary>
@@ -148,45 +177,61 @@ internal static class ViewBindingReader
 
     /// <summary>Reads what a view binding asks for: a path, written alone or as <c>bind</c>, and its <c>view</c> and <c>selected</c>.</summary>
     /// <param name="context">The reading.</param>
-    /// <param name="member">The member.</param>
+    /// <param name="binding">The binding's own name, <c>itemViews</c> or <c>contentView</c>.</param>
+    /// <param name="json">The stream, on the member's value; left on its last token.</param>
     /// <returns>The options, or <see langword="null"/> when the member is not a view binding.</returns>
-    private static ViewBindingOptions? Options(LayoutContext context, JsonMember member)
+    private static ViewBindingOptions? Options(LayoutContext context, string binding, LayoutStream json)
     {
+        var start = json.Span;
         if (context.ViewModel is null)
         {
-            context.Report(Diagnostics.NoViewModel, member.Value.Span, member.Name);
+            context.Report(Diagnostics.NoViewModel, start, binding);
+            json.Skip();
             return null;
         }
 
-        var bind = member.Value.Kind == JsonKind.Object ? member.Value.Member(MemberReader.BindKey)?.Value : member.Value;
-        if (bind is null || bind.Kind != JsonKind.String || !Names.IsPath(bind.Text))
+        var options = new ViewBindingOptions(string.Empty, start, string.Empty, string.Empty);
+        WrittenValue? bind = null;
+        if (json.Token == JsonTokenType.StartObject)
         {
-            context.Report(Diagnostics.WrongValue, member.Value.Span, $"\"{member.Name}\" binds a view model path, written alone or as {{ \"bind\": \"Path\", \"view\": \"Namespace.ViewClass\" }}");
+            while (json.NextMember())
+            {
+                options = Apply(context, binding, options, json, ref bind);
+            }
+        }
+        else
+        {
+            bind = json.Value();
+        }
+
+        if (bind is not { IsString: true } path || !Names.IsPath(path.Text))
+        {
+            context.Report(Diagnostics.WrongValue, start, $"\"{binding}\" binds a view model path, written alone or as {{ \"bind\": \"Path\", \"view\": \"Namespace.ViewClass\" }}");
             return null;
         }
 
-        var options = new ViewBindingOptions(bind.Text, bind.Span, string.Empty, string.Empty);
-        foreach (var option in member.Value.Kind == JsonKind.Object ? member.Value.Members : [])
-        {
-            options = Apply(context, member.Name, options, option);
-        }
-
-        return options;
+        return options with { Path = path.Text, Span = path.Span };
     }
 
-    /// <summary>Applies one member of a view binding object.</summary>
+    /// <summary>Applies one member of a view binding object as it streams.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="binding">The binding's own name, <c>itemViews</c> or <c>contentView</c>.</param>
     /// <param name="options">The options so far.</param>
-    /// <param name="option">The member.</param>
+    /// <param name="json">The stream, on the member's name; left on its value's last token.</param>
+    /// <param name="bind">The <c>bind</c> value, set when this member is it.</param>
     /// <returns>The options with the member applied.</returns>
-    private static ViewBindingOptions Apply(LayoutContext context, string binding, ViewBindingOptions options, JsonMember option)
+    private static ViewBindingOptions Apply(LayoutContext context, string binding, ViewBindingOptions options, LayoutStream json, ref WrittenValue? bind)
     {
-        var text = option.Value.Kind == JsonKind.String ? option.Value.Text : string.Empty;
-        switch (option.Name)
+        var nameSpan = json.Span;
+        var key = json.Key(Keys) ?? json.Text();
+        _ = json.Read();
+        var value = json.Value();
+        var text = value.IsString ? value.Text : string.Empty;
+        switch (key)
         {
             case MemberReader.BindKey:
             {
+                bind = value;
                 return options;
             }
 
@@ -202,7 +247,7 @@ internal static class ViewBindingReader
 
             default:
             {
-                context.Report(Diagnostics.UnknownMember, option.NameSpan, option.Name);
+                context.Report(Diagnostics.UnknownMember, nameSpan, key);
                 return options;
             }
         }

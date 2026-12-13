@@ -65,6 +65,10 @@ internal sealed class PooledStringBuilder : IDisposable
         ArrayPool<char>.Shared.Return(buffer);
     }
 
+    /// <summary>Empties the builder, keeping its buffer for what is written next.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void Clear() => Length = 0;
+
     /// <summary>Appends text.</summary>
     /// <param name="value">The text, which may be <see langword="null"/> or empty.</param>
     /// <returns>This builder.</returns>

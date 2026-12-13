@@ -3,7 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Generator.Json;
+using System.Text.Json;
 using Microsoft.CodeAnalysis.Text;
 
 namespace HyperPresentation.Controls.Generator;
@@ -16,7 +16,7 @@ namespace HyperPresentation.Controls.Generator;
 /// <param name="Invert">Whether a bool is turned over on the way.</param>
 /// <param name="Convert">The <c>convert</c> member's value, the static method that turns each value into the element's, or <see langword="null"/>.</param>
 [DebuggerDisplay("BindingOptions: {Member} {Mode}")]
-internal sealed record BindingOptions(string Member, TextSpan Span, BindingMode Mode, bool ModeGiven, bool Invert, JsonNode? Convert)
+internal sealed record BindingOptions(string Member, TextSpan Span, BindingMode Mode, bool ModeGiven, bool Invert, WrittenValue? Convert)
 {
     /// <summary>The binding member that names a converter.</summary>
     internal const string ConvertKey = "convert";
@@ -27,69 +27,81 @@ internal sealed record BindingOptions(string Member, TextSpan Span, BindingMode 
     /// <summary>The binding member that turns a bool over.</summary>
     private const string InvertKey = "invert";
 
-    /// <summary>Reads a binding object.</summary>
+    /// <summary>The members a binding object takes.</summary>
+    private static readonly string[] Keys = [MemberReader.BindKey, ModeKey, InvertKey, ConvertKey];
+
+    /// <summary>Reads a binding object as it streams.</summary>
     /// <param name="context">The reading.</param>
-    /// <param name="node">The binding object.</param>
+    /// <param name="json">The stream, on the object's start; left on its end.</param>
     /// <returns>The options, or <see langword="null"/> when the object is not a binding.</returns>
-    internal static BindingOptions? Read(LayoutContext context, JsonNode node)
+    internal static BindingOptions? Read(LayoutContext context, LayoutStream json)
     {
-        var bind = node.Member(MemberReader.BindKey)!;
-        if (bind.Value.Kind != JsonKind.String || !Names.IsPath(bind.Value.Text))
+        var start = json.Span;
+        var written = new WrittenBinding(null, null, null, false);
+        while (json.NextMember())
         {
-            context.Report(Diagnostics.WrongValue, bind.Value.Span, "\"bind\" names a member of the view model, or a dotted path of members such as \"SelectedTab.Title\"");
+            written = Apply(context, json, written);
+        }
+
+        if (written.Bind is not { IsString: true } path || !Names.IsPath(path.Text))
+        {
+            context.Report(Diagnostics.WrongValue, written.Bind?.Span ?? start, "\"bind\" names a member of the view model, or a dotted path of members such as \"SelectedTab.Title\"");
             return null;
         }
 
-        var mode = BindingMode.OneWay;
-        var given = false;
-        var invert = false;
-        JsonNode? convert = null;
-        foreach (var member in node.Members)
+        var mode = written.Mode is { } given ? ModeOf(context, given) : BindingMode.OneWay;
+        return new(path.Text, path.Span, mode, written.Mode is not null, written.Invert, written.Convert);
+    }
+
+    /// <summary>Reads one member of a binding object as it streams.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="json">The stream, on the member's name; left on its value's last token.</param>
+    /// <param name="written">What the object writes so far.</param>
+    /// <returns>What the object writes with the member.</returns>
+    private static WrittenBinding Apply(LayoutContext context, LayoutStream json, WrittenBinding written)
+    {
+        var nameSpan = json.Span;
+        var key = json.Key(Keys);
+        var unknown = key is null ? json.Text() : string.Empty;
+        _ = json.Read();
+        var value = json.Value();
+        switch (key)
         {
-            switch (member.Name)
+            case MemberReader.BindKey:
             {
-                case MemberReader.BindKey:
-                {
-                    break;
-                }
+                return written with { Bind = value };
+            }
 
-                case ModeKey:
-                {
-                    given = true;
-                    mode = ModeOf(context, member.Value);
-                    break;
-                }
+            case ModeKey:
+            {
+                return written with { Mode = value };
+            }
 
-                case InvertKey:
-                {
-                    invert = member.Value.Kind == JsonKind.True;
-                    break;
-                }
+            case InvertKey:
+            {
+                return written with { Invert = value.Kind == JsonTokenType.True };
+            }
 
-                case ConvertKey:
-                {
-                    convert = member.Value;
-                    break;
-                }
+            case ConvertKey:
+            {
+                return written with { Convert = value };
+            }
 
-                default:
-                {
-                    context.Report(Diagnostics.UnknownMember, member.NameSpan, member.Name);
-                    break;
-                }
+            default:
+            {
+                context.Report(Diagnostics.UnknownMember, nameSpan, unknown);
+                return written;
             }
         }
-
-        return new(bind.Value.Text, bind.Value.Span, mode, given, invert, convert);
     }
 
     /// <summary>Reads a mode.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="node">The mode's value.</param>
     /// <returns>The mode; one way when the value is not a mode.</returns>
-    private static BindingMode ModeOf(LayoutContext context, JsonNode node)
+    private static BindingMode ModeOf(LayoutContext context, WrittenValue node)
     {
-        switch (node.Kind == JsonKind.String ? node.Text : string.Empty)
+        switch (node.IsString ? node.Text : string.Empty)
         {
             case "oneWay":
             {
@@ -113,4 +125,11 @@ internal sealed record BindingOptions(string Member, TextSpan Span, BindingMode 
             }
         }
     }
+
+    /// <summary>What a binding object writes, as its members stream past.</summary>
+    /// <param name="Bind">The <c>bind</c> path, or <see langword="null"/>.</param>
+    /// <param name="Mode">The <c>mode</c>, or <see langword="null"/> when none is written.</param>
+    /// <param name="Convert">The <c>convert</c> method, or <see langword="null"/>.</param>
+    /// <param name="Invert">Whether <c>invert</c> is <c>true</c>.</param>
+    private sealed record WrittenBinding(WrittenValue? Bind, WrittenValue? Mode, WrittenValue? Convert, bool Invert);
 }

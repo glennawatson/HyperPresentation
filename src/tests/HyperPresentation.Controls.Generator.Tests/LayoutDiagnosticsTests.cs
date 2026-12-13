@@ -139,23 +139,56 @@ public sealed class LayoutDiagnosticsTests
         await Assert.That(outcome.Errors).IsEmpty();
     }
 
-    /// <summary>Verifies that a layout streams in any member order: the root before the class and view model, and an element's type after its other members.</summary>
+    /// <summary>
+    /// Verifies that a member the stream reaches after one that needs it is reported: the class, view model and translation come
+    /// before the root, and the view model before the members that bind to it.
+    /// </summary>
+    /// <param name="layout">The layout.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task MembersInAnyOrder_AreRead()
+    [Arguments("""{ "root": { "type": "Column" }, "class": "Sample.View" }""")]
+    [Arguments("""{ "class": "Sample.View", "root": { "type": "Column" }, "viewModel": "Sample.Model" }""")]
+    [Arguments("""{ "class": "Sample.View", "root": { "type": "Column" }, "translate": "Sample.Model.Missing" }""")]
+    [Arguments("""{ "class": "Sample.View", "title": { "bind": "Title" }, "viewModel": "Sample.Model", "root": { "type": "Column" } }""")]
+    [Arguments("""{ "interactions": [], "class": "Sample.View", "viewModel": "Sample.Model", "root": { "type": "Column" } }""")]
+    [Arguments("""{ "class": "Sample.View", "root": { "type": "Column" }, "class": "Sample.Other" }""")]
+    public async Task MemberOutOfOrder_IsReported(string layout)
+    {
+        var outcome = await GeneratorRun.Run(layout, GeneratorRun.Model);
+
+        await Assert.That(outcome.Ids).Contains("HUI028");
+        await Assert.That(outcome.Errors).IsEmpty();
+    }
+
+    /// <summary>Verifies that the window members of a layout whose class cannot be read are passed over, with only the class reported.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WindowMembers_OfABadClass_ArePassedOver()
+    {
+        const string layout = """{ "class": "Not a class", "viewModel": "Sample.Model", "title": { "bind": "Title" }, "root": { "type": "Column" } }""";
+
+        var outcome = await GeneratorRun.Run(layout, GeneratorRun.Model);
+
+        await Assert.That(outcome.Ids).IsEquivalentTo(["HUI002"]);
+    }
+
+    /// <summary>Verifies that a layout in order streams in one pass, each element whole before the next, the view model before the class.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MembersInOrder_AreRead()
     {
         const string layout = """
             {
+              "viewModel": "Sample.Model",
+              "class": "Sample.View",
               "root": {
+                "type": "Column",
                 "name": "body",
                 "children": [
-                  { "text": { "bind": "Title", "mode": "oneTime" }, "type": "Label" },
-                  { "clicked": "Save", "name": "save", "type": "Button" }
-                ],
-                "type": "Column"
-              },
-              "viewModel": "Sample.Model",
-              "class": "Sample.View"
+                  { "type": "Label", "text": { "bind": "Title", "mode": "oneTime" } },
+                  { "type": "Button", "clicked": "Save", "name": "save" }
+                ]
+              }
             }
             """;
 

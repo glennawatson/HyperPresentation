@@ -25,9 +25,20 @@ A layout is a `*.ui.json` file that the HyperPresentation source generator turns
 
 Add layouts to a project as `AdditionalFiles`; the `HyperPresentation.Controls` package does this for every `*.ui.json` under the project.
 
+### Member order
+
+The generator reads a layout once, from start to end, with `Utf8JsonReader`, and keeps no copy of the JSON. So a member comes before the members that need it:
+
+- `class`, `viewModel` and `translate` come before `root`.
+- `viewModel` comes before `title` and `interactions`, and `class` before both.
+- An element's `type` is its first member.
+- An element's `itemViews` comes before its signals, so a signal can hand on the item a child view shows.
+
+A member out of order is reported as HUI028.
+
 ## Elements
 
-Each element is an object with a `type`: a bare name from `HyperPresentation.Controls.Elements`, such as `Button`, or the full name of your own partial class marked `[GeneratedElement]` with a constructor without parameters. `name` makes the element a property of the generated class. `children` fills a panel; its order is the order on screen and for the keyboard. Every other member sets a property or wires a signal, written in camel case.
+Each element is an object whose first member is its `type`: a bare name from `HyperPresentation.Controls.Elements`, such as `Button`, or the full name of your own partial class marked `[GeneratedElement]` with a constructor without parameters. `name` makes the element a property of the generated class. `children` fills a panel; its order is the order on screen and for the keyboard. Every other member sets a property or wires a signal, written in camel case.
 
 Every element takes `isEnabled`, `isVisible`, `width`, `height`, `grow` and `toolTip`. Panels also take `spacing` and `padding`, which default to the look's.
 
@@ -260,6 +271,7 @@ Mistakes are reported at their line and column in the layout:
 | HUI023 | error | A `command` path does not give an `ICommand`. |
 | HUI024 | error | An `itemViews`, `itemTree` or `itemList` path, or an `itemTree` item's `children`, does not give an `IEnumerable<T>` of the items. |
 | HUI025 | error | An interaction member has no `RegisterHandler` of the right shape, or its output does not fit a file chooser. |
-| HUI026 | error | `itemViews` or `contentView` on an element that is not a panel, or on a panel that also has `children`. |
+| HUI026 | error | `itemViews` or `contentView` on an element that is not a panel, or on a panel that also has `children` or another view binding. |
 | HUI027 | error | Two layouts bind the same view model, so a view binding must name one with `view`. |
+| HUI028 | error | A member comes after one that needs it: see [Member order](#member-order). |
 | HUI100 | warning | The result of `Bind` is dropped, so the bindings are never disposed. |

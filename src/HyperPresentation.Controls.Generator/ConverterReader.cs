@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using HyperPresentation.Controls.Generator.Json;
 using Microsoft.CodeAnalysis;
 
 namespace HyperPresentation.Controls.Generator;
@@ -19,9 +18,9 @@ internal static class ConverterReader
     /// <param name="convert">The <c>convert</c> value.</param>
     /// <param name="value">The type of the values the path gives.</param>
     /// <returns>The converter, or <see langword="null"/> after a problem.</returns>
-    internal static Converter? Read(LayoutContext context, JsonNode convert, ITypeSymbol value)
+    internal static Converter? Read(LayoutContext context, WrittenValue convert, ITypeSymbol value)
     {
-        var text = convert.Kind == JsonKind.String ? convert.Text : string.Empty;
+        var text = convert.IsString ? convert.Text : string.Empty;
         var dot = text.LastIndexOf('.');
         var type = dot > 0 ? context.Symbols.Compilation.GetTypeByMetadataName(text.Remove(dot)) : null;
         if (type is not null && Find(context, type, text.Remove(0, dot + 1), value) is { } method)

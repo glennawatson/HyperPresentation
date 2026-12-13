@@ -28,15 +28,6 @@ internal sealed class LayoutContext
     /// <summary>The file's text for locations, made only when a problem is reported.</summary>
     private SourceText? _source;
 
-    /// <summary>Initializes a new instance of the <see cref="LayoutContext"/> class that reports nothing.</summary>
-    /// <param name="file">The layout file.</param>
-    /// <param name="symbols">The known types.</param>
-    /// <param name="catalog">The views of every layout in the compilation.</param>
-    internal LayoutContext(LayoutFile file, KnownSymbols symbols, LayoutView[] catalog)
-        : this(file, symbols, catalog, null)
-    {
-    }
-
     /// <summary>Initializes a new instance of the <see cref="LayoutContext"/> class.</summary>
     /// <param name="file">The layout file.</param>
     /// <param name="symbols">The known types.</param>

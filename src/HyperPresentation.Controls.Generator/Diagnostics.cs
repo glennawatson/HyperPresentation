@@ -283,6 +283,17 @@ internal static class Diagnostics
         isEnabledByDefault: true,
         description: "\"itemViews\" and \"contentView\" fill a panel, such as a Column or a TabView, with views, so the panel takes no other children.");
 
+    /// <summary>Gets HUI028: a member comes after one that needs it.</summary>
+    internal static DiagnosticDescriptor MemberOrder { get; } = new(
+        "HUI028",
+        "Member out of order",
+        "\"{0}\" must come before \"{1}\"",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "A layout is read once, from start to end: its \"class\", \"viewModel\" and \"translate\" come before \"root\", "
+            + "an element's \"type\" is its first member, and \"itemViews\" comes before the element's signals.");
+
     /// <summary>Gets HUI100: bindings are never disposed.</summary>
     internal static DiagnosticDescriptor BindDiscarded { get; } = new(
         "HUI100",

@@ -2,8 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using HyperPresentation.Controls.Generator.Json;
-using HyperPresentation.Controls.Generator.Pooling;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
@@ -27,6 +25,12 @@ internal static class TranslateReader
     /// <summary>The helper that follows the translations.</summary>
     private const string Follow = "global::HyperPresentation.Controls.Binding.TranslatedTexts.Follow";
 
+    /// <summary>The C# of an empty text.</summary>
+    private const string EmptyText = "\"\"";
+
+    /// <summary>How the C# of an array with no items ends.</summary>
+    private const string EmptyArray = "[] { }";
+
     /// <summary>Gets the translation the project names for every layout through its <c>HyperPresentationTranslate</c> property.</summary>
     /// <param name="options">The project's analyzer options.</param>
     /// <returns>The method's name, or empty for none.</returns>
@@ -37,11 +41,11 @@ internal static class TranslateReader
     /// <param name="context">The reading.</param>
     /// <param name="node">The layout's <c>translate</c> value, or <see langword="null"/> when it has none.</param>
     /// <param name="projectMethod">The project's translation, or empty for none.</param>
-    internal static void Read(LayoutContext context, JsonNode? node, string projectMethod)
+    internal static void Read(LayoutContext context, WrittenValue? node, string projectMethod)
     {
-        if (node is not null && node.Kind != JsonKind.String)
+        if (node is { IsString: false } wrong)
         {
-            context.Report(Diagnostics.WrongValue, node.Span, Wanted(node.Text));
+            context.Report(Diagnostics.WrongValue, wrong.Span, Wanted(wrong.Text));
             return;
         }
 
@@ -66,10 +70,10 @@ internal static class TranslateReader
     /// <param name="plan">The view's plan.</param>
     /// <param name="element">The element.</param>
     /// <param name="property">The property.</param>
-    /// <param name="value">The value the layout writes.</param>
-    internal static void Read(LayoutContext context, ViewPlan plan, ElementPlan element, IPropertySymbol property, JsonNode value)
+    /// <param name="written">The C# of the value the layout writes: a text, or an array of texts.</param>
+    internal static void Read(LayoutContext context, ViewPlan plan, ElementPlan element, IPropertySymbol property, string written)
     {
-        if (context.Translate.Length == 0 || context.ViewModel is null || !context.Symbols.IsDisplayText(property) || Written(value) is not { } written)
+        if (context.Translate.Length == 0 || context.ViewModel is null || !context.Symbols.IsDisplayText(property) || !HasText(written))
         {
             return;
         }
@@ -88,31 +92,10 @@ internal static class TranslateReader
         return StaticMethods.Find(context, name, text) is { } method && context.Symbols.ObservedBy(method.ReturnType) is { SpecialType: SpecialType.System_String } ? method : null;
     }
 
-    /// <summary>Gets the C# for the texts a value writes: one text, or a list of them.</summary>
-    /// <param name="value">The value.</param>
-    /// <returns>The C#, or <see langword="null"/> when there is no text to translate.</returns>
-    private static string? Written(JsonNode value)
-    {
-        if (value.Kind == JsonKind.String)
-        {
-            return value.Text.Length > 0 ? Names.Literal(value.Text) : null;
-        }
-
-        // Only a list of texts has items here, since the value was read as the property's type first.
-        if (value.Items.Length == 0)
-        {
-            return null;
-        }
-
-        using var code = new PooledStringBuilder();
-        _ = code.Append("new string[] { ");
-        foreach (var item in value.Items)
-        {
-            _ = code.Append(Names.Literal(item.Text)).Append(", ");
-        }
-
-        return code.Append('}').ToString();
-    }
+    /// <summary>Gets whether the C# of a written text or list of texts holds any text to translate.</summary>
+    /// <param name="written">The C#, as <see cref="ValueReader"/> writes a string or an array of strings.</param>
+    /// <returns><see langword="false"/> for an empty text or an empty array.</returns>
+    private static bool HasText(string written) => written != EmptyText && !written.EndsWith(EmptyArray, System.StringComparison.Ordinal);
 
     /// <summary>Gets the message for a translation that is not a method of the right shape.</summary>
     /// <param name="name">What the layout or project names.</param>

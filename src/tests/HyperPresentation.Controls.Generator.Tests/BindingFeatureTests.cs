@@ -57,13 +57,16 @@ public sealed class BindingFeatureTests
         [
           { "bind": "Chosen" },
           { "bind": "Echoed", "view": "Sample.ItemView" },
-          { "bind": "Counted", "view": "Sample.ItemView" },
+          { "bind": "Counted", "view": 3, "other": 1 },
           { "bind": "Files", "files": { "title": "Open", "multiple": true, "folders": false, "filters": [ { "name": "PDF", "patterns": [ "*.pdf" ] } ] } },
           { "bind": "Saved", "files": { "save": true, "folders": true } },
           { "bind": "Asked", "view": "Sample.ItemView" },
           { "bind": "AskedField", "view": "Sample.ItemView" },
           { "bind": "Requested", "files": { } },
           { "bind": "Named", "files": { "save": true, "title": 3, "filters": [ { "name": "Any" }, { "patterns": [ "*" ] } ] } },
+          { "bind": "Requested", "files": { "other": 1, "filters": [ 3, { "patterns": 3, "other": 1, "name": 4 } ] } },
+          { "bind": "Requested", "files": { "filters": 3 } },
+          { "bind": "Requested", "files": { "filters": [] } },
           { "bind": "Prompted", "viewModel": "Sample.Choice" },
           { "bind": "Wrapped", "viewModel": "Sample.Choice", "view": "Sample.ChoiceView" },
           { "bind": "Asked", "viewModel": "Sample.Choice" },
@@ -164,6 +167,8 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "type": "Column", "itemViews": { "bind": "Items", "other": 1 } }""", "[]", "HUI021")]
     [Arguments("""{ "type": "Button", "itemViews": "Items" }""", "[]", "HUI026")]
     [Arguments("""{ "type": "Column", "itemViews": "Items", "children": [] }""", "[]", "HUI026")]
+    [Arguments("""{ "type": "Column", "itemViews": "Items", "contentView": "Current" }""", "[]", "HUI026")]
+    [Arguments("""{ "type": "TabView", "closeRequested": "Close", "itemViews": "Items" }""", "[]", "HUI028")]
     [Arguments("""{ "type": "Column", "itemViews": { "bind": "Items", "view": "Sample.Nowhere" } }""", "[]", "HUI022")]
     [Arguments("""{ "type": "Column", "itemViews": { "bind": "Items", "selected": "Current" } }""", "[]", "HUI011")]
     [Arguments("""{ "type": "TabView", "itemViews": { "bind": "Items", "selected": "Plain" } }""", "[]", "HUI010")]

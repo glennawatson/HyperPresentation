@@ -18,7 +18,9 @@ public sealed class ElementReaderTests
     [Arguments("""{ "type": "Column", "children": 5 }""", "HUI005")]
     [Arguments("""{ "type": "Column", "children": {} }""", "HUI005")]
     [Arguments("{}", "HUI003")]
-    [Arguments("""{ "text": "a", "type": 5 }""", "HUI003")]
+    [Arguments("""{ "type": 5, "text": "a" }""", "HUI003")]
+    [Arguments("""{ "text": "a", "type": "Label" }""", "HUI028")]
+    [Arguments("""{ "type": "Column", "children": [ { "text": { "bind": "x" }, "type": "Label" } ] }""", "HUI028")]
     [Arguments("""{ "type": "" }""", "HUI003")]
     [Arguments("""{ "type": "Nothing" }""", "HUI003")]
     [Arguments("""{ "type": "System.String" }""", "HUI003")]
@@ -35,12 +37,12 @@ public sealed class ElementReaderTests
         await Assert.That(outcome.Ids).Contains(id);
     }
 
-    /// <summary>Verifies that the type may come after other members, and a type named in full is found.</summary>
+    /// <summary>Verifies that a type named in full is found.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Element_TypeMayComeLastAndBeNamedInFull()
+    public async Task Element_TypeNamedInFull_IsFound()
     {
-        var outcome = await WideModel.Run("""{ "children": [ { "text": "a", "type": "HyperPresentation.Controls.Elements.Label" } ], "type": "Column" }""");
+        var outcome = await WideModel.Run("""{ "type": "Column", "children": [ { "type": "HyperPresentation.Controls.Elements.Label", "text": "a" } ] }""");
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();

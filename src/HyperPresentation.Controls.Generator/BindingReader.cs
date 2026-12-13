@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using HyperPresentation.Controls.Generator.Json;
 using Microsoft.CodeAnalysis;
 
 namespace HyperPresentation.Controls.Generator;
@@ -27,10 +26,10 @@ internal static class BindingReader
     /// <param name="element">The element.</param>
     /// <param name="type">The element's type.</param>
     /// <param name="property">The bound property.</param>
-    /// <param name="node">The binding object.</param>
-    internal static void Read(LayoutContext context, ViewPlan plan, ElementPlan element, INamedTypeSymbol type, IPropertySymbol property, JsonNode node)
+    /// <param name="json">The stream, on the binding object's start; left on its end.</param>
+    internal static void Read(LayoutContext context, ViewPlan plan, ElementPlan element, INamedTypeSymbol type, IPropertySymbol property, LayoutStream json)
     {
-        if (BindingOptions.Read(context, node) is not { } options)
+        if (BindingOptions.Read(context, json) is not { } options)
         {
             return;
         }

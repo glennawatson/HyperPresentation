@@ -2,9 +2,10 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using HyperPresentation.Controls.Generator.Json;
+using System.Text.Json;
 using HyperPresentation.Controls.Generator.Pooling;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Text;
 
 namespace HyperPresentation.Controls.Generator;
 
@@ -56,44 +57,99 @@ internal static class InteractionReader
     /// <summary>The interaction member that names a view model to build from the input and show.</summary>
     private const string DialogModelKey = "viewModel";
 
+    /// <summary>The interaction member that names the one view to show.</summary>
+    private const string ViewKey = "view";
+
     /// <summary>The C# that names the view model built from the input.</summary>
     private const string Model = "dialogModel";
+
+    /// <summary>The members an interaction takes.</summary>
+    private static readonly string[] Keys = [MemberReader.BindKey, FilesKey, ViewKey, DialogModelKey, MethodKey, ClipboardKey];
 
     /// <summary>Reads the interactions.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="plan">The view's plan.</param>
-    /// <param name="node">The array of interactions.</param>
-    internal static void Read(LayoutContext context, ViewPlan plan, JsonNode node)
+    /// <param name="json">The stream, on the interactions' first token; left on their last.</param>
+    internal static void Read(LayoutContext context, ViewPlan plan, LayoutStream json)
     {
+        var start = json.Span;
         if (context.ViewModel is null)
         {
-            context.Report(Diagnostics.NoViewModel, node.Span, Key);
+            context.Report(Diagnostics.NoViewModel, start, Key);
+            json.Skip();
             return;
         }
 
-        if (node.Kind != JsonKind.Array)
+        if (json.Token != JsonTokenType.StartArray)
         {
             const string Shown = "\"interactions\" is an array of { \"bind\": \"Member\", \"view\": \"Namespace.ViewClass\" } or { \"bind\": \"Member\", \"files\": { } }";
-            context.Report(Diagnostics.WrongValue, node.Span, Shown);
+            context.Report(Diagnostics.WrongValue, start, Shown);
+            json.Skip();
             return;
         }
 
-        foreach (var item in node.Items)
+        while (json.NextItem())
         {
-            ReadOne(context, plan, item);
+            var item = json.Span;
+            ReadOne(context, plan, Options(json), item);
         }
+    }
+
+    /// <summary>Reads one interaction object as it streams.</summary>
+    /// <param name="json">The stream, on the interaction's first token; left on its last.</param>
+    /// <returns>What the interaction writes.</returns>
+    private static InteractionOptions Options(LayoutStream json)
+    {
+        var options = new InteractionOptions(null, string.Empty, null, null, null, null);
+        if (json.Token != JsonTokenType.StartObject)
+        {
+            json.Skip();
+            return options;
+        }
+
+        while (json.NextMember())
+        {
+            options = Apply(json, options);
+        }
+
+        return options;
+    }
+
+    /// <summary>Reads one member of an interaction as it streams; any other member is passed over.</summary>
+    /// <param name="json">The stream, on the member's name; left on its value's last token.</param>
+    /// <param name="options">What the interaction writes so far.</param>
+    /// <returns>What it writes with the member.</returns>
+    private static InteractionOptions Apply(LayoutStream json, InteractionOptions options)
+    {
+        var key = json.Key(Keys);
+        _ = json.Read();
+        if (key == FilesKey)
+        {
+            return options with { Files = FileChooserReader.Read(json) };
+        }
+
+        var value = json.Value();
+        return key switch
+        {
+            MemberReader.BindKey => options with { Bind = value },
+            ViewKey => options with { View = value.IsString ? value.Text : string.Empty },
+            DialogModelKey => options with { DialogModel = value },
+            MethodKey => options with { Method = value },
+            ClipboardKey => options with { Clipboard = value },
+            _ => options,
+        };
     }
 
     /// <summary>Reads one interaction.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="plan">The view's plan.</param>
-    /// <param name="node">The interaction object.</param>
-    private static void ReadOne(LayoutContext context, ViewPlan plan, JsonNode node)
+    /// <param name="node">What the interaction writes.</param>
+    /// <param name="start">The interaction's place.</param>
+    private static void ReadOne(LayoutContext context, ViewPlan plan, InteractionOptions node, TextSpan start)
     {
-        var bind = node.Kind == JsonKind.Object ? node.Member(MemberReader.BindKey)?.Value : null;
-        if (bind is null || bind.Kind != JsonKind.String || !Names.IsPath(bind.Text))
+        if (node.Bind is not { IsString: true } bind || !Names.IsPath(bind.Text))
         {
-            context.Report(Diagnostics.WrongValue, node.Span, "An interaction names a member of the view model in \"bind\", or a dotted path such as \"SelectedTab.AskName\"");
+            context.Report(Diagnostics.WrongValue, start, "An interaction names a member of the view model in \"bind\", or a dotted path such as \"SelectedTab.AskName\"");
             return;
         }
 
@@ -127,7 +183,7 @@ internal static class InteractionReader
     /// <param name="plan">The view's plan.</param>
     /// <param name="node">The interaction object.</param>
     /// <param name="bind">The path in the file.</param>
-    private static void ReadPath(LayoutContext context, ViewPlan plan, JsonNode node, JsonNode bind)
+    private static void ReadPath(LayoutContext context, ViewPlan plan, InteractionOptions node, WrittenValue bind)
     {
         if (PathReader.Resolve(context, bind.Text, bind.Span, false) is not { } path)
         {
@@ -157,15 +213,14 @@ internal static class InteractionReader
     /// <param name="node">The interaction object.</param>
     /// <param name="bind">The member's name in the file.</param>
     /// <returns>C# for the handler's observable, or empty after a problem.</returns>
-    private static string ViewAnswer(LayoutContext context, InteractionShape shape, JsonNode node, JsonNode bind)
+    private static string ViewAnswer(LayoutContext context, InteractionShape shape, InteractionOptions node, WrittenValue bind)
     {
-        var view = node.Member("view")?.Value is { Kind: JsonKind.String } named ? named.Text : string.Empty;
-        if (node.Member(DialogModelKey) is { } wrapped)
+        if (node.DialogModel is { } wrapped)
         {
-            return WrappedAnswer(context, shape, wrapped.Value, view, bind);
+            return WrappedAnswer(context, shape, wrapped, node.View, bind);
         }
 
-        if (ViewFactory.Build(context, shape.Input, view, Input, bind.Span) is not { } create)
+        if (ViewFactory.Build(context, shape.Input, node.View, Input, bind.Span) is not { } create)
         {
             return string.Empty;
         }
@@ -181,9 +236,9 @@ internal static class InteractionReader
     /// <param name="view">The class of the one view to use, or empty to pick by type.</param>
     /// <param name="bind">The member's name in the file.</param>
     /// <returns>C# for the handler's body, or empty after a problem.</returns>
-    private static string WrappedAnswer(LayoutContext context, InteractionShape shape, JsonNode wrapped, string view, JsonNode bind)
+    private static string WrappedAnswer(LayoutContext context, InteractionShape shape, WrittenValue wrapped, string view, WrittenValue bind)
     {
-        var type = wrapped.Kind == JsonKind.String ? context.Symbols.Compilation.GetTypeByMetadataName(wrapped.Text) : null;
+        var type = wrapped.IsString ? context.Symbols.Compilation.GetTypeByMetadataName(wrapped.Text) : null;
         if (type is null || !TakesInput(context, type, shape.Input))
         {
             context.Report(Diagnostics.WrongValue, wrapped.Span, $"\"{DialogModelKey}\" names a class with a public constructor that takes {shape.Input.ToDisplayString()}");
@@ -203,7 +258,7 @@ internal static class InteractionReader
     /// <param name="create">The C# that builds and binds the view, or gives <see langword="null"/>.</param>
     /// <param name="bind">The member's name in the file.</param>
     /// <returns>C# for the dialog's observable acceptance.</returns>
-    private static string Show(string create, JsonNode bind)
+    private static string Show(string create, WrittenValue bind)
     {
         var missing = Names.Literal($"No view shows the input of {bind.Text}.");
         return $"{Dialogs}(Content, () => ({create}) ?? throw new global::System.InvalidOperationException({missing}))";
@@ -255,19 +310,19 @@ internal static class InteractionReader
     /// <param name="node">The interaction object.</param>
     /// <param name="bind">The member's name in the file.</param>
     /// <returns>C# for the handler, or empty after a problem.</returns>
-    private static string Answer(LayoutContext context, InteractionShape shape, JsonNode node, JsonNode bind)
+    private static string Answer(LayoutContext context, InteractionShape shape, InteractionOptions node, WrittenValue bind)
     {
-        if (node.Member(FilesKey) is { } files)
+        if (node.Files is { } files)
         {
-            return FileAnswer(context, shape, files.Value);
+            return FileAnswer(context, shape, files);
         }
 
-        if (node.Member(MethodKey) is { } method)
+        if (node.Method is { } method)
         {
-            return MethodAnswer(context, shape, method.Value);
+            return MethodAnswer(context, shape, method);
         }
 
-        return node.Member(ClipboardKey) is { } clipboard ? ClipboardAnswer(context, shape, clipboard.Value) : ViewAnswer(context, shape, node, bind);
+        return node.Clipboard is { } clipboard ? ClipboardAnswer(context, shape, clipboard) : ViewAnswer(context, shape, node, bind);
     }
 
     /// <summary>
@@ -279,9 +334,9 @@ internal static class InteractionReader
     /// <param name="shape">The interaction's input and output.</param>
     /// <param name="method">The <c>method</c> value: <c>Namespace.Type.Method</c>.</param>
     /// <returns>C# for the handler's body, or empty after a problem.</returns>
-    private static string MethodAnswer(LayoutContext context, InteractionShape shape, JsonNode method)
+    private static string MethodAnswer(LayoutContext context, InteractionShape shape, WrittenValue method)
     {
-        if (method.Kind != JsonKind.String || StaticMethods.Find(context, method.Text, shape.Input) is not { } found)
+        if (!method.IsString || StaticMethods.Find(context, method.Text, shape.Input) is not { } found)
         {
             context.Report(Diagnostics.WrongValue, method.Span, $"\"{MethodKey}\" names a public static method, as Namespace.Type.Method, that takes {shape.Input.ToDisplayString()}");
             return string.Empty;
@@ -304,17 +359,17 @@ internal static class InteractionReader
     /// <param name="shape">The interaction's input and output.</param>
     /// <param name="clipboard">The <c>clipboard</c> value: <c>copy</c> or <c>paste</c>.</param>
     /// <returns>C# for the handler's observable, or empty after a problem.</returns>
-    private static string ClipboardAnswer(LayoutContext context, InteractionShape shape, JsonNode clipboard)
+    private static string ClipboardAnswer(LayoutContext context, InteractionShape shape, WrittenValue clipboard)
     {
         var text = context.Symbols.Compilation.GetSpecialType(SpecialType.System_String);
-        var copy = clipboard is { Kind: JsonKind.String, Text: "copy" };
+        var copy = clipboard is { Kind: JsonTokenType.String, Text: "copy" };
         if (copy && context.Symbols.Converts(shape.Input, text))
         {
             var output = shape.Output.SpecialType == SpecialType.System_Boolean ? "copied" : Default;
             return $"{Select}({ClipboardHelper}.Copy(Content, {Input}), copied => {{ context.SetOutput({output}); return copied; }})";
         }
 
-        if (clipboard is { Kind: JsonKind.String, Text: "paste" } && context.Symbols.Converts(text, shape.Output))
+        if (clipboard is { Kind: JsonTokenType.String, Text: "paste" } && context.Symbols.Converts(text, shape.Output))
         {
             return $"{Select}({ClipboardHelper}.Paste(Content), pasted => {{ context.SetOutput(pasted!); return pasted; }})";
         }
@@ -329,7 +384,7 @@ internal static class InteractionReader
     /// <param name="shape">The interaction's input and output.</param>
     /// <param name="files">The chooser's settings.</param>
     /// <returns>C# for the handler's observable, or empty after a problem.</returns>
-    private static string FileAnswer(LayoutContext context, InteractionShape shape, JsonNode files)
+    private static string FileAnswer(LayoutContext context, InteractionShape shape, FileChooserOptions files)
     {
         var paths = context.Symbols.StringArray;
         var text = context.Symbols.Compilation.GetSpecialType(SpecialType.System_String);
@@ -357,14 +412,14 @@ internal static class InteractionReader
     /// <param name="shape">The interaction's input and output.</param>
     /// <param name="files">The settings.</param>
     /// <returns>C# for the request, or empty after a problem.</returns>
-    private static string Request(LayoutContext context, InteractionShape shape, JsonNode files)
+    private static string Request(LayoutContext context, InteractionShape shape, FileChooserOptions files)
     {
         if (shape.Input.Name == "FilePickerRequest")
         {
             return Input;
         }
 
-        if (files.Kind != JsonKind.Object)
+        if (!files.IsObject)
         {
             context.Report(Diagnostics.WrongValue, files.Span, "\"files\" is an object with \"title\", \"multiple\", \"folders\", \"save\" and \"filters\"");
             return string.Empty;
@@ -372,11 +427,11 @@ internal static class InteractionReader
 
         using var code = new PooledStringBuilder();
         _ = code.Append("new global::HyperPresentation.Windowing.Windows.FilePickerRequest(string.Empty, ")
-            .Append(SaveName(shape, Flag(files, "save"))).Append(", ")
-            .Append(Flag(files, "multiple") ? "true" : "false").Append(", ")
-            .Append(Flag(files, "folders") ? "true" : "false").Append(", ")
-            .Append(Names.Literal(Text(files, "title"))).Append(')');
-        return code.Append(Filters(files.Member("filters")?.Value)).ToString();
+            .Append(SaveName(shape, files.Save)).Append(", ")
+            .Append(files.Multiple ? "true" : "false").Append(", ")
+            .Append(files.Folders ? "true" : "false").Append(", ")
+            .Append(Names.Literal(files.Title)).Append(')');
+        return code.Append(files.Filters).ToString();
     }
 
     /// <summary>Writes the name a save suggests: the input when it is a string, none for an open.</summary>
@@ -391,44 +446,6 @@ internal static class InteractionReader
         }
 
         return shape.Input.SpecialType == SpecialType.System_String ? Input : "string.Empty";
-    }
-
-    /// <summary>Reads a string member of an object.</summary>
-    /// <param name="node">The object.</param>
-    /// <param name="key">The member's name.</param>
-    /// <returns>The text, or empty.</returns>
-    private static string Text(JsonNode node, string key) => node.Member(key)?.Value is { Kind: JsonKind.String } written ? written.Text : string.Empty;
-
-    /// <summary>Reads a bool member of an object.</summary>
-    /// <param name="node">The object.</param>
-    /// <param name="key">The member's name.</param>
-    /// <returns><see langword="true"/> when the member is <c>true</c>.</returns>
-    private static bool Flag(JsonNode node, string key) => node.Member(key)?.Value.Kind == JsonKind.True;
-
-    /// <summary>Writes the initializer of a request's kinds of file.</summary>
-    /// <param name="filters">The filters, an array of <c>{ "name", "patterns" }</c>, or <see langword="null"/>.</param>
-    /// <returns>C# for the initializer, or empty for none.</returns>
-    private static string Filters(JsonNode? filters)
-    {
-        if (filters is not { Kind: JsonKind.Array, Items.Length: > 0 })
-        {
-            return string.Empty;
-        }
-
-        using var code = new PooledStringBuilder();
-        _ = code.Append(" { Filters = new global::HyperPresentation.Windowing.Windows.FileFilter[] { ");
-        foreach (var filter in filters.Items)
-        {
-            _ = code.Append("new global::HyperPresentation.Windowing.Windows.FileFilter(").Append(Names.Literal(Text(filter, "name"))).Append(", new string[] { ");
-            foreach (var pattern in filter.Member("patterns")?.Value.Items ?? [])
-            {
-                _ = code.Append(Names.Literal(pattern.Text)).Append(", ");
-            }
-
-            _ = code.Append("}), ");
-        }
-
-        return code.Append("} }").ToString();
     }
 
     /// <summary>Writes the output a dialog answers with: its acceptance, the input, the input's result, or the output type's default.</summary>
