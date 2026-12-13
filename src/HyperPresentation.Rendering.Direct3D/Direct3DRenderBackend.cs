@@ -74,7 +74,22 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
     public SurfaceSize Size { get; private set; }
 
     /// <summary>Gets the quads of the frame being drawn.</summary>
-    internal QuadBatcher<Direct3DTileSurface> Quads => _quads;
+    public QuadBatcher<Direct3DTileSurface> Quads => _quads;
+
+    /// <summary>Checks that Direct3D made a tile's view, releasing the tile's texture when it did not so it does not leak.</summary>
+    /// <param name="made">What CreateShaderResourceView returned.</param>
+    /// <param name="texture">The tile's texture.</param>
+    /// <exception cref="InvalidOperationException">Direct3D could not make the view.</exception>
+    public static void KeepTextureIfViewed(int made, nint texture)
+    {
+        if (made >= 0)
+        {
+            return;
+        }
+
+        Direct3DCalls.Release((void*)texture);
+        throw HResult.Failure(made, "make a tile view");
+    }
 
     /// <inheritdoc/>
     public void Resize(in SurfaceSize size)
@@ -122,23 +137,8 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
         _pass?.Dispose();
     }
 
-    /// <summary>Checks that Direct3D made a tile's view, releasing the tile's texture when it did not so it does not leak.</summary>
-    /// <param name="made">What CreateShaderResourceView returned.</param>
-    /// <param name="texture">The tile's texture.</param>
-    /// <exception cref="InvalidOperationException">Direct3D could not make the view.</exception>
-    internal static void KeepTextureIfViewed(int made, nint texture)
-    {
-        if (made >= 0)
-        {
-            return;
-        }
-
-        Direct3DCalls.Release((void*)texture);
-        throw HResult.Failure(made, "make a tile view");
-    }
-
     /// <summary>Draws the gathered runs and finishes the frame.</summary>
-    internal void Present()
+    public void Present()
     {
         if (Size.IsEmpty || !IsAlive || _device.Target is null)
         {

@@ -10,7 +10,7 @@ namespace HyperPresentation.Rendering.Direct3D12;
 /// <summary>A buffer in upload memory that stays mapped, so the CPU writes into it directly and the GPU reads from it. It only grows, and only while the GPU is idle.</summary>
 /// <param name="device">The device that makes the buffer.</param>
 [DebuggerDisplay("Direct3D12UploadBuffer: {Capacity} bytes")]
-internal sealed unsafe class Direct3D12UploadBuffer(Direct3D12Device device) : IDisposable
+public sealed unsafe class Direct3D12UploadBuffer(Direct3D12Device device) : IDisposable
 {
     /// <summary>The smallest buffer made, in bytes.</summary>
     private const int MinimumCapacity = 64 * 1024;
@@ -19,16 +19,16 @@ internal sealed unsafe class Direct3D12UploadBuffer(Direct3D12Device device) : I
     private ulong _resource;
 
     /// <summary>Gets the ID3D12Resource.</summary>
-    internal void* Resource => (void*)_resource;
+    public void* Resource => (void*)_resource;
 
     /// <summary>Gets the first byte of the mapped memory.</summary>
-    internal byte* Mapped { get; private set; }
+    public byte* Mapped { get; private set; }
 
     /// <summary>Gets the size of the buffer in bytes.</summary>
-    internal int Capacity { get; private set; }
+    public int Capacity { get; private set; }
 
     /// <summary>Gets the GPU address of the buffer.</summary>
-    internal ulong GpuAddress => Direct3D12Calls.GpuAddress((void*)_resource);
+    public ulong GpuAddress => Direct3D12Calls.GpuAddress((void*)_resource);
 
     /// <inheritdoc/>
     public void Dispose()
@@ -40,7 +40,7 @@ internal sealed unsafe class Direct3D12UploadBuffer(Direct3D12Device device) : I
     /// <summary>Makes the buffer at least this big. A larger buffer replaces the old one, which the GPU must no longer use.</summary>
     /// <param name="bytes">The size needed.</param>
     /// <exception cref="InvalidOperationException">Direct3D 12 could not make or map the buffer.</exception>
-    internal void Ensure(int bytes)
+    public void Ensure(int bytes)
     {
         if (bytes <= Capacity)
         {

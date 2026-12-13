@@ -14,7 +14,7 @@ namespace HyperPresentation.Rendering.Vulkan;
 /// <param name="bindImageMemory">Works as vkBindImageMemory.</param>
 /// <param name="getMemoryFd">Works as the device's vkGetMemoryFdKHR.</param>
 [DebuggerDisplay("DmabufCalls")]
-internal sealed unsafe class DmabufCalls(
+public sealed unsafe class DmabufCalls(
     delegate*<ulong, byte*, void*, ulong*, int> createImage,
     delegate*<VulkanContext, byte*, uint, byte*, ulong> allocate,
     delegate*<ulong, ulong, ulong, ulong, int> bindImageMemory,
@@ -23,7 +23,7 @@ internal sealed unsafe class DmabufCalls(
     /// <summary>Gets the calls that go to the GPU.</summary>
     /// <param name="getMemoryFd">The device's vkGetMemoryFdKHR.</param>
     /// <returns>The calls.</returns>
-    internal static DmabufCalls Native(delegate* unmanaged<ulong, byte*, int*, int> getMemoryFd) =>
+    public static DmabufCalls Native(delegate* unmanaged<ulong, byte*, int*, int> getMemoryFd) =>
         new(&NativeMethods.CreateImage, &VulkanMemory.Allocate, &NativeMethods.BindImageMemory, getMemoryFd);
 
     /// <summary>Creates an image.</summary>
@@ -32,7 +32,7 @@ internal sealed unsafe class DmabufCalls(
     /// <param name="image">Receives the image.</param>
     /// <returns>The VkResult.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal int CreateImage(ulong device, byte* info, ulong* image) => createImage(device, info, null, image);
+    public int CreateImage(ulong device, byte* info, ulong* image) => createImage(device, info, null, image);
 
     /// <summary>Allocates memory for an image.</summary>
     /// <param name="context">The Vulkan context.</param>
@@ -41,7 +41,7 @@ internal sealed unsafe class DmabufCalls(
     /// <returns>The memory.</returns>
     /// <exception cref="InvalidOperationException">No memory could be allocated.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal ulong Allocate(VulkanContext context, byte* requirements, byte* next) => allocate(context, requirements, 0, next);
+    public ulong Allocate(VulkanContext context, byte* requirements, byte* next) => allocate(context, requirements, 0, next);
 
     /// <summary>Backs an image with memory.</summary>
     /// <param name="device">The device.</param>
@@ -49,7 +49,7 @@ internal sealed unsafe class DmabufCalls(
     /// <param name="memory">The memory.</param>
     /// <returns>The VkResult.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal int BindImageMemory(ulong device, ulong image, ulong memory) => bindImageMemory(device, image, memory, 0);
+    public int BindImageMemory(ulong device, ulong image, ulong memory) => bindImageMemory(device, image, memory, 0);
 
     /// <summary>Gets a descriptor for memory.</summary>
     /// <param name="device">The device.</param>
@@ -57,5 +57,5 @@ internal sealed unsafe class DmabufCalls(
     /// <param name="descriptor">Receives the descriptor.</param>
     /// <returns>The VkResult.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal int GetMemoryFd(ulong device, byte* info, int* descriptor) => getMemoryFd(device, info, descriptor);
+    public int GetMemoryFd(ulong device, byte* info, int* descriptor) => getMemoryFd(device, info, descriptor);
 }

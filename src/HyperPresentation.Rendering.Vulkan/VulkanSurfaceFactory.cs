@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Rendering;
 
@@ -10,7 +11,8 @@ namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>Makes <see cref="VulkanTileSurface"/> tiles that report their GPU objects for release to one queue.</summary>
 /// <param name="retired">The queue of GPU objects to free.</param>
-internal sealed class VulkanSurfaceFactory(ConcurrentQueue<VulkanRetired> retired) : IRenderSurfaceFactory
+[DebuggerDisplay("VulkanSurfaceFactory: {retired.Count} retired")]
+public sealed class VulkanSurfaceFactory(ConcurrentQueue<VulkanRetired> retired) : IRenderSurfaceFactory
 {
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

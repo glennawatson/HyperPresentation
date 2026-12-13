@@ -9,7 +9,7 @@ using HyperPresentation.Rendering.Vulkan.Interop;
 namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>Finds a memory type and allocates device memory for buffers and images.</summary>
-internal static unsafe class VulkanMemory
+public static unsafe class VulkanMemory
 {
     /// <summary>The most memory types a GPU lists.</summary>
     private const int MaxMemoryTypes = 32;
@@ -24,7 +24,7 @@ internal static unsafe class VulkanMemory
     /// <returns>The memory handle.</returns>
     /// <exception cref="InvalidOperationException">No memory type fits, or the allocation failed.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static ulong Allocate(VulkanContext context, byte* requirements, uint properties) => Allocate(context, requirements, properties, null);
+    public static ulong Allocate(VulkanContext context, byte* requirements, uint properties) => Allocate(context, requirements, properties, null);
 
     /// <summary>Allocates memory that suits a resource and has the wanted properties, with a structure that extends the request.</summary>
     /// <param name="context">The Vulkan context.</param>
@@ -33,7 +33,7 @@ internal static unsafe class VulkanMemory
     /// <param name="next">The structure chained to the request, such as the one that makes the memory exportable, or null.</param>
     /// <returns>The memory handle.</returns>
     /// <exception cref="InvalidOperationException">No memory type fits, or the allocation failed.</exception>
-    internal static ulong Allocate(VulkanContext context, byte* requirements, uint properties, byte* next)
+    public static ulong Allocate(VulkanContext context, byte* requirements, uint properties, byte* next)
     {
         var size = *(ulong*)requirements;
         var typeIndex = FindType(context, *(uint*)(requirements + VkEnums.MemoryTypeBitsOffset), properties);
@@ -53,7 +53,7 @@ internal static unsafe class VulkanMemory
     /// <param name="properties">The property bits the type must have.</param>
     /// <returns>The memory type index.</returns>
     /// <exception cref="InvalidOperationException">No memory type fits.</exception>
-    internal static int FindType(ReadOnlySpan<byte> memory, uint typeBits, uint properties)
+    public static int FindType(ReadOnlySpan<byte> memory, uint typeBits, uint properties)
     {
         var count = Math.Min((int)MemoryMarshal.Read<uint>(memory), MaxMemoryTypes);
         for (var i = 0; i < count; i++)

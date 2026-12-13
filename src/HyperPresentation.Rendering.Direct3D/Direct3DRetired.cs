@@ -10,4 +10,4 @@ namespace HyperPresentation.Rendering.Direct3D;
 /// <param name="Texture">The ID3D11Texture2D.</param>
 /// <param name="View">The ID3D11ShaderResourceView.</param>
 [DebuggerDisplay("Direct3DRetired {Texture}")]
-internal readonly record struct Direct3DRetired(ulong Texture, ulong View);
+public readonly record struct Direct3DRetired(ulong Texture, ulong View);

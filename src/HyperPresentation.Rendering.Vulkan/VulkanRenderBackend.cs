@@ -80,7 +80,7 @@ public sealed class VulkanRenderBackend : IRenderBackend
     public string DeviceName => _context.DeviceName;
 
     /// <summary>Gets the number of frames that were only shown again, because the target already held them.</summary>
-    internal int KeptFrames { get; private set; }
+    public int KeptFrames { get; private set; }
 
     /// <inheritdoc/>
     public void Resize(in SurfaceSize size)
@@ -181,7 +181,7 @@ public sealed class VulkanRenderBackend : IRenderBackend
     /// <summary>Shows every frame from now on through a dmabuf chain, replacing any earlier output, when the window accepted the chain's buffers.</summary>
     /// <param name="chain">The chain, or <see langword="null"/> when the GPU cannot share frames.</param>
     /// <returns><see langword="true"/> when the chain was adopted.</returns>
-    internal bool Adopt(VulkanDmabufChain? chain)
+    public bool Adopt(VulkanDmabufChain? chain)
     {
         if (chain is null)
         {
@@ -203,10 +203,10 @@ public sealed class VulkanRenderBackend : IRenderBackend
     /// <summary>Adds an operation to the current frame.</summary>
     /// <param name="op">The operation.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void Record(in VulkanDrawOp op) => _ops.Add(op);
+    public void Record(in VulkanDrawOp op) => _ops.Add(op);
 
     /// <summary>Draws the recorded operations and finishes the frame.</summary>
-    internal void Present()
+    public void Present()
     {
         if (Size.IsEmpty || !IsAlive)
         {

@@ -11,4 +11,4 @@ namespace HyperPresentation.Rendering.Vulkan;
 /// <param name="NearestSet">The descriptor set with the nearest sampler, or zero.</param>
 /// <param name="LinearSet">The descriptor set with the linear sampler, or zero.</param>
 [DebuggerDisplay("VulkanRetired {Image}")]
-internal readonly record struct VulkanRetired(VulkanImage Image, ulong NearestSet, ulong LinearSet);
+public readonly record struct VulkanRetired(VulkanImage Image, ulong NearestSet, ulong LinearSet);

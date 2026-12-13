@@ -85,16 +85,16 @@ public sealed unsafe class VulkanContext : IDisposable
     public bool CanPresent { get; private init; }
 
     /// <summary>Gets the instance handle.</summary>
-    internal ulong Instance => _instance;
+    public ulong Instance => _instance;
 
     /// <summary>Gets the device handle.</summary>
-    internal ulong Device => _device;
+    public ulong Device => _device;
 
     /// <summary>Gets the physical device handle.</summary>
-    internal ulong PhysicalDevice { get; }
+    public ulong PhysicalDevice { get; }
 
     /// <summary>Gets the graphics queue handle.</summary>
-    internal ulong Queue { get; }
+    public ulong Queue { get; }
 
     /// <summary>Gets the name of the device extension that shares memory as file descriptors.</summary>
     private static ReadOnlySpan<byte> ExternalMemoryFd => "VK_KHR_external_memory_fd\0"u8;
@@ -134,24 +134,10 @@ public sealed unsafe class VulkanContext : IDisposable
         }
     }
 
-    /// <inheritdoc/>
-    public void Dispose()
-    {
-        // A second call would destroy a device and instance that no longer exist, which the driver treats as a fatal error.
-        if (Interlocked.Exchange(ref _disposed, 1) != 0)
-        {
-            return;
-        }
-
-        _ = NativeMethods.DeviceWaitIdle(_device);
-        NativeMethods.DestroyDevice(_device, null);
-        NativeMethods.DestroyInstance(_instance, null);
-    }
-
     /// <summary>Tells whether a failure to make a context means the machine has no Vulkan to use, so the platform layer should draw with the CPU.</summary>
     /// <param name="error">The failure.</param>
     /// <returns><see langword="true"/> when there is no loader, driver or GPU, which is expected and not a fault.</returns>
-    internal static bool IsReasonToUseTheCpu(Exception error) =>
+    public static bool IsReasonToUseTheCpu(Exception error) =>
         error is DllNotFoundException or EntryPointNotFoundException or PlatformNotSupportedException;
 
     /// <summary>Makes something from an instance, and destroys the instance when the GPU turns out to be unusable.</summary>
@@ -162,7 +148,7 @@ public sealed unsafe class VulkanContext : IDisposable
     /// <param name="make">Makes the value from the instance.</param>
     /// <returns>The value made.</returns>
     /// <exception cref="PlatformNotSupportedException">The GPU is unusable.</exception>
-    internal static T DestroyInstanceOnFailure<T, TState>(ulong instance, TState state, Func<ulong, TState, T> make)
+    public static T DestroyInstanceOnFailure<T, TState>(ulong instance, TState state, Func<ulong, TState, T> make)
     {
         try
         {
@@ -179,7 +165,7 @@ public sealed unsafe class VulkanContext : IDisposable
     /// <param name="candidates">Each GPU's description, or <see langword="null"/> for a GPU with no graphics queue.</param>
     /// <returns>The chosen GPU. Of GPUs with the same score, the first wins.</returns>
     /// <exception cref="PlatformNotSupportedException">No GPU has a graphics queue.</exception>
-    internal static GpuSelection Best(ReadOnlySpan<GpuSelection?> candidates)
+    public static GpuSelection Best(ReadOnlySpan<GpuSelection?> candidates)
     {
         GpuSelection? best = null;
         foreach (var candidate in candidates)
@@ -199,7 +185,7 @@ public sealed unsafe class VulkanContext : IDisposable
     /// <param name="properties">The GPU's VkPhysicalDeviceProperties.</param>
     /// <param name="extensions">The GPU's VkExtensionProperties.</param>
     /// <returns>The description, or <see langword="null"/> when the GPU has no graphics queue.</returns>
-    internal static GpuSelection? Describe(ulong physicalDevice, ReadOnlySpan<byte> families, ReadOnlySpan<byte> properties, ReadOnlySpan<byte> extensions)
+    public static GpuSelection? Describe(ulong physicalDevice, ReadOnlySpan<byte> families, ReadOnlySpan<byte> properties, ReadOnlySpan<byte> extensions)
     {
         var family = FindGraphicsFamily(families);
         if (family < 0)
@@ -221,7 +207,7 @@ public sealed unsafe class VulkanContext : IDisposable
     /// <summary>Finds the first queue family that can draw.</summary>
     /// <param name="families">The GPU's VkQueueFamilyProperties.</param>
     /// <returns>The family index, or -1 when there is none.</returns>
-    internal static int FindGraphicsFamily(ReadOnlySpan<byte> families)
+    public static int FindGraphicsFamily(ReadOnlySpan<byte> families)
     {
         for (var i = 0; (i + 1) * VkConstants.QueueFamilyPropertiesSize <= families.Length; i++)
         {
@@ -237,7 +223,7 @@ public sealed unsafe class VulkanContext : IDisposable
     /// <summary>Finds the optional extensions a GPU has: the two that export memory as a dmabuf and the swapchain.</summary>
     /// <param name="extensions">The GPU's VkExtensionProperties.</param>
     /// <returns>What the GPU has.</returns>
-    internal static GpuExtensions ReadExtensions(ReadOnlySpan<byte> extensions)
+    public static GpuExtensions ReadExtensions(ReadOnlySpan<byte> extensions)
     {
         var fd = false;
         var dmabuf = false;
@@ -260,7 +246,7 @@ public sealed unsafe class VulkanContext : IDisposable
     /// <param name="dmabuf">The address of the name of the extension that lets those descriptors be dmabufs.</param>
     /// <param name="swapchain">The address of the name of the swapchain extension.</param>
     /// <returns>The number of names written.</returns>
-    internal static uint DeviceExtensionNames(GpuExtensions extensions, Span<ulong> names, ulong fd, ulong dmabuf, ulong swapchain)
+    public static uint DeviceExtensionNames(GpuExtensions extensions, Span<ulong> names, ulong fd, ulong dmabuf, ulong swapchain)
     {
         var count = 0;
         if (extensions.Dmabuf)
@@ -282,15 +268,29 @@ public sealed unsafe class VulkanContext : IDisposable
     /// <summary>Gives the name of the instance extension that makes a surface from a window on this system.</summary>
     /// <param name="windows">Whether the system is Windows. Every other system the backend runs on has X11 windows.</param>
     /// <returns>The null-terminated extension name.</returns>
-    internal static ReadOnlySpan<byte> WindowSurfaceExtension(bool windows) => windows ? Win32SurfaceExtension : XlibSurfaceExtension;
+    public static ReadOnlySpan<byte> WindowSurfaceExtension(bool windows) => windows ? Win32SurfaceExtension : XlibSurfaceExtension;
 
     /// <summary>Cuts a fixed size text field at its terminating null.</summary>
     /// <param name="field">The field.</param>
     /// <returns>The text before the null, or the whole field when it has none.</returns>
-    internal static ReadOnlySpan<byte> UpToNull(ReadOnlySpan<byte> field)
+    public static ReadOnlySpan<byte> UpToNull(ReadOnlySpan<byte> field)
     {
         var length = field.IndexOf((byte)0);
         return length < 0 ? field : field[..length];
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        // A second call would destroy a device and instance that no longer exist, which the driver treats as a fatal error.
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        _ = NativeMethods.DeviceWaitIdle(_device);
+        NativeMethods.DestroyDevice(_device, null);
+        NativeMethods.DestroyInstance(_instance, null);
     }
 
     /// <summary>Creates the instance and device.</summary>

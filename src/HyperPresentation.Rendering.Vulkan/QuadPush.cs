@@ -15,4 +15,4 @@ namespace HyperPresentation.Rendering.Vulkan;
 /// <param name="ViewportHeight">The frame height in pixels.</param>
 /// <param name="Color">The premultiplied fill colour, unused by tiles.</param>
 [DebuggerDisplay("QuadPush ({X}, {Y}) {Width} x {Height}")]
-internal readonly record struct QuadPush(float X, float Y, float Width, float Height, float ViewportWidth, float ViewportHeight, VulkanColor Color);
+public readonly record struct QuadPush(float X, float Y, float Width, float Height, float ViewportWidth, float ViewportHeight, VulkanColor Color);

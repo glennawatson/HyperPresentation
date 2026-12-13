@@ -124,6 +124,50 @@ namespace HyperPresentation.Windowing.Tests;
 [FuzzedElsewhere(typeof(VulkanRenderBackend), $"{NeedsGpu}; VulkanRenderBackendTests checks every draw against the CPU backend through GpuBackendChecks.")]
 [FuzzedElsewhere(typeof(Direct3DRenderBackend), $"{NeedsGpu} on Windows; Direct3DRenderBackendTests checks its draws against the CPU backend.")]
 [FuzzedElsewhere(typeof(Direct3D12RenderBackend), $"{NeedsGpu} on Windows; Direct3D12RenderBackendTests checks its draws against the CPU backend.")]
+[FuzzedElsewhere(typeof(BlitSize), $"{VulkanFrame}; VulkanSwapchainTests presents frames through a blit across resizes.")]
+[FuzzedElsewhere(typeof(DmabufCalls), "Calls the driver to make and share images; DmabufStandIns replaces each call, and VulkanDmabufFailureTests refuses every step in turn.")]
+[FuzzedElsewhere(typeof(DmabufRequest), "Carries a Vulkan context to the dmabuf calls; VulkanDmabufFailureTests makes requests through stand-in calls.")]
+[FuzzedElsewhere(typeof(GpuExtensions), "Read from a driver's extension list; VulkanGpuChoiceTests.ReadExtensions_NeedsBothDmabufExtensions and AnyReport_IsReadWithoutFailing read any report.")]
+[FuzzedElsewhere(typeof(GpuSelection), "Made from a driver's report; VulkanGpuChoiceTests ranks and describes GPUs, and AnyReport_IsReadWithoutFailing reads any report.")]
+[FuzzedElsewhere(typeof(ImageTransition), $"{VulkanFrame}; VulkanCommandsTests records image barriers on a real command buffer.")]
+[FuzzedElsewhere(typeof(QuadPush), $"{VulkanFrame}; VulkanRenderBackendTests checks every quad against the CPU backend.")]
+[FuzzedElsewhere(typeof(ReadTransitions), $"{VulkanFrame}; VulkanCommandsTests records the copy that reads a frame back.")]
+[FuzzedElsewhere(typeof(VulkanBuffer), $"{VulkanFrame}; VulkanRenderBackendTests uploads tiles and reads frames through its buffers.")]
+[FuzzedElsewhere(typeof(VulkanColor), "Converts colours for the shaders; VulkanDrawOpTests checks equality across every part.")]
+[FuzzedElsewhere(typeof(VulkanCommands), $"{VulkanFrame}; VulkanCommandsTests records a copy and waits for it to finish.")]
+[FuzzedElsewhere(typeof(VulkanDescriptors), $"{VulkanFrame}; VulkanRenderBackendTests samples tiles through its descriptor sets.")]
+[FuzzedElsewhere(typeof(VulkanDmabufChain), $"{VulkanFrame}; VulkanDmabufChainTests sends frames to a compositor and VulkanDmabufFailureTests refuses each step.")]
+[FuzzedElsewhere(typeof(VulkanDrawOp), "One recorded draw; VulkanDrawOpTests checks equality across every part.")]
+[FuzzedElsewhere(typeof(VulkanFrameCommands), $"{VulkanFrame}; VulkanCommandsTests records and submits a frame's commands.")]
+[FuzzedElsewhere(typeof(VulkanFramePass), $"{VulkanFrame}; VulkanRenderBackendTests draws every operation through it and compares the CPU backend.")]
+[FuzzedElsewhere(typeof(VulkanFrameRecorder), $"{VulkanFrame}; VulkanRenderBackendTests and VulkanKeptFrameTests record frames through it.")]
+[FuzzedElsewhere(typeof(VulkanFrameResources), $"{VulkanFrame}; VulkanRenderBackendTests resizes frames to nothing and back.")]
+[FuzzedElsewhere(typeof(VulkanFrameTarget), $"{VulkanFrame}; VulkanDmabufFailureTests skips frames that do not fit.")]
+[FuzzedElsewhere(typeof(VulkanImage), $"{VulkanFrame}; VulkanCommandsTests copies between real images.")]
+[FuzzedElsewhere(typeof(VulkanMemory), "Picks a memory type; VulkanGpuChoiceTests.FindType_TakesTheFirstFittingType and DmabufStandIns use it.")]
+[FuzzedElsewhere(typeof(VulkanPipelineParts), $"{VulkanFrame}; VulkanContextTests.DriverAcceptsThePipelines builds every pipeline.")]
+[FuzzedElsewhere(typeof(VulkanPipelineState), $"{VulkanFrame}; VulkanContextTests.DriverAcceptsThePipelines builds every pipeline.")]
+[FuzzedElsewhere(typeof(VulkanPipelines), $"{VulkanFrame}; VulkanContextTests.DriverAcceptsThePipelines has the driver accept them.")]
+[FuzzedElsewhere(typeof(VulkanRetired), "GPU objects waiting to be freed; VulkanDrawOpTests releases tiles into the queue.")]
+[FuzzedElsewhere(typeof(VulkanShaderCode), $"{VulkanFrame}; VulkanContextTests.DriverAcceptsThePipelines has the driver load every shader.")]
+[FuzzedElsewhere(typeof(VulkanSurfaceFactory), $"{VulkanFrame}; VulkanRenderBackendTests makes every tile through it.")]
+[FuzzedElsewhere(typeof(VulkanSwapchain), $"{OpensWindows}; VulkanSwapchainTests presents to real windows across resizes.")]
+[FuzzedElsewhere(typeof(VulkanTileSurface), "A tile's pixels and GPU image; VulkanDrawOpTests.Tile_ReportsItsByteSize and VulkanRenderBackendTests upload tiles.")]
+[FuzzedElsewhere(typeof(Direct3DDevice), $"{NeedsGpu} on Windows; Direct3DDeviceTests reads frames without a window and presents to one.")]
+[FuzzedElsewhere(typeof(Direct3DFramePass), $"{Direct3DFrame}; Direct3DRenderBackendTests draws every operation through it.")]
+[FuzzedElsewhere(typeof(Direct3DPipeline), $"{Direct3DFrame}; Direct3DRenderBackendTests draws with every shader and sampler.")]
+[FuzzedElsewhere(typeof(Direct3DRetired), $"{Direct3DFrame}; Direct3DRenderBackendTests frees tiles after their frames.")]
+[FuzzedElsewhere(typeof(Direct3DSurfaceFactory), $"{Direct3DFrame}; Direct3DRenderBackendTests makes every tile through it.")]
+[FuzzedElsewhere(typeof(Direct3DTileSurface), $"{Direct3DFrame}; Direct3DRenderBackendTests.TileViewRefusalIsReported uploads tiles.")]
+[FuzzedElsewhere(typeof(Direct3D12Device), $"{NeedsGpu} on Windows; Direct3D12DeviceTests reads frames without a window, presents to one and fails fences.")]
+[FuzzedElsewhere(typeof(Direct3D12FramePass), $"{Direct3D12Frame}; Direct3D12RenderBackendTests draws every operation through it.")]
+[FuzzedElsewhere(typeof(Direct3D12Pipeline), $"{Direct3D12Frame}; Direct3D12RenderBackendTests draws with every shader and sampler.")]
+[FuzzedElsewhere(typeof(Direct3D12Retired), $"{Direct3D12Frame}; Direct3D12RenderBackendTests frees tiles after their frames.")]
+[FuzzedElsewhere(typeof(Direct3D12SurfaceFactory), $"{Direct3D12Frame}; Direct3D12RenderBackendTests makes every tile through it.")]
+[FuzzedElsewhere(typeof(Direct3D12TextureCopy), $"{Direct3D12Frame}; Direct3D12RenderBackendTests reads every frame back through it.")]
+[FuzzedElsewhere(typeof(Direct3D12Textures), $"{Direct3D12Frame}; Direct3D12RenderBackendTests uploads every tile through it.")]
+[FuzzedElsewhere(typeof(Direct3D12TileSurface), $"{Direct3D12Frame}; Direct3D12RenderBackendTests uploads tiles and redraws them after a resize.")]
+[FuzzedElsewhere(typeof(Direct3D12UploadBuffer), $"{Direct3D12Frame}; Direct3D12RenderBackendTests uploads every tile through it.")]
 internal static partial class NativeLedger
 {
     /// <summary>Why a type that opens a native window is not fuzzed.</summary>
@@ -131,4 +175,13 @@ internal static partial class NativeLedger
 
     /// <summary>Why a GPU backend is not fuzzed.</summary>
     private const string NeedsGpu = "Renders through a GPU device, which most test machines lack";
+
+    /// <summary>Why a part of the Vulkan backend's frame is not fuzzed.</summary>
+    private const string VulkanFrame = "Part of the Vulkan backend's frame, which needs a Vulkan device";
+
+    /// <summary>Why a part of the Direct3D 11 backend's frame is not fuzzed.</summary>
+    private const string Direct3DFrame = "Part of the Direct3D 11 backend's frame, which needs a Direct3D device on Windows";
+
+    /// <summary>Why a part of the Direct3D 12 backend's frame is not fuzzed.</summary>
+    private const string Direct3D12Frame = "Part of the Direct3D 12 backend's frame, which needs a Direct3D 12 device on Windows";
 }

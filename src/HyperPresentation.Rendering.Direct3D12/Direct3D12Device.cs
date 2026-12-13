@@ -14,7 +14,7 @@ namespace HyperPresentation.Rendering.Direct3D12;
 /// machine. A frame ends by waiting for the GPU, so everything a frame used is free again when the next one starts.
 /// </summary>
 [DebuggerDisplay("Direct3D12Device: {Width} x {Height}, window {HasWindow}")]
-internal sealed unsafe class Direct3D12Device : IDisposable
+public sealed unsafe class Direct3D12Device : IDisposable
 {
     /// <summary>The state of a texture a pixel shader reads.</summary>
     internal const uint StatePixelResource = 0x80;
@@ -151,7 +151,7 @@ internal sealed unsafe class Direct3D12Device : IDisposable
     /// <summary>Initializes a new instance of the <see cref="Direct3D12Device"/> class.</summary>
     /// <param name="window">The window handle, or 0 to draw into a texture.</param>
     /// <exception cref="InvalidOperationException">No Direct3D 12 device could be made.</exception>
-    internal Direct3D12Device(nint window)
+    public Direct3D12Device(nint window)
     {
         if (!TryCreate(window, software: false) && !TryCreate(window, software: true))
         {
@@ -160,56 +160,44 @@ internal sealed unsafe class Direct3D12Device : IDisposable
     }
 
     /// <summary>Gets the ID3D12Device.</summary>
-    internal void* Device => (void*)_device;
+    public void* Device => (void*)_device;
 
     /// <summary>Gets the command list of the frame being recorded.</summary>
-    internal void* List => (void*)_list;
-
-    /// <summary>Gets the CPU descriptor of the render target of the frame being recorded.</summary>
-    internal nuint Target => _targetStart + (nuint)(_index * (int)_targetStride);
+    public void* List => (void*)_list;
 
     /// <summary>Gets a value indicating whether frames have a target, which is false while the frame has no size.</summary>
-    internal bool HasTarget => _targets[0] != 0;
+    public bool HasTarget => _targets[0] != 0;
 
     /// <summary>Gets a value indicating whether frames go to a window.</summary>
-    internal bool HasWindow => _swapChain != 0;
+    public bool HasWindow => _swapChain != 0;
 
     /// <summary>Gets the frame width in pixels.</summary>
-    internal int Width { get; private set; }
+    public int Width { get; private set; }
 
     /// <summary>Gets the frame height in pixels.</summary>
-    internal int Height { get; private set; }
+    public int Height { get; private set; }
 
-    /// <inheritdoc/>
-    public void Dispose()
-    {
-        if (_queue != 0 && _fence != 0)
-        {
-            // The GPU may still run the last frame, and releasing what it uses would crash the driver.
-            TryWaitIdle();
-        }
-
-        ReleaseObjects();
-    }
+    /// <summary>Gets the CPU descriptor of the render target of the frame being recorded. It stays internal as it is a raw native address.</summary>
+    internal nuint Target => _targetStart + (nuint)(_index * (int)_targetStride);
 
     /// <summary>Rounds a size up to a multiple of a power of two.</summary>
     /// <param name="value">The size.</param>
     /// <param name="alignment">The alignment, a power of two.</param>
     /// <returns>The rounded size.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static int AlignUp(int value, int alignment) => (value + alignment - 1) & ~(alignment - 1);
+    public static int AlignUp(int value, int alignment) => (value + alignment - 1) & ~(alignment - 1);
 
     /// <summary>Checks that Windows made the event the fence signals.</summary>
     /// <param name="made">What CreateEvent returned: 0 when it failed.</param>
     /// <returns>The event.</returns>
     /// <exception cref="InvalidOperationException">Windows could not make the event.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static nint FenceEvent(nint made) => made != 0 ? made : throw new InvalidOperationException("Windows could not make the fence event.");
+    public static nint FenceEvent(nint made) => made != 0 ? made : throw new InvalidOperationException("Windows could not make the fence event.");
 
     /// <summary>Checks that the wait for the fence ended because the GPU finished.</summary>
     /// <param name="result">What WaitForSingleObject returned: 0 when the event was signalled.</param>
     /// <exception cref="InvalidOperationException">The GPU did not finish in time, or the wait failed.</exception>
-    internal static void Waited(uint result)
+    public static void Waited(uint result)
     {
         if (result != 0)
         {
@@ -222,7 +210,7 @@ internal sealed unsafe class Direct3D12Device : IDisposable
     /// <param name="state">What the wait needs.</param>
     /// <param name="wait">The wait.</param>
     /// <returns><see langword="true"/> when the GPU finished; <see langword="false"/> when the wait gave up.</returns>
-    internal static bool WaitOrGiveUp<TState>(TState state, Action<TState> wait)
+    public static bool WaitOrGiveUp<TState>(TState state, Action<TState> wait)
     {
         try
         {
@@ -236,11 +224,23 @@ internal sealed unsafe class Direct3D12Device : IDisposable
         }
     }
 
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        if (_queue != 0 && _fence != 0)
+        {
+            // The GPU may still run the last frame, and releasing what it uses would crash the driver.
+            TryWaitIdle();
+        }
+
+        ReleaseObjects();
+    }
+
     /// <summary>Makes the frame target again for a new size.</summary>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
     /// <exception cref="InvalidOperationException">Direct3D 12 could not make the target.</exception>
-    internal void Resize(int width, int height)
+    public void Resize(int width, int height)
     {
         WaitIdle();
         ReleaseTargets();
@@ -276,7 +276,7 @@ internal sealed unsafe class Direct3D12Device : IDisposable
 
     /// <summary>Starts recording a frame: the allocator and list start over and a window buffer becomes a render target.</summary>
     /// <exception cref="InvalidOperationException">Direct3D 12 could not start the list.</exception>
-    internal void BeginFrame()
+    public void BeginFrame()
     {
         _index = _swapChain != 0 ? (int)Direct3D12Calls.CurrentBackBuffer((void*)_swapChain) : 0;
         HResult.Check(Direct3D12Calls.Reset((void*)_allocator), "reset the command allocator");
@@ -289,7 +289,7 @@ internal sealed unsafe class Direct3D12Device : IDisposable
 
     /// <summary>Finishes the frame: runs the commands, shows the frame in the window and waits for the GPU.</summary>
     /// <exception cref="InvalidOperationException">Direct3D 12 could not run the frame.</exception>
-    internal void EndFrame()
+    public void EndFrame()
     {
         if (_swapChain != 0)
         {
@@ -310,7 +310,7 @@ internal sealed unsafe class Direct3D12Device : IDisposable
     /// <summary>Reads the frame texture as BGRA with the top line first. Only frames drawn without a window can be read.</summary>
     /// <param name="destination">Receives width * height * 4 bytes.</param>
     /// <exception cref="InvalidOperationException">The frame goes to a window, or Direct3D 12 could not read it.</exception>
-    internal void ReadPixels(Span<byte> destination)
+    public void ReadPixels(Span<byte> destination)
     {
         if (_swapChain != 0 || _targets[0] == 0 || _readBack == 0)
         {
@@ -343,7 +343,7 @@ internal sealed unsafe class Direct3D12Device : IDisposable
     /// <param name="resource">The resource.</param>
     /// <param name="before">The state it is in.</param>
     /// <param name="after">The state it goes to.</param>
-    internal void Transition(ulong resource, uint before, uint after)
+    public void Transition(ulong resource, uint before, uint after)
     {
         var barrier = new ResourceBarrier(0, 0, resource, AllSubresources, before, after);
         CommandListCalls.Barrier((void*)_list, &barrier);
@@ -355,7 +355,7 @@ internal sealed unsafe class Direct3D12Device : IDisposable
     /// <param name="state">The state the buffer starts in.</param>
     /// <returns>The ID3D12Resource.</returns>
     /// <exception cref="InvalidOperationException">Direct3D 12 could not make the buffer.</exception>
-    internal void* CreateBuffer(uint heapType, ulong size, uint state)
+    public void* CreateBuffer(uint heapType, ulong size, uint state)
     {
         var heap = new HeapProperties(heapType, 0, 0, 1, 1);
         var description = new ResourceDescription(DimensionBuffer, 0, size, 1, 1, 1, 0, 1, 0, LayoutRowMajor, 0);
@@ -369,7 +369,7 @@ internal sealed unsafe class Direct3D12Device : IDisposable
     /// <returns>The ID3D12Resource.</returns>
     /// <exception cref="InvalidOperationException">Direct3D 12 could not make the buffer.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void* CreateUploadBuffer(ulong size) => CreateBuffer(HeapUpload, size, StateGenericRead);
+    public void* CreateUploadBuffer(ulong size) => CreateBuffer(HeapUpload, size, StateGenericRead);
 
     /// <summary>Makes a BGRA texture in memory only the GPU uses.</summary>
     /// <param name="width">The width in pixels.</param>
@@ -378,7 +378,7 @@ internal sealed unsafe class Direct3D12Device : IDisposable
     /// <param name="state">The state the texture starts in.</param>
     /// <returns>The ID3D12Resource.</returns>
     /// <exception cref="InvalidOperationException">Direct3D 12 could not make the texture.</exception>
-    internal void* CreateTexture(int width, int height, uint flags, uint state)
+    public void* CreateTexture(int width, int height, uint flags, uint state)
     {
         var heap = new HeapProperties(HeapDefault, 0, 0, 1, 1);
         var description = new ResourceDescription(DimensionTexture2D, 0, (ulong)width, (uint)height, 1, 1, FormatBgra, 1, 0, 0, flags);

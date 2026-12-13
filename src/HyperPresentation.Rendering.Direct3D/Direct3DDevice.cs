@@ -12,7 +12,7 @@ namespace HyperPresentation.Rendering.Direct3D;
 /// GPU is tried first and Windows' own software rasteriser second, so the backend starts on any machine.
 /// </summary>
 [DebuggerDisplay("Direct3DDevice: {Width} x {Height}, window {HasWindow}")]
-internal sealed unsafe class Direct3DDevice : IDisposable
+public sealed unsafe class Direct3DDevice : IDisposable
 {
     /// <summary>The hardware driver type.</summary>
     private const uint HardwareDriver = 1;
@@ -80,7 +80,7 @@ internal sealed unsafe class Direct3DDevice : IDisposable
     /// <summary>Initializes a new instance of the <see cref="Direct3DDevice"/> class.</summary>
     /// <param name="window">The window handle, or 0 to draw into a texture.</param>
     /// <exception cref="InvalidOperationException">No Direct3D 11 device could be made.</exception>
-    internal Direct3DDevice(nint window)
+    public Direct3DDevice(nint window)
     {
         if (!TryCreate(window, HardwareDriver) && !TryCreate(window, SoftwareDriver))
         {
@@ -89,22 +89,22 @@ internal sealed unsafe class Direct3DDevice : IDisposable
     }
 
     /// <summary>Gets the ID3D11Device.</summary>
-    internal void* Device => (void*)_device;
+    public void* Device => (void*)_device;
 
     /// <summary>Gets the ID3D11DeviceContext.</summary>
-    internal void* Context => (void*)_context;
+    public void* Context => (void*)_context;
 
     /// <summary>Gets the render target view of the current frame, or null while the frame has no size.</summary>
-    internal void* Target => (void*)_target;
+    public void* Target => (void*)_target;
 
     /// <summary>Gets a value indicating whether frames go to a window.</summary>
-    internal bool HasWindow => _swapChain != 0;
+    public bool HasWindow => _swapChain != 0;
 
     /// <summary>Gets the frame width in pixels.</summary>
-    internal int Width { get; private set; }
+    public int Width { get; private set; }
 
     /// <summary>Gets the frame height in pixels.</summary>
-    internal int Height { get; private set; }
+    public int Height { get; private set; }
 
     /// <inheritdoc/>
     public void Dispose()
@@ -122,7 +122,7 @@ internal sealed unsafe class Direct3DDevice : IDisposable
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
     /// <exception cref="InvalidOperationException">Direct3D could not make the target.</exception>
-    internal void Resize(int width, int height)
+    public void Resize(int width, int height)
     {
         ReleaseTarget();
         Width = width;
@@ -153,7 +153,7 @@ internal sealed unsafe class Direct3DDevice : IDisposable
     }
 
     /// <summary>Shows the frame in the window and waits for the display's refresh. Does nothing without a window.</summary>
-    internal void Present()
+    public void Present()
     {
         if (_swapChain != 0)
         {
@@ -168,7 +168,7 @@ internal sealed unsafe class Direct3DDevice : IDisposable
     /// <summary>Reads the frame texture as BGRA with the top line first. Only frames drawn without a window can be read.</summary>
     /// <param name="destination">Receives width * height * 4 bytes.</param>
     /// <exception cref="InvalidOperationException">The frame goes to a window, or Direct3D could not map it.</exception>
-    internal void ReadPixels(Span<byte> destination)
+    public void ReadPixels(Span<byte> destination)
     {
         if (_frameTexture == 0 || _readTexture == 0)
         {
@@ -187,26 +187,11 @@ internal sealed unsafe class Direct3DDevice : IDisposable
         Direct3DCalls.Unmap((void*)_context, (void*)_readTexture);
     }
 
-    /// <summary>Makes a BGRA texture.</summary>
-    /// <param name="description">The texture description.</param>
-    /// <returns>The ID3D11Texture2D.</returns>
-    /// <exception cref="InvalidOperationException">Direct3D could not make the texture.</exception>
-    internal void* CreateTexture(in Texture2DDescription description)
-    {
-        void* texture;
-        fixed (Texture2DDescription* pointer = &description)
-        {
-            HResult.Check(Direct3DCalls.CreateTexture2D((void*)_device, pointer, null, &texture), "make a texture");
-        }
-
-        return texture;
-    }
-
     /// <summary>Makes the device for one driver type, with a swap chain when there is a window.</summary>
     /// <param name="window">The window handle, or 0.</param>
     /// <param name="driver">The driver type.</param>
     /// <returns><see langword="true"/> when the device was made.</returns>
-    internal bool TryCreate(nint window, uint driver)
+    public bool TryCreate(nint window, uint driver)
     {
         void* device;
         void* context;
@@ -223,6 +208,21 @@ internal sealed unsafe class Direct3DDevice : IDisposable
         }
 
         return TryCreateWithSwapChain(window, driver, FlipDiscard, FlipBuffers) || TryCreateWithSwapChain(window, driver, Discard, 1);
+    }
+
+    /// <summary>Makes a BGRA texture. It stays internal because it takes the native texture description.</summary>
+    /// <param name="description">The texture description.</param>
+    /// <returns>The ID3D11Texture2D.</returns>
+    /// <exception cref="InvalidOperationException">Direct3D could not make the texture.</exception>
+    internal void* CreateTexture(in Texture2DDescription description)
+    {
+        void* texture;
+        fixed (Texture2DDescription* pointer = &description)
+        {
+            HResult.Check(Direct3DCalls.CreateTexture2D((void*)_device, pointer, null, &texture), "make a texture");
+        }
+
+        return texture;
     }
 
     /// <summary>Makes the device and the swap chain of a window.</summary>

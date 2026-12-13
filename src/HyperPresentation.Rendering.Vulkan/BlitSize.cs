@@ -12,4 +12,4 @@ namespace HyperPresentation.Rendering.Vulkan;
 /// <param name="TargetWidth">The destination width in pixels.</param>
 /// <param name="TargetHeight">The destination height in pixels.</param>
 [DebuggerDisplay("BlitSize {SourceWidth} x {SourceHeight} to {TargetWidth} x {TargetHeight}")]
-internal readonly record struct BlitSize(int SourceWidth, int SourceHeight, int TargetWidth, int TargetHeight);
+public readonly record struct BlitSize(int SourceWidth, int SourceHeight, int TargetWidth, int TargetHeight);

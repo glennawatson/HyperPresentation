@@ -7,7 +7,7 @@ using HyperPresentation.Rendering.Vulkan.Interop;
 namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>Records the commands of a frame into a command buffer.</summary>
-internal static unsafe class VulkanCommands
+public static unsafe class VulkanCommands
 {
     /// <summary>A size that holds any structure built here.</summary>
     private const int StructSize = 96;
@@ -19,7 +19,7 @@ internal static unsafe class VulkanCommands
     /// <param name="commandBuffer">The command buffer.</param>
     /// <param name="image">The image.</param>
     /// <param name="transition">What changes.</param>
-    internal static void Barrier(ulong commandBuffer, ulong image, in ImageTransition transition)
+    public static void Barrier(ulong commandBuffer, ulong image, in ImageTransition transition)
     {
         byte* barrier = stackalloc byte[StructSize];
         var writer = new VkWriter(new(barrier, StructSize));
@@ -47,7 +47,7 @@ internal static unsafe class VulkanCommands
     /// <param name="image">The destination image.</param>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
-    internal static void CopyBufferToImage(ulong commandBuffer, ulong buffer, ulong bufferOffset, ulong image, int width, int height)
+    public static void CopyBufferToImage(ulong commandBuffer, ulong buffer, ulong bufferOffset, ulong image, int width, int height)
     {
         byte* region = stackalloc byte[StructSize];
         WholeImageCopy(region, bufferOffset, width, height);
@@ -60,7 +60,7 @@ internal static unsafe class VulkanCommands
     /// <param name="buffer">The destination buffer.</param>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
-    internal static void CopyImageToBuffer(ulong commandBuffer, ulong image, ulong buffer, int width, int height)
+    public static void CopyImageToBuffer(ulong commandBuffer, ulong image, ulong buffer, int width, int height)
     {
         byte* region = stackalloc byte[StructSize];
         WholeImageCopy(region, 0, width, height);
@@ -72,7 +72,7 @@ internal static unsafe class VulkanCommands
     /// <param name="source">The source image, in the transfer source layout.</param>
     /// <param name="destination">The destination image, in the transfer destination layout.</param>
     /// <param name="size">The sizes of the two images.</param>
-    internal static void Blit(ulong commandBuffer, ulong source, ulong destination, in BlitSize size)
+    public static void Blit(ulong commandBuffer, ulong source, ulong destination, in BlitSize size)
     {
         byte* region = stackalloc byte[StructSize];
         var writer = new VkWriter(new(region, StructSize));
@@ -87,7 +87,7 @@ internal static unsafe class VulkanCommands
     /// <param name="destination">The destination image, in the transfer destination layout.</param>
     /// <param name="width">The width of both images.</param>
     /// <param name="height">The height of both images.</param>
-    internal static void CopyImage(ulong commandBuffer, ulong source, ulong destination, int width, int height)
+    public static void CopyImage(ulong commandBuffer, ulong source, ulong destination, int width, int height)
     {
         byte* region = stackalloc byte[StructSize];
         var writer = new VkWriter(new(region, StructSize));
@@ -115,7 +115,7 @@ internal static unsafe class VulkanCommands
     /// <param name="framebuffer">The framebuffer.</param>
     /// <param name="width">The frame width.</param>
     /// <param name="height">The frame height.</param>
-    internal static void BeginFrame(ulong commandBuffer, ulong renderPass, ulong framebuffer, int width, int height)
+    public static void BeginFrame(ulong commandBuffer, ulong renderPass, ulong framebuffer, int width, int height)
     {
         byte* begin = stackalloc byte[StructSize];
         var writer = new VkWriter(new(begin, StructSize));
@@ -138,7 +138,7 @@ internal static unsafe class VulkanCommands
     /// <param name="width">The frame width.</param>
     /// <param name="height">The frame height.</param>
     /// <param name="color">The premultiplied colour.</param>
-    internal static void ClearFrame(ulong commandBuffer, int width, int height, in VulkanColor color)
+    public static void ClearFrame(ulong commandBuffer, int width, int height, in VulkanColor color)
     {
         byte* attachment = stackalloc byte[StructSize];
         var attachmentWriter = new VkWriter(new(attachment, StructSize));
@@ -164,7 +164,7 @@ internal static unsafe class VulkanCommands
     /// <param name="commandBuffer">The command buffer.</param>
     /// <param name="layout">The pipeline layout.</param>
     /// <param name="push">The values for the push constants.</param>
-    internal static void DrawQuad(ulong commandBuffer, ulong layout, in QuadPush push)
+    public static void DrawQuad(ulong commandBuffer, ulong layout, in QuadPush push)
     {
         // The block is written as floats in shader order: the rectangle, the frame size, two unused floats and the colour.
         ReadOnlySpan<float> values =
@@ -187,7 +187,7 @@ internal static unsafe class VulkanCommands
     /// <param name="top">The first row.</param>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
-    internal static void SetScissor(ulong commandBuffer, int left, int top, int width, int height)
+    public static void SetScissor(ulong commandBuffer, int left, int top, int width, int height)
     {
         byte* scissor = stackalloc byte[StructSize];
         var scissorWriter = new VkWriter(new(scissor, StructSize));

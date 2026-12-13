@@ -9,7 +9,7 @@ namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>The image a frame is drawn into and the framebuffer that draws onto it.</summary>
 [DebuggerDisplay("VulkanFrameTarget: {Width} x {Height}")]
-internal sealed unsafe class VulkanFrameTarget : IDisposable
+public sealed unsafe class VulkanFrameTarget : IDisposable
 {
     /// <summary>A size that holds any structure built here.</summary>
     private const int StructSize = 96;
@@ -23,7 +23,7 @@ internal sealed unsafe class VulkanFrameTarget : IDisposable
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
     /// <exception cref="InvalidOperationException">The GPU could not create the target.</exception>
-    internal VulkanFrameTarget(VulkanContext context, ulong renderPass, int width, int height)
+    public VulkanFrameTarget(VulkanContext context, ulong renderPass, int width, int height)
     {
         _context = context;
         Width = width;
@@ -46,16 +46,16 @@ internal sealed unsafe class VulkanFrameTarget : IDisposable
     }
 
     /// <summary>Gets the width in pixels.</summary>
-    internal int Width { get; }
+    public int Width { get; }
 
     /// <summary>Gets the height in pixels.</summary>
-    internal int Height { get; }
+    public int Height { get; }
 
     /// <summary>Gets the image frames are drawn into.</summary>
-    internal VulkanImage Image { get; }
+    public VulkanImage Image { get; }
 
     /// <summary>Gets the framebuffer handle.</summary>
-    internal ulong Framebuffer { get; }
+    public ulong Framebuffer { get; }
 
     /// <inheritdoc/>
     public void Dispose()

@@ -9,4 +9,4 @@ namespace HyperPresentation.Rendering.Direct3D12;
 /// <summary>The GPU texture of a disposed tile, kept until the render thread releases it.</summary>
 /// <param name="Texture">The ID3D12Resource.</param>
 [DebuggerDisplay("Direct3D12Retired {Texture}")]
-internal readonly record struct Direct3D12Retired(ulong Texture);
+public readonly record struct Direct3D12Retired(ulong Texture);

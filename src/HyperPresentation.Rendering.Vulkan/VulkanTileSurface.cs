@@ -11,7 +11,7 @@ namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>A tile whose pixels are written on the CPU by any thread and uploaded to a GPU image the first time the render thread draws it.</summary>
 [DebuggerDisplay("VulkanTileSurface: {Width} x {Height}")]
-internal sealed class VulkanTileSurface : IRenderSurface
+public sealed class VulkanTileSurface : IRenderSurface
 {
     /// <summary>The pixels, written by the renderer.</summary>
     private readonly CpuPixelSurface _pixels;
@@ -26,7 +26,7 @@ internal sealed class VulkanTileSurface : IRenderSurface
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
     /// <param name="retired">The queue of GPU objects to free.</param>
-    internal VulkanTileSurface(int width, int height, ConcurrentQueue<VulkanRetired> retired)
+    public VulkanTileSurface(int width, int height, ConcurrentQueue<VulkanRetired> retired)
     {
         _pixels = new(width, height);
         _retired = retired;
@@ -41,20 +41,20 @@ internal sealed class VulkanTileSurface : IRenderSurface
     /// <inheritdoc/>
     public long ByteSize => _pixels.ByteSize;
 
-    /// <summary>Gets or sets the GPU image, or <see langword="null"/> before the first upload. Only the render thread touches it.</summary>
-    internal VulkanImage? Image { get; set; }
+    /// <summary>Gets the GPU image, or <see langword="null"/> before the first upload. Only the render thread sets it.</summary>
+    public VulkanImage? Image { get; internal set; }
 
-    /// <summary>Gets or sets the descriptor set that samples the image with the nearest filter, or zero.</summary>
-    internal ulong NearestSet { get; set; }
+    /// <summary>Gets the descriptor set that samples the image with the nearest filter, or zero. Only the render thread sets it.</summary>
+    public ulong NearestSet { get; internal set; }
 
-    /// <summary>Gets or sets the descriptor set that samples the image with the linear filter, or zero.</summary>
-    internal ulong LinearSet { get; set; }
+    /// <summary>Gets the descriptor set that samples the image with the linear filter, or zero. Only the render thread sets it.</summary>
+    public ulong LinearSet { get; internal set; }
 
-    /// <summary>Gets or sets a value indicating whether the image has never been written, so its first upload starts from an undefined layout.</summary>
-    internal bool IsFirstUpload { get; set; }
+    /// <summary>Gets a value indicating whether the image has never been written, so its first upload starts from an undefined layout. Only the render thread sets it.</summary>
+    public bool IsFirstUpload { get; internal set; }
 
     /// <summary>Gets the pixels to upload.</summary>
-    internal ReadOnlySpan<byte> Pixels => _pixels.Pixels;
+    public ReadOnlySpan<byte> Pixels => _pixels.Pixels;
 
     /// <inheritdoc/>
     public bool Write<TState>(in TState state, SurfaceWriter<TState> writer)
@@ -78,5 +78,5 @@ internal sealed class VulkanTileSurface : IRenderSurface
 
     /// <summary>Takes the dirty flag, so the caller uploads once per change.</summary>
     /// <returns><see langword="true"/> when the pixels changed since the last call.</returns>
-    internal bool TakeDirty() => Interlocked.Exchange(ref _dirty, 0) != 0;
+    public bool TakeDirty() => Interlocked.Exchange(ref _dirty, 0) != 0;
 }

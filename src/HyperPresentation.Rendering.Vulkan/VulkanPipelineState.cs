@@ -8,7 +8,7 @@ using HyperPresentation.Rendering.Vulkan.Interop;
 namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>Writes the fixed function state structures of the compositor's graphics pipelines.</summary>
-internal static unsafe class VulkanPipelineState
+public static unsafe class VulkanPipelineState
 {
     /// <summary>The size of each structure buffer.</summary>
     internal const int PartSize = 80;
@@ -27,7 +27,7 @@ internal static unsafe class VulkanPipelineState
     /// <param name="stage">The stage bit.</param>
     /// <param name="module">The shader module.</param>
     /// <param name="entry">The null terminated entry point name.</param>
-    internal static void Stage(byte* target, uint stage, ulong module, byte* entry)
+    public static void Stage(byte* target, uint stage, ulong module, byte* entry)
     {
         var writer = new VkWriter(new(target, StageSize));
         writer.U32(VkEnums.PipelineShaderStageType);
@@ -42,11 +42,11 @@ internal static unsafe class VulkanPipelineState
     /// <summary>Writes the vertex input state: none, because the vertex shader makes the quad from the vertex index.</summary>
     /// <param name="target">The buffer.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void VertexInput(byte* target) => TwoArrays(target, VkEnums.PipelineVertexInputType, 0);
+    public static void VertexInput(byte* target) => TwoArrays(target, VkEnums.PipelineVertexInputType, 0);
 
     /// <summary>Writes the input assembly state: a triangle strip.</summary>
     /// <param name="target">The buffer.</param>
-    internal static void InputAssembly(byte* target)
+    public static void InputAssembly(byte* target)
     {
         var writer = new VkWriter(new(target, PartSize));
         writer.U32(VkEnums.PipelineInputAssemblyType);
@@ -59,11 +59,11 @@ internal static unsafe class VulkanPipelineState
     /// <summary>Writes the viewport state: one viewport and one scissor, both set when the commands are recorded.</summary>
     /// <param name="target">The buffer.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Viewport(byte* target) => TwoArrays(target, VkEnums.PipelineViewportType, 1);
+    public static void Viewport(byte* target) => TwoArrays(target, VkEnums.PipelineViewportType, 1);
 
     /// <summary>Writes the rasterization state: filled triangles with no culling.</summary>
     /// <param name="target">The buffer.</param>
-    internal static void Rasterization(byte* target)
+    public static void Rasterization(byte* target)
     {
         var writer = new VkWriter(new(target, PartSize));
         writer.U32(VkEnums.PipelineRasterizationType);
@@ -84,7 +84,7 @@ internal static unsafe class VulkanPipelineState
 
     /// <summary>Writes the multisample state: one sample per pixel.</summary>
     /// <param name="target">The buffer.</param>
-    internal static void Multisample(byte* target)
+    public static void Multisample(byte* target)
     {
         var writer = new VkWriter(new(target, PartSize));
         writer.U32(VkEnums.PipelineMultisampleType);
@@ -101,7 +101,7 @@ internal static unsafe class VulkanPipelineState
     /// <summary>Writes the colour blend state: premultiplied alpha on the one colour attachment.</summary>
     /// <param name="attachment">The buffer for the attachment state.</param>
     /// <param name="target">The buffer for the blend state, which points at the attachment.</param>
-    internal static void ColorBlend(byte* attachment, byte* target)
+    public static void ColorBlend(byte* attachment, byte* target)
     {
         var state = new VkWriter(new(attachment, PartSize));
         state.U32(1);
@@ -126,7 +126,7 @@ internal static unsafe class VulkanPipelineState
     /// <summary>Writes the dynamic state: the viewport and scissor change with the frame size.</summary>
     /// <param name="states">The two dynamic state ids.</param>
     /// <param name="target">The buffer.</param>
-    internal static void Dynamic(uint* states, byte* target)
+    public static void Dynamic(uint* states, byte* target)
     {
         var writer = new VkWriter(new(target, PartSize));
         writer.U32(VkEnums.PipelineDynamicStateType);

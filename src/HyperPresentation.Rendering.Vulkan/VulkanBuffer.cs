@@ -9,7 +9,7 @@ namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>A buffer in memory the CPU can write and the GPU can read, mapped for its whole life. It stages tile uploads and receives frame readbacks.</summary>
 [DebuggerDisplay("VulkanBuffer: {Size} bytes")]
-internal sealed unsafe class VulkanBuffer : IDisposable
+public sealed unsafe class VulkanBuffer : IDisposable
 {
     /// <summary>The size of a VkBufferCreateInfo in bytes.</summary>
     private const int CreateInfoSize = 56;
@@ -28,7 +28,7 @@ internal sealed unsafe class VulkanBuffer : IDisposable
     /// <param name="size">The size in bytes.</param>
     /// <param name="usage">The buffer usage bits.</param>
     /// <exception cref="InvalidOperationException">The GPU could not create or back the buffer.</exception>
-    internal VulkanBuffer(VulkanContext context, int size, uint usage)
+    public VulkanBuffer(VulkanContext context, int size, uint usage)
     {
         _context = context;
         Size = size;
@@ -53,13 +53,13 @@ internal sealed unsafe class VulkanBuffer : IDisposable
     }
 
     /// <summary>Gets the size in bytes.</summary>
-    internal int Size { get; }
+    public int Size { get; }
 
     /// <summary>Gets the buffer handle.</summary>
-    internal ulong Handle { get; }
+    public ulong Handle { get; }
 
     /// <summary>Gets the mapped memory.</summary>
-    internal Span<byte> Memory => new((void*)_mapped, Size);
+    public Span<byte> Memory => new((void*)_mapped, Size);
 
     /// <inheritdoc/>
     public void Dispose()

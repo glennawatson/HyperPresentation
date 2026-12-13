@@ -5,7 +5,7 @@
 namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>Where the backend's finished frames go to be seen: a swapchain of an X11 window, or images shared with a Wayland compositor.</summary>
-internal interface IVulkanFrameOutput : IDisposable
+public interface IVulkanFrameOutput : IDisposable
 {
     /// <summary>Makes the output's images again for a new frame size.</summary>
     /// <param name="width">The width in pixels.</param>
