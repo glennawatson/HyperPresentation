@@ -2714,6 +2714,14 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
+        "frameVersion": {
+          "$ref": "#/$defs/integer",
+          "description": "A number that changes with each new picture of Frames, which makes the view copy it."
+        },
+        "frames": {
+          "$ref": "#/$defs/binding",
+          "description": "A picture that changes, such as video an app decodes itself, shown in place of Image; the view copies its latest picture now and each time FrameVersion changes. null shows none."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."

@@ -56,12 +56,70 @@ public sealed partial class ImageView
     /// <summary>Gets the size used to lay out the current video.</summary>
     public SurfaceSize VideoSize { get; internal set; }
 
+    /// <summary>
+    /// Gets or sets a picture that changes, such as video an app decodes itself, shown in place of <see cref="Image"/>; the view copies
+    /// its latest picture now and each time <see cref="FrameVersion"/> changes. <see langword="null"/> shows none.
+    /// </summary>
+    public IFrameSource? Frames
+    {
+        get;
+        set
+        {
+            if (ReferenceEquals(field, value))
+            {
+                return;
+            }
+
+            field = value;
+            ReleaseVideo();
+            ShowFrame();
+            Invalidate(true);
+        }
+    }
+
+    /// <summary>Gets or sets a number that changes with each new picture of <see cref="Frames"/>, which makes the view copy it.</summary>
+    public int FrameVersion
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            ShowFrame();
+        }
+    }
+
     /// <summary>Stops playback and releases its picture.</summary>
     public void ReleaseVideo()
     {
         Video?.Dispose();
         Video = null;
         VideoSize = default;
+    }
+
+    /// <summary>Copies the latest picture of <see cref="Frames"/>, laying the view out again when the picture's size changes.</summary>
+    private void ShowFrame()
+    {
+        if (Frames is not { } frames)
+        {
+            return;
+        }
+
+        // A frame source draws on the next paint the view asks for, so the presentation needs no frame request of its own.
+        Video ??= new VideoPresentation(static () => { });
+        if (!Video.Publish(frames))
+        {
+            return;
+        }
+
+        var size = Video.Size;
+        var resized = size != VideoSize;
+        VideoSize = size;
+        Invalidate(resized);
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>

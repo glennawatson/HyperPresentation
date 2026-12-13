@@ -499,6 +499,8 @@ A picture, fitted inside its box without stretching and never drawn larger than 
 | --- | --- | --- |
 | `description` | text | What the picture shows, which screen readers speak; empty marks a picture as decoration. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `frameVersion` | whole number | A number that changes with each new picture of Frames, which makes the view copy it. |
+| `frames` | binding to IFrameSource | A picture that changes, such as video an app decodes itself, shown in place of Image; the view copies its latest picture now and each time FrameVersion changes. null shows none. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `image` | binding to ImagePixels | The picture, or null for none. |

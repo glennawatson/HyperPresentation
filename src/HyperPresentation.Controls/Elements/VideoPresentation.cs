@@ -155,6 +155,50 @@ public sealed class VideoPresentation(Action requestFrame) : IDisposable
         }
     }
 
+    /// <summary>Replaces the pending frame with the latest picture of a source an app decodes itself, and requests a draw.</summary>
+    /// <param name="source">The source.</param>
+    /// <returns><see langword="true"/> when the source gave a picture.</returns>
+    public bool Publish(IFrameSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var width = source.FrameWidth;
+        var height = source.FrameHeight;
+        if (width <= 0 || height <= 0)
+        {
+            return false;
+        }
+
+        var length = new ImageSize(width, height).RedGreenBlueAlphaByteCount;
+        var buffer = ArrayPool<byte>.Shared.Rent(length);
+        try
+        {
+            if (!source.TryCopyFrame(buffer.AsSpan(0, length)))
+            {
+                return false;
+            }
+
+            lock (_gate)
+            {
+                if (_disposed)
+                {
+                    return false;
+                }
+
+                var previous = _pixels;
+                _pixels = buffer;
+                buffer = previous;
+                _size = new(width, height);
+                _changed = true;
+                requestFrame();
+                return true;
+            }
+        }
+        finally
+        {
+            Return(buffer);
+        }
+    }
+
     /// <summary>Gets the latest picture as a surface on the current backend.</summary>
     /// <param name="factory">The current surface factory.</param>
     /// <returns>A surface, or null before the first picture.</returns>
