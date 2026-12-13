@@ -21,6 +21,7 @@ namespace HyperPresentation.Controls.Tests;
 [FuzzNotGenerated(typeof(ICanvasContent))]
 [FuzzNotGenerated(typeof(ITextClipboard))]
 [FuzzNotGenerated(typeof(ISheetSource))]
+[FuzzNotGenerated(typeof(IFrameSource))]
 [FuzzNotGenerated(typeof(ISheetOverlay))]
 [FuzzNotGenerated(typeof(SheetRenderer))]
 [FuzzNotGenerated(typeof(RenderClient))]
