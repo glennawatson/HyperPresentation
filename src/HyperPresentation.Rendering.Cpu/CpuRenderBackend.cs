@@ -61,16 +61,16 @@ public sealed class CpuRenderBackend : IRenderBackend
     public ReadOnlySpan<byte> FramePixels => _frame.AsSpan(0, Stride * Size.Height);
 
     /// <summary>Gets a number that names the frame buffer in use; it changes each time a resize makes a new one.</summary>
-    internal int FrameBuffer { get; private set; }
+    public int FrameBuffer { get; private set; }
 
     /// <summary>Gets the frames that were presented without drawing, because their draws were those of the frame before.</summary>
-    internal int UnchangedFrames { get; private set; }
+    public int UnchangedFrames { get; private set; }
 
-    /// <summary>Gets or sets the frames drawn only where their draws changed from the frame before, the rest of the frame being left as it was.</summary>
-    internal int ChangedAreaFrames { get; set; }
+    /// <summary>Gets the frames drawn only where their draws changed from the frame before, the rest of the frame being left as it was.</summary>
+    public int ChangedAreaFrames { get; internal set; }
 
-    /// <summary>Gets or sets the times the kept pixels of a group of draws were put back in place of drawing the group.</summary>
-    internal int KeptRestores { get; set; }
+    /// <summary>Gets the times the kept pixels of a group of draws were put back in place of drawing the group.</summary>
+    public int KeptRestores { get; internal set; }
 
     /// <inheritdoc/>
     /// <exception cref="ArgumentOutOfRangeException">The frame is larger than one array can hold.</exception>
@@ -116,7 +116,7 @@ public sealed class CpuRenderBackend : IRenderBackend
     /// <summary>Paints a rectangle of the frame with a colour, over what is there.</summary>
     /// <param name="rows">The pixels, inside the frame.</param>
     /// <param name="argb">The colour.</param>
-    internal void Fill(in BlitRows rows, uint argb)
+    public void Fill(in BlitRows rows, uint argb)
     {
         if (rows.IsEmpty)
         {
@@ -135,7 +135,7 @@ public sealed class CpuRenderBackend : IRenderBackend
     /// <summary>Draws a surface into the frame, scaled to the size asked for.</summary>
     /// <param name="surface">The surface.</param>
     /// <param name="request">Where the surface goes and how.</param>
-    internal void Blit(CpuPixelSurface surface, in BlitRequest request)
+    public void Blit(CpuPixelSurface surface, in BlitRequest request)
     {
         var frame = WritableFrame();
         var grid = Grid;
@@ -148,10 +148,10 @@ public sealed class CpuRenderBackend : IRenderBackend
     /// <summary>Gets the writable frame pixels for a pass.</summary>
     /// <returns>The pixels.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal Span<byte> WritableFrame() => _frame.AsSpan(0, Stride * Size.Height);
+    public Span<byte> WritableFrame() => _frame.AsSpan(0, Stride * Size.Height);
 
     /// <summary>Hands the platform layer the frame it already has, when a frame's draws were those of the frame before and nothing was drawn.</summary>
-    internal void PresentUnchanged()
+    public void PresentUnchanged()
     {
         if (_disposed)
         {
@@ -164,7 +164,7 @@ public sealed class CpuRenderBackend : IRenderBackend
     }
 
     /// <summary>Hands a finished frame to the platform layer.</summary>
-    internal void Present()
+    public void Present()
     {
         if (_disposed)
         {

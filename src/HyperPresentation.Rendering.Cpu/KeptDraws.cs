@@ -14,7 +14,7 @@ namespace HyperPresentation.Rendering.Cpu;
 /// rectangle starts with an opaque draw, and a draw that lets the frame under it show must lie inside one, or nothing is kept.
 /// </summary>
 [DebuggerDisplay("KeptDraws: {_keptCount} rectangles, kept {_kept}")]
-internal sealed class KeptDraws
+public sealed class KeptDraws
 {
     /// <summary>The bytes per pixel.</summary>
     private const int BytesPerPixel = 4;
@@ -83,10 +83,10 @@ internal sealed class KeptDraws
     private bool _used;
 
     /// <summary>Gets a value indicating whether pixels are kept, so a trial can find them.</summary>
-    internal bool HasKept => _kept;
+    public bool HasKept => _kept;
 
     /// <summary>Starts following a group of draws.</summary>
-    internal void Begin()
+    public void Begin()
     {
         _mix = Seed;
         _draws = 0;
@@ -95,7 +95,7 @@ internal sealed class KeptDraws
     }
 
     /// <summary>Forgets the kept pixels, which a group that has changed no longer matches.</summary>
-    internal void Forget()
+    public void Forget()
     {
         // Pixels that were kept and never put back were copied for nothing, as when the group settles for only a frame or two
         // between changes. The group must then stay the same for longer before it is kept again.
@@ -105,14 +105,14 @@ internal sealed class KeptDraws
 
     /// <summary>Marks the group being followed as one that cannot be kept, because a draw in it depends on more than the group.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void Spoil() => _keepable = false;
+    public void Spoil() => _keepable = false;
 
     /// <summary>Adds one draw to the group: what it is, where it lands and what it draws.</summary>
     /// <param name="kind">The kind of draw.</param>
     /// <param name="rows">Where it lands or what it clips to.</param>
     /// <param name="value">The colour, or the identity of the picture.</param>
     /// <param name="version">The version of the picture, or 0.</param>
-    internal void Note(int kind, in BlitRows rows, uint value, int version)
+    public void Note(int kind, in BlitRows rows, uint value, int version)
     {
         var mix = _mix;
         mix = (mix ^ (uint)kind) * Spread;
@@ -128,7 +128,7 @@ internal sealed class KeptDraws
     /// <summary>Records where a draw that was really made landed, and whether its pixels are the group's alone.</summary>
     /// <param name="rows">Where it landed, already clipped to the frame.</param>
     /// <param name="opaque">Whether it replaced every pixel there.</param>
-    internal void Cover(in BlitRows rows, bool opaque)
+    public void Cover(in BlitRows rows, bool opaque)
     {
         if (rows.IsEmpty || IsInside(rows))
         {
@@ -150,13 +150,13 @@ internal sealed class KeptDraws
     /// <param name="height">The frame height.</param>
     /// <returns><see langword="true"/> when the kept pixels are what the group would draw.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool Matches(int width, int height) =>
+    public bool Matches(int width, int height) =>
         _kept && _keepable && _mix == _keptMix && _draws == _keptDraws && width == _keptWidth && height == _keptHeight;
 
     /// <summary>Puts the kept pixels back into the frame.</summary>
     /// <param name="frame">The frame pixels.</param>
     /// <param name="stride">The bytes of one frame row.</param>
-    internal void Restore(Span<byte> frame, int stride)
+    public void Restore(Span<byte> frame, int stride)
     {
         _used = true;
         var from = 0;
@@ -176,7 +176,7 @@ internal sealed class KeptDraws
     /// <param name="frame">The frame pixels.</param>
     /// <param name="stride">The bytes of one frame row.</param>
     /// <param name="height">The frame height.</param>
-    internal void Capture(ReadOnlySpan<byte> frame, int stride, int height)
+    public void Capture(ReadOnlySpan<byte> frame, int stride, int height)
     {
         // A group that changes from frame to frame, as while a page turns, is not worth keeping: its pixels are copied only once
         // it has been drawn the same way twice running.

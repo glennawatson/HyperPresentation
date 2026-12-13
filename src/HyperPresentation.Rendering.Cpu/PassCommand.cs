@@ -19,7 +19,7 @@ namespace HyperPresentation.Rendering.Cpu;
 /// <param name="Smooth">Whether a scaled picture is sampled smoothly.</param>
 /// <param name="Opacity">The opacity set.</param>
 [DebuggerDisplay("PassCommand: {Kind}")]
-internal readonly record struct PassCommand(PassCommandKind Kind, LayoutRect Area, uint Argb, CpuPixelSurface? Surface, int Version, bool Smooth, double Opacity)
+public readonly record struct PassCommand(PassCommandKind Kind, LayoutRect Area, uint Argb, CpuPixelSurface? Surface, int Version, bool Smooth, double Opacity)
 {
     /// <summary>Tells whether another draw is the same draw, comparing each field directly so a frame of draws is compared without looking up comparers.</summary>
     /// <param name="other">The other draw.</param>

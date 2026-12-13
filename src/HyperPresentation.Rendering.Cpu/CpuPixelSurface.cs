@@ -95,10 +95,10 @@ public sealed class CpuPixelSurface : IRenderSurface
     public ReadOnlySpan<byte> Pixels => (Volatile.Read(ref _pixels) ?? throw new ObjectDisposedException(nameof(CpuPixelSurface))).AsSpan(0, Stride * Height);
 
     /// <summary>Gets a value indicating whether the pixels have been given up, so the surface can no longer be drawn.</summary>
-    internal bool IsGone => Volatile.Read(ref _pixels) is null;
+    public bool IsGone => Volatile.Read(ref _pixels) is null;
 
     /// <summary>Gets a number that changes whenever the pixels are written or given up, so a copy made of them can be told to be stale.</summary>
-    internal int Version => Volatile.Read(ref _version);
+    public int Version => Volatile.Read(ref _version);
 
     /// <inheritdoc/>
     public bool Write<TState>(in TState state, SurfaceWriter<TState> writer)

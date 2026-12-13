@@ -29,13 +29,13 @@ public static class CpuBlit
     /// <summary>Gets the HyperCodecs layout of a grid.</summary>
     /// <param name="grid">The grid.</param>
     /// <returns>The layout.</returns>
-    internal static ImageBufferLayout LayoutOf(in PixelGrid grid) => new(new(grid.Width, grid.Height), grid.Stride);
+    public static ImageBufferLayout LayoutOf(in PixelGrid grid) => new(new(grid.Width, grid.Height), grid.Stride);
 
     /// <summary>Gets the HyperCodecs draw that puts a whole source where a request says.</summary>
     /// <param name="request">Where the source goes.</param>
     /// <param name="sourceGrid">The source shape.</param>
     /// <returns>The draw.</returns>
-    internal static ImageDrawOptions OptionsOf(in BlitRequest request, in PixelGrid sourceGrid)
+    public static ImageDrawOptions OptionsOf(in BlitRequest request, in PixelGrid sourceGrid)
     {
         var sampling = request.Smooth ? ImageSampling.Bilinear : ImageSampling.Nearest;
 

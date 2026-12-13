@@ -12,16 +12,16 @@ namespace HyperPresentation.Rendering.Cpu;
 /// <param name="Right">One past the last column.</param>
 /// <param name="Bottom">One past the last row.</param>
 [DebuggerDisplay("BlitRows ({Left}, {Top}) to ({Right}, {Bottom})")]
-internal readonly record struct BlitRows(int Left, int Top, int Right, int Bottom)
+public readonly record struct BlitRows(int Left, int Top, int Right, int Bottom)
 {
     /// <summary>Gets a value indicating whether nothing is left to draw.</summary>
-    internal bool IsEmpty => Left >= Right || Top >= Bottom;
+    public bool IsEmpty => Left >= Right || Top >= Bottom;
 
     /// <summary>Clips a request to a frame.</summary>
     /// <param name="request">The request.</param>
     /// <param name="frame">The frame shape.</param>
     /// <returns>The clipped rows.</returns>
-    internal static BlitRows Clip(in BlitRequest request, in PixelGrid frame) => new(
+    public static BlitRows Clip(in BlitRequest request, in PixelGrid frame) => new(
         Math.Max(request.X, request.Clip?.Left ?? 0),
         Math.Max(request.Y, request.Clip?.Top ?? 0),
         Math.Min(request.X + request.Width, request.Clip?.Right ?? frame.Width),

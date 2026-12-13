@@ -18,7 +18,7 @@ namespace HyperPresentation.Rendering.Cpu;
 /// does not scale its pictures again. Only the thread that draws frames uses it.
 /// </summary>
 [DebuggerDisplay("ScaledCopyCache: {_copies.Count} scalings, frame {_frame}")]
-internal sealed class ScaledCopyCache : IDisposable
+public sealed class ScaledCopyCache : IDisposable
 {
     /// <summary>The bytes of one BGRA pixel.</summary>
     private const int BytesPerPixel = 4;
@@ -46,7 +46,7 @@ internal sealed class ScaledCopyCache : IDisposable
     private int _frame;
 
     /// <summary>Gets the number of scalings seen or kept.</summary>
-    internal int Count => _copies.Count;
+    public int Count => _copies.Count;
 
     /// <inheritdoc/>
     public void Dispose()
@@ -65,7 +65,7 @@ internal sealed class ScaledCopyCache : IDisposable
     /// <param name="surface">The surface.</param>
     /// <param name="request">Where the surface goes and how.</param>
     /// <returns><see langword="true"/> when the surface was drawn; <see langword="false"/> when the caller must scale it itself.</returns>
-    internal bool TryDraw(Span<byte> frame, in PixelGrid frameGrid, CpuPixelSurface surface, in BlitRequest request)
+    public bool TryDraw(Span<byte> frame, in PixelGrid frameGrid, CpuPixelSurface surface, in BlitRequest request)
     {
         if (!IsKept(surface, request))
         {
@@ -117,7 +117,7 @@ internal sealed class ScaledCopyCache : IDisposable
     /// copied and not scaled again. It is dropped when its picture was written again or let go, when it has gone unused for
     /// <see cref="MaxIdleFrames"/> frames, or, oldest first, when the scalings together pass <see cref="MaxKeptBytes"/>.
     /// </summary>
-    internal void EndFrame()
+    public void EndFrame()
     {
         var kept = 0L;
         foreach (var pair in _copies)
