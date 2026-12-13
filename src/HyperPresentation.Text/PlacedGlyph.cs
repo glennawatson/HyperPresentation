@@ -12,4 +12,4 @@ namespace HyperPresentation.Text;
 /// <param name="X">How far the glyph's origin is from the start of the text, in pixels.</param>
 /// <param name="Rise">How far the glyph is lifted above the baseline, in pixels.</param>
 [DebuggerDisplay("PlacedGlyph: {Glyph} at {X}")]
-internal readonly record struct PlacedGlyph(FontFace Font, int Glyph, float X, float Rise);
+public readonly record struct PlacedGlyph(FontFace Font, int Glyph, float X, float Rise);

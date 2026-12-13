@@ -10,7 +10,7 @@ namespace HyperPresentation.Text.Shaping;
 /// moved to the front of the syllable, and its vowel signs that wrap the consonant split into a sign before it and a sign
 /// after it. Tibetan stacks and Mongolian joined forms need no reordering.
 /// </summary>
-internal static class UniversalShaper
+public static class UniversalShaper
 {
     /// <summary>The first Sinhala consonant.</summary>
     private const int FirstConsonant = 0x0D9A;
@@ -53,7 +53,7 @@ internal static class UniversalShaper
 
     /// <summary>Moves the vowel signs written before the consonant of each Sinhala syllable to the front of it.</summary>
     /// <param name="buffer">The glyphs.</param>
-    internal static void ReorderSinhala(GlyphBuffer buffer)
+    public static void ReorderSinhala(GlyphBuffer buffer)
     {
         var start = 0;
         while (start < buffer.Count)

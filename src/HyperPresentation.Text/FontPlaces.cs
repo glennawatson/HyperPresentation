@@ -11,4 +11,4 @@ namespace HyperPresentation.Text;
 /// <param name="SystemFonts">The folder Windows keeps its fonts in.</param>
 /// <param name="LocalData">The user's local application data folder, which holds fonts installed for one user on Windows.</param>
 [DebuggerDisplay("FontPlaces: {Home}")]
-internal readonly record struct FontPlaces(string Home, string SystemFonts, string LocalData);
+public readonly record struct FontPlaces(string Home, string SystemFonts, string LocalData);

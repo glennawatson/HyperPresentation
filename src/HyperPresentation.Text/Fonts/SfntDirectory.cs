@@ -10,46 +10,46 @@ namespace HyperPresentation.Text.Fonts;
 /// <param name="Offset">The offset of the directory.</param>
 /// <param name="TableCount">The number of table records.</param>
 [DebuggerDisplay("SfntDirectory: {TableCount} tables")]
-internal readonly record struct SfntDirectory(int Offset, int TableCount)
+public readonly record struct SfntDirectory(int Offset, int TableCount)
 {
     /// <summary>The 'head' table tag.</summary>
-    internal const uint Head = 0x68656164;
+    public static readonly uint Head = 0x68656164;
 
     /// <summary>The 'maxp' table tag.</summary>
-    internal const uint Maxp = 0x6D617870;
+    public static readonly uint Maxp = 0x6D617870;
 
     /// <summary>The 'hhea' table tag.</summary>
-    internal const uint Hhea = 0x68686561;
+    public static readonly uint Hhea = 0x68686561;
 
     /// <summary>The 'hmtx' table tag.</summary>
-    internal const uint Hmtx = 0x686D7478;
+    public static readonly uint Hmtx = 0x686D7478;
 
     /// <summary>The 'loca' table tag.</summary>
-    internal const uint Loca = 0x6C6F6361;
+    public static readonly uint Loca = 0x6C6F6361;
 
     /// <summary>The 'glyf' table tag.</summary>
-    internal const uint Glyf = 0x676C7966;
+    public static readonly uint Glyf = 0x676C7966;
 
     /// <summary>The 'cmap' table tag.</summary>
-    internal const uint Cmap = 0x636D6170;
+    public static readonly uint Cmap = 0x636D6170;
 
     /// <summary>The 'post' table tag.</summary>
-    internal const uint Post = 0x706F7374;
+    public static readonly uint Post = 0x706F7374;
 
     /// <summary>The 'OS/2' table tag.</summary>
-    internal const uint Os2 = 0x4F532F32;
+    public static readonly uint Os2 = 0x4F532F32;
 
     /// <summary>The 'CFF ' table tag.</summary>
-    internal const uint Cff = 0x43464620;
+    public static readonly uint Cff = 0x43464620;
 
     /// <summary>The offset of the table count in a directory.</summary>
-    internal const int TableCountOffset = 4;
-
-    /// <summary>The size of the directory header.</summary>
-    internal const int HeaderSize = 12;
+    public static readonly int TableCountOffset = 4;
 
     /// <summary>The size of one table record.</summary>
-    internal const int RecordSize = 16;
+    public static readonly int RecordSize = 16;
+
+    /// <summary>The size of the directory header; constant for the offsets built from it.</summary>
+    internal const int HeaderSize = 12;
 
     /// <summary>The TrueType version 1.0 sfnt tag.</summary>
     private const uint VersionOne = 0x00010000;
@@ -78,7 +78,7 @@ internal readonly record struct SfntDirectory(int Offset, int TableCount)
     /// <summary>Gets the number of faces in font data: the count of a collection, or 1 for a single font.</summary>
     /// <param name="data">The font data.</param>
     /// <returns>The number of faces.</returns>
-    internal static int FaceCount(ReadOnlySpan<byte> data)
+    public static int FaceCount(ReadOnlySpan<byte> data)
     {
         var collection = data.Length >= CollectionFirstFace && FontBytes.U32(data, 0) == CollectionTag;
         return collection ? FontBytes.Offset32(data, CollectionCountOffset) : 1;
@@ -88,20 +88,20 @@ internal readonly record struct SfntDirectory(int Offset, int TableCount)
     /// <param name="lead">The start of the file, holding a collection's header and the offsets of its faces.</param>
     /// <param name="face">The face; 0 for a single font.</param>
     /// <returns>The offset.</returns>
-    internal static int FaceOffset(ReadOnlySpan<byte> lead, int face) =>
+    public static int FaceOffset(ReadOnlySpan<byte> lead, int face) =>
         FontBytes.U32(lead, 0) == CollectionTag ? FontBytes.Offset32(lead, CollectionFirstFace + (face * FontBytes.U32Size)) : 0;
 
     /// <summary>Gets whether a tag starts the directory of a TrueType or OpenType face.</summary>
     /// <param name="tag">The first four bytes of the directory.</param>
     /// <returns><see langword="true"/> for a face.</returns>
-    internal static bool IsFace(uint tag) => tag is VersionOne or VersionTrue or VersionOtto;
+    public static bool IsFace(uint tag) => tag is VersionOne or VersionTrue or VersionOtto;
 
     /// <summary>Finds a table among table records.</summary>
     /// <param name="records">The records, one after another.</param>
     /// <param name="count">The number of records.</param>
     /// <param name="tag">The table tag.</param>
     /// <returns>The table's range in the file, unchecked; empty when missing.</returns>
-    internal static TableRange FindRecord(ReadOnlySpan<byte> records, int count, uint tag)
+    public static TableRange FindRecord(ReadOnlySpan<byte> records, int count, uint tag)
     {
         for (var i = 0; i < count; i++)
         {
@@ -121,7 +121,7 @@ internal readonly record struct SfntDirectory(int Offset, int TableCount)
     /// <param name="directory">The directory.</param>
     /// <returns><see langword="true"/> when the data holds that face with a known sfnt tag.</returns>
     /// <exception cref="FontFormatException">The parsed range exceeds the available data or its numeric width.</exception>
-    internal static bool TryRead(ReadOnlySpan<byte> data, int face, out SfntDirectory directory)
+    public static bool TryRead(ReadOnlySpan<byte> data, int face, out SfntDirectory directory)
     {
         directory = default;
         var offset = 0;
@@ -164,7 +164,7 @@ internal readonly record struct SfntDirectory(int Offset, int TableCount)
     /// <param name="data">The font data.</param>
     /// <param name="tag">The table tag.</param>
     /// <returns>The table's range, which <see cref="TryRead"/> checked lies within the data; empty when missing.</returns>
-    internal TableRange Find(ReadOnlySpan<byte> data, uint tag) =>
+    public TableRange Find(ReadOnlySpan<byte> data, uint tag) =>
         Offset + HeaderSize <= data.Length ? FindRecord(data[(Offset + HeaderSize)..], TableCount, tag) : default;
 
     /// <summary>

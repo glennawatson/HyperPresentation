@@ -11,4 +11,4 @@ namespace HyperPresentation.Text.Fonts;
 /// <param name="Strings">The String INDEX.</param>
 /// <param name="GlobalSubrs">The Global Subr INDEX.</param>
 [DebuggerDisplay("CffIndexes: {CharStrings.Count} charstrings")]
-internal readonly record struct CffIndexes(CffIndex CharStrings, CffIndex Strings, CffIndex GlobalSubrs);
+public readonly record struct CffIndexes(CffIndex CharStrings, CffIndex Strings, CffIndex GlobalSubrs);

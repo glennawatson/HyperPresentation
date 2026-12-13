@@ -13,4 +13,4 @@ namespace HyperPresentation.Text.Shaping;
 /// <param name="Vertical">Whether the run is written vertically.</param>
 /// <param name="Features">The feature settings from the caller, as text; empty for none.</param>
 [DebuggerDisplay("PlanKey: {Script} {RightToLeft} {Vertical}")]
-internal readonly record struct PlanKey(string Script, uint Language, bool RightToLeft, bool Vertical, string Features);
+public readonly record struct PlanKey(string Script, uint Language, bool RightToLeft, bool Vertical, string Features);

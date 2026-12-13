@@ -4,9 +4,24 @@
 
 namespace HyperPresentation.Text.Shaping;
 
-/// <summary>The bits of a glyph's feature mask. A lookup applies to a glyph when the glyph has one of the bits of the features that use the lookup.</summary>
-internal static class ShapeMasks
+/// <summary>
+/// The bits of a glyph's feature mask. A lookup applies to a glyph when the glyph has one of the bits of the features that use the
+/// lookup. The bits the shapers join into other constants or switch on stay constant.
+/// </summary>
+public static class ShapeMasks
 {
+    /// <summary>The ra of an Indic syllable that may take the reph form (rphf).</summary>
+    public static readonly uint Reph = 1 << 5;
+
+    /// <summary>A consonant of an Indic syllable that comes before its base, which may take a half form (half).</summary>
+    public static readonly uint PreBase = 1 << 6;
+
+    /// <summary>Marks the pre-base form of a subscript consonant of a Khmer syllable (feature pref).</summary>
+    public static readonly uint Pref = 1 << 7;
+
+    /// <summary>Marks the glyphs that follow the pre-base subscript ro of a Khmer syllable (feature cfar).</summary>
+    public static readonly uint Cfar = 1 << 11;
+
     /// <summary>Set on every glyph; the features that apply everywhere use it.</summary>
     internal const uint Global = 1;
 
@@ -22,15 +37,6 @@ internal static class ShapeMasks
     /// <summary>Initial Arabic form (init).</summary>
     internal const uint Initial = 1 << 4;
 
-    /// <summary>The ra of an Indic syllable that may take the reph form (rphf).</summary>
-    internal const uint Reph = 1 << 5;
-
-    /// <summary>A consonant of an Indic syllable that comes before its base, which may take a half form (half).</summary>
-    internal const uint PreBase = 1 << 6;
-
-    /// <summary>Marks the pre-base form of a subscript consonant of a Khmer syllable (feature pref).</summary>
-    internal const uint Pref = 1 << 7;
-
     /// <summary>Marks the glyphs of a Khmer syllable that take below-base forms (feature blwf).</summary>
     internal const uint Blwf = 1 << 8;
 
@@ -39,7 +45,4 @@ internal static class ShapeMasks
 
     /// <summary>Marks the glyphs of a Khmer syllable that take post-base forms (feature pstf).</summary>
     internal const uint Pstf = 1 << 10;
-
-    /// <summary>Marks the glyphs that follow the pre-base subscript ro of a Khmer syllable (feature cfar).</summary>
-    internal const uint Cfar = 1 << 11;
 }

@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>How a character joins its neighbours in cursive scripts (Unicode Standard, "Arabic" chapter, table 9-3).</summary>
-internal enum JoiningType
+public enum JoiningType
 {
     /// <summary>It does not join (non-joining).</summary>
     None = 0,

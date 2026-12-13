@@ -15,7 +15,7 @@ namespace HyperPresentation.Text;
 /// Everything here runs on the window thread.
 /// </summary>
 [DebuggerDisplay("FallbackFonts: {_kept.Count} kept, {_read} files read")]
-internal sealed class FallbackFonts
+public sealed class FallbackFonts
 {
     /// <summary>The bits of a code point that tell characters of one small block apart. A font that has one character of a block usually has the rest.</summary>
     private const int BlockShift = 7;
@@ -82,21 +82,21 @@ internal sealed class FallbackFonts
     private int _read;
 
     /// <summary>Initializes a new instance of the <see cref="FallbackFonts"/> class that searches the system's font folders.</summary>
-    internal FallbackFonts()
+    public FallbackFonts()
         : this(FontFolders())
     {
     }
 
     /// <summary>Initializes a new instance of the <see cref="FallbackFonts"/> class that searches some folders.</summary>
     /// <param name="folders">The folders, which may not all exist.</param>
-    internal FallbackFonts(string[] folders) => _folders = folders;
+    public FallbackFonts(string[] folders) => _folders = folders;
 
     /// <summary>Lists the folders a system keeps fonts in.</summary>
     /// <param name="isWindows">Whether the system is Windows.</param>
     /// <param name="isMacOS">Whether the system is macOS.</param>
     /// <param name="places">The user's folders the font folders are found from.</param>
     /// <returns>The folders, which may not all exist; any other system is searched as Linux is.</returns>
-    internal static string[] FontFolders(bool isWindows, bool isMacOS, FontPlaces places)
+    public static string[] FontFolders(bool isWindows, bool isMacOS, FontPlaces places)
     {
         if (isWindows)
         {
@@ -111,7 +111,7 @@ internal sealed class FallbackFonts
     /// <summary>Finds a system font that has a character.</summary>
     /// <param name="rune">The character.</param>
     /// <returns>The font, or <see langword="null"/> when none was found.</returns>
-    internal FontFace? Find(Rune rune)
+    public FontFace? Find(Rune rune)
     {
         // A character no font was found for stays without one, even once its block keeps a font that has it, as a later search can
         // find such a font after this one ran out of files to read. Otherwise the same text would measure differently the next time.

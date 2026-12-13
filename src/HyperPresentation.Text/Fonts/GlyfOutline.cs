@@ -10,10 +10,10 @@ namespace HyperPresentation.Text.Fonts;
 /// Decodes simple TrueType 'glyf' records into quadratic outlines. Points of small glyphs live on the stack; large
 /// glyphs rent pooled arrays, so decoding does not allocate.
 /// </summary>
-internal static class GlyfOutline
+public static class GlyfOutline
 {
     /// <summary>The size of the glyph header: contour count and bounding box.</summary>
-    internal const int HeaderSize = 10;
+    public static readonly int HeaderSize = 10;
 
     /// <summary>The most points decoded on the stack.</summary>
     private const int StackPoints = 256;
@@ -45,7 +45,7 @@ internal static class GlyfOutline
     /// <param name="contourCount">The number of contours.</param>
     /// <param name="transform">The transform to apply to every point.</param>
     /// <param name="sink">The sink.</param>
-    internal static void DecodeSimple<TSink>(ReadOnlySpan<byte> record, int contourCount, in FontMatrix transform, ref TSink sink)
+    public static void DecodeSimple<TSink>(ReadOnlySpan<byte> record, int contourCount, in FontMatrix transform, ref TSink sink)
         where TSink : IGlyphOutlineSink, allows ref struct
     {
         var endPointsEnd = HeaderSize + (contourCount * FontBytes.U16Size);
@@ -272,24 +272,24 @@ internal static class GlyfOutline
         private const int OnCurve = 0x01;
 
         /// <summary>Gets the x coordinates.</summary>
-        internal Span<float> X { get; } = x;
+        public Span<float> X { get; } = x;
 
         /// <summary>Gets the y coordinates.</summary>
-        internal Span<float> Y { get; } = y;
+        public Span<float> Y { get; } = y;
 
         /// <summary>Gets the flags.</summary>
-        internal Span<byte> Flags { get; } = flags;
+        public Span<byte> Flags { get; } = flags;
 
         /// <summary>Determines whether a point is on the curve.</summary>
         /// <param name="index">The point.</param>
         /// <returns><see langword="true"/> when on the curve.</returns>
-        internal bool IsOn(int index) => (Flags[index] & OnCurve) != 0;
+        public bool IsOn(int index) => (Flags[index] & OnCurve) != 0;
 
         /// <summary>Takes some of the points.</summary>
         /// <param name="start">The first point.</param>
         /// <param name="length">The number of points.</param>
         /// <returns>The points.</returns>
-        internal GlyfPoints Slice(int start, int length) => new(X.Slice(start, length), Y.Slice(start, length), Flags.Slice(start, length));
+        public GlyfPoints Slice(int start, int length) => new(X.Slice(start, length), Y.Slice(start, length), Flags.Slice(start, length));
     }
 
     /// <summary>Tracks a pending off-curve control point while a contour is emitted.</summary>
@@ -310,7 +310,7 @@ internal static class GlyfOutline
         /// <param name="y">The y coordinate.</param>
         /// <param name="onCurve">Whether the point is on the curve.</param>
         /// <param name="sink">The sink.</param>
-        internal void Add<TSink>(float x, float y, bool onCurve, ref TSink sink)
+        public void Add<TSink>(float x, float y, bool onCurve, ref TSink sink)
             where TSink : IGlyphOutlineSink, allows ref struct
         {
             if (onCurve)
@@ -334,7 +334,7 @@ internal static class GlyfOutline
         /// <param name="x">The x coordinate.</param>
         /// <param name="y">The y coordinate.</param>
         /// <param name="sink">The sink.</param>
-        internal void Finish<TSink>(float x, float y, ref TSink sink)
+        public void Finish<TSink>(float x, float y, ref TSink sink)
             where TSink : IGlyphOutlineSink, allows ref struct
         {
             if (_pending)

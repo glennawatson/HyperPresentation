@@ -12,7 +12,7 @@ namespace HyperPresentation.Text.Fonts;
 /// <param name="OffsetsStart">The offset of the offset array.</param>
 /// <param name="DataBase">The offset that object offsets are relative to: one byte before the object data.</param>
 [DebuggerDisplay("CffIndex: {Count} objects")]
-internal readonly record struct CffIndex(int Count, int OffsetSize, int OffsetsStart, int DataBase)
+public readonly record struct CffIndex(int Count, int OffsetSize, int OffsetsStart, int DataBase)
 {
     /// <summary>The offset of the offset size after the count.</summary>
     private const int OffsetSizeOffset = 2;
@@ -32,7 +32,7 @@ internal readonly record struct CffIndex(int Count, int OffsetSize, int OffsetsS
     /// <param name="end">The offset just after the INDEX, or the data length when it is damaged.</param>
     /// <returns>The INDEX; empty when damaged.</returns>
     /// <exception cref="FontFormatException">The parsed range exceeds the available data or its numeric width.</exception>
-    internal static CffIndex Read(ReadOnlySpan<byte> data, int position, out int end)
+    public static CffIndex Read(ReadOnlySpan<byte> data, int position, out int end)
     {
         if (position < 0 || position > data.Length - FontBytes.U16Size)
         {
@@ -70,7 +70,7 @@ internal readonly record struct CffIndex(int Count, int OffsetSize, int OffsetsS
     /// <param name="index">The object's index.</param>
     /// <returns>The object's bytes, or empty when out of range or damaged.</returns>
     /// <exception cref="FontFormatException">The parsed range exceeds the available data or its numeric width.</exception>
-    internal ReadOnlySpan<byte> Get(ReadOnlySpan<byte> data, int index)
+    public ReadOnlySpan<byte> Get(ReadOnlySpan<byte> data, int index)
     {
         if ((uint)index >= (uint)Count)
         {

@@ -11,4 +11,4 @@ namespace HyperPresentation.Text;
 /// <param name="Style">The style.</param>
 /// <param name="Color">The colour as 0xAARRGGBB.</param>
 [DebuggerDisplay("TextRunKey: {Text}")]
-internal readonly record struct TextRunKey(string Text, TextStyle Style, uint Color);
+public readonly record struct TextRunKey(string Text, TextStyle Style, uint Color);

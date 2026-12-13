@@ -10,7 +10,7 @@ namespace HyperPresentation.Text.Shaping;
 
 /// <summary>The glyphs of a run while it is shaped, kept in arrays rented from the shared pool.</summary>
 [DebuggerDisplay("GlyphBuffer: {Count} glyphs")]
-internal sealed class GlyphBuffer : IDisposable
+public sealed class GlyphBuffer : IDisposable
 {
     /// <summary>How many times larger the arrays get when they are full.</summary>
     private const int GrowthFactor = 2;
@@ -26,22 +26,22 @@ internal sealed class GlyphBuffer : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="GlyphBuffer"/> class.</summary>
     /// <param name="capacity">The number of glyphs to make room for.</param>
-    internal GlyphBuffer(int capacity) => _items = ArrayPool<GlyphRecord>.Shared.Rent(Math.Max(capacity, 1));
+    public GlyphBuffer(int capacity) => _items = ArrayPool<GlyphRecord>.Shared.Rent(Math.Max(capacity, 1));
 
     /// <summary>Gets the number of glyphs.</summary>
-    internal int Count { get; private set; }
+    public int Count { get; private set; }
 
     /// <summary>Gets the number of glyphs the buffer has room for.</summary>
-    internal int Capacity => _items.Length;
+    public int Capacity => _items.Length;
 
     /// <summary>Gets the glyphs.</summary>
-    internal Span<GlyphRecord> Items => _items.AsSpan(0, Count);
+    public Span<GlyphRecord> Items => _items.AsSpan(0, Count);
 
     /// <summary>Gets the positions of the glyphs.</summary>
-    internal Span<GlyphPosition> Positions => _positions.AsSpan(0, Count);
+    public Span<GlyphPosition> Positions => _positions.AsSpan(0, Count);
 
     /// <summary>Gets the identifier state passed explicitly to ligature substitution.</summary>
-    internal ref int LigatureIds => ref _ligatureIds;
+    public ref int LigatureIds => ref _ligatureIds;
 
     /// <inheritdoc/>
     public void Dispose()
@@ -54,7 +54,7 @@ internal sealed class GlyphBuffer : IDisposable
 
     /// <summary>Empties the buffer for a new run, keeping the arrays it has rented when they are large enough.</summary>
     /// <param name="capacity">The number of glyphs to make room for.</param>
-    internal void Clear(int capacity)
+    public void Clear(int capacity)
     {
         Count = 0;
         _ligatureIds = 0;
@@ -69,7 +69,7 @@ internal sealed class GlyphBuffer : IDisposable
 
     /// <summary>Adds a glyph at the end.</summary>
     /// <param name="glyph">The glyph.</param>
-    internal void Add(GlyphRecord glyph)
+    public void Add(GlyphRecord glyph)
     {
         Reserve(Count + 1);
         _items[Count] = glyph;
@@ -80,7 +80,7 @@ internal sealed class GlyphBuffer : IDisposable
     /// <param name="index">The index of the first glyph to remove.</param>
     /// <param name="removed">The number of glyphs to remove.</param>
     /// <param name="added">The glyphs that take their place.</param>
-    internal void Replace(int index, int removed, ReadOnlySpan<GlyphRecord> added)
+    public void Replace(int index, int removed, ReadOnlySpan<GlyphRecord> added)
     {
         var tail = Count - index - removed;
         Reserve(Count - removed + added.Length);
@@ -93,10 +93,10 @@ internal sealed class GlyphBuffer : IDisposable
     /// <param name="index">The index of the first glyph to remove.</param>
     /// <param name="removed">The number of glyphs to remove.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void Remove(int index, int removed) => Replace(index, removed, []);
+    public void Remove(int index, int removed) => Replace(index, removed, []);
 
     /// <summary>Starts positioning: gives each glyph a position with no adjustment.</summary>
-    internal void BeginPositions()
+    public void BeginPositions()
     {
         if (_positions.Length < _items.Length)
         {
@@ -113,7 +113,7 @@ internal sealed class GlyphBuffer : IDisposable
     /// <summary>Moves a glyph to another index, shifting the glyphs between.</summary>
     /// <param name="from">The glyph's index.</param>
     /// <param name="to">The index it moves to.</param>
-    internal void Move(int from, int to)
+    public void Move(int from, int to)
     {
         if (from == to)
         {

@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>The model the shaper uses for a script.</summary>
-internal enum ShapingKind
+public enum ShapingKind
 {
     /// <summary>The features apply in lookup order and glyphs keep their text order, as for Latin, Greek, Cyrillic, Hebrew, Thai and Han.</summary>
     Default = 0,

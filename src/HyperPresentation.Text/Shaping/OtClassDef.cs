@@ -7,7 +7,7 @@ using HyperPresentation.Text.Fonts;
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>Reads Class Definition tables (OpenType, "Common table formats": Class Definition table).</summary>
-internal static class OtClassDef
+public static class OtClassDef
 {
     /// <summary>The offset of the first glyph of a format 1 table, or of the range count of a format 2 table.</summary>
     private const int FirstOffset = 2;
@@ -41,7 +41,7 @@ internal static class OtClassDef
     /// <param name="offset">The offset of the ClassDef table, or zero for none.</param>
     /// <param name="glyph">The glyph.</param>
     /// <returns>The class; zero when the table is missing or does not list the glyph.</returns>
-    internal static int ClassOf(ReadOnlySpan<byte> table, int offset, int glyph)
+    public static int ClassOf(ReadOnlySpan<byte> table, int offset, int glyph)
     {
         if (offset <= 0 || offset >= table.Length)
         {

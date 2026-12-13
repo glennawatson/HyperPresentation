@@ -8,7 +8,7 @@ using HyperPresentation.Text.Fonts;
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>The glyph positioning lookups of the GPOS table (OpenType, "GPOS": Lookup types 1 to 8).</summary>
-internal static class GposLookups
+public static class GposLookups
 {
     /// <summary>Lookup type 1: single adjustment.</summary>
     private const int SingleType = 1;
@@ -107,7 +107,7 @@ internal static class GposLookups
     /// <param name="index">The glyph's index.</param>
     /// <param name="next">Receives the index to continue from.</param>
     /// <returns><see langword="true"/> when the subtable adjusted the glyphs.</returns>
-    internal static bool Apply(LayoutEngine run, int type, int subtable, int index, out int next)
+    public static bool Apply(LayoutEngine run, int type, int subtable, int index, out int next)
     {
         next = index + 1;
         return type switch
@@ -128,7 +128,7 @@ internal static class GposLookups
     /// <param name="x">Receives the horizontal coordinate.</param>
     /// <param name="y">Receives the vertical coordinate.</param>
     /// <returns><see langword="true"/> when the anchor exists.</returns>
-    internal static bool TryReadAnchor(ReadOnlySpan<byte> table, int offset, out int x, out int y)
+    public static bool TryReadAnchor(ReadOnlySpan<byte> table, int offset, out int x, out int y)
     {
         x = 0;
         y = 0;

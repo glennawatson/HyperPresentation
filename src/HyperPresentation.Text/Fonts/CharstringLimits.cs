@@ -5,17 +5,17 @@
 namespace HyperPresentation.Text.Fonts;
 
 /// <summary>Limits shared by the CFF DICT reader and the charstring interpreters.</summary>
-internal static class CharstringLimits
+public static class CharstringLimits
 {
     /// <summary>The deepest argument stack: 48 in Type 2 and CFF DICTs, which also covers Type 1's 24.</summary>
-    internal const int StackDepth = 48;
+    public static readonly int StackDepth = 48;
 
     /// <summary>The size of the Type 2 transient array.</summary>
-    internal const int TransientSize = 32;
+    public static readonly int TransientSize = 32;
 
     /// <summary>The scratch space an interpreter needs: the stack and the transient array.</summary>
-    internal const int ScratchSize = StackDepth + TransientSize;
+    public static readonly int ScratchSize = StackDepth + TransientSize;
 
     /// <summary>The deepest subroutine nesting.</summary>
-    internal const int MaxSubrDepth = 10;
+    public static readonly int MaxSubrDepth = 10;
 }

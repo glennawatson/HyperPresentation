@@ -8,7 +8,8 @@ namespace HyperPresentation.Text.Shaping;
 
 /// <summary>Matches glyphs against a rule that lists glyph indexes (sequence context format 1).</summary>
 /// <param name="ArrayOffset">The offset of the rule's array of glyphs.</param>
-internal readonly record struct GlyphIdMatcher(int ArrayOffset) : IGlyphMatcher<GlyphIdMatcher>
+[System.Diagnostics.DebuggerDisplay("GlyphIdMatcher: array {ArrayOffset}")]
+public readonly record struct GlyphIdMatcher(int ArrayOffset) : IGlyphMatcher<GlyphIdMatcher>
 {
     /// <inheritdoc/>
     public GlyphIdMatcher At(int arrayOffset) => new(arrayOffset);

@@ -15,7 +15,7 @@ namespace HyperPresentation.Text;
 /// serves one owner; it is safe to use from many threads.
 /// </summary>
 [DebuggerDisplay("BundledScriptFonts: {_opened.Length} scripts")]
-internal sealed class BundledScriptFonts
+public sealed class BundledScriptFonts
 {
     /// <summary>The start of the resource names.</summary>
     private const string ResourcePrefix = "HyperPresentation.Text.ScriptFaces.";
@@ -64,7 +64,7 @@ internal sealed class BundledScriptFonts
     /// <summary>Finds the range a character is in.</summary>
     /// <param name="codePoint">The character.</param>
     /// <returns>The index of the script, or -1 when no bundled font is for the character's script.</returns>
-    internal static int IndexOf(int codePoint)
+    public static int IndexOf(int codePoint)
     {
         var index = Array.BinarySearch(Starts, codePoint);
         if (index < 0)
@@ -79,18 +79,23 @@ internal sealed class BundledScriptFonts
     /// <summary>Gets the name of the font for a script.</summary>
     /// <param name="index">The index from <see cref="IndexOf"/>.</param>
     /// <returns>The font's family name, such as <c>Noto Sans Khmer</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static string FamilyOf(int index) => Families[index];
+    /// <exception cref="ArgumentOutOfRangeException">The index is not one <see cref="IndexOf"/> gives for a script.</exception>
+    public static string FamilyOf(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Families.Length);
+        return Families[index];
+    }
 
     /// <summary>Opens a font read from the assembly.</summary>
     /// <param name="file">The font file, or <see langword="null"/> when the assembly has none.</param>
     /// <returns>The font, or <see langword="null"/> when there is no file or it cannot be read.</returns>
-    internal static FontFace? OpenPacked(byte[]? file) => file is null ? null : FontFace.Open(file, 0);
+    public static FontFace? OpenPacked(byte[]? file) => file is null ? null : FontFace.Open(file, 0);
 
     /// <summary>Opens the bundled font for a character.</summary>
     /// <param name="codePoint">The character.</param>
     /// <returns>The font, or <see langword="null"/> when no bundled font has the character.</returns>
-    internal FontFace? Open(int codePoint)
+    public FontFace? Open(int codePoint)
     {
         var index = IndexOf(codePoint);
         if (index < 0)
@@ -105,7 +110,7 @@ internal sealed class BundledScriptFonts
     /// <summary>Opens the font of a range once, and keeps it; a thread that waited for another, or a font that could not be read, gets what was kept.</summary>
     /// <param name="index">The range.</param>
     /// <returns>The font, or <see langword="null"/> when it cannot be read.</returns>
-    internal FontFace? Read(int index)
+    public FontFace? Read(int index)
     {
         lock (_gate)
         {
@@ -124,7 +129,7 @@ internal sealed class BundledScriptFonts
     /// <summary>Opens the bundled font that has every character of some text, if there is one.</summary>
     /// <param name="text">The text.</param>
     /// <returns>The font for the script of the text's first character that has a bundled font, or <see langword="null"/> when none has all of it.</returns>
-    internal FontFace? OpenFor(string text)
+    public FontFace? OpenFor(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
         FontFace? face = null;

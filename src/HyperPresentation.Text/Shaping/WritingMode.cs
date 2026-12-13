@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>The direction text advances in (ISO 32000-2, 9.7.4.2).</summary>
-internal enum WritingMode
+public enum WritingMode
 {
     /// <summary>Glyphs advance sideways; the font is written with <c>Identity-H</c>.</summary>
     Horizontal = 0,

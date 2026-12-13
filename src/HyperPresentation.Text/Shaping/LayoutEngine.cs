@@ -13,10 +13,10 @@ namespace HyperPresentation.Text.Shaping;
 /// subtable that matches.
 /// </summary>
 [DebuggerDisplay("LayoutEngine: {Buffer.Count} glyphs")]
-internal sealed class LayoutEngine
+public sealed class LayoutEngine
 {
     /// <summary>The lookup flag bit that makes a mark glyph set decide which marks are ignored.</summary>
-    internal const int UseMarkFilteringSet = 0x0010;
+    public static readonly int UseMarkFilteringSet = 0x0010;
 
     /// <summary>The lookup flag bit that ignores base glyphs.</summary>
     private const int IgnoreBaseGlyphs = 0x0002;
@@ -84,7 +84,7 @@ internal sealed class LayoutEngine
     /// <param name="buffer">The glyphs.</param>
     /// <param name="positioning">Whether the table is GPOS.</param>
     /// <param name="rightToLeft">Whether the run reads right to left.</param>
-    internal LayoutEngine(OtLayoutTable layout, OtGdef gdef, GlyphBuffer buffer, bool positioning, bool rightToLeft)
+    public LayoutEngine(OtLayoutTable layout, OtGdef gdef, GlyphBuffer buffer, bool positioning, bool rightToLeft)
     {
         Layout = layout;
         Gdef = gdef;
@@ -93,32 +93,32 @@ internal sealed class LayoutEngine
     }
 
     /// <summary>Gets the table.</summary>
-    internal OtLayoutTable Layout { get; private set; }
+    public OtLayoutTable Layout { get; private set; }
 
     /// <summary>Gets the font's glyph definitions.</summary>
-    internal OtGdef Gdef { get; private set; }
+    public OtGdef Gdef { get; private set; }
 
     /// <summary>Gets the glyphs.</summary>
-    internal GlyphBuffer Buffer { get; }
+    public GlyphBuffer Buffer { get; }
 
     /// <summary>Gets a value indicating whether the table is GPOS.</summary>
-    internal bool IsPositioning { get; private set; }
+    public bool IsPositioning { get; private set; }
 
     /// <summary>Gets a value indicating whether the run reads right to left.</summary>
-    internal bool RightToLeft { get; private set; }
+    public bool RightToLeft { get; private set; }
 
     /// <summary>Gets the table's bytes.</summary>
-    internal ReadOnlySpan<byte> Table => Layout.Span;
+    public ReadOnlySpan<byte> Table => Layout.Span;
 
     /// <summary>Gets the feature value that picks an alternate in an alternate substitution.</summary>
-    internal int AlternateValue { get; private set; }
+    public int AlternateValue { get; private set; }
 
     /// <summary>Points the engine at a table for a new run, so one engine serves many runs.</summary>
     /// <param name="layout">The GSUB or GPOS table.</param>
     /// <param name="gdef">The font's glyph definitions.</param>
     /// <param name="positioning">Whether the table is GPOS.</param>
     /// <param name="rightToLeft">Whether the run reads right to left.</param>
-    internal void Begin(OtLayoutTable layout, OtGdef gdef, bool positioning, bool rightToLeft)
+    public void Begin(OtLayoutTable layout, OtGdef gdef, bool positioning, bool rightToLeft)
     {
         Layout = layout;
         Gdef = gdef;
@@ -132,7 +132,7 @@ internal sealed class LayoutEngine
 
     /// <summary>Runs the lookups of a stage, each over the whole buffer.</summary>
     /// <param name="stage">The lookups, in lookup list order.</param>
-    internal void RunStage(LookupEntry[] stage)
+    public void RunStage(LookupEntry[] stage)
     {
         foreach (var entry in stage)
         {
@@ -144,7 +144,7 @@ internal sealed class LayoutEngine
     /// <param name="lookup">The lookup's index.</param>
     /// <param name="index">The glyph's index.</param>
     /// <returns><see langword="true"/> when the lookup changed the glyph.</returns>
-    internal bool ApplyNested(int lookup, int index)
+    public bool ApplyNested(int lookup, int index)
     {
         var offset = Layout.LookupOffset(lookup);
         if (offset < 0 || _depth >= MaxDepth || (uint)index >= (uint)Buffer.Count)
@@ -171,7 +171,7 @@ internal sealed class LayoutEngine
     /// <summary>Finds the next glyph after an index that the lookup being applied does not ignore.</summary>
     /// <param name="index">The index to start after.</param>
     /// <returns>The glyph's index, or -1.</returns>
-    internal int NextUnskipped(int index)
+    public int NextUnskipped(int index)
     {
         for (var j = index + 1; j < Buffer.Count; j++)
         {
@@ -187,7 +187,7 @@ internal sealed class LayoutEngine
     /// <summary>Finds the last glyph before an index that the lookup being applied does not ignore.</summary>
     /// <param name="index">The index to start before.</param>
     /// <returns>The glyph's index, or -1.</returns>
-    internal int PreviousUnskipped(int index)
+    public int PreviousUnskipped(int index)
     {
         for (var j = Math.Min(index, Buffer.Count) - 1; j >= 0; j--)
         {
@@ -203,7 +203,7 @@ internal sealed class LayoutEngine
     /// <summary>Determines whether the lookup being applied ignores a glyph.</summary>
     /// <param name="index">The glyph's index.</param>
     /// <returns><see langword="true"/> when the glyph is skipped.</returns>
-    internal bool IsSkipped(int index)
+    public bool IsSkipped(int index)
     {
         ref var glyph = ref Buffer.Items[index];
         var glyphClass = glyph.GlyphClass;

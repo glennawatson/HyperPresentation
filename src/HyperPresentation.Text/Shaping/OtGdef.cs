@@ -12,7 +12,8 @@ namespace HyperPresentation.Text.Shaping;
 /// <param name="GlyphClasses">The glyph class table offset.</param>
 /// <param name="MarkAttachClasses">The mark attachment class table offset.</param>
 /// <param name="MarkSets">The mark glyph set table offset.</param>
-internal sealed record OtGdef(ReadOnlyMemory<byte> Data, int GlyphClasses, int MarkAttachClasses, int MarkSets)
+[System.Diagnostics.DebuggerDisplay("OtGdef: classes {GlyphClasses}, mark classes {MarkAttachClasses}, mark sets {MarkSets}")]
+public sealed record OtGdef(ReadOnlyMemory<byte> Data, int GlyphClasses, int MarkAttachClasses, int MarkSets)
 {
     /// <summary>The offset of the minor version in the header.</summary>
     private const int MinorVersionOffset = 2;
@@ -40,7 +41,7 @@ internal sealed record OtGdef(ReadOnlyMemory<byte> Data, int GlyphClasses, int M
 
     /// <summary>Initializes a new instance of the <see cref="OtGdef"/> class.</summary>
     /// <param name="data">The GDEF table, or empty when the font has none.</param>
-    internal OtGdef(ReadOnlyMemory<byte> data)
+    public OtGdef(ReadOnlyMemory<byte> data)
         : this(
             data,
             data.Length < Version10Bytes ? 0 : FontBytes.U16(data.Span, GlyphClassOffset),
@@ -50,25 +51,25 @@ internal sealed record OtGdef(ReadOnlyMemory<byte> Data, int GlyphClasses, int M
     }
 
     /// <summary>Gets a value indicating whether the table classifies glyphs.</summary>
-    internal bool HasGlyphClasses => GlyphClasses != 0;
+    public bool HasGlyphClasses => GlyphClasses != 0;
 
     /// <summary>Gets a glyph's class.</summary>
     /// <param name="glyph">The glyph.</param>
     /// <returns>The class: 1 base, 2 ligature, 3 mark, 4 component, 0 when the glyph has none.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal int GlyphClass(int glyph) => OtClassDef.ClassOf(Data.Span, GlyphClasses, glyph);
+    public int GlyphClass(int glyph) => OtClassDef.ClassOf(Data.Span, GlyphClasses, glyph);
 
     /// <summary>Gets a mark glyph's attachment class.</summary>
     /// <param name="glyph">The glyph.</param>
     /// <returns>The class; zero when the glyph has none.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal int MarkAttachClass(int glyph) => OtClassDef.ClassOf(Data.Span, MarkAttachClasses, glyph);
+    public int MarkAttachClass(int glyph) => OtClassDef.ClassOf(Data.Span, MarkAttachClasses, glyph);
 
     /// <summary>Determines whether a glyph belongs to a mark glyph set.</summary>
     /// <param name="setIndex">The set's index.</param>
     /// <param name="glyph">The glyph.</param>
     /// <returns><see langword="true"/> when the glyph is in the set.</returns>
-    internal bool IsInMarkSet(int setIndex, int glyph)
+    public bool IsInMarkSet(int setIndex, int glyph)
     {
         var table = Data.Span;
         if (MarkSets == 0 || (uint)setIndex >= (uint)FontBytes.U16(table, MarkSets + SetCountOffset))

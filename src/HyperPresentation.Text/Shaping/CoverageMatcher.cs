@@ -9,7 +9,8 @@ namespace HyperPresentation.Text.Shaping;
 /// <summary>Matches glyphs against coverage tables (sequence context format 3).</summary>
 /// <param name="Base">The offset the coverage offsets are measured from.</param>
 /// <param name="ArrayOffset">The offset of the array of coverage offsets.</param>
-internal readonly record struct CoverageMatcher(int Base, int ArrayOffset) : IGlyphMatcher<CoverageMatcher>
+[System.Diagnostics.DebuggerDisplay("CoverageMatcher: base {Base}, array {ArrayOffset}")]
+public readonly record struct CoverageMatcher(int Base, int ArrayOffset) : IGlyphMatcher<CoverageMatcher>
 {
     /// <inheritdoc/>
     public CoverageMatcher At(int arrayOffset) => this with { ArrayOffset = arrayOffset };

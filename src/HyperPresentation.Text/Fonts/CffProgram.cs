@@ -13,7 +13,7 @@ namespace HyperPresentation.Text.Fonts;
 /// Outlines run through a Type 2 charstring interpreter. Damaged data gives empty outlines rather than errors.
 /// </summary>
 [DebuggerDisplay("CffProgram: {GlyphCount} glyphs")]
-internal sealed class CffProgram
+public sealed class CffProgram
 {
     /// <summary>The CFF major version this reader supports.</summary>
     private const int SupportedMajor = 1;
@@ -70,25 +70,25 @@ internal sealed class CffProgram
     }
 
     /// <summary>Gets the number of glyphs.</summary>
-    internal int GlyphCount { get; }
+    public int GlyphCount { get; }
 
     /// <summary>Gets the matrix from glyph units to the em square.</summary>
-    internal FontMatrix FontMatrix { get; }
+    public FontMatrix FontMatrix { get; }
 
     /// <summary>Gets the units of one em.</summary>
-    internal float UnitsPerEm => FontMatrix.A > 0 ? MathF.Round(1 / FontMatrix.A) : MathF.Round(1 / FontMatrix.Default.A);
+    public float UnitsPerEm => FontMatrix.A > 0 ? MathF.Round(1 / FontMatrix.A) : MathF.Round(1 / FontMatrix.Default.A);
 
     /// <summary>Gets the box every glyph fits in, in font units.</summary>
-    internal FontBounds BoundingBox { get; }
+    public FontBounds BoundingBox { get; }
 
     /// <summary>Gets a value indicating whether the font is CID-keyed.</summary>
-    internal bool IsCidKeyed { get; }
+    public bool IsCidKeyed { get; }
 
     /// <summary>Parses a CFF font.</summary>
     /// <param name="data">The CFF data; the program keeps a reference to it.</param>
     /// <param name="program">The program.</param>
     /// <returns><see langword="true"/> when the data is a CFF version 1 font with charstrings.</returns>
-    internal static bool TryParse(ReadOnlyMemory<byte> data, [NotNullWhen(true)] out CffProgram? program)
+    public static bool TryParse(ReadOnlyMemory<byte> data, [NotNullWhen(true)] out CffProgram? program)
     {
         program = null;
         var span = data.Span;
@@ -116,7 +116,7 @@ internal sealed class CffProgram
     /// <typeparam name="TSink">The sink's type.</typeparam>
     /// <param name="glyph">The glyph.</param>
     /// <param name="sink">The sink.</param>
-    internal void DecodeGlyph<TSink>(int glyph, ref TSink sink)
+    public void DecodeGlyph<TSink>(int glyph, ref TSink sink)
         where TSink : IGlyphOutlineSink, allows ref struct
     {
         // The seac accent composition of old Type 1 style charstrings needs glyph names, which OpenType fonts never use.
@@ -126,7 +126,7 @@ internal sealed class CffProgram
     /// <summary>Gets a glyph's width from its charstring, or the default width when it gives none.</summary>
     /// <param name="glyph">The glyph id.</param>
     /// <returns>The width in font units.</returns>
-    internal float GetAdvanceWidth(int glyph)
+    public float GetAdvanceWidth(int glyph)
     {
         var sink = default(NullOutlineSink);
         return RunCharstring(glyph, 0, 0, true, ref sink).Width;

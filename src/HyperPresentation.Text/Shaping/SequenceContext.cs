@@ -12,7 +12,7 @@ namespace HyperPresentation.Text.Shaping;
 /// GSUB lookup types 5 and 6 and GPOS lookup types 7 and 8 match a sequence of glyphs by glyph, class or coverage, and
 /// then run other lookups at positions of the matched sequence.
 /// </summary>
-internal static class SequenceContext
+public static class SequenceContext
 {
     /// <summary>The most glyphs of a matched input sequence that are tracked.</summary>
     private const int MaxInput = 64;
@@ -42,7 +42,7 @@ internal static class SequenceContext
     /// <param name="next">Receives the index to continue from.</param>
     /// <returns><see langword="true"/> when a rule matched and its lookups ran.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool ApplyContext(LayoutEngine run, int subtable, int index, out int next) =>
+    public static bool ApplyContext(LayoutEngine run, int subtable, int index, out int next) =>
         Apply(run, subtable, index, chained: false, out next);
 
     /// <summary>Applies a chained sequence context subtable.</summary>
@@ -52,7 +52,7 @@ internal static class SequenceContext
     /// <param name="next">Receives the index to continue from.</param>
     /// <returns><see langword="true"/> when a rule matched and its lookups ran.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool ApplyChain(LayoutEngine run, int subtable, int index, out int next) =>
+    public static bool ApplyChain(LayoutEngine run, int subtable, int index, out int next) =>
         Apply(run, subtable, index, chained: true, out next);
 
     /// <summary>Matches the glyphs before an index against a rule's backtrack sequence, nearest first.</summary>
@@ -63,7 +63,7 @@ internal static class SequenceContext
     /// <param name="index">The index of the first input glyph.</param>
     /// <returns><see langword="true"/> when every glyph fits.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool MatchBacktrack<T>(LayoutEngine run, in T matcher, int count, int index)
+    public static bool MatchBacktrack<T>(LayoutEngine run, in T matcher, int count, int index)
         where T : struct, IGlyphMatcher<T> =>
         MatchAround(run, matcher, count, index, forward: false);
 
@@ -75,7 +75,7 @@ internal static class SequenceContext
     /// <param name="index">The index of the last input glyph.</param>
     /// <returns><see langword="true"/> when every glyph fits.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool MatchLookahead<T>(LayoutEngine run, in T matcher, int count, int index)
+    public static bool MatchLookahead<T>(LayoutEngine run, in T matcher, int count, int index)
         where T : struct, IGlyphMatcher<T> =>
         MatchAround(run, matcher, count, index, forward: true);
 

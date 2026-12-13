@@ -10,13 +10,13 @@ namespace HyperPresentation.Text.Shaping;
 /// Resolves the embedding level of each character of a line of text (Unicode Standard Annex #9, rules W1 to W7, N1, N2,
 /// I1, I2 and L1). Explicit embeddings, overrides and isolates are not interpreted: a line is one paragraph at one base level.
 /// </summary>
-internal static class Bidi
+public static class Bidi
 {
-    /// <summary>The base level of left-to-right text.</summary>
-    internal const byte LeftToRight = 0;
+    /// <summary>The base level of left-to-right text, which is zero.</summary>
+    public static readonly byte LeftToRight;
 
     /// <summary>The base level of right-to-left text.</summary>
-    internal const byte RightToLeft = 1;
+    public static readonly byte RightToLeft = 1;
 
     /// <summary>The levels a number rises above an even base level (rule I1).</summary>
     private const int NumberRise = 2;
@@ -24,7 +24,7 @@ internal static class Bidi
     /// <summary>Finds the base direction of text from its first strong character.</summary>
     /// <param name="codePoints">The text.</param>
     /// <returns>The base level: 1 when the first letter reads right to left, otherwise 0.</returns>
-    internal static byte FirstStrongLevel(ReadOnlySpan<int> codePoints)
+    public static byte FirstStrongLevel(ReadOnlySpan<int> codePoints)
     {
         foreach (var codePoint in codePoints)
         {
@@ -47,7 +47,7 @@ internal static class Bidi
     /// <param name="codePoints">The text.</param>
     /// <param name="baseLevel">The paragraph level, 0 or 1.</param>
     /// <param name="levels">Receives the level of each character; as long as <paramref name="codePoints"/>.</param>
-    internal static void ResolveLevels(ReadOnlySpan<int> codePoints, byte baseLevel, Span<byte> levels)
+    public static void ResolveLevels(ReadOnlySpan<int> codePoints, byte baseLevel, Span<byte> levels)
     {
         var rented = ArrayPool<BidiClass>.Shared.Rent(codePoints.Length + codePoints.Length);
         try

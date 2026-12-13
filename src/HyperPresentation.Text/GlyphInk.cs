@@ -11,4 +11,4 @@ namespace HyperPresentation.Text;
 /// <param name="Outlines">The glyph outlines.</param>
 /// <param name="Color">The colour as 0xAARRGGBB.</param>
 [DebuggerDisplay("GlyphInk {Outlines.SegmentCount} segments, {Color}")]
-internal readonly record struct GlyphInk(ImagePath Outlines, uint Color);
+public readonly record struct GlyphInk(ImagePath Outlines, uint Color);

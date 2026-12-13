@@ -10,7 +10,7 @@ namespace HyperPresentation.Text.Shaping;
 /// Mark attachment lookups of the GPOS table (OpenType, "GPOS lookup types 4, 5 and 6"): a mark glyph is moved so that
 /// its mark anchor meets an anchor of the base glyph, ligature component or other mark it follows.
 /// </summary>
-internal static class MarkAttachment
+public static class MarkAttachment
 {
     /// <summary>Lookup type 5: mark-to-ligature attachment.</summary>
     private const int MarkToLigature = 5;
@@ -51,7 +51,7 @@ internal static class MarkAttachment
     /// <param name="subtable">The subtable.</param>
     /// <param name="index">The mark glyph's index.</param>
     /// <returns><see langword="true"/> when the mark was attached.</returns>
-    internal static bool Apply(LayoutEngine run, int type, int subtable, int index)
+    public static bool Apply(LayoutEngine run, int type, int subtable, int index)
     {
         var table = run.Table;
         var markCoverage = OtCoverage.IndexOf(table, subtable + FontBytes.U16(table, subtable + MarkCoverageField), run.Buffer.Items[index].Glyph);

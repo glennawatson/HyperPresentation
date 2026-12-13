@@ -14,7 +14,7 @@ namespace HyperPresentation.Text.Shaping;
 /// and the kinzi, signs and vowels below the base go after it. The font then forms the kinzi, the subscripts and the
 /// ligatures from that order.
 /// </summary>
-internal static class MyanmarShaper
+public static class MyanmarShaper
 {
     /// <summary>The first character of the Myanmar block.</summary>
     private const int BlockStart = 0x1000;
@@ -95,7 +95,7 @@ internal static class MyanmarShaper
     /// <summary>Tells what a character does in a syllable.</summary>
     /// <param name="codePoint">The character.</param>
     /// <returns>The category.</returns>
-    internal static MyanmarCategory CategoryOf(int codePoint)
+    public static MyanmarCategory CategoryOf(int codePoint)
     {
         if (codePoint is >= FirstVariation and <= LastVariation)
         {
@@ -117,7 +117,7 @@ internal static class MyanmarShaper
 
     /// <summary>Puts each syllable's glyphs in order.</summary>
     /// <param name="buffer">The glyphs.</param>
-    internal static void Reorder(GlyphBuffer buffer)
+    public static void Reorder(GlyphBuffer buffer)
     {
         var start = 0;
         while (start < buffer.Count)

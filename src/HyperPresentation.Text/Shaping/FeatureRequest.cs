@@ -11,10 +11,10 @@ namespace HyperPresentation.Text.Shaping;
 /// <param name="Mask">The glyph mask bit that says a glyph takes the feature; <see cref="ShapeMasks.Global"/> for every glyph.</param>
 /// <param name="Value">The feature value, one for on.</param>
 [DebuggerDisplay("FeatureRequest: {Tag}")]
-internal readonly record struct FeatureRequest(uint Tag, uint Mask, int Value)
+public readonly record struct FeatureRequest(uint Tag, uint Mask, int Value)
 {
     /// <summary>Makes a request for a feature every glyph takes.</summary>
     /// <param name="tag">The feature tag.</param>
     /// <returns>The request.</returns>
-    internal static FeatureRequest Everywhere(uint tag) => new(tag, ShapeMasks.Global, 1);
+    public static FeatureRequest Everywhere(uint tag) => new(tag, ShapeMasks.Global, 1);
 }

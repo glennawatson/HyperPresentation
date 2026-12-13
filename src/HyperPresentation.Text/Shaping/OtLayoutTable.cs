@@ -12,7 +12,7 @@ namespace HyperPresentation.Text.Shaping;
 /// lookup lists, read in place from the font bytes.
 /// </summary>
 [DebuggerDisplay("OtLayoutTable: {LookupCount} lookups")]
-internal sealed class OtLayoutTable
+public sealed class OtLayoutTable
 {
     /// <summary>The offset of the script list offset in the header.</summary>
     private const int ScriptListField = 4;
@@ -70,7 +70,7 @@ internal sealed class OtLayoutTable
 
     /// <summary>Initializes a new instance of the <see cref="OtLayoutTable"/> class.</summary>
     /// <param name="data">The table's bytes, or empty when the font has none.</param>
-    internal OtLayoutTable(ReadOnlyMemory<byte> data)
+    public OtLayoutTable(ReadOnlyMemory<byte> data)
     {
         _data = data;
         var table = data.Span;
@@ -85,18 +85,18 @@ internal sealed class OtLayoutTable
     }
 
     /// <summary>Gets the table's bytes.</summary>
-    internal ReadOnlySpan<byte> Span => _data.Span;
+    public ReadOnlySpan<byte> Span => _data.Span;
 
     /// <summary>Gets a value indicating whether the table has lookups to apply.</summary>
-    internal bool IsPresent => _lookups != 0 && LookupCount > 0;
+    public bool IsPresent => _lookups != 0 && LookupCount > 0;
 
     /// <summary>Gets the number of lookups.</summary>
-    internal int LookupCount => _lookups == 0 ? 0 : FontBytes.U16(_data.Span, _lookups);
+    public int LookupCount => _lookups == 0 ? 0 : FontBytes.U16(_data.Span, _lookups);
 
     /// <summary>Gets the offset of a Lookup table.</summary>
     /// <param name="index">The lookup's index in the lookup list.</param>
     /// <returns>The offset from the start of the table, or -1 when the index is out of range.</returns>
-    internal int LookupOffset(int index)
+    public int LookupOffset(int index)
     {
         if ((uint)index >= (uint)LookupCount)
         {
@@ -111,7 +111,7 @@ internal sealed class OtLayoutTable
     /// <param name="tag">The script tag.</param>
     /// <param name="offset">Receives the offset of the Script table.</param>
     /// <returns><see langword="true"/> when the table has the script.</returns>
-    internal bool TryFindScript(uint tag, out int offset)
+    public bool TryFindScript(uint tag, out int offset)
     {
         var table = _data.Span;
         var count = _scripts == 0 ? 0 : FontBytes.U16(table, _scripts);
@@ -135,7 +135,7 @@ internal sealed class OtLayoutTable
     /// <param name="script">The offset of the Script table.</param>
     /// <param name="language">The language tag, or zero for the default.</param>
     /// <returns>The offset of the LangSys table, or -1 when the script has none.</returns>
-    internal int FindLangSys(int script, uint language)
+    public int FindLangSys(int script, uint language)
     {
         var table = _data.Span;
         if (language != 0)
@@ -158,7 +158,7 @@ internal sealed class OtLayoutTable
     /// <summary>Gets the lookups of the feature a language system requires in every case.</summary>
     /// <param name="langSys">The offset of the LangSys table.</param>
     /// <returns>The offset of the required Feature table, or -1 when there is none.</returns>
-    internal int RequiredFeature(int langSys)
+    public int RequiredFeature(int langSys)
     {
         var index = FontBytes.U16(_data.Span, langSys + RequiredFeatureOffset);
         return index == NoRequiredFeature ? -1 : FeatureOffset(index);
@@ -168,7 +168,7 @@ internal sealed class OtLayoutTable
     /// <param name="langSys">The offset of the LangSys table.</param>
     /// <param name="tag">The feature tag.</param>
     /// <param name="found">Receives the offsets of the Feature tables; the list is not cleared.</param>
-    internal void FindFeatures(int langSys, uint tag, List<int> found)
+    public void FindFeatures(int langSys, uint tag, List<int> found)
     {
         var table = _data.Span;
         var count = FontBytes.U16(table, langSys + FeatureCountOffset);
@@ -185,7 +185,7 @@ internal sealed class OtLayoutTable
     /// <summary>Lists the lookups a Feature table refers to.</summary>
     /// <param name="feature">The offset of the Feature table.</param>
     /// <param name="found">Receives the lookup indexes; the list is not cleared.</param>
-    internal void FeatureLookups(int feature, List<int> found)
+    public void FeatureLookups(int feature, List<int> found)
     {
         var table = _data.Span;
         var count = FontBytes.U16(table, feature + FeatureLookupCountOffset);

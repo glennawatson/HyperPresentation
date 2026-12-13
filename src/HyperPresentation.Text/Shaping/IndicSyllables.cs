@@ -8,16 +8,16 @@ namespace HyperPresentation.Text.Shaping;
 /// Finds syllables and their base consonants in Indic text (OpenType specification, "Developing OpenType Fonts for Devanagari
 /// Script": syllable structure and base consonant identification).
 /// </summary>
-internal static class IndicSyllables
+public static class IndicSyllables
 {
     /// <summary>The characters of the ra and virama that may become a reph.</summary>
-    internal const int RephLength = 2;
+    public static readonly int RephLength = 2;
 
     /// <summary>Finds where the syllable that starts at an index ends.</summary>
     /// <param name="categories">The categories of the characters.</param>
     /// <param name="start">The first character of the syllable.</param>
     /// <returns>The index after the syllable's last character.</returns>
-    internal static int End(ReadOnlySpan<IndicCategory> categories, int start)
+    public static int End(ReadOnlySpan<IndicCategory> categories, int start)
     {
         if (categories[start] is not (IndicCategory.Consonant or IndicCategory.Vowel))
         {
@@ -37,7 +37,7 @@ internal static class IndicSyllables
     /// <param name="buffer">The glyphs.</param>
     /// <param name="start">The first glyph of the run.</param>
     /// <returns>The index after the run.</returns>
-    internal static int RunEnd(GlyphBuffer buffer, int start)
+    public static int RunEnd(GlyphBuffer buffer, int start)
     {
         var items = buffer.Items;
         var end = start + 1;
@@ -54,7 +54,7 @@ internal static class IndicSyllables
     /// <param name="start">The first glyph of the syllable.</param>
     /// <param name="end">The index after the last glyph.</param>
     /// <returns><see langword="true"/> when the syllable starts with ra and a virama that a joiner does not follow.</returns>
-    internal static bool IsRephCandidate(Span<GlyphRecord> items, int start, int end)
+    public static bool IsRephCandidate(Span<GlyphRecord> items, int start, int end)
     {
         if (end - start <= RephLength || !IndicData.IsRa(items[start].CodePoint) || (items[start].Flags & GlyphFlags.Consonant) == 0)
         {
@@ -69,7 +69,7 @@ internal static class IndicSyllables
     /// <param name="chain">The index of the first glyph after the reph candidate.</param>
     /// <param name="end">The index after the syllable.</param>
     /// <returns>The base's index; -1 when the syllable has no consonant, as an independent vowel has none.</returns>
-    internal static int FindBase(Span<GlyphRecord> items, int chain, int end)
+    public static int FindBase(Span<GlyphRecord> items, int chain, int end)
     {
         var first = -1;
         var last = -1;

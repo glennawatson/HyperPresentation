@@ -26,7 +26,7 @@ namespace HyperPresentation.Text.Shaping;
 /// the Thai and Lao vowel sign "am" splits when the font lacks it.
 /// </remarks>
 [DebuggerDisplay("OpenTypeShaper")]
-internal sealed class OpenTypeShaper
+public sealed class OpenTypeShaper
 {
     /// <summary>The font.</summary>
     private readonly ShapingFont _source;
@@ -52,7 +52,7 @@ internal sealed class OpenTypeShaper
     /// <param name="options">The direction, script, language and features.</param>
     /// <param name="output">Receives the glyphs.</param>
     /// <returns><see langword="true"/> when the text's base direction is right to left.</returns>
-    internal bool Shape(ReadOnlySpan<char> text, ShapingOptions options, List<ShapedGlyph> output)
+    public bool Shape(ReadOnlySpan<char> text, ShapingOptions options, List<ShapedGlyph> output)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(output);

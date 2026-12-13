@@ -11,26 +11,26 @@ namespace HyperPresentation.Text.Shaping;
 /// <param name="Cluster">The UTF-16 index of the first character the glyph shows.</param>
 /// <param name="CodePoint">The Unicode character the glyph began as.</param>
 [DebuggerDisplay("GlyphRecord: {Glyph} cluster {Cluster}")]
-internal record struct GlyphRecord(int Glyph, int Cluster, int CodePoint)
+public record struct GlyphRecord(int Glyph, int Cluster, int CodePoint)
 {
     /// <summary>Gets or sets the features that apply to the glyph, one bit for each (see <see cref="ShapeMasks"/>).</summary>
-    internal uint Mask { get; set; } = ShapeMasks.Global;
+    public uint Mask { get; set; } = ShapeMasks.Global;
 
     /// <summary>Gets or sets the GDEF class of the glyph: 1 base, 2 ligature, 3 mark, 4 component, 0 none.</summary>
-    internal int GlyphClass { get; set; }
+    public int GlyphClass { get; set; }
 
     /// <summary>Gets or sets what the shaper knows about the glyph.</summary>
-    internal GlyphFlags Flags { get; set; }
+    public GlyphFlags Flags { get; set; }
 
     /// <summary>Gets or sets the identifier of the ligature the glyph is part of or became, or zero.</summary>
-    internal int LigatureId { get; set; }
+    public int LigatureId { get; set; }
 
     /// <summary>Gets or sets the one-based component of its ligature a mark follows, or zero.</summary>
-    internal int LigatureComponent { get; set; }
+    public int LigatureComponent { get; set; }
 
     /// <summary>Gets or sets the number of characters a ligature glyph stands for.</summary>
-    internal int LigatureComponents { get; set; }
+    public int LigatureComponents { get; set; }
 
     /// <summary>Gets or sets the identifier of the Indic syllable the glyph is in.</summary>
-    internal int Syllable { get; set; }
+    public int Syllable { get; set; }
 }

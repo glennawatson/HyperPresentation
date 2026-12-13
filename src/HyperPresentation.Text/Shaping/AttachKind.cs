@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>How a glyph is attached to another by GPOS.</summary>
-internal enum AttachKind
+public enum AttachKind
 {
     /// <summary>It is not attached.</summary>
     None = 0,

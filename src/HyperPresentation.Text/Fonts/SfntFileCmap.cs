@@ -13,7 +13,7 @@ namespace HyperPresentation.Text.Fonts;
 /// system's fonts reads a few kilobytes of each file it passes over rather than the whole file, which for a CJK font is tens of
 /// megabytes.
 /// </summary>
-internal static class SfntFileCmap
+public static class SfntFileCmap
 {
     /// <summary>The bytes read from the start of a file: a collection's header with the offsets of its first faces.</summary>
     private const int LeadSize = 64;
@@ -27,7 +27,7 @@ internal static class SfntFileCmap
     /// <param name="faces">The most faces of a collection to look at.</param>
     /// <returns>The face, or -1 when none of them has the character or the file is not a font.</returns>
     /// <exception cref="IOException">The file could not be read.</exception>
-    internal static int FaceWith(SafeFileHandle file, Rune rune, int faces)
+    public static int FaceWith(SafeFileHandle file, Rune rune, int faces)
     {
         Span<byte> lead = stackalloc byte[LeadSize];
         lead = lead[..Read(file, lead, 0)];
@@ -49,7 +49,7 @@ internal static class SfntFileCmap
     /// <param name="offset">Where in the file to start.</param>
     /// <returns>The bytes read.</returns>
     /// <exception cref="IOException">The file could not be read.</exception>
-    internal static int Read(SafeFileHandle file, Span<byte> buffer, long offset)
+    public static int Read(SafeFileHandle file, Span<byte> buffer, long offset)
     {
         var total = 0;
         while (total < buffer.Length)

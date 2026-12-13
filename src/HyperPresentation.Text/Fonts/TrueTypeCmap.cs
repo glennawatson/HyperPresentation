@@ -8,23 +8,8 @@ namespace HyperPresentation.Text.Fonts;
 /// Reads TrueType 'cmap' subtables in place. Formats 0, 4, 6, 12 and 13 are searched directly in the font data, so a
 /// lookup does not allocate.
 /// </summary>
-internal static class TrueTypeCmap
+public static class TrueTypeCmap
 {
-    /// <summary>The byte encoding table format.</summary>
-    internal const int ByteFormat = 0;
-
-    /// <summary>The segment mapping to delta values format.</summary>
-    internal const int SegmentFormat = 4;
-
-    /// <summary>The trimmed table mapping format.</summary>
-    internal const int TrimmedFormat = 6;
-
-    /// <summary>The segmented coverage format.</summary>
-    internal const int CoverageFormat = 12;
-
-    /// <summary>The many-to-one range mapping format.</summary>
-    internal const int ManyToOneFormat = 13;
-
     /// <summary>The offset of the glyph array in a format 0 table.</summary>
     private const int ByteGlyphsOffset = 6;
 
@@ -68,8 +53,8 @@ internal static class TrueTypeCmap
     /// <param name="data">The font data.</param>
     /// <param name="table">The subtable offset.</param>
     /// <returns><see langword="true"/> when supported.</returns>
-    internal static bool IsSupported(ReadOnlySpan<byte> data, int table) =>
-        table >= 0 && table < data.Length && FontBytes.U16(data, table) is ByteFormat or SegmentFormat or TrimmedFormat or CoverageFormat or ManyToOneFormat;
+    public static bool IsSupported(ReadOnlySpan<byte> data, int table) =>
+        table >= 0 && table < data.Length && (CmapFormat)FontBytes.U16(data, table) is CmapFormat.Byte or CmapFormat.Segment or CmapFormat.Trimmed or CmapFormat.Coverage or CmapFormat.ManyToOne;
 
     /// <summary>Looks up a code.</summary>
     /// <param name="data">The font data.</param>
@@ -77,7 +62,7 @@ internal static class TrueTypeCmap
     /// <param name="code">The code.</param>
     /// <returns>The glyph id, or zero when unmapped.</returns>
     /// <exception cref="FontFormatException">The parsed range exceeds the available data or its numeric width.</exception>
-    internal static int Lookup(ReadOnlySpan<byte> data, int table, int code)
+    public static int Lookup(ReadOnlySpan<byte> data, int table, int code)
     {
         if (table < 0 || code < 0)
         {
@@ -89,13 +74,13 @@ internal static class TrueTypeCmap
             throw new FontFormatException("The TrueType cmap offset exceeds its data.");
         }
 
-        return FontBytes.U16(data, table) switch
+        return (CmapFormat)FontBytes.U16(data, table) switch
         {
-            ByteFormat => code < ByteCodeCount ? FontBytes.U8(data, table + ByteGlyphsOffset + code) : 0,
-            SegmentFormat => LookupSegment(data, table, code),
-            TrimmedFormat => LookupTrimmed(data, table, code),
-            CoverageFormat => LookupGroups(data, table, code, false),
-            ManyToOneFormat => LookupGroups(data, table, code, true),
+            CmapFormat.Byte => code < ByteCodeCount ? FontBytes.U8(data, table + ByteGlyphsOffset + code) : 0,
+            CmapFormat.Segment => LookupSegment(data, table, code),
+            CmapFormat.Trimmed => LookupTrimmed(data, table, code),
+            CmapFormat.Coverage => LookupGroups(data, table, code, false),
+            CmapFormat.ManyToOne => LookupGroups(data, table, code, true),
             _ => 0,
         };
     }

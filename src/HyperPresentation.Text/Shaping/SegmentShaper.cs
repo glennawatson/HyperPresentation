@@ -11,7 +11,7 @@ namespace HyperPresentation.Text.Shaping;
 /// Shapes one run of text of a single script and direction: maps characters to glyphs, applies the font's GSUB lookups stage
 /// by stage, sets advances from the font's metrics, applies the GPOS lookups, and resolves mark attachments into offsets.
 /// </summary>
-internal static class SegmentShaper
+public static class SegmentShaper
 {
     /// <summary>The GDEF class of base glyphs.</summary>
     private const int BaseClass = 1;
@@ -30,7 +30,7 @@ internal static class SegmentShaper
     /// <param name="codePoints">The characters of the run.</param>
     /// <param name="clusters">The UTF-16 index of each character in the shaped text.</param>
     /// <param name="output">Receives the glyphs.</param>
-    internal static void Shape(
+    public static void Shape(
         ShapingSession session,
         ShapingContext context,
         ShapePlan plan,

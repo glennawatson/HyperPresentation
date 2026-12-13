@@ -6,7 +6,7 @@ namespace HyperPresentation.Text.Shaping;
 
 /// <summary>What the shaper has learned about a glyph while it works on a run.</summary>
 [Flags]
-internal enum GlyphFlags
+public enum GlyphFlags
 {
     /// <summary>Nothing is known.</summary>
     None = 0,

@@ -7,7 +7,7 @@ using HyperPresentation.Text.Fonts;
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>The glyph substitution lookups of the GSUB table (OpenType, "GSUB": Lookup types 1 to 8).</summary>
-internal static class GsubLookups
+public static class GsubLookups
 {
     /// <summary>Lookup type 1: single substitution.</summary>
     private const int SingleType = 1;
@@ -76,7 +76,7 @@ internal static class GsubLookups
     /// <param name="index">The glyph's index.</param>
     /// <param name="next">Receives the index to continue from.</param>
     /// <returns><see langword="true"/> when the subtable changed the glyphs.</returns>
-    internal static bool Apply(LayoutEngine run, int type, int subtable, int index, out int next)
+    public static bool Apply(LayoutEngine run, int type, int subtable, int index, out int next)
     {
         next = index + 1;
         switch (type)
@@ -127,7 +127,7 @@ internal static class GsubLookups
     /// <param name="identifiers">The identifier state owned by this run's glyph buffer.</param>
     /// <returns>A non-zero identifier.</returns>
     /// <exception cref="FontFormatException">This run has exhausted its identifier range.</exception>
-    internal static int NextLigatureId(ref int identifiers)
+    public static int NextLigatureId(ref int identifiers)
     {
         if (identifiers == int.MaxValue)
         {

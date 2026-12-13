@@ -14,7 +14,7 @@ namespace HyperPresentation.Text;
 /// <param name="scale">The pixels of one font unit.</param>
 /// <param name="originX">The x of the glyph origin in pixels.</param>
 /// <param name="baseline">The y of the baseline in pixels, growing downwards.</param>
-internal readonly ref struct OutlinePen(ImagePath path, float scale, float originX, float baseline) : IGlyphOutlineSink
+public readonly ref struct OutlinePen(ImagePath path, float scale, float originX, float baseline) : IGlyphOutlineSink
 {
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

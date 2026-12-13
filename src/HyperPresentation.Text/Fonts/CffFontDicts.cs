@@ -10,4 +10,4 @@ namespace HyperPresentation.Text.Fonts;
 /// <param name="Privates">The Private DICT of each Font DICT.</param>
 /// <param name="Matrix">The first Font DICT's matrix, when it has one.</param>
 [DebuggerDisplay("CffFontDicts: {Privates.Length} private dictionaries")]
-internal readonly record struct CffFontDicts(CffPrivate[] Privates, FontMatrix? Matrix);
+public readonly record struct CffFontDicts(CffPrivate[] Privates, FontMatrix? Matrix);

@@ -12,11 +12,11 @@ namespace HyperPresentation.Text.Shaping;
 /// consonant moves in front of the syllable, and a ra that formed a reph moves behind it. The substitutions in between are
 /// the font's own lookups for the nukt, akhn, rphf, pref, blwf, half, pstf and later features.
 /// </summary>
-internal static class IndicShaper
+public static class IndicShaper
 {
     /// <summary>Splits the glyphs into syllables and records what each glyph is.</summary>
     /// <param name="buffer">The glyphs, one for each character.</param>
-    internal static void Prepare(GlyphBuffer buffer)
+    public static void Prepare(GlyphBuffer buffer)
     {
         var items = buffer.Items;
         var categories = ArrayPool<IndicCategory>.Shared.Rent(items.Length);
@@ -48,7 +48,7 @@ internal static class IndicShaper
 
     /// <summary>Finds the base consonant of each syllable, marks the glyphs before it, and moves vowel signs that precede the consonant to the front.</summary>
     /// <param name="buffer">The glyphs.</param>
-    internal static void ReorderInitially(GlyphBuffer buffer)
+    public static void ReorderInitially(GlyphBuffer buffer)
     {
         var start = 0;
         while (start < buffer.Count)
@@ -61,7 +61,7 @@ internal static class IndicShaper
 
     /// <summary>Records which ra glyphs became a reph, and sends the vowel sign back to the front of syllables where none did.</summary>
     /// <param name="buffer">The glyphs, after the rphf feature.</param>
-    internal static void SettleReph(GlyphBuffer buffer)
+    public static void SettleReph(GlyphBuffer buffer)
     {
         var start = 0;
         while (start < buffer.Count)
@@ -74,7 +74,7 @@ internal static class IndicShaper
 
     /// <summary>Moves each reph behind its syllable's base, matras and post-base signs, in front of the vowel modifiers.</summary>
     /// <param name="buffer">The glyphs, after the basic features.</param>
-    internal static void ReorderFinally(GlyphBuffer buffer)
+    public static void ReorderFinally(GlyphBuffer buffer)
     {
         var start = 0;
         while (start < buffer.Count)
@@ -87,7 +87,7 @@ internal static class IndicShaper
 
     /// <summary>Gives every glyph of a syllable the cluster of the syllable's first glyph, so the syllable reads as one unit of text however its glyphs were reordered.</summary>
     /// <param name="buffer">The glyphs.</param>
-    internal static void MergeClusters(GlyphBuffer buffer)
+    public static void MergeClusters(GlyphBuffer buffer)
     {
         var start = 0;
         while (start < buffer.Count)

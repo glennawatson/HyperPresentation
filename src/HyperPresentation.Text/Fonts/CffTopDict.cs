@@ -18,7 +18,7 @@ namespace HyperPresentation.Text.Fonts;
 /// <param name="Matrix">The font matrix, or <see langword="null"/> when the DICT gives none.</param>
 /// <param name="BoundingBox">The font bounding box.</param>
 [DebuggerDisplay("CffTopDict: cid {IsCid}")]
-internal readonly record struct CffTopDict(
+public readonly record struct CffTopDict(
     int CharStrings,
     int Charset,
     int Encoding,
@@ -73,12 +73,12 @@ internal readonly record struct CffTopDict(
     private const int MatrixOperands = 6;
 
     /// <summary>Gets a DICT with every entry at its default.</summary>
-    internal static CffTopDict Default => new(-1, 0, 0, 0, -1, -1, -1, false, null, default);
+    public static CffTopDict Default => new(-1, 0, 0, 0, -1, -1, -1, false, null, default);
 
     /// <summary>Reads a DICT.</summary>
     /// <param name="dict">The DICT data.</param>
     /// <returns>The entries.</returns>
-    internal static CffTopDict Read(ReadOnlySpan<byte> dict)
+    public static CffTopDict Read(ReadOnlySpan<byte> dict)
     {
         var top = Default;
         var reader = new CffDictReader(dict, stackalloc double[CharstringLimits.StackDepth]);

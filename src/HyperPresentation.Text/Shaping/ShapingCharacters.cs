@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>Character properties the shaper needs: which characters have no visible form of their own, and which brackets mirror in right-to-left text.</summary>
-internal static class ShapingCharacters
+public static class ShapingCharacters
 {
     /// <summary>The characters that mirror in right-to-left text, as pairs of the character and its mirror image (Unicode Standard Annex #9, rule L4, BidiMirroring.txt).</summary>
     private static readonly MirrorPair[] Mirrors =
@@ -50,7 +50,7 @@ internal static class ShapingCharacters
     /// <summary>Determines whether a character has no visible form: a joiner, directional mark, variation selector or other format character.</summary>
     /// <param name="codePoint">The character.</param>
     /// <returns><see langword="true"/> when the character is default ignorable.</returns>
-    internal static bool IsDefaultIgnorable(int codePoint)
+    public static bool IsDefaultIgnorable(int codePoint)
     {
         foreach (var range in Ignorable)
         {
@@ -66,7 +66,7 @@ internal static class ShapingCharacters
     /// <summary>Gets the character that is the mirror image of a bracket or comparison sign.</summary>
     /// <param name="codePoint">The character.</param>
     /// <returns>The mirrored character; the character itself when it does not mirror.</returns>
-    internal static int Mirror(int codePoint)
+    public static int Mirror(int codePoint)
     {
         foreach (var pair in Mirrors)
         {

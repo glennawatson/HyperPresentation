@@ -9,7 +9,7 @@ namespace HyperPresentation.Text;
 /// "NotoSansThai" does, and each system ships a few well known fonts for each script, so the right file is read first
 /// instead of every font on the machine.
 /// </summary>
-internal static class ScriptFontNames
+public static class ScriptFontNames
 {
     /// <summary>A part of font file names: Nirmala.</summary>
     private const string NirmalaName = "Nirmala";
@@ -112,7 +112,7 @@ internal static class ScriptFontNames
     /// <summary>Gets the parts of font file names likely to have a character.</summary>
     /// <param name="codePoint">The character.</param>
     /// <returns>The name parts, likeliest first, or none for a character outside the scripts known here.</returns>
-    internal static string[] For(int codePoint)
+    public static string[] For(int codePoint)
     {
         var index = Array.BinarySearch(Starts, codePoint);
         if (index < 0)

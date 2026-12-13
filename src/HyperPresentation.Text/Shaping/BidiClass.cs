@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>The bidirectional type of a character (Unicode Standard Annex #9, table 4).</summary>
-internal enum BidiClass
+public enum BidiClass
 {
     /// <summary>Left-to-right letter.</summary>
     L = 0,

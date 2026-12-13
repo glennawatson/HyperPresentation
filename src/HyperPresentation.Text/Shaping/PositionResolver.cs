@@ -8,7 +8,7 @@ namespace HyperPresentation.Text.Shaping;
 /// Turns the attachments GPOS recorded into offsets once every lookup has run: the offset of a mark is measured from
 /// the pen, which has moved on by the advances of the glyphs between the mark and the glyph it sits on.
 /// </summary>
-internal static class PositionResolver
+public static class PositionResolver
 {
     /// <summary>The GDEF class of mark glyphs.</summary>
     private const int MarkClass = 3;
@@ -16,7 +16,7 @@ internal static class PositionResolver
     /// <summary>Resolves attachments into offsets.</summary>
     /// <param name="buffer">The glyphs, with positions.</param>
     /// <param name="rightToLeft">Whether the run is drawn right to left, so the glyphs are drawn in the reverse of their buffer order.</param>
-    internal static void Resolve(GlyphBuffer buffer, bool rightToLeft)
+    public static void Resolve(GlyphBuffer buffer, bool rightToLeft)
     {
         var positions = buffer.Positions;
         for (var i = 0; i < positions.Length; i++)
@@ -45,7 +45,7 @@ internal static class PositionResolver
 
     /// <summary>Gives marks that GDEF classifies no advance, as the font intends marks to have none.</summary>
     /// <param name="buffer">The glyphs, with positions.</param>
-    internal static void ZeroMarkAdvances(GlyphBuffer buffer)
+    public static void ZeroMarkAdvances(GlyphBuffer buffer)
     {
         var items = buffer.Items;
         var positions = buffer.Positions;

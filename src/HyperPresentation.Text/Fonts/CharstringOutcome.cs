@@ -14,4 +14,4 @@ namespace HyperPresentation.Text.Fonts;
 /// <param name="BaseCode">The StandardEncoding code of the base glyph.</param>
 /// <param name="AccentCode">The StandardEncoding code of the accent glyph.</param>
 [DebuggerDisplay("CharstringOutcome: width {Width}")]
-internal readonly record struct CharstringOutcome(float Width, bool HasSeac, float AccentX, float AccentY, int BaseCode, int AccentCode);
+public readonly record struct CharstringOutcome(float Width, bool HasSeac, float AccentX, float AccentY, int BaseCode, int AccentCode);

@@ -5,7 +5,7 @@
 namespace HyperPresentation.Text.Fonts;
 
 /// <summary>Reads the FDSelect table of a CID-keyed CFF font: which font dictionary, and so which private subroutines, each glyph uses.</summary>
-internal static class CffFdSelect
+public static class CffFdSelect
 {
     /// <summary>The format that lists one dictionary per glyph.</summary>
     private const int ListFormat = 0;
@@ -23,7 +23,7 @@ internal static class CffFdSelect
     /// <param name="fontDictCount">The font dictionaries of the font.</param>
     /// <returns>The dictionary of each glyph; 0 where the table names one the font does not have.</returns>
     /// <exception cref="FontFormatException">The offset is past the data.</exception>
-    internal static byte[] Read(ReadOnlySpan<byte> data, int offset, int glyphCount, int fontDictCount)
+    public static byte[] Read(ReadOnlySpan<byte> data, int offset, int glyphCount, int fontDictCount)
     {
         if (offset < -1 || (offset > 0 && offset >= data.Length))
         {

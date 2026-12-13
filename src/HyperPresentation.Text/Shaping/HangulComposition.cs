@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 namespace HyperPresentation.Text.Shaping;
 
 /// <summary>Joins the leading consonant, vowel and trailing consonant jamo of a Hangul syllable into the syllable's own character, as the Unicode standard describes.</summary>
-internal static class HangulComposition
+public static class HangulComposition
 {
     /// <summary>How many characters a leading consonant and a vowel make.</summary>
     private const int JamoPair = 2;
@@ -46,7 +46,7 @@ internal static class HangulComposition
     /// <param name="syllable">Receives the syllable's character.</param>
     /// <param name="used">Receives how many characters were joined.</param>
     /// <returns><see langword="true"/> when characters were joined.</returns>
-    internal static bool TryCompose(ShapingFont source, ReadOnlySpan<int> codePoints, int at, out int syllable, out int used)
+    public static bool TryCompose(ShapingFont source, ReadOnlySpan<int> codePoints, int at, out int syllable, out int used)
     {
         syllable = 0;
         if (!TryStart(codePoints, at, out var start, out used))
