@@ -35,7 +35,6 @@ public sealed class PublicMemberFuzzTests
     private static Dictionary<string, string> Explained => new(StringComparer.Ordinal)
     {
         ["LazySequence.Concat"] = "Generic over the signal's values; LazySequenceFuzzTests checks it against a list model.",
-        ["NativeLibraries.Register"] = "Installs a resolver on an assembly once for the whole process; NativeLibrariesTests covers both its outcomes.",
         ["NativeLibraries.TryLoad"] =
             "Loads native libraries by name into the test process, which random names could do with any library on the machine; "
             + "NativeLibrariesTests fuzzes it with lists of real and missing names.",

@@ -9,8 +9,8 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 /// <summary>Source generated entry points of libc that the Linux platform layer needs: an anonymous memory file, sending a file descriptor, and waiting on descriptors with a wake-up.</summary>
 internal static unsafe partial class NativeMethods
 {
-    /// <summary>The native library name, resolved through <see cref="Core.Platform.NativeLibraries"/>.</summary>
-    internal const string Library = "c";
+    /// <summary>The native library's file name: the C library every Linux system has.</summary>
+    internal const string Library = "libc.so.6";
 
     /// <summary>Native <c>memfd_create</c>.</summary>
     /// <param name="name">The UTF-8 name, shown in /proc.</param>

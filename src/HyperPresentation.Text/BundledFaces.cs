@@ -2,6 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Buffers;
+using System.Buffers.Text;
 using System.Diagnostics;
 using System.IO.Compression;
 
@@ -15,7 +17,7 @@ namespace HyperPresentation.Text;
 [DebuggerDisplay("BundledFaces: {_opened.Length} faces")]
 public sealed class BundledFaces
 {
-    /// <summary>The prefix of the faces' resource names.</summary>
+    /// <summary>The prefix of the faces' file names.</summary>
     private const string ResourcePrefix = "HyperPresentation.Text.Faces.";
 
     /// <summary>The styles of one family: regular, bold, italic, bold italic.</summary>
@@ -36,6 +38,39 @@ public sealed class BundledFaces
     /// <summary>Gets the style suffixes, in style index order.</summary>
     private static string[] Suffixes { get; } = ["Regular", "Bold", "Italic", "BoldItalic"];
 
+    /// <summary>Unpacks a bundled font file.</summary>
+    /// <param name="name">The file's name.</param>
+    /// <returns>The font file, or <see langword="null"/> when there is no such file.</returns>
+    public static byte[]? Unpack(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        var packed = BundledFontFiles.Find(name);
+        if (packed.IsEmpty)
+        {
+            return null;
+        }
+
+        var compressed = ArrayPool<byte>.Shared.Rent(Base64.GetMaxDecodedFromUtf8Length(packed.Length));
+        try
+        {
+            _ = Base64.DecodeFromUtf8(packed, compressed, out _, out var length);
+            using var input = new MemoryStream(compressed, 0, length, false);
+            using var zlib = new ZLibStream(input, CompressionMode.Decompress);
+            using var output = new MemoryStream();
+            zlib.CopyTo(output);
+            return output.ToArray();
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(compressed);
+        }
+    }
+
+    /// <summary>Opens the face a bundled font file holds.</summary>
+    /// <param name="name">The file's name.</param>
+    /// <returns>The face, or <see langword="null"/> when there is no such file or it is not a font.</returns>
+    public static FontFace? OpenResource(string name) => Unpack(name) is { } file ? FontFace.Open(file, 0) : null;
+
     /// <summary>Gets a bundled face, opening it the first time it is asked for.</summary>
     /// <param name="family">The family.</param>
     /// <param name="bold">Whether bold is wanted.</param>
@@ -46,28 +81,6 @@ public sealed class BundledFaces
         var index = ((int)family * Styles) + (bold ? BoldStyle : 0) + (italic ? ItalicStyle : 0);
         return (uint)index < (uint)_opened.Length ? _opened[index].Value : null;
     }
-
-    /// <summary>Unpacks a compressed font resource of this assembly.</summary>
-    /// <param name="name">The resource's name.</param>
-    /// <returns>The font file, or <see langword="null"/> when there is no such resource.</returns>
-    internal static byte[]? Unpack(string name)
-    {
-        using var packed = typeof(BundledFaces).Assembly.GetManifestResourceStream(name);
-        if (packed is null)
-        {
-            return null;
-        }
-
-        using var zlib = new ZLibStream(packed, CompressionMode.Decompress);
-        using var output = new MemoryStream();
-        zlib.CopyTo(output);
-        return output.ToArray();
-    }
-
-    /// <summary>Opens the face a compressed font resource of this assembly holds.</summary>
-    /// <param name="name">The resource's name.</param>
-    /// <returns>The face, or <see langword="null"/> when there is no such resource or it is not a font.</returns>
-    internal static FontFace? OpenResource(string name) => Unpack(name) is { } file ? FontFace.Open(file, 0) : null;
 
     /// <summary>Makes the lazy slot of every family and style.</summary>
     /// <returns>The slots.</returns>

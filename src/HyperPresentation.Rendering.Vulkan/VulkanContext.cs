@@ -6,7 +6,6 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
-using HyperPresentation.Core.Platform;
 using HyperPresentation.Rendering.Vulkan.Interop;
 
 namespace HyperPresentation.Rendering.Vulkan;
@@ -44,12 +43,6 @@ public sealed unsafe class VulkanContext : IDisposable
 
     /// <summary>The score of any other GPU, such as a software renderer.</summary>
     private const int OtherScore = 1;
-
-    /// <summary>The names the Vulkan loader goes by on Windows, Linux and macOS.</summary>
-    private static readonly IReadOnlyDictionary<string, string[]> LoaderNames = new Dictionary<string, string[]>(StringComparer.Ordinal)
-    {
-        [NativeMethods.Library] = ["vulkan-1.dll", "libvulkan.so.1", "libvulkan.so", "libvulkan.1.dylib", "libMoltenVK.dylib"],
-    };
 
     /// <summary>The instance handle.</summary>
     private readonly ulong _instance;
@@ -131,7 +124,6 @@ public sealed unsafe class VulkanContext : IDisposable
     /// <returns>The context, or <see langword="null"/> when the machine has no Vulkan loader, driver or graphics queue.</returns>
     public static VulkanContext? TryCreate(bool forWindow)
     {
-        _ = NativeLibraries.Register(typeof(NativeMethods).Assembly, LoaderNames);
         try
         {
             return Create(forWindow);

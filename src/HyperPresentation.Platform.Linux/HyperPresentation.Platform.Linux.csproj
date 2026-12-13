@@ -13,4 +13,21 @@
   <ItemGroup>
     <InternalsVisibleTo Include="HyperPresentation.Windowing.Tests" />
   </ItemGroup>
+
+  <!-- Writes the toolkit's version into a constant after MinVer works it out, so screen readers get it without reading the assembly. -->
+  <Target Name="WriteToolkitVersion" BeforeTargets="BeforeCompile;CoreCompile" DependsOnTargets="MinVer">
+    <PropertyGroup>
+      <ToolkitVersionFile>$(IntermediateOutputPath)ToolkitVersion.g.cs</ToolkitVersionFile>
+    </PropertyGroup>
+    <WriteLinesToFile
+      File="$(ToolkitVersionFile)"
+      Lines="// &lt;auto-generated/&gt;;namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi%3B;/// &lt;summary&gt;The toolkit's version, written at build time.&lt;/summary&gt;;internal static class ToolkitVersion;{;    /// &lt;summary&gt;The version as text.&lt;/summary&gt;;    internal const string Text = &quot;$(Version)&quot;%3B;}"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Remove="$(ToolkitVersionFile)" />
+      <Compile Include="$(ToolkitVersionFile)" />
+      <FileWrites Include="$(ToolkitVersionFile)" />
+    </ItemGroup>
+  </Target>
 </Project>

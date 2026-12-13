@@ -155,7 +155,6 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
         ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
         Accessibility = accessibility;
         _applicationId = applicationId;
-        LinuxLibraries.Register();
         _connection = WaylandConnection.TryConnect() ?? throw new PlatformNotSupportedException("No Wayland compositor could be reached.");
         _clipboard = new(_connection);
         _wake = new();

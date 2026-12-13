@@ -334,16 +334,7 @@ public sealed class AtSpiTextMethodsTests
         await Assert.That(toolkit).IsEqualTo(AtSpiNames.ToolkitName);
         await Assert.That(version).IsEqualTo(AtSpiNames.ProtocolVersion);
         await Assert.That(process).IsEqualTo(Environment.ProcessId);
-        await Assert.That(appVersion.Length).IsGreaterThan(0);
-    }
-
-    /// <summary>Verifies that an assembly version is written out in full, and an assembly without one reads as 0.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task VersionText_WritesTheVersionOrZero()
-    {
-        await Assert.That(AtSpiApplicationMethods.VersionText(new(1, 2, 3, 4))).IsEqualTo("1.2.3.4");
-        await Assert.That(AtSpiApplicationMethods.VersionText(null)).IsEqualTo("0");
+        await Assert.That(appVersion).IsEqualTo(ToolkitVersion.Text);
     }
 
     /// <summary>Verifies that an element without text reads as empty text.</summary>

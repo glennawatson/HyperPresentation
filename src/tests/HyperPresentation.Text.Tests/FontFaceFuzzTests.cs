@@ -39,10 +39,7 @@ public sealed class FontFaceFuzzTests
     /// <summary>Gets the fonts damaged: every bundled face, and built fonts with simple and curved outlines in both outline formats.</summary>
     private static byte[][] Fonts { get; } =
     [
-        .. typeof(BundledFaces).Assembly.GetManifestResourceNames()
-            .Where(static name => name.EndsWith(".ttf.z", StringComparison.Ordinal))
-            .Order(StringComparer.Ordinal)
-            .Select(static name => BundledFaces.Unpack(name)!),
+        .. BundledFontFiles.Names.Order(StringComparer.Ordinal).Select(static name => BundledFaces.Unpack(name)!),
         TestFonts.Minimal("0 0 500 700", "0 0 300 300"),
         TestFonts.CurvedCff(),
     ];

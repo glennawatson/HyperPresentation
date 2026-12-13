@@ -50,8 +50,6 @@ public sealed class XkbKeymap
     /// <returns>The layout, or <see langword="null"/> when the text names no keys.</returns>
     public static XkbKeymap? Parse(ReadOnlySpan<byte> text)
     {
-        // Key symbol names and the characters they type come from libX11's tables.
-        LinuxLibraries.Register();
         var codes = new Dictionary<string, int>(StringComparer.Ordinal);
         var symbols = new uint[Keys * Groups * Levels];
         var groups = 0;

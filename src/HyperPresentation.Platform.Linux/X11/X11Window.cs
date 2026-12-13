@@ -169,7 +169,6 @@ public sealed unsafe partial class X11Window : IPlatformWindow
         ArgumentNullException.ThrowIfNull(accessibility);
         Accessibility = accessibility;
         _gpu = gpu;
-        LinuxLibraries.Register();
         _wake = new();
         X11ErrorHandler.Install();
         _display = X11Display.Open(displayName);
