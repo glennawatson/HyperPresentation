@@ -56,6 +56,9 @@ public sealed partial class Pager
     /// <summary>Gets or sets the slot under the pointer, counted from the previous arrow, or -1 for none.</summary>
     internal int HoverSlot { get; set; } = -1;
 
+    /// <summary>Gets the text of the page numbers shown, kept so frames make no strings.</summary>
+    internal Painting.NumberTexts PageTexts { get; } = new(PagerSlots.Most);
+
     /// <summary>Goes to a page as the user would, and signals when the page changed.</summary>
     /// <param name="page">The page, kept from 1 to <see cref="PageCount"/>.</param>
     public void GoTo(int page)

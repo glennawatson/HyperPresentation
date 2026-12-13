@@ -238,6 +238,30 @@ public sealed class ElementKindsTests
         await Assert.That(ElementKinds.Key(driver.Host, segments, HyperPresentation.Core.Input.Key.A, KeyModifiers.None)).IsFalse();
     }
 
+    /// <summary>Verifies that a tree, tiles and a table name their selection, or fall back when nothing is chosen.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task NameOf_ReadsTheSelectionOrFallsBack()
+    {
+        var leaf = new TreeNode("Leaf", []);
+        var tree = new TreeView { Name = "Contents", Roots = [leaf] };
+        var unchosen = ElementKinds.NameOf(tree);
+        tree.SelectedNode = leaf;
+        var tiles = new TileView { Tiles = [new Tile("Cover", null)] };
+        var noTile = ElementKinds.NameOf(tiles);
+        tiles.SelectedIndex = 0;
+        var table = new Table { Rows = [["Guide", "12"]] };
+        var noRow = ElementKinds.NameOf(table);
+        table.SelectedIndex = 0;
+
+        await Assert.That(unchosen).IsEqualTo("Contents");
+        await Assert.That(ElementKinds.NameOf(tree)).IsEqualTo("Leaf");
+        await Assert.That(noTile).IsNull();
+        await Assert.That(ElementKinds.NameOf(tiles)).IsEqualTo("Cover");
+        await Assert.That(noRow).IsNull();
+        await Assert.That(ElementKinds.NameOf(table)).IsEqualTo("Guide, 12");
+    }
+
     /// <summary>Verifies that a number box steps with the arrow and page keys, tidies on Enter and edits as text.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

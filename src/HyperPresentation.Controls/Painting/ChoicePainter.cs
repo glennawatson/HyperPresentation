@@ -146,13 +146,13 @@ public static class ChoicePainter
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>
     /// <param name="bounds">The pager.</param>
-    /// <param name="page">The current page.</param>
-    /// <param name="count">The number of pages.</param>
-    /// <param name="hover">The slot under the pointer, or -1.</param>
+    /// <param name="content">The pages, the current one and the slot under the pointer.</param>
     /// <param name="state">The state.</param>
-    public static void Pager(IFramePass pass, ControlLook look, in LayoutRect bounds, int page, int count, int hover, ControlState state)
+    public static void Pager(IFramePass pass, ControlLook look, in LayoutRect bounds, in PagerContent content, ControlState state)
     {
         ArgumentNullException.ThrowIfNull(pass);
+        var (page, count, hover, texts) = content;
+        ArgumentNullException.ThrowIfNull(texts);
         Span<int> slots = stackalloc int[PagerSlots.Most];
         var shown = PagerSlots.Fill(page, count, slots);
         var width = SlotWidth(look, count);
@@ -163,7 +163,7 @@ public static class ChoicePainter
             var slot = slots[i];
             var usable = slot != PagerSlots.Gap && !(slot == PagerSlots.Previous && page <= 1) && !(slot == PagerSlots.Next && page >= count);
             var slotState = usable ? disabled | (i == hover ? ControlState.Hovered : ControlState.None) : ControlState.Disabled;
-            Slot(pass, look, box, slot, slot == page, slotState);
+            Slot(pass, look, box, slot, slot <= 0 ? GapText : texts.Of(slot), slot == page, slotState);
         }
 
         Focus(pass, look, bounds, state);
@@ -174,9 +174,10 @@ public static class ChoicePainter
     /// <param name="look">The look.</param>
     /// <param name="box">The slot.</param>
     /// <param name="slot">The slot's value: a page, a gap or an arrow.</param>
+    /// <param name="text">The slot's text: its page number, or the gap mark.</param>
     /// <param name="current">Whether it is the current page.</param>
     /// <param name="state">The slot's state.</param>
-    private static void Slot(IFramePass pass, ControlLook look, in LayoutRect box, int slot, bool current, ControlState state)
+    private static void Slot(IFramePass pass, ControlLook look, in LayoutRect box, int slot, string text, bool current, ControlState state)
     {
         var window = look.Palette.Window;
         var ink = Shades.Has(state, ControlState.Disabled) ? window.InactiveForeground : window.Foreground;
@@ -198,7 +199,7 @@ public static class ChoicePainter
             return;
         }
 
-        Labels.Centered(pass, look, box, slot == PagerSlots.Gap ? GapText : slot.ToString(CultureInfo.CurrentCulture), ink, current ? look.Strong : look.Body);
+        Labels.Centered(pass, look, box, text, ink, current ? look.Strong : look.Body);
     }
 
     /// <summary>Gets the gap between stars.</summary>

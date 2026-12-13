@@ -310,6 +310,41 @@ public sealed class ElementChoicesTests
         await Assert.That(ElementKinds.States(bar)).IsEqualTo(AccessibleStates.Vertical);
     }
 
+    /// <summary>Checks pressing a scroll bar's track before its thumb pages back, and a click beside a pager's slots does nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Track_BeforeTheThumb_PagesBack()
+    {
+        var bar = new ScrollBar { Maximum = Whole, ViewportSize = View, Value = Whole, IsVertical = true, Height = Height };
+        var pager = new Pager { PageCount = ManyPages, Page = MiddlePage };
+        using var column = new Row();
+        column.Add(bar);
+        column.Add(pager);
+        using var driver = new ElementDriver(column, Width, Height);
+        var look = driver.Host.Look;
+        var before = bar.Value;
+
+        _ = driver.Down(ElementDriver.MiddleX(bar), bar.Bounds.Y + 1);
+        _ = driver.Up(ElementDriver.MiddleX(bar), bar.Bounds.Y + 1);
+        _ = ElementChoices.Click(look, pager, pager.Bounds.Right + Width, ElementDriver.MiddleY(pager));
+
+        await Assert.That(bar.Value).IsEqualTo(before - View);
+        await Assert.That(pager.Page).IsEqualTo(MiddlePage);
+    }
+
+    /// <summary>Checks the states a reader hears for each chooser.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task StatesOf_NameTheDirectionAndReadOnly()
+    {
+        await Assert.That(ElementChoices.StatesOf(new Rating { IsReadOnly = true })).IsEqualTo(AccessibleStates.Horizontal | AccessibleStates.ReadOnly);
+        await Assert.That(ElementChoices.StatesOf(new Rating())).IsEqualTo(AccessibleStates.Horizontal);
+        await Assert.That(ElementChoices.StatesOf(new Pager())).IsEqualTo(AccessibleStates.Horizontal);
+        await Assert.That(ElementChoices.StatesOf(new ScrollBar())).IsEqualTo(AccessibleStates.Horizontal);
+        await Assert.That(ElementChoices.StatesOf(new ScrollBar { IsVertical = true })).IsEqualTo(AccessibleStates.Vertical);
+        await Assert.That(ElementChoices.StatesOf(new ItemSpinner())).IsEqualTo(AccessibleStates.None);
+    }
+
     /// <summary>Checks a scroll bar across, one with nothing to scroll, and the limits it keeps.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

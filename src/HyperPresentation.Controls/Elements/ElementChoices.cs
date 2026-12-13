@@ -61,7 +61,7 @@ internal static class ElementChoices
 
             case Pager pager:
             {
-                ChoicePainter.Pager(pass, look, bounds, pager.Page, pager.PageCount, pager.HoverSlot, state);
+                ChoicePainter.Pager(pass, look, bounds, new(pager.Page, pager.PageCount, pager.HoverSlot, pager.PageTexts), state);
                 return true;
             }
 
