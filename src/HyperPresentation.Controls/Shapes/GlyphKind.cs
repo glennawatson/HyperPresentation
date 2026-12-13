@@ -45,4 +45,7 @@ public enum GlyphKind
 
     /// <summary>The outline of a five-pointed star, as on a rating not reached.</summary>
     StarOutline = 11,
+
+    /// <summary>A square with a round hole, drawn in the colour behind a picture to show the picture as a circle.</summary>
+    CircleMask = 12,
 }

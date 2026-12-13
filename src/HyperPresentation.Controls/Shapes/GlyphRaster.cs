@@ -76,7 +76,7 @@ internal static class GlyphRaster
         Outline(key.Kind, key.Size, Math.Max(1, key.Stroke), path);
 
         // The strokes of one glyph overlap where they meet, and the non-zero rule fills the overlap once.
-        RenderTargetShapes.Fill(target, path, key.Color, ImageFillRule.NonZero);
+        RenderTargetShapes.Fill(target, path, key.Color, key.Kind == GlyphKind.CircleMask ? ImageFillRule.EvenOdd : ImageFillRule.NonZero);
         return true;
     }
 
@@ -96,6 +96,15 @@ internal static class GlyphRaster
         if (kind is GlyphKind.Star or GlyphKind.StarOutline)
         {
             Star(kind == GlyphKind.Star, size, width, path);
+            return;
+        }
+
+        if (kind == GlyphKind.CircleMask)
+        {
+            // The even-odd rule leaves the square's corners outside the circle.
+            ReadOnlySpan<Vector2> square = [Vector2.Zero, new(size, 0), new(size, size), new(0, size)];
+            _ = path.AddPolygon(square);
+            _ = path.AddEllipse(new(Middle * size, Middle * size), new(Middle * size, Middle * size));
             return;
         }
 

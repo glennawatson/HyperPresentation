@@ -55,19 +55,21 @@ internal static class ElementKinds
         ImageView image => ElementImages.Measure(image),
         Canvas => ElementCanvases.Measure(look),
         SheetView => ElementSheets.Measure(look),
-        _ => ElementChoices.Measure(look, element),
+        _ => ElementChoices.Measure(look, element) ?? ElementTokens.Measure(look, element),
     };
 
     /// <summary>Gets whether an element of a kind kept here stretches across a column.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool Stretches(IElement element) => element is InfoBar or IRowView or Canvas or SheetView or Meter or EmptyState || ElementChoices.Stretches(element);
+    internal static bool Stretches(IElement element) => element is InfoBar or IRowView or Canvas or SheetView or Meter or EmptyState
+        || ElementChoices.Stretches(element) || ElementTokens.Stretches(element);
 
     /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static bool TakesKeyboard(IElement element) => KeyboardKinds.Contains(element.GetType()) || element is Canvas { IsFocusable: true } or SheetView || ElementChoices.Owns(element);
+    internal static bool TakesKeyboard(IElement element) => KeyboardKinds.Contains(element.GetType()) || element is Canvas { IsFocusable: true } or SheetView
+        || ElementChoices.Owns(element) || ElementTokens.TakesKeyboard(element);
 
     /// <summary>Draws an element of a kind kept here.</summary>
     /// <param name="pass">The frame.</param>
@@ -119,7 +121,7 @@ internal static class ElementKinds
 
             default:
             {
-                if (!ElementFeedback.Draw(pass, look, element, state) && !ElementChoices.Draw(pass, look, element, state))
+                if (!ElementFeedback.Draw(pass, look, element, state) && !ElementChoices.Draw(pass, look, element, state) && !ElementTokens.Draw(pass, look, element, state))
                 {
                     DrawInput(pass, host, element, state);
                 }
@@ -281,7 +283,7 @@ internal static class ElementKinds
         DatePicker picker => ElementDates.Key(host, picker, key, held),
         TimePicker time => ElementTimes.Key(host, time, key),
         ColorPicker colors => ElementColors.Key(colors, key),
-        _ => ElementChoices.Key(element, key),
+        _ => ElementChoices.Key(element, key) || ElementTokens.Key(element, key),
     };
 
     /// <summary>Lets an element of a kind kept here take typed text.</summary>
@@ -340,7 +342,7 @@ internal static class ElementKinds
 
         if (element is not SegmentedControl segments)
         {
-            return ElementChoices.Hover(host.Look, element, x);
+            return ElementChoices.Hover(host.Look, element, x) || ElementTokens.Hover(host.Look, element, x);
         }
 
         var segment = SegmentPainter.SegmentAt(segments.Bounds, segments.Items.Count, x);
@@ -381,6 +383,7 @@ internal static class ElementKinds
         else
         {
             ElementChoices.Leave(element);
+            ElementTokens.Leave(element);
         }
     }
 
@@ -409,8 +412,14 @@ internal static class ElementKinds
         SplitView => AccessibleRole.SplitPane,
         Canvas canvas => canvas.Role,
         SheetView => AccessibleRole.Document,
-        _ => ElementFeedback.RoleOf(element) ?? ElementChoices.RoleOf(element),
+        _ => FamilyRole(element),
     };
+
+    /// <summary>Gets the role of an element the feedback, chooser or token families keep.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The role, or <see langword="null"/>.</returns>
+    internal static AccessibleRole? FamilyRole(IElement element) =>
+        ElementFeedback.RoleOf(element) ?? ElementChoices.RoleOf(element) ?? ElementTokens.RoleOf(element);
 
     /// <summary>Gets the name a reader speaks for an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
@@ -435,7 +444,7 @@ internal static class ElementKinds
         ImageView image => image.Description,
         Canvas canvas => canvas.Label,
         SheetView sheets => sheets.Label,
-        _ => ElementFeedback.NameOf(element) ?? ElementChoices.NameOf(element),
+        _ => ElementFeedback.NameOf(element) ?? ElementChoices.NameOf(element) ?? ElementTokens.NameOf(element),
     };
 
     /// <summary>Gets the value a reader follows for an element of a kind kept here.</summary>
@@ -468,7 +477,7 @@ internal static class ElementKinds
         Expander or MenuButton => AccessibleStates.Expandable,
         SplitView { IsStacked: true } => AccessibleStates.Vertical,
         SplitView => AccessibleStates.Horizontal,
-        _ => ElementChoices.StatesOf(element),
+        _ => ElementChoices.StatesOf(element) | ElementTokens.StatesOf(element),
     };
 
     /// <summary>Gets the actions of an element of a kind kept here.</summary>
@@ -476,8 +485,8 @@ internal static class ElementKinds
     /// <returns>The actions, or <see langword="null"/>.</returns>
     internal static string[]? Actions(IElement element) => element switch
     {
-        Switch => ActionSets.Toggle,
-        Link or ToolButton => ActionSets.Click,
+        Switch or Tag { IsCheckable: true } => ActionSets.Toggle,
+        Link or ToolButton or Tag { IsRemovable: true } => ActionSets.Click,
         Expander { IsExpanded: true } => ActionSets.Collapse,
         Expander => ActionSets.Expand,
         _ => null,
@@ -492,6 +501,8 @@ internal static class ElementKinds
         Link link => Do(link.Click),
         ToolButton tool => Do(tool.Click),
         Expander expander => Do(expander.Toggle),
+        Tag { IsCheckable: true } tag => Do(tag.Toggle),
+        Tag { IsRemovable: true } tag => Do(tag.Remove),
         _ => false,
     };
 
@@ -564,7 +575,7 @@ internal static class ElementKinds
             default:
             {
                 // Other kinds act on the press, or not at all.
-                _ = ElementChoices.Click(host.Look, element, x, y);
+                _ = ElementChoices.Click(host.Look, element, x, y) || ElementTokens.Click(host.Look, element, x);
                 break;
             }
         }

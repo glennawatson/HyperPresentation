@@ -450,6 +450,50 @@
         }
       }
     },
+    "Avatar": {
+      "description": "A person or account shown as a circle: their picture, or without one the initials of their name on a colour picked from the name, so the same name always has the same colour.",
+      "properties": {
+        "contextMenu": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "image": {
+          "$ref": "#/$defs/binding",
+          "description": "The person's picture, or null to show their initials."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "text": {
+          "$ref": "#/$defs/text",
+          "description": "The person's name, which gives the initials and the name a screen reader speaks."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
     "Badge": {
       "description": "A small rounded mark with a count or a word, such as \"3\" unread or \"New\", in the colour of its kind.",
       "properties": {
@@ -639,6 +683,7 @@
                 "minus",
                 "star",
                 "starOutline",
+                "circleMask",
                 "none"
               ]
             },
@@ -1534,6 +1579,7 @@
                 "minus",
                 "star",
                 "starOutline",
+                "circleMask",
                 "none"
               ]
             },
@@ -1942,6 +1988,7 @@
                 "minus",
                 "star",
                 "starOutline",
+                "circleMask",
                 "none"
               ]
             },
@@ -2661,6 +2708,7 @@
                 "minus",
                 "star",
                 "starOutline",
+                "circleMask",
                 "none"
               ]
             },
@@ -2807,6 +2855,7 @@
                 "minus",
                 "star",
                 "starOutline",
+                "circleMask",
                 "none"
               ]
             },
@@ -4011,6 +4060,65 @@
         }
       }
     },
+    "Skeleton": {
+      "description": "Still grey shapes where content will be while it loads: lines of text, a block or a circle. It does not shimmer or pulse, so it draws no attention, and a screen reader hears that the content is loading.",
+      "properties": {
+        "contextMenu": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "lines": {
+          "$ref": "#/$defs/integer",
+          "description": "The lines of a text skeleton, from 1 to 20."
+        },
+        "shape": {
+          "oneOf": [
+            {
+              "enum": [
+                "text",
+                "block",
+                "circle"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The shape of the content it stands in for."
+        },
+        "text": {
+          "$ref": "#/$defs/text",
+          "description": "What is loading, for screen readers, such as \"Loading comments\"."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
     "Slider": {
       "description": "A level chosen along a groove, between a least and a most value, in steps.",
       "properties": {
@@ -4699,6 +4807,66 @@
         }
       }
     },
+    "Tag": {
+      "description": "A short word in a rounded box, such as a label on a file or a filter. A checkable tag turns on and off like a check box, and a removable one shows a cross that removes it; Delete or Backspace removes it from the keyboard.",
+      "properties": {
+        "contextMenu": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "checkedChanged": {
+          "$ref": "#/$defs/signal",
+          "description": "The changes the user makes to a checkable tag, with the new value."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isCheckable": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether a click turns the tag on and off."
+        },
+        "isChecked": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether a checkable tag is on. Setting it from code signals nothing."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isRemovable": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the tag shows a cross that removes it."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "removed": {
+          "$ref": "#/$defs/signal",
+          "description": "A signal each time the user removes the tag. The app takes it away; the tag stays until then."
+        },
+        "text": {
+          "$ref": "#/$defs/text",
+          "description": "The word."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
     "TextField": {
       "description": "A one-line text field.",
       "properties": {
@@ -5038,6 +5206,7 @@
                 "minus",
                 "star",
                 "starOutline",
+                "circleMask",
                 "none"
               ]
             },
@@ -5292,6 +5461,7 @@
             {
               "enum": [
                 "Accordion",
+                "Avatar",
                 "Badge",
                 "Breadcrumb",
                 "BusyIndicator",
@@ -5336,6 +5506,7 @@
                 "SegmentedControl",
                 "Separator",
                 "SheetView",
+                "Skeleton",
                 "Slider",
                 "Spacer",
                 "SplitView",
@@ -5344,6 +5515,7 @@
                 "TabPage",
                 "TabView",
                 "Table",
+                "Tag",
                 "TextField",
                 "TileView",
                 "TimePicker",
@@ -5375,6 +5547,18 @@
           },
           "then": {
             "$ref": "#/$defs/Accordion"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Avatar"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Avatar"
           }
         },
         {
@@ -5909,6 +6093,18 @@
           "if": {
             "properties": {
               "type": {
+                "const": "Skeleton"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Skeleton"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "Slider"
               }
             }
@@ -5999,6 +6195,18 @@
           },
           "then": {
             "$ref": "#/$defs/Table"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Tag"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Tag"
           }
         },
         {

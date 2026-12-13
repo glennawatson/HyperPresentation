@@ -44,6 +44,9 @@ public sealed class PublicMemberFuzzTests
     /// <summary>Why the layout members are left to their own test.</summary>
     private const string SheetLayoutTest = "Takes a sheet source; SheetLayoutFuzzTests lays out sheets of any sizes and arrangements through it and checks the result.";
 
+    /// <summary>The largest side of a surface made for a call.</summary>
+    private const int SurfaceSide = 64;
+
     /// <summary>An argument the frame of each call supplies.</summary>
     private enum FrameArgument
     {
@@ -121,7 +124,6 @@ public sealed class PublicMemberFuzzTests
             [typeof(Sheets.NeighbourPagePreparer)] = SheetViewTest,
             [typeof(Sheets.RenderRequest)] = SheetViewTest,
             [typeof(Sheets.RenderScheduler)] = SheetViewTest,
-            [typeof(Sheets.RenderedTile)] = SheetViewTest,
             [typeof(Sheets.SheetFrame)] = SheetViewTest,
             [typeof(Sheets.SheetRenderer)] = SheetViewTest,
         };
@@ -171,6 +173,9 @@ public sealed class PublicMemberFuzzTests
     {
         _ when type == typeof(IFramePass) => Gen.Const((object?)FrameArgument.Pass),
         _ when type == typeof(ShapeCache) => Gen.Const((object?)FrameArgument.Shapes),
+        _ when type == typeof(Core.Rendering.IRenderSurface) => Gen.Frequency(
+            (FuzzCounts.Rare, Gen.Const((object?)null)),
+            (FuzzCounts.Common, Gen.Select(Gen.Int[1, SurfaceSide], Gen.Int[1, SurfaceSide], static (width, height) => (object?)new SurfaceArgument(width, height)))),
         _ when type == typeof(ControlLook) => Gen.Select(Palettes(depth), Gen.Bool, static (palette, still) => (object?)new LookArgument(palette, still)),
         _ when type == typeof(System.Text.Rune) =>
             Gen.Int[0, char.MaxValue].Select(static value => (object?)(System.Text.Rune.IsValid(value) ? new System.Text.Rune(value) : System.Text.Rune.ReplacementChar)),
@@ -200,6 +205,9 @@ public sealed class PublicMemberFuzzTests
         /// <summary>The frame's pass.</summary>
         private readonly IFramePass _pass;
 
+        /// <summary>The surfaces made for the call, let go with the frame.</summary>
+        private readonly List<Core.Rendering.IRenderSurface> _surfaces = [];
+
         /// <summary>Initializes a new instance of the <see cref="FrameScope"/> class.</summary>
         public FrameScope() => _pass = _frame.Backend.BeginFrame();
 
@@ -209,6 +217,7 @@ public sealed class PublicMemberFuzzTests
             FrameArgument.Pass => _pass,
             FrameArgument.Shapes => _frame.Shapes,
             LookArgument look => new ControlLook(look.Palette, ControlMetrics.Default, _frame.Shapes, new BlockTextPainter()) { ReduceMotion = look.HoldStill },
+            SurfaceArgument size => Keep(_frame.Shapes.Surfaces.Create(size.Width, size.Height)),
             _ => argument,
         };
 
@@ -216,9 +225,28 @@ public sealed class PublicMemberFuzzTests
         public void Dispose()
         {
             _pass.Dispose();
+            foreach (var surface in _surfaces)
+            {
+                surface.Dispose();
+            }
+
             _frame.Dispose();
         }
+
+        /// <summary>Keeps a surface to let go of with the frame.</summary>
+        /// <param name="surface">The surface just made.</param>
+        /// <returns>The same surface, for the call.</returns>
+        private Core.Rendering.IRenderSurface Keep(Core.Rendering.IRenderSurface surface)
+        {
+            _surfaces.Add(surface);
+            return surface;
+        }
     }
+
+    /// <summary>A surface to make on the frame's backend for the call.</summary>
+    /// <param name="Width">The width in pixels.</param>
+    /// <param name="Height">The height in pixels.</param>
+    private sealed record SurfaceArgument(int Width, int Height);
 
     /// <summary>A look to build around the frame of the call.</summary>
     /// <param name="Palette">The colours.</param>
