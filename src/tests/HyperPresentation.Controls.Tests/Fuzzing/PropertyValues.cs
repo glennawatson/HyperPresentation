@@ -89,6 +89,9 @@ internal static class PropertyValues
     /// <summary>Gets points on and off sheets, with any coordinates.</summary>
     internal static Gen<SheetPoint> SheetPoints { get; } = Gen.Select(Gen.Int[-1, ListLength], Double, Double, static (sheet, x, y) => new SheetPoint(sheet, x, y));
 
+    /// <summary>Gets spans between any two points, finished or not.</summary>
+    internal static Gen<SheetSpan> SheetSpans { get; } = Gen.Select(SheetPoints, SheetPoints, Gen.Bool, static (start, end, finished) => new SheetSpan(start, end, finished));
+
     /// <summary>Gets marks of every kind, on sheets that may not exist, with any size, or null.</summary>
     internal static Gen<SheetMark[]?> Marks { get; } = FuzzValues.OrNull(
         Gen.Select(Gen.Int[-1, ListLength], Rects, Gen.Enum<SheetMarkKind>(), static (sheet, area, kind) => new SheetMark(sheet, area.X, area.Y, area.Width, area.Height, kind))

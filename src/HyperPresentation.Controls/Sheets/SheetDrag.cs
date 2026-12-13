@@ -18,4 +18,7 @@ public enum SheetDrag
 
     /// <summary>The sheets, by a grab.</summary>
     Sheets = 3,
+
+    /// <summary>The end of a span chosen over the sheets, such as selected text or an area to zoom to.</summary>
+    Choose = 4,
 }

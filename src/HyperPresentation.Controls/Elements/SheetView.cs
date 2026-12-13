@@ -40,6 +40,9 @@ public sealed partial class SheetView
     /// <summary>Signals each point a context menu is asked for, before it opens.</summary>
     private readonly Signal<SheetPoint> _contextRequested = new();
 
+    /// <summary>Signals each span the user drags over the sheets while choosing.</summary>
+    private readonly Signal<SheetSpan> _spanChosen = new();
+
     /// <summary>Follows the renderer's finished tiles.</summary>
     private IDisposable? _arrivals;
 
@@ -121,6 +124,13 @@ public sealed partial class SheetView
         }
     } = SheetTone.None;
 
+    /// <summary>Gets or sets what a drag with the main button does: move the sheets, or choose a span over them.</summary>
+    public SheetPointerMode PointerMode
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
     /// <summary>Gets or sets how the sheets are set out.</summary>
     public SheetArrangement Arrangement
     {
@@ -189,6 +199,15 @@ public sealed partial class SheetView
     /// the menu opens so a view model can fill the menu for what is under the point. A point beside the sheets is on no sheet.
     /// </summary>
     public IObservable<SheetPoint> ContextRequested => _contextRequested;
+
+    /// <summary>
+    /// Gets the spans the user drags while <see cref="PointerMode"/> chooses: one as the pointer moves, then a finished one when the
+    /// button is let go. A press and release in one place is a click instead.
+    /// </summary>
+    public IObservable<SheetSpan> SpanChosen => _spanChosen;
+
+    /// <summary>Gets the point a drag that chooses started on.</summary>
+    public SheetPoint ChooseStart { get; internal set; }
 
     /// <summary>Gets the layout of the sheets, made again in place as the zoom, the arrangement or the width changes.</summary>
     public SheetLayout Layout { get; } = new();
@@ -316,6 +335,18 @@ public sealed partial class SheetView
         _clicked.OnNext(point);
     }
 
+    /// <summary>Signals a span the user drags over the sheets.</summary>
+    /// <param name="span">The span.</param>
+    public void Chose(SheetSpan span)
+    {
+        if (!IsEnabled)
+        {
+            return;
+        }
+
+        _spanChosen.OnNext(span);
+    }
+
     /// <summary>Signals that a context menu is asked for at a point, before it opens.</summary>
     /// <param name="point">The point, on a sheet or beside them.</param>
     public void AskContextAt(SheetPoint point)
@@ -353,5 +384,7 @@ public sealed partial class SheetView
         _clicked.Dispose();
         _contextRequested.OnCompleted();
         _contextRequested.Dispose();
+        _spanChosen.OnCompleted();
+        _spanChosen.Dispose();
     }
 }

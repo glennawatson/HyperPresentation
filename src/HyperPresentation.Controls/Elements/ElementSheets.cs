@@ -593,7 +593,9 @@ public static class ElementSheets
         }
         else if (view.Overlay?.Handle(windowEvent, PointAt(view, x, y)) != true)
         {
-            view.Dragging = SheetDrag.Sheets;
+            var choosing = view.PointerMode == SheetPointerMode.Choose;
+            view.Dragging = choosing ? SheetDrag.Choose : SheetDrag.Sheets;
+            view.ChooseStart = choosing ? PointAt(view, x, y) : default;
         }
 
         view.DragX = x;
@@ -652,6 +654,12 @@ public static class ElementSheets
                 return true;
             }
 
+            case SheetDrag.Choose:
+            {
+                view.Chose(new(view.ChooseStart, PointAt(view, windowEvent.X, windowEvent.Y), false));
+                return true;
+            }
+
             case SheetDrag.Down:
             {
                 var bar = BarDown(look, view);
@@ -694,22 +702,42 @@ public static class ElementSheets
 
         if (view.Dragging != SheetDrag.None)
         {
-            // A drag of the sheets that never left the press is a click on the point under it.
-            var still = view.Dragging == SheetDrag.Sheets
-                && Math.Abs(windowEvent.X - view.DragX) <= ClickSlop
-                && Math.Abs(windowEvent.Y - view.DragY) <= ClickSlop;
+            // A drag of or over the sheets that never left the press is a click on the point under it; a drag that chose ends its span.
+            var dragged = view.Dragging;
+            var still = Math.Abs(windowEvent.X - view.DragX) <= ClickSlop && Math.Abs(windowEvent.Y - view.DragY) <= ClickSlop;
+            var at = PointAt(view, windowEvent.X, windowEvent.Y);
             view.Dragging = SheetDrag.None;
             view.Invalidate(false);
-            if (still)
-            {
-                view.Clicked(PointAt(view, windowEvent.X, windowEvent.Y));
-            }
-
+            Ended(view, dragged, still, at);
             return true;
         }
 
         _ = view.Overlay?.Handle(windowEvent, PointAt(view, windowEvent.X, windowEvent.Y));
         return true;
+    }
+
+    /// <summary>Signals what a drag of or over the sheets came to: a click where it never moved, or the finished span it chose.</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="dragged">What the drag moved.</param>
+    /// <param name="still">Whether the pointer stayed where it was pressed.</param>
+    /// <param name="at">The point under the release.</param>
+    private static void Ended(SheetView view, SheetDrag dragged, bool still, SheetPoint at)
+    {
+        if (dragged is not (SheetDrag.Sheets or SheetDrag.Choose))
+        {
+            return;
+        }
+
+        if (still)
+        {
+            view.Clicked(at);
+            return;
+        }
+
+        if (dragged == SheetDrag.Choose)
+        {
+            view.Chose(new(view.ChooseStart, at, true));
+        }
     }
 
     /// <summary>Gets a scroll bar's thumb.</summary>

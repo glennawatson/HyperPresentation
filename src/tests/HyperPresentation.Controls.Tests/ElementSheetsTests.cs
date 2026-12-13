@@ -48,6 +48,9 @@ public sealed class ElementSheetsTests
     /// <summary>Half, to find the middle of a box.</summary>
     private const double Half = 0.5;
 
+    /// <summary>A quarter, to find a point above the middle of a box.</summary>
+    private const double Quarter = 0.25;
+
     /// <summary>A tolerance for zooms that should be equal.</summary>
     private const double Tight = 0.01;
 
@@ -439,6 +442,39 @@ public sealed class ElementSheetsTests
 
         await Assert.That(expected.IsOnSheet).IsTrue();
         await Assert.That(clicks).IsEquivalentTo([expected], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    /// <summary>
+    /// Verifies that while choosing, a drag signals its span as it moves and finished when let go without scrolling, and a press and
+    /// release in one place is a click with no span.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Choose_SignalsTheSpanInsteadOfScrolling()
+    {
+        using var fixture = new SheetViewFixture(Sheets);
+        var view = fixture.View;
+        view.PointerMode = SheetPointerMode.Choose;
+        var spans = new List<SheetSpan>();
+        var clicks = new List<SheetPoint>();
+        using var spanWatch = view.SpanChosen.SubscribeSafe(spans.Add);
+        using var clickWatch = view.SheetClicked.SubscribeSafe(clicks.Add);
+        var bounds = view.Bounds;
+        var x = (int)(bounds.X + (bounds.Width * Half));
+        var top = (int)(bounds.Y + (bounds.Height * Quarter));
+        var bottom = (int)(bounds.Y + (bounds.Height * Half));
+        var start = ElementSheets.PointAt(view, x, top);
+        var end = ElementSheets.PointAt(view, x, bottom);
+
+        _ = fixture.Down(x, top);
+        _ = fixture.Send(WindowEventKind.PointerMoved, x, bottom, 0, KeyModifiers.None);
+        _ = fixture.Up(x, bottom);
+        _ = fixture.Down(x, top);
+        _ = fixture.Up(x, top);
+
+        await Assert.That(view.ScrollY).IsEqualTo(0);
+        await Assert.That(spans).IsEquivalentTo([new SheetSpan(start, end, false), new SheetSpan(start, end, true)], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(clicks).IsEquivalentTo([start]);
     }
 
     /// <summary>Verifies that the overlay sees keys first and a key it takes scrolls nothing.</summary>

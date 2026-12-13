@@ -1146,9 +1146,11 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `label` | text | What screen readers call the view, such as the document's title. |
 | `marks` | binding to SheetMark[] | The areas drawn over the sheets, such as the matches of a search, in any order. |
 | `overlay` | binding to ISheetOverlay | What the app draws over the sheets and how it takes the pointer on them, or null. |
+| `pointerMode` | `pan`, `choose` | What a drag with the main button does: move the sheets, or choose a span over them. |
 | `renderer` | binding to SheetRenderer | The renderer whose threads and cache the view's tiles come from. The app owns it and disposes it after the view. |
 | `sheetClicked` | signal of SheetPoint | The points on sheets the user clicks without dragging, in sheet units from the sheet's top left corner. |
 | `source` | binding to ISheetSource | The sheets shown, or null for none. A new source starts at its first sheet. |
+| `spanChosen` | signal of SheetSpan | The spans the user drags while PointerMode chooses: one as the pointer moves, then a finished one when the button is let go. A press and release in one place is a click instead. |
 | `tone` | binding to SheetTone | The paper and ink the sheets are rendered in. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |

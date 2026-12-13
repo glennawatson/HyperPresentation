@@ -5633,6 +5633,20 @@
           "$ref": "#/$defs/binding",
           "description": "What the app draws over the sheets and how it takes the pointer on them, or null."
         },
+        "pointerMode": {
+          "oneOf": [
+            {
+              "enum": [
+                "pan",
+                "choose"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "What a drag with the main button does: move the sheets, or choose a span over them."
+        },
         "renderer": {
           "$ref": "#/$defs/binding",
           "description": "The renderer whose threads and cache the view's tiles come from. The app owns it and disposes it after the view."
@@ -5644,6 +5658,10 @@
         "source": {
           "$ref": "#/$defs/binding",
           "description": "The sheets shown, or null for none. A new source starts at its first sheet."
+        },
+        "spanChosen": {
+          "$ref": "#/$defs/signal",
+          "description": "The spans the user drags while PointerMode chooses: one as the pointer moves, then a finished one when the button is let go. A press and release in one place is a click instead."
         },
         "tone": {
           "$ref": "#/$defs/binding",
