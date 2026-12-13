@@ -19,7 +19,7 @@ namespace HyperPresentation.Controls.Generator;
 internal static class InteractionReader
 {
     /// <summary>The layout member that lists the interactions.</summary>
-    internal const string Key = "interactions";
+    internal const string InteractionsKey = "interactions";
 
     /// <summary>The interaction member that asks for the file chooser instead of a view.</summary>
     private const string FilesKey = "files";
@@ -81,7 +81,7 @@ internal static class InteractionReader
         var start = json.Span;
         if (context.ViewModel is null)
         {
-            context.Report(Diagnostics.NoViewModel, start, Key);
+            context.Report(Diagnostics.NoViewModel, start, InteractionsKey);
             json.Skip();
             return;
         }

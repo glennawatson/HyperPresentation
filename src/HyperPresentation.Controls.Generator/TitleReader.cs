@@ -10,7 +10,7 @@ namespace HyperPresentation.Controls.Generator;
 internal static class TitleReader
 {
     /// <summary>The layout member that binds the window title.</summary>
-    internal const string Key = "title";
+    internal const string TitleKey = "title";
 
     /// <summary>Reads the title binding.</summary>
     /// <param name="context">The reading.</param>
@@ -21,7 +21,7 @@ internal static class TitleReader
         var start = json.Span;
         if (context.ViewModel is null)
         {
-            context.Report(Diagnostics.NoViewModel, start, Key);
+            context.Report(Diagnostics.NoViewModel, start, TitleKey);
             json.Skip();
             return;
         }

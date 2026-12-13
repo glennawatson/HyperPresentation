@@ -17,7 +17,7 @@ namespace HyperPresentation.Controls.Generator;
 internal static class TranslateReader
 {
     /// <summary>The layout member that names the translation.</summary>
-    internal const string Key = "translate";
+    internal const string TranslateKey = "translate";
 
     /// <summary>The analyzer config key of the project property that names the translation for every layout.</summary>
     internal const string Property = "build_property.HyperPresentationTranslate";
@@ -101,5 +101,5 @@ internal static class TranslateReader
     /// <param name="name">What the layout or project names.</param>
     /// <returns>The message.</returns>
     private static string Wanted(string name) =>
-        $"\"{Key}\" names {name}, which is not a public static method, as Namespace.Type.Method, that takes a string and gives IObservable<string>";
+        $"\"{TranslateKey}\" names {name}, which is not a public static method, as Namespace.Type.Method, that takes a string and gives IObservable<string>";
 }

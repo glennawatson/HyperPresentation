@@ -149,23 +149,23 @@ public static class PortalFileChooser
 
     /// <summary>Writes an option that holds a string.</summary>
     /// <param name="writer">The writer, inside the options.</param>
-    /// <param name="key">The option.</param>
+    /// <param name="option">The option's name.</param>
     /// <param name="value">Its value.</param>
-    private static void WriteStringOption(ref DBusMessageWriter writer, string key, string value)
+    private static void WriteStringOption(ref DBusMessageWriter writer, string option, string value)
     {
         writer.WriteDictionaryEntryStart();
-        writer.WriteString(key);
+        writer.WriteString(option);
         writer.WriteVariantString(value);
     }
 
     /// <summary>Writes an option that holds a boolean.</summary>
     /// <param name="writer">The writer, inside the options.</param>
-    /// <param name="key">The option.</param>
+    /// <param name="option">The option's name.</param>
     /// <param name="value">Its value.</param>
-    private static void WriteBoolOption(ref DBusMessageWriter writer, string key, bool value)
+    private static void WriteBoolOption(ref DBusMessageWriter writer, string option, bool value)
     {
         writer.WriteDictionaryEntryStart();
-        writer.WriteString(key);
+        writer.WriteString(option);
         writer.WriteVariantBool(value);
     }
 

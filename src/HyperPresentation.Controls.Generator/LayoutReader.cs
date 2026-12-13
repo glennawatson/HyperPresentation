@@ -31,7 +31,7 @@ internal static class LayoutReader
     private const string SchemaKey = "$schema";
 
     /// <summary>The members read before the root, each as it comes.</summary>
-    private static readonly string[] HeadKeys = [ClassKey, ViewModelKey, TranslateReader.Key];
+    private static readonly string[] HeadKeys = [ClassKey, ViewModelKey, TranslateReader.TranslateKey];
 
     /// <summary>Reads a layout for the generator, which reports nothing.</summary>
     /// <param name="file">The layout file.</param>
@@ -161,7 +161,7 @@ internal static class LayoutReader
             return;
         }
 
-        if (json.Is(InteractionReader.Key) || json.Is(TitleReader.Key))
+        if (json.Is(InteractionReader.InteractionsKey) || json.Is(TitleReader.TitleKey))
         {
             ReadViewModelMember(context, json, head);
             return;
@@ -243,8 +243,8 @@ internal static class LayoutReader
     private static void ReadViewModelMember(LayoutContext context, LayoutStream json, LayoutHead head)
     {
         var nameSpan = json.Span;
-        var interactions = json.Is(InteractionReader.Key);
-        var name = interactions ? InteractionReader.Key : TitleReader.Key;
+        var interactions = json.Is(InteractionReader.InteractionsKey);
+        var name = interactions ? InteractionReader.InteractionsKey : TitleReader.TitleKey;
         _ = json.Read();
         if (context.ViewModel is null && head.ViewModelUser.Length == 0)
         {
