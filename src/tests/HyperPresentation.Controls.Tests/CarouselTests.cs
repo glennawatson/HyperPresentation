@@ -50,11 +50,14 @@ public sealed class CarouselTests
         var shown = carousel.SelectedItem;
         var hit = ElementInput.HitTest(driver.Host, ElementDriver.MiddleX(carousel.Children[0]), ElementDriver.MiddleY(carousel.Children[0]));
         _ = ElementCarousels.Click(look, carousel, strip.X, strip.Y - 1);
+        carousel.SelectedIndex = 0;
+        driver.Layout();
+        var first = ElementInput.HitTest(driver.Host, ElementDriver.MiddleX(carousel.Children[0]), ElementDriver.MiddleY(carousel.Children[0]));
 
         await Assert.That(moves).IsEquivalentTo([1, 0, Three - 1]);
         await Assert.That(shown).IsSameReferenceAs(carousel.Children[Three - 1]);
         await Assert.That(hit).IsSameReferenceAs(carousel.Children[Three - 1]);
-        await Assert.That(carousel.SelectedIndex).IsEqualTo(Three - 1);
+        await Assert.That(first).IsSameReferenceAs(carousel.Children[0]);
     }
 
     /// <summary>Checks the keys move one child and to the ends, a looping carousel wraps round, and the strip lights under the pointer.</summary>

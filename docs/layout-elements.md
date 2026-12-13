@@ -979,6 +979,24 @@ A score out of a few stars, such as a review. A click or the arrow keys choose t
 | `valueChanged` | signal of int | The scores the user chooses. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
+## RichLabel
+
+A paragraph that wraps to its width, with **strong** text, `code` in the fixed-width face and [links](target); a backslash shows the next character as it is. A click, or Enter or Space on the link the keyboard is on, signals the link's target through LinkActivated. Tab visits each link before it leaves the paragraph.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `linkActivated` | signal of string | The targets of the links the user opens. |
+| `text` | text | The marked text. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
 ## Row
 
 A panel that lays its children out start to end.

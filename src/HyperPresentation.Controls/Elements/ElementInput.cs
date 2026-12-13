@@ -517,7 +517,7 @@ public static class ElementInput
     /// <returns><see langword="true"/> when a shortcut field or a menu used the key.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool FirstKey(ElementHost host, Key key, KeyModifiers held) =>
-        ElementShortcuts.Record(host, key, held) || ElementRangeSliders.Tab(host, key, held) || MenuKey(host, key, held);
+        ElementShortcuts.Record(host, key, held) || ElementRangeSliders.Tab(host, key, held) || ElementRichLabels.Tab(host, key, held) || MenuKey(host, key, held);
 
     /// <summary>Opens the context menu for the Menu key or Shift+F10, the menu bar for F10, and chooses the menu item whose shortcut a Control or Alt key is.</summary>
     /// <param name="host">The host.</param>
@@ -550,6 +550,7 @@ public static class ElementInput
 
         var moved = MoveFocus(host, backwards);
         ElementRangeSliders.Entered(host.Focused, backwards);
+        ElementRichLabels.Entered(host.Focused, backwards);
         return moved;
     }
 

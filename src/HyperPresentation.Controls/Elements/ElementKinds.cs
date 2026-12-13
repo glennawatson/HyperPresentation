@@ -65,14 +65,14 @@ internal static class ElementKinds
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     internal static bool Stretches(IElement element) => element is InfoBar or IRowView or Canvas or SheetView or Meter or EmptyState
-        || ElementChoices.Stretches(element) || ElementTokens.Stretches(element) || ElementRangeSliders.Owns(element);
+        || ElementChoices.Stretches(element) || ElementTokens.Stretches(element) || ElementRangeSliders.Owns(element) || ElementRichLabels.Owns(element);
 
     /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static bool TakesKeyboard(IElement element) => KeyboardKinds.Contains(element.GetType()) || element is Canvas { IsFocusable: true } or SheetView
-        || ElementChoices.Owns(element) || ElementTokens.TakesKeyboard(element) || ElementStepIndicators.Owns(element);
+        || ElementChoices.Owns(element) || ElementTokens.TakesKeyboard(element) || ElementStepIndicators.Owns(element) || ElementRichLabels.TakesKeyboard(element);
 
     /// <summary>Draws an element of a kind kept here.</summary>
     /// <param name="pass">The frame.</param>
@@ -126,7 +126,7 @@ internal static class ElementKinds
             {
                 if (!ElementFeedback.Draw(pass, look, element, state) && !ElementChoices.Draw(pass, look, element, state) && !ElementTokens.Draw(pass, look, element, state)
                     && !ElementShortcuts.Draw(pass, host, element, state) && !ElementStepIndicators.Draw(pass, look, element, state)
-                    && !ElementRangeSliders.Draw(pass, look, element, state))
+                    && !ElementRangeSliders.Draw(pass, look, element, state) && !ElementRichLabels.Draw(pass, look, element, state))
                 {
                     DrawInput(pass, host, element, state);
                 }
@@ -288,7 +288,8 @@ internal static class ElementKinds
         DatePicker picker => ElementDates.Key(host, picker, key, held),
         TimePicker time => ElementTimes.Key(host, time, key),
         ColorPicker colors => ElementColors.Key(colors, key),
-        _ => ElementChoices.Key(element, key) || ElementTokens.Key(element, key) || ElementStepIndicators.Key(element, key) || ElementRangeSliders.Key(element, key),
+        _ => ElementChoices.Key(element, key) || ElementTokens.Key(element, key) || ElementStepIndicators.Key(element, key) || ElementRangeSliders.Key(element, key)
+            || ElementRichLabels.Key(element, key),
     };
 
     /// <summary>Lets an element of a kind kept here take typed text.</summary>
@@ -369,7 +370,7 @@ internal static class ElementKinds
     /// <returns><see langword="true"/> when the lit part changed.</returns>
     internal static bool FamilyHover(ControlLook look, IElement element, double x, double y) =>
         ElementChoices.Hover(look, element, x) || ElementTokens.Hover(look, element, x) || ElementStepIndicators.Hover(look, element, x)
-        || ElementCarousels.Hover(look, element, x, y) || ElementRangeSliders.Hover(look, element, x);
+        || ElementCarousels.Hover(look, element, x, y) || ElementRangeSliders.Hover(look, element, x) || ElementRichLabels.Hover(look, element, x, y);
 
     /// <summary>Puts out the lit part of an element the pointer left.</summary>
     /// <param name="element">The element.</param>
@@ -402,6 +403,7 @@ internal static class ElementKinds
             ElementStepIndicators.Leave(element);
             ElementCarousels.Leave(element);
             ElementRangeSliders.Leave(element);
+            ElementRichLabels.Leave(element);
         }
     }
 
@@ -438,20 +440,21 @@ internal static class ElementKinds
     /// <returns>The role, or <see langword="null"/>.</returns>
     internal static AccessibleRole? FamilyRole(IElement element) =>
         ElementFeedback.RoleOf(element) ?? ElementChoices.RoleOf(element) ?? ElementTokens.RoleOf(element) ?? ElementShortcuts.RoleOf(element) ?? ElementStepIndicators.RoleOf(element)
-        ?? ElementCarousels.RoleOf(element) ?? ElementRangeSliders.RoleOf(element);
+        ?? ElementCarousels.RoleOf(element) ?? ElementRangeSliders.RoleOf(element) ?? ElementRichLabels.RoleOf(element);
 
     /// <summary>Gets the name a reader speaks for an element the feedback, chooser, token or shortcut families keep.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The name, or <see langword="null"/>.</returns>
     internal static string? FamilyName(IElement element) =>
-        ElementFeedback.NameOf(element) ?? ElementChoices.NameOf(element) ?? ElementTokens.NameOf(element) ?? ElementShortcuts.NameOf(element) ?? ElementStepIndicators.NameOf(element);
+        ElementFeedback.NameOf(element) ?? ElementChoices.NameOf(element) ?? ElementTokens.NameOf(element) ?? ElementShortcuts.NameOf(element) ?? ElementStepIndicators.NameOf(element)
+        ?? ElementRichLabels.NameOf(element);
 
     /// <summary>Gets the value a reader follows for an element the feedback, chooser or shortcut families keep.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The value, or <see langword="null"/>.</returns>
     internal static object? FamilyValue(IElement element) =>
         ElementFeedback.ValueOf(element) ?? ElementChoices.ValueOf(element) ?? ElementShortcuts.ValueOf(element) ?? ElementStepIndicators.ValueOf(element)
-        ?? ElementCarousels.ValueOf(element) ?? ElementRangeSliders.ValueOf(element);
+        ?? ElementCarousels.ValueOf(element) ?? ElementRangeSliders.ValueOf(element) ?? ElementRichLabels.ValueOf(element);
 
     /// <summary>Gets the name a reader speaks for an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
@@ -608,7 +611,7 @@ internal static class ElementKinds
             {
                 // Other kinds act on the press, or not at all.
                 _ = ElementChoices.Click(host.Look, element, x, y) || ElementTokens.Click(host.Look, element, x) || ElementStepIndicators.Click(host.Look, element, x)
-                    || ElementCarousels.Click(host.Look, element, x, y);
+                    || ElementCarousels.Click(host.Look, element, x, y) || ElementRichLabels.Click(host.Look, element, x, y);
                 break;
             }
         }

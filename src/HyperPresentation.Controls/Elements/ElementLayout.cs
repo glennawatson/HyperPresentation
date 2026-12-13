@@ -363,6 +363,7 @@ public static class ElementLayout
         MenuItem item => ToolButtonPainter.Measure(look, item.Text),
         IPanel panel => ElementPanels.Measure(look, panel) ?? MeasurePanel(look, panel, width),
         Label label => LabelPainter.Measure(look, label.Text, label.Kind),
+        RichLabel rich => ElementRichLabels.Measure(look, rich, width),
         Button button => ButtonPainter.Measure(look, button.Text, button.Glyph != Shapes.GlyphKind.None),
         CheckBox check => CheckPainter.Measure(look, check.Text),
         RadioButton radio => CheckPainter.Measure(look, radio.Text),

@@ -44,6 +44,7 @@ public sealed class ElementCoverageTests
             { "type": "RadioGroup", "selectedIndex": 0, "children": [ { "type": "RadioButton", "text": "Small" } ] },
             { "type": "CheckBox", "text": "All", "isIndeterminate": true },
             { "type": "NumberBox", "value": 12, "minimum": 8, "maximum": 28, "step": 2, "decimals": 0 },
+            { "type": "RichLabel", "text": "See the **guide** or run `hyper` and [read more](help)." },
             { "type": "RangeSlider", "minimum": 1, "maximum": 40, "lower": 3, "upper": 12, "showTicks": true, "isUpperActive": false },
             { "type": "SegmentedControl", "items": [ "Day", "Week" ], "selectedIndex": 1 },
             {
@@ -86,6 +87,8 @@ public sealed class ElementCoverageTests
             public System.IObservable<ImagePixels?> Cover { get; } = null!;
             public System.IObservable<System.Collections.Generic.IReadOnlyList<PropertyItem>> Settings { get; } = null!;
             public void Apply(PropertyEdit edit) { }
+            public System.IObservable<string> Help { get; } = null!;
+            public void Follow(string target) { }
             public void Read(TreeNode node) { }
             public void Order(TableSort sort) { }
             public void Activate(int row) { }
@@ -127,7 +130,8 @@ public sealed class ElementCoverageTests
                 },
                 { "type": "ImageView", "image": { "bind": "Cover" } },
                 { "type": "PropertyGrid", "properties": { "bind": "Settings" }, "edited": "Apply" },
-                { "type": "RangeSlider", "lower": { "bind": "From", "mode": "twoWay" }, "upper": { "bind": "To", "mode": "twoWay" } }
+                { "type": "RangeSlider", "lower": { "bind": "From", "mode": "twoWay" }, "upper": { "bind": "To", "mode": "twoWay" } },
+                { "type": "RichLabel", "text": { "bind": "Help" }, "linkActivated": "Follow" }
               ]
             }
             """;

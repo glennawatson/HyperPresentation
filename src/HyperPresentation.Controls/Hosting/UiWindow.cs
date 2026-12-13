@@ -299,6 +299,7 @@ public sealed class UiWindow : IDisposable
         null => PointerCursor.Arrow,
         _ when !ElementInput.IsUsable(under) => PointerCursor.Arrow,
         TextField => PointerCursor.Text,
+        RichLabel { HoverLink: >= 0 } => PointerCursor.Hand,
         Canvas canvas => CanvasCursor(host, canvas),
         SheetView { Dragging: SheetDrag.Sheets } => PointerCursor.Move,
         SplitView { IsStacked: true } => PointerCursor.ResizeDown,
