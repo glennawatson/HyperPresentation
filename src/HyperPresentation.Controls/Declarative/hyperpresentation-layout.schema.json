@@ -4546,6 +4546,104 @@
         }
       }
     },
+    "WrapPanel": {
+      "description": "A panel that places its children left to right and starts a new row when the next child does not fit, like a line of words. Each child keeps the size it asks for. Use it for chips, tags, buttons or thumbnails whose number changes.",
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "The elements inside, in order."
+        },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "padding": {
+          "$ref": "#/$defs/number",
+          "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
+        },
+        "spacing": {
+          "$ref": "#/$defs/number",
+          "description": "The space between children in device pixels, or NaN for the look's spacing."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
     "element": {
       "type": "object",
       "required": [
@@ -4611,7 +4709,8 @@
                 "TimePicker",
                 "ToolBar",
                 "ToolButton",
-                "TreeView"
+                "TreeView",
+                "WrapPanel"
               ]
             },
             {
@@ -5284,6 +5383,18 @@
           },
           "then": {
             "$ref": "#/$defs/TreeView"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "WrapPanel"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/WrapPanel"
           }
         },
         {

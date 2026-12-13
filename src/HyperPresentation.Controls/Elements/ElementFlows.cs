@@ -7,18 +7,18 @@ using HyperPresentation.Core.Layout;
 
 namespace HyperPresentation.Controls.Elements;
 
-/// <summary>Measures and places wrapped command bars without creating a new element tree.</summary>
-internal static class ElementCommandBars
+/// <summary>Measures and places panels whose children flow into rows: wrap panels, and command bars set to wrap.</summary>
+internal static class ElementFlows
 {
-    /// <summary>Gets whether commands should wrap instead of using the normal horizontal layout.</summary>
+    /// <summary>Gets whether a panel's children flow into rows instead of the normal single line.</summary>
     /// <param name="panel">The panel.</param>
     /// <returns>Whether wrapping is enabled.</returns>
-    internal static bool Wraps(IPanel panel) => panel is ToolBar { Wrap: true } or MenuBar { Wrap: true };
+    internal static bool Wraps(IPanel panel) => panel is WrapPanel or ToolBar { Wrap: true } or MenuBar { Wrap: true };
 
-    /// <summary>Uses the same row breaks to measure and place the bar's visible commands.</summary>
+    /// <summary>Uses the same row breaks to measure and place the panel's visible children.</summary>
     /// <param name="look">The look.</param>
-    /// <param name="panel">The bar.</param>
-    /// <param name="area">The area inside the bar's padding.</param>
+    /// <param name="panel">The panel.</param>
+    /// <param name="area">The area inside the panel's padding.</param>
     /// <param name="arrange">Whether to place the children as well as measure.</param>
     /// <returns>The height of the rows, including the gaps between them.</returns>
     internal static double Flow(ControlLook look, IPanel panel, in LayoutRect area, bool arrange)

@@ -83,9 +83,9 @@ public static class ElementLayout
         {
             // An item's children are its menu, which opens on its own, so they are never placed in the tree.
             var content = ContentOf(look, panel, bounds);
-            if (ElementCommandBars.Wraps(panel))
+            if (ElementFlows.Wraps(panel))
             {
-                _ = ElementCommandBars.Flow(look, panel, content, true);
+                _ = ElementFlows.Flow(look, panel, content, true);
             }
             else
             {
@@ -318,10 +318,10 @@ public static class ElementLayout
     /// <returns>The size the panel asks for.</returns>
     private static ControlSize MeasurePanelFrame(ControlLook look, IPanel panel, in ControlSize size, double width, double padding)
     {
-        if (size.Width > width && ElementCommandBars.Wraps(panel))
+        if (size.Width > width && ElementFlows.Wraps(panel))
         {
             var usable = Math.Max(0, width - padding);
-            return new(width, ElementCommandBars.Flow(look, panel, new(0, 0, usable, 0), false) + padding);
+            return new(width, ElementFlows.Flow(look, panel, new(0, 0, usable, 0), false) + padding);
         }
 
         if (panel is Dialog dialog)

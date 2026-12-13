@@ -1035,3 +1035,22 @@ Nested items that open and close, such as folders or chapters. The arrows move t
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `visibleRows` | whole number | The number of rows the view asks room for. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## WrapPanel
+
+A panel that places its children left to right and starts a new row when the next child does not fit, like a line of words. Each child keeps the size it asks for. Use it for chips, tags, buttons or thumbnails whose number changes.
+
+`children`: The elements inside, in order.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
