@@ -70,7 +70,12 @@ public sealed class BindingFeatureTests
           { "bind": "Named", "clipboard": "paste" },
           { "bind": "Parent.Asked", "view": "Sample.ItemView" },
           { "bind": "Parent.Files", "files": { "multiple": true } },
-          { "bind": "Parent.Prompted", "viewModel": "Sample.Choice" }
+          { "bind": "Parent.Prompted", "viewModel": "Sample.Choice" },
+          { "bind": "Copied", "method": "Sample.Shows.Filled" },
+          { "bind": "CopiedQuietly", "method": "Sample.Shows.Filled" },
+          { "bind": "Asked", "method": "Sample.Shows.Seen" },
+          { "bind": "Counted", "method": "Sample.Shows.Seen" },
+          { "bind": "Parent.Asked", "method": "Sample.Shows.Seen" }
         ]
         """;
 
@@ -114,6 +119,12 @@ public sealed class BindingFeatureTests
         await Assert.That(generated).Contains("ClipboardViews.Copy(Content, context.Input), copied => { context.SetOutput(copied);");
         await Assert.That(generated).Contains("ClipboardViews.Copy(Content, context.Input), copied => { context.SetOutput(default!);");
         await Assert.That(generated).Contains("ClipboardViews.Paste(Content)");
+
+        // A static method answers with what it returns when that fits, true for a bool output, and the default otherwise.
+        await Assert.That(generated).Contains("{ var answered = global::Sample.Shows.Filled(context.Input); context.SetOutput(answered);");
+        await Assert.That(generated).Contains("{ var answered = global::Sample.Shows.Filled(context.Input); context.SetOutput(default!);");
+        await Assert.That(generated).Contains("{ global::Sample.Shows.Seen(context.Input); context.SetOutput(true);");
+        await Assert.That(generated).Contains("{ global::Sample.Shows.Seen(context.Input); context.SetOutput(default!);");
 
         // An interaction reached through a path keeps its handler on the latest interaction the path gives.
         await Assert.That(generated).Contains("InteractionPaths.Follow<global::Sample.Ask<global::Sample.Item, bool>>(");
@@ -183,6 +194,29 @@ public sealed class BindingFeatureTests
         var outcome = await BindingSamples.Run(BindingSamples.Hub(root, interactions));
 
         await Assert.That(outcome.Ids).Contains(rule);
+        await Assert.That(outcome.GeneratorProblems).IsEmpty();
+        await Assert.That(outcome.Errors).IsEmpty();
+    }
+
+    /// <summary>Verifies that a method answer that names no public static method taking the input is reported, and the generator reports nothing.</summary>
+    /// <param name="interactions">The interactions.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("""[ { "bind": "Asked", "method": "Sample.Shows.Filled" } ]""")]
+    [Arguments("""[ { "bind": "Copied", "method": 3 } ]""")]
+    [Arguments("""[ { "bind": "Copied", "method": "Nowhere" } ]""")]
+    [Arguments("""[ { "bind": "Copied", "method": ".Filled" } ]""")]
+    [Arguments("""[ { "bind": "Copied", "method": "Sample.Nowhere.Filled" } ]""")]
+    [Arguments("""[ { "bind": "Copied", "method": "Sample.Shows.Missing" } ]""")]
+    [Arguments("""[ { "bind": "Copied", "method": "Sample.Shows.Generic" } ]""")]
+    [Arguments("""[ { "bind": "Copied", "method": "Sample.Shows.Pair" } ]""")]
+    [Arguments("""[ { "bind": "Counted", "method": "Sample.Shows.Hidden" } ]""")]
+    [Arguments("""[ { "bind": "Counted", "method": "Sample.Shows.Text" } ]""")]
+    public async Task MethodAnswerMistake_IsReported(string interactions)
+    {
+        var outcome = await BindingSamples.Run(BindingSamples.Hub(EmptyColumn, interactions));
+
+        await Assert.That(outcome.Ids).Contains("HUI005");
         await Assert.That(outcome.GeneratorProblems).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
     }

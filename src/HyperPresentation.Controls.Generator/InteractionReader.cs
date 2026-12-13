@@ -47,6 +47,12 @@ internal static class InteractionReader
     /// <summary>The C# that names the request's input in a handler.</summary>
     private const string Input = "context.Input";
 
+    /// <summary>The interaction member that names a static method that answers.</summary>
+    private const string MethodKey = "method";
+
+    /// <summary>Makes a signal of one value.</summary>
+    private const string Return = "global::ReactiveUI.Primitives.Signals.Signal.Return";
+
     /// <summary>The interaction member that names a view model to build from the input and show.</summary>
     private const string DialogModelKey = "viewModel";
 
@@ -256,7 +262,66 @@ internal static class InteractionReader
             return FileAnswer(context, shape, files.Value);
         }
 
+        if (node.Member(MethodKey) is { } method)
+        {
+            return MethodAnswer(context, shape, method.Value);
+        }
+
         return node.Member(ClipboardKey) is { } clipboard ? ClipboardAnswer(context, shape, clipboard.Value) : ViewAnswer(context, shape, node, bind);
+    }
+
+    /// <summary>
+    /// Writes the answer that calls a static method with the input, such as one that opens a link with the system. The output is what the
+    /// method returns when that fits, <see langword="true"/> for a <c>bool</c> output of a method that returns nothing that fits, and the
+    /// output type's default otherwise.
+    /// </summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="shape">The interaction's input and output.</param>
+    /// <param name="method">The <c>method</c> value: <c>Namespace.Type.Method</c>.</param>
+    /// <returns>C# for the handler's body, or empty after a problem.</returns>
+    private static string MethodAnswer(LayoutContext context, InteractionShape shape, JsonNode method)
+    {
+        if (StaticMethod(context, shape.Input, method) is not { } found)
+        {
+            context.Report(Diagnostics.WrongValue, method.Span, $"\"{MethodKey}\" names a public static method, as Namespace.Type.Method, that takes {shape.Input.ToDisplayString()}");
+            return string.Empty;
+        }
+
+        var call = $"{Names.Type(found.ContainingType)}.{found.Name}({Input})";
+        var output = shape.Output.SpecialType == SpecialType.System_Boolean ? "true" : Default;
+        if (!found.ReturnsVoid && context.Symbols.Converts(found.ReturnType, shape.Output))
+        {
+            output = "answered";
+        }
+
+        return found.ReturnsVoid
+            ? $"{{ {call}; context.SetOutput({output}); return {Return}(true); }}"
+            : $"{{ var answered = {call}; context.SetOutput({output}); return {Return}(answered); }}";
+    }
+
+    /// <summary>Finds the public static method a <c>method</c> value names that takes one value of the input's type.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="input">The input's type.</param>
+    /// <param name="method">The <c>method</c> value.</param>
+    /// <returns>The method, or <see langword="null"/>.</returns>
+    private static IMethodSymbol? StaticMethod(LayoutContext context, ITypeSymbol input, JsonNode method)
+    {
+        var dot = method.Kind == JsonKind.String ? method.Text.LastIndexOf('.') : -1;
+        if (dot <= 0 || context.Symbols.Compilation.GetTypeByMetadataName(method.Text.Substring(0, dot)) is not { } type)
+        {
+            return null;
+        }
+
+        foreach (var member in type.GetMembers(method.Text.Substring(dot + 1)))
+        {
+            if (member is IMethodSymbol { IsStatic: true, DeclaredAccessibility: Accessibility.Public, IsGenericMethod: false, Parameters.Length: 1 } found
+                && context.Symbols.Converts(input, found.Parameters[0].Type))
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Writes the answer that copies the input to the window's clipboard or pastes the text there.</summary>

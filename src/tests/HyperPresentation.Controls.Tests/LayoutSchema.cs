@@ -572,6 +572,11 @@ internal static partial class LayoutSchema
                     ["enum"] = new JsonArray("copy", "paste"),
                     [DescriptionKey] = "Answers with the window's clipboard: copy puts the string input there, paste answers with the text there.",
                 },
+                ["method"] = new JsonObject
+                {
+                    [TypeKey] = StringType,
+                    [DescriptionKey] = "A public static method, as Namespace.Type.Method, called with the input; it answers with what the method returns when that fits.",
+                },
             },
         };
     }

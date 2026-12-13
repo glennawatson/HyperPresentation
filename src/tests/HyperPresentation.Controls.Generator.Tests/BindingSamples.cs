@@ -55,6 +55,7 @@ internal static class BindingSamples
             public static string Text(int count) => count.ToString();
             public static bool Filled(string text) => text.Length > 0;
             public static void Nothing(int count) { }
+            public static void Seen(object value) { }
             public static string Pair(int first, int second) => "";
             public static string Generic<T>(T value) => "";
             private static string Hidden(int count) => Hidden(count);

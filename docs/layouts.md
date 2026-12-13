@@ -20,7 +20,7 @@ A layout is a `*.ui.json` file that the HyperPresentation source generator turns
 | `viewModel` | when anything binds | The full metadata name of the view model `Bind` takes. |
 | `root` | yes | The root element. |
 | `title` | no | `{ "bind": "Path" }` to text the window shows as its title, such as a view model's `WindowTitle`. |
-| `interactions` | no | The view model's interactions the view answers, with a dialog or the file chooser. See [Interactions](#interactions). |
+| `interactions` | no | The view model's interactions the view answers, with a dialog, the file chooser, the clipboard or a static method. See [Interactions](#interactions). |
 | `$schema` | no | Points editors at the schema. |
 
 Add layouts to a project as `AdditionalFiles`; the `HyperPresentation.Controls` package does this for every `*.ui.json` under the project.
@@ -137,6 +137,7 @@ The element is enabled only while `CanExecute` says the command can run, and fol
   { "bind": "PickSavePath", "files": { "title": "Save as", "save": true } },
   { "bind": "CopyText", "clipboard": "copy" },
   { "bind": "PasteText", "clipboard": "paste" },
+  { "bind": "OpenLink", "method": "MyApp.Shell.OpenLink" },
   { "bind": "SelectedTab.ConfirmDelete", "view": "MyApp.Views.ConfirmView" }
 ]
 ```
@@ -150,6 +151,8 @@ With `viewModel`, a new instance of that class is built from the input through i
 With `files`, the window's system file chooser is shown, or a drawn one where the system has none. `title`, `multiple`, `folders`, `save` and `filters` set the request; an input that is a `FilePickerRequest` is used as it is, and a `string` input is the name a save suggests. The output is the chosen paths as a `string[]`, or the first as a `string`.
 
 With `clipboard`, the window's clipboard answers. `"copy"` puts a `string` input on it, and answers with whether it got there for a `bool` output. `"paste"` answers with the text on it, or `null` when there is none.
+
+With `method`, a public static method, written as `Namespace.Type.Method`, is called with the input. It suits work the app does itself, such as opening a link with the system. The output is what the method returns when that fits, `true` for a `bool` output when it does not, and the output type's default otherwise.
 
 ## Signals
 
