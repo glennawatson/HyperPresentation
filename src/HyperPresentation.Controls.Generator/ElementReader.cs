@@ -201,9 +201,25 @@ internal static class ElementReader
     /// <param name="element">The element.</param>
     private static void ReadContextMenu(LayoutContext context, ViewPlan plan, LayoutStream json, ElementPlan element)
     {
+        // A Menu written whole can fill itself, such as from itemViews; an array is the items of a plain menu.
+        if (json.Token == JsonTokenType.StartObject)
+        {
+            var start = json.Span;
+            var index = plan.Elements.Count;
+            Read(context, plan, json, -1);
+            if (index < plan.Elements.Count && plan.Elements[index].TypeName == MenuType)
+            {
+                plan.Elements[index].MenuOf = element.Index;
+                return;
+            }
+
+            context.Report(Diagnostics.WrongValue, start, "\"contextMenu\" is an array of menu items or a Menu");
+            return;
+        }
+
         if (json.Token != JsonTokenType.StartArray)
         {
-            context.Report(Diagnostics.WrongValue, json.Span, "\"contextMenu\" is an array of menu items");
+            context.Report(Diagnostics.WrongValue, json.Span, "\"contextMenu\" is an array of menu items or a Menu");
             json.Skip();
             return;
         }

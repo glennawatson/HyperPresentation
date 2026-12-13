@@ -3,12 +3,16 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Core.Input;
+using HyperPresentation.Core.Layout;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Opens the context menu of an element, or of the nearest panel above it that has one, for a right click or the keyboard.</summary>
 public static class ElementContextMenus
 {
+    /// <summary>Half, to find the middle of a box.</summary>
+    private const double Half = 0.5;
+
     /// <summary>Finds the menu that opens on an element: its own, or the nearest panel's above it.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The menu, or <see langword="null"/> when neither it nor a panel above it has one.</returns>
@@ -51,8 +55,11 @@ public static class ElementContextMenus
             return false;
         }
 
+        // From the keyboard a sheet view's menu is for the middle of the view, though it opens below its corner as any other does.
         var bounds = focused.Bounds;
-        return Open(host, focused, bounds.X, bounds.Bottom);
+        var aimX = bounds.X + (bounds.Width * Half);
+        var aimY = bounds.Y + (bounds.Height * Half);
+        return Open(host, focused, new(bounds.X, bounds.Bottom, 0, 0), aimX, aimY);
     }
 
     /// <summary>Opens the context menu of an element at a point, signalling the menu first.</summary>
@@ -61,7 +68,20 @@ public static class ElementContextMenus
     /// <param name="x">Where the menu's top left goes, across.</param>
     /// <param name="y">Where the menu's top left goes, down.</param>
     /// <returns><see langword="true"/> when the element or a panel above it has a menu and it opened.</returns>
-    public static bool Open(ElementHost host, IElement target, double x, double y)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool Open(ElementHost host, IElement target, double x, double y) => Open(host, target, new(x, y, 0, 0), x, y);
+
+    /// <summary>
+    /// Opens the context menu of an element at a place, for a point that may differ from it. A sheet view is told the sheet point
+    /// the menu is for first, then the menu is signalled, so both can fill the menu before it is measured.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="target">The element the menu opens on.</param>
+    /// <param name="place">Where the menu's top left goes, as an empty box.</param>
+    /// <param name="aimX">The point the menu is for, across.</param>
+    /// <param name="aimY">The point the menu is for, down.</param>
+    /// <returns><see langword="true"/> when the element or a panel above it has a menu and it opened.</returns>
+    public static bool Open(ElementHost host, IElement target, in LayoutRect place, double aimX, double aimY)
     {
         ArgumentNullException.ThrowIfNull(host);
         if (!ElementInput.IsUsable(target) || Find(target) is not { } menu)
@@ -69,8 +89,13 @@ public static class ElementContextMenus
             return false;
         }
 
+        if (target is SheetView sheets)
+        {
+            sheets.AskContextAt(ElementSheets.PointAt(sheets, aimX, aimY));
+        }
+
         menu.SignalOpened(target);
-        host.ShowMenu(menu, x, y);
+        host.ShowMenu(menu, place.X, place.Y);
         return true;
     }
 

@@ -731,6 +731,7 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 | `isChecked` | true or false | Whether a checkable item is on. Setting it from code signals nothing. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isHeading` | true or false | Whether the item is a heading over the items after it, which is never chosen or reached by the keys. |
+| `isSeparator` | true or false | Whether the item is drawn as a line between groups of items, which is never chosen or reached by the keys, as a Win32 separator item is. It lets a menu built from one kind of view model draw its separators. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `itemClicked` | signal of IElement | The items of the item's menu as each is chosen, after the item's own Clicked. With itemViews a layout gets the view model the chosen item shows, so one command can answer a menu of documents or recent files. |
 | `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
@@ -1133,6 +1134,7 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | Member | Takes | Description |
 | --- | --- | --- |
 | `arrangement` | `column`, `spread`, `coveredSpread`, `row` | How the sheets are set out. |
+| `contextRequested` | signal of SheetPoint | The points a context menu is asked for, by a right click or from the keyboard at the middle of the view, signalled before the menu opens so a view model can fill the menu for what is under the point. A point beside the sheets is on no sheet. |
 | `currentSheet` | whole number | The sheet in the middle of the view. Setting it from code scrolls to the sheet and signals nothing. |
 | `currentSheetChanged` | signal of int | The sheets the user scrolls to. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |

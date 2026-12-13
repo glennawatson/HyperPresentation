@@ -32,6 +32,7 @@ public sealed class BindingFeatureTests
           { "type": "TabView", "itemViews": { "bind": "Items", "selected": "Fixed" } },
           { "type": "TabView", "itemViews": { "bind": "Items", "selected": "Parent.Current" } },
           { "type": "Column", "itemViews": { "bind": "Items", "view": "Sample.SpecialView" } },
+          { "type": "Label", "text": "Menu", "contextMenu": { "type": "Menu", "itemViews": "Items" } },
           { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "children": "Children", "selected": "Picked" } },
           { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Count", "selected": "Parent.Picked" } },
           { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Size", "selected": "FixedNode" } },
@@ -111,6 +112,7 @@ public sealed class BindingFeatureTests
         // A command that is also an observable of its results binds as the command, as a ReactiveUI command must.
         await Assert.That(generated).Contains("global::Sample.ResultCommand>(viewModel, \"Produce\"");
         await Assert.That(generated).Contains("ItemViews.Bind<global::Sample.Item>");
+        await Assert.That(generated).Contains(".ContextMenu = ");
         await Assert.That(generated).Contains("ContentViews.Bind<global::Sample.Item>");
         await Assert.That(generated).Contains("FileDialogViews.Show");
 

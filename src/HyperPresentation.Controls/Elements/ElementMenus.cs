@@ -432,7 +432,7 @@ public static class ElementMenus
                 continue;
             }
 
-            if (child is not MenuItem item)
+            if (child is not MenuItem { IsSeparator: false } item)
             {
                 MenuPainter.Separator(pass, look, row);
                 continue;
@@ -532,7 +532,7 @@ public static class ElementMenus
         {
             var child = children[i];
             height += HeightOf(look, child);
-            if (child is MenuItem { IsVisible: true } item)
+            if (child is MenuItem { IsVisible: true, IsSeparator: false } item)
             {
                 width = Math.Max(width, MenuPainter.MeasureRow(look, RowOf(host, item)).Width);
             }
@@ -552,7 +552,7 @@ public static class ElementMenus
             return 0;
         }
 
-        return child is MenuItem ? look.Metrics.RowHeight : MenuPainter.SeparatorHeight(look);
+        return child is MenuItem { IsSeparator: false } ? look.Metrics.RowHeight : MenuPainter.SeparatorHeight(look);
     }
 
     /// <summary>Gets the item of a row, or <see langword="null"/> for a separator.</summary>
@@ -560,7 +560,7 @@ public static class ElementMenus
     /// <param name="index">The row.</param>
     /// <returns>The item.</returns>
     private static MenuItem? Item(OpenMenu open, int index) =>
-        index >= 0 && index < open.Count && open.At(index) is MenuItem { IsHeading: false, IsVisible: true } item ? item : null;
+        index >= 0 && index < open.Count && open.At(index) is MenuItem { IsHeading: false, IsSeparator: false, IsVisible: true } item ? item : null;
 
     /// <summary>Gets what an item's row shows.</summary>
     /// <param name="host">The host.</param>

@@ -105,6 +105,16 @@ public sealed partial class MenuItem
         set => SetPaint(ref field, value);
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the item is drawn as a line between groups of items, which is never chosen or reached
+    /// by the keys, as a Win32 separator item is. It lets a menu built from one kind of view model draw its separators.
+    /// </summary>
+    public bool IsSeparator
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
     /// <summary>Gets a value indicating whether the item opens a menu of its own.</summary>
     public bool HasSubmenu => Children.Count > 0;
 
@@ -132,7 +142,7 @@ public sealed partial class MenuItem
     /// <summary>Chooses the item as the user would: turns a checkable item over, and signals.</summary>
     public void Click()
     {
-        if (!IsEnabled || HasSubmenu || IsHeading)
+        if (!IsEnabled || HasSubmenu || IsHeading || IsSeparator)
         {
             return;
         }

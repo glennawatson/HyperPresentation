@@ -37,6 +37,9 @@ public sealed partial class SheetView
     /// <summary>Signals each point on a sheet the user clicks.</summary>
     private readonly Signal<SheetPoint> _clicked = new();
 
+    /// <summary>Signals each point a context menu is asked for, before it opens.</summary>
+    private readonly Signal<SheetPoint> _contextRequested = new();
+
     /// <summary>Follows the renderer's finished tiles.</summary>
     private IDisposable? _arrivals;
 
@@ -181,6 +184,12 @@ public sealed partial class SheetView
     /// <summary>Gets the points on sheets the user clicks without dragging, in sheet units from the sheet's top left corner.</summary>
     public IObservable<SheetPoint> SheetClicked => _clicked;
 
+    /// <summary>
+    /// Gets the points a context menu is asked for, by a right click or from the keyboard at the middle of the view, signalled before
+    /// the menu opens so a view model can fill the menu for what is under the point. A point beside the sheets is on no sheet.
+    /// </summary>
+    public IObservable<SheetPoint> ContextRequested => _contextRequested;
+
     /// <summary>Gets the layout of the sheets, made again in place as the zoom, the arrangement or the width changes.</summary>
     public SheetLayout Layout { get; } = new();
 
@@ -307,6 +316,18 @@ public sealed partial class SheetView
         _clicked.OnNext(point);
     }
 
+    /// <summary>Signals that a context menu is asked for at a point, before it opens.</summary>
+    /// <param name="point">The point, on a sheet or beside them.</param>
+    public void AskContextAt(SheetPoint point)
+    {
+        if (!IsEnabled)
+        {
+            return;
+        }
+
+        _contextRequested.OnNext(point);
+    }
+
     /// <summary>Records a zoom the user reached by easing or a fit they let go of, and signals.</summary>
     /// <param name="zoom">The zoom.</param>
     public void Zoomed(double zoom)
@@ -330,5 +351,7 @@ public sealed partial class SheetView
         _sheetChanged.Dispose();
         _clicked.OnCompleted();
         _clicked.Dispose();
+        _contextRequested.OnCompleted();
+        _contextRequested.Dispose();
     }
 }

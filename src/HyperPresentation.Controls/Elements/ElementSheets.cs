@@ -734,7 +734,9 @@ public static class ElementSheets
     {
         WindowEventKind.KeyDown => host.Focused as SheetView,
         WindowEventKind.PointerMoved or WindowEventKind.PointerUp => host.Pressed as SheetView ?? ElementInput.HitTest(host, windowEvent.X, windowEvent.Y) as SheetView,
-        WindowEventKind.PointerDown => ElementInput.HitTest(host, windowEvent.X, windowEvent.Y) as SheetView,
+
+        // A right press is left to the tree, which opens the context menu.
+        WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Right) == 0 => ElementInput.HitTest(host, windowEvent.X, windowEvent.Y) as SheetView,
         WindowEventKind.Scrolled => ElementInput.HitTest(host, host.PointerAt.X, host.PointerAt.Y) as SheetView,
         _ => null,
     };

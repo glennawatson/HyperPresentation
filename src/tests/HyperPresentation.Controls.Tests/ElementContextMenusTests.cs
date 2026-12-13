@@ -18,6 +18,15 @@ public sealed class ElementContextMenusTests
     /// <summary>The window's height.</summary>
     private const int Height = 360;
 
+    /// <summary>The step recorded when a sheet view is told its menu's point.</summary>
+    private const string PointStep = "point";
+
+    /// <summary>The step recorded when a menu is signalled.</summary>
+    private const string MenuStep = "menu";
+
+    /// <summary>The text of the items after a separator.</summary>
+    private const string AfterLine = "Paste here";
+
     /// <summary>Checks a right click on a child opens its panel's menu, and the menu names the child.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -60,6 +69,88 @@ public sealed class ElementContextMenusTests
         await Assert.That(ElementContextMenus.Find(button)).IsSameReferenceAs(button.ContextMenu);
         await Assert.That(ownTarget).IsSameReferenceAs(button);
         await Assert.That(panelTarget).IsSameReferenceAs(column);
+    }
+
+    /// <summary>
+    /// Checks a sheet view is told the sheet point its menu is for before the menu is signalled: the point under a right click, or
+    /// the middle of the view from the keyboard; a disabled view is told nothing.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SheetView_IsToldThePointBeforeTheMenuOpens()
+    {
+        using var view = new SheetView { Source = new ScriptedSource(1 + 1), Grow = 1, ContextMenu = MenuOf("Copy") };
+        using var column = new Column { Grow = 1 };
+        column.Add(view);
+        using var driver = new ElementDriver(column, Width, Height);
+        var order = new List<string>();
+        var points = new List<Sheets.SheetPoint>();
+        using var pointWatch = view.ContextRequested.SubscribeSafe(point =>
+        {
+            points.Add(point);
+            order.Add(PointStep);
+        });
+        using var menuWatch = view.ContextMenu.Opened.SubscribeSafe(_ => order.Add(MenuStep));
+
+        // The sheets are laid out as the view is first drawn.
+        driver.Paint();
+        var x = ElementDriver.MiddleX(view);
+        var y = ElementDriver.MiddleY(view);
+        var expected = ElementSheets.PointAt(view, x, y);
+
+        _ = RightClick(driver, x, y);
+        driver.Host.CloseMenus();
+        driver.Host.Focus(view);
+        _ = driver.Key(Key.Menu);
+        driver.Host.CloseMenus();
+        view.IsEnabled = false;
+        view.AskContextAt(expected);
+
+        await Assert.That(expected.IsOnSheet).IsTrue();
+        await Assert.That(order).IsEquivalentTo([PointStep, MenuStep, PointStep, MenuStep], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(points).IsEquivalentTo([expected, expected], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    /// <summary>Checks a separator item draws as a separator's height, is never chosen and is skipped by the keys, and reads as a separator.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SeparatorItem_IsALineNeverChosen()
+    {
+        var first = new MenuItem { Text = "Copy" };
+        var line = new MenuItem { IsSeparator = true };
+        var last = new MenuItem { Text = AfterLine };
+        var chosen = new List<string>();
+        using var lineWatch = line.Clicked.SubscribeSafe(_ => chosen.Add("line"));
+        using var lastWatch = last.Clicked.SubscribeSafe(_ => chosen.Add("last"));
+        var menu = new Menu();
+        menu.Add(first);
+        menu.Add(line);
+        menu.Add(last);
+        var plain = new Menu();
+        plain.Add(new MenuItem { Text = "Copy" });
+        plain.Add(new Separator());
+        plain.Add(new MenuItem { Text = AfterLine });
+        using var label = new Label { Text = "Notes", ContextMenu = menu };
+        using var other = new Label { Text = "Notes", ContextMenu = plain };
+        using var column = new Column { Grow = 1 };
+        column.Add(label);
+        column.Add(other);
+        using var driver = new ElementDriver(column, Width, Height);
+
+        _ = RightClick(driver, ElementDriver.MiddleX(other), ElementDriver.MiddleY(other));
+        var plainHeight = driver.Host.Menus[0].Bounds.Height;
+        driver.Host.CloseMenus();
+        _ = RightClick(driver, ElementDriver.MiddleX(label), ElementDriver.MiddleY(label));
+        var height = driver.Host.Menus[0].Bounds.Height;
+        line.Click();
+        _ = driver.Key(Key.Down);
+        _ = driver.Key(Key.Down);
+        _ = driver.Key(Key.Enter);
+
+        await Assert.That(height).IsEqualTo(plainHeight);
+        await Assert.That(chosen).IsEquivalentTo(["last"]);
+        await Assert.That(ElementAccessibility.RoleOf(line)).IsEqualTo(Core.Accessibility.AccessibleRole.Separator);
+        await Assert.That(ElementAccessibility.RoleOf(last)).IsEqualTo(Core.Accessibility.AccessibleRole.MenuItem);
     }
 
     /// <summary>Checks the Menu key and Shift+F10 open the focused element's menu, and F10 alone does not.</summary>

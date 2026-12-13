@@ -108,6 +108,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         Dialog => AccessibleRole.Dialog,
         MenuBar => AccessibleRole.MenuBar,
         Menu => AccessibleRole.Menu,
+        MenuItem { IsSeparator: true } => AccessibleRole.Separator,
         MenuItem => AccessibleRole.MenuItem,
         TabView => AccessibleRole.TabList,
         TabPage => AccessibleRole.TabItem,
@@ -440,7 +441,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <returns>The actions' names.</returns>
     private static string[] ActionsOf(IElement element) => element switch
     {
-        Button or MenuItem { IsHeading: false } => ActionSets.Click,
+        Button or MenuItem { IsHeading: false, IsSeparator: false } => ActionSets.Click,
         CheckBox => ActionSets.Toggle,
         RadioButton or TabPage => ActionSets.Select,
         _ => ElementKinds.Actions(element) ?? ActionSets.None,

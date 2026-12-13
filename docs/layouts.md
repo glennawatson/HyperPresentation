@@ -56,6 +56,16 @@ Every element takes `isEnabled`, `isVisible`, `width`, `height`, `grow` and `too
 }
 ```
 
+`contextMenu` can instead be a `Menu` written whole, so its items can come from view models with `itemViews`, one item view per entry. A `MenuItem` with `isSeparator` set draws as a line, so one item layout can show both items and separators. A `SheetView` signals `contextRequested` with the sheet point the menu is for before the menu opens, so the view model can fill the entries for what is under the pointer.
+
+```json
+{
+  "type": "SheetView",
+  "contextRequested": { "command": "PreparePageMenu" },
+  "contextMenu": { "type": "Menu", "itemViews": "PageMenu" }
+}
+```
+
 ## Values
 
 A member set to a literal takes the value as the property's type needs it:

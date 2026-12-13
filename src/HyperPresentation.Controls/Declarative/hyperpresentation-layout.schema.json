@@ -3799,6 +3799,10 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the item is a heading over the items after it, which is never chosen or reached by the keys."
         },
+        "isSeparator": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the item is drawn as a line between groups of items, which is never chosen or reached by the keys, as a Win32 separator item is. It lets a menu built from one kind of view model draw its separators."
+        },
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
@@ -5556,6 +5560,10 @@
             }
           ],
           "description": "How the sheets are set out."
+        },
+        "contextRequested": {
+          "$ref": "#/$defs/signal",
+          "description": "The points a context menu is asked for, by a right click or from the keyboard at the middle of the view, signalled before the menu opens so a view model can fill the menu for what is under the point. A point beside the sheets is on no sheet."
         },
         "currentSheet": {
           "$ref": "#/$defs/integer",
