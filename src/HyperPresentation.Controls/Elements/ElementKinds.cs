@@ -21,7 +21,7 @@ internal static class ElementKinds
     [
         typeof(Switch), typeof(Link), typeof(NumberBox), typeof(SegmentedControl), typeof(ToolButton), typeof(Expander),
         typeof(SplitView), typeof(TreeView), typeof(Table), typeof(TileView), typeof(CalendarView), typeof(DatePicker), typeof(ColorPicker), typeof(MenuButton), typeof(TimePicker), typeof(Breadcrumb),
-        typeof(ShortcutField),
+        typeof(ShortcutField), typeof(Carousel),
     ];
 
     /// <summary>Measures an element of a kind kept here.</summary>
@@ -280,7 +280,7 @@ internal static class ElementKinds
         SegmentedControl segments => SegmentKey(segments, key),
         Breadcrumb crumbs => ElementBreadcrumbs.Key(crumbs, key),
         MenuButton button => ElementPanels.MenuKey(host, button, key),
-        Expander or SplitView => ElementPanels.Key(element, key),
+        Expander or SplitView or Carousel => ElementPanels.Key(element, key),
         IRowView view => ElementRows.Key(host, view, key),
         CalendarView calendar => ElementDates.Key(host, calendar, key),
         DatePicker picker => ElementDates.Key(host, picker, key, held),
@@ -345,7 +345,8 @@ internal static class ElementKinds
 
         if (element is not SegmentedControl segments)
         {
-            return ElementChoices.Hover(host.Look, element, x) || ElementTokens.Hover(host.Look, element, x) || ElementStepIndicators.Hover(host.Look, element, x);
+            return ElementChoices.Hover(host.Look, element, x) || ElementTokens.Hover(host.Look, element, x) || ElementStepIndicators.Hover(host.Look, element, x)
+                || ElementCarousels.Hover(host.Look, element, x, y);
         }
 
         var segment = SegmentPainter.SegmentAt(segments.Bounds, segments.Items.Count, x);
@@ -388,6 +389,7 @@ internal static class ElementKinds
             ElementChoices.Leave(element);
             ElementTokens.Leave(element);
             ElementStepIndicators.Leave(element);
+            ElementCarousels.Leave(element);
         }
     }
 
@@ -423,7 +425,8 @@ internal static class ElementKinds
     /// <param name="element">The element.</param>
     /// <returns>The role, or <see langword="null"/>.</returns>
     internal static AccessibleRole? FamilyRole(IElement element) =>
-        ElementFeedback.RoleOf(element) ?? ElementChoices.RoleOf(element) ?? ElementTokens.RoleOf(element) ?? ElementShortcuts.RoleOf(element) ?? ElementStepIndicators.RoleOf(element);
+        ElementFeedback.RoleOf(element) ?? ElementChoices.RoleOf(element) ?? ElementTokens.RoleOf(element) ?? ElementShortcuts.RoleOf(element) ?? ElementStepIndicators.RoleOf(element)
+        ?? ElementCarousels.RoleOf(element);
 
     /// <summary>Gets the name a reader speaks for an element the feedback, chooser, token or shortcut families keep.</summary>
     /// <param name="element">The element.</param>
@@ -435,7 +438,8 @@ internal static class ElementKinds
     /// <param name="element">The element.</param>
     /// <returns>The value, or <see langword="null"/>.</returns>
     internal static object? FamilyValue(IElement element) =>
-        ElementFeedback.ValueOf(element) ?? ElementChoices.ValueOf(element) ?? ElementShortcuts.ValueOf(element) ?? ElementStepIndicators.ValueOf(element);
+        ElementFeedback.ValueOf(element) ?? ElementChoices.ValueOf(element) ?? ElementShortcuts.ValueOf(element) ?? ElementStepIndicators.ValueOf(element)
+        ?? ElementCarousels.ValueOf(element);
 
     /// <summary>Gets the name a reader speaks for an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
@@ -591,7 +595,8 @@ internal static class ElementKinds
             default:
             {
                 // Other kinds act on the press, or not at all.
-                _ = ElementChoices.Click(host.Look, element, x, y) || ElementTokens.Click(host.Look, element, x) || ElementStepIndicators.Click(host.Look, element, x);
+                _ = ElementChoices.Click(host.Look, element, x, y) || ElementTokens.Click(host.Look, element, x) || ElementStepIndicators.Click(host.Look, element, x)
+                    || ElementCarousels.Click(host.Look, element, x, y);
                 break;
             }
         }

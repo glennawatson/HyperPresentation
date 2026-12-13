@@ -236,6 +236,10 @@ public sealed class ElementKindsTests
         await Assert.That(unused).IsFalse();
         await Assert.That(ElementKinds.Key(driver.Host, new Button(), HyperPresentation.Core.Input.Key.Space, KeyModifiers.None)).IsFalse();
         await Assert.That(ElementKinds.Key(driver.Host, segments, HyperPresentation.Core.Input.Key.A, KeyModifiers.None)).IsFalse();
+        foreach (var key in Enum.GetValues<Key>())
+        {
+            _ = ElementKinds.Key(driver.Host, segments, key, KeyModifiers.None);
+        }
     }
 
     /// <summary>Verifies that a tree, tiles and a table name their selection, or fall back when nothing is chosen.</summary>

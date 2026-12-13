@@ -22,6 +22,7 @@ public sealed class ElementCoverageTests
             { "type": "TextField", "mask": "(000) 000-0000" },
             { "type": "ShortcutField", "text": "Save shortcut", "placeholder": "Press a shortcut" },
             { "type": "StepIndicator", "steps": [ "Choose file", "Options", "Save" ], "current": 1, "isLinear": false },
+            { "type": "Carousel", "selectedIndex": 1, "isLooping": true, "children": [ { "type": "Label", "text": "One" }, { "type": "Label", "text": "Two" } ] },
             {
               "type": "NavigationView", "selectedIndex": 1, "isPaneOpen": true,
               "children": [

@@ -23,7 +23,12 @@ internal static class ElementPanels
     /// <param name="panel">The panel.</param>
     /// <param name="child">The child.</param>
     /// <returns><see langword="true"/> when the child shows.</returns>
-    internal static bool Shows(IPanel panel, IElement child) => panel is not NavigationView navigation || navigation.Shows(child);
+    internal static bool Shows(IPanel panel, IElement child) => panel switch
+    {
+        NavigationView navigation => navigation.Shows(child),
+        Carousel carousel => carousel.Shows(child),
+        _ => true,
+    };
 
     /// <summary>Measures a panel kept here.</summary>
     /// <param name="look">The look.</param>
@@ -37,6 +42,7 @@ internal static class ElementPanels
         Grid grid => MeasureGrid(look, grid),
         DockPanel dock => ElementDocking.Measure(look, dock),
         NavigationView navigation => ElementNavigation.Measure(look, navigation),
+        Carousel carousel => ElementCarousels.Measure(look, carousel),
         SplitView split => MeasureSplit(look, split),
         _ => null,
     };
@@ -80,6 +86,12 @@ internal static class ElementPanels
                 return true;
             }
 
+            case Carousel carousel:
+            {
+                ElementCarousels.Arrange(look, carousel, bounds);
+                return true;
+            }
+
             case DialogButtons buttons:
             {
                 ArrangeButtons(look, buttons, bounds);
@@ -101,6 +113,7 @@ internal static class ElementPanels
     {
         Expander expander => ExpanderPainter.HeaderBounds(look, expander.Bounds),
         SplitView split => split.Divider,
+        Carousel carousel => ElementCarousels.StripOf(look, carousel),
         _ => default,
     };
 
@@ -131,6 +144,7 @@ internal static class ElementPanels
     {
         Expander expander => ExpanderKey(expander, key),
         SplitView split => SplitKey(split, key),
+        Carousel carousel => ElementCarousels.Key(carousel, key),
         _ => false,
     };
 

@@ -135,7 +135,7 @@ public static class ElementPainter
                 return true;
             }
 
-            case Expander or SplitView or MenuButton:
+            case Expander or SplitView or MenuButton or Carousel:
             {
                 DrawParts(pass, host, (IPanel)element);
                 return true;
@@ -223,6 +223,10 @@ public static class ElementPainter
         if (panel is SplitView { Divider.Width: > 0 } split)
         {
             DividerPainter.Draw(pass, host.Look, split.Divider, state);
+        }
+        else if (panel is Carousel carousel)
+        {
+            ElementCarousels.DrawStrip(pass, host.Look, carousel, state);
         }
     }
 
