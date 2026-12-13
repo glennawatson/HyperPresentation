@@ -1776,6 +1776,10 @@
           "$ref": "#/$defs/signal",
           "description": "The signal that the dialog closed, by Escape, a button that closes it, or code."
         },
+        "dialogResult": {
+          "$ref": "#/$defs/flag",
+          "description": "The dialog's answer. Setting true accepts and closes a shown dialog, false closes it without accepting, and null leaves it open. A layout binds a view model's answer here, so the view model decides when its dialog is done, such as after checking a password."
+        },
         "dock": {
           "oneOf": [
             {

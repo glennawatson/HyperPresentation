@@ -36,6 +36,24 @@ public sealed partial class Dialog
     /// <summary>Gets a value indicating whether the dialog last closed by being accepted, as by a button whose <see cref="Button.DialogAction"/> accepts.</summary>
     public bool IsAccepted { get; private set; }
 
+    /// <summary>
+    /// Gets or sets the dialog's answer. Setting <see langword="true"/> accepts and closes a shown dialog, <see langword="false"/>
+    /// closes it without accepting, and <see langword="null"/> leaves it open. A layout binds a view model's answer here, so the
+    /// view model decides when its dialog is done, such as after checking a password.
+    /// </summary>
+    public bool? DialogResult
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value is { } accepted)
+            {
+                Finish(accepted);
+            }
+        }
+    }
+
     /// <summary>Closes the dialog if it is shown, without accepting it.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Close() => Finish(false);

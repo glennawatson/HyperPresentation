@@ -320,6 +320,7 @@ A modal dialog: a framed column of controls under a heading, shown over the wind
 | Member | Takes | Description |
 | --- | --- | --- |
 | `closed` | signal of RxVoid | The signal that the dialog closed, by Escape, a button that closes it, or code. |
+| `dialogResult` | true or false | The dialog's answer. Setting true accepts and closes a shown dialog, false closes it without accepting, and null leaves it open. A layout binds a view model's answer here, so the view model decides when its dialog is done, such as after checking a password. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |

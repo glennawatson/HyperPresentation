@@ -32,6 +32,20 @@ public sealed class LayoutDiagnosticsTests
         await Assert.That(outcome.Generated).Contains("public global::HyperPresentation.Controls.Elements.Button Save");
     }
 
+    /// <summary>Verifies that a dialog's result can follow a view model's answer, a yes or no signal, with no problems.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DialogResult_FollowsAnAnswerSignal()
+    {
+        const string root = """{ "type": "Dialog", "title": "Asked", "dialogResult": { "bind": "Ready" }, "children": [ { "type": "Label", "text": "Sure?" } ] }""";
+
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout(root), GeneratorRun.Model);
+
+        await Assert.That(outcome.Ids).IsEmpty();
+        await Assert.That(outcome.Errors).IsEmpty();
+        await Assert.That(outcome.Generated).Contains("DialogResult");
+    }
+
     /// <summary>Verifies that a mistake in an element is reported by its rule and stops the class being written.</summary>
     /// <param name="root">The root element.</param>
     /// <param name="rule">The rule expected.</param>

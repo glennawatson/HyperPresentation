@@ -439,11 +439,20 @@ public sealed class BindingFuzzTests
                 return false;
             }
 
+            if (close == DialogEnd.AnswerNothing)
+            {
+                dialog.DialogResult = null;
+                if (!ReferenceEquals(driver.Host.Dialog, dialog))
+                {
+                    return false;
+                }
+            }
+
             End(dialog, shown, close);
             var expected = close switch
             {
-                DialogEnd.Accept => answers.SequenceEqual([true]),
-                DialogEnd.Close => answers.SequenceEqual([false]),
+                DialogEnd.Accept or DialogEnd.AnswerYes => answers.SequenceEqual([true]),
+                DialogEnd.Close or DialogEnd.AnswerNo => answers.SequenceEqual([false]),
                 _ => answers.Count == 0,
             };
             if (!expected || driver.Host.Dialog is not null)
@@ -472,6 +481,18 @@ public sealed class BindingFuzzTests
             case DialogEnd.Close:
             {
                 dialog.Close();
+                break;
+            }
+
+            case DialogEnd.AnswerYes:
+            {
+                dialog.DialogResult = true;
+                break;
+            }
+
+            case DialogEnd.AnswerNo:
+            {
+                dialog.DialogResult = false;
                 break;
             }
 

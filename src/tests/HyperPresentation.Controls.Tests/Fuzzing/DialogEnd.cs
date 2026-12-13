@@ -15,4 +15,13 @@ public enum DialogEnd
 
     /// <summary>Drops the subscription that showed it.</summary>
     Drop = 2,
+
+    /// <summary>Sets its result to yes.</summary>
+    AnswerYes = 3,
+
+    /// <summary>Sets its result to no.</summary>
+    AnswerNo = 4,
+
+    /// <summary>Sets its result to none, which leaves it open, then drops the subscription that showed it.</summary>
+    AnswerNothing = 5,
 }
