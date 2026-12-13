@@ -5,6 +5,7 @@
 using System.Reflection;
 using HyperPresentation.Platform.Linux;
 using HyperPresentation.Platform.Linux.Accessibility;
+using HyperPresentation.Platform.Linux.DBus;
 using HyperPresentation.Platform.Linux.Wayland;
 using HyperPresentation.Platform.Linux.X11;
 using HyperPresentation.Platform.Windows;
@@ -39,6 +40,7 @@ public sealed class NativeApiLedgerTests
         {
             [typeof(LinuxAccessibility)] = "Connects to the session's AT-SPI bus over D-Bus; AtSpiAccessibilityBridgeTests drives it against a private bus.",
             [typeof(AtSpiAccessibilityBridge)] = "Publishes a tree on the AT-SPI bus over D-Bus; AtSpiAccessibilityBridgeTests drives it against a private bus.",
+            [typeof(DBusErrorException)] = "The error a D-Bus call is answered with; DBusWireTests reads it from error replies, and DBusConnectionBusTests from a real bus.",
             [typeof(LinuxPlatform)] = $"{OpensWindows}; LinuxWindowsTests opens them against a private X server and a fake Wayland compositor.",
             [typeof(LinuxWindows)] = $"{OpensWindows}; LinuxWindowsTests opens them against a private X server and a fake Wayland compositor.",
             [typeof(WaylandWindow)] = $"{OpensWindows}; the WaylandWindow tests drive it against FakeWaylandCompositor, and NativeInputFuzzTests reads any messages and key maps it sends.",

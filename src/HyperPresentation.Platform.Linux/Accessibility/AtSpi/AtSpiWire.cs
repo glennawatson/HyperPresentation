@@ -2,7 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using Tmds.DBus.Protocol;
+using HyperPresentation.Platform.Linux.DBus;
 
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
@@ -16,7 +16,7 @@ internal static class AtSpiWire
     /// <param name="writer">The writer.</param>
     /// <param name="session">The server, which supplies the bus name.</param>
     /// <param name="id">The element's number, or a negative number for no element.</param>
-    internal static void WriteReference(ref MessageWriter writer, AtSpiSession session, int id)
+    internal static void WriteReference(ref DBusMessageWriter writer, AtSpiSession session, int id)
     {
         writer.WriteStructureStart();
         if (id < 0)
@@ -34,7 +34,7 @@ internal static class AtSpiWire
     /// <param name="writer">The writer.</param>
     /// <param name="session">The server, which supplies the bus name.</param>
     /// <param name="id">The element's number.</param>
-    internal static void WriteReferenceVariant(ref MessageWriter writer, AtSpiSession session, int id)
+    internal static void WriteReferenceVariant(ref DBusMessageWriter writer, AtSpiSession session, int id)
     {
         writer.WriteSignature("(so)");
         WriteReference(ref writer, session, id);
@@ -43,7 +43,7 @@ internal static class AtSpiWire
     /// <summary>Writes a map of strings to strings.</summary>
     /// <param name="writer">The writer.</param>
     /// <param name="map">The map.</param>
-    internal static void WriteStringMap(ref MessageWriter writer, IReadOnlyDictionary<string, string> map)
+    internal static void WriteStringMap(ref DBusMessageWriter writer, IReadOnlyDictionary<string, string> map)
     {
         var start = writer.WriteDictionaryStart();
         foreach (var (key, value) in map)
@@ -62,7 +62,7 @@ internal static class AtSpiWire
     /// <param name="second">The second number.</param>
     /// <param name="third">The third number.</param>
     /// <param name="fourth">The fourth number.</param>
-    internal static void WriteRectangle(ref MessageWriter writer, int first, int second, int third, int fourth)
+    internal static void WriteRectangle(ref DBusMessageWriter writer, int first, int second, int third, int fourth)
     {
         writer.WriteStructureStart();
         writer.WriteInt32(first);

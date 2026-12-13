@@ -3,9 +3,8 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using System.Text;
 using HyperPresentation.Core.Accessibility;
-using Tmds.DBus.Protocol;
+using HyperPresentation.Platform.Linux.DBus;
 
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
@@ -26,22 +25,22 @@ internal static class AtSpiDispatcher
 
     /// <summary>Answers a request.</summary>
     /// <param name="session">The server.</param>
-    /// <param name="context">The request.</param>
-    internal static void Handle(AtSpiSession session, MethodContext context)
+    /// <param name="request">The request.</param>
+    internal static void Handle(AtSpiSession session, DBusRequest request)
     {
-        var request = context.Request;
-        if (!AtSpiPaths.TryParse(Encoding.UTF8.GetString(request.Path), session.RootId, out var id) || session.Tree.Get(id) is not { } node)
+        var message = request.Message;
+        if (!AtSpiPaths.TryParse(message.Path, session.RootId, out var id) || session.Tree.Get(id) is not { } node)
         {
-            context.ReplyError(UnknownObjectError, "There is no such element.");
+            request.ReplyError(UnknownObjectError, "There is no such element.");
             return;
         }
 
-        var call = new AtSpiCall(session, node, context);
-        var reader = request.GetBodyReader();
+        var call = new AtSpiCall(session, node, request);
+        var reader = message.GetBodyReader();
 
-        // A method call always names its member and the bus checks it; an unset one reads as empty text.
-        var interfaceName = Encoding.UTF8.GetString(request.Interface);
-        var member = Encoding.UTF8.GetString(request.Member);
+        // A call with no interface has an empty one, which matches no interface's methods.
+        var interfaceName = message.Interface;
+        var member = message.Member;
         if (interfaceName == AtSpiNames.PropertiesInterface)
         {
             HandleProperties(call, member, ref reader);
@@ -52,7 +51,7 @@ internal static class AtSpiDispatcher
         }
         else
         {
-            context.ReplyUnknownMethodError();
+            request.ReplyUnknownMethod();
         }
     }
 
@@ -69,7 +68,7 @@ internal static class AtSpiDispatcher
     /// <param name="call">The request.</param>
     /// <param name="member">The method name.</param>
     /// <param name="reader">The arguments.</param>
-    private static void HandleProperties(in AtSpiCall call, string member, ref Reader reader)
+    private static void HandleProperties(in AtSpiCall call, string member, ref DBusMessageReader reader)
     {
         var interfaceName = reader.ReadString();
         if (member == GetMember)
@@ -94,15 +93,15 @@ internal static class AtSpiDispatcher
     {
         if (!AtSpiInterfaces.TryGetProperty(interfaceName, name, out var property))
         {
-            call.Context.ReplyError(InvalidArgsError, "There is no such property.");
+            call.Request.ReplyError(InvalidArgsError, "There is no such property.");
             return;
         }
 
-        var writer = call.Context.CreateReplyWriter("v");
+        var writer = call.Request.CreateReplyWriter("v");
         try
         {
             property(call, ref writer);
-            call.Context.Reply(writer.CreateMessage());
+            call.Request.Reply(writer.CreateMessage());
         }
         finally
         {
@@ -115,7 +114,7 @@ internal static class AtSpiDispatcher
     /// <param name="interfaceName">The interface.</param>
     private static void ReplyAllProperties(in AtSpiCall call, string interfaceName)
     {
-        var writer = call.Context.CreateReplyWriter("a{sv}");
+        var writer = call.Request.CreateReplyWriter("a{sv}");
         try
         {
             var start = writer.WriteDictionaryStart();
@@ -127,7 +126,7 @@ internal static class AtSpiDispatcher
             }
 
             writer.WriteDictionaryEnd(start);
-            call.Context.Reply(writer.CreateMessage());
+            call.Request.Reply(writer.CreateMessage());
         }
         finally
         {

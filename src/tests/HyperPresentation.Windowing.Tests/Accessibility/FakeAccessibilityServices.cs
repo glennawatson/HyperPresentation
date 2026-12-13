@@ -3,7 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using Tmds.DBus.Protocol;
+using HyperPresentation.Platform.Linux.DBus;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
 
@@ -12,7 +12,7 @@ namespace HyperPresentation.Windowing.Tests.Accessibility;
 /// whether assistive technology is on, and the registry, which an application attaches itself to.
 /// </summary>
 [DebuggerDisplay("FakeAccessibilityServices: {BusAddress}")]
-internal sealed class FakeAccessibilityServices : IPathMethodHandler
+internal sealed class FakeAccessibilityServices
 {
     /// <summary>The path of the accessibility service on the session bus.</summary>
     private const string BusPath = "/org/a11y/bus";
@@ -26,87 +26,23 @@ internal sealed class FakeAccessibilityServices : IPathMethodHandler
     /// <summary>The value of the switch that says assistive technology is on.</summary>
     private readonly bool _enabled;
 
-    /// <summary>The paths this handler serves, which is the one object it was made for.</summary>
-    private readonly string _path;
-
     /// <summary>The request received by the registry, once an application has attached.</summary>
     private readonly TaskCompletionSource<string> _embedded = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>Initializes a new instance of the <see cref="FakeAccessibilityServices"/> class.</summary>
     /// <param name="busAddress">The address handed out as the accessibility bus.</param>
     /// <param name="enabled">Whether assistive technology is on.</param>
-    /// <param name="path">The one path this handler serves.</param>
-    private FakeAccessibilityServices(string busAddress, bool enabled, string path)
+    private FakeAccessibilityServices(string busAddress, bool enabled)
     {
         _busAddress = busAddress;
         _enabled = enabled;
-        _path = path;
     }
-
-    /// <inheritdoc/>
-    public string Path => _path;
-
-    /// <inheritdoc/>
-    public bool HandlesChildPaths => false;
 
     /// <summary>Gets the address that was handed out.</summary>
     internal string BusAddress => _busAddress;
 
     /// <summary>Gets a task that completes with the unique name of the application that attached to the registry.</summary>
     internal Task<string> Embedded => _embedded.Task;
-
-    /// <inheritdoc/>
-    public ValueTask HandleMethodAsync(MethodContext context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        if (context.IsDBusIntrospectRequest)
-        {
-            context.ReplyIntrospectXml([], Array.Empty<string>());
-            return ValueTask.CompletedTask;
-        }
-
-        var request = context.Request;
-        var reader = request.GetBodyReader();
-        switch (request.MemberAsString)
-        {
-            case "GetAddress":
-            {
-                using var writer = context.CreateReplyWriter("s");
-                writer.WriteString(_busAddress);
-                context.Reply(writer.CreateMessage());
-                break;
-            }
-
-            case "Get":
-            {
-                using var writer = context.CreateReplyWriter("v");
-                writer.WriteVariantBool(_enabled);
-                context.Reply(writer.CreateMessage());
-                break;
-            }
-
-            case "Embed":
-            {
-                reader.AlignStruct();
-                var name = reader.ReadString();
-                _ = _embedded.TrySetResult(name);
-                using var writer = context.CreateReplyWriter("(so)");
-                writer.WriteStructureStart();
-                writer.WriteString(string.Empty);
-                writer.WriteObjectPath(RootPath);
-                context.Reply(writer.CreateMessage());
-                break;
-            }
-
-            default:
-            {
-                context.ReplyUnknownMethodError();
-                break;
-            }
-        }
-
-        return ValueTask.CompletedTask;
-    }
 
     /// <summary>Starts the <c>org.a11y.Bus</c> service.</summary>
     /// <param name="connection">The connection that owns the name.</param>
@@ -115,9 +51,9 @@ internal sealed class FakeAccessibilityServices : IPathMethodHandler
     /// <returns>The service.</returns>
     internal static async Task<FakeAccessibilityServices> StartBusServiceAsync(DBusConnection connection, string busAddress, bool enabled)
     {
-        var service = new FakeAccessibilityServices(busAddress, enabled, BusPath);
-        connection.AddMethodHandler(service);
-        await connection.RequestNameAsync("org.a11y.Bus", RequestNameOptions.None).ConfigureAwait(false);
+        var service = new FakeAccessibilityServices(busAddress, enabled);
+        connection.AddMethodHandler(BusPath, false, service.Handle);
+        await BusNames.RequestAsync(connection, "org.a11y.Bus").ConfigureAwait(false);
         return service;
     }
 
@@ -126,9 +62,52 @@ internal sealed class FakeAccessibilityServices : IPathMethodHandler
     /// <returns>The registry.</returns>
     internal static async Task<FakeAccessibilityServices> StartRegistryAsync(DBusConnection connection)
     {
-        var registry = new FakeAccessibilityServices(string.Empty, false, RootPath);
-        connection.AddMethodHandler(registry);
-        await connection.RequestNameAsync("org.a11y.atspi.Registry", RequestNameOptions.None).ConfigureAwait(false);
+        var registry = new FakeAccessibilityServices(string.Empty, false);
+        connection.AddMethodHandler(RootPath, false, registry.Handle);
+        await BusNames.RequestAsync(connection, "org.a11y.atspi.Registry").ConfigureAwait(false);
         return registry;
+    }
+
+    /// <summary>Answers a call to the service or the registry.</summary>
+    /// <param name="request">The call.</param>
+    private void Handle(DBusRequest request)
+    {
+        switch (request.Message.Member)
+        {
+            case "GetAddress":
+            {
+                using var writer = request.CreateReplyWriter("s");
+                writer.WriteString(_busAddress);
+                request.Reply(writer.CreateMessage());
+                break;
+            }
+
+            case "Get":
+            {
+                using var writer = request.CreateReplyWriter("v");
+                writer.WriteVariantBool(_enabled);
+                request.Reply(writer.CreateMessage());
+                break;
+            }
+
+            case "Embed":
+            {
+                var reader = request.Message.GetBodyReader();
+                reader.AlignStruct();
+                _ = _embedded.TrySetResult(reader.ReadString());
+                using var writer = request.CreateReplyWriter("(so)");
+                writer.WriteStructureStart();
+                writer.WriteString(string.Empty);
+                writer.WriteObjectPath(RootPath);
+                request.Reply(writer.CreateMessage());
+                break;
+            }
+
+            default:
+            {
+                request.ReplyUnknownMethod();
+                break;
+            }
+        }
     }
 }

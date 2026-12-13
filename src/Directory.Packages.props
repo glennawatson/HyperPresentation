@@ -15,10 +15,6 @@
     <PackageVersion Include="ReactiveUI.Primitives" Version="11.1.0" />
   </ItemGroup>
 
-  <ItemGroup Label="Platform">
-    <PackageVersion Include="Tmds.DBus.Protocol" Version="0.95.2" />
-  </ItemGroup>
-
   <ItemGroup Label="Imaging">
     <PackageVersion Include="HyperCodecs" Version="3.6.0" />
     <PackageVersion Include="HyperCodecs.Imaging" Version="3.6.0" />

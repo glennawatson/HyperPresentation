@@ -4,7 +4,7 @@
 
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Platform.Linux.Accessibility.AtSpi;
-using Tmds.DBus.Protocol;
+using HyperPresentation.Platform.Linux.DBus;
 using static HyperPresentation.Windowing.Tests.Accessibility.AtSpiReplies;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
@@ -85,7 +85,7 @@ public sealed class AtSpiTextMethodsTests
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
-        var text = await CallEditAsync(harness, "GetText", TwoOffsetsSignature, (ref MessageWriter writer) => WriteTwoInts(ref writer, start, end), ReadString);
+        var text = await CallEditAsync(harness, "GetText", TwoOffsetsSignature, (ref DBusMessageWriter writer) => WriteTwoInts(ref writer, start, end), ReadString);
 
         await Assert.That(text).IsEqualTo(expected);
     }
@@ -100,7 +100,7 @@ public sealed class AtSpiTextMethodsTests
 
         var count = await harness.GetIntPropertyAsync(ScriptedAccessibleTree.EditPath, AtSpiNames.TextInterface, "CharacterCount");
         var caret = await harness.GetIntPropertyAsync(ScriptedAccessibleTree.EditPath, AtSpiNames.TextInterface, "CaretOffset");
-        var moved = await CallEditAsync(harness, "SetCaretOffset", OffsetSignature, static (ref MessageWriter writer) => writer.WriteInt32(NewCaret), ReadBool);
+        var moved = await CallEditAsync(harness, "SetCaretOffset", OffsetSignature, static (ref DBusMessageWriter writer) => writer.WriteInt32(NewCaret), ReadBool);
 
         await Assert.That(count).IsEqualTo(ScriptedAccessibleTree.EditTextLength);
         await Assert.That(caret).IsEqualTo(ScriptedAccessibleTree.CaretOffset);
@@ -127,7 +127,7 @@ public sealed class AtSpiTextMethodsTests
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
-        var stretch = await CallEditAsync(harness, member, OffsetAndNumberSignature, (ref MessageWriter writer) => WriteOffsetAndUInt(ref writer, InsideSecondSentence, boundary), ReadStretch);
+        var stretch = await CallEditAsync(harness, member, OffsetAndNumberSignature, (ref DBusMessageWriter writer) => WriteOffsetAndUInt(ref writer, InsideSecondSentence, boundary), ReadStretch);
 
         await Assert.That(stretch.Start).IsGreaterThanOrEqualTo(0);
         await Assert.That(stretch.End).IsGreaterThanOrEqualTo(stretch.Start);
@@ -148,7 +148,7 @@ public sealed class AtSpiTextMethodsTests
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
-        WriteCallArguments write = (ref MessageWriter writer) => WriteOffsetAndUInt(ref writer, SecondLetterOffset, granularity);
+        WriteCallArguments write = (ref DBusMessageWriter writer) => WriteOffsetAndUInt(ref writer, SecondLetterOffset, granularity);
 
         var stretch = await CallEditAsync(harness, "GetStringAtOffset", OffsetAndNumberSignature, write, ReadStretch);
 
@@ -168,7 +168,7 @@ public sealed class AtSpiTextMethodsTests
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
-        var character = await CallEditAsync(harness, "GetCharacterAtOffset", OffsetSignature, (ref MessageWriter writer) => writer.WriteInt32(offset), ReadInt);
+        var character = await CallEditAsync(harness, "GetCharacterAtOffset", OffsetSignature, (ref DBusMessageWriter writer) => writer.WriteInt32(offset), ReadInt);
 
         await Assert.That(character).IsEqualTo(expected);
     }
@@ -184,8 +184,8 @@ public sealed class AtSpiTextMethodsTests
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
-        var character = await CallEditAsync(harness, "GetCharacterExtents", OffsetAndNumberSignature, (ref MessageWriter writer) => WriteOffsetAndUInt(ref writer, 1, coordinateType), ReadBox);
-        var range = await CallEditAsync(harness, "GetRangeExtents", RangeSignature, (ref MessageWriter writer) => WriteRange(ref writer, coordinateType), ReadBox);
+        var character = await CallEditAsync(harness, "GetCharacterExtents", OffsetAndNumberSignature, (ref DBusMessageWriter writer) => WriteOffsetAndUInt(ref writer, 1, coordinateType), ReadBox);
+        var range = await CallEditAsync(harness, "GetRangeExtents", RangeSignature, (ref DBusMessageWriter writer) => WriteRange(ref writer, coordinateType), ReadBox);
 
         await Assert.That(character.X).IsEqualTo(x);
         await Assert.That(range.X).IsEqualTo(x);
@@ -199,7 +199,7 @@ public sealed class AtSpiTextMethodsTests
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
-        var offset = await CallEditAsync(harness, "GetOffsetAtPoint", RangeSignature, static (ref MessageWriter writer) => WritePoint(ref writer, 1, 1, InWindow), ReadInt);
+        var offset = await CallEditAsync(harness, "GetOffsetAtPoint", RangeSignature, static (ref DBusMessageWriter writer) => WritePoint(ref writer, 1, 1, InWindow), ReadInt);
 
         await Assert.That(offset).IsEqualTo(0);
     }
@@ -212,7 +212,7 @@ public sealed class AtSpiTextMethodsTests
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
         var count = await CallEditAsync(harness, SelectionCountMethod, null, null, ReadInt);
-        var selection = await CallEditAsync(harness, GetSelectionMethod, OffsetSignature, static (ref MessageWriter writer) => writer.WriteInt32(0), ReadTwoInts);
+        var selection = await CallEditAsync(harness, GetSelectionMethod, OffsetSignature, static (ref DBusMessageWriter writer) => writer.WriteInt32(0), ReadTwoInts);
 
         await Assert.That(count).IsEqualTo(1);
         await Assert.That(selection.X).IsEqualTo(0);
@@ -226,8 +226,8 @@ public sealed class AtSpiTextMethodsTests
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
-        await Assert.That(async () => await CallEditAsync(harness, GetSelectionMethod, OffsetSignature, static (ref MessageWriter writer) => writer.WriteInt32(1), ReadTwoInts))
-            .Throws<DBusErrorReplyException>();
+        await Assert.That(async () => await CallEditAsync(harness, GetSelectionMethod, OffsetSignature, static (ref DBusMessageWriter writer) => writer.WriteInt32(1), ReadTwoInts))
+            .Throws<DBusErrorException>();
     }
 
     /// <summary>Verifies that a selection cannot be added, removed or set.</summary>
@@ -258,8 +258,8 @@ public sealed class AtSpiTextMethodsTests
         var count = await CallEditAsync(harness, SelectionCountMethod, null, null, ReadInt);
 
         await Assert.That(count).IsEqualTo(0);
-        await Assert.That(async () => await CallEditAsync(harness, GetSelectionMethod, OffsetSignature, static (ref MessageWriter writer) => writer.WriteInt32(0), ReadTwoInts))
-            .Throws<DBusErrorReplyException>();
+        await Assert.That(async () => await CallEditAsync(harness, GetSelectionMethod, OffsetSignature, static (ref DBusMessageWriter writer) => writer.WriteInt32(0), ReadTwoInts))
+            .Throws<DBusErrorException>();
     }
 
     /// <summary>Verifies that the text has no formatting.</summary>
@@ -275,7 +275,7 @@ public sealed class AtSpiTextMethodsTests
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
-        var run = await CallEditAsync(harness, member, OffsetSignature, (ref MessageWriter writer) => writer.WriteInt32(offset), ReadAttributeRun);
+        var run = await CallEditAsync(harness, member, OffsetSignature, (ref DBusMessageWriter writer) => writer.WriteInt32(offset), ReadAttributeRun);
 
         await Assert.That(run.Count).IsEqualTo(0);
         await Assert.That(run.Start).IsEqualTo(0);
@@ -364,13 +364,13 @@ public sealed class AtSpiTextMethodsTests
     /// <param name="arguments">Writes the arguments, or <see langword="null"/>.</param>
     /// <param name="reader">Reads the result.</param>
     /// <returns>The result.</returns>
-    private static Task<T> CallEditAsync<T>(AtSpiHandlerHarness harness, string member, string? signature, WriteCallArguments? arguments, MessageValueReader<T> reader) =>
+    private static Task<T> CallEditAsync<T>(AtSpiHandlerHarness harness, string member, string? signature, WriteCallArguments? arguments, Func<DBusMessage, T> reader) =>
         harness.CallAsync(ScriptedAccessibleTree.EditPath, AtSpiNames.TextInterface, member, signature, arguments, reader);
 
     /// <summary>Writes a short range and a coordinate type.</summary>
     /// <param name="writer">The writer.</param>
     /// <param name="coordinateType">The coordinate type.</param>
-    private static void WriteRange(ref MessageWriter writer, uint coordinateType)
+    private static void WriteRange(ref DBusMessageWriter writer, uint coordinateType)
     {
         WriteTwoInts(ref writer, 0, RangeEnd);
         writer.WriteUInt32(coordinateType);

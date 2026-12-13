@@ -4,13 +4,13 @@
 
 using System.Diagnostics;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Platform.Linux.DBus;
 using HyperPresentation.Platform.Linux.X11;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Rendering.Vulkan;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
-using Tmds.DBus.Protocol;
 
 namespace HyperPresentation.Windowing.Tests;
 
@@ -337,7 +337,7 @@ public sealed class X11WindowStateTests
 
         var picker = harness.Window.PickPaths(request);
 
-        await Assert.That(picker is null).IsEqualTo(string.IsNullOrEmpty(DBusAddress.Session));
+        await Assert.That(picker is null).IsEqualTo(DBusAddress.Session() is null);
     }
 
     /// <summary>Gets the client messages the root window received, oldest first.</summary>

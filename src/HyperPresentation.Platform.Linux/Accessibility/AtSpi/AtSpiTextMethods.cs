@@ -3,7 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Core.Accessibility;
-using Tmds.DBus.Protocol;
+using HyperPresentation.Platform.Linux.DBus;
 
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
@@ -68,33 +68,33 @@ internal static class AtSpiTextMethods
     /// <summary>Gets the methods by name.</summary>
     internal static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
     {
-        ["GetText"] = static (in AtSpiCall call, ref Reader reader) => ReplyText(call, reader.ReadInt32(), reader.ReadInt32()),
-        ["SetCaretOffset"] = static (in AtSpiCall call, ref Reader reader) => call.ReplyBool(call.Session.Tree.SetCaret(call.Node.Id, reader.ReadInt32())),
-        ["GetTextAtOffset"] = static (in AtSpiCall call, ref Reader reader) => ReplyStretch(call, reader.ReadInt32(), FromBoundary(reader.ReadUInt32()), StretchKind.At),
-        ["GetTextBeforeOffset"] = static (in AtSpiCall call, ref Reader reader) => ReplyStretch(call, reader.ReadInt32(), FromBoundary(reader.ReadUInt32()), StretchKind.Before),
-        ["GetTextAfterOffset"] = static (in AtSpiCall call, ref Reader reader) => ReplyStretch(call, reader.ReadInt32(), FromBoundary(reader.ReadUInt32()), StretchKind.After),
-        ["GetStringAtOffset"] = static (in AtSpiCall call, ref Reader reader) => ReplyStretch(call, reader.ReadInt32(), FromGranularity(reader.ReadUInt32()), StretchKind.At),
-        ["GetCharacterAtOffset"] = static (in AtSpiCall call, ref Reader reader) => ReplyCharacter(call, reader.ReadInt32()),
-        ["GetCharacterExtents"] = static (in AtSpiCall call, ref Reader reader) => ReplyExtentsAfterOffsets(call, ref reader, CharacterOffsets),
-        ["GetRangeExtents"] = static (in AtSpiCall call, ref Reader reader) => ReplyExtentsAfterOffsets(call, ref reader, RangeOffsets),
-        ["GetOffsetAtPoint"] = static (in AtSpiCall call, ref Reader reader) => call.ReplyInt32(0),
-        ["GetNSelections"] = static (in AtSpiCall call, ref Reader reader) => call.ReplyInt32(HasSelection(call) ? 1 : 0),
-        ["GetSelection"] = static (in AtSpiCall call, ref Reader reader) => ReplySelection(call, reader.ReadInt32()),
-        ["AddSelection"] = static (in AtSpiCall call, ref Reader reader) => call.ReplyBool(false),
-        ["RemoveSelection"] = static (in AtSpiCall call, ref Reader reader) => call.ReplyBool(false),
-        ["SetSelection"] = static (in AtSpiCall call, ref Reader reader) => call.ReplyBool(false),
-        ["GetAttributes"] = static (in AtSpiCall call, ref Reader reader) => ReplyAttributeRun(call, reader.ReadInt32()),
-        ["GetAttributeRun"] = static (in AtSpiCall call, ref Reader reader) => ReplyAttributeRun(call, reader.ReadInt32()),
-        ["GetAttributeValue"] = static (in AtSpiCall call, ref Reader reader) => call.ReplyString(string.Empty),
-        ["GetDefaultAttributes"] = static (in AtSpiCall call, ref Reader reader) => call.ReplyStringMap(new Dictionary<string, string>(StringComparer.Ordinal)),
-        ["GetDefaultAttributeSet"] = static (in AtSpiCall call, ref Reader reader) => call.ReplyStringMap(new Dictionary<string, string>(StringComparer.Ordinal)),
+        ["GetText"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyText(call, reader.ReadInt32(), reader.ReadInt32()),
+        ["SetCaretOffset"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyBool(call.Session.Tree.SetCaret(call.Node.Id, reader.ReadInt32())),
+        ["GetTextAtOffset"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyStretch(call, reader.ReadInt32(), FromBoundary(reader.ReadUInt32()), StretchKind.At),
+        ["GetTextBeforeOffset"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyStretch(call, reader.ReadInt32(), FromBoundary(reader.ReadUInt32()), StretchKind.Before),
+        ["GetTextAfterOffset"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyStretch(call, reader.ReadInt32(), FromBoundary(reader.ReadUInt32()), StretchKind.After),
+        ["GetStringAtOffset"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyStretch(call, reader.ReadInt32(), FromGranularity(reader.ReadUInt32()), StretchKind.At),
+        ["GetCharacterAtOffset"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyCharacter(call, reader.ReadInt32()),
+        ["GetCharacterExtents"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyExtentsAfterOffsets(call, ref reader, CharacterOffsets),
+        ["GetRangeExtents"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyExtentsAfterOffsets(call, ref reader, RangeOffsets),
+        ["GetOffsetAtPoint"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyInt32(0),
+        ["GetNSelections"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyInt32(HasSelection(call) ? 1 : 0),
+        ["GetSelection"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplySelection(call, reader.ReadInt32()),
+        ["AddSelection"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyBool(false),
+        ["RemoveSelection"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyBool(false),
+        ["SetSelection"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyBool(false),
+        ["GetAttributes"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyAttributeRun(call, reader.ReadInt32()),
+        ["GetAttributeRun"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyAttributeRun(call, reader.ReadInt32()),
+        ["GetAttributeValue"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyString(string.Empty),
+        ["GetDefaultAttributes"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyStringMap(new Dictionary<string, string>(StringComparer.Ordinal)),
+        ["GetDefaultAttributeSet"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyStringMap(new Dictionary<string, string>(StringComparer.Ordinal)),
     };
 
     /// <summary>Gets the properties by name.</summary>
     internal static Dictionary<string, AtSpiProperty> Properties { get; } = new(StringComparer.Ordinal)
     {
-        ["CharacterCount"] = static (in AtSpiCall call, ref MessageWriter writer) => writer.WriteVariantInt32(call.Node.Text?.Value.Length ?? 0),
-        ["CaretOffset"] = static (in AtSpiCall call, ref MessageWriter writer) => writer.WriteVariantInt32(call.Node.Text?.CaretOffset ?? -1),
+        ["CharacterCount"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantInt32(call.Node.Text?.Value.Length ?? 0),
+        ["CaretOffset"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantInt32(call.Node.Text?.CaretOffset ?? -1),
     };
 
     /// <summary>Gets the text of the element.</summary>
@@ -157,11 +157,11 @@ internal static class AtSpiTextMethods
             _ => TextBoundaries.At(value, offset, granularity),
         };
 
-        using var writer = call.Context.CreateReplyWriter(StretchSignature);
+        using var writer = call.Request.CreateReplyWriter(StretchSignature);
         writer.WriteString(value[span.Start..span.End]);
         writer.WriteInt32(span.Start);
         writer.WriteInt32(span.End);
-        call.Context.Reply(writer.CreateMessage());
+        call.Request.Reply(writer.CreateMessage());
     }
 
     /// <summary>Replies with the character at an offset.</summary>
@@ -180,7 +180,7 @@ internal static class AtSpiTextMethods
     /// <param name="call">The request.</param>
     /// <param name="reader">The arguments.</param>
     /// <param name="offsets">How many offsets come before the coordinate type.</param>
-    private static void ReplyExtentsAfterOffsets(in AtSpiCall call, ref Reader reader, int offsets)
+    private static void ReplyExtentsAfterOffsets(in AtSpiCall call, ref DBusMessageReader reader, int offsets)
     {
         for (var index = 0; index < offsets; index++)
         {
@@ -188,11 +188,11 @@ internal static class AtSpiTextMethods
         }
 
         var bounds = AtSpiGeometry.Extents(call.Session.Tree, call.Node, reader.ReadUInt32());
-        var writer = call.Context.CreateReplyWriter("(iiii)");
+        var writer = call.Request.CreateReplyWriter("(iiii)");
         try
         {
             AtSpiWire.WriteRectangle(ref writer, bounds.X, bounds.Y, bounds.Width, bounds.Height);
-            call.Context.Reply(writer.CreateMessage());
+            call.Request.Reply(writer.CreateMessage());
         }
         finally
         {
@@ -207,14 +207,14 @@ internal static class AtSpiTextMethods
     {
         if (index != 0 || !HasSelection(call))
         {
-            call.Context.ReplyError("org.freedesktop.DBus.Error.InvalidArgs", "There is no such selection.");
+            call.Request.ReplyError("org.freedesktop.DBus.Error.InvalidArgs", "There is no such selection.");
             return;
         }
 
-        using var writer = call.Context.CreateReplyWriter("ii");
+        using var writer = call.Request.CreateReplyWriter("ii");
         writer.WriteInt32(call.Node.Text!.SelectionStart);
         writer.WriteInt32(call.Node.Text.SelectionEnd);
-        call.Context.Reply(writer.CreateMessage());
+        call.Request.Reply(writer.CreateMessage());
     }
 
     /// <summary>Replies that the whole text has no formatting.</summary>
@@ -222,13 +222,13 @@ internal static class AtSpiTextMethods
     /// <param name="offset">The offset asked about.</param>
     private static void ReplyAttributeRun(in AtSpiCall call, int offset)
     {
-        var writer = call.Context.CreateReplyWriter(AttributeRunSignature);
+        var writer = call.Request.CreateReplyWriter(AttributeRunSignature);
         try
         {
             AtSpiWire.WriteStringMap(ref writer, new Dictionary<string, string>(StringComparer.Ordinal));
             writer.WriteInt32(0);
             writer.WriteInt32(Math.Max(ValueOf(call.Node).Length, Math.Max(offset, 0)));
-            call.Context.Reply(writer.CreateMessage());
+            call.Request.Reply(writer.CreateMessage());
         }
         finally
         {

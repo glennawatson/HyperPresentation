@@ -13,7 +13,6 @@ using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Concurrency;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.Primitives.Signals;
-using Tmds.DBus.Protocol;
 
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
@@ -89,9 +88,7 @@ internal sealed class AtSpiServer : IDisposable
     /// <returns>The server, or <see langword="null"/> when the bus could not be reached.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<AtSpiServer?> CarryOnUnconnected(IObservable<AtSpiServer?> connecting, DBusConnection bus, ILogger logger) =>
-        connecting
-            .Catch<AtSpiServer?, DBusConnectionException>(ex => ConnectFailed(ex, bus, logger))
-            .Catch<AtSpiServer?, IOException>(ex => ConnectFailed(ex, bus, logger));
+        connecting.Catch<AtSpiServer?, IOException>(ex => ConnectFailed(ex, bus, logger));
 
     /// <summary>Turns an attempt to attach to the registry that is refused, times out or loses the bus into a refusal to try again.</summary>
     /// <param name="attempt">The attempt.</param>
@@ -100,8 +97,7 @@ internal sealed class AtSpiServer : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<bool> CarryOnRefused(IObservable<bool> attempt, ILogger logger) =>
         attempt
-            .Catch<bool, DBusErrorReplyException>(ex => NotAcceptedYet(ex, logger))
-            .Catch<bool, DBusConnectionException>(ex => NotAcceptedYet(ex, logger))
+            .Catch<bool, DBusErrorException>(ex => NotAcceptedYet(ex, logger))
             .Catch<bool, TimeoutException>(ex => NotAcceptedYet(ex, logger))
             .Catch<bool, IOException>(ex => NotAcceptedYet(ex, logger));
 
@@ -134,23 +130,32 @@ internal sealed class AtSpiServer : IDisposable
     /// <returns>A cold signal giving once the address, or <see langword="null"/> when the session has no accessibility bus.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<string?> ReadBusAddress(DBusConnection session, ILogger logger) =>
-        Signal.Defer(() =>
-            {
-                MessageBuffer message;
-                using (var writer = session.GetMessageWriter())
-                {
-                    writer.WriteMethodCallHeader(AtSpiNames.BusService, AtSpiNames.BusPath, AtSpiNames.BusInterface, AtSpiNames.GetAddressMethod);
-                    message = writer.CreateMessage();
-                }
-
-                // The D-Bus library's own async call, awaited once here.
-                return Signal.FromAsync(async () => (string?)await session.CallMethodAsync(message, static (reply, _) => reply.GetBodyReader().ReadString()).ConfigureAwait(false));
-            })
-            .Catch<string?, DBusErrorReplyException>(ex =>
+        Signal.FromAsync(async token => (string?)await session.CallAsync(GetAddressCall(), static reply => reply.GetBodyReader().ReadString(), token).ConfigureAwait(false))
+            .Catch<string?, DBusErrorException>(ex =>
             {
                 LogMessages.CarriedOn(logger, ex, "The session has no accessibility bus.");
                 return Signal.Return<string?>(null);
             });
+
+    /// <summary>Writes the call that asks the session bus's accessibility service for the accessibility bus's address.</summary>
+    /// <returns>The call.</returns>
+    private static DBusOutgoingMessage GetAddressCall()
+    {
+        using var writer = DBusMessageWriter.MethodCall(AtSpiNames.BusService, AtSpiNames.BusPath, AtSpiNames.BusInterface, AtSpiNames.GetAddressMethod, null);
+        return writer.CreateMessage();
+    }
+
+    /// <summary>Writes the call that attaches the application to the registry.</summary>
+    /// <param name="busName">The application's unique name on the accessibility bus.</param>
+    /// <returns>The call.</returns>
+    private static DBusOutgoingMessage EmbedCall(string busName)
+    {
+        using var writer = DBusMessageWriter.MethodCall(AtSpiNames.RegistryService, AtSpiNames.RootPath, AtSpiNames.SocketInterface, AtSpiNames.EmbedMethod, "(so)");
+        writer.WriteStructureStart();
+        writer.WriteString(busName);
+        writer.WriteObjectPath(AtSpiNames.RootPath);
+        return writer.CreateMessage();
+    }
 
     /// <summary>Connects to the accessibility bus and starts serving the tree on it.</summary>
     /// <param name="address">The accessibility bus address.</param>
@@ -162,12 +167,10 @@ internal sealed class AtSpiServer : IDisposable
         Signal.Defer(() =>
             {
                 var bus = new DBusConnection(address);
-
-                // The D-Bus library's own async connect, awaited once here.
                 return CarryOnUnconnected(
-                    Signal.FromAsync(async () =>
+                    Signal.FromAsync(async token =>
                     {
-                        await bus.ConnectAsync().ConfigureAwait(false);
+                        await bus.ConnectAsync(token).ConfigureAwait(false);
                         return (AtSpiServer?)Serve(bus, tree, logger);
                     }),
                     bus,
@@ -195,7 +198,7 @@ internal sealed class AtSpiServer : IDisposable
     {
         // A connected bus always has the unique name the bus gave it in its reply to Hello; the property throws, not gives null, before that.
         var session = new AtSpiSession(tree, bus.UniqueName!, logger);
-        bus.AddMethodHandler(new AtSpiObjectHandler(session));
+        AtSpiObjectHandler.Serve(bus, session);
         var server = new AtSpiServer(bus, session);
 
         // Disposing the server ends the attempts.
@@ -223,24 +226,11 @@ internal sealed class AtSpiServer : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<bool> TryEmbed(DBusConnection bus, ILogger logger) =>
         CarryOnRefused(
-            Signal.Defer(() =>
+            Signal.FromAsync(async token =>
             {
-                MessageBuffer message;
-                using (var writer = bus.GetMessageWriter())
-                {
-                    writer.WriteMethodCallHeader(AtSpiNames.RegistryService, AtSpiNames.RootPath, AtSpiNames.SocketInterface, AtSpiNames.EmbedMethod, "(so)");
-                    writer.WriteStructureStart();
-                    writer.WriteString(bus.UniqueName!);
-                    writer.WriteObjectPath(AtSpiNames.RootPath);
-                    message = writer.CreateMessage();
-                }
-
-                // The D-Bus library's own async call, awaited once here; unsubscribing stops waiting for the answer.
-                return Signal.FromAsync(async token =>
-                {
-                    await DBusCalls.ObserveFailure(bus.CallMethodAsync(message)).WaitAsync(token).ConfigureAwait(false);
-                    return true;
-                });
+                // Unsubscribing, as the timeout does, cancels the token, which forgets the call so a late answer is dropped.
+                using var reply = await bus.CallAsync(EmbedCall(bus.UniqueName!), token).ConfigureAwait(false);
+                return true;
             })
             .Timeout(EmbedTimeout),
             logger);

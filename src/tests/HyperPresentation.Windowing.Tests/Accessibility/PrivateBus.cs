@@ -4,7 +4,7 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
-using Tmds.DBus.Protocol;
+using HyperPresentation.Platform.Linux.DBus;
 
 namespace HyperPresentation.Windowing.Tests.Accessibility;
 
@@ -112,7 +112,7 @@ internal sealed class PrivateBus : IAsyncDisposable
     internal async Task<DBusConnection> ConnectAsync()
     {
         var connection = new DBusConnection(Address);
-        await connection.ConnectAsync().ConfigureAwait(false);
+        await connection.ConnectAsync(CancellationToken.None).ConfigureAwait(false);
         return connection;
     }
 }

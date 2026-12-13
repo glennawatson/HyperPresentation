@@ -4,7 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using Tmds.DBus.Protocol;
+using HyperPresentation.Platform.Linux.DBus;
 
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
@@ -110,10 +110,9 @@ internal sealed class AtSpiEmitter
     /// <param name="body">What the signal carries.</param>
     private void Emit(int id, string interfaceName, string member, in EventBody body)
     {
-        var writer = _connection.GetMessageWriter();
+        var writer = DBusMessageWriter.Signal(AtSpiPaths.For(id, _session.RootId), interfaceName, member, AtSpiNames.EventSignature);
         try
         {
-            writer.WriteSignalHeader(null!, AtSpiPaths.For(id, _session.RootId), interfaceName, member, AtSpiNames.EventSignature);
             writer.WriteString(body.Detail);
             writer.WriteInt32(body.First);
             writer.WriteInt32(body.Second);
@@ -121,7 +120,7 @@ internal sealed class AtSpiEmitter
 
             var properties = writer.WriteDictionaryStart();
             writer.WriteDictionaryEnd(properties);
-            _ = _connection.TrySendMessage(writer.CreateMessage());
+            _ = _connection.TrySend(writer.CreateMessage());
         }
         finally
         {
@@ -132,7 +131,7 @@ internal sealed class AtSpiEmitter
     /// <summary>Writes the variant that follows an event's two numbers.</summary>
     /// <param name="writer">The writer.</param>
     /// <param name="body">What the signal carries.</param>
-    private void WritePayload(ref MessageWriter writer, in EventBody body)
+    private void WritePayload(ref DBusMessageWriter writer, in EventBody body)
     {
         switch (body.Kind)
         {
