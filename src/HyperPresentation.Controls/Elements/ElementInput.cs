@@ -478,7 +478,7 @@ public static class ElementInput
             return ListKey(host, combo, key);
         }
 
-        if (MenuKey(host, key, held))
+        if (FirstKey(host, key, held))
         {
             return true;
         }
@@ -497,6 +497,14 @@ public static class ElementInput
 
         return WindowKey(host, key);
     }
+
+    /// <summary>Lets a shortcut field record the key before a menu can take it as its shortcut, then lets the menus have it.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when a shortcut field or a menu used the key.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool FirstKey(ElementHost host, Key key, KeyModifiers held) => ElementShortcuts.Record(host, key, held) || MenuKey(host, key, held);
 
     /// <summary>Opens the context menu for the Menu key or Shift+F10, the menu bar for F10, and chooses the menu item whose shortcut a Control or Alt key is.</summary>
     /// <param name="host">The host.</param>

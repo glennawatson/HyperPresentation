@@ -45,7 +45,7 @@ public sealed partial class TextField
         get => _text;
         set
         {
-            if (!SetPaint(ref _text, value ?? string.Empty))
+            if (!SetPaint(ref _text, Shape(value)))
             {
                 return;
             }
@@ -107,6 +107,29 @@ public sealed partial class TextField
         set => SetPaint(ref field, value ?? []);
     } = [];
 
+    /// <summary>
+    /// Gets or sets the mask the text keeps to, as a masked text box's: <c>0</c> a digit and <c>9</c> an optional one, <c>L</c> a letter
+    /// and <c>?</c> an optional one, <c>A</c> a letter or digit and <c>a</c> an optional one, <c>&amp;</c> any character and <c>C</c> an
+    /// optional one, <c>\</c> before a character to write it as it is, and any other character written as it is. Empty places show
+    /// <c>_</c>. Empty for no mask.
+    /// </summary>
+    public string Mask
+    {
+        get;
+        set
+        {
+            if (!SetLayout(ref field, value ?? string.Empty))
+            {
+                return;
+            }
+
+            MaskSlots = TextMasks.Parse(field);
+            _text = Shape(_text);
+            _caret = Math.Min(_caret, _text.Length);
+            _anchor = Math.Min(_anchor, _text.Length);
+        }
+    } = string.Empty;
+
     /// <summary>Gets or sets the number of lines a multi-line field shows before it scrolls.</summary>
     public int Rows
     {
@@ -125,6 +148,12 @@ public sealed partial class TextField
 
     /// <summary>Gets the selected text, or empty.</summary>
     public string SelectedText => SelectionLength == 0 ? string.Empty : _text.Substring(SelectionStart, SelectionLength);
+
+    /// <summary>Gets a value indicating whether every place of the mask the user must fill holds a character; always true with no mask.</summary>
+    public bool IsMaskComplete => TextMasks.IsComplete(MaskSlots, _text);
+
+    /// <summary>Gets the characters typed into the mask's places, without its literals or empty places; the text itself with no mask.</summary>
+    public string EnteredText => MaskSlots.Length == 0 ? _text : TextMasks.Entered(MaskSlots, _text);
 
     /// <summary>Gets the edits the user makes, with the new text. Text set from code is not signalled, so a binding never echoes.</summary>
     public IObservable<string> TextChanged => _textChanged;
@@ -157,6 +186,9 @@ public sealed partial class TextField
     /// <summary>Gets or sets the caret position a multi-line field last scrolled into view, so the wheel can scroll away from a caret that has not moved.</summary>
     internal int KeptCaret { get; set; } = -1;
 
+    /// <summary>Gets the places of the mask, read once each time it changes; empty with no mask.</summary>
+    internal MaskSlot[] MaskSlots { get; private set; } = [];
+
     /// <summary>Gets the list the matching suggestions open in, under the field.</summary>
     internal ListView SuggestionList => field ??= ElementChanges.Adopt(new ListView(), this);
 
@@ -176,7 +208,7 @@ public sealed partial class TextField
             return;
         }
 
-        var changed = SetPaint(ref _text, text ?? string.Empty);
+        var changed = SetPaint(ref _text, Shape(text));
         MoveCaret(caret, false);
         if (!changed)
         {
@@ -211,6 +243,11 @@ public sealed partial class TextField
         _caret = Math.Clamp(from + Math.Max(0, length), 0, _text.Length);
         Invalidate(false);
     }
+
+    /// <summary>Puts text into the shape of the mask, when there is one.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The text to keep.</returns>
+    private string Shape(string? text) => MaskSlots.Length == 0 ? text ?? string.Empty : TextMasks.Apply(MaskSlots, text ?? string.Empty);
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()

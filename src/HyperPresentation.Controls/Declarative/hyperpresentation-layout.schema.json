@@ -4060,6 +4060,58 @@
         }
       }
     },
+    "ShortcutField": {
+      "description": "A field that records a keyboard shortcut, as a settings page for key bindings has. With the keyboard on it, the next key and the modifiers held with it become the shortcut, even one a menu uses; Backspace or Delete alone clears it, and Tab, Escape and Enter keep their usual meaning. It shows the shortcut as the platform writes shortcuts.",
+      "properties": {
+        "contextMenu": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "placeholder": {
+          "$ref": "#/$defs/text",
+          "description": "The hint shown while there is no shortcut, such as \"Press a shortcut\"."
+        },
+        "shortcut": {
+          "$ref": "#/$defs/binding",
+          "description": "The shortcut. Setting it from code signals nothing."
+        },
+        "shortcutChanged": {
+          "$ref": "#/$defs/signal",
+          "description": "The shortcuts the user records, including an empty one when they clear it."
+        },
+        "text": {
+          "$ref": "#/$defs/text",
+          "description": "What the shortcut does, for screen readers, such as \"Save shortcut\"."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
     "Skeleton": {
       "description": "Still grey shapes where content will be while it loads: lines of text, a block or a circle. It does not shimmer or pulse, so it draws no attention, and a screen reader hears that the content is loading.",
       "properties": {
@@ -4921,6 +4973,10 @@
           ],
           "description": "What the field holds: plain text, a password, or a search."
         },
+        "mask": {
+          "$ref": "#/$defs/text",
+          "description": "The mask the text keeps to, as a masked text box's: 0 a digit and 9 an optional one, L a letter and ? an optional one, A a letter or digit and a an optional one, & any character and C an optional one, \\ before a character to write it as it is, and any other character written as it is. Empty places show _. Empty for no mask."
+        },
         "placeholder": {
           "$ref": "#/$defs/text",
           "description": "The hint shown while the field is empty."
@@ -5506,6 +5562,7 @@
                 "SegmentedControl",
                 "Separator",
                 "SheetView",
+                "ShortcutField",
                 "Skeleton",
                 "Slider",
                 "Spacer",
@@ -6087,6 +6144,18 @@
           },
           "then": {
             "$ref": "#/$defs/SheetView"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ShortcutField"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/ShortcutField"
           }
         },
         {

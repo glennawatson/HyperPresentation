@@ -939,6 +939,25 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `zoom` | number | The zoom, where 1 shows sheet units at 96 to the inch, between a tenth and sixteen times. Setting it from code holds the middle of the view and signals nothing. |
 | `zoomChanged` | signal of double | The zooms the user makes. |
 
+## ShortcutField
+
+A field that records a keyboard shortcut, as a settings page for key bindings has. With the keyboard on it, the next key and the modifiers held with it become the shortcut, even one a menu uses; Backspace or Delete alone clears it, and Tab, Escape and Enter keep their usual meaning. It shows the shortcut as the platform writes shortcuts.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `placeholder` | text | The hint shown while there is no shortcut, such as "Press a shortcut". |
+| `shortcut` | binding to KeyChord | The shortcut. Setting it from code signals nothing. |
+| `shortcutChanged` | signal of KeyChord | The shortcuts the user records, including an empty one when they clear it. |
+| `text` | text | What the shortcut does, for screen readers, such as "Save shortcut". |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
 ## Skeleton
 
 Still grey shapes where content will be while it loads: lines of text, a block or a circle. It does not shimmer or pulse, so it draws no attention, and a screen reader hears that the content is loading.
@@ -1169,6 +1188,7 @@ A one-line text field.
 | `isReadOnly` | true or false | Whether the user can select and copy the text but not change it. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `text`, `password`, `search`, `multiLine` | What the field holds: plain text, a password, or a search. |
+| `mask` | text | The mask the text keeps to, as a masked text box's: 0 a digit and 9 an optional one, L a letter and ? an optional one, A a letter or digit and a an optional one, & any character and C an optional one, \ before a character to write it as it is, and any other character written as it is. Empty places show _. Empty for no mask. |
 | `placeholder` | text | The hint shown while the field is empty. |
 | `rows` | whole number | The number of lines a multi-line field shows before it scrolls. |
 | `suggestions` | list of text | The suggestions offered as the user types: those that hold the text open in a list under the field, as an auto-complete box or an editable combo box does. Empty offers none. |

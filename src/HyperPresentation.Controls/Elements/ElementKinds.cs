@@ -21,6 +21,7 @@ internal static class ElementKinds
     [
         typeof(Switch), typeof(Link), typeof(NumberBox), typeof(SegmentedControl), typeof(ToolButton), typeof(Expander),
         typeof(SplitView), typeof(TreeView), typeof(Table), typeof(TileView), typeof(CalendarView), typeof(DatePicker), typeof(ColorPicker), typeof(MenuButton), typeof(TimePicker), typeof(Breadcrumb),
+        typeof(ShortcutField),
     ];
 
     /// <summary>Measures an element of a kind kept here.</summary>
@@ -55,6 +56,7 @@ internal static class ElementKinds
         ImageView image => ElementImages.Measure(image),
         Canvas => ElementCanvases.Measure(look),
         SheetView => ElementSheets.Measure(look),
+        ShortcutField => ElementShortcuts.Measure(look),
         _ => ElementChoices.Measure(look, element) ?? ElementTokens.Measure(look, element),
     };
 
@@ -121,7 +123,8 @@ internal static class ElementKinds
 
             default:
             {
-                if (!ElementFeedback.Draw(pass, look, element, state) && !ElementChoices.Draw(pass, look, element, state) && !ElementTokens.Draw(pass, look, element, state))
+                if (!ElementFeedback.Draw(pass, look, element, state) && !ElementChoices.Draw(pass, look, element, state) && !ElementTokens.Draw(pass, look, element, state)
+                    && !ElementShortcuts.Draw(pass, host, element, state))
                 {
                     DrawInput(pass, host, element, state);
                 }
@@ -419,7 +422,19 @@ internal static class ElementKinds
     /// <param name="element">The element.</param>
     /// <returns>The role, or <see langword="null"/>.</returns>
     internal static AccessibleRole? FamilyRole(IElement element) =>
-        ElementFeedback.RoleOf(element) ?? ElementChoices.RoleOf(element) ?? ElementTokens.RoleOf(element);
+        ElementFeedback.RoleOf(element) ?? ElementChoices.RoleOf(element) ?? ElementTokens.RoleOf(element) ?? ElementShortcuts.RoleOf(element);
+
+    /// <summary>Gets the name a reader speaks for an element the feedback, chooser, token or shortcut families keep.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The name, or <see langword="null"/>.</returns>
+    internal static string? FamilyName(IElement element) =>
+        ElementFeedback.NameOf(element) ?? ElementChoices.NameOf(element) ?? ElementTokens.NameOf(element) ?? ElementShortcuts.NameOf(element);
+
+    /// <summary>Gets the value a reader follows for an element the feedback, chooser or shortcut families keep.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The value, or <see langword="null"/>.</returns>
+    internal static object? FamilyValue(IElement element) =>
+        ElementFeedback.ValueOf(element) ?? ElementChoices.ValueOf(element) ?? ElementShortcuts.ValueOf(element);
 
     /// <summary>Gets the name a reader speaks for an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
@@ -444,7 +459,7 @@ internal static class ElementKinds
         ImageView image => image.Description,
         Canvas canvas => canvas.Label,
         SheetView sheets => sheets.Label,
-        _ => ElementFeedback.NameOf(element) ?? ElementChoices.NameOf(element) ?? ElementTokens.NameOf(element),
+        _ => FamilyName(element),
     };
 
     /// <summary>Gets the value a reader follows for an element of a kind kept here.</summary>
@@ -462,7 +477,7 @@ internal static class ElementKinds
         CalendarView calendar => calendar.Current.ToString("D", calendar.Culture),
         ColorPicker colors => ElementColors.Hex(colors.SelectedColor),
         SheetView sheets => sheets.CurrentSheet + 1,
-        _ => ElementFeedback.ValueOf(element) ?? ElementChoices.ValueOf(element),
+        _ => FamilyValue(element),
     };
 
     /// <summary>Gets the states of an element of a kind kept here.</summary>
@@ -477,7 +492,7 @@ internal static class ElementKinds
         Expander or MenuButton => AccessibleStates.Expandable,
         SplitView { IsStacked: true } => AccessibleStates.Vertical,
         SplitView => AccessibleStates.Horizontal,
-        _ => ElementChoices.StatesOf(element) | ElementTokens.StatesOf(element),
+        _ => ElementChoices.StatesOf(element) | ElementTokens.StatesOf(element) | ElementShortcuts.StatesOf(element),
     };
 
     /// <summary>Gets the actions of an element of a kind kept here.</summary>

@@ -119,6 +119,7 @@ internal static class PropertyValues
             _ when type == typeof(Core.Accessibility.IAccessibleTree) => [null, new RecordingAccessibleCanvas()],
             _ when type == typeof(IToolIcon) => [null, new PaintedIcon()],
             _ when type == typeof(Menu) => [null, MenuOf(1)],
+            _ when type == typeof(KeyChord) => [default(KeyChord), new KeyChord(Key.S, KeyModifiers.Control | KeyModifiers.Shift), new KeyChord((Key)IndexLimit, (KeyModifiers)(-1))],
             _ when type.IsValueType => [Activator.CreateInstance(type)],
             _ => [null],
         };
@@ -147,6 +148,7 @@ internal static class PropertyValues
             _ when type == typeof(Core.Accessibility.IAccessibleTree) => OrNull(Gen.Const(0).Select(static _ => new RecordingAccessibleCanvas())),
             _ when type == typeof(IToolIcon) => OrNull(Gen.Const(new PaintedIcon())),
             _ when type == typeof(Menu) => OrNull(Gen.Int[0, ListLength].Select(MenuOf)),
+            _ when type == typeof(KeyChord) => Box(Gen.Select(FuzzInputs.Key, FuzzInputs.Modifiers, static (key, held) => new KeyChord(key, held))),
             _ => null,
         };
 

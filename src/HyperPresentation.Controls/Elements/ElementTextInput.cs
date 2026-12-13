@@ -271,6 +271,12 @@ public static class ElementTextInput
             return false;
         }
 
+        if (field.MaskSlots.Length > 0)
+        {
+            TextMasks.Delete(field, key == Core.Input.Key.Back);
+            return true;
+        }
+
         if (field.SelectionLength > 0)
         {
             Replace(field, []);
@@ -297,6 +303,12 @@ public static class ElementTextInput
     /// <param name="insert">The text.</param>
     private static void Replace(TextField field, ReadOnlySpan<char> insert)
     {
+        if (field.MaskSlots.Length > 0)
+        {
+            TextMasks.Replace(field, insert);
+            return;
+        }
+
         var text = field.Text;
         var start = field.SelectionStart;
         var end = start + field.SelectionLength;

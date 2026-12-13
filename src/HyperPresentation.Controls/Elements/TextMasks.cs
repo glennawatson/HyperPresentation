@@ -1,0 +1,267 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Text;
+
+namespace HyperPresentation.Controls.Elements;
+
+/// <summary>
+/// Keeps a masked text field's text in the shape of its mask, as a masked text box does: each place holds a typed character or the
+/// prompt, literals stay where the mask puts them, typing fills the next place that takes the character, and deleting empties
+/// places rather than closing them up.
+/// </summary>
+internal static class TextMasks
+{
+    /// <summary>The character an empty place shows.</summary>
+    internal const char Prompt = '_';
+
+    /// <summary>The character that makes the next mask character a literal.</summary>
+    private const char Escape = '\\';
+
+    /// <summary>Reads a mask into its places.</summary>
+    /// <param name="mask">The mask, such as <c>(000) 000-0000</c>.</param>
+    /// <returns>The places; empty for no mask.</returns>
+    internal static MaskSlot[] Parse(string mask)
+    {
+        var slots = new List<MaskSlot>(mask.Length);
+        for (var i = 0; i < mask.Length; i++)
+        {
+            var character = mask[i];
+            if (character == Escape && i + 1 < mask.Length)
+            {
+                i++;
+                slots.Add(new(MaskSlotKind.Literal, mask[i]));
+                continue;
+            }
+
+            slots.Add(new(KindOf(character), character));
+        }
+
+        return [.. slots];
+    }
+
+    /// <summary>Puts text into a mask's places in order: literals are written by the mask, and characters a place does not take are dropped.</summary>
+    /// <param name="slots">The mask's places.</param>
+    /// <param name="text">The text.</param>
+    /// <returns>The text in the mask's shape.</returns>
+    internal static string Apply(MaskSlot[] slots, string text)
+    {
+        var shaped = new char[slots.Length];
+        var next = 0;
+        for (var i = 0; i < slots.Length; i++)
+        {
+            var slot = slots[i];
+            if (slot.Kind == MaskSlotKind.Literal)
+            {
+                shaped[i] = slot.Literal;
+                next += next < text.Length && text[next] == slot.Literal ? 1 : 0;
+                continue;
+            }
+
+            shaped[i] = Prompt;
+            while (next < text.Length)
+            {
+                var character = text[next];
+                next++;
+                if (character != Prompt && !Takes(slot.Kind, character))
+                {
+                    continue;
+                }
+
+                shaped[i] = character;
+                break;
+            }
+        }
+
+        return new(shaped);
+    }
+
+    /// <summary>Types text into a masked field in place of the selection, one character at a time.</summary>
+    /// <param name="field">The field.</param>
+    /// <param name="insert">The text.</param>
+    internal static void Replace(TextField field, ReadOnlySpan<char> insert)
+    {
+        var slots = field.MaskSlots;
+        var shaped = field.Text.ToCharArray();
+        var caret = Clear(slots, shaped, field.SelectionStart, field.SelectionLength);
+        foreach (var rune in insert.EnumerateRunes())
+        {
+            caret = Type(slots, shaped, caret, rune);
+        }
+
+        field.Edit(new(shaped), caret);
+    }
+
+    /// <summary>Empties the selection's places, or the place before the caret for Backspace or after it for Delete.</summary>
+    /// <param name="field">The field.</param>
+    /// <param name="backward">Whether the key was Backspace.</param>
+    internal static void Delete(TextField field, bool backward)
+    {
+        var slots = field.MaskSlots;
+        var shaped = field.Text.ToCharArray();
+        if (field.SelectionLength > 0)
+        {
+            var start = Clear(slots, shaped, field.SelectionStart, field.SelectionLength);
+            field.Edit(new(shaped), start);
+            return;
+        }
+
+        var place = backward ? Editable(slots, field.Caret - 1, -1) : Editable(slots, field.Caret, 1);
+        if (place < 0)
+        {
+            return;
+        }
+
+        shaped[place] = Prompt;
+        field.Edit(new(shaped), backward ? place : field.Caret);
+    }
+
+    /// <summary>Gets whether every place the user must fill holds a character.</summary>
+    /// <param name="slots">The mask's places.</param>
+    /// <param name="text">The text, in the mask's shape.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    internal static bool IsComplete(MaskSlot[] slots, string text)
+    {
+        for (var i = 0; i < slots.Length; i++)
+        {
+            if (IsRequired(slots[i].Kind) && (i >= text.Length || text[i] == Prompt))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Gets the characters typed into a mask's places, without its literals or empty places.</summary>
+    /// <param name="slots">The mask's places.</param>
+    /// <param name="text">The text, in the mask's shape.</param>
+    /// <returns>The characters.</returns>
+    internal static string Entered(MaskSlot[] slots, string text)
+    {
+        var entered = new StringBuilder(slots.Length);
+        for (var i = 0; i < slots.Length && i < text.Length; i++)
+        {
+            if (slots[i].Kind != MaskSlotKind.Literal && text[i] != Prompt)
+            {
+                _ = entered.Append(text[i]);
+            }
+        }
+
+        return entered.ToString();
+    }
+
+    /// <summary>Gets what a mask character asks for.</summary>
+    /// <param name="character">The mask character.</param>
+    /// <returns>The kind of place.</returns>
+    private static MaskSlotKind KindOf(char character) => character switch
+    {
+        '0' => MaskSlotKind.Digit,
+        '9' => MaskSlotKind.OptionalDigit,
+        'L' => MaskSlotKind.Letter,
+        '?' => MaskSlotKind.OptionalLetter,
+        'A' => MaskSlotKind.LetterOrDigit,
+        'a' => MaskSlotKind.OptionalLetterOrDigit,
+        '&' => MaskSlotKind.Any,
+        'C' => MaskSlotKind.OptionalAny,
+        _ => MaskSlotKind.Literal,
+    };
+
+    /// <summary>Gets whether a place takes a character.</summary>
+    /// <param name="kind">The place's kind.</param>
+    /// <param name="character">The character.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private static bool Takes(MaskSlotKind kind, char character) => kind switch
+    {
+        MaskSlotKind.Digit or MaskSlotKind.OptionalDigit => char.IsAsciiDigit(character),
+        MaskSlotKind.Letter or MaskSlotKind.OptionalLetter => char.IsLetter(character),
+        MaskSlotKind.LetterOrDigit or MaskSlotKind.OptionalLetterOrDigit => char.IsLetterOrDigit(character),
+        MaskSlotKind.Any or MaskSlotKind.OptionalAny => !char.IsControl(character) && !char.IsSurrogate(character),
+        _ => false,
+    };
+
+    /// <summary>Gets whether the user must fill a place.</summary>
+    /// <param name="kind">The place's kind.</param>
+    /// <returns><see langword="true"/> when they must.</returns>
+    private static bool IsRequired(MaskSlotKind kind) => kind is MaskSlotKind.Digit or MaskSlotKind.Letter or MaskSlotKind.LetterOrDigit or MaskSlotKind.Any;
+
+    /// <summary>Empties the places of a run of the text.</summary>
+    /// <param name="slots">The mask's places.</param>
+    /// <param name="shaped">The text.</param>
+    /// <param name="start">The run's start.</param>
+    /// <param name="length">The run's length.</param>
+    /// <returns>The run's start, where the caret goes.</returns>
+    private static int Clear(MaskSlot[] slots, char[] shaped, int start, int length)
+    {
+        for (var i = start; i < start + length && i < shaped.Length; i++)
+        {
+            if (slots[i].Kind != MaskSlotKind.Literal)
+            {
+                shaped[i] = Prompt;
+            }
+        }
+
+        return start;
+    }
+
+    /// <summary>
+    /// Types one character at a place: a literal the mask has there is stepped over, and the character goes in the next place that
+    /// takes it. A character no place takes is left out.
+    /// </summary>
+    /// <param name="slots">The mask's places.</param>
+    /// <param name="shaped">The text.</param>
+    /// <param name="caret">Where the character is typed.</param>
+    /// <param name="rune">The character.</param>
+    /// <returns>The caret after it.</returns>
+    private static int Type(MaskSlot[] slots, char[] shaped, int caret, Rune rune)
+    {
+        if (!rune.IsBmp)
+        {
+            return caret;
+        }
+
+        var character = (char)rune.Value;
+        for (var place = caret; place < slots.Length; place++)
+        {
+            var slot = slots[place];
+            if (slot.Kind == MaskSlotKind.Literal)
+            {
+                if (slot.Literal == character)
+                {
+                    return place + 1;
+                }
+
+                continue;
+            }
+
+            if (!Takes(slot.Kind, character))
+            {
+                return caret;
+            }
+
+            shaped[place] = character;
+            return place + 1;
+        }
+
+        return caret;
+    }
+
+    /// <summary>Finds the nearest place the user types into, from a place in one direction.</summary>
+    /// <param name="slots">The mask's places.</param>
+    /// <param name="from">The first place to look at.</param>
+    /// <param name="step">1 to look forward, -1 to look back.</param>
+    /// <returns>The place, or -1 when there is none.</returns>
+    private static int Editable(MaskSlot[] slots, int from, int step)
+    {
+        for (var place = from; place >= 0 && place < slots.Length; place += step)
+        {
+            if (slots[place].Kind != MaskSlotKind.Literal)
+            {
+                return place;
+            }
+        }
+
+        return -1;
+    }
+}
