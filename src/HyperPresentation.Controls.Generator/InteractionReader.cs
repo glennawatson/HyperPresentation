@@ -63,8 +63,14 @@ internal static class InteractionReader
     /// <summary>The C# that names the view model built from the input.</summary>
     private const string Model = "dialogModel";
 
+    /// <summary>The interaction member that opens the view in a window of its own.</summary>
+    private const string WindowKey = "window";
+
+    /// <summary>The helper that shows a view in a window of its own.</summary>
+    private const string Windows = "global::HyperPresentation.Controls.Binding.WindowViews.Show";
+
     /// <summary>The members an interaction takes.</summary>
-    private static readonly string[] Keys = [MemberReader.BindKey, FilesKey, ViewKey, DialogModelKey, MethodKey, ClipboardKey];
+    private static readonly string[] Keys = [MemberReader.BindKey, FilesKey, ViewKey, DialogModelKey, MethodKey, ClipboardKey, WindowKey];
 
     /// <summary>Reads the interactions.</summary>
     /// <param name="context">The reading.</param>
@@ -100,7 +106,7 @@ internal static class InteractionReader
     /// <returns>What the interaction writes.</returns>
     private static InteractionOptions Options(LayoutStream json)
     {
-        var options = new InteractionOptions(null, string.Empty, null, null, null, null);
+        var options = new InteractionOptions(null, string.Empty, null, null, null, null, null);
         if (json.Token != JsonTokenType.StartObject)
         {
             json.Skip();
@@ -136,6 +142,7 @@ internal static class InteractionReader
             DialogModelKey => options with { DialogModel = value },
             MethodKey => options with { Method = value },
             ClipboardKey => options with { Clipboard = value },
+            WindowKey => options with { Window = value },
             _ => options,
         };
     }
@@ -215,9 +222,14 @@ internal static class InteractionReader
     /// <returns>C# for the handler's observable, or empty after a problem.</returns>
     private static string ViewAnswer(LayoutContext context, InteractionShape shape, InteractionOptions node, WrittenValue bind)
     {
+        if (ShowHelper(context, node.Window) is not { } helper)
+        {
+            return string.Empty;
+        }
+
         if (node.DialogModel is { } wrapped)
         {
-            return WrappedAnswer(context, shape, wrapped, node.View, bind);
+            return WrappedAnswer(context, shape, wrapped, node.View, bind, helper);
         }
 
         if (ViewFactory.Build(context, shape.Input, node.View, Input, bind.Span) is not { } create)
@@ -226,7 +238,33 @@ internal static class InteractionReader
         }
 
         var output = Output(context, shape);
-        return $"{Select}({Show(create, bind)}, accepted => {{ context.SetOutput({output}); return accepted; }})";
+        return $"{Select}({Show(create, bind, helper)}, accepted => {{ context.SetOutput({output}); return accepted; }})";
+    }
+
+    /// <summary>Picks the helper that shows the view: in a window of its own for <c>"window": true</c>, otherwise as a dialog.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="window">The <c>window</c> value, or <see langword="null"/> when not written.</param>
+    /// <returns>The helper, or <see langword="null"/> after a problem.</returns>
+    private static string? ShowHelper(LayoutContext context, WrittenValue? window)
+    {
+        switch (window)
+        {
+            case null or { Kind: JsonTokenType.False }:
+            {
+                return Dialogs;
+            }
+
+            case { Kind: JsonTokenType.True }:
+            {
+                return Windows;
+            }
+
+            case { } other:
+            {
+                context.Report(Diagnostics.WrongValue, other.Span, $"\"{WindowKey}\" is true to open the view in a window of its own, or false to show it as a dialog");
+                return null;
+            }
+        }
     }
 
     /// <summary>Writes the answer that builds a view model from the input and shows its view as a dialog.</summary>
@@ -235,8 +273,9 @@ internal static class InteractionReader
     /// <param name="wrapped">The <c>viewModel</c> value: the class to build.</param>
     /// <param name="view">The class of the one view to use, or empty to pick by type.</param>
     /// <param name="bind">The member's name in the file.</param>
+    /// <param name="helper">The helper that shows the view.</param>
     /// <returns>C# for the handler's body, or empty after a problem.</returns>
-    private static string WrappedAnswer(LayoutContext context, InteractionShape shape, WrittenValue wrapped, string view, WrittenValue bind)
+    private static string WrappedAnswer(LayoutContext context, InteractionShape shape, WrittenValue wrapped, string view, WrittenValue bind, string helper)
     {
         var type = wrapped.IsString ? context.Symbols.Compilation.GetTypeByMetadataName(wrapped.Text) : null;
         if (type is null || !TakesInput(context, type, shape.Input))
@@ -251,17 +290,18 @@ internal static class InteractionReader
         }
 
         var output = WrappedOutput(context, type, shape);
-        return $"{{ var {Model} = new {Names.Type(type)}({Input}); return {Select}({Show(create, bind)}, accepted => {{ context.SetOutput({output}); return accepted; }}); }}";
+        return $"{{ var {Model} = new {Names.Type(type)}({Input}); return {Select}({Show(create, bind, helper)}, accepted => {{ context.SetOutput({output}); return accepted; }}); }}";
     }
 
-    /// <summary>Writes the call that shows a view as a dialog.</summary>
+    /// <summary>Writes the call that shows a view as a dialog or in a window of its own.</summary>
     /// <param name="create">The C# that builds and binds the view, or gives <see langword="null"/>.</param>
     /// <param name="bind">The member's name in the file.</param>
-    /// <returns>C# for the dialog's observable acceptance.</returns>
-    private static string Show(string create, WrittenValue bind)
+    /// <param name="helper">The helper that shows the view.</param>
+    /// <returns>C# for the observable acceptance: the dialog's answer, or <see langword="true"/> once the window closes.</returns>
+    private static string Show(string create, WrittenValue bind, string helper)
     {
         var missing = Names.Literal($"No view shows the input of {bind.Text}.");
-        return $"{Dialogs}(Content, () => ({create}) ?? throw new global::System.InvalidOperationException({missing}))";
+        return $"{helper}(Content, () => ({create}) ?? throw new global::System.InvalidOperationException({missing}))";
     }
 
     /// <summary>Finds whether a class has a public constructor that takes one value of the input's type.</summary>

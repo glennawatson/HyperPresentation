@@ -507,6 +507,11 @@ internal static partial class LayoutSchema
                 ["bind"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The view model member with a RegisterHandler, such as a ReactiveUI Interaction." },
                 ["view"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "The class of the layout that shows the input as a dialog." },
                 ["viewModel"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A class built from the input to show in its place; accepted, the dialog answers with it or its Result." },
+                ["window"] = new JsonObject
+                {
+                    [TypeKey] = BooleanType,
+                    [DescriptionKey] = "True opens the view in a window of its own beside the window that asks, which runs in a UiWindowGroup, rather than as a dialog.",
+                },
                 ["files"] = chooser,
                 ["clipboard"] = new JsonObject
                 {

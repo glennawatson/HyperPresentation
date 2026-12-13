@@ -65,7 +65,8 @@ public sealed class UiWindow : IDisposable
     /// <param name="content">The tree.</param>
     /// <param name="options">How the window looks.</param>
     /// <param name="owned">What the window disposes with itself.</param>
-    private UiWindow(IPlatformWindow window, IElement content, UiWindowOptions options, IDisposable? owned)
+    /// <param name="context">The context the window's thread runs posted work in, which a post to it wakes the window for.</param>
+    private UiWindow(IPlatformWindow window, IElement content, UiWindowOptions options, IDisposable? owned, WindowSynchronizationContext context)
     {
         _window = window;
         _owned = owned;
@@ -74,8 +75,19 @@ public sealed class UiWindow : IDisposable
         Host = ElementHost.Attach(content, MakeLook(window.Backend, window.Scale));
         Host.Logger = options.Logger;
         Host.Clipboard = new WindowClipboard(window);
-        Host.Title = options.Title;
-        Context = new(window);
+
+        // A title the tree's layout gave before it was in a window wins over the options' first title.
+        if (Host.Title.Length > 0)
+        {
+            Options = options with { Title = Host.Title };
+        }
+        else
+        {
+            Host.Title = options.Title;
+        }
+
+        context.Join(window);
+        Context = context;
         Host.Platform = window;
         if (window.Accessibility is not { } bridge)
         {
@@ -128,11 +140,29 @@ public sealed class UiWindow : IDisposable
     public static UiWindow Attach(IPlatformWindow window, IElement content, UiWindowOptions options, IDisposable? owned)
     {
         ArgumentNullException.ThrowIfNull(window);
+        return Attach(window, content, options, owned, new(window));
+    }
+
+    /// <summary>
+    /// Runs a tree in a window that shares a context with other windows one thread pumps, as the windows of a
+    /// <see cref="UiWindowGroup"/> do: as <see cref="Attach(IPlatformWindow, IElement, UiWindowOptions, IDisposable)"/>, and posts to
+    /// the context wake this window too until it is disposed.
+    /// </summary>
+    /// <param name="window">The window.</param>
+    /// <param name="content">The tree, which must not be in another host.</param>
+    /// <param name="options">How the window opens and looks.</param>
+    /// <param name="owned">What the window disposes with itself, such as the platform window and its bridge.</param>
+    /// <param name="context">The context the windows share.</param>
+    /// <returns>The running window.</returns>
+    public static UiWindow Attach(IPlatformWindow window, IElement content, UiWindowOptions options, IDisposable? owned, WindowSynchronizationContext context)
+    {
+        ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(options);
-        var ui = new UiWindow(window, content, options, owned);
+        ArgumentNullException.ThrowIfNull(context);
+        var ui = new UiWindow(window, content, options, owned, context);
         ui.Follow();
-        window.SetTitle(options.Title);
+        window.SetTitle(ui.Options.Title);
         if (options.Width > 0 && options.Height > 0)
         {
             window.SetSize(options.Width, options.Height);
@@ -299,6 +329,7 @@ public sealed class UiWindow : IDisposable
     {
         Close();
         _subscriptions.Dispose();
+        Context.Leave(_window);
 
         // The window unpublishes the tree through its bridge as it closes, so it goes before the tree and the surfaces it drew.
         _owned?.Dispose();

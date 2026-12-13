@@ -132,7 +132,7 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
         _application = NSApplication.SharedApplication;
         _application.ActivationPolicy = NSApplicationActivationPolicy.Regular;
         _application.FinishLaunching();
-        _window = new(new CGRect(0, 0, InitialWidth, InitialHeight), WindowStyle, NSBackingStore.Buffered, false) { AcceptsMouseMovedEvents = true };
+        _window = new CocoaHostedWindow(new CGRect(0, 0, InitialWidth, InitialHeight), WindowStyle, NSBackingStore.Buffered, false) { AcceptsMouseMovedEvents = true, Owner = this };
 
         // Closing hides the window instead of freeing it, so the platform layer can see the close and release the window itself.
         _window.ReleaseWhenClosed(false);
@@ -354,6 +354,13 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
 
         ReportWindowChanges();
         (Accessibility as MacAccessibilityBridge)?.FollowVoiceOver();
+
+        // The menu bar belongs to the app, so the window the user works in puts its own menus back on it.
+        if (_window.IsKeyWindow)
+        {
+            _menuBar?.Restore(_application);
+        }
+
         if (Interlocked.Exchange(ref _frameWanted, 0) != 0)
         {
             _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
@@ -390,6 +397,8 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
             return;
         }
 
+        // Events for the native window that arrive after this go nowhere rather than to a window that has gone.
+        ((CocoaHostedWindow)_window).Owner = null;
         Backend.Dispose();
         Accessibility.Dispose();
         _menuBar?.Dispose();
@@ -496,6 +505,20 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
     /// <summary>Reports an event to the app and passes it on to Cocoa, which moves, resizes and closes the window.</summary>
     /// <param name="next">The event.</param>
     private void Dispatch(NSEvent next)
+    {
+        // Every window of the app reads the one application queue, so an event for another of its windows is that window's to report.
+        if (next.Window is CocoaHostedWindow { Owner: { } owner } && !ReferenceEquals(owner, this))
+        {
+            owner.Report(next);
+            return;
+        }
+
+        Report(next);
+    }
+
+    /// <summary>Reports an event of this window and passes it on to AppKit; key events stay with the app.</summary>
+    /// <param name="next">The event.</param>
+    private void Report(NSEvent next)
     {
         var type = next.Type;
         if (type is NSEventType.KeyDown or NSEventType.KeyUp)

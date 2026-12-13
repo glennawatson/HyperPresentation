@@ -68,6 +68,9 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     /// <summary>Gets the number of times the event loop was pumped.</summary>
     internal int Pumped { get; private set; }
 
+    /// <summary>Gets the number of times a post woke the window's wait for events; the test drives the window, so nothing waits.</summary>
+    internal int Woken { get; private set; }
+
     /// <summary>Gets a value indicating whether the window was disposed.</summary>
     internal bool IsDisposed { get; private set; }
 
@@ -159,10 +162,7 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     public void RequestFrame() => FramesAsked++;
 
     /// <inheritdoc/>
-    public void Wake()
-    {
-        // The test drives the window directly.
-    }
+    public void Wake() => Woken++;
 
     /// <inheritdoc/>
     public void PumpEvents(int timeoutMilliseconds)

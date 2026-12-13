@@ -82,7 +82,10 @@ public sealed class BindingFeatureTests
           { "bind": "CopiedQuietly", "method": "Sample.Shows.Filled" },
           { "bind": "Asked", "method": "Sample.Shows.Seen" },
           { "bind": "Counted", "method": "Sample.Shows.Seen" },
-          { "bind": "Parent.Asked", "method": "Sample.Shows.Seen" }
+          { "bind": "Parent.Asked", "method": "Sample.Shows.Seen" },
+          { "bind": "Echoed", "view": "Sample.ItemView", "window": true },
+          { "bind": "Prompted", "viewModel": "Sample.Choice", "window": true },
+          { "bind": "Chosen", "window": false }
         ]
         """;
 
@@ -109,6 +112,9 @@ public sealed class BindingFeatureTests
         await Assert.That(generated).Contains("ItemViews.Bind<global::Sample.Item>");
         await Assert.That(generated).Contains("ContentViews.Bind<global::Sample.Item>");
         await Assert.That(generated).Contains("FileDialogViews.Show");
+
+        // "window": true opens the view in a window of its own, through the view's window opener.
+        await Assert.That(generated).Contains("global::HyperPresentation.Controls.Binding.WindowViews.Show(Content, () =>");
         await Assert.That(generated).Contains("ItemTrees.Bind<global::Sample.Node>");
         await Assert.That(generated).Contains("ItemLists.Bind<global::Sample.Item>");
         await Assert.That(generated).Contains(".FollowActivation(");
@@ -246,6 +252,7 @@ public sealed class BindingFeatureTests
     [Arguments("""[ { "bind": "Parent.Missing" } ]""", "HUI009")]
     [Arguments("""[ { "bind": "Parent..Asked" } ]""", "HUI005")]
     [Arguments("""[ { "bind": "Parent.Asked", "view": "Sample.Nowhere" } ]""", "HUI022")]
+    [Arguments("""[ { "bind": "Parent.Asked", "view": "Sample.ItemView", "window": "yes" } ]""", "HUI005")]
     public async Task InteractionPathMistake_IsReported(string interactions, string rule)
     {
         var outcome = await BindingSamples.Run(BindingSamples.Hub(EmptyColumn, interactions));

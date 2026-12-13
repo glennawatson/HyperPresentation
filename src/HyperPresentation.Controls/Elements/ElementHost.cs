@@ -116,6 +116,9 @@ public sealed class ElementHost : IDisposable
     /// </summary>
     public Windowing.Windows.IPlatformWindow? Platform { get; set; }
 
+    /// <summary>Gets or sets what opens a view in a window of its own, or <see langword="null"/> when the tree's window opens no others.</summary>
+    public IWindowOpener? Windows { get; set; }
+
     /// <summary>Gets or sets the title of the window the tree runs in, such as a layout's <c>title</c> binding gives; none is empty.</summary>
     public string Title
     {
@@ -247,6 +250,12 @@ public sealed class ElementHost : IDisposable
 
         var host = new ElementHost(content, look);
         content.ElementState.Host = host;
+        if (content.ElementState.WaitingTitle is { } title)
+        {
+            content.ElementState.WaitingTitle = null;
+            host.Title = title;
+        }
+
         return host;
     }
 

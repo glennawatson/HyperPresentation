@@ -11,4 +11,5 @@ namespace HyperPresentation.Controls.Generator;
 /// <param name="Method">The static method that answers, or <see langword="null"/>.</param>
 /// <param name="Clipboard">The clipboard action, <c>copy</c> or <c>paste</c>, or <see langword="null"/>.</param>
 /// <param name="Files">The file chooser's settings, or <see langword="null"/> when the interaction does not ask for it.</param>
-internal sealed record InteractionOptions(WrittenValue? Bind, string View, WrittenValue? DialogModel, WrittenValue? Method, WrittenValue? Clipboard, FileChooserOptions? Files);
+/// <param name="Window">Whether the view opens in a window of its own rather than as a dialog, as written, or <see langword="null"/> when not.</param>
+internal sealed record InteractionOptions(WrittenValue? Bind, string View, WrittenValue? DialogModel, WrittenValue? Method, WrittenValue? Clipboard, FileChooserOptions? Files, WrittenValue? Window);

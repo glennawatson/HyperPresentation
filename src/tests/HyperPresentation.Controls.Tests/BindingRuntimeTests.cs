@@ -320,7 +320,10 @@ public sealed class BindingRuntimeTests
         await Assert.That(failures).IsEmpty();
     }
 
-    /// <summary>Verifies that a view that fails to bind closes the window it was shown in, and a title for a tree in no window goes nowhere.</summary>
+    /// <summary>
+    /// Verifies that a view that fails to bind closes the window it was shown in, and that a title given to a tree in no window waits
+    /// for the window the tree is attached to.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Show_FailingBindDisposesTheWindow()
@@ -329,12 +332,21 @@ public sealed class BindingRuntimeTests
         using var alone = new Column();
         var errors = new List<Exception>();
         using var titles = WindowTitles.Follow(alone, Signal.Return<string?>(Second), errors.Add);
+        var waiting = alone.ElementState.WaitingTitle;
 
         using var view = new FailingView();
         var failure = Assert.Throws<InvalidOperationException>(() => UiWindow.Show(window, view, Shown, new("Failing", 0, 0), null));
 
+        using var later = new FakeWindow(Width, Height);
+        using var ui = UiWindow.Attach(later, alone, new("First", 0, 0));
+
         await Assert.That(failure).IsNotNull();
         await Assert.That(errors).IsEmpty();
+        await Assert.That(waiting).IsEqualTo(Second);
+        await Assert.That(alone.ElementState.WaitingTitle).IsNull();
+        await Assert.That(ui.Title).IsEqualTo(Second);
+        await Assert.That(ui.Options.Title).IsEqualTo(Second);
+        await Assert.That(later.Title).IsEqualTo(Second);
     }
 
     /// <summary>Verifies that pumping runs posted work without waiting for an event.</summary>

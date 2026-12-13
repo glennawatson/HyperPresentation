@@ -21,13 +21,18 @@ public static class WindowTitles
         ArgumentNullException.ThrowIfNull(titles);
         ArgumentNullException.ThrowIfNull(onError);
 
-        // A title given before the tree is in a window has nowhere to go; UiWindow.Show attaches the tree before it binds.
+        // A title given before the tree is in a window waits on the top element for the host the tree attaches to, as when a
+        // view is bound and then opened in a new window.
         return titles.SubscribeSafe(
             title =>
             {
                 if (ElementChanges.Owner(root) is { } host)
                 {
                     host.Title = title ?? string.Empty;
+                }
+                else if (root.Parent is null)
+                {
+                    root.ElementState.WaitingTitle = title ?? string.Empty;
                 }
             },
             onError);

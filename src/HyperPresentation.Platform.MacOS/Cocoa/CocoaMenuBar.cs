@@ -81,6 +81,16 @@ public sealed class CocoaMenuBar : IDisposable
         _mainMenu = mainMenu;
     }
 
+    /// <summary>Puts these menus back on the menu bar when another window's menus replaced them, as when the user returns to this window.</summary>
+    /// <param name="application">The application object.</param>
+    public void Restore(NSApplication application)
+    {
+        if (_mainMenu is { } mainMenu && application.MainMenu?.Handle != mainMenu.Handle)
+        {
+            application.MainMenu = mainMenu;
+        }
+    }
+
     /// <summary>Fills one of the app's menus with its entries as they are now.</summary>
     /// <param name="menu">The menu.</param>
     public void Fill(NSMenu menu)

@@ -69,6 +69,7 @@ namespace HyperPresentation.Controls.Tests.Fuzzing;
 [FuzzedElsewhere(typeof(ElementAccessibility), HostTest)]
 [FuzzedElsewhere(typeof(ElementHost), HostTest)]
 [FuzzedElsewhere(typeof(UiWindow), HostTest)]
+[FuzzedElsewhere(typeof(UiWindowGroup), "UiWindowGroupFuzzTests opens, closes, lets go of, posts to and pumps any windows and checks the group against a list.")]
 [FuzzedElsewhere(typeof(ShapeCache), "ShapeCacheFuzzTests looks up any corners, glyphs and shadows and trims, and every painter call here draws through a real cache.")]
 [FuzzedElsewhere(typeof(TileCache), "TileCacheFuzzTests runs any adds, lookups, removals and budget changes against the cache's promises.")]
 [FuzzedElsewhere(typeof(NeighbourPagePreparer), SheetViewTest)]

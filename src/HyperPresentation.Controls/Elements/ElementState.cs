@@ -51,6 +51,12 @@ public sealed class ElementState
     /// <summary>Gets or sets the host that draws the tree, set on the top element only.</summary>
     public ElementHost? Host { get; set; }
 
+    /// <summary>
+    /// Gets or sets the window title given to the top element before it was in a window, such as by a layout bound before it was
+    /// shown; the host takes it when the tree attaches. <see langword="null"/> when none is waiting.
+    /// </summary>
+    public string? WaitingTitle { get; set; }
+
     /// <summary>Gets or sets the size the element asked for when last measured.</summary>
     public ControlSize Desired { get; set; }
 
