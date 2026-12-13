@@ -22,6 +22,9 @@ public sealed partial class MenuItem
     /// <summary>Signals each time the item is chosen.</summary>
     private readonly Signal<RxVoid> _clicked = new();
 
+    /// <summary>Signals each item of the menu chosen, with the item.</summary>
+    private readonly Signal<IElement> _itemClicked = new();
+
     /// <summary>Signals each change the user makes to a checkable item.</summary>
     private readonly Signal<bool> _checkedChanged = new();
 
@@ -108,6 +111,12 @@ public sealed partial class MenuItem
     /// <summary>Gets the times the item is chosen.</summary>
     public IObservable<RxVoid> Clicked => _clicked;
 
+    /// <summary>
+    /// Gets the items of the item's menu as each is chosen, after the item's own <see cref="Clicked"/>. With <c>itemViews</c> a layout
+    /// gets the view model the chosen item shows, so one command can answer a menu of documents or recent files.
+    /// </summary>
+    public IObservable<IElement> ItemClicked => _itemClicked;
+
     /// <summary>Gets the changes the user makes to a checkable item.</summary>
     public IObservable<bool> CheckedChanged => _checkedChanged;
 
@@ -139,6 +148,10 @@ public sealed partial class MenuItem
         }
 
         _clicked.OnNext(RxVoid.Default);
+        if (Parent is MenuItem menu)
+        {
+            menu._itemClicked.OnNext(this);
+        }
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
@@ -148,6 +161,8 @@ public sealed partial class MenuItem
         _clicked.Dispose();
         _checkedChanged.OnCompleted();
         _checkedChanged.Dispose();
+        _itemClicked.OnCompleted();
+        _itemClicked.Dispose();
     }
 
     /// <summary>Ticks the item and clears the others of its set in its menu, signalling each change.</summary>

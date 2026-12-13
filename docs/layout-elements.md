@@ -707,6 +707,7 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isHeading` | true or false | Whether the item is a heading over the items after it, which is never chosen or reached by the keys. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `itemClicked` | signal of IElement | The items of the item's menu as each is chosen, after the item's own Clicked. With itemViews a layout gets the view model the chosen item shows, so one command can answer a menu of documents or recent files. |
 | `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `shortcut` | text | The keys shown against the row's end, such as "Ctrl+S"; empty to write them from ShortcutKey the platform's way. |
 | `shortcutKey` | `other`, `left`, `right`, `up`, `down`, `pageUp`, `pageDown`, `home`, `end`, `enter`, `escape`, `delete`, `back`, `tab`, `space`, `f2`, `plus`, `minus`, `a`, `c`, `f`, `o`, `s`, `w`, `v`, `b`, `e`, `g`, `i`, `n`, `p`, `t`, `y`, `z`, `comma`, `period`, `digit0`, `digit1`, `digit2`, `digit4`, `f3`, `f4`, `f6`, `f7`, `f9`, `f10`, `menu`, `h`, `m`, `f5`, `f11`, `d`, `x`, `j`, `k`, `l`, `q`, `r`, `u`, `digit3`, `digit5`, `digit6`, `digit7`, `digit8`, `digit9`, `f1`, `f8`, `f12`, `insert` | The key that chooses the item from anywhere in the window, with ShortcutModifiers; Other for none. |

@@ -131,6 +131,50 @@ public sealed class LibraryBindingTests
         await Assert.That(model.Closed).IsEquivalentTo([second]);
     }
 
+    /// <summary>Verifies that a menu shows one item per book, and that choosing one hands its book to the menu's itemClicked.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MenuItemViews_HandOnTheChosenItem()
+    {
+        var view = new BookMenuView();
+        using var content = view.Content;
+        var model = new LibraryViewModel();
+        var first = new BookViewModel("Dune");
+        var second = new BookViewModel("Emma");
+        model.Books.Add(first);
+        model.Books.Add(second);
+        using var bindings = view.Bind(model);
+
+        var titles = view.Books.Children.OfType<MenuItem>().Select(static item => item.Text).ToArray();
+        ((MenuItem)view.Books.Children[1]).Click();
+        view.Books.Click();
+
+        await Assert.That(titles).IsEquivalentTo(["Dune", "Emma"]);
+        await Assert.That(model.Closed).IsEquivalentTo([second]);
+    }
+
+    /// <summary>Verifies that an item outside a menu signals only its own click, and that a disposed menu completes its item signal.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ItemClicked_CompletesWithTheMenu()
+    {
+        var menu = new MenuItem { Text = "Menu" };
+        var item = new MenuItem { Text = "Item" };
+        using var alone = new MenuItem { Text = "Alone" };
+        menu.Add(item);
+        var chosen = new List<IElement>();
+        var completed = false;
+        using var watch = menu.ItemClicked.Subscribe(chosen.Add, () => completed = true);
+
+        alone.Click();
+        item.Click();
+        menu.Dispose();
+
+        await Assert.That(chosen.Count).IsEqualTo(1);
+        await Assert.That(chosen[0]).IsSameReferenceAs(item);
+        await Assert.That(completed).IsTrue();
+    }
+
     /// <summary>Verifies that the content view shows the named view of the selected object and swaps it on change.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

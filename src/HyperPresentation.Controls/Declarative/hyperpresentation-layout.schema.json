@@ -3696,6 +3696,10 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "itemClicked": {
+          "$ref": "#/$defs/signal",
+          "description": "The items of the item's menu as each is chosen, after the item's own Clicked. With itemViews a layout gets the view model the chosen item shows, so one command can answer a menu of documents or recent files."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
