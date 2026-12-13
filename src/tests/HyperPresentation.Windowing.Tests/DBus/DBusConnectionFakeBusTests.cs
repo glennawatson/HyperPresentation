@@ -16,6 +16,12 @@ public sealed class DBusConnectionFakeBusTests
     /// <summary>The reason a connection gives when a send to the bus fails.</summary>
     private const string SendFailed = "Sending to the bus failed.";
 
+    /// <summary>Why the connection closed when reading from the bus failed.</summary>
+    private const string ReadFailed = "Reading from the bus failed.";
+
+    /// <summary>Why the connection closed when the bus ended it.</summary>
+    private const string BusClosed = "The bus closed the connection.";
+
     /// <summary>A line longer than signing in ever needs.</summary>
     private const int TooLongLine = 17_000;
 
@@ -226,11 +232,22 @@ public sealed class DBusConnectionFakeBusTests
         await bus.GreetAsync();
         await connecting;
 
-        // A socket that will read no more makes the other side's next send fail at once. On Windows the peer resets the socket
-        // as well, which fails the connection's waiting read too, and either failure can close the connection first.
-        bus.Client!.Shutdown(SocketShutdown.Receive);
+        // On Linux a socket that will read no more makes the other side's next send fail at once. BSD sockets quietly drop what
+        // arrives after that, so on macOS the bus resets the socket instead. A reset, which Windows also sends for a socket that
+        // will read no more, fails the connection's waiting read too, and either failure can close the connection first.
+        var reset = OperatingSystem.IsMacOS();
+        if (reset)
+        {
+            bus.Client!.LingerState = new(true, 0);
+            bus.Client.Close();
+        }
+        else
+        {
+            bus.Client!.Shutdown(SocketShutdown.Receive);
+        }
+
         var failure = await Assert.That(async () => await connection.CallAsync(Ping(), bus.Token)).Throws<IOException>();
-        string[] reasons = OperatingSystem.IsWindows() ? [SendFailed, "Reading from the bus failed."] : [SendFailed];
+        string[] reasons = OperatingSystem.IsLinux() && !reset ? [SendFailed] : [SendFailed, ReadFailed, BusClosed];
 
         await Assert.That(reasons).Contains(failure!.InnerException?.Message!);
     }
@@ -251,13 +268,29 @@ public sealed class DBusConnectionFakeBusTests
 
             case "long":
             {
-                return bus.SendTextAsync(new('a', TooLongLine));
+                return SendUntilCutOffAsync(bus, new('a', TooLongLine));
             }
 
             default:
             {
                 return bus.SendTextAsync(answer);
             }
+        }
+    }
+
+    /// <summary>Sends text the client stops reading part way, because the line is too long.</summary>
+    /// <param name="bus">The bus.</param>
+    /// <param name="text">The text.</param>
+    /// <returns>A task that completes once the text is sent or the client has closed the socket.</returns>
+    private static async Task SendUntilCutOffAsync(FakeBus bus, string text)
+    {
+        try
+        {
+            await bus.SendTextAsync(text).ConfigureAwait(false);
+        }
+        catch (SocketException)
+        {
+            // The client closes the socket as soon as it sees the line is too long, so on macOS the rest of the send fails.
         }
     }
 

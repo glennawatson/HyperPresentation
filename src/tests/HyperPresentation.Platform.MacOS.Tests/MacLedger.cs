@@ -12,6 +12,7 @@ namespace HyperPresentation.Platform.MacOS.Tests;
 [NativeApiLedger(typeof(MacOSPlatform))]
 [NativeApiLedger(typeof(MetalRenderBackend))]
 [FuzzedElsewhere(typeof(CocoaWindow), $"{OpensWindows}; CocoaWindowTests drives one through CocoaWindowRun.")]
+[FuzzedElsewhere(typeof(CocoaHostedWindow), $"{OpensWindows}; every CocoaWindow is one, so CocoaWindowTests and CocoaWindowRun drive it.")]
 [FuzzedElsewhere(typeof(MacAccessibilityBridge), "Answers VoiceOver through AppKit; MacAccessibilityBridgeTests and CocoaWindowRun drive it.")]
 [FuzzedElsewhere(typeof(MacOSPlatform), $"{OpensWindows}; CocoaWindowTests opens them through CocoaWindowRun.")]
 [FuzzedElsewhere(typeof(MetalRenderBackend), "Renders through a Metal device; MetalRenderBackendTests checks its draws against the CPU backend.")]
