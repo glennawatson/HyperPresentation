@@ -35,6 +35,8 @@ internal static class PagerSlots
     /// <returns>The number of slots written.</returns>
     internal static int Fill(int page, int count, Span<int> slots)
     {
+        count = Math.Max(count, 0);
+        page = Math.Clamp(page, 1, Math.Max(count, 1));
         var written = Put(slots, 0, Previous);
         written = count <= AllFit ? Run(slots, written, 1, count) : Pages(page, count, slots, written);
         return Put(slots, written, Next);
@@ -78,9 +80,11 @@ internal static class PagerSlots
     /// <returns>The slots written after this.</returns>
     private static int Run(Span<int> slots, int written, int first, int last)
     {
-        for (var i = first; i <= last; i++)
+        // Counting from the first page, rather than up to the last, cannot wrap past the largest page number.
+        var span = last - first;
+        for (var step = 0; step <= span; step++)
         {
-            written = Put(slots, written, i);
+            written = Put(slots, written, first + step);
         }
 
         return written;

@@ -160,10 +160,10 @@ public sealed class LibraryBindingTests
         using var bindings = view.Bind(model);
 
         var yes = model.Confirm.Ask(new(Asked));
-        var shown = driver.Host.Dialog;
-        ((Button)((DialogButtons)shown!.Children[0]).Children[0]).Click();
+        var shown = driver.Host.Dialog!;
+        ButtonFor(shown, DialogAction.Accept).Click();
         var no = model.Confirm.Ask(new(Asked));
-        ((Button)((DialogButtons)driver.Host.Dialog!.Children[0]).Children[1]).Click();
+        ButtonFor(driver.Host.Dialog!, DialogAction.Cancel).Click();
 
         await Assert.That(shown.Title).IsEqualTo(Asked);
         await Assert.That(yes.Output).IsTrue();
@@ -216,4 +216,11 @@ public sealed class LibraryBindingTests
     /// <param name="tabs">The tab view.</param>
     /// <returns>The headers, in order.</returns>
     private static List<string> Headers(TabView tabs) => [.. tabs.Children.Select(static page => ((TabPage)page).Header)];
+
+    /// <summary>Gets a dialog's button by what it does, as the platform's convention sets the order of the buttons.</summary>
+    /// <param name="dialog">The dialog.</param>
+    /// <param name="action">What the button does.</param>
+    /// <returns>The button.</returns>
+    private static Button ButtonFor(Dialog dialog, DialogAction action) =>
+        ((DialogButtons)dialog.Children[0]).Children.OfType<Button>().Single(button => button.DialogAction == action);
 }

@@ -395,6 +395,31 @@ public sealed class ElementChoicesTests
         await Assert.That(frame.Pixel((int)(most.Width + pitch), middle)).IsEqualTo(Background);
     }
 
+    /// <summary>
+    /// Checks a pager's slots stay within the most a pager shows for the largest page counts and pages outside the count. The public
+    /// member fuzz test found that the largest count wrapped the page loop past the end of the slots.
+    /// </summary>
+    /// <param name="page">The page.</param>
+    /// <param name="count">The number of pages.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(int.MaxValue, int.MaxValue)]
+    [Arguments(int.MinValue, int.MaxValue)]
+    [Arguments(int.MaxValue - 2, int.MaxValue)]
+    [Arguments(int.MaxValue, Three)]
+    [Arguments(0, 0)]
+    [Arguments(1, int.MinValue)]
+    public async Task PagerSlots_StayWithinTheMostShown(int page, int count)
+    {
+        var slots = new int[PagerSlots.Most];
+
+        var written = PagerSlots.Fill(page, count, slots);
+
+        await Assert.That(written).IsLessThanOrEqualTo(PagerSlots.Most);
+        await Assert.That(slots[0]).IsEqualTo(PagerSlots.Previous);
+        await Assert.That(slots[written - 1]).IsEqualTo(PagerSlots.Next);
+    }
+
     /// <summary>Checks the family leaves other kinds alone.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
