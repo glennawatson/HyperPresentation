@@ -3,14 +3,22 @@
 // See the LICENSE file in the project root for full license information.
 
 using CsCheck;
+using HyperPresentation.Controls.Conventions;
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Painting;
+using HyperPresentation.Controls.Sheets;
+using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
-/// <summary>Builds a generator of edge-heavy values for each property type the public API exposes.</summary>
+/// <summary>
+/// The values of the types only this library's members take, such as dates, keys and pictures, for the test generator: an edge-heavy
+/// generator of each, and the edge values of each that a sweep puts every member through. The last edge of each type is its most
+/// typical value, so a sweep leaves each member usable for the members swept after it.
+/// </summary>
 internal static class PropertyValues
 {
     /// <summary>The longest list generated for a list property.</summary>
@@ -41,22 +49,234 @@ internal static class PropertyValues
     internal static Gen<int> Int => FuzzValues.Int;
 
     /// <summary>Gets any minute of the day.</summary>
-    private static Gen<TimeOnly> Time { get; } = Gen.Int[0, LastMinute].Select(static minutes => TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(minutes)));
-
-    /// <summary>Gets a typical date: a fixed day, so sweeps replay the same way.</summary>
-    private static DateOnly Today { get; } = new(TypicalYear, 1, 1);
+    internal static Gen<TimeOnly> Times { get; } = Gen.Int[0, LastMinute].Select(static minutes => TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(minutes)));
 
     /// <summary>Gets dates across the calendar, including its ends.</summary>
-    private static Gen<DateOnly> Date { get; } = Gen.Frequency(
+    internal static Gen<DateOnly> Dates { get; } = Gen.Frequency(
         (FuzzCounts.Common, Gen.Int[0, DateOnly.MaxValue.DayNumber].Select(DateOnly.FromDayNumber)),
         (FuzzCounts.Rare, Gen.OneOf(DateOnly.MinValue, DateOnly.MaxValue)));
 
-    /// <summary>Gets tree nodes with a few children, so expanding and selecting reach real branches.</summary>
-    private static Gen<TreeNode> Node { get; } = Gen.Select(Gen.String, Gen.String.Array[0, ListLength >> 1], static (text, children) =>
-        new TreeNode(text, [.. children.Select(static child => new TreeNode(child))]));
+    /// <summary>Gets sizes of any width and height.</summary>
+    internal static Gen<ControlSize> Sizes { get; } = Gen.Select(Double, Double, static (width, height) => new ControlSize(width, height));
+
+    /// <summary>Gets rectangles of any place and size.</summary>
+    internal static Gen<LayoutRect> Rects { get; } = Gen.Select(Double, Double, Double, Double, static (x, y, width, height) => new LayoutRect(x, y, width, height));
+
+    /// <summary>Gets small pictures, some of them missing pixels, or null.</summary>
+    internal static Gen<ImagePixels?> Pictures { get; } = FuzzValues.OrNull(Gen.Select(Gen.Int[-1, PictureSide], Gen.Int[-1, PictureSide], Gen.Bool, static (width, height, complete) =>
+    {
+        var length = complete ? Math.Max(0, width * height * sizeof(uint)) : sizeof(uint);
+        return new ImagePixels(width, height, new byte[length]);
+    }));
+
+    /// <summary>Gets tree nodes with a few children, so expanding and selecting reach real branches, or null.</summary>
+    internal static Gen<TreeNode?> Nodes { get; } = FuzzValues.OrNull(Node());
+
+    /// <summary>Gets lists of tree nodes, or null.</summary>
+    internal static Gen<IReadOnlyList<TreeNode>?> NodeLists { get; } = FuzzValues.OrNull(Node().Array[0, ListLength].Select(static nodes => (IReadOnlyList<TreeNode>)nodes));
+
+    /// <summary>Gets rows of text, or null.</summary>
+    internal static Gen<IReadOnlyList<IReadOnlyList<string>>?> Rows { get; } =
+        FuzzValues.OrNull(Gen.String.Array[0, ListLength].Select(static row => (IReadOnlyList<string>)row).Array[0, ListLength].Select(static rows => (IReadOnlyList<IReadOnlyList<string>>)rows));
+
+    /// <summary>Gets lists of properties of every kind, some with choices, some read-only, or null.</summary>
+    internal static Gen<IReadOnlyList<PropertyItem>?> PropertyLists { get; } =
+        FuzzValues.OrNull(Property().Array[0, ListLength].Select(static items => (IReadOnlyList<PropertyItem>)items));
+
+    /// <summary>Gets paper and ink colours, or null.</summary>
+    internal static Gen<SheetTone?> Tones { get; } = FuzzValues.OrNull(Gen.Select(Gen.UInt, Gen.UInt, static (paper, ink) => new SheetTone(paper, ink)));
+
+    /// <summary>Gets a fresh accessibility tree, or null.</summary>
+    internal static Gen<IAccessibleTree?> AccessibleTrees { get; } = FuzzValues.OrNull(Gen.Const<IAccessibleTree>(static () => new RecordingAccessibleCanvas()));
+
+    /// <summary>Gets a painted icon, or null.</summary>
+    internal static Gen<IToolIcon?> Icons { get; } = FuzzValues.OrNull(Gen.Const<IToolIcon>(static () => new PaintedIcon()));
+
+    /// <summary>Gets fresh menus of a few items, as each element owns its context menu and disposes it, or null.</summary>
+    internal static Gen<Menu?> Menus { get; } = FuzzValues.OrNull(Gen.Int[0, ListLength].Select(MenuOf));
+
+    /// <summary>Gets key chords of any key and modifiers.</summary>
+    internal static Gen<KeyChord> Chords { get; } = Gen.Select(FuzzInputs.Key, FuzzInputs.Modifiers, static (key, held) => new KeyChord(key, held));
+
+    /// <summary>Gets the flags' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static bool[] Flags() => [false, true];
+
+    /// <summary>Gets the doubles' edges: the values arithmetic gets wrong, then a typical size.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static double[] Doubles() => [double.NaN, double.NegativeInfinity, double.PositiveInfinity, -1D, 0D, double.MaxValue, Typical];
+
+    /// <summary>Gets the single precision numbers' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static float[] Floats() => [float.NaN, float.NegativeInfinity, float.PositiveInfinity, -1F, 0F, float.MaxValue, (float)Typical];
+
+    /// <summary>Gets the integers' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static int[] Ints() => [int.MinValue, -1, int.MaxValue, IndexLimit, 0, 1];
+
+    /// <summary>Gets the long integers' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static long[] Longs() => [long.MinValue, -1L, long.MaxValue, 0L, 1L];
+
+    /// <summary>Gets the short integers' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static short[] Shorts() => [short.MinValue, -1, short.MaxValue, 0, 1];
+
+    /// <summary>Gets the colours' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static uint[] Colors() => [0U, uint.MaxValue, 1U];
+
+    /// <summary>Gets the optional colours' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static uint?[] OptionalColors() => [null, 0U, uint.MaxValue];
+
+    /// <summary>Gets the texts' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static string?[] Texts() => [null, string.Empty, " ", "‮😀", new('x', IndexLimit), "text"];
+
+    /// <summary>Gets the time spans' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static TimeSpan[] Spans() => [TimeSpan.MinValue, TimeSpan.Zero, TimeSpan.FromMilliseconds(-1), TimeSpan.MaxValue, TimeSpan.FromSeconds(1)];
+
+    /// <summary>Gets the dates' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static DateOnly[] DateEdges() => [DateOnly.MinValue, DateOnly.MaxValue, Today()];
+
+    /// <summary>Gets the optional dates' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static DateOnly?[] OptionalDates() => [null, DateOnly.MinValue, DateOnly.MaxValue, Today()];
+
+    /// <summary>Gets the times' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static TimeOnly[] TimeEdges() => [TimeOnly.MinValue, TimeOnly.MaxValue, TypicalTime()];
+
+    /// <summary>Gets the optional times' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static TimeOnly?[] OptionalTimes() => [null, TimeOnly.MinValue, TimeOnly.MaxValue, TypicalTime()];
+
+    /// <summary>Gets the sizes' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static ControlSize[] SizeEdges() => [new(double.NaN, double.PositiveInfinity), new(-1, -1), default, new(Typical, Ordinary)];
+
+    /// <summary>Gets the modifiers' edges: every bit, none, all four, then one.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static KeyModifiers[] ModifierEdges() =>
+        [(KeyModifiers)(-1), KeyModifiers.None, KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt | KeyModifiers.Meta, KeyModifiers.Control];
+
+    /// <summary>Gets the conventions' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static InputConventions[] ConventionEdges() => [default, InputConventions.MacOS, InputConventions.Gnome];
+
+    /// <summary>Gets the rectangles' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static LayoutRect[] RectEdges() => [new(double.NaN, double.NaN, double.NaN, double.NaN), new(-1, -1, -1, -1), default, new(0, 0, Typical, Typical)];
+
+    /// <summary>Gets the pictures' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static ImagePixels?[] PictureEdges() =>
+        [null, new(0, 0, Array.Empty<byte>()), new(PictureSide, PictureSide, new byte[sizeof(uint)]), new(1, 1, new byte[sizeof(uint)])];
+
+    /// <summary>Gets the byte memories' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static ReadOnlyMemory<byte>[] ByteEdges() => [ReadOnlyMemory<byte>.Empty, new ReadOnlyMemory<byte>(new byte[IndexLimit])];
+
+    /// <summary>Gets the text lists' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static IReadOnlyList<string>?[] TextListEdges() => [null, [], [string.Empty, "a", "b"]];
+
+    /// <summary>Gets the integer lists' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static IReadOnlyList<int>?[] IntListEdges() => [null, [], [-1, int.MaxValue], [0, 1]];
+
+    /// <summary>Gets the colour lists' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static IReadOnlyList<uint>?[] ColorListEdges() => [null, [], [0U, uint.MaxValue]];
+
+    /// <summary>Gets the integer sets' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static IReadOnlySet<int>?[] IntSetEdges() => [null, new HashSet<int>(), new HashSet<int> { -1, int.MaxValue }, new HashSet<int> { 0 }];
+
+    /// <summary>Gets the rows' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static IReadOnlyList<IReadOnlyList<string>>?[] RowEdges() => [null, [], [[], ["a", "b", "c"]], [["a", "b"], ["c", "d"]]];
+
+    /// <summary>Gets the tree node lists' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static IReadOnlyList<TreeNode>?[] NodeListEdges() => [null, [], [new("a", [new("b")]), new("c")]];
+
+    /// <summary>Gets the tree nodes' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static TreeNode?[] NodeEdges() => [null, new(string.Empty)];
+
+    /// <summary>Gets the property lists' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static IReadOnlyList<PropertyItem>?[] PropertyListEdges() =>
+        [null, [], [new("A", "n", PropertyKind.Choice, "x", ["x"], false), new(null!, "t", PropertyKind.Number, "1.5", null!, true)]];
+
+    /// <summary>Gets the paper and ink colours' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static SheetTone?[] ToneEdges() => [null, new(0, uint.MaxValue), SheetTone.None];
+
+    /// <summary>Gets the accessibility trees' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static IAccessibleTree?[] AccessibleTreeEdges() => [null, new RecordingAccessibleCanvas()];
+
+    /// <summary>Gets the icons' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static IToolIcon?[] IconEdges() => [null, new PaintedIcon()];
+
+    /// <summary>Gets the menus' edges: none, then a fresh menu of one item.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static Menu?[] MenuEdges() => [null, MenuOf(1)];
+
+    /// <summary>Gets the key chords' edges.</summary>
+    /// <returns>The values.</returns>
+    [EdgeValues]
+    internal static KeyChord[] ChordEdges() => [default, new((Key)IndexLimit, (KeyModifiers)(-1)), new(Key.S, KeyModifiers.Control | KeyModifiers.Shift)];
+
+    /// <summary>Gets a typical date: a fixed day, so sweeps replay the same way.</summary>
+    /// <returns>The date.</returns>
+    private static DateOnly Today() => new(TypicalYear, 1, 1);
+
+    /// <summary>Gets a typical time of day.</summary>
+    /// <returns>The time.</returns>
+    private static TimeOnly TypicalTime() => TimeOnly.FromTimeSpan(TimeSpan.FromHours(Typical / Ordinary));
 
     /// <summary>Gets properties of every kind, some with choices, some read-only.</summary>
-    private static Gen<PropertyItem> Property { get; } = Gen.Select(
+    /// <returns>The generator.</returns>
+    private static Gen<PropertyItem> Property() => Gen.Select(
         Gen.String,
         Gen.String,
         Gen.Enum<PropertyKind>(),
@@ -65,105 +285,10 @@ internal static class PropertyValues
         Gen.Bool,
         static (category, name, kind, value, choices, locked) => new PropertyItem(category, name, kind, value, choices, locked));
 
-    /// <summary>Gets small pictures, some of them missing pixels.</summary>
-    private static Gen<ImagePixels> Picture { get; } = Gen.Select(Gen.Int[-1, PictureSide], Gen.Int[-1, PictureSide], Gen.Bool, static (width, height, complete) =>
-    {
-        var length = complete ? Math.Max(0, width * height * sizeof(uint)) : sizeof(uint);
-        return new ImagePixels(width, height, new byte[length]);
-    });
-
-    /// <summary>Gets the generator for a property type, or <see langword="null"/> when the type cannot be generated.</summary>
-    /// <param name="type">The property type.</param>
+    /// <summary>Gets tree nodes with a few children.</summary>
     /// <returns>The generator.</returns>
-    internal static Gen<object?>? For(Type type) => Controls(type) ?? FuzzValues.For(type);
-
-    /// <summary>
-    /// Gets the edge values of a type: the extremes, zero, values outside an enumeration, null and empty. The last value is the most
-    /// typical one, so a sweep leaves each member usable for the members swept after it.
-    /// </summary>
-    /// <param name="type">The type.</param>
-    /// <returns>The values; the type's default alone when it has no listed edges.</returns>
-    internal static object?[] Edges(Type type)
-    {
-        if (type.IsEnum)
-        {
-            var defined = Enum.GetValuesAsUnderlyingType(type).Cast<object>().Select(value => Enum.ToObject(type, value)).ToArray();
-            return [Enum.ToObject(type, IndexLimit), Enum.ToObject(type, -IndexLimit), .. defined.Reverse()];
-        }
-
-        return type switch
-        {
-            _ when type == typeof(bool) => [false, true],
-            _ when type == typeof(double) => [double.NaN, double.NegativeInfinity, double.PositiveInfinity, -1D, 0D, double.MaxValue, Typical],
-            _ when type == typeof(float) => [float.NaN, float.NegativeInfinity, float.PositiveInfinity, -1F, 0F, float.MaxValue, (float)Typical],
-            _ when type == typeof(int) => [int.MinValue, -1, int.MaxValue, IndexLimit, 0, 1],
-            _ when type == typeof(long) => [long.MinValue, -1L, long.MaxValue, 0L, 1L],
-            _ when type == typeof(short) => [short.MinValue, (short)-1, short.MaxValue, (short)0, (short)1],
-            _ when type == typeof(uint) => [0U, uint.MaxValue, 1U],
-            _ when type == typeof(uint?) => [null, 0U, uint.MaxValue],
-            _ when type == typeof(string) => [null, string.Empty, " ", "\u202e😀", new string('x', IndexLimit), "text"],
-            _ when type == typeof(TimeSpan) => [TimeSpan.MinValue, TimeSpan.Zero, TimeSpan.FromMilliseconds(-1), TimeSpan.MaxValue, TimeSpan.FromSeconds(1)],
-            _ when type == typeof(DateOnly) => [DateOnly.MinValue, DateOnly.MaxValue, Today],
-            _ when type == typeof(DateOnly?) => [null, DateOnly.MinValue, DateOnly.MaxValue, Today],
-            _ when type == typeof(TimeOnly?) => [null, TimeOnly.MinValue, TimeOnly.MaxValue, TimeOnly.FromTimeSpan(TimeSpan.FromHours(Typical / Ordinary))],
-            _ when type == typeof(TimeOnly) => [TimeOnly.MinValue, TimeOnly.MaxValue, TimeOnly.FromTimeSpan(TimeSpan.FromHours(Typical / Ordinary))],
-            _ when type == typeof(Painting.ControlSize) =>
-                [new Painting.ControlSize(double.NaN, double.PositiveInfinity), new Painting.ControlSize(-1, -1), default(Painting.ControlSize), new Painting.ControlSize(Typical, Ordinary)],
-            _ when type == typeof(Key) => [(Key)IndexLimit, Key.Other, .. Enum.GetValues<Key>()],
-            _ when type == typeof(KeyModifiers) => [(KeyModifiers)(-1), KeyModifiers.None, KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt | KeyModifiers.Meta, KeyModifiers.Control],
-            _ when type == typeof(Conventions.InputConventions) => [default(Conventions.InputConventions), Conventions.InputConventions.MacOS, Conventions.InputConventions.Gnome],
-            _ when type == typeof(LayoutRect) =>
-                [new LayoutRect(double.NaN, double.NaN, double.NaN, double.NaN), new LayoutRect(-1, -1, -1, -1), default(LayoutRect), new LayoutRect(0, 0, Typical, Typical)],
-            _ when type == typeof(ImagePixels) =>
-                [null, new ImagePixels(0, 0, Array.Empty<byte>()), new ImagePixels(PictureSide, PictureSide, new byte[sizeof(uint)]), new ImagePixels(1, 1, new byte[sizeof(uint)])],
-            _ when type == typeof(ReadOnlyMemory<byte>) => [ReadOnlyMemory<byte>.Empty, new ReadOnlyMemory<byte>(new byte[IndexLimit])],
-            _ when type == typeof(IReadOnlyList<string>) => [null, Array.Empty<string>(), new[] { string.Empty, "a", "b" }],
-            _ when type == typeof(IReadOnlyList<int>) => [null, Array.Empty<int>(), new[] { -1, int.MaxValue }, new[] { 0, 1 }],
-            _ when type == typeof(IReadOnlyList<uint>) => [null, Array.Empty<uint>(), new[] { 0U, uint.MaxValue }],
-            _ when type == typeof(IReadOnlySet<int>) => [null, new HashSet<int>(), new HashSet<int> { -1, int.MaxValue }, new HashSet<int> { 0 }],
-            _ when type == typeof(IReadOnlyList<IReadOnlyList<string>>) =>
-                [null, Array.Empty<IReadOnlyList<string>>(), new IReadOnlyList<string>[] { [], ["a", "b", "c"] }, new IReadOnlyList<string>[] { ["a", "b"], ["c", "d"] }],
-            _ when type == typeof(IReadOnlyList<TreeNode>) => [null, Array.Empty<TreeNode>(), new[] { new TreeNode("a", [new TreeNode("b")]), new TreeNode("c") }],
-            _ when type == typeof(TreeNode) => [null, new TreeNode(string.Empty)],
-            _ when type == typeof(IReadOnlyList<PropertyItem>) =>
-                [null, Array.Empty<PropertyItem>(), new PropertyItem[] { new("A", "n", PropertyKind.Choice, "x", ["x"], false), new(null!, "t", PropertyKind.Number, "1.5", null!, true) }],
-            _ when type == typeof(Sheets.SheetTone) => [null, new Sheets.SheetTone(0, uint.MaxValue), Sheets.SheetTone.None],
-            _ when type == typeof(Core.Accessibility.IAccessibleTree) => [null, new RecordingAccessibleCanvas()],
-            _ when type == typeof(IToolIcon) => [null, new PaintedIcon()],
-            _ when type == typeof(Menu) => [null, MenuOf(1)],
-            _ when type == typeof(KeyChord) => [default(KeyChord), new KeyChord(Key.S, KeyModifiers.Control | KeyModifiers.Shift), new KeyChord((Key)IndexLimit, (KeyModifiers)(-1))],
-            _ when type.IsValueType => [Activator.CreateInstance(type)],
-            _ => [null],
-        };
-    }
-
-    /// <summary>Gets the generator for a type only this library has, such as a date, a key or a picture.</summary>
-    /// <param name="type">The type.</param>
-    /// <returns>The generator, or <see langword="null"/> for any other type.</returns>
-    private static Gen<object?>? Controls(Type type) =>
-        type switch
-        {
-            _ when type == typeof(DateOnly) => Box(Date),
-            _ when type == typeof(DateOnly?) => Box(Date.Nullable()),
-            _ when type == typeof(TimeOnly?) => Box(Time.Nullable()),
-            _ when type == typeof(TimeOnly) => Box(Time),
-            _ when type == typeof(Painting.ControlSize) => Box(Gen.Select(Double, Double, static (width, height) => new Painting.ControlSize(width, height))),
-            _ when type == typeof(Key) => Box(FuzzInputs.Key),
-            _ when type == typeof(KeyModifiers) => Box(FuzzInputs.Modifiers),
-            _ when type == typeof(Conventions.InputConventions) => Box(FuzzInputs.Conventions),
-            _ when type == typeof(LayoutRect) => Box(Gen.Select(Double, Double, Double, Double, static (x, y, width, height) => new LayoutRect(x, y, width, height))),
-            _ when type == typeof(ImagePixels) => OrNull(Picture),
-            _ when type == typeof(IReadOnlyList<IReadOnlyList<string>>) => OrNull(Gen.String.Array[0, ListLength].Select(static row => (IReadOnlyList<string>)row).Array[0, ListLength]),
-            _ when type == typeof(IReadOnlyList<TreeNode>) => OrNull(Node.Array[0, ListLength]),
-            _ when type == typeof(TreeNode) => OrNull(Node),
-            _ when type == typeof(IReadOnlyList<PropertyItem>) => OrNull(Property.Array[0, ListLength]),
-            _ when type == typeof(Sheets.SheetTone) => OrNull(Gen.Select(Gen.UInt, Gen.UInt, static (paper, ink) => new Sheets.SheetTone(paper, ink))),
-            _ when type == typeof(Core.Accessibility.IAccessibleTree) => OrNull(Gen.Const(0).Select(static _ => new RecordingAccessibleCanvas())),
-            _ when type == typeof(IToolIcon) => OrNull(Gen.Const(new PaintedIcon())),
-            _ when type == typeof(Menu) => OrNull(Gen.Int[0, ListLength].Select(MenuOf)),
-            _ when type == typeof(KeyChord) => Box(Gen.Select(FuzzInputs.Key, FuzzInputs.Modifiers, static (key, held) => new KeyChord(key, held))),
-            _ => null,
-        };
+    private static Gen<TreeNode> Node() => Gen.Select(Gen.String, Gen.String.Array[0, ListLength >> 1], static (text, children) =>
+        new TreeNode(text, [.. children.Select(static child => new TreeNode(child))]));
 
     /// <summary>Makes a fresh menu of items, as each element owns its context menu and disposes it.</summary>
     /// <param name="count">The number of items.</param>
@@ -178,16 +303,4 @@ internal static class PropertyValues
 
         return menu;
     }
-
-    /// <summary>Boxes a generator's values.</summary>
-    /// <typeparam name="T">The value type.</typeparam>
-    /// <param name="values">The values.</param>
-    /// <returns>The boxed generator.</returns>
-    private static Gen<object?> Box<T>(Gen<T> values) => FuzzValues.Box(values);
-
-    /// <summary>Boxes a generator's values and sometimes yields null instead.</summary>
-    /// <typeparam name="T">The value type.</typeparam>
-    /// <param name="values">The values.</param>
-    /// <returns>The generator.</returns>
-    private static Gen<object?> OrNull<T>(Gen<T> values) => FuzzValues.OrNull(values);
 }

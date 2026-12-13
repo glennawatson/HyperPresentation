@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reflection;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -10,6 +9,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -128,17 +128,17 @@ internal static partial class LayoutSchema
     /// <returns>The schema's text, indented by two spaces, with a final line break.</returns>
     internal static string Build()
     {
-        var docs = Docs.Load(typeof(IElement).Assembly);
-        var types = ElementTypes();
+        var docs = Docs.Load();
+        var kinds = ElementKindCatalogue.ByName();
         var defs = Shared();
         var choices = new JsonArray();
-        foreach (var type in types)
+        foreach (var kind in kinds)
         {
-            defs[type.Name] = ElementSchema(type, docs);
+            defs[kind.Name] = ElementSchema(kind, docs);
             choices.Add(new JsonObject
             {
-                ["if"] = new JsonObject { [PropertiesKey] = new JsonObject { [TypeKey] = new JsonObject { ["const"] = type.Name } } },
-                ["then"] = new JsonObject { ["$ref"] = $"#/$defs/{type.Name}" },
+                ["if"] = new JsonObject { [PropertiesKey] = new JsonObject { [TypeKey] = new JsonObject { ["const"] = kind.Name } } },
+                ["then"] = new JsonObject { ["$ref"] = $"#/$defs/{kind.Name}" },
             });
         }
 
@@ -156,7 +156,7 @@ internal static partial class LayoutSchema
                 [TypeKey] = new JsonObject
                 {
                     [DescriptionKey] = "A type from HyperPresentation.Controls.Elements, or the full name of a class that derives from Element.",
-                    ["anyOf"] = new JsonArray(new JsonObject { ["enum"] = Strings(types.Select(static type => type.Name)) }, new JsonObject { [TypeKey] = StringType, [PatternKey] = "\\." }),
+                    ["anyOf"] = new JsonArray(new JsonObject { ["enum"] = Strings(kinds.Select(static kind => kind.Name)) }, new JsonObject { [TypeKey] = StringType, [PatternKey] = "\\." }),
                 },
                 ["name"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "Makes the element a property of the generated class." },
             },
@@ -184,69 +184,40 @@ internal static partial class LayoutSchema
     /// <returns>The reference as Markdown, with a final line break.</returns>
     internal static string BuildReference()
     {
-        var docs = Docs.Load(typeof(IElement).Assembly);
+        var docs = Docs.Load();
         var text = new StringBuilder();
         _ = text.Append("# Layout elements\n\n")
             .Append("Every element a `*.ui.json` layout can name, with the members it can set, bind or wire. ")
             .Append("A test writes this page from the element types, so it always matches them; see [layouts](layouts.md) for how values, bindings and signals are written.\n");
-        foreach (var type in ElementTypes())
+        foreach (var kind in ElementKindCatalogue.ByName())
         {
-            _ = text.Append("\n## ").Append(type.Name).Append("\n\n").Append(docs.Type(type)).Append('\n')
+            _ = text.Append("\n## ").Append(kind.Name).Append("\n\n").Append(docs.Summary(kind.DocumentationId)).Append('\n')
                 .Append("\n`contextMenu`: ").Append(ContextMenuAbout).Append('\n');
-            if (type.IsAssignableTo(typeof(IPanel)))
+            if (kind.Is<IPanel>())
             {
-                _ = text.Append("\n`children`: ").Append(ChildrenOf(type)).Append('\n')
+                _ = text.Append("\n`children`: ").Append(ChildrenOf(kind.Name)).Append('\n')
                     .Append("\n`itemViews`, `contentView`: ").Append(ViewsAbout).Append('\n');
             }
 
-            if (type == typeof(TreeView))
+            if (kind.Name == nameof(TreeView))
             {
                 _ = text.Append("\n`itemTree`: ").Append(ItemTreeAbout).Append('\n');
             }
 
-            if (type == typeof(ListView))
+            if (kind.Name == nameof(ListView))
             {
                 _ = text.Append("\n`itemList`: ").Append(ItemListAbout).Append('\n');
             }
 
             _ = text.Append("\n| Member | Takes | Description |\n| --- | --- | --- |\n");
-            foreach (var member in MembersOf(type))
+            foreach (var member in kind.Members)
             {
-                _ = text.Append("| `").Append(member.Key).Append("` | ").Append(Takes(member.Value.PropertyType)).Append(" | ")
-                    .Append(docs.Property(member.Value).Replace("|", "\\|", StringComparison.Ordinal)).Append(" |\n");
+                _ = text.Append("| `").Append(member.JsonName).Append("` | ").Append(Takes(member)).Append(" | ")
+                    .Append(docs.Property(member).Replace("|", "\\|", StringComparison.Ordinal)).Append(" |\n");
             }
         }
 
         return text.ToString();
-    }
-
-    /// <summary>Gets the element types a layout can name: public, not abstract, made with no arguments.</summary>
-    /// <returns>The types, by name.</returns>
-    internal static List<Type> ElementTypes() =>
-    [
-        .. typeof(IElement).Assembly.GetExportedTypes()
-            .Where(static type => type.IsAssignableTo(typeof(IElement)) && !type.IsAbstract && type.GetConstructor(Type.EmptyTypes) is not null)
-            .OrderBy(static type => type.Name, StringComparer.Ordinal),
-    ];
-
-    /// <summary>Gets the members of an element a layout can set, bind or wire, by their JSON names.</summary>
-    /// <param name="type">The element type.</param>
-    /// <returns>The properties, by JSON name.</returns>
-    internal static SortedDictionary<string, PropertyInfo> MembersOf(Type type)
-    {
-        var members = new SortedDictionary<string, PropertyInfo>(StringComparer.Ordinal);
-        foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
-        {
-            var settable = property.SetMethod is { IsPublic: true };
-            if (property.Name is nameof(IElement.Name) or nameof(IElement.ContextMenu) || (!settable && ObservedBy(property.PropertyType) is null))
-            {
-                continue;
-            }
-
-            members[char.ToLowerInvariant(property.Name[0]) + property.Name[1..]] = property;
-        }
-
-        return members;
     }
 
     /// <summary>Gets the schemas of the layout's own members.</summary>
@@ -273,97 +244,76 @@ internal static partial class LayoutSchema
     };
 
     /// <summary>Builds one element's schema: its description, its members and, for a panel, its children.</summary>
-    /// <param name="type">The element type.</param>
+    /// <param name="kind">The element kind.</param>
     /// <param name="docs">The documentation.</param>
     /// <returns>The schema.</returns>
-    private static JsonObject ElementSchema(Type type, Docs docs)
+    private static JsonObject ElementSchema(ElementKind kind, Docs docs)
     {
         var menu = new JsonObject { [TypeKey] = ArrayType, [ItemsKey] = Ref(ElementDefinition), [DescriptionKey] = ContextMenuAbout };
         var properties = new JsonObject { [ContextMenuKey] = menu };
-        if (type.IsAssignableTo(typeof(IPanel)))
+        if (kind.Is<IPanel>())
         {
-            properties[ChildrenKey] = new JsonObject { [TypeKey] = ArrayType, [ItemsKey] = Ref(ElementDefinition), [DescriptionKey] = ChildrenOf(type) };
+            properties[ChildrenKey] = new JsonObject { [TypeKey] = ArrayType, [ItemsKey] = Ref(ElementDefinition), [DescriptionKey] = ChildrenOf(kind.Name) };
             properties["itemViews"] = ViewBinding(true);
             properties["contentView"] = ViewBinding(false);
         }
 
-        if (type == typeof(TreeView))
+        if (kind.Name == nameof(TreeView))
         {
             properties[ItemTreeKey] = ItemTree();
         }
 
-        if (type == typeof(ListView))
+        if (kind.Name == nameof(ListView))
         {
             properties[ItemListKey] = ItemList();
         }
 
-        foreach (var member in MembersOf(type))
+        foreach (var member in kind.Members)
         {
-            var value = ValueSchema(member.Value.PropertyType);
-            value[DescriptionKey] = docs.Property(member.Value);
-            properties[member.Key] = value;
+            var value = ValueSchema(member);
+            value[DescriptionKey] = docs.Property(member);
+            properties[member.JsonName] = value;
         }
 
-        return new JsonObject { [DescriptionKey] = docs.Type(type), [PropertiesKey] = properties };
+        return new JsonObject { [DescriptionKey] = docs.Summary(kind.DocumentationId), [PropertiesKey] = properties };
     }
 
     /// <summary>Gets the schema for a member's values.</summary>
-    /// <param name="type">The member's type.</param>
+    /// <param name="member">The member.</param>
     /// <returns>The schema.</returns>
-    private static JsonObject ValueSchema(Type type)
+    private static JsonObject ValueSchema(LayoutMember member)
     {
-        if (ObservedBy(type) is not null)
+        if (member.Signal is not null)
         {
             return Ref("signal");
         }
 
-        var plain = Nullable.GetUnderlyingType(type) ?? type;
-        if (plain.IsEnum)
+        if (member.EnumNames.Length > 0)
         {
-            var names = Strings(Enum.GetNames(plain).Select(static name => char.ToLowerInvariant(name[0]) + name[1..]));
+            var names = Strings(member.EnumNames.Select(static name => char.ToLowerInvariant(name[0]) + name[1..]));
             return new JsonObject { [OneOfKey] = new JsonArray(new JsonObject { ["enum"] = names }, Ref(BindingName)) };
         }
 
-        return Ref(Shape(plain));
+        return Ref(member.Shape);
     }
 
-    /// <summary>Names the shared schema for a member's plain type.</summary>
-    /// <param name="type">The type.</param>
-    /// <returns>The shared schema's name.</returns>
-    private static string Shape(Type type) => type switch
-    {
-        _ when type == typeof(string) => "text",
-        _ when type == typeof(bool) => "flag",
-        _ when type == typeof(double) || type == typeof(float) => NumberType,
-        _ when type == typeof(int) => IntegerType,
-        _ when type == typeof(uint) => "color",
-        _ when type == typeof(DateOnly) => "date",
-        _ when type == typeof(TimeOnly) => "time",
-        _ when type == typeof(IReadOnlyList<string>) => "strings",
-        _ when type == typeof(IReadOnlyList<uint>) => "colors",
-        _ when type == typeof(IReadOnlyList<IReadOnlyList<string>>) => "rows",
-        _ when type == typeof(IReadOnlyList<TreeNode>) => "treeNodes",
-        _ => BindingName,
-    };
-
     /// <summary>Says in words what a member takes.</summary>
-    /// <param name="type">The member's type.</param>
+    /// <param name="member">The member.</param>
     /// <returns>The words.</returns>
-    private static string Takes(Type type)
+    private static string Takes(LayoutMember member)
     {
-        if (ObservedBy(type) is { } signal)
+        if (member.Signal is { } signal)
         {
-            return $"signal of {NameOf(signal)}";
+            return $"signal of {signal}";
         }
 
-        var plain = Nullable.GetUnderlyingType(type) ?? type;
-        return plain.IsEnum ? string.Join(", ", Enum.GetNames(plain).Select(static name => $"`{char.ToLowerInvariant(name[0])}{name[1..]}`")) : PlainTakes(plain);
+        return member.EnumNames.Length > 0 ? string.Join(", ", member.EnumNames.Select(static name => $"`{char.ToLowerInvariant(name[0])}{name[1..]}`")) : PlainTakes(member);
     }
 
     /// <summary>Says in words what a member of a plain type takes.</summary>
-    /// <param name="plain">The member's type.</param>
+    /// <param name="member">The member.</param>
     /// <returns>The words.</returns>
-    private static string PlainTakes(Type plain) => Shape(plain) switch
+    private static string PlainTakes(LayoutMember member) => member.Shape switch
     {
         "text" => "text",
         "flag" => "true or false",
@@ -376,33 +326,7 @@ internal static partial class LayoutSchema
         "colors" => "list of colours",
         "rows" => "rows of text",
         "treeNodes" => "tree items",
-        _ => $"binding to {NameOf(plain)}",
-    };
-
-    /// <summary>Names a type as C# writes it.</summary>
-    /// <param name="type">The type.</param>
-    /// <returns>The name.</returns>
-    private static string NameOf(Type type)
-    {
-        if (Nullable.GetUnderlyingType(type) is { } inner)
-        {
-            return $"{NameOf(inner)}?";
-        }
-
-        return type.IsGenericType ? $"{type.Name[..type.Name.IndexOf('`', StringComparison.Ordinal)]}<{string.Join(", ", type.GetGenericArguments().Select(NameOf))}>" : Keyword(type);
-    }
-
-    /// <summary>Names a type by its C# keyword when it has one.</summary>
-    /// <param name="type">The type.</param>
-    /// <returns>The name.</returns>
-    private static string Keyword(Type type) => type.Name switch
-    {
-        nameof(String) => "string",
-        nameof(Boolean) => "bool",
-        nameof(Int32) => "int",
-        nameof(UInt32) => "uint",
-        nameof(Double) => "double",
-        _ => type.Name,
+        _ => $"binding to {member.TypeName}",
     };
 
     /// <summary>Gets the schemas members share.</summary>
@@ -588,9 +512,9 @@ internal static partial class LayoutSchema
     }
 
     /// <summary>Describes a panel's children.</summary>
-    /// <param name="type">The panel type.</param>
+    /// <param name="name">The panel kind's name.</param>
     /// <returns>The description.</returns>
-    private static string ChildrenOf(Type type) => type.Name switch
+    private static string ChildrenOf(string name) => name switch
     {
         nameof(TabView) => "The tab view's pages, each a TabPage.",
         nameof(MenuBar) => "The menu bar's titles, each a MenuItem whose children are its menu.",
@@ -632,22 +556,18 @@ internal static partial class LayoutSchema
     /// <returns>The array.</returns>
     private static JsonArray Strings(IEnumerable<string> values) => [.. values.Select(static value => (JsonNode)JsonValue.Create(value))];
 
-    /// <summary>Gets the value an observable type carries.</summary>
-    /// <param name="type">The type.</param>
-    /// <returns>The value's type, or <see langword="null"/>.</returns>
-    private static Type? ObservedBy(Type type) =>
-        type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IObservable<>) ? type.GetGenericArguments()[0] : null;
-
-    /// <summary>Reads summaries from an assembly's documentation file, as plain sentences.</summary>
+    /// <summary>Reads summaries from the controls library's documentation file, as plain sentences.</summary>
     /// <param name="summaries">The summaries, by documentation id.</param>
     private sealed partial class Docs(Dictionary<string, string> summaries)
     {
-        /// <summary>Loads the documentation next to an assembly.</summary>
-        /// <param name="assembly">The assembly.</param>
+        /// <summary>The controls library's documentation file, which the project reference copies beside the tests.</summary>
+        private const string DocumentationFile = "HyperPresentation.Controls.xml";
+
+        /// <summary>Loads the controls library's documentation from beside the tests.</summary>
         /// <returns>The documentation.</returns>
-        internal static Docs Load(Assembly assembly)
+        internal static Docs Load()
         {
-            var path = Path.ChangeExtension(assembly.Location, ".xml");
+            var path = Path.Combine(AppContext.BaseDirectory, DocumentationFile);
             var summaries = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var member in XDocument.Load(path).Descendants("member"))
             {
@@ -660,30 +580,27 @@ internal static partial class LayoutSchema
             return new(summaries);
         }
 
-        /// <summary>Gets a type's summary.</summary>
-        /// <param name="type">The type.</param>
+        /// <summary>Gets the summary under a documentation id.</summary>
+        /// <param name="id">The id.</param>
         /// <returns>The summary, or empty.</returns>
-        internal string Type(Type type) => summaries.GetValueOrDefault($"T:{type.FullName}", string.Empty);
+        internal string Summary(string id) => summaries.GetValueOrDefault(id, string.Empty);
 
-        /// <summary>Gets a property's summary, without its "Gets or sets" opening.</summary>
-        /// <param name="property">The property.</param>
+        /// <summary>Gets a member's summary, without its "Gets or sets" opening.</summary>
+        /// <param name="member">The member.</param>
         /// <returns>The summary, or empty.</returns>
-        internal string Property(PropertyInfo property)
+        internal string Property(LayoutMember member)
         {
-            var text = summaries.GetValueOrDefault($"P:{property.DeclaringType!.FullName}.{property.Name}", string.Empty);
-
             // A generated member documents itself with inheritdoc, which leaves no summary of its own; the interface it
-            // implements carries the text.
-            foreach (var face in property.DeclaringType.GetInterfaces())
+            // implements carries the text, so the ids after the member's own are those of the interfaces that declare it.
+            var text = string.Empty;
+            foreach (var id in member.DocumentationIds)
             {
                 if (text.Length > 0)
                 {
                     break;
                 }
 
-                text = face.GetProperty(property.Name) is null
-                    ? text
-                    : summaries.GetValueOrDefault($"P:{face.FullName}.{property.Name}", string.Empty);
+                text = Summary(id);
             }
 
             var trimmed = Opening().Replace(text, string.Empty);

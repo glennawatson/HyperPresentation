@@ -4,11 +4,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\Shared\NativeApiLedger.cs" Link="Shared\NativeApiLedger.cs" />
+    <Compile Include="..\Shared\NativeApiLedgerAttribute.cs" Link="Shared\NativeApiLedgerAttribute.cs" />
+    <Compile Include="..\Shared\FuzzedElsewhereAttribute.cs" Link="Shared\FuzzedElsewhereAttribute.cs" />
     <Compile Include="..\Shared\FakeWindow.cs" Link="Shared\FakeWindow.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\HyperPresentation.App\HyperPresentation.App.csproj" />
+    <ProjectReference Include="..\HyperPresentation.Testing.Generator\HyperPresentation.Testing.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

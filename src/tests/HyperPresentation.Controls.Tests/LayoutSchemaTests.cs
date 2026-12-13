@@ -57,11 +57,11 @@ public sealed class LayoutSchemaTests
     {
         var undescribed = new List<string>();
         var schema = System.Text.Json.Nodes.JsonNode.Parse(LayoutSchema.Build())!;
-        foreach (var type in LayoutSchema.ElementTypes())
+        foreach (var kind in ElementKindCatalogue.All)
         {
-            if (string.IsNullOrEmpty(schema["$defs"]?[type.Name]?["description"]?.GetValue<string>()))
+            if (string.IsNullOrEmpty(schema["$defs"]?[kind.Name]?["description"]?.GetValue<string>()))
             {
-                undescribed.Add(type.Name);
+                undescribed.Add(kind.Name);
             }
         }
 

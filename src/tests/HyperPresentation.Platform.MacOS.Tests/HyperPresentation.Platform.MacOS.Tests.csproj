@@ -28,7 +28,8 @@
     <!-- Not private: app bundles drop private package assemblies. -->
     <PackageReference Include="CsCheck" />
     <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
-    <Compile Include="..\Shared\NativeApiLedger.cs" Link="Shared\NativeApiLedger.cs" />
+    <Compile Include="..\Shared\NativeApiLedgerAttribute.cs" Link="Shared\NativeApiLedgerAttribute.cs" />
+    <Compile Include="..\Shared\FuzzedElsewhereAttribute.cs" Link="Shared\FuzzedElsewhereAttribute.cs" />
     <Compile Include="..\Shared\RecordingAccessibilityBridge.cs" Link="Shared\RecordingAccessibilityBridge.cs" />
     <Compile Include="..\Shared\GpuBackendChecks.cs" Link="Shared\GpuBackendChecks.cs" />
     <Compile Include="..\Shared\GpuBackendUnderTest.cs" Link="Shared\GpuBackendUnderTest.cs" />
@@ -45,12 +46,27 @@
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
     <!-- Built first so the window tests can start it; its types are not used here. -->
     <ProjectReference Include="..\HyperPresentation.CocoaWindowRun\HyperPresentation.CocoaWindowRun.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\HyperPresentation.Testing.Generator\HyperPresentation.Testing.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
-  <!-- The window tests start the window program's app bundle, which builds beside this one's under the same framework and runtime. -->
-  <ItemGroup>
-    <AssemblyMetadata Include="CocoaWindowRun" Value="$(MSBuildThisFileDirectory)..\HyperPresentation.CocoaWindowRun\bin\$(Configuration)\$(TargetFramework)\$(RuntimeIdentifier)\HyperPresentation.CocoaWindowRun.app\Contents\MacOS\HyperPresentation.CocoaWindowRun" />
-  </ItemGroup>
+  <!-- The window tests start the window program's app bundle, which builds beside this one's under the same framework and runtime.
+       Its path is written into a constant, so the tests read it without reflection. -->
+  <Target Name="WriteCocoaWindowRunPath" BeforeTargets="BeforeCompile;CoreCompile">
+    <PropertyGroup>
+      <CocoaWindowRunPathFile>$(IntermediateOutputPath)CocoaWindowRunPath.g.cs</CocoaWindowRunPathFile>
+      <CocoaWindowRunPath>$(MSBuildThisFileDirectory)../HyperPresentation.CocoaWindowRun/bin/$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)/HyperPresentation.CocoaWindowRun.app/Contents/MacOS/HyperPresentation.CocoaWindowRun</CocoaWindowRunPath>
+    </PropertyGroup>
+    <WriteLinesToFile
+      File="$(CocoaWindowRunPathFile)"
+      Lines="// &lt;auto-generated/&gt;;namespace HyperPresentation.Platform.MacOS.Tests%3B;/// &lt;summary&gt;Where the window program's app bundle is built, written at build time.&lt;/summary&gt;;internal static class CocoaWindowRunPath;{;    /// &lt;summary&gt;The program inside the app bundle.&lt;/summary&gt;;    internal const string Program = @&quot;$(CocoaWindowRunPath)&quot;%3B;}"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Remove="$(CocoaWindowRunPathFile)" />
+      <Compile Include="$(CocoaWindowRunPathFile)" />
+      <FileWrites Include="$(CocoaWindowRunPathFile)" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <!-- The launcher reads the results from the app's output, so print no banner. -->

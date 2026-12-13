@@ -781,6 +781,7 @@
           "oneOf": [
             {
               "enum": [
+                "none",
                 "check",
                 "dash",
                 "chevronDown",
@@ -793,8 +794,7 @@
                 "minus",
                 "star",
                 "starOutline",
-                "circleMask",
-                "none"
+                "circleMask"
               ]
             },
             {
@@ -2120,6 +2120,7 @@
           "oneOf": [
             {
               "enum": [
+                "none",
                 "check",
                 "dash",
                 "chevronDown",
@@ -2132,8 +2133,7 @@
                 "minus",
                 "star",
                 "starOutline",
-                "circleMask",
-                "none"
+                "circleMask"
               ]
             },
             {
@@ -2601,6 +2601,7 @@
           "oneOf": [
             {
               "enum": [
+                "none",
                 "check",
                 "dash",
                 "chevronDown",
@@ -2613,8 +2614,7 @@
                 "minus",
                 "star",
                 "starOutline",
-                "circleMask",
-                "none"
+                "circleMask"
               ]
             },
             {
@@ -3474,6 +3474,7 @@
           "oneOf": [
             {
               "enum": [
+                "none",
                 "check",
                 "dash",
                 "chevronDown",
@@ -3486,8 +3487,7 @@
                 "minus",
                 "star",
                 "starOutline",
-                "circleMask",
-                "none"
+                "circleMask"
               ]
             },
             {
@@ -3638,6 +3638,7 @@
           "oneOf": [
             {
               "enum": [
+                "none",
                 "check",
                 "dash",
                 "chevronDown",
@@ -3650,8 +3651,7 @@
                 "minus",
                 "star",
                 "starOutline",
-                "circleMask",
-                "none"
+                "circleMask"
               ]
             },
             {
@@ -7075,6 +7075,7 @@
           "oneOf": [
             {
               "enum": [
+                "none",
                 "check",
                 "dash",
                 "chevronDown",
@@ -7087,8 +7088,7 @@
                 "minus",
                 "star",
                 "starOutline",
-                "circleMask",
-                "none"
+                "circleMask"
               ]
             },
             {

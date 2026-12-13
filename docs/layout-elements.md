@@ -107,7 +107,7 @@ A push button.
 | `clicked` | signal of RxVoid | The presses, by pointer, Space or Enter. |
 | `dialogAction` | `none`, `accept`, `cancel` | What a click does to the dialog the button is in, after the click is signalled. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
-| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask`, `none` | The glyph shown before the label, or alone for an icon button such as close or help; None for none. A glyph alone needs a tool tip, which readers speak. |
+| `glyph` | `none`, `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask` | The glyph shown before the label, or alone for an icon button such as close or help; None for none. A glyph alone needs a tool tip, which readers speak. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDefault` | true or false | Whether Enter presses this button wherever the keyboard is in the window. |
@@ -385,7 +385,7 @@ What a view shows when it has nothing yet, such as no documents open: a large gl
 | Member | Takes | Description |
 | --- | --- | --- |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
-| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask`, `none` | The glyph over the title, or None. |
+| `glyph` | `none`, `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask` | The glyph over the title, or None. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -477,7 +477,7 @@ A glyph on its own, such as beside a heading, at the size of the interface text'
 | --- | --- | --- |
 | `description` | text | What the icon means, for screen readers; an icon without one is passed over as decoration. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
-| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask`, `none` | The glyph. |
+| `glyph` | `none`, `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask` | The glyph. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -670,7 +670,7 @@ A button that opens a menu of its children, the menu items and separators, under
 | --- | --- | --- |
 | `clicked` | signal of RxVoid | The presses of a split button's main part. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
-| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask`, `none` | The glyph before the label, or None. |
+| `glyph` | `none`, `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask` | The glyph before the label, or None. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -697,7 +697,7 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 | `checkedChanged` | signal of bool | The changes the user makes to a checkable item. |
 | `clicked` | signal of RxVoid | The times the item is chosen. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
-| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask`, `none` | The glyph shown before the label when the item is not ticked, or None. |
+| `glyph` | `none`, `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask` | The glyph shown before the label when the item is not ticked, or None. |
 | `group` | text | The set of choices the item belongs to, or empty for none. Choosing an item of a set ticks it with a dot and clears the others of its menu in the same set, as radio buttons do. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
@@ -1492,7 +1492,7 @@ A flat button of a tool bar, with a glyph, a label or both; it can stay pressed 
 | `checkedChanged` | signal of bool | The changes the user makes to a toggle. |
 | `clicked` | signal of RxVoid | The presses. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
-| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask`, `none` | The glyph, or None. |
+| `glyph` | `none`, `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask` | The glyph, or None. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `icon` | binding to IToolIcon | The app-owned icon, which takes precedence over the built-in glyph. |

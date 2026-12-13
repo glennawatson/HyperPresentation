@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
-using HyperPresentation.Controls.Elements;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -142,8 +141,8 @@ internal static class GeneratorRun
             references.Add(MetadataReference.CreateFromFile(path));
         }
 
-        var beside = Path.GetDirectoryName(typeof(IElement).Assembly.Location)!;
-        foreach (var path in Directory.GetFiles(beside, "*.dll"))
+        // The test's own folder holds the toolkit's assemblies, copied there by the project references.
+        foreach (var path in Directory.GetFiles(AppContext.BaseDirectory, "*.dll"))
         {
             var name = Path.GetFileName(path);
             if (name.StartsWith("HyperPresentation.", StringComparison.Ordinal) || name.StartsWith("ReactiveUI.", StringComparison.Ordinal))

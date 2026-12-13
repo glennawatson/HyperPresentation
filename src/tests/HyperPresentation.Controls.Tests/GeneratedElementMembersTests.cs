@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reflection;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Testing;
@@ -25,29 +24,26 @@ public sealed class GeneratedElementMembersTests
     /// <summary>A number of rows other than the default.</summary>
     private const int Rows = 3;
 
-    /// <summary>Gets every kind of control that can be made without arguments.</summary>
-    /// <returns>The control types.</returns>
-    public static IEnumerable<Type> ElementTypes() =>
-        typeof(IElement).Assembly.GetExportedTypes()
-            .Where(static type => type.IsAssignableTo(typeof(IElement)) && !type.IsAbstract && type.GetConstructor(Type.EmptyTypes) is not null)
-            .OrderBy(static type => type.FullName, StringComparer.Ordinal);
+    /// <summary>Gets the name of every kind of control that can be made without arguments.</summary>
+    /// <returns>The kinds' names.</returns>
+    public static IEnumerable<string> ElementKindNames() => ElementKindCatalogue.All.Select(static kind => kind.Name);
 
-    /// <summary>Gets every kind of panel that can be made without arguments.</summary>
-    /// <returns>The panel types.</returns>
-    public static IEnumerable<Type> PanelTypes() => ElementTypes().Where(static type => type.IsAssignableTo(typeof(IPanel)));
+    /// <summary>Gets the name of every kind of panel that can be made without arguments.</summary>
+    /// <returns>The kinds' names.</returns>
+    public static IEnumerable<string> PanelKindNames() => ElementKindCatalogue.All.Where(static kind => kind.Is<IPanel>()).Select(static kind => kind.Name);
 
-    /// <summary>Gets every kind of row view that can be made without arguments.</summary>
-    /// <returns>The row view types.</returns>
-    public static IEnumerable<Type> RowViewTypes() => ElementTypes().Where(static type => type.IsAssignableTo(typeof(IRowView)));
+    /// <summary>Gets the name of every kind of row view that can be made without arguments.</summary>
+    /// <returns>The kinds' names.</returns>
+    public static IEnumerable<string> RowViewKindNames() => ElementKindCatalogue.All.Where(static kind => kind.Is<IRowView>()).Select(static kind => kind.Name);
 
     /// <summary>Verifies that every control keeps the common settings in its element state and reads them back.</summary>
-    /// <param name="type">The control type.</param>
+    /// <param name="name">The control kind's name.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [MethodDataSource(nameof(ElementTypes))]
-    public async Task CommonSettings_ReadBackWhatIsSet(Type type)
+    [MethodDataSource(nameof(ElementKindNames))]
+    public async Task CommonSettings_ReadBackWhatIsSet(string name)
     {
-        using var element = Make<IElement>(type);
+        using var element = Make<IElement>(name);
         element.IsEnabled = false;
         element.IsVisible = false;
         element.Width = Size;
@@ -73,13 +69,13 @@ public sealed class GeneratedElementMembersTests
     }
 
     /// <summary>Verifies that every panel adds, lists and removes children, and keeps its spacing and padding.</summary>
-    /// <param name="type">The panel type.</param>
+    /// <param name="name">The panel kind's name.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [MethodDataSource(nameof(PanelTypes))]
-    public async Task PanelMembers_KeepChildrenSpacingAndPadding(Type type)
+    [MethodDataSource(nameof(PanelKindNames))]
+    public async Task PanelMembers_KeepChildrenSpacingAndPadding(string name)
     {
-        using var panel = Make<IPanel>(type);
+        using var panel = Make<IPanel>(name);
         var before = panel.Children.Count;
         var child = new Label();
         panel.Add(child);
@@ -99,18 +95,18 @@ public sealed class GeneratedElementMembersTests
             await Assert.That(panel.Spacing).IsEqualTo(Size);
             await Assert.That(panel.Padding).IsEqualTo(Size);
             await Assert.That(panel.PanelState.Spacing).IsEqualTo(Size);
-            await Assert.That(panel.Orientation).IsEqualTo(type.GetCustomAttribute<GeneratedElementAttribute>()!.Orientation);
+            await Assert.That(panel.Orientation).IsEqualTo(Kind(name).Marker!.Orientation);
         }
     }
 
     /// <summary>Verifies that every row view keeps how many rows it asks room for, and never fewer than one.</summary>
-    /// <param name="type">The row view type.</param>
+    /// <param name="name">The row view kind's name.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [MethodDataSource(nameof(RowViewTypes))]
-    public async Task RowViewMembers_KeepTheVisibleRows(Type type)
+    [MethodDataSource(nameof(RowViewKindNames))]
+    public async Task RowViewMembers_KeepTheVisibleRows(string name)
     {
-        using var view = Make<IRowView>(type);
+        using var view = Make<IRowView>(name);
         view.VisibleRows = Rows;
         var asked = view.VisibleRows;
         view.VisibleRows = -Rows;
@@ -164,10 +160,15 @@ public sealed class GeneratedElementMembersTests
         column.Dispose();
     }
 
-    /// <summary>Makes a control of a type.</summary>
+    /// <summary>Makes a control of a kind.</summary>
     /// <typeparam name="T">The interface to use it through.</typeparam>
-    /// <param name="type">The control type.</param>
+    /// <param name="name">The control kind's name.</param>
     /// <returns>The control.</returns>
-    private static T Make<T>(Type type)
-        where T : IElement => (T)Activator.CreateInstance(type)!;
+    private static T Make<T>(string name)
+        where T : IElement => (T)Kind(name).Make();
+
+    /// <summary>Finds a control kind by its name.</summary>
+    /// <param name="name">The kind's name.</param>
+    /// <returns>The kind.</returns>
+    private static ElementKind Kind(string name) => Array.Find(ElementKindCatalogue.All, kind => kind.Name == name)!;
 }

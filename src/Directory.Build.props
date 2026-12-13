@@ -57,8 +57,8 @@
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
-  <!-- Every shipped assembly must be trim and Native AOT safe, and ships as a package. The Roslyn generator loads into the compiler as netstandard2.0. -->
-  <PropertyGroup Condition="'$(IsTestProject)' != 'true' and '$(IsBenchmarkProject)' != 'true' and '$(MSBuildProjectName)' != 'HyperPresentation.Benchmarks.Generator' and '$(MSBuildProjectName)' != 'HyperPresentation.Controls.Generator'">
+  <!-- Every shipped assembly must be trim and Native AOT safe, and ships as a package. The Roslyn generators load into the compiler as netstandard2.0. -->
+  <PropertyGroup Condition="'$(IsTestProject)' != 'true' and '$(IsBenchmarkProject)' != 'true' and '$(MSBuildProjectName)' != 'HyperPresentation.Benchmarks.Generator' and '$(MSBuildProjectName)' != 'HyperPresentation.Controls.Generator' and '$(MSBuildProjectName)' != 'HyperPresentation.Testing.Generator'">
     <IsAotCompatible>true</IsAotCompatible>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>

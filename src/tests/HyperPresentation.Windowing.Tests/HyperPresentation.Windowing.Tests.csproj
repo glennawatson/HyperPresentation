@@ -10,13 +10,11 @@
     <Compile Include="..\Shared\RecordingLogger.cs" Link="Shared\RecordingLogger.cs" />
     <Compile Include="..\Shared\Refusals.cs" Link="Shared\Refusals.cs" />
     <Compile Include="..\Shared\FuzzValues.cs" Link="Shared\FuzzValues.cs" />
-    <Compile Include="..\Shared\PublicApiFuzz.cs" Link="Shared\PublicApiFuzz.cs" />
-    <Compile Include="..\Shared\PublicApiSetup.cs" Link="Shared\PublicApiSetup.cs" />
-    <Compile Include="..\Shared\PublicApiCatalogue.cs" Link="Shared\PublicApiCatalogue.cs" />
-    <Compile Include="..\Shared\PublicApiCall.cs" Link="Shared\PublicApiCall.cs" />
-    <Compile Include="..\Shared\IFuzzScope.cs" Link="Shared\IFuzzScope.cs" />
-    <Compile Include="..\Shared\PlainScope.cs" Link="Shared\PlainScope.cs" />
-    <Compile Include="..\Shared\NativeApiLedger.cs" Link="Shared\NativeApiLedger.cs" />
+    <Compile Include="..\Shared\FuzzCall.cs" Link="Shared\FuzzCall.cs" />
+    <Compile Include="..\Shared\FuzzCalls.cs" Link="Shared\FuzzCalls.cs" />
+    <Compile Include="..\Shared\ImagePathValues.cs" Link="Shared\ImagePathValues.cs" />
+    <Compile Include="..\Shared\Fuzz*Attribute.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Shared\NativeApiLedgerAttribute.cs" Link="Shared\NativeApiLedgerAttribute.cs" />
     <Compile Include="..\Shared\RecordingAccessibilityBridge.cs" Link="Shared\RecordingAccessibilityBridge.cs" />
     <Compile Include="..\Shared\GpuBackendChecks.cs" Link="Shared\GpuBackendChecks.cs" />
     <Compile Include="..\Shared\GpuBackendUnderTest.cs" Link="Shared\GpuBackendUnderTest.cs" />
@@ -33,5 +31,6 @@
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Direct3D12\HyperPresentation.Rendering.Direct3D12.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Platform.Linux\HyperPresentation.Platform.Linux.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Platform.Windows\HyperPresentation.Platform.Windows.csproj" />
+    <ProjectReference Include="..\HyperPresentation.Testing.Generator\HyperPresentation.Testing.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>
