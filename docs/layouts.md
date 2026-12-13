@@ -27,9 +27,23 @@ Add layouts to a project as `AdditionalFiles`; the `HyperPresentation.Controls` 
 
 ## Elements
 
-Each element is an object with a `type`: a bare name from `HyperPresentation.Controls.Elements`, such as `Button`, or the full name of your own class that derives from `Element` and has a constructor without parameters. `name` makes the element a property of the generated class. `children` fills a panel; its order is the order on screen and for the keyboard. Every other member sets a property or wires a signal, written in camel case.
+Each element is an object with a `type`: a bare name from `HyperPresentation.Controls.Elements`, such as `Button`, or the full name of your own partial class marked `[GeneratedElement]` with a constructor without parameters. `name` makes the element a property of the generated class. `children` fills a panel; its order is the order on screen and for the keyboard. Every other member sets a property or wires a signal, written in camel case.
 
 Every element takes `isEnabled`, `isVisible`, `width`, `height`, `grow` and `toolTip`. Panels also take `spacing` and `padding`, which default to the look's.
+
+`contextMenu` lists the items of the menu a right click, the Menu key or Shift+F10 opens on the element. Its items are elements like a panel's children, usually `MenuItem` and `Separator`, and can be named and bound. An element with no menu of its own opens the nearest panel's above it, so one menu on a list or panel serves every child. The menu's `Opened` signal gives the element it opened on.
+
+```json
+{
+  "type": "ListView",
+  "itemList": { "bind": "Files", "text": "Name" },
+  "contextMenu": [
+    { "type": "MenuItem", "text": "Open", "clicked": { "command": "OpenFile" } },
+    { "type": "Separator" },
+    { "type": "MenuItem", "text": "Delete", "clicked": { "command": "DeleteFile" } }
+  ]
+}
+```
 
 ## Values
 

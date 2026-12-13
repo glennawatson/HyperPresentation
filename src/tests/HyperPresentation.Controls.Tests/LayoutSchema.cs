@@ -84,6 +84,16 @@ internal static partial class LayoutSchema
     /// <summary>A colour's description.</summary>
     private const string ColorAbout = "A colour as #RRGGBB, #AARRGGBB or a whole ARGB number.";
 
+    /// <summary>The description of an element's context menu.</summary>
+    private const string ContextMenuAbout =
+        "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.";
+
+    /// <summary>The name of the element definition.</summary>
+    private const string ElementDefinition = "element";
+
+    /// <summary>The key of an element's context menu.</summary>
+    private const string ContextMenuKey = "contextMenu";
+
     /// <summary>The description of a panel's view bindings.</summary>
     private const string ViewsAbout = "the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.";
 
@@ -137,7 +147,7 @@ internal static partial class LayoutSchema
             ["if"] = new JsonObject { [PropertiesKey] = new JsonObject { [TypeKey] = new JsonObject { [PatternKey] = "\\." } } },
             ["then"] = new JsonObject { ["patternProperties"] = new JsonObject { [string.Empty] = true } },
         });
-        defs["element"] = new JsonObject
+        defs[ElementDefinition] = new JsonObject
         {
             [TypeKey] = ObjectType,
             [RequiredKey] = new JsonArray(TypeKey),
@@ -181,7 +191,8 @@ internal static partial class LayoutSchema
             .Append("A test writes this page from the element types, so it always matches them; see [layouts](layouts.md) for how values, bindings and signals are written.\n");
         foreach (var type in ElementTypes())
         {
-            _ = text.Append("\n## ").Append(type.Name).Append("\n\n").Append(docs.Type(type)).Append('\n');
+            _ = text.Append("\n## ").Append(type.Name).Append("\n\n").Append(docs.Type(type)).Append('\n')
+                .Append("\n`contextMenu`: ").Append(ContextMenuAbout).Append('\n');
             if (type.IsAssignableTo(typeof(IPanel)))
             {
                 _ = text.Append("\n`children`: ").Append(ChildrenOf(type)).Append('\n')
@@ -227,7 +238,7 @@ internal static partial class LayoutSchema
         foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
             var settable = property.SetMethod is { IsPublic: true };
-            if (property.Name == nameof(IElement.Name) || (!settable && ObservedBy(property.PropertyType) is null))
+            if (property.Name is nameof(IElement.Name) or nameof(IElement.ContextMenu) || (!settable && ObservedBy(property.PropertyType) is null))
             {
                 continue;
             }
@@ -261,10 +272,11 @@ internal static partial class LayoutSchema
     /// <returns>The schema.</returns>
     private static JsonObject ElementSchema(Type type, Docs docs)
     {
-        var properties = new JsonObject();
+        var menu = new JsonObject { [TypeKey] = ArrayType, [ItemsKey] = Ref(ElementDefinition), [DescriptionKey] = ContextMenuAbout };
+        var properties = new JsonObject { [ContextMenuKey] = menu };
         if (type.IsAssignableTo(typeof(IPanel)))
         {
-            properties[ChildrenKey] = new JsonObject { [TypeKey] = ArrayType, [ItemsKey] = Ref("element"), [DescriptionKey] = ChildrenOf(type) };
+            properties[ChildrenKey] = new JsonObject { [TypeKey] = ArrayType, [ItemsKey] = Ref(ElementDefinition), [DescriptionKey] = ChildrenOf(type) };
             properties["itemViews"] = ViewBinding(true);
             properties["contentView"] = ViewBinding(false);
         }

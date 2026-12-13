@@ -84,6 +84,13 @@ internal static class ElementWriter
             }
 
             /// <inheritdoc/>
+            public Menu? ContextMenu
+            {
+                get => _elementState.ContextMenu;
+                set => _elementState.ContextMenu = value;
+            }
+
+            /// <inheritdoc/>
             public IElement? Parent => _elementState.Parent;
 
             /// <inheritdoc/>
@@ -246,18 +253,12 @@ internal static class ElementWriter
             .AppendLine("    public void Dispose()")
             .AppendLine("    {");
         var panel = model.Shape == ChildrenShape;
-        if (panel || model.Uses.Release)
-        {
-            _ = text.AppendLine("        if (_elementState.Retire())")
-                .AppendLine("        {")
-                .Append(panel ? "            Panels.DisposeChildren(this);\n" : string.Empty)
-                .Append(model.Uses.Release ? "            Release();\n" : string.Empty)
-                .AppendLine("        }");
-        }
-        else
-        {
-            _ = text.AppendLine("        _ = _elementState.Retire();");
-        }
+        _ = text.AppendLine("        if (_elementState.Retire())")
+            .AppendLine("        {")
+            .AppendLine("            _elementState.ContextMenu?.Dispose();")
+            .Append(panel ? "            Panels.DisposeChildren(this);\n" : string.Empty)
+            .Append(model.Uses.Release ? "            Release();\n" : string.Empty)
+            .AppendLine("        }");
 
         // A sealed class has no finalizer to skip, and the analyzers flag the call there.
         _ = text.Append(model.Uses.Sealed ? string.Empty : "\n        GC.SuppressFinalize(this);\n")

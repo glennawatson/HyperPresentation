@@ -137,6 +137,10 @@ internal static class LayoutEmitter
             {
                 _ = code.Append("        ").Append(plan.Elements[element.Parent].Variable).Append(".Add(").Append(element.Variable).AppendLine(");");
             }
+            else if (element.MenuOf >= 0)
+            {
+                _ = code.Append("        ").Append(plan.Elements[element.MenuOf].Variable).Append(".ContextMenu = ").Append(element.Variable).AppendLine(";");
+            }
 
             if (element.Kept)
             {

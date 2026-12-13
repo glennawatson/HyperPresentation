@@ -36,6 +36,12 @@ public interface IElement : IDisposable
     /// <summary>Gets or sets the tip shown when the pointer rests on the element; empty for none.</summary>
     string ToolTip { get; set; }
 
+    /// <summary>
+    /// Gets or sets the menu a right click, the Menu key or Shift+F10 opens on the element, or <see langword="null"/> to use the
+    /// nearest panel's above it. The element disposes the menu with itself, so elements share one by setting it on their panel.
+    /// </summary>
+    Menu? ContextMenu { get; set; }
+
     /// <summary>Gets the panel that holds the element, or <see langword="null"/> for the top of a tree.</summary>
     IElement? Parent { get; }
 

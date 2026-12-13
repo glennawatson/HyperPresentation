@@ -29,8 +29,11 @@ internal sealed class ElementPlan : IDisposable
     /// <summary>Gets the element's type, fully qualified.</summary>
     internal string TypeName { get; }
 
-    /// <summary>Gets the place of the panel that holds it, or -1 for the root.</summary>
+    /// <summary>Gets the place of the panel that holds it, or -1 for the root and for a context menu.</summary>
     internal int Parent { get; }
+
+    /// <summary>Gets or sets the place of the element whose context menu it is, or -1.</summary>
+    internal int MenuOf { get; set; } = -1;
 
     /// <summary>Gets the local the build method keeps it in.</summary>
     internal string Variable => FormattableString.Invariant($"element{Index}");

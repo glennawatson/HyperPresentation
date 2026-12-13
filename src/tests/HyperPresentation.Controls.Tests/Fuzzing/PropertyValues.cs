@@ -118,6 +118,7 @@ internal static class PropertyValues
             _ when type == typeof(Sheets.SheetTone) => [null, new Sheets.SheetTone(0, uint.MaxValue), Sheets.SheetTone.None],
             _ when type == typeof(Core.Accessibility.IAccessibleTree) => [null, new RecordingAccessibleCanvas()],
             _ when type == typeof(IToolIcon) => [null, new PaintedIcon()],
+            _ when type == typeof(Menu) => [null, MenuOf(1)],
             _ when type.IsValueType => [Activator.CreateInstance(type)],
             _ => [null],
         };
@@ -145,8 +146,23 @@ internal static class PropertyValues
             _ when type == typeof(Sheets.SheetTone) => OrNull(Gen.Select(Gen.UInt, Gen.UInt, static (paper, ink) => new Sheets.SheetTone(paper, ink))),
             _ when type == typeof(Core.Accessibility.IAccessibleTree) => OrNull(Gen.Const(0).Select(static _ => new RecordingAccessibleCanvas())),
             _ when type == typeof(IToolIcon) => OrNull(Gen.Const(new PaintedIcon())),
+            _ when type == typeof(Menu) => OrNull(Gen.Int[0, ListLength].Select(MenuOf)),
             _ => null,
         };
+
+    /// <summary>Makes a fresh menu of items, as each element owns its context menu and disposes it.</summary>
+    /// <param name="count">The number of items.</param>
+    /// <returns>The menu.</returns>
+    private static Menu MenuOf(int count)
+    {
+        var menu = new Menu();
+        for (var i = 0; i < count; i++)
+        {
+            menu.Add(new MenuItem { Text = "Item" });
+        }
+
+        return menu;
+    }
 
     /// <summary>Boxes a generator's values.</summary>
     /// <typeparam name="T">The value type.</typeparam>

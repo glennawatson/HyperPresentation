@@ -84,7 +84,8 @@ public sealed class ElementGeneratorTests
         await Assert.That(elements).Contains("private bool SetLayout<T>");
         await Assert.That(elements).Contains("public partial class Rows : IRowView");
         await Assert.That(elements).Contains("private readonly RowViewState _rowViewState = new();");
-        await Assert.That(elements).Contains("_ = _elementState.Retire();");
+        await Assert.That(elements).Contains("_elementState.ContextMenu?.Dispose();");
+        await Assert.That(elements).Contains("public Menu? ContextMenu");
         await Assert.That(elements).Contains("GC.SuppressFinalize(this);");
         await Assert.That(elements).Contains("public partial class Plain : IElement");
         await Assert.That(elements).Contains("            Release();");

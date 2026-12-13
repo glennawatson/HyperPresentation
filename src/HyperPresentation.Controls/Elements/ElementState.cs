@@ -36,6 +36,9 @@ public sealed class ElementState
     /// <summary>Gets or sets the tip shown when the pointer rests on the element.</summary>
     public string ToolTip { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets the menu opened on the element, which the element disposes with itself.</summary>
+    public Menu? ContextMenu { get; set; }
+
     /// <summary>Gets or sets the panel that holds the element.</summary>
     public IElement? Parent { get; set; }
 

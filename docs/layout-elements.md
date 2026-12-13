@@ -6,6 +6,8 @@ Every element a `*.ui.json` layout can name, with the members it can set, bind o
 
 A column of Expander sections of which only one is open at a time: opening one closes the one that was open, so the column stays short.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 `children`: The elements inside, in order.
 
 `itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
@@ -25,6 +27,8 @@ A column of Expander sections of which only one is open at a time: opening one c
 
 A small rounded mark with a count or a word, such as "3" unread or "New", in the colour of its kind.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -39,6 +43,8 @@ A small rounded mark with a count or a word, such as "3" unread or "New", in the
 ## Breadcrumb
 
 The trail of places above the one the user is in, outermost first, such as folders or chapters: each earlier place is a link back, a chevron parts them, and the place the user is in ends the trail in strong text. Left and Right move between the places, Enter goes to one.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -55,6 +61,8 @@ The trail of places above the one the user is in, outermost first, such as folde
 
 Shows that work is under way with no known end: a ring of dots that turns while the window draws frames for it, or holds still when the look asks for reduced motion.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -69,6 +77,8 @@ Shows that work is under way with no known end: a ring of dots that turns while 
 ## Button
 
 A push button.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -88,6 +98,8 @@ A push button.
 
 A month of days to choose a date from, its weeks starting on the culture's first day. The arrows move a day or a week, Page Up and Page Down a month, and Enter or Space chooses; the buttons either side of the month's name turn the page.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `dateChanged` | signal of DateOnly | The dates the user chooses. |
@@ -103,6 +115,8 @@ A month of days to choose a date from, its weeks starting on the culture's first
 ## Canvas
 
 A box an app draws in itself, such as a document viewer's pages, placed in a layout like any element. The app's ICanvasContent draws straight into the frame and is offered the canvas's input first: a press it takes holds the pointer until release, for drags. The canvas takes the keyboard in Tab order and shows the focus ring around itself.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -124,6 +138,8 @@ A box an app draws in itself, such as a document viewer's pages, placed in a lay
 
 A raised box that holds one thing's details together, such as a recent document's name and date, on the view's own background.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 `children`: The elements inside, in order.
 
 `itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
@@ -143,6 +159,8 @@ A raised box that holds one thing's details together, such as a recent document'
 
 An option that is on or off.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `checkedChanged` | signal of bool | The changes the user makes, with the new value. Changes made from code are not signalled, so a binding never echoes. |
@@ -159,6 +177,8 @@ An option that is on or off.
 ## ColorPicker
 
 A set of named colour swatches to choose one from, as a radio set: a click or the arrow keys choose at once. The default set is twelve muted colours that sit well together; an app gives its own with Colors and ColorNames.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -177,6 +197,8 @@ A set of named colour swatches to choose one from, as a radio set: a click or th
 ## Column
 
 A panel that lays its children out top to bottom.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The elements inside, in order.
 
@@ -197,6 +219,8 @@ A panel that lays its children out top to bottom.
 
 A choice of one item from a list that opens below the box.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -213,6 +237,8 @@ A choice of one item from a list that opens below the box.
 
 A date shown in the culture's short form, which opens a calendar under itself on a click, Space, Enter or Alt+Down. Choosing a day closes the calendar; Escape or a click elsewhere closes it unchanged.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `date` | ISO date | The date, or null for none. Setting it from code signals nothing. |
@@ -228,6 +254,8 @@ A date shown in the culture's short form, which opens a calendar under itself on
 ## Dialog
 
 A modal dialog: a framed column of controls under a heading, shown over the window with ShowDialog. While it is open the window behind is dimmed and takes no input, the keyboard moves only among the dialog's controls, Enter presses its default button and Escape closes it.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The elements inside, in order.
 
@@ -250,6 +278,8 @@ A modal dialog: a framed column of controls under a heading, shown over the wind
 
 A dialog's buttons, at the right of their row and all as wide as the widest. The default button goes where the platform puts it: first on Windows and KDE, last on macOS and GNOME, so an app lists its buttons once and each platform reads them as its own.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 `children`: The elements inside, in order.
 
 `itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
@@ -270,6 +300,8 @@ A dialog's buttons, at the right of their row and all as wide as the widest. The
 
 What a view shows when it has nothing yet, such as no documents open: a large glyph, a title and a line of help, centred in the space, so the empty space reads as calm and intended rather than broken.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `none` | The glyph over the title, or None. |
@@ -285,6 +317,8 @@ What a view shows when it has nothing yet, such as no documents open: a large gl
 ## Expander
 
 A heading that shows or hides the controls under it, as a disclosure group does on macOS and an expander does on Windows and KDE.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The controls the expander shows when open.
 
@@ -308,6 +342,8 @@ A heading that shows or hides the controls under it, as a disclosure group does 
 
 Children in rows of a fixed number of columns, filled across then down, as a settings form lays out labels and fields. Each column is as wide as its widest child and the last column takes the room left, so fields line up without any sizing.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 `children`: The cells, filled across each row then down.
 
 `itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
@@ -327,6 +363,8 @@ Children in rows of a fixed number of columns, filled across then down, as a set
 ## Group
 
 A framed group of controls under a heading, laid out top to bottom, as a KDE group box.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The elements inside, in order.
 
@@ -348,6 +386,8 @@ A framed group of controls under a heading, laid out top to bottom, as a KDE gro
 
 A glyph on its own, such as beside a heading, at the size of the interface text's icons or twice that.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `description` | text | What the icon means, for screen readers; an icon without one is passed over as decoration. |
@@ -364,6 +404,8 @@ A glyph on its own, such as beside a heading, at the size of the interface text'
 
 A picture, fitted inside its box without stretching and never drawn larger than its pixels, so it stays sharp. Its pixels go to the render backend once, and again only when the picture or the backend changes.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `description` | text | What the picture shows, which screen readers speak; empty marks a picture as decoration. |
@@ -378,6 +420,8 @@ A picture, fitted inside its box without stretching and never drawn larger than 
 ## InfoBar
 
 A notice across a window or form, such as "The file was saved" or "No connection", tinted by its kind with a stripe along its start, so its tone does not rest on colour alone, and with a close button when the user may dismiss it.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -396,6 +440,8 @@ A notice across a window or form, such as "The file was saved" or "No connection
 ## ItemSpinner
 
 One choice from a short ordered list, stepped through with up and down arrows, such as a size or a day of the week. It takes the room of a number box and suits a list whose order matters more than seeing every choice at once.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -416,6 +462,8 @@ One choice from a short ordered list, stepped through with up and down arrows, s
 
 Plain text.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -430,6 +478,8 @@ Plain text.
 ## Link
 
 Text that acts when chosen, drawn in the link colour and underlined, as for "Learn more" or a web address.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -446,6 +496,8 @@ Text that acts when chosen, drawn in the link colour and underlined, as for "Lea
 ## ListView
 
 A list of text rows of which one can be chosen. Only the rows in view are measured and drawn, so a list of a hundred thousand items costs a frame no more than a list of ten.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `itemList`: the list shows a row for each item of a view model collection, its text read through the member named, following the collection's changes, with the selected item kept in step and a command run with each row opened.
 
@@ -468,7 +520,9 @@ A list of text rows of which one can be chosen. Only the rows in view are measur
 
 ## Menu
 
-A menu of items and separators shown where it is asked for, such as under the pointer for a right click, with ShowMenu.
+A menu of items and separators shown where it is asked for, such as under the pointer for a right click, with ShowMenu, or as an element's ContextMenu.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The menu's items and separators.
 
@@ -480,6 +534,7 @@ A menu of items and separators shown where it is asked for, such as under the po
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `opened` | signal of IElement | The element each time the menu opens as a context menu on it: the element under the pointer or with the keyboard, which may be a child of the element the menu is set on. The signal comes before the menu shows, so items can be changed. |
 | `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -488,6 +543,8 @@ A menu of items and separators shown where it is asked for, such as under the po
 ## MenuBar
 
 A row of menu titles across the top of a window, each a MenuItem whose children are its menu. Alt or F10 opens the first menu from the keyboard, and the shortcut keys of its items work from anywhere in the window.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The menu bar's titles, each a MenuItem whose children are its menu.
 
@@ -508,6 +565,8 @@ A row of menu titles across the top of a window, each a MenuItem whose children 
 ## MenuButton
 
 A button that opens a menu of its children, the menu items and separators, under itself. As a split button it does its own action from its main part and opens the menu from the arrow at its end, as a Save button with Save As under it does.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The elements inside, in order.
 
@@ -531,6 +590,8 @@ A button that opens a menu of its children, the menu items and separators, under
 ## MenuItem
 
 One row of a menu, or a title of a MenuBar. Its children, more items and separators, are the menu it opens; an item with none is an action, or an option when it is checkable.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The menu's items and separators.
 
@@ -563,6 +624,8 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 
 A level within a range, such as storage used or reading time left, as a thick bar that is green, then amber from Warning, then red from Critical. Unlike a progress bar it measures a quantity, not work.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `critical` | number | The level from which the meter shows red, or NaN for never. |
@@ -580,6 +643,8 @@ A level within a range, such as storage used or reading time left, as a thick ba
 ## NumberBox
 
 A number typed or stepped: a field with arrows at its end. The arrow keys, the page keys and the arrows step it; typed text that reads as a number in range sets it as it is typed, and Enter tidies the text.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -601,6 +666,8 @@ A number typed or stepped: a field with arrows at its end. The arrow keys, the p
 
 Moves through numbered pages of results: a previous arrow, the first and last page, the pages around the current one with gaps marked between, and a next arrow.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -617,6 +684,8 @@ Moves through numbered pages of results: a previous arrow, the first and last pa
 ## Popover
 
 A small raised panel of controls opened under the element it belongs to, such as a zoom field under a toolbar button, with ShowPopover. It takes the keyboard while open; a press outside it or Escape closes it, and the keyboard goes back where it was. It is not placed in a layout's tree itself.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The elements inside, in order.
 
@@ -639,6 +708,8 @@ A small raised panel of controls opened under the element it belongs to, such as
 
 How far some work has gone.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -654,6 +725,8 @@ How far some work has gone.
 
 How far work has gone, as a ring of dots that fill clockwise, for a small space such as beside a file's name.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -668,6 +741,8 @@ How far work has gone, as a ring of dots that fill clockwise, for a small space 
 ## RadioButton
 
 One of a set of options of which one is chosen: the radio buttons of the same panel and group name.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -685,6 +760,8 @@ One of a set of options of which one is chosen: the radio buttons of the same pa
 ## RadioGroup
 
 A column of radio buttons that is one choice: its SelectedIndex is the chosen button's place, so a layout binds the whole set to one number rather than each button to its own flag.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The elements inside, in order.
 
@@ -707,6 +784,8 @@ A column of radio buttons that is one choice: its SelectedIndex is the chosen bu
 
 A score out of a few stars, such as a review. A click or the arrow keys choose the stars; choosing the current score again clears it, so a score can go back to none.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -724,6 +803,8 @@ A score out of a few stars, such as a review. A click or the arrow keys choose t
 ## Row
 
 A panel that lays its children out start to end.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The elements inside, in order.
 
@@ -744,6 +825,8 @@ A panel that lays its children out start to end.
 
 A scroll bar on its own, for content the app moves itself, such as a long list drawn in a canvas. Value is where the view starts and ViewportSize how much it shows, in the same units as Maximum.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -762,6 +845,8 @@ A scroll bar on its own, for content the app moves itself, such as a long list d
 ## ScrollView
 
 A column of controls taller than the room it is given, scrolled with the wheel, the scroll bar or by moving the keyboard to a control out of view. Give it a height, or a grow share in a column, so it has less room than its content.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The elements inside, in order.
 
@@ -782,6 +867,8 @@ A column of controls taller than the room it is given, scrolled with the wheel, 
 
 A choice of one from a few, shown as a row of joined buttons, the chosen one filled.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -798,6 +885,8 @@ A choice of one from a few, shown as a row of joined buttons, the chosen one fil
 
 A thin line that parts groups of controls, across a column or down a row.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -810,6 +899,8 @@ A thin line that parts groups of controls, across a column or down a row.
 ## SheetView
 
 A scrolling, zooming view of an app's sheets, such as the pages of a document. The view lays the sheets out, scrolls them by the wheel, the keys, the scroll bars and a drag, zooms them by Control with the wheel or the keys around the point held still, and asks the shared SheetRenderer for the tiles in view and around it, showing a preview and then the last sharp scale until they arrive. The app only renders sheet regions through its ISheetSource, and draws over sheets through an ISheetOverlay.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -835,6 +926,8 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 
 A level chosen along a groove, between a least and a most value, in steps.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -855,6 +948,8 @@ A level chosen along a groove, between a least and a most value, in steps.
 
 Empty room that takes a share of a panel's spare space, to push what follows it to the far end.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -867,6 +962,8 @@ Empty room that takes a share of a panel's spare space, to push what follows it 
 ## SplitView
 
 Two panes, its first two shown children, with a divider between them the user drags or moves with the arrow keys. The panes sit side by side, or one above the other when IsStacked is set.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The two panes, the first before the divider.
 
@@ -890,6 +987,8 @@ Two panes, its first two shown children, with a divider between them the user dr
 
 A row of short facts along the foot of a window, such as the page shown or the zoom, on the header colours.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 `children`: The elements inside, in order.
 
 `itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
@@ -909,6 +1008,8 @@ A row of short facts along the foot of a window, such as the page shown or the z
 
 An on or off setting that applies at once, drawn as a sliding switch with its label after it.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -924,6 +1025,8 @@ An on or off setting that applies at once, drawn as a sliding switch with its la
 ## TabPage
 
 One page of a TabView: a column of controls under a tab with its header.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The elements inside, in order.
 
@@ -945,6 +1048,8 @@ One page of a TabView: a column of controls under a tab with its header.
 ## TabView
 
 Pages of controls of which one shows at a time, chosen from a strip of tabs. Add TabPage children; other children are ignored. Every page is measured, so the view keeps one size whichever page is open, but only the open page is laid out and drawn.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The tab view's pages, each a TabPage.
 
@@ -972,6 +1077,8 @@ Pages of controls of which one shows at a time, chosen from a strip of tabs. Add
 
 Rows of text under column headings. Columns are as wide as their text needs, sampled from the first rows, and the last takes the room left. Clicking a heading asks for that order through Sorted; the app sorts its rows and gives them back, so the table never holds a second copy of the data.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `activated` | signal of int | The rows the user opens with Enter. |
@@ -993,6 +1100,8 @@ Rows of text under column headings. Columns are as wide as their text needs, sam
 ## TextField
 
 A one-line text field.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -1016,6 +1125,8 @@ A one-line text field.
 
 Tiles in rows that fill the view's width, such as page thumbnails or file icons. Only the rows in view are drawn, and a picture's surface is let go when its tile scrolls out of view, so a thousand tiles hold only the memory of the ones shown. The arrows move across and down, and Enter opens the current tile.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `activated` | signal of int | The tiles the user opens with Enter. |
@@ -1035,6 +1146,8 @@ Tiles in rows that fill the view's width, such as page thumbnails or file icons.
 
 A time of day as hours and minutes, in the culture's 12 or 24 hour form, with a stepper. Up and Down change the part the keyboard is on, minutes by MinuteStep; Left and Right move between the parts; digits type into the part.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -1050,6 +1163,8 @@ A time of day as hours and minutes, in the culture's 12 or 24 hour form, with a 
 ## ToolBar
 
 A row of tool buttons and other controls across a window, on the header colours.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The elements inside, in order.
 
@@ -1070,6 +1185,8 @@ A row of tool buttons and other controls across a window, on the header colours.
 ## ToolButton
 
 A flat button of a tool bar, with a glyph, a label or both; it can stay pressed as an option that is on or off.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -1093,6 +1210,8 @@ A flat button of a tool bar, with a glyph, a label or both; it can stay pressed 
 
 Nested items that open and close, such as folders or chapters. The arrows move through the shown items, Right opens one or steps into it, Left closes one or steps out to its parent, and Enter opens the item as the app sees fit.
 
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
 `itemTree`: the tree shows a row for each item of a view model tree, its text and the items under it read through the members named, with the selected item kept in step.
 
 | Member | Takes | Description |
@@ -1112,6 +1231,8 @@ Nested items that open and close, such as folders or chapters. The arrows move t
 ## WrapPanel
 
 A panel that places its children left to right and starts a new row when the next child does not fit, like a line of words. Each child keeps the size it asks for. Use it for chips, tags, buttons or thumbnails whose number changes.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
 `children`: The elements inside, in order.
 

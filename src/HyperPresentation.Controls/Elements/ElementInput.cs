@@ -42,7 +42,7 @@ public static class ElementInput
             WindowEventKind.PointerMoved => PointerMoved(host, windowEvent.X, windowEvent.Y),
             WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerDown(host, windowEvent.X, windowEvent.Y, windowEvent.Held),
             WindowEventKind.PointerDown when (windowEvent.Buttons & (PointerButtons.Middle | PointerButtons.Right)) != 0 =>
-                TabStrip.AlternatePress(host, windowEvent.X, windowEvent.Y, windowEvent.Buttons),
+                AlternatePress(host, windowEvent.X, windowEvent.Y, windowEvent.Buttons),
             WindowEventKind.PointerUp when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerUp(host, windowEvent.X, windowEvent.Y),
             WindowEventKind.PointerLeft => PointerLeft(host),
             WindowEventKind.KeyDown => KeyDown(host, windowEvent.Key, windowEvent.Held),
@@ -438,6 +438,16 @@ public static class ElementInput
         return true;
     }
 
+    /// <summary>Handles a middle or right press: a tab's own action first, then a right press opens the context menu under it.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="x">The press's x.</param>
+    /// <param name="y">The press's y.</param>
+    /// <param name="buttons">The buttons held.</param>
+    /// <returns><see langword="true"/> when the press was used.</returns>
+    private static bool AlternatePress(ElementHost host, double x, double y, PointerButtons buttons) =>
+        TabStrip.AlternatePress(host, x, y, buttons)
+        || ((buttons & PointerButtons.Right) != 0 && host.OpenList is null && ElementContextMenus.OpenAt(host, x, y));
+
     /// <summary>Handles the pointer leaving the window.</summary>
     /// <param name="host">The host.</param>
     /// <returns><see langword="true"/> when a control was under it.</returns>
@@ -488,13 +498,18 @@ public static class ElementInput
         return WindowKey(host, key);
     }
 
-    /// <summary>Opens the menu bar for F10 and chooses the menu item whose shortcut a Control or Alt key is.</summary>
+    /// <summary>Opens the context menu for the Menu key or Shift+F10, the menu bar for F10, and chooses the menu item whose shortcut a Control or Alt key is.</summary>
     /// <param name="host">The host.</param>
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when a menu used the key.</returns>
     private static bool MenuKey(ElementHost host, Key key, KeyModifiers held)
     {
+        if (ElementContextMenus.OpenForKey(host, key, held))
+        {
+            return true;
+        }
+
         var chord = (held & (KeyModifiers.Control | KeyModifiers.Alt)) != 0;
         return key == Key.F10 ? ElementMenus.OpenFirst(host) : chord && ElementMenus.Shortcut(host, key, held);
     }

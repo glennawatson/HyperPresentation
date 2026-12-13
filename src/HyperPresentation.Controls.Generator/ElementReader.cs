@@ -21,6 +21,12 @@ internal static class ElementReader
     /// <summary>The element member that holds a panel's children.</summary>
     private const string ChildrenKey = "children";
 
+    /// <summary>The element member that holds the items of its context menu.</summary>
+    private const string ContextMenuKey = "contextMenu";
+
+    /// <summary>The type a context menu is built as.</summary>
+    private const string MenuType = "global::HyperPresentation.Controls.Elements.Menu";
+
     /// <summary>
     /// Reads an element into the plan forward, as it streams. Its type is found first, which is one member ahead when the element
     /// begins with it, then its members are read in order and its children are read as they come, each before the next.
@@ -105,6 +111,12 @@ internal static class ElementReader
             {
                 element.HasChildren = true;
                 ReadChildren(context, plan, json, element, type, nameSpan);
+                return null;
+            }
+
+            case ContextMenuKey:
+            {
+                ReadContextMenu(context, plan, json, element);
                 return null;
             }
 
@@ -212,6 +224,28 @@ internal static class ElementReader
 
         element.Property = property;
         element.Initializers.Add($"Name = {Names.Literal(name)}");
+    }
+
+    /// <summary>Reads the items of an element's context menu into a menu the element is given, each item whole before the next.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="plan">The plan.</param>
+    /// <param name="json">The reader, before the items' array.</param>
+    /// <param name="element">The element the menu opens on.</param>
+    private static void ReadContextMenu(LayoutContext context, ViewPlan plan, JsonParser json, ElementPlan element)
+    {
+        if (json.PeekValue() != '[')
+        {
+            context.Report(Diagnostics.WrongValue, json.ReadValue().Span, "\"contextMenu\" is an array of menu items");
+            return;
+        }
+
+        var menu = new ElementPlan(plan.Elements.Count, MenuType, -1) { MenuOf = element.Index };
+        plan.Elements.Add(menu);
+        json.StartArray();
+        for (var first = true; json.NextItem(first); first = false)
+        {
+            Read(context, plan, json, menu.Index);
+        }
     }
 
     /// <summary>Reads a panel's children as they stream, each child whole before the next.</summary>
