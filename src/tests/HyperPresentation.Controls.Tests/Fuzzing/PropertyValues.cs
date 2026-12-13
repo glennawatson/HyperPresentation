@@ -36,6 +36,9 @@ internal static class PropertyValues
     /// <summary>The last minute of a day.</summary>
     private const int LastMinute = (24 * 60) - 1;
 
+    /// <summary>The right-to-left override control character, named so the source holds no hidden bidirectional character.</summary>
+    private const char RightToLeftOverride = '\x202E';
+
     /// <summary>A typical size or position, used as the last edge so a swept member stays usable.</summary>
     private const double Typical = 120;
 
@@ -164,7 +167,7 @@ internal static class PropertyValues
     /// <summary>Gets the texts' edges.</summary>
     /// <returns>The values.</returns>
     [EdgeValues]
-    internal static string?[] Texts() => [null, string.Empty, " ", "‮😀", new('x', IndexLimit), "text"];
+    internal static string?[] Texts() => [null, string.Empty, " ", $"{RightToLeftOverride}\U0001F600", new('x', IndexLimit), "text"];
 
     /// <summary>Gets the time spans' edges.</summary>
     /// <returns>The values.</returns>
