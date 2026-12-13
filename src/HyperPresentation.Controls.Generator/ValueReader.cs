@@ -5,8 +5,8 @@
 using System;
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using System.Text;
 using HyperPresentation.Controls.Generator.Json;
+using HyperPresentation.Controls.Generator.Pooling;
 using Microsoft.CodeAnalysis;
 
 namespace HyperPresentation.Controls.Generator;
@@ -112,7 +112,8 @@ internal static class ValueReader
     /// <returns>The C#, or <see langword="null"/> when an item does not fit.</returns>
     private static string? List(LayoutContext context, JsonNode node, ITypeSymbol item)
     {
-        var code = new StringBuilder("new ").Append(item.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).Append("[] { ");
+        using var code = new PooledStringBuilder();
+        _ = code.Append("new ").Append(item.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).Append("[] { ");
         foreach (var each in node.Items)
         {
             if (Value(context, each, item) is not { } value)

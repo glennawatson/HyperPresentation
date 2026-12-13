@@ -25,7 +25,7 @@ public sealed class BindingReaderTests
     [Arguments("""{ "type": "Label", "text": { "bind": "FromFace", "mode": "oneTime" } }""", "viewModel.FromFace")]
     public async Task Binding_IsWritten(string root, string code)
     {
-        var outcome = WideModel.Run(root);
+        var outcome = await WideModel.Run(root);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Generated).Contains(code);
@@ -62,7 +62,7 @@ public sealed class BindingReaderTests
     [Arguments("""{ "type": "Label", "text": { "bind": "FromBase", "colour": 1 } }""", "HUI021")]
     public async Task Binding_IsReported(string root, string id)
     {
-        var outcome = WideModel.Run(root);
+        var outcome = await WideModel.Run(root);
 
         await Assert.That(outcome.Ids).Contains(id);
     }
@@ -72,8 +72,8 @@ public sealed class BindingReaderTests
     [Test]
     public async Task OneWayOnAPlainProperty_IsReportedAsReadOnce()
     {
-        var oneWay = WideModel.Run("""{ "type": "Label", "text": { "bind": "FromBase" } }""");
-        var oneTime = WideModel.Run("""{ "type": "Label", "text": { "bind": "FromBase", "mode": "oneTime" } }""");
+        var oneWay = await WideModel.Run("""{ "type": "Label", "text": { "bind": "FromBase" } }""");
+        var oneTime = await WideModel.Run("""{ "type": "Label", "text": { "bind": "FromBase", "mode": "oneTime" } }""");
 
         await Assert.That(oneWay.Ids).Contains(Diagnostics.ReadOnce.Id);
         await Assert.That(oneTime.Ids).IsEmpty();
@@ -86,7 +86,7 @@ public sealed class BindingReaderTests
     {
         const string layout = """{ "class": "Sample.View", "root": { "type": "Label", "text": { "bind": "Title" } } }""";
 
-        var outcome = GeneratorRun.Run(layout, WideModel.Source);
+        var outcome = await GeneratorRun.Run(layout, WideModel.Source);
 
         await Assert.That(outcome.Ids).Contains(Diagnostics.NoViewModel.Id);
     }

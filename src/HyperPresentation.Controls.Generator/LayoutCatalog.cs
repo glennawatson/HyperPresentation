@@ -3,9 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using HyperPresentation.Controls.Generator.Json;
+using HyperPresentation.Controls.Generator.Pooling;
 
 namespace HyperPresentation.Controls.Generator;
 
@@ -57,18 +57,18 @@ internal static class LayoutCatalog
     /// <summary>Gathers the heads read, in file order.</summary>
     /// <param name="views">The heads, with <see langword="null"/> for a layout that could not be read.</param>
     /// <returns>The catalogue.</returns>
-    internal static EquatableArray<LayoutView> Gather(ImmutableArray<LayoutView?> views)
+    internal static LayoutView[] Gather(ImmutableArray<LayoutView?> views)
     {
-        var list = new List<LayoutView>(views.Length);
+        using var gathered = new ArrayBuilder<LayoutView>();
         foreach (var view in views)
         {
             if (view is not null)
             {
-                list.Add(view);
+                gathered.Add(view);
             }
         }
 
-        return EquatableArray<LayoutView>.From(list);
+        return gathered.ToArray();
     }
 
     /// <summary>Gets whether an earlier layout in the catalogue builds the same class as a file.</summary>
@@ -76,7 +76,7 @@ internal static class LayoutCatalog
     /// <param name="path">The file's path.</param>
     /// <param name="className">The class the file builds.</param>
     /// <returns><see langword="true"/> when the file repeats an earlier layout's class.</returns>
-    internal static bool Repeats(EquatableArray<LayoutView> catalog, string path, string className)
+    internal static bool Repeats(LayoutView[] catalog, string path, string className)
     {
         foreach (var view in catalog)
         {

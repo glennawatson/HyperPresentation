@@ -73,7 +73,7 @@ public sealed class ElementCoverageTests
     [Test]
     public async Task EveryElement_Compiles()
     {
-        var outcome = GeneratorRun.Run(GeneratorRun.Layout(EveryElement), GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout(EveryElement), GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
@@ -107,7 +107,7 @@ public sealed class ElementCoverageTests
             """;
 
         const string layout = $$"""{ "class": "Sample.View", "viewModel": "Sample.Rich", "root": {{root}} }""";
-        var outcome = GeneratorRun.Run(layout, RichModel);
+        var outcome = await GeneratorRun.Run(layout, RichModel);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
@@ -138,7 +138,7 @@ public sealed class ElementCoverageTests
     [Arguments("""{ "type": "Table", "rows": [ "not a row" ] }""")]
     public async Task BadValue_IsReported(string root)
     {
-        var outcome = GeneratorRun.Run(GeneratorRun.Layout(root), GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout(root), GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).Contains("HUI005");
     }

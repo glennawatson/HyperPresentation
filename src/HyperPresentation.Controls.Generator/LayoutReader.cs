@@ -29,59 +29,67 @@ internal static class LayoutReader
     /// <summary>The layout member editors use for a schema, which the generator skips.</summary>
     private const string SchemaKey = "$schema";
 
-    /// <summary>Reads a layout.</summary>
+    /// <summary>Reads a layout for the generator, which reports nothing.</summary>
     /// <param name="file">The file.</param>
     /// <param name="symbols">The known types, or <see langword="null"/> when HyperPresentation.Controls is not referenced.</param>
-    /// <returns>The class to write and the problems.</returns>
+    /// <param name="catalog">The views of every layout in the compilation, in file order.</param>
+    /// <returns>The class to write, or <see langword="null"/> when the layout has an error.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static LayoutResult Read(LayoutFile file, KnownSymbols? symbols) => Read(file, symbols, EquatableArray<LayoutView>.Empty);
+    internal static ViewSpec? Read(LayoutFile file, KnownSymbols? symbols, LayoutView[] catalog) => Read(file, symbols, catalog, null);
 
     /// <summary>Reads a layout among the other layouts of its compilation.</summary>
     /// <param name="file">The file.</param>
     /// <param name="symbols">The known types, or <see langword="null"/> when HyperPresentation.Controls is not referenced.</param>
     /// <param name="catalog">The views of every layout in the compilation, in file order.</param>
-    /// <returns>The class to write and the problems.</returns>
-    internal static LayoutResult Read(LayoutFile file, KnownSymbols? symbols, EquatableArray<LayoutView> catalog)
+    /// <param name="report">Takes each problem, or <see langword="null"/> to report nothing.</param>
+    /// <returns>The class to write, or <see langword="null"/> when the layout has an error.</returns>
+    internal static ViewSpec? Read(LayoutFile file, KnownSymbols? symbols, LayoutView[] catalog, Action<Diagnostic>? report)
     {
         if (symbols is null)
         {
-            var problem = DiagnosticInfo.Of(Diagnostics.NoControls, file.Path, default, default, [Path.GetFileName(file.Path)]);
-            return new(null, new EquatableArray<DiagnosticInfo>([problem]));
+            report?.Invoke(Diagnostic.Create(Diagnostics.NoControls, Location.Create(file.Path, default, default), Path.GetFileName(file.Path)));
+            return null;
         }
 
-        var context = new LayoutContext(file, symbols, catalog);
+        var context = new LayoutContext(file, symbols, catalog, report);
         var json = JsonParser.Open(file.Text);
+        ViewPlan? plan = null;
         try
         {
-            var plan = ReadLayout(context, json);
+            plan = ReadLayout(context, json);
             json.End();
             return Finish(context, plan);
         }
         catch (FormatException failure)
         {
             context.Report(Diagnostics.InvalidJson, new(Math.Min(json.Position, file.Text.Length), 0), Path.GetFileName(file.Path), failure.Message);
-            return new(null, EquatableArray<DiagnosticInfo>.From(context.Problems));
+            return null;
+        }
+        finally
+        {
+            plan?.Dispose();
         }
     }
 
     /// <summary>Freezes what a read found, refusing a class an earlier layout already builds.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="plan">The plan, or <see langword="null"/>.</param>
-    /// <returns>The result.</returns>
-    private static LayoutResult Finish(LayoutContext context, ViewPlan? plan)
+    /// <returns>The class to write, or <see langword="null"/>.</returns>
+    private static ViewSpec? Finish(LayoutContext context, ViewPlan? plan)
     {
-        if (plan is { Elements.Count: > 0 } && !context.Failed)
+        if (plan is not { Elements.Count: > 0 } || context.Failed)
         {
-            var spec = ViewSpec.From(plan);
-            if (!LayoutCatalog.Repeats(context.Catalog, context.Path, spec.FullName))
-            {
-                return new(spec, EquatableArray<DiagnosticInfo>.From(context.Problems));
-            }
-
-            context.Problems.Add(DiagnosticInfo.Of(Diagnostics.DuplicateClass, context.Path, default, default, [spec.FullName]));
+            return null;
         }
 
-        return new(null, EquatableArray<DiagnosticInfo>.From(context.Problems));
+        var spec = ViewSpec.From(plan);
+        if (!LayoutCatalog.Repeats(context.Catalog, context.Path, spec.FullName))
+        {
+            return spec;
+        }
+
+        context.Report(Diagnostics.DuplicateClass, default, spec.FullName);
+        return null;
     }
 
     /// <summary>

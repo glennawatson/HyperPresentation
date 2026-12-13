@@ -2,8 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Collections.Generic;
-using System.Text;
+using System;
+using HyperPresentation.Controls.Generator.Pooling;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
@@ -29,7 +29,7 @@ internal static class ViewFactory
     internal static string? Build(LayoutContext context, ITypeSymbol model, string view, string value, TextSpan span)
     {
         var candidates = Candidates(context, model, view);
-        if (candidates.Count == 0)
+        if (candidates.Length == 0)
         {
             var why = view.Length == 0
                 ? "no layout's \"viewModel\" is that type, a type it derives from, or a type derived from it"
@@ -46,8 +46,9 @@ internal static class ViewFactory
 
         // Views of derived view models are tried by type; the first view whose view model takes the value's whole static type ends
         // the choice as the fallback, since the compiler refuses any arm after one that matches everything.
-        var code = new StringBuilder(value).Append(" switch { ");
-        for (var i = 0; i < candidates.Count; i++)
+        using var code = new PooledStringBuilder();
+        _ = code.Append(value).Append(" switch { ");
+        for (var i = 0; i < candidates.Length; i++)
         {
             var type = Names.Type(candidates[i].ViewModel);
             var make = $"{Of}<{type}>(new global::{candidates[i].ClassName}(), ";
@@ -65,9 +66,9 @@ internal static class ViewFactory
     /// <summary>Finds a candidate whose view model another candidate also binds, so the choice between them is not the layout's to guess.</summary>
     /// <param name="candidates">The candidates.</param>
     /// <returns>The later of two candidates that share a view model, or <see langword="null"/>.</returns>
-    private static ViewChoice? Shared(List<ViewChoice> candidates)
+    private static ViewChoice? Shared(ViewChoice[] candidates)
     {
-        for (var i = 1; i < candidates.Count; i++)
+        for (var i = 1; i < candidates.Length; i++)
         {
             for (var j = 0; j < i; j++)
             {
@@ -86,9 +87,9 @@ internal static class ViewFactory
     /// <param name="model">The values' static type.</param>
     /// <param name="view">The class of the one view to use, or empty for any.</param>
     /// <returns>The candidates.</returns>
-    private static List<ViewChoice> Candidates(LayoutContext context, ITypeSymbol model, string view)
+    private static ViewChoice[] Candidates(LayoutContext context, ITypeSymbol model, string view)
     {
-        var found = new List<ViewChoice>();
+        using var found = new ArrayBuilder<ViewChoice>();
         foreach (var layout in context.Catalog)
         {
             if (layout.ViewModel.Length == 0 || (view.Length > 0 && layout.ClassName != view))
@@ -103,28 +104,28 @@ internal static class ViewFactory
             }
         }
 
-        return Rank(context, found);
+        return Rank(context, found.WrittenSpan);
     }
 
     /// <summary>Orders candidates so a view model that converts to more of the others, being more derived, is tried first.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="found">The candidates.</param>
     /// <returns>The candidates, the most derived first.</returns>
-    private static List<ViewChoice> Rank(LayoutContext context, List<ViewChoice> found)
+    private static ViewChoice[] Rank(LayoutContext context, ReadOnlySpan<ViewChoice> found)
     {
-        var ranked = new List<ViewChoice>(found.Count);
-        foreach (var choice in found)
+        var ranked = new ViewChoice[found.Length];
+        for (var i = 0; i < found.Length; i++)
         {
             var depth = 0;
             foreach (var other in found)
             {
-                depth += context.Symbols.Converts(choice.ViewModel, other.ViewModel) ? 1 : 0;
+                depth += context.Symbols.Converts(found[i].ViewModel, other.ViewModel) ? 1 : 0;
             }
 
-            ranked.Add(choice with { Depth = depth });
+            ranked[i] = found[i] with { Depth = depth };
         }
 
-        ranked.Sort(static (left, right) => right.Depth.CompareTo(left.Depth));
+        Array.Sort(ranked, static (left, right) => right.Depth.CompareTo(left.Depth));
         return ranked;
     }
 }

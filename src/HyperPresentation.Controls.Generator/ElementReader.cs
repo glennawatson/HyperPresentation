@@ -2,8 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Collections.Generic;
 using HyperPresentation.Controls.Generator.Json;
+using HyperPresentation.Controls.Generator.Pooling;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
@@ -49,7 +49,7 @@ internal static class ElementReader
         var element = new ElementPlan(plan.Elements.Count, type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), parent);
         plan.Elements.Add(element);
         _ = json.StartObject();
-        var members = new List<JsonMember>();
+        using var members = new ArrayBuilder<JsonMember>();
         for (var first = true; json.NextMember(first, out var name, out var nameSpan); first = false)
         {
             if (ReadMember(context, plan, json, element, type, name, nameSpan) is { } kept)
@@ -59,7 +59,7 @@ internal static class ElementReader
         }
 
         // The views of items are bound before the other members, so a signal can hand the view model the item a child shows.
-        foreach (var member in members)
+        foreach (var member in members.WrittenSpan)
         {
             if (ViewBindingReader.Owns(member.Name))
             {
@@ -67,7 +67,7 @@ internal static class ElementReader
             }
         }
 
-        foreach (var member in members)
+        foreach (var member in members.WrittenSpan)
         {
             if (!ViewBindingReader.Owns(member.Name))
             {

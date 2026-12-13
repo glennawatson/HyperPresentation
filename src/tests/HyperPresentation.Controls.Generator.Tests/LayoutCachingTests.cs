@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using HyperPresentation.Controls.Generator.Pooling;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -14,7 +15,7 @@ namespace HyperPresentation.Controls.Generator.Tests;
 public sealed class LayoutCachingTests
 {
     /// <summary>The step that reads each layout.</summary>
-    private const string Results = "LayoutResults";
+    private const string Results = "LayoutSpecs";
 
     /// <summary>The path of the item layout.</summary>
     private const string ItemPath = "/project/Views/Item.ui.json";
@@ -66,7 +67,7 @@ public sealed class LayoutCachingTests
     {
         var symbols = KnownSymbols.From(GeneratorRun.Compile(BindingSamples.Models));
         var file = new LayoutFile(ItemPath, BindingSamples.ItemLayout);
-        var catalog = new EquatableArray<LayoutView>([LayoutCatalog.Read(file)!]);
+        LayoutView[] catalog = [LayoutCatalog.Read(file)!];
         var broken = new LayoutFile("/project/Views/Broken.ui.json", """{ "class": "Sample.Broken", "root": { "type": "Nowhere" } }""");
 
         var first = LayoutReader.Read(file, symbols, catalog);
@@ -74,12 +75,13 @@ public sealed class LayoutCachingTests
         var failed = LayoutReader.Read(broken, symbols, catalog);
 
         await Assert.That(first).IsEqualTo(second);
-        await Assert.That(first.GetHashCode()).IsEqualTo(second.GetHashCode());
+        await Assert.That(first!.GetHashCode()).IsEqualTo(second!.GetHashCode());
         await Assert.That(failed).IsEqualTo(LayoutReader.Read(broken, symbols, catalog));
         await Assert.That(failed).IsNotEqualTo(first);
-        await Assert.That(catalog == new EquatableArray<LayoutView>([LayoutCatalog.Read(file)!])).IsTrue();
-        await Assert.That(catalog != EquatableArray<LayoutView>.Empty).IsTrue();
-        await Assert.That(catalog.Equals((object)catalog)).IsTrue();
+        await Assert.That(first).IsNotNull();
+        await Assert.That(failed).IsNull();
+        await Assert.That(ArrayComparer<LayoutView>.Instance.Equals(catalog, [LayoutCatalog.Read(file)!])).IsTrue();
+        await Assert.That(ArrayComparer<LayoutView>.Instance.Equals(catalog, [])).IsFalse();
         await Assert.That(LayoutCatalog.Read(new(Unreadable, "[]"))).IsNull();
         await Assert.That(LayoutCatalog.Read(new(Unreadable, "{ \"class\": "))).IsNull();
         await Assert.That(LayoutCatalog.Read(new(Unreadable, "{ }"))).IsNull();

@@ -79,5 +79,5 @@ internal static class WideModel
     /// <summary>Runs the generator over a root element bound to the wide model.</summary>
     /// <param name="root">The root element's JSON.</param>
     /// <returns>The outcome.</returns>
-    internal static GeneratorOutcome Run(string root) => GeneratorRun.Run(Layout(root), Source);
+    internal static Task<GeneratorOutcome> Run(string root) => GeneratorRun.Run(Layout(root), Source);
 }

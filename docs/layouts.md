@@ -122,9 +122,12 @@ The element is enabled only while `CanExecute` says the command can run, and fol
   { "bind": "PickFiles", "files": { "title": "Open", "multiple": true, "filters": [ { "name": "PDF", "patterns": [ "*.pdf" ] } ] } },
   { "bind": "PickSavePath", "files": { "title": "Save as", "save": true } },
   { "bind": "CopyText", "clipboard": "copy" },
-  { "bind": "PasteText", "clipboard": "paste" }
+  { "bind": "PasteText", "clipboard": "paste" },
+  { "bind": "SelectedTab.ConfirmDelete", "view": "MyApp.Views.ConfirmView" }
 ]
 ```
+
+`bind` names a member of the view model, or a dotted path such as `SelectedTab.ConfirmDelete`. Through a path, the handler moves to the interaction each new owner gives, so a window can answer the interactions of whichever tab is selected.
 
 With `view`, or with a layout whose view model fits the input, the input is shown in that view as a dialog over the window. A layout whose root is a `Dialog` is shown as it is; any other root is put in a new dialog. A `Button` with `"dialogAction": "accept"` or `"cancel"` closes it. The output is whether it was accepted for a `bool`, the input when it fits, the input's `Result` when it has one that fits, and the output type's default otherwise.
 

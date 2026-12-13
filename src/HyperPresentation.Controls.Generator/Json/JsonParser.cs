@@ -4,7 +4,7 @@
 
 using System;
 using System.Globalization;
-using System.Text;
+using HyperPresentation.Controls.Generator.Pooling;
 using Microsoft.CodeAnalysis.Text;
 
 namespace HyperPresentation.Controls.Generator.Json;
@@ -202,7 +202,7 @@ internal sealed class JsonParser
     {
         var start = _at;
         _at++;
-        var members = new System.Collections.Generic.List<JsonMember>();
+        using var members = new ArrayBuilder<JsonMember>();
         SkipSpace();
         if (Peek() != '}')
         {
@@ -220,9 +220,7 @@ internal sealed class JsonParser
         }
 
         Expect('}');
-        var node = new JsonNode(JsonKind.Object, TextSpan.FromBounds(start, _at), string.Empty);
-        node.Members.AddRange(members);
-        return node;
+        return new(TextSpan.FromBounds(start, _at), members.ToArray());
     }
 
     /// <summary>Reads an array.</summary>
@@ -231,7 +229,7 @@ internal sealed class JsonParser
     {
         var start = _at;
         _at++;
-        var items = new System.Collections.Generic.List<JsonNode>();
+        using var items = new ArrayBuilder<JsonNode>();
         SkipSpace();
         if (Peek() != ']')
         {
@@ -244,9 +242,7 @@ internal sealed class JsonParser
         }
 
         Expect(']');
-        var node = new JsonNode(JsonKind.Array, TextSpan.FromBounds(start, _at), string.Empty);
-        node.Items.AddRange(items);
-        return node;
+        return new(TextSpan.FromBounds(start, _at), items.ToArray());
     }
 
     /// <summary>Reads a string.</summary>
@@ -256,16 +252,39 @@ internal sealed class JsonParser
     {
         var start = _at;
         Expect('"');
-        var text = new StringBuilder();
+        var content = _at;
+
+        // Most strings hold no escape, so they are cut straight from the file and only an escaped one is built up.
         while (true)
         {
-            if (_at >= _text.Length || _text[_at] == '\n')
+            var c = Next();
+            if (c == '"')
             {
-                throw new FormatException("A string is not closed.");
+                return new(JsonKind.String, TextSpan.FromBounds(start, _at), _text.Substring(content, _at - 1 - content));
             }
 
-            var c = _text[_at];
-            _at++;
+            if (c != '\\')
+            {
+                continue;
+            }
+
+            _at--;
+            return EscapedString(start, content);
+        }
+    }
+
+    /// <summary>Reads the rest of a string that holds an escape, into a rented buffer.</summary>
+    /// <param name="start">Where the string's opening quote is.</param>
+    /// <param name="content">Where its text starts.</param>
+    /// <returns>The string.</returns>
+    /// <exception cref="FormatException">The text is not JSON here.</exception>
+    private JsonNode EscapedString(int start, int content)
+    {
+        using var text = new PooledStringBuilder();
+        _ = text.Append(_text, content, _at - content);
+        while (true)
+        {
+            var c = Next();
             if (c == '"')
             {
                 return new(JsonKind.String, TextSpan.FromBounds(start, _at), text.ToString());
@@ -273,6 +292,21 @@ internal sealed class JsonParser
 
             _ = c == '\\' ? text.Append(Escape()) : text.Append(c);
         }
+    }
+
+    /// <summary>Takes the next character of a string.</summary>
+    /// <returns>The character.</returns>
+    /// <exception cref="FormatException">The string ends at a line break or the end of the file.</exception>
+    private char Next()
+    {
+        if (_at >= _text.Length || _text[_at] == '\n')
+        {
+            throw new FormatException("A string is not closed.");
+        }
+
+        var c = _text[_at];
+        _at++;
+        return c;
     }
 
     /// <summary>Reads the character an escape stands for.</summary>

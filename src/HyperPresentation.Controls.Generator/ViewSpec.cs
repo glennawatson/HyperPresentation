@@ -2,8 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Collections.Generic;
 using System.Diagnostics;
+using HyperPresentation.Controls.Generator.Pooling;
 
 namespace HyperPresentation.Controls.Generator;
 
@@ -27,21 +27,43 @@ internal sealed record ViewSpec(
     string ViewModel,
     string BuiltHook,
     string BoundHook,
-    EquatableArray<ElementSpec> Elements,
-    EquatableArray<string> Bindings)
+    ElementSpec[] Elements,
+    string[] Bindings)
 {
     /// <summary>Gets the class's full name.</summary>
     internal string FullName => Namespace.Length == 0 ? ClassName : $"{Namespace}.{ClassName}";
+
+    /// <summary>Gets whether another spec writes the same class, comparing the elements and bindings item by item.</summary>
+    /// <param name="other">The other spec.</param>
+    /// <returns><see langword="true"/> when they match.</returns>
+    public bool Equals(ViewSpec? other) =>
+        other is not null
+        && Layout == other.Layout
+        && Namespace == other.Namespace
+        && ClassName == other.ClassName
+        && ViewModel == other.ViewModel
+        && BuiltHook == other.BuiltHook
+        && BoundHook == other.BoundHook
+        && ArrayEquality.Equal(Elements, other.Elements)
+        && ArrayEquality.Equal(Bindings, other.Bindings);
+
+    /// <inheritdoc/>
+    public override int GetHashCode()
+    {
+        var hash = ArrayEquality.Combine(Namespace.GetHashCode(), ClassName.GetHashCode());
+        hash = ArrayEquality.Combine(hash, ArrayEquality.Hash(Elements));
+        return ArrayEquality.Combine(hash, ArrayEquality.Hash(Bindings));
+    }
 
     /// <summary>Freezes a plan read from a layout.</summary>
     /// <param name="plan">The plan.</param>
     /// <returns>The spec.</returns>
     internal static ViewSpec From(ViewPlan plan)
     {
-        var elements = new List<ElementSpec>(plan.Elements.Count);
-        foreach (var element in plan.Elements)
+        var elements = new ElementSpec[plan.Elements.Count];
+        for (var i = 0; i < elements.Length; i++)
         {
-            elements.Add(ElementSpec.From(element));
+            elements[i] = ElementSpec.From(plan.Elements[i]);
         }
 
         return new(
@@ -51,7 +73,7 @@ internal sealed record ViewSpec(
             plan.ViewModel,
             plan.BuiltHook,
             plan.BoundHook,
-            EquatableArray<ElementSpec>.From(elements),
-            EquatableArray<string>.From(plan.Bindings));
+            elements,
+            plan.Bindings.ToArray());
     }
 }

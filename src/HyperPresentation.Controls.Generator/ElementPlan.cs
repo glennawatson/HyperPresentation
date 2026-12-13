@@ -3,14 +3,14 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
+using HyperPresentation.Controls.Generator.Pooling;
 
 namespace HyperPresentation.Controls.Generator;
 
 /// <summary>How the generated code builds one element.</summary>
 [DebuggerDisplay("ElementPlan: {Variable} {TypeName}")]
-internal sealed class ElementPlan
+internal sealed class ElementPlan : IDisposable
 {
     /// <summary>Initializes a new instance of the <see cref="ElementPlan"/> class.</summary>
     /// <param name="index">The element's place in build order.</param>
@@ -54,5 +54,9 @@ internal sealed class ElementPlan
     internal string Field => $"_{Variable}";
 
     /// <summary>Gets the property assignments of its object initializer, as C#.</summary>
-    internal List<string> Initializers { get; } = [];
+    internal ArrayBuilder<string> Initializers { get; } = new();
+
+    /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => Initializers.Dispose();
 }

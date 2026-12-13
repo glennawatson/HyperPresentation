@@ -2,7 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Collections;
+using HyperPresentation.Controls.Generator.Pooling;
 
 namespace HyperPresentation.Controls.Generator.Tests;
 
@@ -15,25 +15,24 @@ public sealed class PipelineValueTests
     /// <summary>The class the second layout builds.</summary>
     private const string SecondClass = "Sample.B";
 
-    /// <summary>Verifies that arrays compare item by item, hash their items, and enumerate as plain sequences.</summary>
+    /// <summary>Verifies that plain arrays compare item by item and hash their items.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task EquatableArray_ComparesByItems()
+    public async Task ArrayComparer_ComparesByItems()
     {
-        var names = new EquatableArray<string>(["a", "c"]);
-        var same = new EquatableArray<string>(["a", "c"]);
-        var other = new EquatableArray<string>(["a", "b"]);
-        var count = 0;
-        foreach (var item in (IEnumerable)names)
-        {
-            count++;
-        }
+        string[] names = ["a", "c"];
+        string?[] withNull = ["a", null];
+        var comparer = ArrayComparer<string>.Instance;
 
-        await Assert.That(names.Equals(same)).IsTrue();
-        await Assert.That(names.GetHashCode()).IsEqualTo(same.GetHashCode());
-        await Assert.That(names.Equals(other)).IsFalse();
-        await Assert.That(names.Equals("a")).IsFalse();
-        await Assert.That(count).IsEqualTo(1 + 1);
+        await Assert.That(comparer.Equals(names, ["a", "c"])).IsTrue();
+        await Assert.That(comparer.Equals(names, names)).IsTrue();
+        await Assert.That(comparer.GetHashCode(names)).IsEqualTo(comparer.GetHashCode(["a", "c"]));
+        await Assert.That(comparer.Equals(names, ["a", "b"])).IsFalse();
+        await Assert.That(comparer.Equals(names, ["a"])).IsFalse();
+        await Assert.That(comparer.Equals(names, null)).IsFalse();
+        await Assert.That(ArrayEquality.Hash<string>(null)).IsEqualTo(0);
+        await Assert.That(ArrayEquality.Equal(withNull, ["a", null])).IsTrue();
+        await Assert.That(ArrayEquality.Hash(withNull)).IsEqualTo(ArrayEquality.Hash(withNull.ToArray()));
     }
 
     /// <summary>Verifies that a layout repeats a class only when an earlier layout builds it.</summary>
@@ -41,12 +40,12 @@ public sealed class PipelineValueTests
     [Test]
     public async Task Repeats_OnlyAfterAnEarlierLayout()
     {
-        var catalog = new EquatableArray<LayoutView>([new(First, "Sample.A", "Sample.M"), new("/b.ui.json", SecondClass, "Sample.M")]);
+        LayoutView[] catalog = [new(First, "Sample.A", "Sample.M"), new("/b.ui.json", SecondClass, "Sample.M")];
 
         await Assert.That(LayoutCatalog.Repeats(catalog, "/c.ui.json", SecondClass)).IsTrue();
         await Assert.That(LayoutCatalog.Repeats(catalog, "/c.ui.json", "Sample.C")).IsFalse();
         await Assert.That(LayoutCatalog.Repeats(catalog, First, SecondClass)).IsFalse();
-        await Assert.That(LayoutCatalog.Repeats(EquatableArray<LayoutView>.Empty, First, "Sample.A")).IsFalse();
+        await Assert.That(LayoutCatalog.Repeats([], First, "Sample.A")).IsFalse();
     }
 
     /// <summary>Verifies that a project with the element interfaces but no change reports or commands follows and runs nothing.</summary>

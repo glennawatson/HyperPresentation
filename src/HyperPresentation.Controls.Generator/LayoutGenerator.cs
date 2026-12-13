@@ -11,12 +11,12 @@ namespace HyperPresentation.Controls.Generator;
 
 /// <summary>
 /// Turns every <c>*.ui.json</c> additional file into a partial class that builds its element tree and binds it to a view model.
-/// Layouts are checked against the compilation, so an unknown element, property or view model member is an error at its place in
-/// the layout, not a failure when the app runs; the generated code uses no reflection and is trim and Native AOT safe.
+/// The generated code uses no reflection and is trim and Native AOT safe. The generator reports nothing: <see cref="LayoutAnalyzer"/>
+/// reads the same layouts and reports each problem at its place, and the generator writes no class for a layout with an error.
 /// </summary>
 /// <remarks>
 /// Every value that moves between pipeline steps is plain and compared by value: the files, the catalogue of layout heads, and
-/// each layout's frozen <see cref="LayoutResult"/>. Symbols are used only inside the step that reads one layout, so an edit
+/// each layout's frozen <see cref="ViewSpec"/>, whose arrays are compared item by item. Symbols are used only inside the step that reads one layout, so an edit
 /// elsewhere in the project rereads layouts but writes nothing unless a layout's result changed.
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
@@ -37,6 +37,7 @@ public sealed class LayoutGenerator : IIncrementalGenerator
             .Select(static (file, _) => LayoutCatalog.Read(file))
             .Collect()
             .Select(static (views, _) => LayoutCatalog.Gather(views))
+            .WithComparer(Pooling.ArrayComparer<LayoutView>.Instance)
             .WithTrackingName(nameof(LayoutCatalog));
 
         var results = files
@@ -47,22 +48,17 @@ public sealed class LayoutGenerator : IIncrementalGenerator
                 token.ThrowIfCancellationRequested();
                 return LayoutReader.Read(input.Left.Left, KnownSymbols.From(input.Right), input.Left.Right);
             })
-            .WithTrackingName("LayoutResults");
+            .WithTrackingName("LayoutSpecs");
 
-        context.RegisterSourceOutput(results, static (output, result) => Emit(in output, result));
+        context.RegisterSourceOutput(results, static (output, spec) => Emit(in output, spec));
     }
 
-    /// <summary>Reports a layout's problems and writes its class when it has one.</summary>
-    /// <param name="output">Where the source and problems go.</param>
-    /// <param name="result">The layout's result.</param>
-    private static void Emit(in SourceProductionContext output, LayoutResult result)
+    /// <summary>Writes a layout's class, unless the layout has an error.</summary>
+    /// <param name="output">Where the source goes.</param>
+    /// <param name="spec">The class to write, or <see langword="null"/>.</param>
+    private static void Emit(in SourceProductionContext output, ViewSpec? spec)
     {
-        foreach (var problem in result.Problems)
-        {
-            output.ReportDiagnostic(problem.ToDiagnostic());
-        }
-
-        if (result.Spec is { } spec)
+        if (spec is not null)
         {
             output.AddSource($"{spec.FullName}.ui.g.cs", SourceText.From(LayoutEmitter.Emit(spec), Encoding.UTF8));
         }

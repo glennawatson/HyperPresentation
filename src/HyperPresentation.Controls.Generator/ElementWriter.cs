@@ -2,7 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Text;
+using HyperPresentation.Controls.Generator.Pooling;
 
 namespace HyperPresentation.Controls.Generator;
 
@@ -172,7 +172,8 @@ internal static class ElementWriter
     /// <returns>The source.</returns>
     internal static string Write(ElementModel model)
     {
-        var text = new StringBuilder(Header)
+        using var text = new PooledStringBuilder(PooledStringBuilder.SourceCapacity);
+        _ = text.Append(Header)
             .AppendLine("#nullable enable")
             .AppendLine()
             .AppendLine("using System;")
@@ -217,7 +218,7 @@ internal static class ElementWriter
     /// <summary>Writes the state fields of a panel or a row view; the element's own field comes with the common members.</summary>
     /// <param name="text">The source so far.</param>
     /// <param name="model">The element.</param>
-    private static void AppendFields(StringBuilder text, ElementModel model)
+    private static void AppendFields(PooledStringBuilder text, ElementModel model)
     {
         if (model.Shape == ChildrenShape)
         {
@@ -236,7 +237,7 @@ internal static class ElementWriter
     /// <summary>Writes the methods: invalidating, disposing, a panel's children, and the private forwards the class uses.</summary>
     /// <param name="text">The source so far.</param>
     /// <param name="model">The element.</param>
-    private static void AppendMethods(StringBuilder text, ElementModel model)
+    private static void AppendMethods(PooledStringBuilder text, ElementModel model)
     {
         _ = text.AppendLine("    /// <inheritdoc/>")
             .AppendLine("    public void Invalidate(bool layout) => ElementChanges.Invalidate(this, layout);")

@@ -46,6 +46,9 @@ public sealed class BindingFeatureTests
         ] }
         """;
 
+    /// <summary>A root that holds nothing.</summary>
+    private const string EmptyColumn = """{ "type": "Column" }""";
+
     /// <summary>Interactions of every kind.</summary>
     private const string EveryInteraction = """
         [
@@ -64,7 +67,10 @@ public sealed class BindingFeatureTests
           { "bind": "Counted", "viewModel": "Sample.Choice" },
           { "bind": "Copied", "clipboard": "copy" },
           { "bind": "CopiedQuietly", "clipboard": "copy" },
-          { "bind": "Named", "clipboard": "paste" }
+          { "bind": "Named", "clipboard": "paste" },
+          { "bind": "Parent.Asked", "view": "Sample.ItemView" },
+          { "bind": "Parent.Files", "files": { "multiple": true } },
+          { "bind": "Parent.Prompted", "viewModel": "Sample.Choice" }
         ]
         """;
 
@@ -73,7 +79,7 @@ public sealed class BindingFeatureTests
     [Test]
     public async Task EveryFeature_Compiles()
     {
-        var outcome = BindingSamples.Run(BindingSamples.Hub(EveryFeature, EveryInteraction));
+        var outcome = await BindingSamples.Run(BindingSamples.Hub(EveryFeature, EveryInteraction));
         var generated = outcome.Generated;
 
         await Assert.That(outcome.Ids).IsEmpty();
@@ -108,6 +114,11 @@ public sealed class BindingFeatureTests
         await Assert.That(generated).Contains("ClipboardViews.Copy(Content, context.Input), copied => { context.SetOutput(copied);");
         await Assert.That(generated).Contains("ClipboardViews.Copy(Content, context.Input), copied => { context.SetOutput(default!);");
         await Assert.That(generated).Contains("ClipboardViews.Paste(Content)");
+
+        // An interaction reached through a path keeps its handler on the latest interaction the path gives.
+        await Assert.That(generated).Contains("InteractionPaths.Follow<global::Sample.Ask<global::Sample.Item, bool>>(");
+        await Assert.That(generated).Contains("InteractionPaths.Follow<global::Sample.Ask<object, string[]>>(");
+        await Assert.That(generated).Contains("interaction => interaction.RegisterHandler(context => {");
         await Assert.That(generated.IndexOf("global::Sample.Special view0", StringComparison.Ordinal)).IsGreaterThan(0);
     }
 
@@ -169,10 +180,30 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "type": "Column" }""", """[ { "bind": "Copied", "clipboard": 3 } ]""", "HUI025")]
     public async Task FeatureMistake_IsReported(string root, string interactions, string rule)
     {
-        var outcome = BindingSamples.Run(BindingSamples.Hub(root, interactions));
+        var outcome = await BindingSamples.Run(BindingSamples.Hub(root, interactions));
 
         await Assert.That(outcome.Ids).Contains(rule);
+        await Assert.That(outcome.GeneratorProblems).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
+    }
+
+    /// <summary>Verifies that a mistake in an interaction reached through a path is reported by its rule, and the generator reports nothing.</summary>
+    /// <param name="interactions">The interactions.</param>
+    /// <param name="rule">The rule expected.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("""[ { "bind": "Parent.Index" } ]""", "HUI025")]
+    [Arguments("""[ { "bind": "Parent.Broken" } ]""", "HUI025")]
+    [Arguments("""[ { "bind": "Parent.Missing" } ]""", "HUI009")]
+    [Arguments("""[ { "bind": "Parent..Asked" } ]""", "HUI005")]
+    [Arguments("""[ { "bind": "Parent.Asked", "view": "Sample.Nowhere" } ]""", "HUI022")]
+    public async Task InteractionPathMistake_IsReported(string interactions, string rule)
+    {
+        var outcome = await BindingSamples.Run(BindingSamples.Hub(EmptyColumn, interactions));
+
+        await Assert.That(outcome.Ids).Contains(rule);
+        await Assert.That(outcome.GeneratorProblems).IsEmpty();
+        await Assert.That(outcome.Generated).DoesNotContain("InteractionPaths.Follow");
     }
 
     /// <summary>Verifies that a mistake in a binding's converter, a tree view's item tree or a list view's item list is reported by its rule.</summary>
@@ -219,9 +250,10 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "Missing" } }""", "HUI009")]
     public async Task ConverterOrRowsMistake_IsReported(string root, string rule)
     {
-        var outcome = BindingSamples.Run(BindingSamples.Hub(root, "[]"));
+        var outcome = await BindingSamples.Run(BindingSamples.Hub(root, "[]"));
 
         await Assert.That(outcome.Ids).Contains(rule);
+        await Assert.That(outcome.GeneratorProblems).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
     }
 
@@ -230,9 +262,9 @@ public sealed class BindingFeatureTests
     [Test]
     public async Task Title_Compiles()
     {
-        var hub = BindingSamples.Hub("""{ "type": "Column" }""", "[]").Replace("\"root\"", "\"title\": { \"bind\": \"Current.Name\" }, \"root\"", StringComparison.Ordinal);
+        var hub = BindingSamples.Hub(EmptyColumn, "[]").Replace("\"root\"", "\"title\": { \"bind\": \"Current.Name\" }, \"root\"", StringComparison.Ordinal);
 
-        var outcome = BindingSamples.Run(hub);
+        var outcome = await BindingSamples.Run(hub);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
@@ -252,9 +284,9 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "bind": "Index" }""", "HUI010")]
     public async Task TitleMistake_IsReported(string title, string rule)
     {
-        var hub = BindingSamples.Hub("""{ "type": "Column" }""", "[]").Replace("\"root\"", $"\"title\": {title}, \"root\"", StringComparison.Ordinal);
+        var hub = BindingSamples.Hub(EmptyColumn, "[]").Replace("\"root\"", $"\"title\": {title}, \"root\"", StringComparison.Ordinal);
 
-        var outcome = BindingSamples.Run(hub);
+        var outcome = await BindingSamples.Run(hub);
 
         await Assert.That(outcome.Ids).Contains(rule);
     }
@@ -270,7 +302,7 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "class": "Sample.Bare", "title": { "bind": "Name" }, "root": { "type": "Column" } }""")]
     public async Task WithoutViewModel_IsReported(string layout)
     {
-        var outcome = GeneratorRun.Run(layout, BindingSamples.Models);
+        var outcome = await GeneratorRun.Run(layout, BindingSamples.Models);
 
         await Assert.That(outcome.Ids).Contains("HUI014");
     }
@@ -281,7 +313,7 @@ public sealed class BindingFeatureTests
     public async Task SharedViewModel_MustBeNamed()
     {
         const string Other = """{ "class": "Sample.OtherItemView", "viewModel": "Sample.Item", "root": { "type": "TabPage" } }""";
-        var outcome = GeneratorRun.RunFiles(
+        var outcome = await GeneratorRun.RunFiles(
             [
                 new LayoutText(BindingSamples.HubPath, BindingSamples.Hub("""{ "type": "Column", "contentView": "Current" }""", "[]")),
                 new LayoutText("/project/Views/Item.ui.json", BindingSamples.ItemLayout),
@@ -297,7 +329,7 @@ public sealed class BindingFeatureTests
     [Test]
     public async Task UnusableLayouts_AreNotChosen()
     {
-        var outcome = GeneratorRun.RunFiles(
+        var outcome = await GeneratorRun.RunFiles(
             [
                 new LayoutText(BindingSamples.HubPath, BindingSamples.Hub("""{ "type": "Column", "contentView": "Current" }""", "[]")),
                 new LayoutText("/project/Views/Bare.ui.json", """{ "class": "Sample.BareView", "root": { "type": "Column" } }"""),
@@ -316,7 +348,7 @@ public sealed class BindingFeatureTests
     [Test]
     public async Task RepeatedClass_IsReportedOnTheLater()
     {
-        var outcome = GeneratorRun.RunFiles(
+        var outcome = await GeneratorRun.RunFiles(
             [new LayoutText("/project/A.ui.json", BindingSamples.ItemLayout), new LayoutText("/project/B.ui.json", BindingSamples.ItemLayout)],
             BindingSamples.Models);
 

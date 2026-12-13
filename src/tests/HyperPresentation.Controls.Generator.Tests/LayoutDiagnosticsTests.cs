@@ -25,7 +25,7 @@ public sealed class LayoutDiagnosticsTests
             }
             """;
 
-        var outcome = GeneratorRun.Run(GeneratorRun.Layout(root), GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout(root), GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
@@ -56,9 +56,10 @@ public sealed class LayoutDiagnosticsTests
     [Arguments("""{ "type": "Label", "text": { "bind": "Title", "mode": "sideways" } }""", "HUI005")]
     public async Task ElementMistake_IsReported(string root, string rule)
     {
-        var outcome = GeneratorRun.Run(GeneratorRun.Layout(root), GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout(root), GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).Contains(rule);
+        await Assert.That(outcome.GeneratorProblems).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
         await Assert.That(outcome.Compilation.SyntaxTrees.Count()).IsEqualTo(1);
     }
@@ -78,7 +79,7 @@ public sealed class LayoutDiagnosticsTests
     [Arguments("""{ "class": "Sample.View", "root": { "type": "Label" }, "theme": "dark" }""", "HUI021")]
     public async Task LayoutMistake_IsReported(string layout, string rule)
     {
-        var outcome = GeneratorRun.Run(layout, GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(layout, GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).Contains(rule);
     }
@@ -88,7 +89,7 @@ public sealed class LayoutDiagnosticsTests
     [Test]
     public async Task PlainMember_WarnsItIsReadOnce()
     {
-        var outcome = GeneratorRun.Run(GeneratorRun.Layout("""{ "type": "Label", "text": { "bind": "Title" } }"""), GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout("""{ "type": "Label", "text": { "bind": "Title" } }"""), GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).IsEquivalentTo(["HUI015"]);
         await Assert.That(outcome.Errors).IsEmpty();
@@ -114,7 +115,7 @@ public sealed class LayoutDiagnosticsTests
         const int line = 5;
         const int column = 16;
 
-        var outcome = GeneratorRun.Run(layout, GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(layout, GeneratorRun.Model);
         var span = outcome.Problems.Single().Location.GetLineSpan();
 
         await Assert.That(span.Path).IsEqualTo(GeneratorRun.LayoutPath);
@@ -132,7 +133,7 @@ public sealed class LayoutDiagnosticsTests
             { "class": "Sample.View", /* no model */ "root": { "type": "Label", "text": "Hi" } }
             """;
 
-        var outcome = GeneratorRun.Run(layout, GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(layout, GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
@@ -158,7 +159,7 @@ public sealed class LayoutDiagnosticsTests
             }
             """;
 
-        var outcome = GeneratorRun.Run(layout, GeneratorRun.Model);
+        var outcome = await GeneratorRun.Run(layout, GeneratorRun.Model);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
@@ -182,7 +183,7 @@ public sealed class LayoutDiagnosticsTests
             }
             """;
 
-        var outcome = GeneratorRun.Run(GeneratorRun.Layout("""{ "type": "Label" }"""), GeneratorRun.Model, half);
+        var outcome = await GeneratorRun.Run(GeneratorRun.Layout("""{ "type": "Label" }"""), GeneratorRun.Model, half);
 
         await Assert.That(outcome.Errors).IsEmpty();
         await Assert.That(outcome.Generated).Contains("private partial void OnBuilt(");

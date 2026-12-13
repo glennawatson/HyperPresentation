@@ -179,7 +179,7 @@ internal static class BindingSamples
     /// <summary>Runs the generator over the hub layout beside the item, special item and choice layouts.</summary>
     /// <param name="hub">The hub layout.</param>
     /// <returns>What the generator gave.</returns>
-    internal static GeneratorOutcome Run(string hub) => GeneratorRun.RunFiles(
+    internal static Task<GeneratorOutcome> Run(string hub) => GeneratorRun.RunFiles(
         [
             new LayoutText(HubPath, hub),
             new LayoutText("/project/Views/Item.ui.json", ItemLayout),

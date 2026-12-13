@@ -2,9 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Collections.Generic;
-using System.Text;
 using HyperPresentation.Controls.Generator.Json;
+using HyperPresentation.Controls.Generator.Pooling;
 using Microsoft.CodeAnalysis;
 
 namespace HyperPresentation.Controls.Generator;
@@ -35,6 +34,9 @@ internal static class InteractionReader
 
     /// <summary>The helper that copies to and pastes from the clipboard.</summary>
     private const string ClipboardHelper = "global::HyperPresentation.Controls.Binding.ClipboardViews";
+
+    /// <summary>The helper that keeps a handler on the latest interaction a path gives.</summary>
+    private const string Follow = "global::HyperPresentation.Controls.Binding.InteractionPaths.Follow";
 
     /// <summary>The C# for the output type's default.</summary>
     private const string Default = "default!";
@@ -83,9 +85,15 @@ internal static class InteractionReader
     private static void ReadOne(LayoutContext context, ViewPlan plan, JsonNode node)
     {
         var bind = node.Kind == JsonKind.Object ? node.Member(MemberReader.BindKey)?.Value : null;
-        if (bind is null || bind.Kind != JsonKind.String || !Names.IsIdentifier(bind.Text))
+        if (bind is null || bind.Kind != JsonKind.String || !Names.IsPath(bind.Text))
         {
-            context.Report(Diagnostics.WrongValue, node.Span, "An interaction names a member of the view model in \"bind\"");
+            context.Report(Diagnostics.WrongValue, node.Span, "An interaction names a member of the view model in \"bind\", or a dotted path such as \"SelectedTab.AskName\"");
+            return;
+        }
+
+        if (!Names.IsIdentifier(bind.Text))
+        {
+            ReadPath(context, plan, node, bind);
             return;
         }
 
@@ -106,6 +114,35 @@ internal static class InteractionReader
         {
             plan.Bindings.Add($"bindings.Add(viewModel.{bind.Text}.RegisterHandler(context => {answer}));");
         }
+    }
+
+    /// <summary>Reads an interaction reached through a path, whose handler moves to each interaction the path gives.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="plan">The view's plan.</param>
+    /// <param name="node">The interaction object.</param>
+    /// <param name="bind">The path in the file.</param>
+    private static void ReadPath(LayoutContext context, ViewPlan plan, JsonNode node, JsonNode bind)
+    {
+        if (PathReader.Resolve(context, bind.Text, bind.Span, false) is not { } path)
+        {
+            return;
+        }
+
+        if (!path.ValueType.IsReferenceType || Shape(context, path.ValueType) is not { } shape)
+        {
+            const string Problem = "it is not a class with a RegisterHandler that takes a handler of a context with an Input and a SetOutput, returning an IObservable<T>";
+            context.Report(Diagnostics.NotInteraction, bind.Span, bind.Text, Problem);
+            return;
+        }
+
+        var answer = Answer(context, shape, node, bind);
+        if (answer.Length == 0)
+        {
+            return;
+        }
+
+        var register = $"interaction => interaction.RegisterHandler(context => {answer})";
+        plan.Bindings.Add($"bindings.Add({Follow}<{path.ValueTypeName}>({path.Observable}, {register}, {BindingReader.ErrorHandler}));");
     }
 
     /// <summary>Writes the answer that shows a view of the input as a dialog.</summary>
@@ -293,7 +330,8 @@ internal static class InteractionReader
             return string.Empty;
         }
 
-        var code = new StringBuilder("new global::HyperPresentation.Windowing.Windows.FilePickerRequest(string.Empty, ")
+        using var code = new PooledStringBuilder();
+        _ = code.Append("new global::HyperPresentation.Windowing.Windows.FilePickerRequest(string.Empty, ")
             .Append(SaveName(shape, Flag(files, "save"))).Append(", ")
             .Append(Flag(files, "multiple") ? "true" : "false").Append(", ")
             .Append(Flag(files, "folders") ? "true" : "false").Append(", ")
@@ -332,24 +370,25 @@ internal static class InteractionReader
     /// <returns>C# for the initializer, or empty for none.</returns>
     private static string Filters(JsonNode? filters)
     {
-        if (filters is not { Kind: JsonKind.Array, Items.Count: > 0 })
+        if (filters is not { Kind: JsonKind.Array, Items.Length: > 0 })
         {
             return string.Empty;
         }
 
-        var written = new List<string>();
+        using var code = new PooledStringBuilder();
+        _ = code.Append(" { Filters = new global::HyperPresentation.Windowing.Windows.FileFilter[] { ");
         foreach (var filter in filters.Items)
         {
-            var quoted = new List<string>();
+            _ = code.Append("new global::HyperPresentation.Windowing.Windows.FileFilter(").Append(Names.Literal(Text(filter, "name"))).Append(", new string[] { ");
             foreach (var pattern in filter.Member("patterns")?.Value.Items ?? [])
             {
-                quoted.Add(Names.Literal(pattern.Text));
+                _ = code.Append(Names.Literal(pattern.Text)).Append(", ");
             }
 
-            written.Add($"new global::HyperPresentation.Windowing.Windows.FileFilter({Names.Literal(Text(filter, "name"))}, new string[] {{ {string.Join(", ", quoted)} }})");
+            _ = code.Append("}), ");
         }
 
-        return $" {{ Filters = new global::HyperPresentation.Windowing.Windows.FileFilter[] {{ {string.Join(", ", written)} }} }}";
+        return code.Append("} }").ToString();
     }
 
     /// <summary>Writes the output a dialog answers with: its acceptance, the input, the input's result, or the output type's default.</summary>

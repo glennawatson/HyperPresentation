@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Globalization;
 using HyperPresentation.Controls.Generator.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -190,9 +191,10 @@ public sealed class ValueReaderTests
     {
         var holder = Compilation.GetTypeByMetadataName("Sample.Holder")!;
         var type = ((IFieldSymbol)holder.GetMembers(field).Single()).Type;
-        var context = new LayoutContext(new("/project/View.ui.json", json), KnownSymbols.From(Compilation)!, EquatableArray<LayoutView>.Empty);
+        var problems = new List<Diagnostic>();
+        var context = new LayoutContext(new("/project/View.ui.json", json), KnownSymbols.From(Compilation)!, [], problems.Add);
         var code = ValueReader.Literal(context, JsonParser.Open(json).ReadValue(), type);
-        return new(code, [.. context.Problems.Select(static problem => problem.Id)], [.. context.Problems.Select(static problem => problem.GetMessage())]);
+        return new(code, [.. problems.Select(static problem => problem.Id)], [.. problems.Select(static problem => problem.GetMessage(CultureInfo.InvariantCulture))]);
     }
 
     /// <summary>What writing a value gave.</summary>

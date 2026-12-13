@@ -16,7 +16,7 @@ public sealed class MemberReaderTests
     [Arguments("item")]
     public async Task Property_ThatIsNotPublicInstanceIsNotFound(string member)
     {
-        var outcome = WideModel.Run($$"""{ "type": "Sample.Sticky", "{{member}}": "x" }""");
+        var outcome = await WideModel.Run($$"""{ "type": "Sample.Sticky", "{{member}}": "x" }""");
 
         await Assert.That(outcome.Ids).Contains(Diagnostics.UnknownProperty.Id);
     }
@@ -30,7 +30,7 @@ public sealed class MemberReaderTests
     [Arguments("odd")]
     public async Task TwoWay_WithoutAUsableSignalIsRefused(string member)
     {
-        var outcome = WideModel.Run($$"""{ "type": "Sample.Sticky", "{{member}}": { "bind": "FromBase", "mode": "twoWay" } }""");
+        var outcome = await WideModel.Run($$"""{ "type": "Sample.Sticky", "{{member}}": { "bind": "FromBase", "mode": "twoWay" } }""");
 
         await Assert.That(outcome.Ids).Contains(Diagnostics.NotTwoWay.Id);
     }
@@ -40,7 +40,7 @@ public sealed class MemberReaderTests
     [Test]
     public async Task TwoWay_WithAUsableSignalIsWritten()
     {
-        var outcome = WideModel.Run("""{ "type": "Sample.Sticky", "note": { "bind": "FromBase", "mode": "twoWay" } }""");
+        var outcome = await WideModel.Run("""{ "type": "Sample.Sticky", "note": { "bind": "FromBase", "mode": "twoWay" } }""");
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Generated).Contains("viewModel.FromBase = value");

@@ -18,7 +18,7 @@ public sealed class SignalReaderTests
     [Arguments("""{ "type": "Slider", "valueChanged": "Doubles" }""", "value => viewModel.Doubles.OnNext(value)")]
     public async Task Signal_IsWritten(string root, string code)
     {
-        var outcome = WideModel.Run(root);
+        var outcome = await WideModel.Run(root);
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Generated).Contains(code);
@@ -43,7 +43,7 @@ public sealed class SignalReaderTests
     [Arguments("""{ "type": "Button", "clicked": "two words" }""", "HUI005")]
     public async Task Signal_IsReported(string root, string id)
     {
-        var outcome = WideModel.Run(root);
+        var outcome = await WideModel.Run(root);
 
         await Assert.That(outcome.Ids).Contains(id);
     }
@@ -55,7 +55,7 @@ public sealed class SignalReaderTests
     {
         const string layout = """{ "class": "Sample.View", "root": { "type": "Button", "clicked": "Save" } }""";
 
-        var outcome = GeneratorRun.Run(layout, WideModel.Source);
+        var outcome = await GeneratorRun.Run(layout, WideModel.Source);
 
         await Assert.That(outcome.Ids).Contains(Diagnostics.NoViewModel.Id);
     }
@@ -69,7 +69,7 @@ public sealed class SignalReaderTests
     [Arguments("""{ "type": "Label", "colour": "red" }""")]
     public async Task UnknownProperty_IsReported(string root)
     {
-        var outcome = WideModel.Run(root);
+        var outcome = await WideModel.Run(root);
 
         await Assert.That(outcome.Ids).Contains(Diagnostics.UnknownProperty.Id);
     }

@@ -30,7 +30,7 @@ public sealed class ElementReaderTests
     [Arguments("""{ "type": "Label", "name": "Bind" }""", "HUI007")]
     public async Task Element_IsReported(string root, string id)
     {
-        var outcome = WideModel.Run(root);
+        var outcome = await WideModel.Run(root);
 
         await Assert.That(outcome.Ids).Contains(id);
     }
@@ -40,7 +40,7 @@ public sealed class ElementReaderTests
     [Test]
     public async Task Element_TypeMayComeLastAndBeNamedInFull()
     {
-        var outcome = WideModel.Run("""{ "children": [ { "text": "a", "type": "HyperPresentation.Controls.Elements.Label" } ], "type": "Column" }""");
+        var outcome = await WideModel.Run("""{ "children": [ { "text": "a", "type": "HyperPresentation.Controls.Elements.Label" } ], "type": "Column" }""");
 
         await Assert.That(outcome.Ids).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
