@@ -184,19 +184,49 @@ internal static class ItemRowsReader
             return "item.ToString()";
         }
 
-        if (!Names.IsIdentifier(text.Text) || ViewModelMembers.ValueOf(context, item, text.Text) is not { } member)
+        // A dotted name is a static method that writes an item's text, as a view model's Describe(item) does.
+        if (!Names.IsIdentifier(text.Text))
+        {
+            return MethodText(context, item, text);
+        }
+
+        if (ViewModelMembers.ValueOf(context, item, text.Text) is not { } member)
         {
             context.Report(Diagnostics.MemberNotFound, text.Span, text.Text, item.ToDisplayString());
             return null;
         }
 
-        var type = ViewModelMembers.TypeOf(member);
-        if (type.SpecialType == SpecialType.System_String)
+        return Shown($"item.{text.Text}", ViewModelMembers.TypeOf(member));
+    }
+
+    /// <summary>Writes the C# that reads an item's text through a static method that takes the item.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="item">The item type.</param>
+    /// <param name="text">The type's full name and the method's name, joined by a dot.</param>
+    /// <returns>The C#, or <see langword="null"/> after a problem.</returns>
+    private static string? MethodText(LayoutContext context, ITypeSymbol item, JsonNode text)
+    {
+        if (!Names.IsPath(text.Text) || StaticMethods.Find(context, text.Text, item) is not { ReturnsVoid: false } method)
         {
-            return $"item.{text.Text}";
+            context.Report(Diagnostics.MemberNotFound, text.Span, text.Text, item.ToDisplayString());
+            return null;
         }
 
-        return type.IsValueType && type.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T ? $"item.{text.Text}.ToString()" : $"item.{text.Text}?.ToString()";
+        return Shown($"{StaticMethods.Qualified(method)}(item)", method.ReturnType);
+    }
+
+    /// <summary>Writes the C# that turns a value into a row's text.</summary>
+    /// <param name="value">The C# of the value.</param>
+    /// <param name="type">The value's type.</param>
+    /// <returns>The C#.</returns>
+    private static string Shown(string value, ITypeSymbol type)
+    {
+        if (type.SpecialType == SpecialType.System_String)
+        {
+            return value;
+        }
+
+        return type.IsValueType && type.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T ? $"{value}.ToString()" : $"{value}?.ToString()";
     }
 
     /// <summary>Writes the C# that reads the items under an item, or none when the layout names no member.</summary>

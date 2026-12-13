@@ -103,7 +103,7 @@ A `TreeView` shows a tree of view model items with `itemTree`:
 { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "children": "Children", "selected": "SelectedNode" } }
 ```
 
-`bind` is a path to the items at the top, an `IEnumerable<T>`. `text` names the member of an item that gives its row's text, or without it the item's own `ToString()`, and `children` the member that gives the items under it, also an `IEnumerable<T>`; without `children` every item is a leaf. Null items are left out, and an item that holds itself is shown once more without its children again. A new set of items from the path rebuilds the rows. `selected` keeps the tree's current row on the item the path gives, and writes the user's choice back when the path's last step can be written.
+`bind` is a path to the items at the top, an `IEnumerable<T>`. `text` names the member of an item that gives its row's text, or a static method that takes the item such as `MyApp.ViewModels.Pages.Describe`, or without it the item's own `ToString()`, and `children` the member that gives the items under it, also an `IEnumerable<T>`; without `children` every item is a leaf. Null items are left out, and an item that holds itself is shown once more without its children again. A new set of items from the path rebuilds the rows. `selected` keeps the tree's current row on the item the path gives, and writes the user's choice back when the path's last step can be written.
 
 A `ListView` shows a collection of view model items with `itemList`:
 
@@ -111,7 +111,7 @@ A `ListView` shows a collection of view model items with `itemList`:
 { "type": "ListView", "itemList": { "bind": "Results", "text": "Location", "selected": "SelectedResult", "activated": "OpenCommand" } }
 ```
 
-`bind` is a path to an `IEnumerable<T>`, and `text` names the member of an item that gives its row's text, or without it the item's own `ToString()`. An `INotifyCollectionChanged` collection is followed through its changes. `selected` works as it does for a tree, and `activated` is a path to an `ICommand` run with the item of each row the user opens, when it can run with it.
+`bind` is a path to an `IEnumerable<T>`, and `text` names the member of an item that gives its row's text, or a static method that takes the item, or without it the item's own `ToString()`. An `INotifyCollectionChanged` collection is followed through its changes. `selected` works as it does for a tree, and `activated` is a path to an `ICommand` run with the item of each row the user opens, when it can run with it.
 
 ## Translation
 

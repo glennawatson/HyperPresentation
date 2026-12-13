@@ -39,6 +39,7 @@ public sealed class BindingFeatureTests
           { "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "selected": "Current", "activated": "CloseItem" } },
           { "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "Produce" } },
           { "type": "ListView", "itemList": { "bind": "Items" } },
+          { "type": "ListView", "itemList": { "bind": "Items", "text": "Sample.Shows.Named" } },
           { "type": "ComboBox", "items": { "bind": "Choices", "mode": "oneTime" } },
           { "type": "Label", "text": { "bind": "Shared", "mode": "oneTime" } },
           { "type": "Label", "text": { "bind": "SharedItem.Name" } },
@@ -117,6 +118,9 @@ public sealed class BindingFeatureTests
         await Assert.That(generated).Contains("static item => item.Size?.ToString()");
         await Assert.That(generated).Contains("static item => item.Owner?.ToString()");
 
+        // A dotted text is a static method that takes the item.
+        await Assert.That(generated).Contains("static item => global::Sample.Shows.Named(item)");
+
         // A dialog view model built from the input answers, once accepted, with its result or itself.
         await Assert.That(generated).Contains("var dialogModel = new global::Sample.Choice(context.Input);");
         await Assert.That(generated).Contains("accepted ? dialogModel.Result : default!");
@@ -151,8 +155,6 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "type": "Button", "clicked": { "command": "Missing" } }""", "[]", "HUI009")]
     [Arguments("""{ "type": "Button", "clicked": { "command": 3 } }""", "[]", "HUI005")]
     [Arguments("""{ "type": "Button", "clicked": { "command": "Go", "parameter": [ 1 ] } }""", "[]", "HUI005")]
-    [Arguments("""{ "type": "Button", "clicked": { "command": "Pick", "parameter": "italic" } }""", "[]", "HUI016")]
-    [Arguments("""{ "type": "Button", "clicked": { "command": "CloseItem", "parameter": 3 } }""", "[]", "HUI005")]
     [Arguments("""{ "type": "Button", "clicked": { "command": "Go", "parameter": { "bind": "Missing" } } }""", "[]", "HUI009")]
     [Arguments("""{ "type": "Button", "clicked": { "command": "Go", "extra": 1 } }""", "[]", "HUI021")]
     [Arguments("""{ "type": "Button", "clicked": 3 }""", "[]", "HUI005")]
@@ -247,12 +249,20 @@ public sealed class BindingFeatureTests
         await Assert.That(outcome.Generated).DoesNotContain("InteractionPaths.Follow");
     }
 
-    /// <summary>Verifies that a mistake in a binding's converter, a tree view's item tree or a list view's item list is reported by its rule.</summary>
+    /// <summary>
+    /// Verifies that a mistake in a binding's converter, a command's parameter, a tree view's item tree or a list view's item list is
+    /// reported by its rule.
+    /// </summary>
     /// <param name="root">The root element.</param>
     /// <param name="rule">The rule expected.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Arguments("""{ "type": "TextField", "text": { "bind": "Index", "mode": "twoWay", "convert": "Sample.Shows.Text" } }""", "HUI011")]
+    [Arguments("""{ "type": "Button", "clicked": { "command": "Pick", "parameter": "italic" } }""", "HUI016")]
+    [Arguments("""{ "type": "Button", "clicked": { "command": "CloseItem", "parameter": 3 } }""", "HUI005")]
+    [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "Sample.Shows.Missing" } }""", "HUI009")]
+    [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "Sample.Shows.Seen" } }""", "HUI009")]
+    [Arguments("""{ "type": "ListView", "itemList": { "bind": "Items", "text": "a..b" } }""", "HUI009")]
     [Arguments("""{ "type": "Label", "isVisible": { "bind": "Index", "convert": "Sample.Shows.Text" } }""", "HUI010")]
     [Arguments("""{ "type": "Label", "text": { "bind": "Index", "convert": 3 } }""", "HUI005")]
     [Arguments("""{ "type": "Label", "text": { "bind": "Index", "convert": "Nowhere" } }""", "HUI005")]
