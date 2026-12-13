@@ -44,6 +44,7 @@ public sealed class ElementCoverageTests
             { "type": "RadioGroup", "selectedIndex": 0, "children": [ { "type": "RadioButton", "text": "Small" } ] },
             { "type": "CheckBox", "text": "All", "isIndeterminate": true },
             { "type": "NumberBox", "value": 12, "minimum": 8, "maximum": 28, "step": 2, "decimals": 0 },
+            { "type": "RangeSlider", "minimum": 1, "maximum": 40, "lower": 3, "upper": 12, "showTicks": true, "isUpperActive": false },
             { "type": "SegmentedControl", "items": [ "Day", "Week" ], "selectedIndex": 1 },
             {
               "type": "Expander", "header": "More", "isExpanded": true,
@@ -77,6 +78,8 @@ public sealed class ElementCoverageTests
             public ReactiveUI.Primitives.Signals.Signal<System.DateOnly?> Due { get; } = new();
             public ReactiveUI.Primitives.Signals.Signal<uint> Accent { get; } = new();
             public ReactiveUI.Primitives.Signals.Signal<double> Split { get; } = new();
+            public ReactiveUI.Primitives.Signals.Signal<double> From { get; } = new();
+            public ReactiveUI.Primitives.Signals.Signal<double> To { get; } = new();
             public ReactiveUI.Primitives.Signals.Signal<bool> Open { get; } = new();
             public System.IObservable<System.Collections.Generic.IReadOnlyList<TreeNode>> Chapters { get; } = null!;
             public System.IObservable<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>> Documents { get; } = null!;
@@ -123,7 +126,8 @@ public sealed class ElementCoverageTests
                   ]
                 },
                 { "type": "ImageView", "image": { "bind": "Cover" } },
-                { "type": "PropertyGrid", "properties": { "bind": "Settings" }, "edited": "Apply" }
+                { "type": "PropertyGrid", "properties": { "bind": "Settings" }, "edited": "Apply" },
+                { "type": "RangeSlider", "lower": { "bind": "From", "mode": "twoWay" }, "upper": { "bind": "To", "mode": "twoWay" } }
               ]
             }
             """;

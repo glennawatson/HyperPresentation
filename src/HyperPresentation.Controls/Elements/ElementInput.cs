@@ -164,6 +164,12 @@ public static class ElementInput
                 return ElementChoices.Drag(host.Look, bar, x, y);
             }
 
+            case RangeSlider range:
+            {
+                ElementRangeSliders.Drag(host.Look, range, x);
+                return true;
+            }
+
             default:
             {
                 return false;
@@ -383,6 +389,12 @@ public static class ElementInput
                 break;
             }
 
+            case RangeSlider range:
+            {
+                ElementRangeSliders.Press(host.Look, range, x);
+                break;
+            }
+
             default:
             {
                 // Other kinds act on the click, or not at all.
@@ -504,7 +516,8 @@ public static class ElementInput
     /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when a shortcut field or a menu used the key.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool FirstKey(ElementHost host, Key key, KeyModifiers held) => ElementShortcuts.Record(host, key, held) || MenuKey(host, key, held);
+    private static bool FirstKey(ElementHost host, Key key, KeyModifiers held) =>
+        ElementShortcuts.Record(host, key, held) || ElementRangeSliders.Tab(host, key, held) || MenuKey(host, key, held);
 
     /// <summary>Opens the context menu for the Menu key or Shift+F10, the menu bar for F10, and chooses the menu item whose shortcut a Control or Alt key is.</summary>
     /// <param name="host">The host.</param>
@@ -530,7 +543,14 @@ public static class ElementInput
     private static bool Navigate(ElementHost host, Key key, KeyModifiers held)
     {
         var backwards = key == Key.PageUp || (held & KeyModifiers.Shift) != 0;
-        return (held & KeyModifiers.Control) != 0 ? TabStrip.Cycle(host.Focused ?? host.InputRoot, backwards) : MoveFocus(host, backwards);
+        if ((held & KeyModifiers.Control) != 0)
+        {
+            return TabStrip.Cycle(host.Focused ?? host.InputRoot, backwards);
+        }
+
+        var moved = MoveFocus(host, backwards);
+        ElementRangeSliders.Entered(host.Focused, backwards);
+        return moved;
     }
 
     /// <summary>Handles the keys that act on the whole window: Escape closes a dialog, Enter presses the default button.</summary>

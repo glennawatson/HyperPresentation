@@ -12,7 +12,7 @@ namespace HyperPresentation.Controls.Painting;
 public static class SliderPainter
 {
     /// <summary>The most ticks drawn; a slider with more steps shows none, as they would crowd into a band.</summary>
-    private const int MostTicks = 24;
+    internal const int MostTicks = 24;
 
     /// <summary>Measures a slider.</summary>
     /// <param name="look">The look.</param>
@@ -159,7 +159,7 @@ public static class SliderPainter
     /// <param name="bounds">The slider.</param>
     /// <param name="vertical">Whether it runs up.</param>
     /// <param name="steps">The steps along the range.</param>
-    private static void DrawTicks(IFramePass pass, ControlLook look, in LayoutRect bounds, bool vertical, int steps)
+    internal static void DrawTicks(IFramePass pass, ControlLook look, in LayoutRect bounds, bool vertical, int steps)
     {
         var line = look.Metrics.Line;
         var length = look.Metrics.Spacing >> 1;

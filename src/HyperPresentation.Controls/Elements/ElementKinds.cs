@@ -21,7 +21,7 @@ internal static class ElementKinds
     [
         typeof(Switch), typeof(Link), typeof(NumberBox), typeof(SegmentedControl), typeof(ToolButton), typeof(Expander),
         typeof(SplitView), typeof(TreeView), typeof(Table), typeof(TileView), typeof(CalendarView), typeof(DatePicker), typeof(ColorPicker), typeof(MenuButton), typeof(TimePicker), typeof(Breadcrumb),
-        typeof(ShortcutField), typeof(Carousel),
+        typeof(ShortcutField), typeof(Carousel), typeof(RangeSlider),
     ];
 
     /// <summary>Measures an element of a kind kept here.</summary>
@@ -57,14 +57,15 @@ internal static class ElementKinds
         Canvas => ElementCanvases.Measure(look),
         SheetView => ElementSheets.Measure(look),
         ShortcutField => ElementShortcuts.Measure(look),
-        _ => ElementChoices.Measure(look, element) ?? ElementTokens.Measure(look, element) ?? ElementStepIndicators.Measure(look, element),
+        _ => ElementChoices.Measure(look, element) ?? ElementTokens.Measure(look, element) ?? ElementStepIndicators.Measure(look, element)
+            ?? ElementRangeSliders.Measure(look, element),
     };
 
     /// <summary>Gets whether an element of a kind kept here stretches across a column.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     internal static bool Stretches(IElement element) => element is InfoBar or IRowView or Canvas or SheetView or Meter or EmptyState
-        || ElementChoices.Stretches(element) || ElementTokens.Stretches(element);
+        || ElementChoices.Stretches(element) || ElementTokens.Stretches(element) || ElementRangeSliders.Owns(element);
 
     /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
     /// <param name="element">The element.</param>
@@ -124,7 +125,8 @@ internal static class ElementKinds
             default:
             {
                 if (!ElementFeedback.Draw(pass, look, element, state) && !ElementChoices.Draw(pass, look, element, state) && !ElementTokens.Draw(pass, look, element, state)
-                    && !ElementShortcuts.Draw(pass, host, element, state) && !ElementStepIndicators.Draw(pass, look, element, state))
+                    && !ElementShortcuts.Draw(pass, host, element, state) && !ElementStepIndicators.Draw(pass, look, element, state)
+                    && !ElementRangeSliders.Draw(pass, look, element, state))
                 {
                     DrawInput(pass, host, element, state);
                 }
@@ -286,7 +288,7 @@ internal static class ElementKinds
         DatePicker picker => ElementDates.Key(host, picker, key, held),
         TimePicker time => ElementTimes.Key(host, time, key),
         ColorPicker colors => ElementColors.Key(colors, key),
-        _ => ElementChoices.Key(element, key) || ElementTokens.Key(element, key) || ElementStepIndicators.Key(element, key),
+        _ => ElementChoices.Key(element, key) || ElementTokens.Key(element, key) || ElementStepIndicators.Key(element, key) || ElementRangeSliders.Key(element, key),
     };
 
     /// <summary>Lets an element of a kind kept here take typed text.</summary>
@@ -345,8 +347,7 @@ internal static class ElementKinds
 
         if (element is not SegmentedControl segments)
         {
-            return ElementChoices.Hover(host.Look, element, x) || ElementTokens.Hover(host.Look, element, x) || ElementStepIndicators.Hover(host.Look, element, x)
-                || ElementCarousels.Hover(host.Look, element, x, y);
+            return FamilyHover(host.Look, element, x, y);
         }
 
         var segment = SegmentPainter.SegmentAt(segments.Bounds, segments.Items.Count, x);
@@ -359,6 +360,16 @@ internal static class ElementKinds
         segments.Invalidate(false);
         return true;
     }
+
+    /// <summary>Lights the part under the pointer of an element the chooser, token, step, carousel or range families keep.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    /// <returns><see langword="true"/> when the lit part changed.</returns>
+    internal static bool FamilyHover(ControlLook look, IElement element, double x, double y) =>
+        ElementChoices.Hover(look, element, x) || ElementTokens.Hover(look, element, x) || ElementStepIndicators.Hover(look, element, x)
+        || ElementCarousels.Hover(look, element, x, y) || ElementRangeSliders.Hover(look, element, x);
 
     /// <summary>Puts out the lit part of an element the pointer left.</summary>
     /// <param name="element">The element.</param>
@@ -390,6 +401,7 @@ internal static class ElementKinds
             ElementTokens.Leave(element);
             ElementStepIndicators.Leave(element);
             ElementCarousels.Leave(element);
+            ElementRangeSliders.Leave(element);
         }
     }
 
@@ -426,7 +438,7 @@ internal static class ElementKinds
     /// <returns>The role, or <see langword="null"/>.</returns>
     internal static AccessibleRole? FamilyRole(IElement element) =>
         ElementFeedback.RoleOf(element) ?? ElementChoices.RoleOf(element) ?? ElementTokens.RoleOf(element) ?? ElementShortcuts.RoleOf(element) ?? ElementStepIndicators.RoleOf(element)
-        ?? ElementCarousels.RoleOf(element);
+        ?? ElementCarousels.RoleOf(element) ?? ElementRangeSliders.RoleOf(element);
 
     /// <summary>Gets the name a reader speaks for an element the feedback, chooser, token or shortcut families keep.</summary>
     /// <param name="element">The element.</param>
@@ -439,7 +451,7 @@ internal static class ElementKinds
     /// <returns>The value, or <see langword="null"/>.</returns>
     internal static object? FamilyValue(IElement element) =>
         ElementFeedback.ValueOf(element) ?? ElementChoices.ValueOf(element) ?? ElementShortcuts.ValueOf(element) ?? ElementStepIndicators.ValueOf(element)
-        ?? ElementCarousels.ValueOf(element);
+        ?? ElementCarousels.ValueOf(element) ?? ElementRangeSliders.ValueOf(element);
 
     /// <summary>Gets the name a reader speaks for an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
@@ -496,7 +508,7 @@ internal static class ElementKinds
         Expander { IsExpanded: true } => AccessibleStates.Expandable | AccessibleStates.Expanded,
         Expander or MenuButton => AccessibleStates.Expandable,
         SplitView { IsStacked: true } => AccessibleStates.Vertical,
-        SplitView => AccessibleStates.Horizontal,
+        SplitView or RangeSlider => AccessibleStates.Horizontal,
         _ => ElementChoices.StatesOf(element) | ElementTokens.StatesOf(element) | ElementShortcuts.StatesOf(element),
     };
 

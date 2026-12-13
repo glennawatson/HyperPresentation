@@ -933,6 +933,31 @@ A column of radio buttons that is one choice: its SelectedIndex is the chosen bu
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
+## RangeSlider
+
+A span chosen along a groove with two handles, as for a page range or a price filter: the lower handle never passes the upper. The keyboard moves one handle at a time; Tab goes from the lower handle to the upper before it leaves the control, and Shift+Tab back.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isUpperActive` | true or false | Whether the keyboard moves the upper handle rather than the lower. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `lower` | number | The lower end, kept between the least value and the upper end. Setting it from code signals nothing. |
+| `lowerChanged` | signal of double | The changes the user makes to the lower end. |
+| `maximum` | number | The most value; both ends are kept within the new range. |
+| `minimum` | number | The least value; both ends are kept within the new range. |
+| `showTicks` | true or false | Whether a tick marks each step, when there are few enough to read. |
+| `step` | number | The step the arrow keys move by, and that the ends snap to; 0 or less for none. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `upper` | number | The upper end, kept between the lower end and the most value. Setting it from code signals nothing. |
+| `upperChanged` | signal of double | The changes the user makes to the upper end. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
 ## Rating
 
 A score out of a few stars, such as a review. A click or the arrow keys choose the stars; choosing the current score again clears it, so a score can go back to none.
