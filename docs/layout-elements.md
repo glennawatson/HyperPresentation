@@ -1149,6 +1149,7 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `pointerMode` | `pan`, `choose` | What a drag with the main button does: move the sheets, or choose a span over them. |
 | `renderer` | binding to SheetRenderer | The renderer whose threads and cache the view's tiles come from. The app owns it and disposes it after the view. |
 | `sheetClicked` | signal of SheetPoint | The points on sheets the user clicks without dragging, in sheet units from the sheet's top left corner. |
+| `shownArea` | binding to SheetArea | An area the view zooms and scrolls to fill itself with, as a zoom to area tool asks; the view lets go of a fit and signals the zoom as the user's. An area on no sheet or with no room does nothing. |
 | `source` | binding to ISheetSource | The sheets shown, or null for none. A new source starts at its first sheet. |
 | `spanChosen` | signal of SheetSpan | The spans the user drags while PointerMode chooses: one as the pointer moves, then a finished one when the button is let go. A press and release in one place is a click instead. |
 | `tone` | binding to SheetTone | The paper and ink the sheets are rendered in. |

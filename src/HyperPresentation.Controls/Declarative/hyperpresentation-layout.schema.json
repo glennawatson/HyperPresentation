@@ -5655,6 +5655,10 @@
           "$ref": "#/$defs/signal",
           "description": "The points on sheets the user clicks without dragging, in sheet units from the sheet's top left corner."
         },
+        "shownArea": {
+          "$ref": "#/$defs/binding",
+          "description": "An area the view zooms and scrolls to fill itself with, as a zoom to area tool asks; the view lets go of a fit and signals the zoom as the user's. An area on no sheet or with no room does nothing."
+        },
         "source": {
           "$ref": "#/$defs/binding",
           "description": "The sheets shown, or null for none. A new source starts at its first sheet."

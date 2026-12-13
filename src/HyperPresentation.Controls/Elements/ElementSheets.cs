@@ -84,7 +84,38 @@ public static class ElementSheets
             view.Arrived(sheet);
         }
 
+        if (view.PendingArea is { } area && layout.Count > 0)
+        {
+            view.PendingArea = null;
+            FillWith(host.Look, view, area);
+        }
+
         Clamp(view);
+    }
+
+    /// <summary>Zooms a view so an area fills it, lays the sheets out again for the zoom, and scrolls the area to the middle.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="area">The area.</param>
+    public static void FillWith(ControlLook look, SheetView view, SheetArea area)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(view);
+        var bounds = view.Bounds;
+        if (!area.IsUsable || area.Sheet >= view.Layout.Count || bounds.Width <= 0 || bounds.Height <= 0)
+        {
+            return;
+        }
+
+        var perZoom = PixelsPerPoint * look.Metrics.DisplayScale;
+        view.Fit = SheetFit.None;
+        view.Zoomed(Math.Min(bounds.Width / area.Width, bounds.Height / area.Height) / perZoom);
+        Arrange(look, view);
+        var box = view.Layout.BoundsOf(area.Sheet);
+        var scale = view.Layout.Options.Scale;
+        view.ScrollX = box.X + ((area.X + (area.Width * Half)) * scale) - (bounds.Width * Half);
+        view.ScrollY = box.Y + ((area.Y + (area.Height * Half)) * scale) - (bounds.Height * Half);
+        Moved(view);
     }
 
     /// <summary>Gets the point on a sheet under a window point.</summary>

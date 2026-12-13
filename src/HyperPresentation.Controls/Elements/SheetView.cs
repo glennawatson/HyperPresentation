@@ -124,6 +124,29 @@ public sealed partial class SheetView
         }
     } = SheetTone.None;
 
+    /// <summary>
+    /// Gets or sets an area the view zooms and scrolls to fill itself with, as a zoom to area tool asks; the view lets go of a fit and
+    /// signals the zoom as the user's. An area on no sheet or with no room does nothing.
+    /// </summary>
+    public SheetArea ShownArea
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            PendingArea = value.IsUsable ? value : null;
+            Invalidate(false);
+        }
+    }
+
+    /// <summary>Gets the area the next settle fills the view with, or <see langword="null"/>.</summary>
+    public SheetArea? PendingArea { get; internal set; }
+
     /// <summary>Gets or sets what a drag with the main button does: move the sheets, or choose a span over them.</summary>
     public SheetPointerMode PointerMode
     {

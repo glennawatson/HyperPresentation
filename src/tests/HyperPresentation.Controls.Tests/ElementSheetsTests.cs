@@ -51,6 +51,15 @@ public sealed class ElementSheetsTests
     /// <summary>A quarter, to find a point above the middle of a box.</summary>
     private const double Quarter = 0.25;
 
+    /// <summary>The left of a test area, in sheet units.</summary>
+    private const double AreaLeft = 40;
+
+    /// <summary>The top of a test area, in sheet units.</summary>
+    private const double AreaTop = 60;
+
+    /// <summary>The side of a test area, in sheet units.</summary>
+    private const double AreaSide = 100;
+
     /// <summary>A tolerance for zooms that should be equal.</summary>
     private const double Tight = 0.01;
 
@@ -475,6 +484,53 @@ public sealed class ElementSheetsTests
         await Assert.That(view.ScrollY).IsEqualTo(0);
         await Assert.That(spans).IsEquivalentTo([new SheetSpan(start, end, false), new SheetSpan(start, end, true)], TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(clicks).IsEquivalentTo([start]);
+    }
+
+    /// <summary>
+    /// Verifies that a shown area zooms the view, as the user's zoom, until the area fills it with its middle in the view's middle,
+    /// and an area with no room changes nothing.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ShownArea_FillsTheView()
+    {
+        using var fixture = new SheetViewFixture(Sheets);
+        var view = fixture.View;
+        var zooms = new List<double>();
+        using var watch = view.ZoomChanged.SubscribeSafe(zooms.Add);
+        var area = new SheetArea(1, AreaLeft, AreaTop, AreaSide, AreaSide);
+
+        view.ShownArea = area with { Width = 0 };
+        fixture.Paint();
+        var unchanged = view.Zoom;
+        view.ShownArea = area;
+        fixture.Paint();
+        var bounds = view.Bounds;
+        var middle = ElementSheets.PointAt(view, bounds.X + (bounds.Width * Half), bounds.Y + (bounds.Height * Half));
+
+        await Assert.That(unchanged).IsEqualTo(1);
+        await Assert.That(zooms.Count).IsEqualTo(1);
+        await Assert.That(view.Zoom).IsGreaterThan(1);
+        await Assert.That(view.Fit).IsEqualTo(SheetFit.None);
+        await Assert.That(middle.Sheet).IsEqualTo(1);
+        await Assert.That(middle.X).IsEqualTo(AreaLeft + (AreaSide * Half)).Within(1);
+        await Assert.That(middle.Y).IsEqualTo(AreaTop + (AreaSide * Half)).Within(1);
+    }
+
+    /// <summary>Verifies an area between two points covers them whichever way round, and points on different sheets give an unusable area.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Area_BetweenTwoPoints()
+    {
+        const int Sheet = 2;
+        var area = SheetArea.Between(new(Sheet, AreaSide, AreaSide), new(Sheet, AreaLeft, AreaTop));
+        var split = SheetArea.Between(new(1, 0, 0), new(Sheet, AreaSide, AreaSide));
+        SheetArea expected = new(Sheet, AreaLeft, AreaTop, AreaSide - AreaLeft, AreaSide - AreaTop);
+
+        await Assert.That(area).IsEqualTo(expected);
+        await Assert.That(area.IsUsable).IsTrue();
+        await Assert.That(split.IsUsable).IsFalse();
+        await Assert.That((area with { X = double.NaN }).IsUsable).IsFalse();
     }
 
     /// <summary>Verifies that the overlay sees keys first and a key it takes scrolls nothing.</summary>
