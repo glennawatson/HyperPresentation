@@ -11,11 +11,12 @@ namespace HyperPresentation.Platform.Linux.DBus;
 /// <param name="Path">The object path the signal comes from.</param>
 /// <param name="Interface">The signal's interface.</param>
 /// <param name="Member">The signal's name.</param>
-internal sealed record DBusMatchRule(string? Sender, string? Path, string? Interface, string? Member)
+[System.Diagnostics.DebuggerDisplay("DBusMatchRule: {Sender} {Path} {Interface}.{Member}")]
+public sealed record DBusMatchRule(string? Sender, string? Path, string? Interface, string? Member)
 {
     /// <summary>Writes the rule as the bus's <c>AddMatch</c> takes it, such as <c>type='signal',member='Response'</c>.</summary>
     /// <returns>The rule's text.</returns>
-    internal string Text()
+    public string Text()
     {
         var text = new StringBuilder("type='signal'");
         Append(text, "sender", Sender);
@@ -32,7 +33,7 @@ internal sealed record DBusMatchRule(string? Sender, string? Path, string? Inter
     /// </summary>
     /// <param name="signal">The signal.</param>
     /// <returns><see langword="true"/> when it fits.</returns>
-    internal bool Matches(DBusMessage signal)
+    public bool Matches(DBusMessage signal)
     {
         ArgumentNullException.ThrowIfNull(signal);
         var senderFits = Sender is null || !Sender.StartsWith(':') || Sender == signal.Sender;

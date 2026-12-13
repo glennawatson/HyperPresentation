@@ -8,7 +8,7 @@ namespace HyperPresentation.Platform.Linux.DBus;
 
 /// <summary>Hands the signals that fit a rule to a receiver until disposed, and tells it once if the connection closes or the receiver fails.</summary>
 [DebuggerDisplay("DBusSignalSubscription: {Rule}")]
-internal sealed class DBusSignalSubscription : IDisposable
+public sealed class DBusSignalSubscription : IDisposable
 {
     /// <summary>The connection the signals come in on.</summary>
     private readonly DBusConnection _connection;
@@ -36,7 +36,7 @@ internal sealed class DBusSignalSubscription : IDisposable
     }
 
     /// <summary>Gets the signals wanted.</summary>
-    internal DBusMatchRule Rule { get; }
+    public DBusMatchRule Rule { get; }
 
     /// <summary>Stops the signals and asks the bus to stop sending them.</summary>
     public void Dispose()

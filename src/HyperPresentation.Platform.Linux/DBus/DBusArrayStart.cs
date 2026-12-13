@@ -7,4 +7,5 @@ namespace HyperPresentation.Platform.Linux.DBus;
 /// <summary>Where an array being written begins, so its length can be filled in once its items are written.</summary>
 /// <param name="LengthOffset">Where the array's length goes.</param>
 /// <param name="ItemsStart">Where its first item begins, after the padding that aligns it, which the length does not count.</param>
-internal readonly record struct DBusArrayStart(int LengthOffset, int ItemsStart);
+[System.Diagnostics.DebuggerDisplay("DBusArrayStart: length at {LengthOffset}, items from {ItemsStart}")]
+public readonly record struct DBusArrayStart(int LengthOffset, int ItemsStart);

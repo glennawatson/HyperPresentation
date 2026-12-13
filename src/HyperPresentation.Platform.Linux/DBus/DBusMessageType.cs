@@ -5,7 +5,7 @@
 namespace HyperPresentation.Platform.Linux.DBus;
 
 /// <summary>The kinds of D-Bus message, with the numbers the second byte of a header gives them.</summary>
-internal enum DBusMessageType
+public enum DBusMessageType
 {
     /// <summary>Not a kind the specification defines; such a message is ignored.</summary>
     Invalid = 0,

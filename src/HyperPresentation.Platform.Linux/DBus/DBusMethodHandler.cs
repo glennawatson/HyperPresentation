@@ -8,11 +8,12 @@ namespace HyperPresentation.Platform.Linux.DBus;
 /// <param name="Path">The object path.</param>
 /// <param name="ChildPaths">Whether calls to the paths under it come here too.</param>
 /// <param name="Handle">Answers one call, before it returns; the call's message is disposed after it.</param>
-internal sealed record DBusMethodHandler(string Path, bool ChildPaths, Action<DBusRequest> Handle)
+[System.Diagnostics.DebuggerDisplay("DBusMethodHandler: {Path}")]
+public sealed record DBusMethodHandler(string Path, bool ChildPaths, Action<DBusRequest> Handle)
 {
     /// <summary>Gets whether the handler answers calls to a path.</summary>
     /// <param name="path">The path a call names.</param>
     /// <returns><see langword="true"/> when the handler answers it.</returns>
-    internal bool Serves(string path) =>
+    public bool Serves(string path) =>
         path == Path || (ChildPaths && path.Length > Path.Length && path[Path.Length] == '/' && path.StartsWith(Path, StringComparison.Ordinal));
 }

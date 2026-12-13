@@ -12,7 +12,7 @@ namespace HyperPresentation.Platform.Linux.DBus;
 /// returns the buffer; its body is read before that.
 /// </summary>
 [DebuggerDisplay("DBusMessage: {Type} {Interface}.{Member}")]
-internal sealed class DBusMessage : IDisposable
+public sealed class DBusMessage : IDisposable
 {
     /// <summary>The rented buffer; empty once returned.</summary>
     private byte[] _buffer;
@@ -30,67 +30,55 @@ internal sealed class DBusMessage : IDisposable
     }
 
     /// <summary>Gets the bytes of the message.</summary>
-    internal int Length { get; }
+    public int Length { get; }
 
     /// <summary>Gets a value indicating whether the message's numbers are big-endian.</summary>
-    internal bool BigEndian { get; }
+    public bool BigEndian { get; }
 
     /// <summary>Gets the kind of message.</summary>
-    internal DBusMessageType Type { get; }
+    public DBusMessageType Type { get; }
 
     /// <summary>Gets the header's flags.</summary>
-    internal byte Flags { get; }
+    public byte Flags { get; }
 
     /// <summary>Gets the serial the sender gave the message.</summary>
-    internal uint Serial { get; private set; }
+    public uint Serial { get; private set; }
 
     /// <summary>Gets the serial of the call a reply answers, or zero.</summary>
-    internal uint ReplySerial { get; private set; }
+    public uint ReplySerial { get; private set; }
 
     /// <summary>Gets the object path; empty when the header has none, which D-Bus never allows as a path.</summary>
-    internal string Path { get; private set; } = string.Empty;
+    public string Path { get; private set; } = string.Empty;
 
     /// <summary>Gets the interface; empty when the header has none, which D-Bus never allows as a name.</summary>
-    internal string Interface { get; private set; } = string.Empty;
+    public string Interface { get; private set; } = string.Empty;
 
     /// <summary>Gets the member; empty when the header has none, which D-Bus never allows as a name.</summary>
-    internal string Member { get; private set; } = string.Empty;
+    public string Member { get; private set; } = string.Empty;
 
     /// <summary>Gets the name of the error a failed call replies with, or <see langword="null"/>.</summary>
-    internal string? ErrorName { get; private set; }
+    public string? ErrorName { get; private set; }
 
     /// <summary>Gets the destination, or <see langword="null"/>.</summary>
-    internal string? Destination { get; private set; }
+    public string? Destination { get; private set; }
 
     /// <summary>Gets the sender's unique name, which the bus sets, or <see langword="null"/>.</summary>
-    internal string? Sender { get; private set; }
+    public string? Sender { get; private set; }
 
     /// <summary>Gets the signature of the body; empty when the body is empty.</summary>
-    internal string Signature { get; private set; } = string.Empty;
+    public string Signature { get; private set; } = string.Empty;
 
     /// <summary>Gets where the body begins.</summary>
-    internal int BodyStart { get; private set; }
+    public int BodyStart { get; private set; }
 
     /// <summary>Gets whether the sender asked for no reply.</summary>
-    internal bool NoReplyExpected => (Flags & DBusProtocol.NoReplyExpected) != 0;
-
-    /// <summary>Returns the buffer, once; only the message's one owner disposes it.</summary>
-    public void Dispose()
-    {
-        if (_buffer.Length == 0)
-        {
-            return;
-        }
-
-        ArrayPool<byte>.Shared.Return(_buffer);
-        _buffer = [];
-    }
+    public bool NoReplyExpected => (Flags & DBusProtocol.NoReplyExpected) != 0;
 
     /// <summary>Reads the header of a message received whole.</summary>
     /// <param name="buffer">The rented buffer that holds it; the message owns it, and returns it even when the header is bad.</param>
     /// <param name="length">The bytes of the message.</param>
     /// <returns>The message.</returns>
-    internal static DBusMessage Read(byte[] buffer, int length)
+    public static DBusMessage Read(byte[] buffer, int length)
     {
         ArgumentNullException.ThrowIfNull(buffer);
         var message = new DBusMessage(buffer, length);
@@ -106,9 +94,21 @@ internal sealed class DBusMessage : IDisposable
         }
     }
 
+    /// <summary>Returns the buffer, once; only the message's one owner disposes it.</summary>
+    public void Dispose()
+    {
+        if (_buffer.Length == 0)
+        {
+            return;
+        }
+
+        ArrayPool<byte>.Shared.Return(_buffer);
+        _buffer = [];
+    }
+
     /// <summary>Gets a reader at the start of the body.</summary>
     /// <returns>The reader.</returns>
-    internal DBusMessageReader GetBodyReader() => new(_buffer.AsSpan(0, Length), BodyStart, BigEndian);
+    public DBusMessageReader GetBodyReader() => new(_buffer.AsSpan(0, Length), BodyStart, BigEndian);
 
     /// <summary>Reads the serial and the header fields, and finds where the body begins.</summary>
     /// <exception cref="InvalidDataException">The header is of an unknown version or runs past the end of the message.</exception>

@@ -10,10 +10,10 @@ namespace HyperPresentation.Platform.Linux.DBus;
 /// Reads D-Bus server addresses, such as <c>unix:path=/run/user/1000/bus</c>: a list split by semicolons, each a transport and its
 /// keys, with values escaped as in a URI. Only Unix sockets are read, by path or abstract name, which is how every Linux bus listens.
 /// </summary>
-internal static class DBusAddress
+public static class DBusAddress
 {
     /// <summary>The environment variable that holds the session bus address.</summary>
-    internal const string SessionVariable = "DBUS_SESSION_BUS_ADDRESS";
+    public static readonly string SessionVariable = "DBUS_SESSION_BUS_ADDRESS";
 
     /// <summary>The start of an address on a Unix socket.</summary>
     private const string UnixTransport = "unix:";
@@ -26,7 +26,7 @@ internal static class DBusAddress
 
     /// <summary>Gets the session bus address as the environment gives it now.</summary>
     /// <returns>The address, or <see langword="null"/> when there is no session bus.</returns>
-    internal static string? Session()
+    public static string? Session()
     {
         var address = Environment.GetEnvironmentVariable(SessionVariable);
         return string.IsNullOrEmpty(address) ? null : address;
@@ -35,7 +35,7 @@ internal static class DBusAddress
     /// <summary>Gets the sockets an address names, in the order to try them.</summary>
     /// <param name="address">The address.</param>
     /// <returns>The sockets; empty when the address names none.</returns>
-    internal static List<UnixDomainSocketEndPoint> EndPoints(string address)
+    public static List<UnixDomainSocketEndPoint> EndPoints(string address)
     {
         ArgumentNullException.ThrowIfNull(address);
         var found = new List<UnixDomainSocketEndPoint>();
@@ -53,7 +53,7 @@ internal static class DBusAddress
     /// <summary>Gets the socket one entry of an address names.</summary>
     /// <param name="entry">The entry, such as <c>unix:abstract=/tmp/dbus-1,guid=…</c>.</param>
     /// <returns>The socket, or <see langword="null"/> when the entry is not a Unix socket with a path or an abstract name.</returns>
-    internal static UnixDomainSocketEndPoint? EndPointOf(string entry)
+    public static UnixDomainSocketEndPoint? EndPointOf(string entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
         if (!entry.StartsWith(UnixTransport, StringComparison.Ordinal))

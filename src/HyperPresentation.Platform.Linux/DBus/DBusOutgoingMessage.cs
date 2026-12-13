@@ -11,7 +11,7 @@ namespace HyperPresentation.Platform.Linux.DBus;
 
 /// <summary>A message written and waiting to be sent, in the buffer its writer rented; sending it, or dropping it, returns the buffer.</summary>
 [DebuggerDisplay("DBusOutgoingMessage: {Length} bytes")]
-internal sealed class DBusOutgoingMessage : IDisposable
+public sealed class DBusOutgoingMessage : IDisposable
 {
     /// <summary>The rented buffer; empty once returned.</summary>
     private byte[] _buffer;
@@ -26,10 +26,10 @@ internal sealed class DBusOutgoingMessage : IDisposable
     }
 
     /// <summary>Gets the bytes of the message.</summary>
-    internal int Length { get; }
+    public int Length { get; }
 
     /// <summary>Gets the message's bytes.</summary>
-    internal ReadOnlyMemory<byte> Bytes => _buffer.AsMemory(0, Length);
+    public ReadOnlyMemory<byte> Bytes => _buffer.AsMemory(0, Length);
 
     /// <summary>Returns the buffer, once; only the message's one owner, the writer loop or whoever drops it, disposes it.</summary>
     public void Dispose()

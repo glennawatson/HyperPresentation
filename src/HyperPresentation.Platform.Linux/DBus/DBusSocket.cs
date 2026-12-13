@@ -16,7 +16,7 @@ namespace HyperPresentation.Platform.Linux.DBus;
 /// and then carries whole messages. Receiving fills one rented buffer and hands each message its own rented buffer.
 /// </summary>
 [DebuggerDisplay("DBusSocket: {_end - _start} bytes buffered")]
-internal sealed class DBusSocket : IDisposable
+public sealed class DBusSocket : IDisposable
 {
     /// <summary>The bytes rented for receiving before the buffer grows.</summary>
     private const int ReceiveCapacity = 4096;
@@ -56,30 +56,21 @@ internal sealed class DBusSocket : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="DBusSocket"/> class.</summary>
     /// <param name="socket">The connected socket.</param>
-    internal DBusSocket(Socket socket) => _socket = socket;
+    public DBusSocket(Socket socket)
+    {
+        ArgumentNullException.ThrowIfNull(socket);
+        _socket = socket;
+    }
 
     /// <summary>Gets the end of a line of the sign-in.</summary>
     private static ReadOnlySpan<byte> LineEnd => "\r\n"u8;
-
-    /// <summary>Closes the socket and returns the receive buffer; only the one reading calls it, once it has stopped.</summary>
-    public void Dispose()
-    {
-        _socket.Dispose();
-        if (_received.Length == 0)
-        {
-            return;
-        }
-
-        ArrayPool<byte>.Shared.Return(_received);
-        _received = [];
-    }
 
     /// <summary>Connects to the first socket of an address that answers.</summary>
     /// <param name="address">The bus address.</param>
     /// <param name="cancellationToken">Stops connecting.</param>
     /// <returns>The connected socket, not yet signed in.</returns>
     /// <exception cref="IOException">The address names no socket, or none answers.</exception>
-    internal static async Task<DBusSocket> ConnectAsync(string address, CancellationToken cancellationToken)
+    public static async Task<DBusSocket> ConnectAsync(string address, CancellationToken cancellationToken)
     {
         var failure = new IOException($"The bus address \"{address}\" names no Unix socket.");
         foreach (var endPoint in DBusAddress.EndPoints(address))
@@ -109,7 +100,7 @@ internal sealed class DBusSocket : IDisposable
     /// <param name="header">The first 16 bytes of the message.</param>
     /// <returns>The length of the header, its padding and the body.</returns>
     /// <exception cref="InvalidDataException">The byte order is unknown or the message is longer than the specification allows.</exception>
-    internal static int MessageLength(ReadOnlySpan<byte> header)
+    public static int MessageLength(ReadOnlySpan<byte> header)
     {
         var bigEndian = header[0] switch
         {
@@ -125,11 +116,24 @@ internal sealed class DBusSocket : IDisposable
         return length <= DBusProtocol.MaxMessageLength ? (int)length : throw new InvalidDataException("The message is longer than D-Bus allows.");
     }
 
+    /// <summary>Closes the socket and returns the receive buffer; only the one reading calls it, once it has stopped.</summary>
+    public void Dispose()
+    {
+        _socket.Dispose();
+        if (_received.Length == 0)
+        {
+            return;
+        }
+
+        ArrayPool<byte>.Shared.Return(_received);
+        _received = [];
+    }
+
     /// <summary>Signs in.</summary>
     /// <param name="cancellationToken">Stops signing in.</param>
     /// <returns>A task that completes once the bus has accepted the sign-in.</returns>
     /// <exception cref="IOException">The bus refused the sign-in or closed the connection.</exception>
-    internal async Task SignInAsync(CancellationToken cancellationToken)
+    public async Task SignInAsync(CancellationToken cancellationToken)
     {
         await SendAsync(SignIn, cancellationToken).ConfigureAwait(false);
         var line = await ReadLineAsync(cancellationToken).ConfigureAwait(false);
@@ -152,7 +156,7 @@ internal sealed class DBusSocket : IDisposable
     /// <returns>The message, or <see langword="null"/> when the bus closed the connection between messages.</returns>
     /// <exception cref="IOException">The bus closed the connection inside a message.</exception>
     /// <exception cref="InvalidDataException">The message is not one D-Bus can send.</exception>
-    internal async Task<DBusMessage?> ReceiveAsync(CancellationToken cancellationToken)
+    public async Task<DBusMessage?> ReceiveAsync(CancellationToken cancellationToken)
     {
         if (!await BufferAsync(DBusProtocol.FixedHeaderLength, cancellationToken).ConfigureAwait(false))
         {
@@ -185,7 +189,7 @@ internal sealed class DBusSocket : IDisposable
     /// <param name="bytes">The bytes.</param>
     /// <param name="cancellationToken">Stops sending.</param>
     /// <returns>A task that completes once every byte is sent.</returns>
-    internal async Task SendAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+    public async Task SendAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
     {
         while (!bytes.IsEmpty)
         {
@@ -196,7 +200,7 @@ internal sealed class DBusSocket : IDisposable
 
     /// <summary>Closes the socket, which ends a receive in progress, and leaves the buffer to the one reading.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void Abort() => _socket.Dispose();
+    public void Abort() => _socket.Dispose();
 
     /// <summary>Reads a 32 bit number in a byte order.</summary>
     /// <param name="bytes">The bytes.</param>

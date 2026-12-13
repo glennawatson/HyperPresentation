@@ -15,7 +15,8 @@ namespace HyperPresentation.Platform.Linux.DBus;
 /// alignment from the body's start. The writer keeps its place inside itself, so it is passed by reference; a copy would lose what
 /// is written.
 /// </summary>
-internal ref struct DBusMessageWriter
+[System.Diagnostics.DebuggerDisplay("DBusMessageWriter: {_length} bytes")]
+public ref struct DBusMessageWriter
 {
     /// <summary>The bytes rented for a message before it grows.</summary>
     private const int InitialCapacity = 256;
@@ -81,7 +82,7 @@ internal ref struct DBusMessageWriter
     /// <param name="member">The method.</param>
     /// <param name="signature">The signature of the arguments, or <see langword="null"/> when there are none.</param>
     /// <returns>The writer, ready for the arguments.</returns>
-    internal static DBusMessageWriter MethodCall(string? destination, string path, string interfaceName, string member, string? signature)
+    public static DBusMessageWriter MethodCall(string? destination, string path, string interfaceName, string member, string? signature)
     {
         var writer = new DBusMessageWriter(DBusMessageType.MethodCall, 0);
         var fields = writer.WriteArrayStart(DBusProtocol.StructAlignment);
@@ -100,7 +101,7 @@ internal ref struct DBusMessageWriter
     /// <param name="member">The signal's name.</param>
     /// <param name="signature">The signature of the arguments, or <see langword="null"/> when there are none.</param>
     /// <returns>The writer, ready for the arguments.</returns>
-    internal static DBusMessageWriter Signal(string path, string interfaceName, string member, string? signature)
+    public static DBusMessageWriter Signal(string path, string interfaceName, string member, string? signature)
     {
         var writer = new DBusMessageWriter(DBusMessageType.Signal, DBusProtocol.NoReplyExpected);
         var fields = writer.WriteArrayStart(DBusProtocol.StructAlignment);
@@ -116,7 +117,7 @@ internal ref struct DBusMessageWriter
     /// <param name="call">The call answered.</param>
     /// <param name="signature">The signature of the results, or <see langword="null"/> when there are none.</param>
     /// <returns>The writer, ready for the results.</returns>
-    internal static DBusMessageWriter Reply(DBusMessage call, string? signature)
+    public static DBusMessageWriter Reply(DBusMessage call, string? signature)
     {
         ArgumentNullException.ThrowIfNull(call);
         var writer = new DBusMessageWriter(DBusMessageType.MethodReturn, DBusProtocol.NoReplyExpected);
@@ -132,7 +133,7 @@ internal ref struct DBusMessageWriter
     /// <param name="errorName">The name of the error.</param>
     /// <param name="text">What went wrong, for people to read.</param>
     /// <returns>The writer, with the message written.</returns>
-    internal static DBusMessageWriter Error(DBusMessage call, string errorName, string text)
+    public static DBusMessageWriter Error(DBusMessage call, string errorName, string text)
     {
         ArgumentNullException.ThrowIfNull(call);
         var writer = new DBusMessageWriter(DBusMessageType.Error, DBusProtocol.NoReplyExpected);
@@ -146,7 +147,7 @@ internal ref struct DBusMessageWriter
     }
 
     /// <summary>Returns the buffer unless the message was made from it.</summary>
-    internal void Dispose()
+    public void Dispose()
     {
         if (_buffer.Length > 0)
         {
@@ -159,7 +160,7 @@ internal ref struct DBusMessageWriter
 
     /// <summary>Fills in the body's length and hands the buffer to the message.</summary>
     /// <returns>The message, which returns the buffer once sent.</returns>
-    internal DBusOutgoingMessage CreateMessage()
+    public DBusOutgoingMessage CreateMessage()
     {
         BinaryPrimitives.WriteUInt32LittleEndian(_buffer.AsSpan(DBusProtocol.BodyLengthOffset), (uint)(_length - _bodyStart));
         var message = new DBusOutgoingMessage(_buffer, _length);
@@ -170,7 +171,7 @@ internal ref struct DBusMessageWriter
 
     /// <summary>Writes a byte.</summary>
     /// <param name="value">The byte.</param>
-    internal void WriteByte(byte value)
+    public void WriteByte(byte value)
     {
         Reserve(1);
         _buffer[_length] = value;
@@ -180,11 +181,11 @@ internal ref struct DBusMessageWriter
     /// <summary>Writes a boolean, which D-Bus carries as a 32 bit number.</summary>
     /// <param name="value">The boolean.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void WriteBool(bool value) => WriteUInt32(value ? 1U : 0U);
+    public void WriteBool(bool value) => WriteUInt32(value ? 1U : 0U);
 
     /// <summary>Writes a signed 16 bit number.</summary>
     /// <param name="value">The number.</param>
-    internal void WriteInt16(short value)
+    public void WriteInt16(short value)
     {
         Align(DBusProtocol.ShortAlignment);
         Reserve(sizeof(short));
@@ -194,7 +195,7 @@ internal ref struct DBusMessageWriter
 
     /// <summary>Writes a signed 32 bit number.</summary>
     /// <param name="value">The number.</param>
-    internal void WriteInt32(int value)
+    public void WriteInt32(int value)
     {
         Align(DBusProtocol.IntAlignment);
         Reserve(sizeof(int));
@@ -204,7 +205,7 @@ internal ref struct DBusMessageWriter
 
     /// <summary>Writes an unsigned 32 bit number.</summary>
     /// <param name="value">The number.</param>
-    internal void WriteUInt32(uint value)
+    public void WriteUInt32(uint value)
     {
         Align(DBusProtocol.IntAlignment);
         Reserve(sizeof(uint));
@@ -214,7 +215,7 @@ internal ref struct DBusMessageWriter
 
     /// <summary>Writes a double.</summary>
     /// <param name="value">The number.</param>
-    internal void WriteDouble(double value)
+    public void WriteDouble(double value)
     {
         Align(DBusProtocol.StructAlignment);
         Reserve(sizeof(double));
@@ -224,7 +225,7 @@ internal ref struct DBusMessageWriter
 
     /// <summary>Writes a string: its length in UTF-8 bytes, the bytes and a terminating zero.</summary>
     /// <param name="value">The string.</param>
-    internal void WriteString(string value)
+    public void WriteString(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
         Align(DBusProtocol.IntAlignment);
@@ -239,7 +240,7 @@ internal ref struct DBusMessageWriter
 
     /// <summary>Writes a string already in UTF-8.</summary>
     /// <param name="value">The string's bytes.</param>
-    internal void WriteString(ReadOnlySpan<byte> value)
+    public void WriteString(ReadOnlySpan<byte> value)
     {
         Align(DBusProtocol.IntAlignment);
         Reserve(sizeof(uint) + value.Length + Terminator);
@@ -254,11 +255,11 @@ internal ref struct DBusMessageWriter
     /// <summary>Writes an object path, which D-Bus carries as a string.</summary>
     /// <param name="path">The path.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void WriteObjectPath(string path) => WriteString(path);
+    public void WriteObjectPath(string path) => WriteString(path);
 
     /// <summary>Writes a signature: its length in one byte, its ASCII characters and a terminating zero.</summary>
     /// <param name="signature">The signature.</param>
-    internal void WriteSignature(string signature)
+    public void WriteSignature(string signature)
     {
         ArgumentNullException.ThrowIfNull(signature);
         Reserve(1 + signature.Length + Terminator);
@@ -271,7 +272,7 @@ internal ref struct DBusMessageWriter
 
     /// <summary>Writes a variant that holds a string.</summary>
     /// <param name="value">The string.</param>
-    internal void WriteVariantString(string value)
+    public void WriteVariantString(string value)
     {
         WriteSignature(StringVariant);
         WriteString(value);
@@ -279,7 +280,7 @@ internal ref struct DBusMessageWriter
 
     /// <summary>Writes a variant that holds a signed 32 bit number.</summary>
     /// <param name="value">The number.</param>
-    internal void WriteVariantInt32(int value)
+    public void WriteVariantInt32(int value)
     {
         WriteSignature(Int32Variant);
         WriteInt32(value);
@@ -287,7 +288,7 @@ internal ref struct DBusMessageWriter
 
     /// <summary>Writes a variant that holds a boolean.</summary>
     /// <param name="value">The boolean.</param>
-    internal void WriteVariantBool(bool value)
+    public void WriteVariantBool(bool value)
     {
         WriteSignature(BoolVariant);
         WriteBool(value);
@@ -295,7 +296,7 @@ internal ref struct DBusMessageWriter
 
     /// <summary>Writes a variant that holds an array of bytes.</summary>
     /// <param name="value">The bytes.</param>
-    internal void WriteVariantBytes(ReadOnlySpan<byte> value)
+    public void WriteVariantBytes(ReadOnlySpan<byte> value)
     {
         WriteSignature(BytesVariant);
         var start = WriteArrayStart(1);
@@ -307,7 +308,7 @@ internal ref struct DBusMessageWriter
 
     /// <summary>Writes an array of unsigned 32 bit numbers.</summary>
     /// <param name="values">The numbers.</param>
-    internal void WriteUInt32Array(ReadOnlySpan<uint> values)
+    public void WriteUInt32Array(ReadOnlySpan<uint> values)
     {
         var start = WriteArrayStart(DBusProtocol.IntAlignment);
         foreach (var value in values)
@@ -320,7 +321,7 @@ internal ref struct DBusMessageWriter
 
     /// <summary>Writes an array of strings.</summary>
     /// <param name="values">The strings.</param>
-    internal void WriteStringArray(IReadOnlyList<string> values)
+    public void WriteStringArray(IReadOnlyList<string> values)
     {
         ArgumentNullException.ThrowIfNull(values);
         var start = WriteArrayStart(DBusProtocol.IntAlignment);
@@ -334,12 +335,12 @@ internal ref struct DBusMessageWriter
 
     /// <summary>Starts a structure, which begins on an 8 byte boundary.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void WriteStructureStart() => Align(DBusProtocol.StructAlignment);
+    public void WriteStructureStart() => Align(DBusProtocol.StructAlignment);
 
     /// <summary>Starts an array: a place for its length, then the padding that aligns its first item.</summary>
     /// <param name="itemAlignment">The alignment of the array's items.</param>
     /// <returns>Where the array begins, for <see cref="WriteArrayEnd"/>.</returns>
-    internal DBusArrayStart WriteArrayStart(int itemAlignment)
+    public DBusArrayStart WriteArrayStart(int itemAlignment)
     {
         Align(DBusProtocol.IntAlignment);
         var lengthOffset = _length;
@@ -351,22 +352,22 @@ internal ref struct DBusMessageWriter
     /// <summary>Ends an array by filling in its length, which counts its items and not the padding before the first.</summary>
     /// <param name="start">Where the array begins.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void WriteArrayEnd(DBusArrayStart start) =>
+    public void WriteArrayEnd(DBusArrayStart start) =>
         BinaryPrimitives.WriteUInt32LittleEndian(_buffer.AsSpan(start.LengthOffset), (uint)(_length - start.ItemsStart));
 
     /// <summary>Starts a dictionary, an array of entries.</summary>
     /// <returns>Where the dictionary begins.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal DBusArrayStart WriteDictionaryStart() => WriteArrayStart(DBusProtocol.StructAlignment);
+    public DBusArrayStart WriteDictionaryStart() => WriteArrayStart(DBusProtocol.StructAlignment);
 
     /// <summary>Starts an entry of a dictionary, which begins on an 8 byte boundary as a structure does.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void WriteDictionaryEntryStart() => WriteStructureStart();
+    public void WriteDictionaryEntryStart() => WriteStructureStart();
 
     /// <summary>Ends a dictionary.</summary>
     /// <param name="start">Where the dictionary begins.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void WriteDictionaryEnd(DBusArrayStart start) => WriteArrayEnd(start);
+    public void WriteDictionaryEnd(DBusArrayStart start) => WriteArrayEnd(start);
 
     /// <summary>Writes the fields every reply has: the serial it answers and, when known, the caller as its destination.</summary>
     /// <param name="call">The call answered.</param>

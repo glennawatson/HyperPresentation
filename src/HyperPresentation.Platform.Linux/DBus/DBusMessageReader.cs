@@ -13,7 +13,8 @@ namespace HyperPresentation.Platform.Linux.DBus;
 /// runs past the end of the message, or a signature that names no type, throws <see cref="InvalidDataException"/>. The reader keeps
 /// its place inside itself, so it is passed by reference.
 /// </summary>
-internal ref struct DBusMessageReader
+[System.Diagnostics.DebuggerDisplay("DBusMessageReader: at {_position}")]
+public ref struct DBusMessageReader
 {
     /// <summary>The deepest variants may nest, from the specification.</summary>
     private const int MaxVariantDepth = 64;
@@ -49,7 +50,7 @@ internal ref struct DBusMessageReader
     /// <param name="message">The whole message, so alignment counts from its start.</param>
     /// <param name="position">Where reading begins.</param>
     /// <param name="bigEndian">Whether the message's numbers are big-endian.</param>
-    internal DBusMessageReader(ReadOnlySpan<byte> message, int position, bool bigEndian)
+    public DBusMessageReader(ReadOnlySpan<byte> message, int position, bool bigEndian)
     {
         _message = message;
         _position = position;
@@ -58,24 +59,24 @@ internal ref struct DBusMessageReader
     }
 
     /// <summary>Gets the place of the next value, from the start of the message.</summary>
-    internal readonly int Position => _position;
+    public readonly int Position => _position;
 
     /// <summary>Moves to the start of a structure or dictionary entry, which begins on an 8 byte boundary.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void AlignStruct() => Align(DBusProtocol.StructAlignment);
+    public void AlignStruct() => Align(DBusProtocol.StructAlignment);
 
     /// <summary>Reads a byte.</summary>
     /// <returns>The byte.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal byte ReadByte() => Take(1)[0];
+    public byte ReadByte() => Take(1)[0];
 
     /// <summary>Reads a boolean, which D-Bus carries as a 32 bit number.</summary>
     /// <returns>The boolean.</returns>
-    internal bool ReadBool() => ReadUInt32() != 0;
+    public bool ReadBool() => ReadUInt32() != 0;
 
     /// <summary>Reads a signed 16 bit number.</summary>
     /// <returns>The number.</returns>
-    internal short ReadInt16()
+    public short ReadInt16()
     {
         Align(DBusProtocol.ShortAlignment);
         var bytes = Take(sizeof(short));
@@ -84,7 +85,7 @@ internal ref struct DBusMessageReader
 
     /// <summary>Reads a signed 32 bit number.</summary>
     /// <returns>The number.</returns>
-    internal int ReadInt32()
+    public int ReadInt32()
     {
         Align(DBusProtocol.IntAlignment);
         var bytes = Take(sizeof(int));
@@ -93,7 +94,7 @@ internal ref struct DBusMessageReader
 
     /// <summary>Reads an unsigned 32 bit number.</summary>
     /// <returns>The number.</returns>
-    internal uint ReadUInt32()
+    public uint ReadUInt32()
     {
         Align(DBusProtocol.IntAlignment);
         var bytes = Take(sizeof(uint));
@@ -102,7 +103,7 @@ internal ref struct DBusMessageReader
 
     /// <summary>Reads a double.</summary>
     /// <returns>The number.</returns>
-    internal double ReadDouble()
+    public double ReadDouble()
     {
         Align(DBusProtocol.StructAlignment);
         var bytes = Take(sizeof(double));
@@ -112,23 +113,23 @@ internal ref struct DBusMessageReader
     /// <summary>Reads a string.</summary>
     /// <returns>The string.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal string ReadString() => Encoding.UTF8.GetString(ReadStringBytes());
+    public string ReadString() => Encoding.UTF8.GetString(ReadStringBytes());
 
     /// <summary>Reads an object path, which D-Bus carries as a string.</summary>
     /// <returns>The path.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal string ReadObjectPath() => ReadString();
+    public string ReadObjectPath() => ReadString();
 
     /// <summary>Reads a signature.</summary>
     /// <returns>The signature.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal string ReadSignature() => Encoding.ASCII.GetString(ReadSignatureBytes());
+    public string ReadSignature() => Encoding.ASCII.GetString(ReadSignatureBytes());
 
     /// <summary>Reads the start of an array and moves to its first item.</summary>
     /// <param name="itemAlignment">The alignment of the array's items.</param>
     /// <returns>Where the array ends, for <see cref="HasNext"/>.</returns>
     /// <exception cref="InvalidDataException">The array runs past the end of the message.</exception>
-    internal int ReadArrayStart(int itemAlignment)
+    public int ReadArrayStart(int itemAlignment)
     {
         var length = ReadLength();
         Align(itemAlignment);
@@ -139,23 +140,23 @@ internal ref struct DBusMessageReader
     /// <summary>Reads the start of a dictionary, an array of entries.</summary>
     /// <returns>Where the dictionary ends.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal int ReadDictionaryStart() => ReadArrayStart(DBusProtocol.StructAlignment);
+    public int ReadDictionaryStart() => ReadArrayStart(DBusProtocol.StructAlignment);
 
     /// <summary>Gets whether an array has another item.</summary>
     /// <param name="end">Where the array ends.</param>
     /// <returns><see langword="true"/> while there are items left.</returns>
-    internal readonly bool HasNext(int end) => _position < end;
+    public readonly bool HasNext(int end) => _position < end;
 
     /// <summary>Reads a variant that must hold a boolean.</summary>
     /// <returns>The boolean.</returns>
     /// <exception cref="InvalidDataException">The variant holds another type.</exception>
-    internal bool ReadVariantBool() =>
+    public bool ReadVariantBool() =>
         ReadSignature() == BoolVariant ? ReadBool() : throw new InvalidDataException("The variant does not hold a boolean.");
 
     /// <summary>Passes over one value of a type, whatever it holds.</summary>
     /// <param name="signature">The value's signature: exactly one complete type.</param>
     /// <exception cref="InvalidDataException">The signature is not one type, or the value runs past the end of the message.</exception>
-    internal void SkipValue(string signature)
+    public void SkipValue(string signature)
     {
         ArgumentNullException.ThrowIfNull(signature);
         var index = 0;

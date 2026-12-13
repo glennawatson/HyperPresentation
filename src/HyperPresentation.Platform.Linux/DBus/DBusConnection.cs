@@ -15,7 +15,7 @@ namespace HyperPresentation.Platform.Linux.DBus;
 /// still waiting and ends the subscriptions, with an <see cref="IOException"/>.
 /// </summary>
 [DebuggerDisplay("DBusConnection: {UniqueName}")]
-internal sealed class DBusConnection : IDisposable
+public sealed class DBusConnection : IDisposable
 {
     /// <summary>The bus method that gives a new connection its unique name.</summary>
     private const string HelloMethod = "Hello";
@@ -58,14 +58,14 @@ internal sealed class DBusConnection : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="DBusConnection"/> class.</summary>
     /// <param name="address">The bus address, such as <c>unix:path=/run/user/1000/bus</c>.</param>
-    internal DBusConnection(string address)
+    public DBusConnection(string address)
     {
         ArgumentNullException.ThrowIfNull(address);
         _address = address;
     }
 
     /// <summary>Gets the unique name the bus gave the connection, once connected.</summary>
-    internal string? UniqueName { get; private set; }
+    public string? UniqueName { get; private set; }
 
     /// <summary>Closes the connection.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -75,7 +75,7 @@ internal sealed class DBusConnection : IDisposable
     /// <param name="cancellationToken">Stops connecting.</param>
     /// <returns>A task that completes once the connection has its unique name.</returns>
     /// <exception cref="IOException">The bus cannot be reached, refuses the sign-in or closes the connection.</exception>
-    internal async Task ConnectAsync(CancellationToken cancellationToken)
+    public async Task ConnectAsync(CancellationToken cancellationToken)
     {
         var socket = await DBusSocket.ConnectAsync(_address, cancellationToken).ConfigureAwait(false);
         try
@@ -104,7 +104,7 @@ internal sealed class DBusConnection : IDisposable
     /// <returns>The reply, which the caller disposes.</returns>
     /// <exception cref="DBusErrorException">The call was answered with an error.</exception>
     /// <exception cref="IOException">The connection closed before the reply came.</exception>
-    internal Task<DBusMessage> CallAsync(DBusOutgoingMessage call, CancellationToken cancellationToken)
+    public Task<DBusMessage> CallAsync(DBusOutgoingMessage call, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(call);
         var serial = NextSerial();
@@ -134,7 +134,7 @@ internal sealed class DBusConnection : IDisposable
     /// <param name="read">Reads the result from the reply, which is disposed after.</param>
     /// <param name="cancellationToken">Stops waiting.</param>
     /// <returns>The result.</returns>
-    internal async Task<T> CallAsync<T>(DBusOutgoingMessage call, Func<DBusMessage, T> read, CancellationToken cancellationToken)
+    public async Task<T> CallAsync<T>(DBusOutgoingMessage call, Func<DBusMessage, T> read, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(read);
         using var reply = await CallAsync(call, cancellationToken).ConfigureAwait(false);
@@ -144,7 +144,7 @@ internal sealed class DBusConnection : IDisposable
     /// <summary>Sends a message that needs no reply, such as a signal or the reply to a call.</summary>
     /// <param name="message">The message, which is sent and then returned to the pool.</param>
     /// <returns><see langword="false"/> when the connection is closed and the message was dropped.</returns>
-    internal bool TrySend(DBusOutgoingMessage message)
+    public bool TrySend(DBusOutgoingMessage message)
     {
         ArgumentNullException.ThrowIfNull(message);
         message.SetSerial(NextSerial());
@@ -155,7 +155,7 @@ internal sealed class DBusConnection : IDisposable
     /// <param name="path">The object path.</param>
     /// <param name="childPaths">Whether calls to the paths under it come to the handler too.</param>
     /// <param name="handle">Answers one call before it returns.</param>
-    internal void AddMethodHandler(string path, bool childPaths, Action<DBusRequest> handle)
+    public void AddMethodHandler(string path, bool childPaths, Action<DBusRequest> handle)
     {
         var handler = new DBusMethodHandler(path, childPaths, handle);
         lock (_gate)
@@ -171,7 +171,7 @@ internal sealed class DBusConnection : IDisposable
     /// <param name="cancellationToken">Stops asking.</param>
     /// <returns>The subscription, which stops the signals when disposed.</returns>
     /// <exception cref="IOException">The connection is closed.</exception>
-    internal async Task<DBusSignalSubscription> SubscribeAsync(DBusMatchRule rule, Action<DBusMessage> received, Action<Exception> ended, CancellationToken cancellationToken)
+    public async Task<DBusSignalSubscription> SubscribeAsync(DBusMatchRule rule, Action<DBusMessage> received, Action<Exception> ended, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(rule);
         var subscription = new DBusSignalSubscription(this, rule, received, ended);

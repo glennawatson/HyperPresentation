@@ -4,9 +4,40 @@
 
 namespace HyperPresentation.Platform.Linux.DBus;
 
-/// <summary>The numbers and names of the D-Bus wire protocol, from the D-Bus specification.</summary>
-internal static class DBusProtocol
+/// <summary>
+/// The numbers and names of the D-Bus wire protocol, from the D-Bus specification. The names of the bus, its errors and its standard
+/// interfaces are public; the layout of a header is the message reader's and writer's own, and stays constant for their
+/// <see langword="case"/> labels.
+/// </summary>
+public static class DBusProtocol
 {
+    /// <summary>The name of the bus itself.</summary>
+    public static readonly string BusName = "org.freedesktop.DBus";
+
+    /// <summary>The object path of the bus itself.</summary>
+    public static readonly string BusPath = "/org/freedesktop/DBus";
+
+    /// <summary>The interface of the bus itself.</summary>
+    public static readonly string BusInterface = "org.freedesktop.DBus";
+
+    /// <summary>The interface that describes an object.</summary>
+    public static readonly string IntrospectableInterface = "org.freedesktop.DBus.Introspectable";
+
+    /// <summary>The method that describes an object.</summary>
+    public static readonly string IntrospectMethod = "Introspect";
+
+    /// <summary>The error for a method an object does not have.</summary>
+    public static readonly string UnknownMethodError = "org.freedesktop.DBus.Error.UnknownMethod";
+
+    /// <summary>The error for an object that does not exist.</summary>
+    public static readonly string UnknownObjectError = "org.freedesktop.DBus.Error.UnknownObject";
+
+    /// <summary>The error for a call that failed.</summary>
+    public static readonly string FailedError = "org.freedesktop.DBus.Error.Failed";
+
+    /// <summary>The signature of a body that is one string.</summary>
+    public static readonly string StringSignature = "s";
+
     /// <summary>The first byte of a message whose numbers are little-endian.</summary>
     internal const byte LittleEndian = (byte)'l';
 
@@ -69,31 +100,4 @@ internal static class DBusProtocol
 
     /// <summary>The header field that holds the signature of the body.</summary>
     internal const byte SignatureField = 8;
-
-    /// <summary>The name of the bus itself.</summary>
-    internal const string BusName = "org.freedesktop.DBus";
-
-    /// <summary>The object path of the bus itself.</summary>
-    internal const string BusPath = "/org/freedesktop/DBus";
-
-    /// <summary>The interface of the bus itself.</summary>
-    internal const string BusInterface = "org.freedesktop.DBus";
-
-    /// <summary>The interface that describes an object.</summary>
-    internal const string IntrospectableInterface = "org.freedesktop.DBus.Introspectable";
-
-    /// <summary>The method that describes an object.</summary>
-    internal const string IntrospectMethod = "Introspect";
-
-    /// <summary>The error for a method an object does not have.</summary>
-    internal const string UnknownMethodError = "org.freedesktop.DBus.Error.UnknownMethod";
-
-    /// <summary>The error for an object that does not exist.</summary>
-    internal const string UnknownObjectError = "org.freedesktop.DBus.Error.UnknownObject";
-
-    /// <summary>The error for a call that failed.</summary>
-    internal const string FailedError = "org.freedesktop.DBus.Error.Failed";
-
-    /// <summary>The signature of a body that is one string.</summary>
-    internal const string StringSignature = "s";
 }
