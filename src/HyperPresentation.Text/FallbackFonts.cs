@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
+using HyperPresentation.Text.Fonts;
 
 namespace HyperPresentation.Text;
 
@@ -204,21 +205,27 @@ internal sealed class FallbackFonts
         return sorted;
     }
 
-    /// <summary>Opens the first face of a font file that has a character.</summary>
+    /// <summary>
+    /// Opens the first face of a font file that has a character. Whether a face has it is read from the file's directory and
+    /// 'cmap' table, so the whole file is read only for the face that is kept.
+    /// </summary>
     /// <param name="path">The font file.</param>
     /// <param name="rune">The character.</param>
     /// <returns>The face, or <see langword="null"/> when the file cannot be read or no face tried has the character.</returns>
     private static FontFace? OpenFor(string path, Rune rune)
     {
-        byte[] bytes;
         try
         {
-            if (new FileInfo(path).Length > LargestFile)
+            using var file = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read, FileOptions.RandomAccess);
+            var length = RandomAccess.GetLength(file);
+            var face = length > LargestFile ? -1 : SfntFileCmap.FaceWith(file, rune, FacesPerFile);
+            if (face < 0)
             {
                 return null;
             }
 
-            bytes = File.ReadAllBytes(path);
+            var bytes = new byte[length];
+            return SfntFileCmap.Read(file, bytes, 0) == bytes.Length && FontFace.Open(bytes, face) is { } font && font.Has(rune) ? font : null;
         }
         catch (IOException)
         {
@@ -228,22 +235,6 @@ internal sealed class FallbackFonts
         {
             return null;
         }
-
-        // A file past its last face does not open, which ends the loop for a single font after its one face.
-        for (var index = 0; index < FacesPerFile; index++)
-        {
-            if (index >= FontFace.FaceCount(bytes) || FontFace.Open(bytes, index) is not { } font)
-            {
-                return null;
-            }
-
-            if (font.Has(rune))
-            {
-                return font;
-            }
-        }
-
-        return null;
     }
 
     /// <summary>Finds the font that ships with the app for a character, when no installed font has it, and keeps it.</summary>
