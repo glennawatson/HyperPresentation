@@ -64,6 +64,31 @@ public sealed class BindingRuntimeTests
         await Assert.That(failures.Count).IsEqualTo(afterRun + 1);
     }
 
+    /// <summary>Verifies that with no command a button is disabled but a menu item keeps the state its layout gives it, and a command decides for both.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task NoCommand_DisablesButtonsButLeavesMenuItems()
+    {
+        using var button = new Button();
+        using var item = new MenuItem { IsEnabled = true };
+        using var heading = new MenuItem { IsEnabled = false };
+        using var buttonLink = new CommandLink(button, static _ => { });
+        using var itemLink = new CommandLink(item, static _ => { });
+        using var headingLink = new CommandLink(heading, static _ => { });
+
+        buttonLink.Follow(null);
+        itemLink.Follow(null);
+        headingLink.Follow(null);
+        var states = new[] { button.IsEnabled, item.IsEnabled, heading.IsEnabled };
+        var command = new FaultyCommand();
+        itemLink.Follow(command);
+        headingLink.Follow(command);
+
+        await Assert.That(states).IsEquivalentTo([false, true, false], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(item.IsEnabled).IsTrue();
+        await Assert.That(heading.IsEnabled).IsTrue();
+    }
+
     /// <summary>Verifies that a content view that fails to build is reported and shows nothing, and the slot shows its root otherwise.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

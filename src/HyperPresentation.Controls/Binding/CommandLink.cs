@@ -87,9 +87,17 @@ public sealed class CommandLink : IDisposable
         }
     }
 
-    /// <summary>Enables the element while the command can run, and disables it while there is no command.</summary>
+    /// <summary>
+    /// Enables the element while the command can run, and disables it while there is no command. A menu item with no command, such
+    /// as a submenu's title or an entry of a menu built from view models that runs nothing, keeps the state its layout gives it.
+    /// </summary>
     public void Refresh()
     {
+        if (Command is null && _element is MenuItem)
+        {
+            return;
+        }
+
         try
         {
             _element.IsEnabled = Command?.CanExecute(Parameter) ?? false;
