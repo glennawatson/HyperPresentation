@@ -51,8 +51,10 @@ public static class MarkAttachment
     /// <param name="subtable">The subtable.</param>
     /// <param name="index">The mark glyph's index.</param>
     /// <returns><see langword="true"/> when the mark was attached.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is not a glyph's index.</exception>
     public static bool Apply(LayoutEngine run, int type, int subtable, int index)
     {
+        GlyphIndex.ThrowIfOutside(run, index);
         var table = run.Table;
         var markCoverage = OtCoverage.IndexOf(table, subtable + FontBytes.U16(table, subtable + MarkCoverageField), run.Buffer.Items[index].Glyph);
         var target = markCoverage < 0 ? -1 : FindTarget(run, type, index);

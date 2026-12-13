@@ -76,8 +76,10 @@ public static class GsubLookups
     /// <param name="index">The glyph's index.</param>
     /// <param name="next">Receives the index to continue from.</param>
     /// <returns><see langword="true"/> when the subtable changed the glyphs.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is not a glyph's index.</exception>
     public static bool Apply(LayoutEngine run, int type, int subtable, int index, out int next)
     {
+        GlyphIndex.ThrowIfOutside(run, index);
         next = index + 1;
         switch (type)
         {

@@ -170,6 +170,7 @@ public sealed class OtLayoutTable
     /// <param name="found">Receives the offsets of the Feature tables; the list is not cleared.</param>
     public void FindFeatures(int langSys, uint tag, List<int> found)
     {
+        ArgumentNullException.ThrowIfNull(found);
         var table = _data.Span;
         var count = FontBytes.U16(table, langSys + FeatureCountOffset);
         for (var i = 0; i < count; i++)
@@ -187,6 +188,7 @@ public sealed class OtLayoutTable
     /// <param name="found">Receives the lookup indexes; the list is not cleared.</param>
     public void FeatureLookups(int feature, List<int> found)
     {
+        ArgumentNullException.ThrowIfNull(found);
         var table = _data.Span;
         var count = FontBytes.U16(table, feature + FeatureLookupCountOffset);
         for (var i = 0; i < count; i++)

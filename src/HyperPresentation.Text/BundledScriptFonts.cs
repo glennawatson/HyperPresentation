@@ -110,8 +110,11 @@ public sealed class BundledScriptFonts
     /// <summary>Opens the font of a range once, and keeps it; a thread that waited for another, or a font that could not be read, gets what was kept.</summary>
     /// <param name="index">The range.</param>
     /// <returns>The font, or <see langword="null"/> when it cannot be read.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> names no range.</exception>
     public FontFace? Read(int index)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Families.Length);
         lock (_gate)
         {
             if (_tried[index])

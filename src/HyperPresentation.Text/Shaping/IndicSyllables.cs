@@ -17,8 +17,11 @@ public static class IndicSyllables
     /// <param name="categories">The categories of the characters.</param>
     /// <param name="start">The first character of the syllable.</param>
     /// <returns>The index after the syllable's last character.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="start"/> is not a character's index.</exception>
     public static int End(ReadOnlySpan<IndicCategory> categories, int start)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(start);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(start, categories.Length);
         if (categories[start] is not (IndicCategory.Consonant or IndicCategory.Vowel))
         {
             return start + 1;
@@ -37,9 +40,13 @@ public static class IndicSyllables
     /// <param name="buffer">The glyphs.</param>
     /// <param name="start">The first glyph of the run.</param>
     /// <returns>The index after the run.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="start"/> is not a glyph's index.</exception>
     public static int RunEnd(GlyphBuffer buffer, int start)
     {
+        ArgumentNullException.ThrowIfNull(buffer);
         var items = buffer.Items;
+        ArgumentOutOfRangeException.ThrowIfNegative(start);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(start, items.Length);
         var end = start + 1;
         while (end < items.Length && items[end].Syllable == items[start].Syllable)
         {
@@ -54,8 +61,14 @@ public static class IndicSyllables
     /// <param name="start">The first glyph of the syllable.</param>
     /// <param name="end">The index after the last glyph.</param>
     /// <returns><see langword="true"/> when the syllable starts with ra and a virama that a joiner does not follow.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="start"/> is negative or after <paramref name="end"/>, or <paramref name="end"/> is past the glyphs.
+    /// </exception>
     public static bool IsRephCandidate(Span<GlyphRecord> items, int start, int end)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(start);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(start, end);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(end, items.Length);
         if (end - start <= RephLength || !IndicData.IsRa(items[start].CodePoint) || (items[start].Flags & GlyphFlags.Consonant) == 0)
         {
             return false;
@@ -69,8 +82,11 @@ public static class IndicSyllables
     /// <param name="chain">The index of the first glyph after the reph candidate.</param>
     /// <param name="end">The index after the syllable.</param>
     /// <returns>The base's index; -1 when the syllable has no consonant, as an independent vowel has none.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="chain"/> is negative, or <paramref name="end"/> is past the glyphs.</exception>
     public static int FindBase(Span<GlyphRecord> items, int chain, int end)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(chain);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(end, items.Length);
         var first = -1;
         var last = -1;
         for (var i = chain; i < end; i++)

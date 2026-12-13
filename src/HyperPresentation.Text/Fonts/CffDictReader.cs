@@ -94,18 +94,22 @@ public ref struct CffDictReader(ReadOnlySpan<byte> dict, Span<double> operands)
     public int Count { get; private set; }
 
     /// <summary>Appends the text of one nibble.</summary>
-    /// <param name="nibble">The nibble.</param>
+    /// <param name="nibble">The nibble; any value that is no digit or sign adds nothing.</param>
     /// <param name="text">The text buffer.</param>
-    /// <param name="length">The text length.</param>
+    /// <param name="length">The text length, within the buffer.</param>
     /// <returns><see langword="true"/> when the nibble ends the number.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="length"/> is outside the buffer.</exception>
     public static bool AppendNibble(int nibble, Span<byte> text, ref int length)
     {
-        if (nibble == NibbleEnd || length + MaxNibbleText > text.Length)
+        ArgumentOutOfRangeException.ThrowIfNegative(length);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, text.Length);
+        if (nibble == NibbleEnd || length > text.Length - MaxNibbleText)
         {
             return true;
         }
 
-        if (nibble < NibblePoint)
+        // Compared unsigned so a negative value counts as no digit rather than writing a character before '0'.
+        if ((uint)nibble < NibblePoint)
         {
             text[length] = (byte)('0' + nibble);
             length++;

@@ -47,8 +47,16 @@ public static class Bidi
     /// <param name="codePoints">The text.</param>
     /// <param name="baseLevel">The paragraph level, 0 or 1.</param>
     /// <param name="levels">Receives the level of each character; as long as <paramref name="codePoints"/>.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="baseLevel"/> is neither 0 nor 1.</exception>
+    /// <exception cref="ArgumentException"><paramref name="levels"/> is shorter than <paramref name="codePoints"/>.</exception>
     public static void ResolveLevels(ReadOnlySpan<int> codePoints, byte baseLevel, Span<byte> levels)
     {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(baseLevel, 1);
+        if (levels.Length < codePoints.Length)
+        {
+            throw new ArgumentException("There must be a level for each character.", nameof(levels));
+        }
+
         var rented = ArrayPool<BidiClass>.Shared.Rent(codePoints.Length + codePoints.Length);
         try
         {

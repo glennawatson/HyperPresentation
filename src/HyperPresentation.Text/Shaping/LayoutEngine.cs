@@ -169,11 +169,17 @@ public sealed class LayoutEngine
     }
 
     /// <summary>Finds the next glyph after an index that the lookup being applied does not ignore.</summary>
-    /// <param name="index">The index to start after.</param>
+    /// <param name="index">The index to start after; a negative one starts at the first glyph.</param>
     /// <returns>The glyph's index, or -1.</returns>
     public int NextUnskipped(int index)
     {
-        for (var j = index + 1; j < Buffer.Count; j++)
+        // Checked before adding one, so the last index an int can hold does not wrap round to the start.
+        if (index >= Buffer.Count - 1)
+        {
+            return -1;
+        }
+
+        for (var j = Math.Max(index + 1, 0); j < Buffer.Count; j++)
         {
             if (!IsSkipped(j))
             {
@@ -185,10 +191,16 @@ public sealed class LayoutEngine
     }
 
     /// <summary>Finds the last glyph before an index that the lookup being applied does not ignore.</summary>
-    /// <param name="index">The index to start before.</param>
+    /// <param name="index">The index to start before; one past the last glyph starts at the last.</param>
     /// <returns>The glyph's index, or -1.</returns>
     public int PreviousUnskipped(int index)
     {
+        // Checked before taking one away, so the most negative int does not wrap round to the end.
+        if (index <= 0)
+        {
+            return -1;
+        }
+
         for (var j = Math.Min(index, Buffer.Count) - 1; j >= 0; j--)
         {
             if (!IsSkipped(j))
@@ -203,8 +215,11 @@ public sealed class LayoutEngine
     /// <summary>Determines whether the lookup being applied ignores a glyph.</summary>
     /// <param name="index">The glyph's index.</param>
     /// <returns><see langword="true"/> when the glyph is skipped.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is not a glyph's index.</exception>
     public bool IsSkipped(int index)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Buffer.Count);
         ref var glyph = ref Buffer.Items[index];
         var glyphClass = glyph.GlyphClass;
         if (((_flags & IgnoreBaseGlyphs) != 0 && glyphClass == BaseClass)

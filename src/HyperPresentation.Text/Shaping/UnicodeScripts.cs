@@ -97,6 +97,7 @@ public static class UnicodeScripts
     /// <returns>The script; a default-model script with the code as its OpenType tag when the code is not one the shaper knows.</returns>
     public static ShapingScript Named(string name)
     {
+        ArgumentNullException.ThrowIfNull(name);
         foreach (var script in Scripts)
         {
             if (script.Name.Equals(name, StringComparison.OrdinalIgnoreCase))

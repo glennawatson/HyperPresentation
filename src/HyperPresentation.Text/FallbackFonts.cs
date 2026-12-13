@@ -89,7 +89,12 @@ public sealed class FallbackFonts
 
     /// <summary>Initializes a new instance of the <see cref="FallbackFonts"/> class that searches some folders.</summary>
     /// <param name="folders">The folders, which may not all exist.</param>
-    public FallbackFonts(string[] folders) => _folders = folders;
+    /// <exception cref="ArgumentNullException"><paramref name="folders"/> is <see langword="null"/>.</exception>
+    public FallbackFonts(string[] folders)
+    {
+        ArgumentNullException.ThrowIfNull(folders);
+        _folders = folders;
+    }
 
     /// <summary>Lists the folders a system keeps fonts in.</summary>
     /// <param name="isWindows">Whether the system is Windows.</param>

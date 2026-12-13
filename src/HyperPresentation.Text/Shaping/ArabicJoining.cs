@@ -91,8 +91,14 @@ public static class ArabicJoining
     /// <summary>Assigns each character of a run the form it takes.</summary>
     /// <param name="codePoints">The characters of the run, in logical order.</param>
     /// <param name="masks">Receives the feature mask of each character: the bit of the form it takes, or zero.</param>
+    /// <exception cref="ArgumentException"><paramref name="masks"/> is shorter than <paramref name="codePoints"/>.</exception>
     public static void AssignForms(ReadOnlySpan<int> codePoints, Span<uint> masks)
     {
+        if (masks.Length < codePoints.Length)
+        {
+            throw new ArgumentException("There must be a mask for each character.", nameof(masks));
+        }
+
         var previous = JoiningType.None;
         var previousIndex = -1;
         for (var i = 0; i < codePoints.Length; i++)

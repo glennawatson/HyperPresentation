@@ -15,6 +15,9 @@ public sealed class GlyphBuffer : IDisposable
     /// <summary>How many times larger the arrays get when they are full.</summary>
     private const int GrowthFactor = 2;
 
+    /// <summary>The most glyphs a new buffer makes room for; a longer run grows it as glyphs are added.</summary>
+    private const int MostInitialRoom = 4096;
+
     /// <summary>The glyphs, in logical order.</summary>
     private GlyphRecord[] _items;
 
@@ -25,8 +28,8 @@ public sealed class GlyphBuffer : IDisposable
     private int _ligatureIds;
 
     /// <summary>Initializes a new instance of the <see cref="GlyphBuffer"/> class.</summary>
-    /// <param name="capacity">The number of glyphs to make room for.</param>
-    public GlyphBuffer(int capacity) => _items = ArrayPool<GlyphRecord>.Shared.Rent(Math.Max(capacity, 1));
+    /// <param name="capacity">The number of glyphs to make room for, up to 4096; the buffer grows past it as glyphs are added.</param>
+    public GlyphBuffer(int capacity) => _items = ArrayPool<GlyphRecord>.Shared.Rent(Math.Clamp(capacity, 1, MostInitialRoom));
 
     /// <summary>Gets the number of glyphs.</summary>
     public int Count { get; private set; }

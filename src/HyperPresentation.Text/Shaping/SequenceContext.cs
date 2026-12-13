@@ -41,6 +41,7 @@ public static class SequenceContext
     /// <param name="index">The index of the first glyph.</param>
     /// <param name="next">Receives the index to continue from.</param>
     /// <returns><see langword="true"/> when a rule matched and its lookups ran.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is not a glyph's index.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool ApplyContext(LayoutEngine run, int subtable, int index, out int next) =>
         Apply(run, subtable, index, chained: false, out next);
@@ -51,6 +52,7 @@ public static class SequenceContext
     /// <param name="index">The index of the first glyph.</param>
     /// <param name="next">Receives the index to continue from.</param>
     /// <returns><see langword="true"/> when a rule matched and its lookups ran.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is not a glyph's index.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool ApplyChain(LayoutEngine run, int subtable, int index, out int next) =>
         Apply(run, subtable, index, chained: true, out next);
@@ -88,6 +90,7 @@ public static class SequenceContext
     /// <returns><see langword="true"/> when a rule matched and its lookups ran.</returns>
     private static bool Apply(LayoutEngine run, int subtable, int index, bool chained, out int next)
     {
+        GlyphIndex.ThrowIfOutside(run, index);
         next = index + 1;
         Span<int> positions = stackalloc int[MaxInput];
         var glyph = run.Buffer.Items[index].Glyph;
