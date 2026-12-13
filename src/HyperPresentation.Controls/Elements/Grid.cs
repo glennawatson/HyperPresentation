@@ -26,4 +26,15 @@ public sealed partial class Grid
         get;
         set => SetLayout(ref field, Math.Clamp(value, 1, MostColumns));
     } = LabelAndField;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether every cell is the same size, as a uniform grid of tiles or buttons: each column as wide as
+    /// the widest child and each row as tall as the tallest, sharing any room left evenly. Otherwise each column fits its widest child,
+    /// each row its tallest, and the last column takes the room left, as a form of labels and fields does.
+    /// </summary>
+    public bool IsUniform
+    {
+        get;
+        set => SetLayout(ref field, value);
+    }
 }

@@ -33,6 +33,9 @@ public interface IElement : IDisposable
     /// <summary>Gets or sets the share of a panel's spare room along its direction the element takes; 0 takes none.</summary>
     double Grow { get; set; }
 
+    /// <summary>Gets or sets the edge of a dock panel the element keeps to; <see cref="DockSide.None"/> takes the room the docked elements leave.</summary>
+    DockSide Dock { get; set; }
+
     /// <summary>Gets or sets the tip shown when the pointer rests on the element; empty for none.</summary>
     string ToolTip { get; set; }
 

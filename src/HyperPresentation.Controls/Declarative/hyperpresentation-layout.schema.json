@@ -416,6 +416,23 @@
             }
           ]
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -460,6 +477,23 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -503,6 +537,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -564,6 +615,23 @@
           "$ref": "#/$defs/signal",
           "description": "The places the user goes back to, by their place in Items."
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -603,6 +671,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -666,6 +751,23 @@
             }
           ],
           "description": "What a click does to the dialog the button is in, after the click is signalled."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "glyph": {
           "oneOf": [
@@ -741,6 +843,23 @@
           "$ref": "#/$defs/signal",
           "description": "The dates the user chooses."
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -812,6 +931,23 @@
             }
           ],
           "description": "The pointer's shape over the canvas, which the content changes as it moves, such as a text beam over text."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -978,6 +1114,23 @@
             }
           ]
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -1025,6 +1178,23 @@
         "checkedChanged": {
           "$ref": "#/$defs/signal",
           "description": "The changes the user makes, with the new value. Changes made from code are not signalled, so a binding never echoes."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -1089,6 +1259,23 @@
         "columns": {
           "$ref": "#/$defs/integer",
           "description": "The number of swatches in a row."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -1191,6 +1378,23 @@
             }
           ]
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -1234,6 +1438,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -1290,6 +1511,23 @@
         "dateChanged": {
           "$ref": "#/$defs/signal",
           "description": "The dates the user chooses."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -1395,6 +1633,23 @@
         "closed": {
           "$ref": "#/$defs/signal",
           "description": "The signal that the dialog closed, by Escape, a button that closes it, or code."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -1505,6 +1760,23 @@
             }
           ]
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -1553,6 +1825,128 @@
         }
       }
     },
+    "DockPanel": {
+      "description": "A panel that docks its children to its edges in order, as a window docks its toolbar, status bar and side panes: each child with a Dock side takes its own height or width along that edge of the room left, and the children with no side share what remains from top to bottom.",
+      "properties": {
+        "contextMenu": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "The elements inside, in order."
+        },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "padding": {
+          "$ref": "#/$defs/number",
+          "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
+        },
+        "spacing": {
+          "$ref": "#/$defs/number",
+          "description": "The space between children in device pixels, or NaN for the look's spacing."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
     "EmptyState": {
       "description": "What a view shows when it has nothing yet, such as no documents open: a large glyph, a title and a line of help, centred in the space, so the empty space reads as calm and intended rather than broken.",
       "properties": {
@@ -1562,6 +1956,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "glyph": {
           "oneOf": [
@@ -1694,6 +2105,23 @@
             }
           ]
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "expandedChanged": {
           "$ref": "#/$defs/signal",
           "description": "The changes the user makes, with the new value."
@@ -1815,6 +2243,23 @@
           "$ref": "#/$defs/integer",
           "description": "The number of columns, from one to sixteen."
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -1826,6 +2271,10 @@
         "isEnabled": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isUniform": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether every cell is the same size, as a uniform grid of tiles or buttons: each column as wide as the widest child and each row as tall as the tallest, sharing any room left evenly. Otherwise each column fits its widest child, each row its tallest, and the last column takes the room left, as a form of labels and fields does."
         },
         "isVisible": {
           "$ref": "#/$defs/flag",
@@ -1920,6 +2369,23 @@
             }
           ]
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -1971,6 +2437,23 @@
         "description": {
           "$ref": "#/$defs/text",
           "description": "What the icon means, for screen readers; an icon without one is passed over as decoration."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "glyph": {
           "oneOf": [
@@ -2042,6 +2525,23 @@
           "$ref": "#/$defs/text",
           "description": "What the picture shows, which screen readers speak; empty marks a picture as decoration."
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -2085,6 +2585,23 @@
         "closed": {
           "$ref": "#/$defs/signal",
           "description": "The signal that the user closed the notice; it hides itself as it closes."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -2154,6 +2671,23 @@
           "$ref": "#/$defs/integer",
           "description": "How many characters wide the spinner is."
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -2209,6 +2743,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -2270,6 +2821,23 @@
         "clicked": {
           "$ref": "#/$defs/signal",
           "description": "The times the link is followed, by pointer, Space or Enter."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -2352,6 +2920,23 @@
         "checkedIndices": {
           "$ref": "#/$defs/binding",
           "description": "The checked rows, in order. Setting them from code signals nothing."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -2470,6 +3055,23 @@
             }
           ]
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -2578,6 +3180,23 @@
               }
             }
           ]
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -2691,6 +3310,23 @@
         "clicked": {
           "$ref": "#/$defs/signal",
           "description": "The presses of a split button's main part."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "glyph": {
           "oneOf": [
@@ -2838,6 +3474,23 @@
         "clicked": {
           "$ref": "#/$defs/signal",
           "description": "The times the item is chosen."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "glyph": {
           "oneOf": [
@@ -3023,6 +3676,23 @@
           "$ref": "#/$defs/number",
           "description": "The level from which the meter shows red, or NaN for never."
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -3083,6 +3753,23 @@
           "$ref": "#/$defs/integer",
           "description": "The digits after the decimal point the value shows with."
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -3138,6 +3825,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -3256,6 +3960,23 @@
           "$ref": "#/$defs/signal",
           "description": "The times the popover closes, by the user or from code."
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -3304,6 +4025,23 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -3347,6 +4085,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -3395,6 +4150,23 @@
         "checkedChanged": {
           "$ref": "#/$defs/signal",
           "description": "The changes the user makes, with the new value; an option the user's choice turns off signals false."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "groupName": {
           "$ref": "#/$defs/text",
@@ -3505,6 +4277,23 @@
             }
           ]
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -3556,6 +4345,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -3674,6 +4480,23 @@
             }
           ]
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -3717,6 +4540,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -3839,6 +4679,23 @@
             }
           ]
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -3882,6 +4739,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -3930,6 +4804,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -3990,6 +4881,23 @@
         "currentSheetChanged": {
           "$ref": "#/$defs/signal",
           "description": "The sheets the user scrolls to."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "fit": {
           "oneOf": [
@@ -4070,6 +4978,23 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -4121,6 +5046,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -4180,6 +5122,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -4244,6 +5203,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -4341,6 +5317,23 @@
               }
             }
           ]
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -4459,6 +5452,23 @@
             }
           ]
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -4502,6 +5512,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -4611,6 +5638,23 @@
               }
             }
           ]
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -4737,6 +5781,23 @@
           "$ref": "#/$defs/signal",
           "description": "Context requests on tab headers, such as right clicks."
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -4804,6 +5865,23 @@
         "columns": {
           "$ref": "#/$defs/strings",
           "description": "The column headings."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -4873,6 +5951,23 @@
           "$ref": "#/$defs/signal",
           "description": "The changes the user makes to a checkable tag, with the new value."
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -4932,6 +6027,23 @@
         "columns": {
           "$ref": "#/$defs/integer",
           "description": "The width of the field in average characters, used when it is measured."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "error": {
           "$ref": "#/$defs/text",
@@ -5021,6 +6133,23 @@
           "$ref": "#/$defs/signal",
           "description": "The tiles the user opens with Enter."
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -5076,6 +6205,23 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -5186,6 +6332,23 @@
             }
           ]
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -5245,6 +6408,23 @@
         "clicked": {
           "$ref": "#/$defs/signal",
           "description": "The presses."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "glyph": {
           "oneOf": [
@@ -5357,6 +6537,23 @@
         "activated": {
           "$ref": "#/$defs/signal",
           "description": "The items the user opens with Enter."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -5471,6 +6668,23 @@
             }
           ]
         },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
@@ -5532,6 +6746,7 @@
                 "DatePicker",
                 "Dialog",
                 "DialogButtons",
+                "DockPanel",
                 "EmptyState",
                 "Expander",
                 "Grid",
@@ -5784,6 +6999,18 @@
           },
           "then": {
             "$ref": "#/$defs/DialogButtons"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "DockPanel"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/DockPanel"
           }
         },
         {

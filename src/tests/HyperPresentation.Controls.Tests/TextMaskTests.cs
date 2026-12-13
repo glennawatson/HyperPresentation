@@ -131,6 +131,7 @@ public sealed class TextMaskTests
         var optional = new TextField { Mask = "99/99" };
         var letters = new TextField { Mask = "LL?-Aa-&C" };
         var escaped = new TextField { Mask = "\\0-0\\" };
+        var any = new TextField { Mask = "&&", Text = "\t\U0001F600ab" };
         letters.MoveCaret(0);
         ElementTextInput.Insert(letters, new('1'));
         var refusedDigit = letters.Text;
@@ -140,6 +141,7 @@ public sealed class TextMaskTests
         letters.Text = "éZ";
         ElementTextInput.Insert(letters, new(0x1F600));
 
+        await Assert.That(any.Text).IsEqualTo("ab");
         await Assert.That(optional.IsMaskComplete).IsTrue();
         await Assert.That(optional.Text).IsEqualTo("__/__");
         await Assert.That(refusedDigit).IsEqualTo("___-__-__");

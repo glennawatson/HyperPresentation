@@ -77,6 +77,13 @@ internal static class ElementWriter
             }
 
             /// <inheritdoc/>
+            public DockSide Dock
+            {
+                get => _elementState.Dock;
+                set => _elementState.Dock = ElementChanges.Layout(this, _elementState.Dock, value);
+            }
+
+            /// <inheritdoc/>
             public string ToolTip
             {
                 get => _elementState.ToolTip;

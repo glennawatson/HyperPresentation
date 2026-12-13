@@ -33,6 +33,9 @@ public sealed class ElementState
     /// <summary>Gets or sets the share of a panel's spare room the element takes.</summary>
     public double Grow { get; set; }
 
+    /// <summary>Gets or sets the edge of a dock panel the element keeps to.</summary>
+    public DockSide Dock { get; set; }
+
     /// <summary>Gets or sets the tip shown when the pointer rests on the element.</summary>
     public string ToolTip { get; set; } = string.Empty;
 

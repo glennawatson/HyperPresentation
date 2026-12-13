@@ -19,6 +19,16 @@ public sealed class ElementCoverageTests
             { "type": "BusyIndicator", "text": "Loading", "isActive": true },
             { "type": "TextField", "kind": "password", "placeholder": "Secret" },
             { "type": "TextField", "kind": "multiLine", "rows": 3, "columns": 30 },
+            { "type": "TextField", "mask": "(000) 000-0000" },
+            { "type": "ShortcutField", "text": "Save shortcut", "placeholder": "Press a shortcut" },
+            {
+              "type": "DockPanel",
+              "children": [
+                { "type": "Label", "text": "Top", "dock": "top" },
+                { "type": "Label", "text": "Side", "dock": "left" },
+                { "type": "Grid", "columns": 3, "isUniform": true, "children": [ { "type": "Button", "text": "1" }, { "type": "Button", "text": "2" } ] }
+              ]
+            },
             { "type": "TextField", "isReadOnly": true, "error": "Use letters only", "suggestions": [ "Reading guide", "Release notes" ] },
             { "type": "TimePicker", "time": "14:30", "minuteStep": 15 },
             { "type": "MenuButton", "text": "Export", "isSplit": true, "glyph": "plus", "children": [ { "type": "MenuItem", "text": "As PDF" } ] },

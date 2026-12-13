@@ -14,6 +14,7 @@ A column of Expander sections of which only one is open at a time: opening one c
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -31,6 +32,7 @@ A person or account shown as a circle: their picture, or without one the initial
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `image` | binding to ImagePixels | The person's picture, or null to show their initials. |
@@ -48,6 +50,7 @@ A small rounded mark with a count or a word, such as "3" unread or "New", in the
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -66,6 +69,7 @@ The trail of places above the one the user is in, outermost first, such as folde
 | Member | Takes | Description |
 | --- | --- | --- |
 | `activated` | signal of int | The places the user goes back to, by their place in Items. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -82,6 +86,7 @@ Shows that work is under way with no known end: a ring of dots that turns while 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isActive` | true or false | Whether work is under way; an idle indicator draws nothing and asks for no frames. |
@@ -101,6 +106,7 @@ A push button.
 | --- | --- | --- |
 | `clicked` | signal of RxVoid | The presses, by pointer, Space or Enter. |
 | `dialogAction` | `none`, `accept`, `cancel` | What a click does to the dialog the button is in, after the click is signalled. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask`, `none` | The glyph shown before the label, or alone for an icon button such as close or help; None for none. A glyph alone needs a tool tip, which readers speak. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
@@ -120,6 +126,7 @@ A month of days to choose a date from, its weeks starting on the culture's first
 | Member | Takes | Description |
 | --- | --- | --- |
 | `dateChanged` | signal of DateOnly | The dates the user chooses. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -140,6 +147,7 @@ A box an app draws in itself, such as a document viewer's pages, placed in a lay
 | `accessibleContent` | binding to IAccessibleTree | The app-owned accessible tree mounted below this canvas, or null to detach it. |
 | `content` | binding to ICanvasContent | What the canvas shows, or null for nothing. |
 | `cursor` | `inherit`, `arrow`, `hand`, `cross`, `text`, `move`, `resizeAcross`, `resizeDown` | The pointer's shape over the canvas, which the content changes as it moves, such as a text beam over text. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -163,6 +171,7 @@ A raised box that holds one thing's details together, such as a recent document'
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -181,6 +190,7 @@ An option that is on or off.
 | Member | Takes | Description |
 | --- | --- | --- |
 | `checkedChanged` | signal of bool | The changes the user makes, with the new value. Changes made from code are not signalled, so a binding never echoes. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isChecked` | true or false | Whether the option is on. Setting it from code signals nothing. |
@@ -203,6 +213,7 @@ A set of named colour swatches to choose one from, as a radio set: a click or th
 | `colorNames` | list of text | The colours' names, which screen readers speak, in the same order. |
 | `colors` | list of colours | The colours offered, as ARGB. |
 | `columns` | whole number | The number of swatches in a row. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -223,6 +234,7 @@ A panel that lays its children out top to bottom.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -240,6 +252,7 @@ A choice of one item from a list that opens below the box.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -260,6 +273,7 @@ A date shown in the culture's short form, which opens a calendar under itself on
 | --- | --- | --- |
 | `date` | ISO date | The date, or null for none. Setting it from code signals nothing. |
 | `dateChanged` | signal of DateOnly | The dates the user chooses. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -281,6 +295,7 @@ A modal dialog: a framed column of controls under a heading, shown over the wind
 | Member | Takes | Description |
 | --- | --- | --- |
 | `closed` | signal of RxVoid | The signal that the dialog closed, by Escape, a button that closes it, or code. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -303,11 +318,34 @@ A dialog's buttons, at the right of their row and all as wide as the widest. The
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `order` | `affirmativeFirst`, `affirmativeLast` | Where the default button goes. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## DockPanel
+
+A panel that docks its children to its edges in order, as a window docks its toolbar, status bar and side panes: each child with a Dock side takes its own height or width along that edge of the room left, and the children with no side share what remains from top to bottom.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
+`children`: The elements inside, in order.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -321,6 +359,7 @@ What a view shows when it has nothing yet, such as no documents open: a large gl
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask`, `none` | The glyph over the title, or None. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
@@ -343,6 +382,7 @@ A heading that shows or hides the controls under it, as a disclosure group does 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `expandedChanged` | signal of bool | The changes the user makes, with the new value. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `header` | text | The heading the user clicks. |
@@ -368,9 +408,11 @@ Children in rows of a fixed number of columns, filled across then down, as a set
 | Member | Takes | Description |
 | --- | --- | --- |
 | `columns` | whole number | The number of columns, from one to sixteen. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isUniform` | true or false | Whether every cell is the same size, as a uniform grid of tiles or buttons: each column as wide as the widest child and each row as tall as the tallest, sharing any room left evenly. Otherwise each column fits its widest child, each row its tallest, and the last column takes the room left, as a form of labels and fields does. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
@@ -389,6 +431,7 @@ A framed group of controls under a heading, laid out top to bottom, as a KDE gro
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -408,6 +451,7 @@ A glyph on its own, such as beside a heading, at the size of the interface text'
 | Member | Takes | Description |
 | --- | --- | --- |
 | `description` | text | What the icon means, for screen readers; an icon without one is passed over as decoration. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask`, `none` | The glyph. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
@@ -426,6 +470,7 @@ A picture, fitted inside its box without stretching and never drawn larger than 
 | Member | Takes | Description |
 | --- | --- | --- |
 | `description` | text | What the picture shows, which screen readers speak; empty marks a picture as decoration. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `image` | binding to ImagePixels | The picture, or null for none. |
@@ -443,6 +488,7 @@ A notice across a window or form, such as "The file was saved" or "No connection
 | Member | Takes | Description |
 | --- | --- | --- |
 | `closed` | signal of RxVoid | The signal that the user closed the notice; it hides itself as it closes. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isClosable` | true or false | Whether the notice has a close button. |
@@ -463,6 +509,7 @@ One choice from a short ordered list, stepped through with up and down arrows, s
 | Member | Takes | Description |
 | --- | --- | --- |
 | `columns` | whole number | How many characters wide the spinner is. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -483,6 +530,7 @@ Plain text.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -501,6 +549,7 @@ Text that acts when chosen, drawn in the link colour and underlined, as for "Lea
 | Member | Takes | Description |
 | --- | --- | --- |
 | `clicked` | signal of RxVoid | The times the link is followed, by pointer, Space or Enter. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -523,6 +572,7 @@ A list of text rows of which one can be chosen. Only the rows in view are measur
 | `activated` | signal of int | The rows the user opens with Enter. |
 | `checkedChanged` | signal of IReadOnlyList<int> | The checked rows each time the user checks or clears one. |
 | `checkedIndices` | binding to IReadOnlyList<int> | The checked rows, in order. Setting them from code signals nothing. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -547,6 +597,7 @@ A menu of items and separators shown where it is asked for, such as under the po
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -569,6 +620,7 @@ A row of menu titles across the top of a window, each a MenuItem whose children 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -592,6 +644,7 @@ A button that opens a menu of its children, the menu items and separators, under
 | Member | Takes | Description |
 | --- | --- | --- |
 | `clicked` | signal of RxVoid | The presses of a split button's main part. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask`, `none` | The glyph before the label, or None. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
@@ -618,6 +671,7 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 | --- | --- | --- |
 | `checkedChanged` | signal of bool | The changes the user makes to a checkable item. |
 | `clicked` | signal of RxVoid | The times the item is chosen. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask`, `none` | The glyph shown before the label when the item is not ticked, or None. |
 | `group` | text | The set of choices the item belongs to, or empty for none. Choosing an item of a set ticks it with a dot and clears the others of its menu in the same set, as radio buttons do. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
@@ -646,6 +700,7 @@ A level within a range, such as storage used or reading time left, as a thick ba
 | Member | Takes | Description |
 | --- | --- | --- |
 | `critical` | number | The level from which the meter shows red, or NaN for never. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -667,6 +722,7 @@ A number typed or stepped: a field with arrows at its end. The arrow keys, the p
 | --- | --- | --- |
 | `columns` | whole number | The width of the box in digits. |
 | `decimals` | whole number | The digits after the decimal point the value shows with. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -687,6 +743,7 @@ Moves through numbered pages of results: a previous arrow, the first and last pa
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -711,6 +768,7 @@ A small raised panel of controls opened under the element it belongs to, such as
 | Member | Takes | Description |
 | --- | --- | --- |
 | `closed` | signal of RxVoid | The times the popover closes, by the user or from code. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -729,6 +787,7 @@ How far some work has gone.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -746,6 +805,7 @@ How far work has gone, as a ring of dots that fill clockwise, for a small space 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -764,6 +824,7 @@ One of a set of options of which one is chosen: the radio buttons of the same pa
 | Member | Takes | Description |
 | --- | --- | --- |
 | `checkedChanged` | signal of bool | The changes the user makes, with the new value; an option the user's choice turns off signals false. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `groupName` | text | The name of the set the option belongs to among the radio buttons of its panel; empty is a set too. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
@@ -786,6 +847,7 @@ A column of radio buttons that is one choice: its SelectedIndex is the chosen bu
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -805,6 +867,7 @@ A score out of a few stars, such as a review. A click or the arrow keys choose t
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -829,6 +892,7 @@ A panel that lays its children out start to end.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -846,6 +910,7 @@ A scroll bar on its own, for content the app moves itself, such as a long list d
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -871,6 +936,7 @@ A column of controls taller than the room it is given, scrolled with the wheel, 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -888,6 +954,7 @@ A choice of one from a few, shown as a row of joined buttons, the chosen one fil
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -906,6 +973,7 @@ A thin line that parts groups of controls, across a column or down a row.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -924,6 +992,7 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `arrangement` | `column`, `spread`, `coveredSpread`, `row` | How the sheets are set out. |
 | `currentSheet` | whole number | The sheet in the middle of the view. Setting it from code scrolls to the sheet and signals nothing. |
 | `currentSheetChanged` | signal of int | The sheets the user scrolls to. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `fit` | `none`, `width`, `page` | What the zoom follows as the view changes size. Zooming by hand lets go of a fit. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
@@ -947,6 +1016,7 @@ A field that records a keyboard shortcut, as a settings page for key bindings ha
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -966,6 +1036,7 @@ Still grey shapes where content will be while it loads: lines of text, a block o
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -984,6 +1055,7 @@ A level chosen along a groove, between a least and a most value, in steps.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -1006,6 +1078,7 @@ Empty room that takes a share of a panel's spare space, to push what follows it 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -1025,6 +1098,7 @@ Two panes, its first two shown children, with a divider between them the user dr
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -1049,6 +1123,7 @@ A row of short facts along the foot of a window, such as the page shown or the z
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -1066,6 +1141,7 @@ An on or off setting that applies at once, drawn as a sliding switch with its la
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -1088,6 +1164,7 @@ One page of a TabView: a column of controls under a tab with its header.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `header` | text | The text of the page's tab. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
@@ -1114,6 +1191,7 @@ Pages of controls of which one shows at a time, chosen from a strip of tabs. Add
 | `canReorderTabs` | true or false | Whether dragging a tab requests a reorder without selecting it. |
 | `closeRequested` | signal of TabPage | The pages the user asks to close, by their close button, middle click or Delete on the strip. The app removes the page, or keeps it. |
 | `contextRequested` | signal of TabContextRequest | Context requests on tab headers, such as right clicks. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -1137,6 +1215,7 @@ Rows of text under column headings. Columns are as wide as their text needs, sam
 | --- | --- | --- |
 | `activated` | signal of int | The rows the user opens with Enter. |
 | `columns` | list of text | The column headings. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -1160,6 +1239,7 @@ A short word in a rounded box, such as a label on a file or a filter. A checkabl
 | Member | Takes | Description |
 | --- | --- | --- |
 | `checkedChanged` | signal of bool | The changes the user makes to a checkable tag, with the new value. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isCheckable` | true or false | Whether a click turns the tag on and off. |
@@ -1181,6 +1261,7 @@ A one-line text field.
 | Member | Takes | Description |
 | --- | --- | --- |
 | `columns` | whole number | The width of the field in average characters, used when it is measured. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `error` | text | Why the text is not valid, shown under the field in the warning colour with the field outlined, and read to screen readers; empty when it is valid. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
@@ -1206,6 +1287,7 @@ Tiles in rows that fill the view's width, such as page thumbnails or file icons.
 | Member | Takes | Description |
 | --- | --- | --- |
 | `activated` | signal of int | The tiles the user opens with Enter. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -1226,6 +1308,7 @@ A time of day as hours and minutes, in the culture's 12 or 24 hour form, with a 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -1248,6 +1331,7 @@ A row of tool buttons and other controls across a window, on the header colours.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -1269,6 +1353,7 @@ A flat button of a tool bar, with a glyph, a label or both; it can stay pressed 
 | `accessibleName` | text | The name spoken by screen readers, or empty to use the text or tool tip. |
 | `checkedChanged` | signal of bool | The changes the user makes to a toggle. |
 | `clicked` | signal of RxVoid | The presses. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask`, `none` | The glyph, or None. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
@@ -1293,6 +1378,7 @@ Nested items that open and close, such as folders or chapters. The arrows move t
 | Member | Takes | Description |
 | --- | --- | --- |
 | `activated` | signal of TreeNode | The items the user opens with Enter. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -1316,6 +1402,7 @@ A panel that places its children left to right and starts a new row when the nex
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |

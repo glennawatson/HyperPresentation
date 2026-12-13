@@ -164,6 +164,9 @@ public sealed class ElementTokensTests
         var avatar = new Avatar { Text = FullName, Image = Picture(), Width = Width >> 2, Height = Width >> 2 };
         using var card = new Card();
         card.Add(avatar);
+        var grouped = new Avatar();
+        using var group = new Group();
+        group.Add(grouped);
         using var driver = new ElementDriver(card, Width, Height);
         driver.Paint();
         var kept = avatar.Surface;
@@ -178,6 +181,7 @@ public sealed class ElementTokensTests
         await Assert.That(replaced).IsNotSameReferenceAs(kept);
         await Assert.That(ElementTokens.BackdropOf(look, avatar)).IsEqualTo(look.Palette.View.Background);
         await Assert.That(ElementTokens.BackdropOf(look, new Avatar())).IsEqualTo(look.Palette.Window.Background);
+        await Assert.That(ElementTokens.BackdropOf(look, grouped)).IsEqualTo(SurfacePainter.GroupFill(look));
     }
 
     /// <summary>Checks the circle mask leaves a picture's middle and covers its corners in the colour behind it.</summary>

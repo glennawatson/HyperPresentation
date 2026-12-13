@@ -125,7 +125,8 @@ internal static class TextMasks
     {
         for (var i = 0; i < slots.Length; i++)
         {
-            if (IsRequired(slots[i].Kind) && (i >= text.Length || text[i] == Prompt))
+            // The text always has the mask's length: setting the mask, the text or an edit puts it in the mask's shape.
+            if (IsRequired(slots[i].Kind) && text[i] == Prompt)
             {
                 return false;
             }
@@ -177,8 +178,9 @@ internal static class TextMasks
         MaskSlotKind.Digit or MaskSlotKind.OptionalDigit => char.IsAsciiDigit(character),
         MaskSlotKind.Letter or MaskSlotKind.OptionalLetter => char.IsLetter(character),
         MaskSlotKind.LetterOrDigit or MaskSlotKind.OptionalLetterOrDigit => char.IsLetterOrDigit(character),
-        MaskSlotKind.Any or MaskSlotKind.OptionalAny => !char.IsControl(character) && !char.IsSurrogate(character),
-        _ => false,
+
+        // Literals never reach here, so what is left takes any character a person can type.
+        _ => !char.IsControl(character) && !char.IsSurrogate(character),
     };
 
     /// <summary>Gets whether the user must fill a place.</summary>

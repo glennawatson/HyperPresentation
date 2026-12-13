@@ -29,6 +29,7 @@ internal static class ElementPanels
         DialogButtons buttons => MeasureButtons(look, buttons),
         MenuButton button => MenuButtonPainter.Measure(look, button.Text, button.Glyph != Shapes.GlyphKind.None),
         Grid grid => MeasureGrid(look, grid),
+        DockPanel dock => ElementDocking.Measure(look, dock),
         SplitView split => MeasureSplit(look, split),
         _ => null,
     };
@@ -57,6 +58,12 @@ internal static class ElementPanels
             case SplitView split:
             {
                 ArrangeSplit(look, split, bounds);
+                return true;
+            }
+
+            case DockPanel dock:
+            {
+                ElementDocking.Arrange(look, dock, bounds);
                 return true;
             }
 
@@ -367,9 +374,9 @@ internal static class ElementPanels
         var gap = ColumnGap(look, grid);
         var spacing = ElementLayout.SpacingOf(look, grid);
         Span<double> widths = stackalloc double[Grid.MostColumns];
-        _ = ColumnsAndHeight(look, grid, widths);
-        var last = columns - 1;
-        widths[last] = Math.Max(widths[last], content.Width - Sum(widths[..last]) - (gap * last));
+        var height = ColumnsAndHeight(look, grid, widths);
+        SpreadColumns(grid, widths, content.Width, gap);
+        var uniformRow = grid.IsUniform ? UniformRow(look, grid, content.Height, height) : 0;
         var children = grid.Children;
         var x = content.X;
         var y = content.Y;
@@ -386,11 +393,20 @@ internal static class ElementPanels
 
             if (column == 0)
             {
-                rowHeight = RowHeight(grid, i);
+                rowHeight = grid.IsUniform ? uniformRow : RowHeight(grid, i);
                 x = content.X;
             }
 
-            PlaceCell(look, child, new(Math.Round(x), Math.Round(y), Math.Round(widths[column]), rowHeight));
+            var cell = new LayoutRect(Math.Round(x), Math.Round(y), Math.Round(widths[column]), rowHeight);
+            if (grid.IsUniform)
+            {
+                FillCell(look, child, cell);
+            }
+            else
+            {
+                PlaceCell(look, child, cell);
+            }
+
             x += widths[column] + gap;
             column++;
             if (column < columns)
@@ -410,6 +426,11 @@ internal static class ElementPanels
     /// <returns>The rows' height with the spacing between them.</returns>
     private static double ColumnsAndHeight(ControlLook look, Grid grid, Span<double> widths)
     {
+        if (grid.IsUniform)
+        {
+            return UniformColumnsAndHeight(look, grid, widths);
+        }
+
         var children = grid.Children;
         var columns = grid.Columns;
         var height = 0.0;
@@ -445,6 +466,83 @@ internal static class ElementPanels
         }
 
         return height + (Math.Max(0, rows - 1) * ElementLayout.SpacingOf(look, grid));
+    }
+
+    /// <summary>Gives every column of a uniform grid the widest child's width, and finds the height of its rows, each the tallest child's.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="grid">The grid, its children measured.</param>
+    /// <param name="widths">Takes the widths.</param>
+    /// <returns>The rows' height with the spacing between them.</returns>
+    private static double UniformColumnsAndHeight(ControlLook look, Grid grid, Span<double> widths)
+    {
+        var children = grid.Children;
+        var widest = 0.0;
+        var tallest = 0.0;
+        var shown = 0;
+        for (var i = 0; i < children.Count; i++)
+        {
+            if (!children[i].IsVisible)
+            {
+                continue;
+            }
+
+            var size = children[i].ElementState.Desired;
+            widest = Math.Max(widest, size.Width);
+            tallest = Math.Max(tallest, size.Height);
+            shown++;
+        }
+
+        widths[..grid.Columns].Fill(widest);
+        var rows = RowsOf(grid, shown);
+        return (rows * tallest) + (Math.Max(0, rows - 1) * ElementLayout.SpacingOf(look, grid));
+    }
+
+    /// <summary>Gets the height of each row of a uniform grid: an even share of the room, and never less than its tallest child.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="grid">The grid, its children measured.</param>
+    /// <param name="room">The height the grid has for its rows.</param>
+    /// <param name="needed">The height its rows need, with the spacing between them.</param>
+    /// <returns>The height.</returns>
+    private static double UniformRow(ControlLook look, Grid grid, double room, double needed)
+    {
+        var shown = 0;
+        var children = grid.Children;
+        for (var i = 0; i < children.Count; i++)
+        {
+            shown += children[i].IsVisible ? 1 : 0;
+        }
+
+        var rows = RowsOf(grid, shown);
+        if (rows == 0)
+        {
+            return 0;
+        }
+
+        var gaps = (rows - 1) * ElementLayout.SpacingOf(look, grid);
+        return Math.Round(Math.Max(needed - gaps, Math.Max(0, room - gaps)) / rows);
+    }
+
+    /// <summary>Gets how many rows a grid's shown children fill.</summary>
+    /// <param name="grid">The grid.</param>
+    /// <param name="shown">How many children are shown.</param>
+    /// <returns>The rows.</returns>
+    private static int RowsOf(Grid grid, int shown) => (shown + grid.Columns - 1) / grid.Columns;
+
+    /// <summary>Gives the room left across a grid to its columns: the last column takes it, or a uniform grid shares it evenly.</summary>
+    /// <param name="grid">The grid.</param>
+    /// <param name="widths">The columns' widths, which take the room.</param>
+    /// <param name="room">The width the grid has for its columns.</param>
+    /// <param name="gap">The gap between columns.</param>
+    private static void SpreadColumns(Grid grid, Span<double> widths, double room, double gap)
+    {
+        var last = grid.Columns - 1;
+        if (!grid.IsUniform)
+        {
+            widths[last] = Math.Max(widths[last], room - Sum(widths[..last]) - (gap * last));
+            return;
+        }
+
+        widths[..grid.Columns].Fill(Math.Max(widths[0], Math.Floor((room - (gap * last)) / grid.Columns)));
     }
 
     /// <summary>Gets the height of the row that starts at a child: its tallest shown child.</summary>
@@ -485,6 +583,17 @@ internal static class ElementPanels
         var height = child is IPanel && double.IsNaN(child.Height) ? cell.Height : Math.Min(size.Height, cell.Height);
         var band = Math.Max(height, Math.Min(cell.Height, look.Metrics.ControlHeight));
         ElementLayout.Arrange(look, child, new(cell.X, Math.Round(cell.Y + ((band - height) * Ink.Half)), width, height));
+    }
+
+    /// <summary>Places a child in a uniform grid's cell: it fills the cell, unless it has its own width or height.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="child">The child.</param>
+    /// <param name="cell">The cell.</param>
+    private static void FillCell(ControlLook look, IElement child, in LayoutRect cell)
+    {
+        var width = double.IsNaN(child.Width) ? cell.Width : Math.Min(child.Width, cell.Width);
+        var height = double.IsNaN(child.Height) ? cell.Height : Math.Min(child.Height, cell.Height);
+        ElementLayout.Arrange(look, child, cell with { Width = width, Height = height });
     }
 
     /// <summary>Measures a split view: its two panes and the divider between them.</summary>

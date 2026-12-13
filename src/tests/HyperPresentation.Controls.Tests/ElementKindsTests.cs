@@ -235,6 +235,7 @@ public sealed class ElementKindsTests
         await Assert.That(afterHome).IsEqualTo(0);
         await Assert.That(unused).IsFalse();
         await Assert.That(ElementKinds.Key(driver.Host, new Button(), HyperPresentation.Core.Input.Key.Space, KeyModifiers.None)).IsFalse();
+        await Assert.That(ElementKinds.Key(driver.Host, segments, HyperPresentation.Core.Input.Key.A, KeyModifiers.None)).IsFalse();
     }
 
     /// <summary>Verifies that a number box steps with the arrow and page keys, tidies on Enter and edits as text.</summary>
