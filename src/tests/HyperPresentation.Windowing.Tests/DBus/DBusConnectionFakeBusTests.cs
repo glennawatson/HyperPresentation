@@ -13,6 +13,9 @@ public sealed class DBusConnectionFakeBusTests
     /// <summary>A line longer than the receive buffer, which makes it grow.</summary>
     private const int LongLine = 5000;
 
+    /// <summary>The reason a connection gives when a send to the bus fails.</summary>
+    private const string SendFailed = "Sending to the bus failed.";
+
     /// <summary>A line longer than signing in ever needs.</summary>
     private const int TooLongLine = 17_000;
 
@@ -223,11 +226,13 @@ public sealed class DBusConnectionFakeBusTests
         await bus.GreetAsync();
         await connecting;
 
-        // A socket that will read no more makes the other side's next send fail at once.
+        // A socket that will read no more makes the other side's next send fail at once. On Windows the peer resets the socket
+        // as well, which fails the connection's waiting read too, and either failure can close the connection first.
         bus.Client!.Shutdown(SocketShutdown.Receive);
         var failure = await Assert.That(async () => await connection.CallAsync(Ping(), bus.Token)).Throws<IOException>();
+        string[] reasons = OperatingSystem.IsWindows() ? [SendFailed, "Reading from the bus failed."] : [SendFailed];
 
-        await Assert.That(failure!.InnerException?.Message).IsEqualTo("Sending to the bus failed.");
+        await Assert.That(reasons).Contains(failure!.InnerException?.Message!);
     }
 
     /// <summary>Sends the bus's answer to the sign-in.</summary>
