@@ -379,11 +379,47 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         Button button => string.IsNullOrEmpty(button.Text) ? button.ToolTip : button.Text,
         CheckBox check => check.Text,
         RadioButton radio => radio.Text,
-        TextField field => field.Placeholder,
-        ComboBox combo => combo.SelectedText,
+        TextField field => FieldName(field),
+        ComboBox combo => LabelBefore(combo) ?? combo.SelectedText,
         ListView list => list.SelectedIndex >= 0 ? list.Items[list.SelectedIndex] : list.Name,
-        _ => ElementKinds.NameOf(element) ?? element.Name,
+        _ => Said(ElementKinds.NameOf(element)) ?? LabelBefore(element) ?? element.Name,
     };
+
+    /// <summary>Gets the name of a text field: its hint, else the label before it, else its name.</summary>
+    /// <param name="field">The text field.</param>
+    /// <returns>The name.</returns>
+    private static string FieldName(TextField field) => field.Placeholder.Length > 0 ? field.Placeholder : LabelBefore(field) ?? field.Name;
+
+    /// <summary>
+    /// Gets the text of the label just before a control in its panel, which names a control with no name of its own as a form's label
+    /// names its field; <see langword="null"/> for an element that does not take the keyboard or has no label before it.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The label's text, or <see langword="null"/>.</returns>
+    private static string? LabelBefore(IElement element)
+    {
+        if (element.Parent is not IPanel panel || !ElementInput.IsFocusable(element))
+        {
+            return null;
+        }
+
+        var children = panel.Children;
+        for (var i = 1; i < children.Count; i++)
+        {
+            if (children[i] == element)
+            {
+                return children[i - 1] is Label { Text.Length: > 0 } label ? label.Text : null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Gets a name when it has text, so an empty name falls through to the next way of naming.</summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The name, or <see langword="null"/> when it is empty.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static string? Said(string? name) => string.IsNullOrEmpty(name) ? null : name;
 
     /// <summary>Gets the value a reader follows for an element, to notice when it changes.</summary>
     /// <param name="element">The element.</param>

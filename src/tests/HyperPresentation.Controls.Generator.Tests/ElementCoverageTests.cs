@@ -81,6 +81,8 @@ public sealed class ElementCoverageTests
             public System.IObservable<System.Collections.Generic.IReadOnlyList<TreeNode>> Chapters { get; } = null!;
             public System.IObservable<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string>>> Documents { get; } = null!;
             public System.IObservable<ImagePixels?> Cover { get; } = null!;
+            public System.IObservable<System.Collections.Generic.IReadOnlyList<PropertyItem>> Settings { get; } = null!;
+            public void Apply(PropertyEdit edit) { }
             public void Read(TreeNode node) { }
             public void Order(TableSort sort) { }
             public void Activate(int row) { }
@@ -120,7 +122,8 @@ public sealed class ElementCoverageTests
                     { "type": "Table", "rows": { "bind": "Documents" }, "sorted": "Order", "activated": "Activate" }
                   ]
                 },
-                { "type": "ImageView", "image": { "bind": "Cover" } }
+                { "type": "ImageView", "image": { "bind": "Cover" } },
+                { "type": "PropertyGrid", "properties": { "bind": "Settings" }, "edited": "Apply" }
               ]
             }
             """;

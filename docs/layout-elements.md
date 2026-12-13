@@ -865,6 +865,30 @@ How far work has gone, as a ring of dots that fill clockwise, for a small space 
 | `value` | number | How far the work has gone, from 0 to 1. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
+## PropertyGrid
+
+Lists properties under their category headings with an editor beside each name, as a settings sheet or a property grid does: a text field, a number box, a switch or a combo box by the property's PropertyKind. Its children are made from Properties; each editor keeps its own keyboard and is read with the property's name. Edits come out as Edited; the grid does not change Properties itself.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
+`children`: The elements inside, in order.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `edited` | signal of PropertyEdit | The edits the user makes, with the property's name and new value. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `properties` | binding to IReadOnlyList<PropertyItem> | The properties shown; setting a new list makes the editors again. |
+| `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
 ## RadioButton
 
 One of a set of options of which one is chosen: the radio buttons of the same panel and group name.

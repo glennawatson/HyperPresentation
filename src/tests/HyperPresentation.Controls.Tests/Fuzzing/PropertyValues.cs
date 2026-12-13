@@ -55,6 +55,16 @@ internal static class PropertyValues
     private static Gen<TreeNode> Node { get; } = Gen.Select(Gen.String, Gen.String.Array[0, ListLength >> 1], static (text, children) =>
         new TreeNode(text, [.. children.Select(static child => new TreeNode(child))]));
 
+    /// <summary>Gets properties of every kind, some with choices, some read-only.</summary>
+    private static Gen<PropertyItem> Property { get; } = Gen.Select(
+        Gen.String,
+        Gen.String,
+        Gen.Enum<PropertyKind>(),
+        Gen.String,
+        Gen.String.Array[0, ListLength >> 1],
+        Gen.Bool,
+        static (category, name, kind, value, choices, locked) => new PropertyItem(category, name, kind, value, choices, locked));
+
     /// <summary>Gets small pictures, some of them missing pixels.</summary>
     private static Gen<ImagePixels> Picture { get; } = Gen.Select(Gen.Int[-1, PictureSide], Gen.Int[-1, PictureSide], Gen.Bool, static (width, height, complete) =>
     {
@@ -115,6 +125,8 @@ internal static class PropertyValues
                 [null, Array.Empty<IReadOnlyList<string>>(), new IReadOnlyList<string>[] { [], ["a", "b", "c"] }, new IReadOnlyList<string>[] { ["a", "b"], ["c", "d"] }],
             _ when type == typeof(IReadOnlyList<TreeNode>) => [null, Array.Empty<TreeNode>(), new[] { new TreeNode("a", [new TreeNode("b")]), new TreeNode("c") }],
             _ when type == typeof(TreeNode) => [null, new TreeNode(string.Empty)],
+            _ when type == typeof(IReadOnlyList<PropertyItem>) =>
+                [null, Array.Empty<PropertyItem>(), new PropertyItem[] { new("A", "n", PropertyKind.Choice, "x", ["x"], false), new(null!, "t", PropertyKind.Number, "1.5", null!, true) }],
             _ when type == typeof(Sheets.SheetTone) => [null, new Sheets.SheetTone(0, uint.MaxValue), Sheets.SheetTone.None],
             _ when type == typeof(Core.Accessibility.IAccessibleTree) => [null, new RecordingAccessibleCanvas()],
             _ when type == typeof(IToolIcon) => [null, new PaintedIcon()],
@@ -144,6 +156,7 @@ internal static class PropertyValues
             _ when type == typeof(IReadOnlyList<IReadOnlyList<string>>) => OrNull(Gen.String.Array[0, ListLength].Select(static row => (IReadOnlyList<string>)row).Array[0, ListLength]),
             _ when type == typeof(IReadOnlyList<TreeNode>) => OrNull(Node.Array[0, ListLength]),
             _ when type == typeof(TreeNode) => OrNull(Node),
+            _ when type == typeof(IReadOnlyList<PropertyItem>) => OrNull(Property.Array[0, ListLength]),
             _ when type == typeof(Sheets.SheetTone) => OrNull(Gen.Select(Gen.UInt, Gen.UInt, static (paper, ink) => new Sheets.SheetTone(paper, ink))),
             _ when type == typeof(Core.Accessibility.IAccessibleTree) => OrNull(Gen.Const(0).Select(static _ => new RecordingAccessibleCanvas())),
             _ when type == typeof(IToolIcon) => OrNull(Gen.Const(new PaintedIcon())),
