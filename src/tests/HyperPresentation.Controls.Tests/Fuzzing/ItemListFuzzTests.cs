@@ -84,6 +84,30 @@ public sealed class ItemListFuzzTests
         await Assert.That(failures.Count).IsEqualTo(1);
     }
 
+    /// <summary>Verifies that opening a row gives its item to the method, and that a row with no item gives nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Opening_GivesTheItemToTheMethod()
+    {
+        using var view = new ListView();
+        var failures = new List<Exception>();
+        var opened = new List<string>();
+        using var rows = ItemLists.Bind(view, Signal.Return<IEnumerable<string?>?>([Opened, null, Refused]), static item => item, failures.Add);
+        using (rows.FollowActivation(opened.Add, failures.Add))
+        {
+            view.Choose(0);
+            view.Activate();
+            view.Choose(1);
+            view.Activate();
+        }
+
+        view.Choose(0);
+        view.Activate();
+
+        await Assert.That(opened).IsEquivalentTo([Opened, Refused]);
+        await Assert.That(failures.Count).IsEqualTo(0);
+    }
+
     /// <summary>Verifies that a combo box's rows are chosen but never opened, so following opened rows is refused.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -96,6 +120,7 @@ public sealed class ItemListFuzzTests
 
         await Assert.That(box.Items.Count).IsEqualTo(1 + 1);
         await Assert.That(() => rows.FollowActivation(commands, failures.Add)).Throws<InvalidOperationException>();
+        await Assert.That(() => rows.FollowActivation(static _ => { }, failures.Add)).Throws<InvalidOperationException>();
         await Assert.That(failures.Count).IsEqualTo(0);
     }
 

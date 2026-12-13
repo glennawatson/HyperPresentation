@@ -114,17 +114,27 @@ internal static class ItemRowsReader
 
         if (shape == RowsShape.List && rows.Extra is { } activated)
         {
-            ReadActivation(context, plan, named, activated);
+            ReadActivation(context, plan, named, item, activated);
         }
     }
 
-    /// <summary>Runs a view model command with the item of each row the user opens.</summary>
+    /// <summary>Runs a view model command, or a method of the view model, with the item of each row the user opens.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="plan">The view's plan.</param>
     /// <param name="rows">The C# that names the rows.</param>
-    /// <param name="activated">The command's path.</param>
-    private static void ReadActivation(LayoutContext context, ViewPlan plan, string rows, WrittenValue activated)
+    /// <param name="item">The item type.</param>
+    /// <param name="activated">The command's path, or the method's name.</param>
+    private static void ReadActivation(LayoutContext context, ViewPlan plan, string rows, ITypeSymbol item, WrittenValue activated)
     {
+        // A plain name that is no member but a method taking the item is called with it, as a WinForms ItemActivate handler would be.
+        if (Names.IsIdentifier(activated.Text)
+            && ViewModelMembers.ValueOf(context, context.ViewModel!, activated.Text) is null
+            && InstanceMethods.Find(context, context.ViewModel!, activated.Text, item) is { } method)
+        {
+            plan.Bindings.Add($"bindings.Add({rows}.FollowActivation(item => viewModel.{method.Name}(item), {BindingReader.ErrorHandler}));");
+            return;
+        }
+
         if (!Names.IsPath(activated.Text) || PathReader.Resolve(context, activated.Text, activated.Span, false) is not { } command)
         {
             context.Report(Diagnostics.WrongValue, activated.Span, RowsShape.List.Shown);

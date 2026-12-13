@@ -38,6 +38,7 @@ public sealed class BindingFeatureTests
           { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Owner" } },
           { "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "selected": "Current", "activated": "CloseItem" } },
           { "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "Produce" } },
+          { "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "Close" } },
           { "type": "ListView", "itemList": { "bind": "Items" } },
           { "type": "ListView", "itemList": { "bind": "Items", "text": "Sample.Shows.Named" } },
           { "type": "ComboBox", "items": { "bind": "Choices", "mode": "oneTime" } },
@@ -118,6 +119,7 @@ public sealed class BindingFeatureTests
         await Assert.That(generated).Contains("ItemTrees.Bind<global::Sample.Node>");
         await Assert.That(generated).Contains("ItemLists.Bind<global::Sample.Item>");
         await Assert.That(generated).Contains(".FollowActivation(");
+        await Assert.That(generated).Contains(".FollowActivation(item => viewModel.Close(item), ");
         await Assert.That(generated).Contains("static item => item.ToString()");
         await Assert.That(generated).Contains("= global::Sample.Hub.Choices;");
         await Assert.That(generated).Contains("(global::Sample.Hub.SharedItem)");

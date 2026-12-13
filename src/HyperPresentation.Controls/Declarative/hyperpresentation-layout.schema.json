@@ -3146,7 +3146,7 @@
             },
             "activated": {
               "type": "string",
-              "description": "A path to an ICommand run with the item of each row the user opens."
+              "description": "A path to an ICommand run with the item of each row the user opens, or the name of a view model method that takes the item."
             }
           }
         },

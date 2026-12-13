@@ -105,6 +105,31 @@ public sealed class ItemList<TItem> : IDisposable
         return new MultipleDisposable { following, opening };
     }
 
+    /// <summary>Gives the item of each row the user opens to a method, as a WinForms ItemActivate handler takes it. Only a list view opens rows.</summary>
+    /// <param name="open">Takes the item of the row opened.</param>
+    /// <param name="onError">Takes a failure of the method.</param>
+    /// <returns>The subscription.</returns>
+    /// <exception cref="InvalidOperationException">The rows are not a list view's.</exception>
+    public IDisposable FollowActivation(Action<TItem> open, Action<Exception> onError)
+    {
+        ArgumentNullException.ThrowIfNull(open);
+        ArgumentNullException.ThrowIfNull(onError);
+        if (_list is not ListView view)
+        {
+            throw new InvalidOperationException("Only the rows of a list view can be opened.");
+        }
+
+        return view.Activated.SubscribeSafe(
+            index =>
+            {
+                if (ItemAt(index) is { } item)
+                {
+                    open(item);
+                }
+            },
+            onError);
+    }
+
     /// <summary>Selects an item's row, or none when no row shows it.</summary>
     /// <param name="item">The item, or <see langword="null"/>.</param>
     public void Select(TItem? item)

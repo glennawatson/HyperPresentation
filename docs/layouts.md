@@ -124,7 +124,7 @@ A `ListView` shows a collection of view model items with `itemList`:
 { "type": "ListView", "itemList": { "bind": "Results", "text": "Location", "selected": "SelectedResult", "activated": "OpenCommand" } }
 ```
 
-`bind` is a path to an `IEnumerable<T>`, and `text` names the member of an item that gives its row's text, or a static method that takes the item, or without it the item's own `ToString()`. An `INotifyCollectionChanged` collection is followed through its changes. `selected` works as it does for a tree, and `activated` is a path to an `ICommand` run with the item of each row the user opens, when it can run with it.
+`bind` is a path to an `IEnumerable<T>`, and `text` names the member of an item that gives its row's text, or a static method that takes the item, or without it the item's own `ToString()`. An `INotifyCollectionChanged` collection is followed through its changes. `selected` works as it does for a tree, and `activated` is a path to an `ICommand` run with the item of each row the user opens, when it can run with it. `activated` can instead name a public method of the view model that takes the item, such as `"activated": "GoTo"` for `GoTo(Page page)`, which is called with the item of each row opened, as a WinForms ItemActivate handler is.
 
 A `ComboBox` takes `itemList` too, as a WinForms combo box takes a data source, a display member and a selected item: `{ "type": "ComboBox", "itemList": { "bind": "Printers", "text": "Name", "selected": "SelectedPrinter" } }`. Its rows are chosen but never opened, so it takes no `activated`.
 

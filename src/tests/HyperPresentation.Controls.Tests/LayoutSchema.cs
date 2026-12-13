@@ -436,7 +436,11 @@ internal static partial class LayoutSchema
         };
         if (opens)
         {
-            members["activated"] = new JsonObject { [TypeKey] = StringType, [DescriptionKey] = "A path to an ICommand run with the item of each row the user opens." };
+            members["activated"] = new JsonObject
+            {
+                [TypeKey] = StringType,
+                [DescriptionKey] = "A path to an ICommand run with the item of each row the user opens, or the name of a view model method that takes the item.",
+            };
         }
 
         return new() { [DescriptionKey] = opens ? ItemListAbout : ItemChoicesAbout, [TypeKey] = ObjectType, [RequiredKey] = new JsonArray("bind"), [AdditionalKey] = false, [PropertiesKey] = members };
