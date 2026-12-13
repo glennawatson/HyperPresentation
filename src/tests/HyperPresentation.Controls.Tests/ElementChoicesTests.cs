@@ -345,6 +345,56 @@ public sealed class ElementChoicesTests
         await Assert.That(ElementKinds.States(bar)).IsEqualTo(AccessibleStates.Horizontal);
     }
 
+    /// <summary>Checks a scroll bar in a box larger than it needs keeps the look's bar thickness, centred across the box.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ScrollBar_KeepsTheLooksThickness()
+    {
+        var across = new ScrollBar { Height = View };
+        var down = new ScrollBar { IsVertical = true, Width = View };
+        using var row = new Row();
+        row.Add(across);
+        row.Add(down);
+        using var driver = new ElementDriver(row, Width, Height);
+        var thick = driver.Host.Look.Metrics.ScrollBarWidth;
+
+        var acrossBar = ElementChoices.BarOf(driver.Host.Look, across);
+        var downBar = ElementChoices.BarOf(driver.Host.Look, down);
+        driver.Paint();
+
+        await Assert.That(acrossBar.Height).IsEqualTo((double)thick);
+        await Assert.That(acrossBar.Y).IsGreaterThan(across.Bounds.Y);
+        await Assert.That(downBar.Width).IsEqualTo((double)thick);
+        await Assert.That(downBar.X).IsGreaterThan(down.Bounds.X);
+    }
+
+    /// <summary>
+    /// Checks the rating painter draws and measures no more stars than a rating holds, whatever count a caller passes. The public
+    /// member fuzz test passed the largest count, and the frame queued stars until the test host ran out of memory.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RatingPainter_DrawsNoMoreStarsThanARatingHolds()
+    {
+        const uint Background = 0xFF000000;
+        using var frame = new CpuFrame(Width, Height);
+        var look = TestLook.For(frame.Shapes);
+        var most = ChoicePainter.MeasureRating(look, Rating.MostStars);
+        using (var pass = frame.Backend.BeginFrame())
+        {
+            pass.Clear(Background);
+            ChoicePainter.Rating(pass, look, new(0, 0, Width, most.Height), int.MaxValue, int.MaxValue, 0, ControlState.None);
+        }
+
+        var pitch = most.Width / Rating.MostStars;
+        var middle = (int)most.Height >> 1;
+
+        await Assert.That(ChoicePainter.MeasureRating(look, int.MaxValue)).IsEqualTo(most);
+        await Assert.That(ChoicePainter.StarAt(look, new(0, 0, Width, most.Height), int.MaxValue, Width)).IsEqualTo(Rating.MostStars);
+        await Assert.That(frame.Pixel((int)pitch >> 1, middle)).IsNotEqualTo(Background);
+        await Assert.That(frame.Pixel((int)(most.Width + pitch), middle)).IsEqualTo(Background);
+    }
+
     /// <summary>Checks the family leaves other kinds alone.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

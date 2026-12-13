@@ -21,6 +21,12 @@ public static class ShapePainter
     /// <summary>The share of a shadow's reach it is moved down by, so light seems to fall from above as on the KDE desktop.</summary>
     private const int DropParts = 4;
 
+    /// <summary>
+    /// The largest corner radius, and the largest side of a glyph's tile, in device pixels. A tile is a square of pixels kept in the
+    /// cache, so a box or glyph sized to an element far bigger than any screen would otherwise make one of gigabytes.
+    /// </summary>
+    private const int MostTile = 512;
+
     /// <summary>Draws a rounded box with an outline.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="cache">The cached pieces of the frame's backend.</param>
@@ -40,7 +46,7 @@ public static class ShapePainter
         }
 
         var edge = Visible(border) ? Math.Clamp(line, 0, Math.Min(box.Width, box.Height) >> 1) : 0;
-        var round = Math.Min(radius, Math.Min(box.Width, box.Height) >> 1);
+        var round = Math.Min(Math.Min(radius, MostTile), Math.Min(box.Width, box.Height) >> 1);
         if (!Visible(fill) && edge == 0)
         {
             return;
@@ -108,7 +114,11 @@ public static class ShapePainter
 
         var x = Math.Round(area.X + ((area.Width - size) * Ink.Half));
         var y = Math.Round(area.Y + ((area.Height - size) * Ink.Half));
-        pass.DrawSurface(cache.Glyph(new(kind, size, stroke, color)), new(x, y, size, size), false);
+
+        // A glyph bigger than a tile is drawn from the largest tile, scaled up, with its stroke scaled down to match.
+        var tile = Math.Min(size, MostTile);
+        var tileStroke = tile == size ? stroke : Math.Max(1, (int)((long)stroke * tile / size));
+        pass.DrawSurface(cache.Glyph(new(kind, tile, tileStroke, color)), new(x, y, size, size), tile != size);
     }
 
     /// <summary>Draws the soft shadow a box casts, around and a little below it. Draw it before the box.</summary>
@@ -128,7 +138,7 @@ public static class ShapePainter
             return;
         }
 
-        var round = Math.Clamp(radius, 0, Math.Min(box.Width, box.Height) >> 1);
+        var round = Math.Clamp(radius, 0, Math.Min(MostTile, Math.Min(box.Width, box.Height) >> 1));
         var drop = reach / DropParts;
         var top = box.Y + drop;
         var bottom = box.Y + box.Height + drop;

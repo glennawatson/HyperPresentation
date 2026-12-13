@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Layout;
@@ -37,6 +38,7 @@ public static class ChoicePainter
     /// <returns>The size.</returns>
     public static ControlSize MeasureRating(ControlLook look, int stars)
     {
+        stars = StarsOf(stars);
         var side = StarSide(look);
         var gap = StarGap(look);
         return new((stars * side) + (Math.Max(0, stars - 1) * gap), Math.Max(side, look.Metrics.ControlHeight));
@@ -51,7 +53,7 @@ public static class ChoicePainter
     public static int StarAt(ControlLook look, in LayoutRect bounds, int stars, double x)
     {
         var pitch = StarSide(look) + StarGap(look);
-        return x < bounds.X ? 0 : Math.Clamp((int)((x - bounds.X) / pitch) + 1, 1, stars);
+        return x < bounds.X ? 0 : Math.Clamp((int)((x - bounds.X) / pitch) + 1, 1, Math.Max(1, StarsOf(stars)));
     }
 
     /// <summary>Draws a rating: the stars up to the score filled in the accent, the rest as outlines.</summary>
@@ -72,6 +74,7 @@ public static class ChoicePainter
         var lit = hover > 0 && !disabled ? hover : value;
         var accent = disabled ? Shades.Fade(look.Palette.Accent, window.Background) : look.Palette.Accent;
         var y = Math.Round(bounds.Y + ((bounds.Height - side) * Ink.Half));
+        stars = StarsOf(stars);
         for (var i = 0; i < stars; i++)
         {
             var star = new LayoutRect(bounds.X + (i * pitch), y, side, side);
@@ -201,8 +204,14 @@ public static class ChoicePainter
     /// <summary>Gets the gap between stars.</summary>
     /// <param name="look">The look.</param>
     /// <returns>The gap.</returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static double StarGap(ControlLook look) => Math.Round(look.Metrics.IconSize * StarGapShare);
+
+    /// <summary>Gets the number of stars a rating draws, from none to the most a rating holds, so a caller's count never makes a frame queue billions of stars.</summary>
+    /// <param name="stars">The number asked for.</param>
+    /// <returns>The number drawn.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int StarsOf(int stars) => Math.Clamp(stars, 0, Elements.Rating.MostStars);
 
     /// <summary>Draws the focus outline round a control that has the keyboard.</summary>
     /// <param name="pass">The frame.</param>

@@ -67,7 +67,7 @@ internal static class ElementChoices
 
             case ScrollBar bar:
             {
-                ScrollPainter.Draw(pass, look, bounds, bar.StartShare, bar.LengthShare, state, bar.IsVertical);
+                ScrollPainter.Draw(pass, look, BarOf(look, bar), bar.StartShare, bar.LengthShare, state, bar.IsVertical);
                 return true;
             }
 
@@ -85,7 +85,7 @@ internal static class ElementChoices
     /// <param name="y">The press's y.</param>
     internal static void Press(ControlLook look, ScrollBar bar, double x, double y)
     {
-        var thumb = ScrollPainter.ThumbBounds(look, bar.Bounds, bar.StartShare, bar.LengthShare, bar.IsVertical);
+        var thumb = ScrollPainter.ThumbBounds(look, BarOf(look, bar), bar.StartShare, bar.LengthShare, bar.IsVertical);
         var along = bar.IsVertical ? y : x;
         var start = bar.IsVertical ? thumb.Y : thumb.X;
         var end = bar.IsVertical ? thumb.Bottom : thumb.Right;
@@ -112,7 +112,7 @@ internal static class ElementChoices
             return false;
         }
 
-        var bounds = bar.Bounds;
+        var bounds = BarOf(look, bar);
         var thumb = ScrollPainter.ThumbBounds(look, bounds, bar.StartShare, bar.LengthShare, bar.IsVertical);
         var travel = bar.IsVertical ? bounds.Height - thumb.Height : bounds.Width - thumb.Width;
         var moved = (bar.IsVertical ? y - bounds.Y : x - bounds.X) - bar.Grip;
@@ -299,6 +299,22 @@ internal static class ElementChoices
         ScrollBar => AccessibleStates.Vertical,
         _ => AccessibleStates.None,
     };
+
+    /// <summary>
+    /// Gets the bar a scroll bar draws and takes the pointer in: the look's scroll bar width thick, centred across the element, so a
+    /// tall or wide element never makes the bar's rounded ends any larger.
+    /// </summary>
+    /// <param name="look">The look.</param>
+    /// <param name="bar">The scroll bar.</param>
+    /// <returns>The bar.</returns>
+    internal static Core.Layout.LayoutRect BarOf(ControlLook look, ScrollBar bar)
+    {
+        var bounds = bar.Bounds;
+        var thick = look.Metrics.ScrollBarWidth;
+        return bar.IsVertical
+            ? new(Math.Round(bounds.X + ((bounds.Width - thick) * Painting.Ink.Half)), bounds.Y, Math.Min(thick, bounds.Width), bounds.Height)
+            : new(bounds.X, Math.Round(bounds.Y + ((bounds.Height - thick) * Painting.Ink.Half)), bounds.Width, Math.Min(thick, bounds.Height));
+    }
 
     /// <summary>Goes to the page, or the page before or after, under a click on a pager.</summary>
     /// <param name="look">The look.</param>

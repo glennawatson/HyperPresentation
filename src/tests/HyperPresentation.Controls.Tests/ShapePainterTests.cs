@@ -93,6 +93,34 @@ public sealed class ShapePainterTests
         await Assert.That(frame.Shapes.Count).IsEqualTo(Enum.GetValues<Corner>().Length);
     }
 
+    /// <summary>
+    /// Verifies a box and a glyph far bigger than any screen make tiles no bigger than the largest tile. The element fuzz tests
+    /// found that a calendar or scroll bar sized to a huge element asked for corner tiles of gigabytes, and the test host was killed.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task HugeShapes_MakeTilesNoBiggerThanTheLargest()
+    {
+        const int Huge = 1_000_000;
+        const int Largest = 512;
+        const int LargestStroke = 64;
+        var huge = new LayoutRect(0, 0, Huge, Huge);
+        using var frame = new CpuFrame(FrameSide, FrameSide);
+        using (var pass = frame.Backend.BeginFrame())
+        {
+            ShapePainter.Box(pass, frame.Shapes, huge, int.MaxValue, White, 0, 0);
+            ShapePainter.Glyph(pass, frame.Shapes, GlyphKind.Star, huge, White);
+        }
+
+        var tiles = frame.Shapes.Count;
+        var corner = frame.Shapes.Corner(new(Largest, 0, White, 0, Corner.TopLeft));
+        var glyph = frame.Shapes.Glyph(new(GlyphKind.Star, Largest, LargestStroke, White));
+
+        await Assert.That(frame.Shapes.Count).IsEqualTo(tiles);
+        await Assert.That(corner.Width).IsEqualTo(Largest);
+        await Assert.That(glyph.Width).IsEqualTo(Largest);
+    }
+
     /// <summary>Verifies that a glyph kind with no strokes, such as none or an undefined value, makes a transparent tile.</summary>
     /// <param name="kind">The glyph kind.</param>
     /// <returns>A task representing the asynchronous test.</returns>
