@@ -108,13 +108,7 @@ public static class SliderPainter
     /// <param name="steps">The steps along the range, or 0 for no ticks.</param>
     public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, double fraction, ControlState state, bool vertical, int steps)
     {
-        ArgumentNullException.ThrowIfNull(pass);
-        ArgumentNullException.ThrowIfNull(look);
-        if (steps is > 0 and <= MostTicks)
-        {
-            DrawTicks(pass, look, bounds, vertical, steps);
-        }
-
+        DrawTicks(pass, look, bounds, vertical, steps);
         if (!vertical)
         {
             Draw(pass, look, bounds, fraction, state);
@@ -153,7 +147,10 @@ public static class SliderPainter
         ShapePainter.Box(pass, look.Shapes, handle, look.Metrics.HandleSize >> 1, colors.Fill, colors.Outline, colors.Line);
     }
 
-    /// <summary>Draws a short tick at each step, beside the groove where the handle's centre stops.</summary>
+    /// <summary>
+    /// Draws a short tick at each step, beside the groove where the handle's centre stops. A slider with no steps, or more than
+    /// <see cref="MostTicks"/>, shows none, as that many would crowd into a band.
+    /// </summary>
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>
     /// <param name="bounds">The slider.</param>
@@ -161,6 +158,13 @@ public static class SliderPainter
     /// <param name="steps">The steps along the range.</param>
     public static void DrawTicks(IFramePass pass, ControlLook look, in LayoutRect bounds, bool vertical, int steps)
     {
+        ArgumentNullException.ThrowIfNull(pass);
+        ArgumentNullException.ThrowIfNull(look);
+        if (steps is <= 0 or > MostTicks)
+        {
+            return;
+        }
+
         var line = look.Metrics.Line;
         var length = look.Metrics.Spacing >> 1;
         var color = Shades.Separator(look.Palette.Window);

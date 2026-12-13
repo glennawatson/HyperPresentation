@@ -76,13 +76,7 @@ public static class RangeSliderPainter
     /// <param name="state">The slider's state; hover and press go only to the handle they belong to, and the keyboard's mark to the active handle.</param>
     public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, in RangeSliderContent content, ControlState state)
     {
-        ArgumentNullException.ThrowIfNull(pass);
-        ArgumentNullException.ThrowIfNull(look);
-        if (content.Steps is > 0 and <= SliderPainter.MostTicks)
-        {
-            SliderPainter.DrawTicks(pass, look, bounds, false, content.Steps);
-        }
-
+        SliderPainter.DrawTicks(pass, look, bounds, false, content.Steps);
         var thickness = look.Metrics.GrooveThickness;
         var groove = new LayoutRect(bounds.X, Math.Round(bounds.Y + ((bounds.Height - thickness) * Ink.Half)), bounds.Width, thickness);
         var window = look.Palette.Window;
