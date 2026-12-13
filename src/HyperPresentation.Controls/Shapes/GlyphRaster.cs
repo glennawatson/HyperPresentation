@@ -36,6 +36,18 @@ internal static class GlyphRaster
     /// <summary>The middle of the unit square.</summary>
     private const float Middle = 0.5F;
 
+    /// <summary>The points of a star: five tips and the five corners between them.</summary>
+    private const int StarPoints = 10;
+
+    /// <summary>How far a star's tips reach from its centre, as a share of the tile.</summary>
+    private const float StarOuter = 0.42F;
+
+    /// <summary>How far the corners between a star's tips sit from its centre, as a share of the tile.</summary>
+    private const float StarInner = 0.18F;
+
+    /// <summary>How far down a star's centre sits, as a share of the tile, so its five tips look centred.</summary>
+    private const float StarCentre = 0.53F;
+
     /// <summary>Gets the strokes of every glyph, a run of segments each, as x1, y1, x2, y2 on the unit square.</summary>
     private static float[] Segments { get; } =
     [
@@ -81,6 +93,12 @@ internal static class GlyphRaster
             return;
         }
 
+        if (kind is GlyphKind.Star or GlyphKind.StarOutline)
+        {
+            Star(kind == GlyphKind.Star, size, width, path);
+            return;
+        }
+
         if (kind is < GlyphKind.Check or > GlyphKind.Minus)
         {
             return;
@@ -96,5 +114,29 @@ internal static class GlyphRaster
             ends[1] = new(Segments[s + EndX] * size, Segments[s + EndY] * size);
             ImageStrokes.Outline(ends, closed: false, stroke, path);
         }
+    }
+
+    /// <summary>Adds a five-pointed star, its first tip straight up: filled, or as a closed stroke.</summary>
+    /// <param name="filled">Whether the star is filled.</param>
+    /// <param name="size">The side of the glyph's square in pixels.</param>
+    /// <param name="width">The stroke width in pixels, for an outline.</param>
+    /// <param name="path">The path the star is added to.</param>
+    internal static void Star(bool filled, float size, float width, ImagePath path)
+    {
+        Span<Vector2> points = stackalloc Vector2[StarPoints];
+        for (var i = 0; i < StarPoints; i++)
+        {
+            var reach = (i & 1) == 0 ? StarOuter : StarInner;
+            var angle = (MathF.Tau * i / StarPoints) - (MathF.PI * Middle);
+            points[i] = new((Middle + (reach * MathF.Cos(angle))) * size, (StarCentre + (reach * MathF.Sin(angle))) * size);
+        }
+
+        if (filled)
+        {
+            _ = path.AddPolygon(points);
+            return;
+        }
+
+        ImageStrokes.Outline(points, closed: true, new(width, ImageLineCap.Round, ImageLineJoin.Round), path);
     }
 }

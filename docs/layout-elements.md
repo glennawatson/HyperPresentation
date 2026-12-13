@@ -74,7 +74,7 @@ A push button.
 | --- | --- | --- |
 | `clicked` | signal of RxVoid | The presses, by pointer, Space or Enter. |
 | `dialogAction` | `none`, `accept`, `cancel` | What a click does to the dialog the button is in, after the click is signalled. |
-| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `none` | The glyph shown before the label, or alone for an icon button such as close or help; None for none. A glyph alone needs a tool tip, which readers speak. |
+| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `none` | The glyph shown before the label, or alone for an icon button such as close or help; None for none. A glyph alone needs a tool tip, which readers speak. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDefault` | true or false | Whether Enter presses this button wherever the keyboard is in the window. |
@@ -272,7 +272,7 @@ What a view shows when it has nothing yet, such as no documents open: a large gl
 
 | Member | Takes | Description |
 | --- | --- | --- |
-| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `none` | The glyph over the title, or None. |
+| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `none` | The glyph over the title, or None. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -351,7 +351,7 @@ A glyph on its own, such as beside a heading, at the size of the interface text'
 | Member | Takes | Description |
 | --- | --- | --- |
 | `description` | text | What the icon means, for screen readers; an icon without one is passed over as decoration. |
-| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `none` | The glyph. |
+| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `none` | The glyph. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -390,6 +390,25 @@ A notice across a window or form, such as "The file was saved" or "No connection
 | `kind` | `information`, `success`, `warning`, `error` | The kind of notice. |
 | `message` | text | The message. |
 | `title` | text | The heading, in strong text; empty for none. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## ItemSpinner
+
+One choice from a short ordered list, stepped through with up and down arrows, such as a size or a day of the week. It takes the room of a number box and suits a list whose order matters more than seeing every choice at once.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `columns` | whole number | How many characters wide the spinner is. |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `isWrapping` | true or false | Whether stepping past either end goes round to the other. |
+| `items` | list of text | The choices, in order. |
+| `selectedIndex` | whole number | The chosen item, or -1 for none. Setting it from code signals nothing. |
+| `selectionChanged` | signal of int | The choices the user makes. |
+| `text` | text | The label read to screen readers. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -497,7 +516,7 @@ A button that opens a menu of its children, the menu items and separators, under
 | Member | Takes | Description |
 | --- | --- | --- |
 | `clicked` | signal of RxVoid | The presses of a split button's main part. |
-| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `none` | The glyph before the label, or None. |
+| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `none` | The glyph before the label, or None. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -521,7 +540,7 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 | --- | --- | --- |
 | `checkedChanged` | signal of bool | The changes the user makes to a checkable item. |
 | `clicked` | signal of RxVoid | The times the item is chosen. |
-| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `none` | The glyph shown before the label when the item is not ticked, or None. |
+| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `none` | The glyph shown before the label when the item is not ticked, or None. |
 | `group` | text | The set of choices the item belongs to, or empty for none. Choosing an item of a set ticks it with a dot and clears the others of its menu in the same set, as radio buttons do. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
@@ -576,6 +595,23 @@ A number typed or stepped: a field with arrows at its end. The arrow keys, the p
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number | The value, kept within the range. Setting it from code signals nothing. |
 | `valueChanged` | signal of double | The changes the user makes, with the new value. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## Pager
+
+Moves through numbered pages of results: a previous arrow, the first and last page, the pages around the current one with gaps marked between, and a next arrow.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `page` | whole number | The current page, from 1 to PageCount. Setting it from code signals nothing. |
+| `pageChanged` | signal of int | The pages the user goes to. |
+| `pageCount` | whole number | The number of pages, at least 1. |
+| `text` | text | What is paged, for screen readers, such as "Search results". |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
 ## Popover
@@ -667,6 +703,24 @@ A column of radio buttons that is one choice: its SelectedIndex is the chosen bu
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
+## Rating
+
+A score out of a few stars, such as a review. A click or the arrow keys choose the stars; choosing the current score again clears it, so a score can go back to none.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isReadOnly` | true or false | Whether the score is only shown, so the user cannot change it. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `maximum` | whole number | The number of stars, from 1 to 10. |
+| `text` | text | What is rated, for screen readers, such as "Your rating". |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `value` | whole number | The score, kept from 0 to Maximum. Setting it from code signals nothing. |
+| `valueChanged` | signal of int | The scores the user chooses. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
 ## Row
 
 A panel that lays its children out start to end.
@@ -684,6 +738,25 @@ A panel that lays its children out start to end.
 | `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
+
+## ScrollBar
+
+A scroll bar on its own, for content the app moves itself, such as a long list drawn in a canvas. Value is where the view starts and ViewportSize how much it shows, in the same units as Maximum.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVertical` | true or false | Whether the bar runs down rather than across. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `maximum` | number | The size of the whole, at least 0. |
+| `step` | number | How far an arrow key moves the view. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `value` | number | Where the view starts, kept from 0 to Maximum less ViewportSize. Setting it from code signals nothing. |
+| `valueChanged` | signal of double | The moves the user makes, with where the view now starts. |
+| `viewportSize` | number | How much of the whole the view shows, at least 0. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 
 ## ScrollView
@@ -1003,7 +1076,7 @@ A flat button of a tool bar, with a glyph, a label or both; it can stay pressed 
 | `accessibleName` | text | The name spoken by screen readers, or empty to use the text or tool tip. |
 | `checkedChanged` | signal of bool | The changes the user makes to a toggle. |
 | `clicked` | signal of RxVoid | The presses. |
-| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `none` | The glyph, or None. |
+| `glyph` | `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `none` | The glyph, or None. |
 | `grow` | number | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number | The height asked for in device pixels, or NaN to take the measured height. |
 | `icon` | binding to IToolIcon | The app-owned icon, which takes precedence over the built-in glyph. |

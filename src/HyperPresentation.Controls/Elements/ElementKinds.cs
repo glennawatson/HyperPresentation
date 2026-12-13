@@ -55,19 +55,19 @@ internal static class ElementKinds
         ImageView image => ElementImages.Measure(image),
         Canvas => ElementCanvases.Measure(look),
         SheetView => ElementSheets.Measure(look),
-        _ => null,
+        _ => ElementChoices.Measure(look, element),
     };
 
     /// <summary>Gets whether an element of a kind kept here stretches across a column.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    internal static bool Stretches(IElement element) => element is InfoBar or IRowView or Canvas or SheetView or Meter or EmptyState;
+    internal static bool Stretches(IElement element) => element is InfoBar or IRowView or Canvas or SheetView or Meter or EmptyState || ElementChoices.Stretches(element);
 
     /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static bool TakesKeyboard(IElement element) => KeyboardKinds.Contains(element.GetType()) || element is Canvas { IsFocusable: true } or SheetView;
+    internal static bool TakesKeyboard(IElement element) => KeyboardKinds.Contains(element.GetType()) || element is Canvas { IsFocusable: true } or SheetView || ElementChoices.Owns(element);
 
     /// <summary>Draws an element of a kind kept here.</summary>
     /// <param name="pass">The frame.</param>
@@ -119,7 +119,7 @@ internal static class ElementKinds
 
             default:
             {
-                if (!ElementFeedback.Draw(pass, look, element, state))
+                if (!ElementFeedback.Draw(pass, look, element, state) && !ElementChoices.Draw(pass, look, element, state))
                 {
                     DrawInput(pass, host, element, state);
                 }
@@ -281,7 +281,7 @@ internal static class ElementKinds
         DatePicker picker => ElementDates.Key(host, picker, key, held),
         TimePicker time => ElementTimes.Key(host, time, key),
         ColorPicker colors => ElementColors.Key(colors, key),
-        _ => false,
+        _ => ElementChoices.Key(element, key),
     };
 
     /// <summary>Lets an element of a kind kept here take typed text.</summary>
@@ -293,6 +293,11 @@ internal static class ElementKinds
         if (element is TimePicker time)
         {
             return ElementTimes.Type(time, character);
+        }
+
+        if (element is ItemSpinner)
+        {
+            return ElementChoices.Type(element, character);
         }
 
         if (element is not NumberBox number || !IsNumberCharacter(character))
@@ -335,7 +340,7 @@ internal static class ElementKinds
 
         if (element is not SegmentedControl segments)
         {
-            return false;
+            return ElementChoices.Hover(host.Look, element, x);
         }
 
         var segment = SegmentPainter.SegmentAt(segments.Bounds, segments.Items.Count, x);
@@ -373,6 +378,10 @@ internal static class ElementKinds
         {
             colors.HoverSwatch = -1;
         }
+        else
+        {
+            ElementChoices.Leave(element);
+        }
     }
 
     /// <summary>Gets the role of an element of a kind kept here.</summary>
@@ -400,7 +409,7 @@ internal static class ElementKinds
         SplitView => AccessibleRole.SplitPane,
         Canvas canvas => canvas.Role,
         SheetView => AccessibleRole.Document,
-        _ => ElementFeedback.RoleOf(element),
+        _ => ElementFeedback.RoleOf(element) ?? ElementChoices.RoleOf(element),
     };
 
     /// <summary>Gets the name a reader speaks for an element of a kind kept here.</summary>
@@ -426,7 +435,7 @@ internal static class ElementKinds
         ImageView image => image.Description,
         Canvas canvas => canvas.Label,
         SheetView sheets => sheets.Label,
-        _ => ElementFeedback.NameOf(element),
+        _ => ElementFeedback.NameOf(element) ?? ElementChoices.NameOf(element),
     };
 
     /// <summary>Gets the value a reader follows for an element of a kind kept here.</summary>
@@ -444,7 +453,7 @@ internal static class ElementKinds
         CalendarView calendar => calendar.Current.ToString("D", calendar.Culture),
         ColorPicker colors => ElementColors.Hex(colors.SelectedColor),
         SheetView sheets => sheets.CurrentSheet + 1,
-        _ => ElementFeedback.ValueOf(element),
+        _ => ElementFeedback.ValueOf(element) ?? ElementChoices.ValueOf(element),
     };
 
     /// <summary>Gets the states of an element of a kind kept here.</summary>
@@ -459,7 +468,7 @@ internal static class ElementKinds
         Expander or MenuButton => AccessibleStates.Expandable,
         SplitView { IsStacked: true } => AccessibleStates.Vertical,
         SplitView => AccessibleStates.Horizontal,
-        _ => AccessibleStates.None,
+        _ => ElementChoices.StatesOf(element),
     };
 
     /// <summary>Gets the actions of an element of a kind kept here.</summary>
@@ -555,6 +564,7 @@ internal static class ElementKinds
             default:
             {
                 // Other kinds act on the press, or not at all.
+                _ = ElementChoices.Click(host.Look, element, x, y);
                 break;
             }
         }

@@ -159,6 +159,11 @@ public static class ElementInput
                 return true;
             }
 
+            case ScrollBar bar:
+            {
+                return ElementChoices.Drag(host.Look, bar, x, y);
+            }
+
             default:
             {
                 return false;
@@ -339,17 +344,50 @@ public static class ElementInput
         {
             slider.Change(slider.Minimum + (SliderPainter.FractionAt(host.Look, slider.Bounds, x, y, slider.IsVertical) * (slider.Maximum - slider.Minimum)));
         }
-        else if (hit is ListView list)
+        else
         {
-            PressList(host, list, y);
+            PressView(host, hit, x, y);
         }
-        else if (hit is TabView tabs)
+    }
+
+    /// <summary>Acts on a press on a view of rows, a tab strip or a scroll bar.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="hit">The pressed control.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    private static void PressView(ElementHost host, IElement hit, double x, double y)
+    {
+        switch (hit)
         {
-            TabStrip.Press(host.Look, tabs, x, y);
-        }
-        else if (hit is IRowView rows)
-        {
-            ElementRows.Press(host, rows, x, y);
+            case ListView list:
+            {
+                PressList(host, list, y);
+                break;
+            }
+
+            case TabView tabs:
+            {
+                TabStrip.Press(host.Look, tabs, x, y);
+                break;
+            }
+
+            case IRowView rows:
+            {
+                ElementRows.Press(host, rows, x, y);
+                break;
+            }
+
+            case ScrollBar scrollBar:
+            {
+                ElementChoices.Press(host.Look, scrollBar, x, y);
+                break;
+            }
+
+            default:
+            {
+                // Other kinds act on the click, or not at all.
+                break;
+            }
         }
     }
 
@@ -410,6 +448,8 @@ public static class ElementInput
             return false;
         }
 
+        // The control under the pointer loses its lit part, as it would if the pointer moved onto another control.
+        LeaveHovered(host);
         host.Hovered = null;
         host.ToolTipShown = false;
         host.Invalidate(false);

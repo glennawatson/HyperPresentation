@@ -602,6 +602,8 @@
                 "dot",
                 "plus",
                 "minus",
+                "star",
+                "starOutline",
                 "none"
               ]
             },
@@ -1418,6 +1420,8 @@
                 "dot",
                 "plus",
                 "minus",
+                "star",
+                "starOutline",
                 "none"
               ]
             },
@@ -1796,6 +1800,8 @@
                 "dot",
                 "plus",
                 "minus",
+                "star",
+                "starOutline",
                 "none"
               ]
             },
@@ -1922,6 +1928,59 @@
         "title": {
           "$ref": "#/$defs/text",
           "description": "The heading, in strong text; empty for none."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
+    "ItemSpinner": {
+      "description": "One choice from a short ordered list, stepped through with up and down arrows, such as a size or a day of the week. It takes the room of a number box and suits a list whose order matters more than seeing every choice at once.",
+      "properties": {
+        "columns": {
+          "$ref": "#/$defs/integer",
+          "description": "How many characters wide the spinner is."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "isWrapping": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether stepping past either end goes round to the other."
+        },
+        "items": {
+          "$ref": "#/$defs/strings",
+          "description": "The choices, in order."
+        },
+        "selectedIndex": {
+          "$ref": "#/$defs/integer",
+          "description": "The chosen item, or -1 for none. Setting it from code signals nothing."
+        },
+        "selectionChanged": {
+          "$ref": "#/$defs/signal",
+          "description": "The choices the user makes."
+        },
+        "text": {
+          "$ref": "#/$defs/text",
+          "description": "The label read to screen readers."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -2393,6 +2452,8 @@
                 "dot",
                 "plus",
                 "minus",
+                "star",
+                "starOutline",
                 "none"
               ]
             },
@@ -2530,6 +2591,8 @@
                 "dot",
                 "plus",
                 "minus",
+                "star",
+                "starOutline",
                 "none"
               ]
             },
@@ -2782,6 +2845,51 @@
         "valueChanged": {
           "$ref": "#/$defs/signal",
           "description": "The changes the user makes, with the new value."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
+    "Pager": {
+      "description": "Moves through numbered pages of results: a previous arrow, the first and last page, the pages around the current one with gaps marked between, and a next arrow.",
+      "properties": {
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "page": {
+          "$ref": "#/$defs/integer",
+          "description": "The current page, from 1 to PageCount. Setting it from code signals nothing."
+        },
+        "pageChanged": {
+          "$ref": "#/$defs/signal",
+          "description": "The pages the user goes to."
+        },
+        "pageCount": {
+          "$ref": "#/$defs/integer",
+          "description": "The number of pages, at least 1."
+        },
+        "text": {
+          "$ref": "#/$defs/text",
+          "description": "What is paged, for screen readers, such as \"Search results\"."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
         },
         "width": {
           "$ref": "#/$defs/number",
@@ -3120,6 +3228,55 @@
         }
       }
     },
+    "Rating": {
+      "description": "A score out of a few stars, such as a review. A click or the arrow keys choose the stars; choosing the current score again clears it, so a score can go back to none.",
+      "properties": {
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isReadOnly": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the score is only shown, so the user cannot change it."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "maximum": {
+          "$ref": "#/$defs/integer",
+          "description": "The number of stars, from 1 to 10."
+        },
+        "text": {
+          "$ref": "#/$defs/text",
+          "description": "What is rated, for screen readers, such as \"Your rating\"."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "value": {
+          "$ref": "#/$defs/integer",
+          "description": "The score, kept from 0 to Maximum. Setting it from code signals nothing."
+        },
+        "valueChanged": {
+          "$ref": "#/$defs/signal",
+          "description": "The scores the user chooses."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
     "Row": {
       "description": "A panel that lays its children out start to end.",
       "properties": {
@@ -3211,6 +3368,59 @@
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
+    "ScrollBar": {
+      "description": "A scroll bar on its own, for content the app moves itself, such as a long list drawn in a canvas. Value is where the view starts and ViewportSize how much it shows, in the same units as Maximum.",
+      "properties": {
+        "grow": {
+          "$ref": "#/$defs/number",
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVertical": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the bar runs down rather than across."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "maximum": {
+          "$ref": "#/$defs/number",
+          "description": "The size of the whole, at least 0."
+        },
+        "step": {
+          "$ref": "#/$defs/number",
+          "description": "How far an arrow key moves the view."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "value": {
+          "$ref": "#/$defs/number",
+          "description": "Where the view starts, kept from 0 to Maximum less ViewportSize. Setting it from code signals nothing."
+        },
+        "valueChanged": {
+          "$ref": "#/$defs/signal",
+          "description": "The moves the user makes, with where the view now starts."
+        },
+        "viewportSize": {
+          "$ref": "#/$defs/number",
+          "description": "How much of the whole the view shows, at least 0."
         },
         "width": {
           "$ref": "#/$defs/number",
@@ -4416,6 +4626,8 @@
                 "dot",
                 "plus",
                 "minus",
+                "star",
+                "starOutline",
                 "none"
               ]
             },
@@ -4677,6 +4889,7 @@
                 "Icon",
                 "ImageView",
                 "InfoBar",
+                "ItemSpinner",
                 "Label",
                 "Link",
                 "ListView",
@@ -4686,12 +4899,15 @@
                 "MenuItem",
                 "Meter",
                 "NumberBox",
+                "Pager",
                 "Popover",
                 "ProgressBar",
                 "ProgressRing",
                 "RadioButton",
                 "RadioGroup",
+                "Rating",
                 "Row",
+                "ScrollBar",
                 "ScrollView",
                 "SegmentedControl",
                 "Separator",
@@ -4993,6 +5209,18 @@
           "if": {
             "properties": {
               "type": {
+                "const": "ItemSpinner"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/ItemSpinner"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "Label"
               }
             }
@@ -5101,6 +5329,18 @@
           "if": {
             "properties": {
               "type": {
+                "const": "Pager"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Pager"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "Popover"
               }
             }
@@ -5161,12 +5401,36 @@
           "if": {
             "properties": {
               "type": {
+                "const": "Rating"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/Rating"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "Row"
               }
             }
           },
           "then": {
             "$ref": "#/$defs/Row"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ScrollBar"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/ScrollBar"
           }
         },
         {
