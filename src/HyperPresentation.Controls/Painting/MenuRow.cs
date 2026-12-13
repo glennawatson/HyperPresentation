@@ -42,4 +42,7 @@ public readonly record struct MenuRow(string Text, string Shortcut, bool Checkab
 
     /// <summary>Gets a value indicating whether the row is a heading over the rows after it, which is never chosen.</summary>
     public bool IsHeading { get; init; }
+
+    /// <summary>Gets where the access key's character is in <see cref="Text"/>, underlined, or <see langword="null"/> for none.</summary>
+    public int? AccessKeyAt { get; init; }
 }

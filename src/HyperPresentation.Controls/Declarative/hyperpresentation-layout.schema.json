@@ -3760,7 +3760,23 @@
                 "f5",
                 "f11",
                 "d",
-                "x"
+                "x",
+                "j",
+                "k",
+                "l",
+                "q",
+                "r",
+                "u",
+                "digit3",
+                "digit5",
+                "digit6",
+                "digit7",
+                "digit8",
+                "digit9",
+                "f1",
+                "f8",
+                "f12",
+                "insert"
               ]
             },
             {
@@ -3792,7 +3808,7 @@
         },
         "text": {
           "$ref": "#/$defs/text",
-          "description": "The label."
+          "description": "The label. An underscore before a character makes it the access key, shown underlined: in an open menu the key chooses the item, and with Alt it opens a menu bar's title. Two underscores write one."
         },
         "toolTip": {
           "$ref": "#/$defs/text",

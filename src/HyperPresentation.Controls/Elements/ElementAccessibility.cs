@@ -372,7 +372,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     {
         Group group => group.Title,
         Dialog dialog => dialog.Title,
-        MenuItem item => item.Text,
+        MenuItem item => item.Access.Shown,
         TabView tabs => tabs.SelectedPage?.Header ?? tabs.Name,
         TabPage page => page.Header,
         Label label => label.Text,

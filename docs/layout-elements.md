@@ -709,10 +709,10 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `shortcut` | text | The keys shown against the row's end, such as "Ctrl+S"; empty to write them from ShortcutKey the platform's way. |
-| `shortcutKey` | `other`, `left`, `right`, `up`, `down`, `pageUp`, `pageDown`, `home`, `end`, `enter`, `escape`, `delete`, `back`, `tab`, `space`, `f2`, `plus`, `minus`, `a`, `c`, `f`, `o`, `s`, `w`, `v`, `b`, `e`, `g`, `i`, `n`, `p`, `t`, `y`, `z`, `comma`, `period`, `digit0`, `digit1`, `digit2`, `digit4`, `f3`, `f4`, `f6`, `f7`, `f9`, `f10`, `menu`, `h`, `m`, `f5`, `f11`, `d`, `x` | The key that chooses the item from anywhere in the window, with ShortcutModifiers; Other for none. |
+| `shortcutKey` | `other`, `left`, `right`, `up`, `down`, `pageUp`, `pageDown`, `home`, `end`, `enter`, `escape`, `delete`, `back`, `tab`, `space`, `f2`, `plus`, `minus`, `a`, `c`, `f`, `o`, `s`, `w`, `v`, `b`, `e`, `g`, `i`, `n`, `p`, `t`, `y`, `z`, `comma`, `period`, `digit0`, `digit1`, `digit2`, `digit4`, `f3`, `f4`, `f6`, `f7`, `f9`, `f10`, `menu`, `h`, `m`, `f5`, `f11`, `d`, `x`, `j`, `k`, `l`, `q`, `r`, `u`, `digit3`, `digit5`, `digit6`, `digit7`, `digit8`, `digit9`, `f1`, `f8`, `f12`, `insert` | The key that chooses the item from anywhere in the window, with ShortcutModifiers; Other for none. |
 | `shortcutModifiers` | `none`, `shift`, `control`, `alt`, `meta` | The modifiers held with ShortcutKey. Control is Command on macOS. |
 | `spacing` | number | The space between children in device pixels, or NaN for the look's spacing. |
-| `text` | text | The label. |
+| `text` | text | The label. An underscore before a character makes it the access key, shown underlined: in an open menu the key chooses the item, and with Alt it opens a menu bar's title. Two underscores write one. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number | The width asked for in device pixels, or NaN to take the measured width. |
 

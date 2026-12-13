@@ -360,7 +360,7 @@ public static class ElementLayout
     private static ControlSize MeasureCore(ControlLook look, IElement element, double width) => element switch
     {
         TabView tabs => MeasureTabs(look, tabs, width),
-        MenuItem item => ToolButtonPainter.Measure(look, item.Text),
+        MenuItem item => ToolButtonPainter.Measure(look, item.Access.Shown),
         IPanel panel => ElementPanels.Measure(look, panel) ?? MeasurePanel(look, panel, width),
         Label label => LabelPainter.Measure(look, label.Text, label.Kind),
         RichLabel rich => ElementRichLabels.Measure(look, rich, width),

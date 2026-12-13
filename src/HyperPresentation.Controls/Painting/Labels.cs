@@ -83,4 +83,27 @@ public static class Labels
         ArgumentNullException.ThrowIfNull(look);
         return string.IsNullOrEmpty(text) ? 0 : look.Text.Measure(text, style);
     }
+
+    /// <summary>Underlines one character of body text drawn from a point, such as the access key of a menu item.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="left">The left of the text.</param>
+    /// <param name="top">The top of the text's line.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The character's place in the text.</param>
+    /// <param name="argb">The colour.</param>
+    internal static void Underline(IFramePass pass, ControlLook look, double left, double top, string text, int index, uint argb)
+    {
+        if ((uint)index >= (uint)text.Length)
+        {
+            return;
+        }
+
+        var style = look.Body;
+        var start = look.Text.Measure(text, index, style);
+        var width = look.Text.Measure(text, index + 1, style) - start;
+        var line = look.Metrics.Line;
+        var y = top + look.Text.LineHeight(style) - line;
+        pass.FillRect(new(Math.Round(left + start), Math.Round(y), Math.Max(line, Math.Round(width)), line), argb);
+    }
 }

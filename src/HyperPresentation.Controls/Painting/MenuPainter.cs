@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Layout;
@@ -87,6 +88,11 @@ public static class MenuPainter
 
         var textLeft = icon.Right + metrics.Spacing;
         Labels.Leading(pass, look, new(textLeft, bounds.Y, Math.Max(0, end.X - textLeft), bounds.Height), row.Text, ink, look.Body);
+        if (row.AccessKeyAt is { } at)
+        {
+            Labels.Underline(pass, look, textLeft, Labels.TopOf(look, bounds, look.Body), row.Text, at, ink);
+        }
+
         Labels.Trailing(pass, look, new(textLeft, bounds.Y, Math.Max(0, end.X - metrics.Spacing - textLeft), bounds.Height), row.Shortcut, window.InactiveForeground, look.Body);
     }
 
@@ -101,6 +107,24 @@ public static class MenuPainter
         var line = look.Metrics.Line;
         var y = Math.Round(bounds.Y + ((bounds.Height - line) * Ink.Half));
         pass.FillRect(new(bounds.X + look.Metrics.Padding, y, Math.Max(0, bounds.Width - look.Metrics.Padding - look.Metrics.Padding), line), Shades.Separator(look.Palette.Window));
+    }
+
+    /// <summary>Draws a title of a menu bar as a tool button, its access key underlined.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The title's bounds.</param>
+    /// <param name="title">The title read for its access key.</param>
+    /// <param name="state">The title's state.</param>
+    internal static void Title(IFramePass pass, ControlLook look, in LayoutRect bounds, in AccessText title, ControlState state)
+    {
+        ToolButtonPainter.Draw(pass, look, bounds, title.Shown, state);
+        if (title.Index < 0)
+        {
+            return;
+        }
+
+        var left = Math.Round(bounds.X + ((bounds.Width - Labels.Width(look, title.Shown, look.Body)) * Ink.Half));
+        Labels.Underline(pass, look, left, Labels.TopOf(look, bounds, look.Body), title.Shown, title.Index, Shades.ToolButton(look, state).Text);
     }
 
     /// <summary>Draws a heading row's text, quieter than the items under it.</summary>

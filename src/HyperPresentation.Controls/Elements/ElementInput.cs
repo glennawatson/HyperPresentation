@@ -531,8 +531,14 @@ public static class ElementInput
             return true;
         }
 
+        if (key == Key.F10)
+        {
+            return ElementMenus.OpenFirst(host);
+        }
+
+        // A shortcut written on an item wins over a title's access key with the same keys.
         var chord = (held & (KeyModifiers.Control | KeyModifiers.Alt)) != 0;
-        return key == Key.F10 ? ElementMenus.OpenFirst(host) : chord && ElementMenus.Shortcut(host, key, held);
+        return chord && (ElementMenus.Shortcut(host, key, held) || (held == KeyModifiers.Alt && ElementMenus.OpenByAccessKey(host, key)));
     }
 
     /// <summary>Moves the keyboard with Tab, or turns tab pages with Control+Tab, Control+PageDown and their reverses.</summary>
