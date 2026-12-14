@@ -124,28 +124,29 @@ public sealed class Direct3DRefusalFuzzTests
         }
 
         var checkedCases = 0;
-        Gen.Select(Gen.Bool, Gen.Int[ManyDraws, MostDraws], Gen.UInt).Sample(
-            (newer, count, color) =>
+        Gen.Select(Gen.Int[ManyDraws, MostDraws], Gen.UInt).Sample(
+            (count, color) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 var presented = Array.Empty<byte>();
                 using var cpu = new CpuRenderBackend((pixels, _, _) => presented = pixels.ToArray());
-                var pixels = new byte[Side * Side * PixelBytes];
-                if (newer)
+                var older = new byte[Side * Side * PixelBytes];
+                using (var gpu = new Direct3DRenderBackend())
                 {
-                    using var gpu = new Direct3D12RenderBackend();
                     Many(gpu, count, color);
-                    gpu.ReadPixels(pixels);
+                    gpu.ReadPixels(older);
                 }
-                else
+
+                var newer = new byte[Side * Side * PixelBytes];
+                using (var gpu = new Direct3D12RenderBackend())
                 {
-                    using var gpu = new Direct3DRenderBackend();
                     Many(gpu, count, color);
-                    gpu.ReadPixels(pixels);
+                    gpu.ReadPixels(newer);
                 }
 
                 Many(cpu, count, color);
-                return BackendParityFrame.MaxDifference(presented, pixels) <= BackendParityFrame.Tolerance;
+                return BackendParityFrame.MaxDifference(presented, older) <= BackendParityFrame.Tolerance
+                    && BackendParityFrame.MaxDifference(presented, newer) <= BackendParityFrame.Tolerance;
             },
             iter: ManyRuns,
             threads: 1);
