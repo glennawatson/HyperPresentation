@@ -198,6 +198,35 @@ public sealed class DBusEdgeFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>Verifies an array of no type is refused as it is passed over.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyArrayOfNoType_IsRefused()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.OneOf("a", "a)", "a}", "az", "a!"), Gen.UInt, Gen.Bool).Sample(
+            (signature, length, bigEndian) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var builder = new WireBuilder(bigEndian);
+                builder.UInt32(length);
+                var reader = new DBusMessageReader(builder.ToBytes(), 0, bigEndian);
+                try
+                {
+                    reader.SkipValue(signature);
+                    return false;
+                }
+                catch (InvalidDataException)
+                {
+                    return true;
+                }
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
     /// <summary>Verifies calls, subscriptions and descriptors used after they are finished with do nothing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

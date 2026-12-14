@@ -89,6 +89,27 @@ public sealed class RepeatedChangeFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>Verifies a meter keeps any value within its range, and a tree chooses only rows it has.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyValueAndRow_AreKeptInRange()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.OneOf(Gen.Double[-Few, Few], Gen.Const(double.NaN), Gen.Const(double.PositiveInfinity)), Gen.Int[-Few, Few]).Sample(
+            (value, row) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var meter = new Meter { Maximum = 1, Value = value };
+                var tree = new TreeView { Roots = [new("Root")] };
+                tree.ChooseRow(row);
+                return meter.Value is >= 0 and <= 1 && tree.SelectedNode is not null == (row == 0);
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
     /// <summary>Verifies a bar, a score and a shown area change only when they may and only to something new.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
