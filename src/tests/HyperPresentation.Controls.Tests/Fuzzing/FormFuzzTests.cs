@@ -22,6 +22,12 @@ public sealed class FormFuzzTests
     /// <summary>The kinds of step.</summary>
     private const int Kinds = 14;
 
+    /// <summary>The kind of step that takes a suggestion.</summary>
+    private const int Suggest = 14;
+
+    /// <summary>The kind of step that drags a scroll bar.</summary>
+    private const int DragBar = 15;
+
     /// <summary>The largest number a step carries.</summary>
     private const int Choices = 2000;
 
@@ -41,7 +47,7 @@ public sealed class FormFuzzTests
     ];
 
     /// <summary>Gets one step.</summary>
-    private static Gen<Step> Steps { get; } = Gen.Select(Gen.Int[0, Kinds - 1], Gen.Int[0, Choices], Gen.Int[0, Choices], static (kind, first, second) => new Step(kind, first, second));
+    private static Gen<Step> Steps { get; } = Gen.Select(Gen.Int[0, DragBar], Gen.Int[0, Choices], Gen.Int[0, Choices], static (kind, first, second) => new Step(kind, first, second));
 
     /// <summary>Verifies any way of filling in a form keeps the window drawing and its chosen values in range.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -71,6 +77,7 @@ public sealed class FormFuzzTests
         using var window = new FakeWindow(width, Height) { HasBridge = true };
         using var form = new Form(setup);
         using var ui = UiWindow.Attach(window, form.Column, new("Form", width, Height));
+        ui.Host.OpenMenusOnHover = setup % (1 + 1) == 0;
         ui.Draw();
         var inRange = true;
         foreach (var step in steps)
@@ -120,6 +127,18 @@ public sealed class FormFuzzTests
             case 1 + 1 + 1 + 1 + 1 + 1:
             {
                 form.Change(ui.Host, step);
+                break;
+            }
+
+            case Suggest:
+            {
+                form.TakeSuggestion(ui, step);
+                break;
+            }
+
+            case DragBar:
+            {
+                form.DragScrollBar(ui, step);
                 break;
             }
 
@@ -219,12 +238,13 @@ public sealed class FormFuzzTests
             _popover.Add(new ComboBox { Items = ["x", "y"] });
             _popover.Add(new TextField { Suggestions = ["one"] });
             Column.Add(bar);
+            Column.Add(_canvas);
             Column.Add(_field);
             Column.Add(Radios);
             Column.Add(_picker);
             Column.Add(Table);
             Column.Add(new ComboBox { Items = setup % Kinds == 0 ? [] : ["Ant", "Bee", "Cat"] });
-            Column.Add(_canvas);
+            Column.Add(new TreeView { Roots = [new("Root", [new("Child", [new("Leaf")])]), new("Other")] });
             Elements = [.. Column.Children, .. Radios.Children, .. _popover.Children, bar.Children[0]];
         }
 
@@ -245,6 +265,39 @@ public sealed class FormFuzzTests
         {
             _popover.Dispose();
             Column.Dispose();
+        }
+
+        /// <summary>Types the start of a suggestion, moves through the list and takes or leaves it.</summary>
+        /// <param name="ui">The running tree.</param>
+        /// <param name="step">The step.</param>
+        internal void TakeSuggestion(UiWindow ui, Step step)
+        {
+            ui.Host.Focus(_field);
+            _field.Select(0, _field.Text.Length);
+            Send(ui, new(WindowEventKind.TextInput, 0, 0, "tnoz"[step.First % (1 + 1 + 1 + 1)], 0));
+            for (var i = 0; i < step.Second % (1 + 1 + 1); i++)
+            {
+                Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)(step.First % (1 + 1 + 1) == 0 ? Key.Up : Key.Down), 0));
+            }
+
+            Key[] endings = [Key.Enter, Key.Escape, Key.Tab, Key.Space];
+            Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)endings[step.Second % endings.Length], 0));
+        }
+
+        /// <summary>Drags along an edge of the canvas, where its scroll bars are.</summary>
+        /// <param name="ui">The running tree.</param>
+        /// <param name="step">The step.</param>
+        internal void DragScrollBar(UiWindow ui, Step step)
+        {
+            _canvas.IsEnabled = true;
+            var bounds = _canvas.Bounds;
+            var upright = step.First % (1 + 1) == 0;
+            var x = (int)(upright ? bounds.Right - 1 - (step.First % (1 + 1 + 1)) : bounds.X + (step.Second % Math.Max(1, bounds.Width)));
+            var y = (int)(upright ? bounds.Y + (step.Second % Math.Max(1, bounds.Height)) : bounds.Bottom - 1 - (step.First % (1 + 1 + 1)));
+            Send(ui, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
+            _canvas.IsEnabled = step.Second % (1 + 1 + 1) != 0;
+            Send(ui, new(WindowEventKind.PointerMoved, x + (step.Second % Kinds), y + (step.First % Kinds), (uint)PointerButtons.Left, 0));
+            Send(ui, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
         }
 
         /// <summary>Does what an app does.</summary>
