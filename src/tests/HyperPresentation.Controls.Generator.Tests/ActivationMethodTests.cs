@@ -25,6 +25,7 @@ public sealed class ActivationMethodTests
             public void Generic<T>(T row) { }
             public void Two(Row row, Row other) { }
             public void Number(int value) { }
+            public void ByRef(ref Row row) { }
         }
         """;
 
@@ -53,6 +54,7 @@ public sealed class ActivationMethodTests
     [Arguments("Generic")]
     [Arguments("Two")]
     [Arguments("Number")]
+    [Arguments("ByRef")]
     [Arguments("Nothing")]
     public async Task OtherMethod_IsReported(string name)
     {

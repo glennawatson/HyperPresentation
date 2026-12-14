@@ -291,12 +291,12 @@ internal static class SignalReader
         var bare = false;
         foreach (var symbol in ViewModelMembers.Named(context, name))
         {
-            if (symbol is IMethodSymbol { Parameters.Length: 1 } method && context.Symbols.Converts(reported.Type, method.Parameters[0].Type))
+            if (symbol is IMethodSymbol method && InstanceMethods.TakesByValue(method) && context.Symbols.Converts(reported.Type, method.Parameters[0].Type))
             {
                 return $"value => viewModel.{name}({reported.Code})";
             }
 
-            bare |= symbol is IMethodSymbol { Parameters.IsEmpty: true };
+            bare |= symbol is IMethodSymbol { Parameters.IsEmpty: true, IsGenericMethod: false };
             if (symbol is IPropertySymbol or IFieldSymbol && context.Symbols.ObserverOf(ViewModelMembers.TypeOf(symbol)) is { } observer && context.Symbols.Converts(reported.Type, observer))
             {
                 return $"value => viewModel.{name}.OnNext({reported.Code})";

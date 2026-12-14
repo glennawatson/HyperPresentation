@@ -47,6 +47,10 @@ internal static class WideModel
             public void Pick(int value) { }
             public void Set(double value) { }
             public void Send(string text) { }
+            public void ByRef(ref double value) { }
+            public void ByOut(out double value) => value = 0;
+            public void Generic<T>(T value) { }
+            public void Anything<T>() { }
         }
 
         [HyperPresentation.Controls.Elements.GeneratedElement(HyperPresentation.Controls.Elements.ElementShape.Children)]

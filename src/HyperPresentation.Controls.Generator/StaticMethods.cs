@@ -24,7 +24,8 @@ internal static class StaticMethods
 
         foreach (var member in type.GetMembers(name.Remove(0, dot + 1)))
         {
-            if (member is IMethodSymbol { IsStatic: true, DeclaredAccessibility: Accessibility.Public, IsGenericMethod: false, Parameters.Length: 1 } found
+            if (member is IMethodSymbol { IsStatic: true, DeclaredAccessibility: Accessibility.Public } found
+                && InstanceMethods.TakesByValue(found)
                 && context.Symbols.Converts(input, found.Parameters[0].Type))
             {
                 return found;
