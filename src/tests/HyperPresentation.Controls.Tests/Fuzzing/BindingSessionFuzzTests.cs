@@ -223,6 +223,9 @@ public sealed class BindingSessionFuzzTests
         /// <summary>Everything bound.</summary>
         private readonly MultipleDisposable _bound = [];
 
+        /// <summary>The menu item commands are bound to.</summary>
+        private readonly MenuItem _entry = new() { Text = "Entry" };
+
         /// <summary>The button commands are bound to.</summary>
         private readonly Button _button = new() { Text = "Go" };
 
@@ -252,6 +255,7 @@ public sealed class BindingSessionFuzzTests
             Refusals.Allow(() => _bound.Add(Rows.FollowActivation(static _ => { }, static _ => { })));
             _bound.Add(CommandBindings.Bind(_button, _button.Clicked, _commands, static value => value, static _ => { }));
             _bound.Add(CommandBindings.Bind(_button, _button.Clicked, _commands, _parameters, static _ => { }));
+            _bound.Add(CommandBindings.Bind(_entry, _entry.Clicked, _commands, static value => value, static _ => { }));
             _bound.Add(WindowTitles.Follow(Column, Titles, static _ => { }));
             _bound.Add(WindowTitles.Follow(Loose, Titles, static _ => { }));
             _sources.OnNext(_items);
@@ -388,6 +392,7 @@ public sealed class BindingSessionFuzzTests
             }
 
             _button.Click();
+            _entry.Click();
         }
 
         /// <summary>Gives the commands and what they run with.</summary>
@@ -399,7 +404,12 @@ public sealed class BindingSessionFuzzTests
             {
                 case 0:
                 {
-                    _commands.OnNext(name is null ? null : new RecordingCommand(name));
+                    _commands.OnNext(name switch
+                    {
+                        null => null,
+                        "broken" => new ThrowingCommand(step.First % (1 + 1) == 0),
+                        _ => new RecordingCommand(name),
+                    });
                     break;
                 }
 
@@ -450,6 +460,26 @@ public sealed class BindingSessionFuzzTests
             1 + 1 + 1 => new(NotifyCollectionChangedAction.Move, step.First % (1 + 1) == 0 ? _one : _two, (step.First % (1 + 1 + 1)) - 1, (step.Second % (1 + 1 + 1)) - 1),
             _ => new(NotifyCollectionChangedAction.Reset),
         };
+    }
+
+    /// <summary>A command of an app with a fault in it.</summary>
+    /// <param name="asking">Whether asking fails, rather than running.</param>
+    private sealed class ThrowingCommand(bool asking) : ICommand
+    {
+        /// <summary>Raised as soon as anyone listens, as an app that has just learnt its state does.</summary>
+        public event EventHandler? CanExecuteChanged
+        {
+            add => value?.Invoke(this, EventArgs.Empty);
+            remove
+            {
+            }
+        }
+
+        /// <inheritdoc/>
+        public bool CanExecute(object? parameter) => asking ? throw new InvalidOperationException("The command cannot say.") : true;
+
+        /// <inheritdoc/>
+        public void Execute(object? parameter) => throw new InvalidOperationException("The command failed.");
     }
 
     /// <summary>One step.</summary>
