@@ -4,6 +4,7 @@
 
 using System.Buffers.Binary;
 using System.Net.Sockets;
+using System.Text;
 using CsCheck;
 using HyperPresentation.Platform.Linux;
 using HyperPresentation.Platform.Linux.Accessibility.AtSpi;
@@ -19,6 +20,9 @@ public sealed class DBusEdgeFuzzTests
 {
     /// <summary>The deepest nesting of variants generated, past what a message may hold.</summary>
     private const int MostNesting = 80;
+
+    /// <summary>The longest string read.</summary>
+    private const int LongestString = 32;
 
     /// <summary>The code of a header field no version of D-Bus defines.</summary>
     private const byte UnknownField = 100;
@@ -156,6 +160,37 @@ public sealed class DBusEdgeFuzzTests
                 catch (InvalidDataException)
                 {
                     return type != "b";
+                }
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies a string is read only when a zero ends it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyString_IsReadOnlyWhenAZeroEndsIt()
+    {
+        var checkedCases = 0;
+        var end = Gen.OneOf(Gen.Const((byte)0), Gen.Byte[1, byte.MaxValue]);
+        Gen.Select(Gen.Byte[(byte)'a', (byte)'z'].Array[0, LongestString], end).Sample(
+            (letters, last) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var wire = new byte[sizeof(uint) + letters.Length + 1];
+                BinaryPrimitives.WriteInt32LittleEndian(wire, letters.Length);
+                letters.CopyTo(wire, sizeof(uint));
+                wire[^1] = last;
+                var reader = new DBusMessageReader(wire, 0, false);
+                try
+                {
+                    return reader.ReadString() == Encoding.ASCII.GetString(letters) && last == 0;
+                }
+                catch (InvalidDataException)
+                {
+                    return last != 0;
                 }
             },
             iter: FuzzCounts.Iterations);

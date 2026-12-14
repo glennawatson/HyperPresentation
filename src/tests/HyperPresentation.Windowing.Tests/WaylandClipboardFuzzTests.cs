@@ -122,6 +122,36 @@ public sealed class WaylandClipboardFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
 
+    /// <summary>Verifies copied text of any length, none included, reaches another program as it was.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyCopiedText_IsReadAsItWas()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Skip.Test("Wayland is on Linux.");
+            return;
+        }
+
+        var checkedCases = 0;
+        using var harness = WaylandWindowHarness.Start();
+        await Gen.OneOf(Gen.Const(string.Empty), Gen.String[Gen.Char.AlphaNumeric, 1, LongRepeats]).SampleAsync(
+            async copied =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                harness.Window.SetClipboardText(copied);
+                _ = harness.Flush();
+                var reading = Task.Run(() => harness.Compositor.ReadSource(MimeTypes[1]));
+                _ = harness.PumpUntil(() => reading.IsCompleted);
+                return (await reading ?? string.Empty) == copied;
+            },
+            iter: FuzzCounts.Common + FuzzCounts.Common,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
     /// <summary>Gets the text a step copies.</summary>
     /// <param name="step">The step.</param>
     /// <returns>The text, sometimes empty and sometimes longer than a pipe holds.</returns>

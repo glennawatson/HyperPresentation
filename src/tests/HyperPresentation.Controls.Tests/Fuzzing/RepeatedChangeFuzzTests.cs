@@ -25,6 +25,9 @@ public sealed class RepeatedChangeFuzzTests
     /// <summary>The tiles a cache has room for.</summary>
     private const int Room = 2;
 
+    /// <summary>The largest scale key.</summary>
+    private const int MostScaleKey = 100_000;
+
     /// <summary>Verifies a tile added again under its key replaces the one before, and the newest is the one kept.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -50,6 +53,34 @@ public sealed class RepeatedChangeFuzzTests
                 }
 
                 return cache.Count <= Room;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies a mask set again is kept, and a scale key gives back the scale it was made from.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyMaskAndScaleKey_KeepWhatTheyWereGiven()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Int[0, Few - 1].Array[1, MostChanges], Gen.Int[1, MostScaleKey]).Sample(
+            (masks, key) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var field = new TextField();
+                foreach (var mask in (int[])[masks[0], .. masks])
+                {
+                    field.Mask = new('0', mask);
+                    if (field.Mask.Length != mask)
+                    {
+                        return false;
+                    }
+                }
+
+                return TileGrid.ToScaleKey(TileGrid.FromScaleKey(key)) == key;
             },
             iter: FuzzCounts.Iterations);
 

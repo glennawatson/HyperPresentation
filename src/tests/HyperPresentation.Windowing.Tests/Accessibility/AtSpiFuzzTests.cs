@@ -22,6 +22,9 @@ public sealed class AtSpiFuzzTests
     /// <summary>The most elements in a tree.</summary>
     private const int MostNodes = 7;
 
+    /// <summary>The first number no element of the tree has.</summary>
+    private const int FirstStranger = 1000;
+
     /// <summary>The most calls and changes in one case.</summary>
     private const int MostSteps = 30;
 
@@ -186,6 +189,32 @@ public sealed class AtSpiFuzzTests
                 return true;
             },
             iter: FuzzCounts.Common,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
+    /// <summary>Verifies a child added or removed under any parent, one not in the tree included, is announced to that parent.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyChildOfAnyParent_IsAnnounced()
+    {
+        var checkedCases = 0;
+        await using var harness = await AtSpiHandlerHarness.StartAsync(new());
+        var button = harness.Tree.Get(ScriptedAccessibleTree.ButtonId)!;
+        var parents = Gen.OneOf(Gen.Const(button.ParentId), Gen.Int[FirstStranger, FirstStranger + FirstStranger]);
+        await Gen.Select(parents, Gen.Bool).SampleAsync(
+            async (parent, added) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var child = button with { ParentId = parent };
+                var kind = added ? AccessibleChangeKind.Added : AccessibleChangeKind.Removed;
+                harness.Apply(new(kind, child.Id, added ? null : child, added ? child : null));
+                var signal = await harness.NextSignalAsync(AtSpiNames.ChildrenChangedSignal);
+                return signal.Detail == (added ? "add" : "remove");
+            },
+            iter: FuzzCounts.Common + FuzzCounts.Common,
             threads: 1);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
