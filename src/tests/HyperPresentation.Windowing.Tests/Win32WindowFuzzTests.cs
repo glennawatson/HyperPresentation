@@ -419,12 +419,9 @@ public sealed class Win32WindowFuzzTests
         {
             case Call.Draw:
             {
-                if ((step.Second & 1) == 0)
-                {
-                    // A window shrunk to nothing has no frame to present.
-                    _ = NativeMethods.SendMessage(handle, SizeMessage, 0, 0);
-                }
-
+                // A window shrunk to nothing has no frame to present; one of any other size has one.
+                var side = (step.Second & 1) == 0 ? 0 : 1 + (first % MostSide);
+                _ = NativeMethods.SendMessage(handle, SizeMessage, 0, (side << 16) | side);
                 using var pass = window.Backend.BeginFrame();
                 pass.Clear((uint)step.First);
                 pass.FillRect(new(0, 0, first, second), (uint)step.Second);

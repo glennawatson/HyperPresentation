@@ -551,7 +551,7 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <param name="stride">The bytes per line.</param>
     private void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride)
     {
-        if (Volatile.Read(ref _disposed) != 0 || size.IsEmpty || _window == 0)
+        if (Volatile.Read(ref _disposed) != 0 || size.IsEmpty)
         {
             return;
         }
