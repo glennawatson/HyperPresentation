@@ -82,44 +82,11 @@ public sealed class SessionFuzzTests
         (4, Gen.OneOf(Act.Reader)),
         (2, Gen.OneOf(Act.Call)),
         (1, Gen.OneOf(Act.Restyle)),
-        (1, Gen.OneOf(Act.Window)));
+        (1, Gen.OneOf(Act.Window)),
+        (1, Gen.OneOf(Act.Dialog)));
 
     /// <summary>Mostly the moving keys, sometimes any key.</summary>
     private static readonly Gen<Key> Keys= Gen.Frequency((FuzzCounts.Common, Gen.OneOf(Moving)), (FuzzCounts.Rare, FuzzInputs.Key));
-
-    /// <summary>One kind of step.</summary>
-    private enum Act
-    {
-        /// <summary>Presses and releases on a part.</summary>
-        Click = 0,
-
-        /// <summary>Presses on one part, moves to another and releases.</summary>
-        Drag = 1,
-
-        /// <summary>Moves the pointer over a part, or out of the window.</summary>
-        Move = 2,
-
-        /// <summary>Turns the wheel over a part.</summary>
-        Scroll = 3,
-
-        /// <summary>Presses a key.</summary>
-        Key = 4,
-
-        /// <summary>Types a character.</summary>
-        Text = 5,
-
-        /// <summary>A screen reader acts on a part.</summary>
-        Reader = 6,
-
-        /// <summary>The app calls a member of an element.</summary>
-        Call = 7,
-
-        /// <summary>The app changes the look.</summary>
-        Restyle = 8,
-
-        /// <summary>The window system reports a change.</summary>
-        Window = 9,
-    }
 
     /// <summary>Gets one step.</summary>
     private static Gen<SessionStep> Steps { get; } = Gen.Select(
@@ -165,7 +132,10 @@ public sealed class SessionFuzzTests
             Steps.Array[0, MostSteps],
             Gen.OneOf(parts.Select(static part => part.Kind.Calls).ToArray()).Array[0, MostElements],
             Offered,
-            (look, steps, late, offers) => new Session(parts, look, steps, late, offers)));
+            MenuGen.Bar,
+            MenuGen.Targets,
+            static (look, steps, late, offers, bar, targets) => new Menued(look, steps, late, offers, bar, targets))
+            .Select(chosen => new Session(parts, chosen.Look, chosen.Steps, chosen.Late, chosen.Offers, chosen.Bar, chosen.Targets)));
 
     /// <summary>Verifies that a window of any elements handles any session without failing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -198,11 +168,22 @@ public sealed class SessionFuzzTests
             ClipboardText = session.Offers.Clipboard,
         };
         var column = new Column();
+        if (session.Bar.Length > 0)
+        {
+            column.Add(MenuGen.BuildBar(session.Bar));
+            column.Add(MenuGen.BuildButton(session.Bar));
+        }
+
         var elements = new IElement[session.Parts.Length];
         for (var index = 0; index < elements.Length; index++)
         {
             var element = session.Parts[index].Kind.Make();
             elements[index] = element;
+            if (session.Targets.Length > 0 && (session.Targets[0].Choice & (1 << index)) != 0)
+            {
+                element.ContextMenu = MenuGen.BuildMenu(session.Targets);
+            }
+
             foreach (var call in session.Parts[index].Calls)
             {
                 Refusals.Allow(() => call.Run(element));
@@ -317,6 +298,12 @@ public sealed class SessionFuzzTests
             case Act.Restyle:
             {
                 ui.Restyle(session.Look with { Palette = SoftPalettes.For(step.Odd), TextPoints = 1 + (step.Other % MostPoints), ReduceMotion = step.Way > 1 });
+                break;
+            }
+
+            case Act.Dialog:
+            {
+                DialogGen.Open(window, ui, step.Pick, step.Other, step.Odd);
                 break;
             }
 
@@ -460,29 +447,15 @@ public sealed class SessionFuzzTests
         public override string ToString() => $"{Kind.Name} [{string.Join("; ", Calls.Select(static call => call.ToString()))}]";
     }
 
-    /// <summary>What the window system offers.</summary>
-    /// <param name="FilePicker">Whether it has a file chooser.</param>
-    /// <param name="ColorChooser">Whether it has a colour chooser.</param>
-    /// <param name="Clipboard">The text on its clipboard.</param>
-    private sealed record Offers(bool FilePicker, bool ColorChooser, string? Clipboard);
-
-    /// <summary>One step.</summary>
-    /// <param name="Act">What happens.</param>
-    /// <param name="Pick">Chooses a part.</param>
-    /// <param name="Other">Chooses the rest.</param>
-    /// <param name="Key">The key.</param>
-    /// <param name="Held">The modifiers held.</param>
-    /// <param name="Way">Chooses how the step is taken.</param>
-    /// <param name="Odd">Whether it is taken the unusual way.</param>
-    private sealed record SessionStep(Act Act, int Pick, int Other, Key Key, KeyModifiers Held, int Way, bool Odd);
-
     /// <summary>One session.</summary>
     /// <param name="Parts">The elements.</param>
     /// <param name="Look">The window's look.</param>
     /// <param name="Steps">The steps.</param>
     /// <param name="Late">The calls the app makes during the session.</param>
     /// <param name="Offers">What the window system offers.</param>
-    private sealed record Session(Part[] Parts, UiWindowOptions Look, SessionStep[] Steps, ElementCall[] Late, Offers Offers)
+    /// <param name="Bar">The menus of a menu bar, if any.</param>
+    /// <param name="Targets">The menus opened on the elements, if any.</param>
+    private sealed record Session(Part[] Parts, UiWindowOptions Look, SessionStep[] Steps, ElementCall[] Late, Offers Offers, MenuSpec[] Bar, MenuSpec[] Targets)
     {
         /// <inheritdoc/>
         public override string ToString() =>
