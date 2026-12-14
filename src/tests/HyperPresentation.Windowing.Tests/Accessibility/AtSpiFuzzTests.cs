@@ -88,7 +88,7 @@ public sealed class AtSpiFuzzTests
     private static Gen<Step> Steps { get; } = Gen.Select(
         Gen.Frequency((FuzzCounts.Common, Gen.OneOf(Ask.Method, Ask.Get)), (FuzzCounts.Rare, Gen.Enum<Ask>())),
         Gen.Int[0, Choices],
-        Gen.Int[0, Interfaces.Length - 1],
+        Gen.Frequency((FuzzCounts.Rare, Gen.Const(Array.IndexOf(Interfaces, AtSpiNames.TextInterface))), (FuzzCounts.Rare + FuzzCounts.Rare, Gen.Int[0, Interfaces.Length - 1])),
         Gen.Int[0, Choices],
         Gen.Frequency((FuzzCounts.Common, Gen.Int[-1, Near]), (FuzzCounts.Common, Gen.Int[0, Granularities]), (FuzzCounts.Common, Gen.Const(0)), (FuzzCounts.Rare, Gen.Int)).Array[Arguments],
         Gen.Int[0, Enum.GetValues<AccessibleChangeKind>().Length].Select(static value => (AccessibleChangeKind)value),
@@ -200,6 +200,7 @@ public sealed class AtSpiFuzzTests
     {
         (0, _) => -1,
         (_, 0) => Choices,
+        (_, 1) => ScriptedAccessibleTree.ApplicationId,
         _ => above,
     };
 

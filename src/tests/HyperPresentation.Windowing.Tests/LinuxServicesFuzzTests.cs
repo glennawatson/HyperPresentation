@@ -138,6 +138,7 @@ public sealed class LinuxServicesFuzzTests(AccessibilityBusFixture fixture)
                 using var scope = new EnvironmentVariableScope(DBusAddress.SessionVariable, kind == 1 + 1 ? null : fixture.Bus!.Address);
                 var on = await LinuxAccessibility.IsAssistiveTechnologyEnabled().ToTask();
                 using var server = await LinuxAccessibility.Start(new ScriptedAccessibleTree()).ToTask();
+                server?.Dispose();
                 using var session = await SessionBus.TryConnect().ToTask();
                 using var missing = await SessionBus.TryConnect($"unix:path=/nonexistent/{Uri.EscapeDataString(name)}").ToTask();
                 return on == (kind == 0 && enabled) && (session is null) == (kind == 1 + 1) && missing is null;

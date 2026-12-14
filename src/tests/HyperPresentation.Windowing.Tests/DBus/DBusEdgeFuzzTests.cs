@@ -100,8 +100,9 @@ public sealed class DBusEdgeFuzzTests
     public async Task AnyNesting_IsSkippedOrRefused()
     {
         var checkedCases = 0;
-        Gen.Select(Gen.Int[0, MostNesting], Gen.UInt, Gen.Bool, Gen.OneOf((byte)0, UnknownField)).Sample(
-            (depth, value, bigEndian, code) =>
+        var version = Gen.Frequency((FuzzCounts.Common, Gen.Const(DBusProtocol.Version)), (FuzzCounts.Rare, Gen.Byte));
+        Gen.Select(Gen.Int[0, MostNesting], Gen.UInt, Gen.Bool, Gen.OneOf((byte)0, UnknownField), version).Sample(
+            (depth, value, bigEndian, code, sent) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 var builder = new WireBuilder(bigEndian);
@@ -118,12 +119,14 @@ public sealed class DBusEdgeFuzzTests
                 builder.EndHeader();
                 try
                 {
-                    using var message = WireMessages.Read(builder.ToMessage());
-                    return message.Type == DBusMessageType.Signal;
+                    var bytes = builder.ToMessage();
+                    bytes[DBusProtocol.VersionOffset] = sent;
+                    using var message = WireMessages.Read(bytes);
+                    return message.Type == DBusMessageType.Signal && sent == DBusProtocol.Version;
                 }
                 catch (InvalidDataException)
                 {
-                    return depth > 1;
+                    return depth > 1 || sent != DBusProtocol.Version;
                 }
             },
             iter: FuzzCounts.Iterations);
