@@ -148,6 +148,44 @@ public sealed class LinuxServicesFuzzTests(AccessibilityBusFixture fixture)
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
 
+    /// <summary>Verifies a bridge attached any number of times starts when assistive technology is on, and stops whenever it is disposed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyBridge_StartsAndStops()
+    {
+        RequireBus();
+        var checkedCases = 0;
+        await Gen.Select(Gen.Int[0, 1 + 1 + 1], Gen.Int[1, 1 + 1], Gen.Bool, Text).SampleAsync(
+            async (kind, attaches, wait, name) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var address = kind == 1 ? $"unix:path=/nonexistent/{Uri.EscapeDataString(name)}" : fixture.Bus!.Address;
+                using var service = kind == 0 ? null : await fixture.StartBusServiceAsync(kind != 1 + 1, address);
+                using var registry = kind == 0 ? null : await fixture.StartRegistryAsync();
+                var bridge = kind == 1 + 1 + 1 && wait ? new AtSpiAccessibilityBridge() : new AtSpiAccessibilityBridge(new RecordingLogger());
+                for (var i = 0; i < attaches; i++)
+                {
+                    bridge.Attach(new ScriptedAccessibleTree());
+                }
+
+                var active = kind == 1 + 1 + 1 && wait;
+                if (active)
+                {
+                    await BecomesActive(bridge);
+                }
+
+                var was = bridge.IsAssistiveTechnologyActive;
+                bridge.Dispose();
+                bridge.Dispose();
+                return (!active || was) && !bridge.IsAssistiveTechnologyActive;
+            },
+            iter: FuzzCounts.CostlyIterations,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
     /// <summary>Verifies any mix of compositor, X server and preference opens a window or says there is no display.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -194,6 +232,19 @@ public sealed class LinuxServicesFuzzTests(AccessibilityBusFixture fixture)
                 threads: 1);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Waits until a bridge reports that it serves assistive technology.</summary>
+    /// <param name="bridge">The bridge.</param>
+    /// <returns>A task representing the wait.</returns>
+    private static async Task BecomesActive(AtSpiAccessibilityBridge bridge)
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(WaitSeconds));
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(1));
+        while (!bridge.IsAssistiveTechnologyActive)
+        {
+            _ = await timer.WaitForNextTickAsync(limit.Token).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Asks the chooser and checks how it ends.</summary>
