@@ -414,6 +414,27 @@ public sealed class ShapingPartsFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>Verifies a class context changes nothing by itself, whether the glyph's class has rules, none or no place for them.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyClassContext_LooksOnlyAtRulesTheClassHas()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Int[0, 1 + 1 + 1], Gen.Bool, Gen.Bool).Sample(
+            (glyphClass, first, second) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var table = LayoutHarness.Table($"5 0 1 {{ 2 cov:5 cdr:5-5={glyphClass} 2 {RuleSetOf(first)} {RuleSetOf(second)} }}");
+                return LayoutHarness.Substitute(table, "5 6") == "5 6";
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+
+        static string RuleSetOf(bool present) => present ? "{ 1 { 1 0 } }" : "~";
+    }
+
     /// <summary>Verifies a vertical form is one glyph, whether the font turns a glyph into one, several or none.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

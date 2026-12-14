@@ -156,6 +156,38 @@ public sealed class ContainerFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
 
+    /// <summary>Verifies an open menu takes any key, whichever order they are pressed in, keys it does not know included.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyKeyOnAnOpenMenu_IsTaken()
+    {
+        var checkedCases = 0;
+        Gen.Shuffle(Enum.GetValues<Key>()).Sample(
+            keys =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var window = new FakeWindow(Width, Height);
+                using var column = new Column();
+                var bar = new MenuBar();
+                _ = new Menus(bar, 0);
+                column.Add(bar);
+                using var ui = UiWindow.Attach(window, column, new("Menus", Width, Height));
+                ui.Draw();
+                foreach (var key in keys)
+                {
+                    _ = ElementMenus.OpenFirst(ui.Host);
+                    _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)key, 0));
+                    ui.Draw();
+                }
+
+                return ui.IsOpen;
+            },
+            iter: FuzzCounts.CostlyIterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
     /// <summary>Verifies that resizing a column of a table with any number of columns, and pressing anywhere on a tree, are answered.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
