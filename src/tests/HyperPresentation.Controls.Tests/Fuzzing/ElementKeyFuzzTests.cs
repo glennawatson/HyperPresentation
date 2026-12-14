@@ -140,6 +140,7 @@ public sealed class ElementKeyFuzzTests
             _ = ElementShortcuts.ValueOf(Field);
             using var view = new SheetView();
             _ = TabStrip.Key(Tabs, key);
+            Tabs.RequestClose((x % (MostItems + MostItems)) - 1);
             _ = Field.SelectedText;
             ui.Host.Focused = Combo;
             _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, (uint)KeyModifiers.Alt));

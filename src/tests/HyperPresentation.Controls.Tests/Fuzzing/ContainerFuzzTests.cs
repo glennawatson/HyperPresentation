@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using CsCheck;
+using HyperPresentation.Controls.Conventions;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Core.Accessibility;
@@ -130,10 +131,15 @@ public sealed class ContainerFuzzTests
                 column.Add(bar);
                 using var ui = UiWindow.Attach(window, column, new("Menus", Width, Height));
                 ui.Draw();
+                ui.Host.Conventions = setup % (1 + 1) == 0 ? InputConventions.MacOS : InputConventions.Windows;
                 foreach (var next in steps)
                 {
                     Refusals.Allow(() => menus.Take(ui, next));
                     ui.Draw();
+                    Walk(window.Tree);
+                    _ = ElementMenus.OpenFirst(ui.Host);
+                    ui.Draw();
+                    Walk(window.Tree);
                 }
 
                 return ui.IsOpen;
@@ -243,6 +249,26 @@ public sealed class ContainerFuzzTests
         ui.Draw();
     }
 
+    /// <summary>Reads every published part.</summary>
+    /// <param name="tree">The published tree.</param>
+    private static void Walk(IAccessibleTree? tree)
+    {
+        if (tree is null)
+        {
+            return;
+        }
+
+        var waiting = new Stack<int>();
+        waiting.Push(tree.RootId);
+        while (waiting.TryPop(out var id))
+        {
+            foreach (var child in tree.Get(id)?.Children ?? [])
+            {
+                waiting.Push(child);
+            }
+        }
+    }
+
     /// <summary>A menu bar with a submenu, and a title that is not on it.</summary>
     private sealed class Menus
     {
@@ -260,7 +286,7 @@ public sealed class ContainerFuzzTests
             _bar = bar;
             foreach (var title in new[] { "_File", "_Edit" })
             {
-                var menu = new MenuItem { Text = title, IsVisible = (setup & (1 << _items.Count)) == 0 };
+                var menu = new MenuItem { Text = title, IsVisible = (setup & (1 << _items.Count)) == 0, IsEnabled = (setup & (1 << (1 + 1 + 1))) == 0 };
                 bar.Add(menu);
                 _items.Add(menu);
                 var deeper = new MenuItem { Text = "_Open" };
@@ -269,6 +295,11 @@ public sealed class ContainerFuzzTests
                 var leaf = new MenuItem { Text = "_Recent" };
                 deeper.Add(leaf);
                 _items.Add(leaf);
+            }
+
+            if ((setup & (1 << (1 + 1))) != 0)
+            {
+                bar.Add(new Label { Text = "Not a title" });
             }
 
             var stray = new MenuItem { Text = "_Stray" };

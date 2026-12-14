@@ -69,7 +69,7 @@ public sealed class ElementUseFuzzTests
                 _ = Interlocked.Increment(ref checkedCases);
                 using var window = new FakeWindow(Choices, Choices);
                 using var column = new Column();
-                var buttons = new DialogButtons();
+                var buttons = new DialogButtons { Order = apple ? DialogButtonOrder.AffirmativeLast : DialogButtonOrder.AffirmativeFirst };
                 foreach (var kind in children)
                 {
                     buttons.Add(kind == 0 ? new Label { Text = "Note" } : new Button { Text = "Ok", IsDefault = kind == 1 });
@@ -81,7 +81,6 @@ public sealed class ElementUseFuzzTests
                 split.Add(new Label { Text = "Below" });
                 column.Add(split);
                 using var ui = UiWindow.Attach(window, column, new("Arrange", Choices, Choices));
-                ui.Host.Conventions = apple ? InputConventions.MacOS : InputConventions.Windows;
                 ui.Draw();
                 ElementPanels.Drag(ui.Host.Look, split, at, at);
                 return buttons.Children.Count == children.Length;

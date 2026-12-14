@@ -8,6 +8,7 @@ using HyperPresentation.Controls.Binding;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Testing;
+using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
@@ -90,6 +91,9 @@ public sealed class ElementValueFuzzTests
                 }
 
                 using var asked = ColorDialogs.ShowDrawn(ui.Host, titled ? "Colour" : null!, (uint)colour).SubscribeSafe(static _ => { });
+                ui.Draw();
+                var message = new MessageRequest("Title", "Text", MessageKind.Information, (MessageButtons)((uint)colour % ((int)MessageButtons.YesNoCancel + 1)));
+                using var answered = MessageDialogs.ShowDrawn(ui.Host, message).SubscribeSafe(static _ => { });
                 ui.Draw();
                 return ui.Host.Dialog is not null;
             },
