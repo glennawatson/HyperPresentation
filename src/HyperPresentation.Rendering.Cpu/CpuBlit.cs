@@ -17,7 +17,9 @@ public static class CpuBlit
     /// <param name="request">Where the source goes.</param>
     public static void Draw(Span<byte> frame, in PixelGrid frameGrid, ReadOnlySpan<byte> source, in PixelGrid sourceGrid, in BlitRequest request)
     {
-        if (request.Width <= 0 || request.Height <= 0 || sourceGrid.Width <= 0 || sourceGrid.Height <= 0 || request.Clip is { Width: <= 0 } or { Height: <= 0 })
+        // A window of no size, as when it is minimised, has a frame with nothing to draw on.
+        if (frameGrid.Width <= 0 || frameGrid.Height <= 0
+            || request.Width <= 0 || request.Height <= 0 || sourceGrid.Width <= 0 || sourceGrid.Height <= 0 || request.Clip is { Width: <= 0 } or { Height: <= 0 })
         {
             return;
         }
