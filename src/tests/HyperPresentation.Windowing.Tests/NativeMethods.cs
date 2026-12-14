@@ -101,6 +101,13 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(User32, EntryPoint = "PostMessageW")]
     internal static partial int PostMessage(nint window, uint message, nuint primary, nint secondary);
 
+    /// <summary>Native <c>FindWindowW</c>.</summary>
+    /// <param name="className">The window's class.</param>
+    /// <param name="title">The window's title.</param>
+    /// <returns>The window, or zero when there is none.</returns>
+    [LibraryImport(User32, EntryPoint = "FindWindowW", StringMarshalling = StringMarshalling.Utf16)]
+    internal static partial nint FindWindow(string className, string title);
+
     /// <summary>Native <c>GetKeyboardState</c>, which copies the calling thread's table of 256 key states.</summary>
     /// <param name="states">Receives the 256 bytes.</param>
     /// <returns>Nonzero on success.</returns>
