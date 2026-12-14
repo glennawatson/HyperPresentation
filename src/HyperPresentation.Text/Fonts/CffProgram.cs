@@ -27,6 +27,12 @@ public sealed class CffProgram
     /// <summary>The largest number of Font DICTs read from an FDArray.</summary>
     private const int MaxFontDicts = 256;
 
+    /// <summary>The smallest em a font has.</summary>
+    private const int MinUnitsPerEm = 16;
+
+    /// <summary>The largest em a font has.</summary>
+    private const int MaxUnitsPerEm = 16_384;
+
     /// <summary>The font data.</summary>
     private readonly ReadOnlyMemory<byte> _data;
 
@@ -76,7 +82,15 @@ public sealed class CffProgram
     public FontMatrix FontMatrix { get; }
 
     /// <summary>Gets the units of one em.</summary>
-    public float UnitsPerEm => FontMatrix.A > 0 ? MathF.Round(1 / FontMatrix.A) : MathF.Round(1 / FontMatrix.Default.A);
+    public float UnitsPerEm
+    {
+        get
+        {
+            // A matrix that gives an em no font has, such as none at all, would turn sizes into infinities, so it is ignored.
+            var units = MathF.Round(1 / FontMatrix.A);
+            return units is >= MinUnitsPerEm and <= MaxUnitsPerEm ? units : MathF.Round(1 / FontMatrix.Default.A);
+        }
+    }
 
     /// <summary>Gets the box every glyph fits in, in font units.</summary>
     public FontBounds BoundingBox { get; }
