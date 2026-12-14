@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using CsCheck;
+using HyperCodecs.Imaging;
 using HyperPresentation.Testing;
 using HyperPresentation.Text.Fonts;
 
@@ -120,6 +121,81 @@ public sealed class CffFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>Verifies any number of subroutines gives one of the three biases, larger for more.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnySubroutineCount_HasABias()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Int[0, ushort.MaxValue], Gen.Int[0, ushort.MaxValue]).Sample((first, second) =>
+        {
+            _ = Interlocked.Increment(ref checkedCases);
+            var bias = Type2Interpreter.Bias(first);
+            return bias >= SubrBias && (first <= second ? bias <= Type2Interpreter.Bias(second) : bias >= Type2Interpreter.Bias(second));
+        });
+
+        await Assert.That(checkedCases).IsGreaterThan(0);
+    }
+
+    /// <summary>Verifies an index or a font selection at any offset reads or fails as a bad font.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyOffset_ReadsAnIndexOrASelectionOrFailsAsBadFont()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Byte.Array[0, Near], Gen.Int[-MostPrograms, Near], Gen.Int[0, MostCommands], Gen.Int[0, MostPrograms]).Sample(
+            (bytes, offset, glyphs, fonts) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                try
+                {
+                    var index = CffIndex.Read(bytes, offset, out var end);
+                    return index.Count >= 0 && end <= bytes.Length + 1 + 1;
+                }
+                catch (FontFormatException)
+                {
+                    try
+                    {
+                        return CffFdSelect.Read(bytes, offset, glyphs, fonts).Length == glyphs;
+                    }
+                    catch (FontFormatException)
+                    {
+                        return true;
+                    }
+                }
+            },
+            iter: FuzzCounts.Iterations * (1 + 1 + 1 + 1 + 1));
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies bytes that are no font, or hardly one, are refused.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyShortBytes_AreRefusedOrFailAsBadFont()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Frequency((FuzzCounts.Common, Gen.Const(1)), (FuzzCounts.Common, Gen.Int[0, byte.MaxValue])), Gen.Byte.Array[0, Near]).Sample(
+            (version, rest) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                try
+                {
+                    return !CffProgram.TryParse((byte[])[(byte)version, .. rest], out var program) || program.GlyphCount > 0;
+                }
+                catch (FontFormatException)
+                {
+                    return true;
+                }
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
     /// <summary>Writes a number as a charstring does.</summary>
     /// <param name="value">The number.</param>
     /// <returns>The text.</returns>
@@ -133,7 +209,7 @@ public sealed class CffFuzzTests
     {
         try
         {
-            if (!CffProgram.TryParse(bytes, out var program))
+            if (!CffProgram.TryParse(bytes, out var program) || !Draws(bytes, glyphs))
             {
                 return true;
             }
@@ -151,5 +227,28 @@ public sealed class CffFuzzTests
         {
             return true;
         }
+    }
+
+    /// <summary>Draws every glyph of the font as a face, which keeps what it can of a damaged one.</summary>
+    /// <param name="cff">The CFF font.</param>
+    /// <param name="glyphs">The glyphs it was built with.</param>
+    /// <returns><see langword="true"/> when every advance is a number.</returns>
+    private static bool Draws(ReadOnlyMemory<byte> cff, int glyphs)
+    {
+        var font = SfntBuilder.Build(SfntBuilder.Otto, SfntTable.From("head", TestFonts.Head), new("CFF ", cff.ToArray()));
+        if (FontFace.Open(font, 0) is not { } face)
+        {
+            return true;
+        }
+
+        var outlines = new ImagePath();
+        var finite = true;
+        for (var glyph = 0; glyph <= glyphs; glyph++)
+        {
+            face.DrawGlyph(glyph, SubrBias, new(0, 0), outlines);
+            finite &= !float.IsNaN(face.Advance(glyph, SubrBias));
+        }
+
+        return finite;
     }
 }

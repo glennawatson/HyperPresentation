@@ -171,7 +171,8 @@ public sealed class CffProgram
     /// <returns>The values.</returns>
     private CffPrivate GetPrivate(int glyph)
     {
-        var dict = _fontDictSelect is not null && (uint)glyph < (uint)_fontDictSelect.Length ? _fontDictSelect[glyph] : 0;
+        // Only a glyph with a charstring gets here, and the selection has a place for every one of those.
+        var dict = _fontDictSelect is null ? 0 : _fontDictSelect[glyph];
         return _privates[dict];
     }
 
