@@ -23,6 +23,7 @@ public sealed class CalendarDatesFuzzTests
     /// <summary>Verifies that moving by days never fails, stays in the calendar, and equals plain arithmetic away from the ends.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AddDays_NeverLeavesTheCalendar()
     {
         Gen.Select(Dates, PropertyValues.Int).Sample(
@@ -40,6 +41,7 @@ public sealed class CalendarDatesFuzzTests
     /// <summary>Verifies that moving by months never fails, lands in the expected month, and never keeps a day the month lacks.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AddMonths_NeverLeavesTheCalendar()
     {
         Gen.Select(Dates, PropertyValues.Int).Sample(
@@ -56,6 +58,7 @@ public sealed class CalendarDatesFuzzTests
     /// <summary>Verifies that every shown month is a first day whose six-week grid fits in the calendar.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task ShownMonth_GridAlwaysFits()
     {
         Dates.Sample(

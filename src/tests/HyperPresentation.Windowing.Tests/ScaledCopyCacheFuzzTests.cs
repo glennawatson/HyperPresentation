@@ -94,6 +94,7 @@ public sealed class ScaledCopyCacheFuzzTests
     /// <summary>Verifies that any draws through the cache return or refuse their arguments and never write past the frame.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyDraws_ReturnOrRefuse_AndStayInTheFrame()
     {
         var overran = 0;

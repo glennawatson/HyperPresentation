@@ -32,6 +32,7 @@ public sealed class InkPadFuzzTests
     /// <summary>Verifies that each press on the pad, its moves and its release make one stroke, kept and signalled, and that the pad draws it.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Gestures_MakeTheStrokesAListWould()
     {
         var cases = 0;
@@ -49,6 +50,7 @@ public sealed class InkPadFuzzTests
     /// <summary>Verifies that the outline of any strokes holds ink only where a stroke went, and fills with the colour asked for.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Outline_CoversEveryStroke()
     {
         var cases = 0;

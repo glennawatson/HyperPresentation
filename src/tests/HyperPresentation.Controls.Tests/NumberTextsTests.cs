@@ -40,6 +40,7 @@ public sealed class NumberTextsTests
 
     /// <summary>Checks any numbers, in any order, are written as the current culture writes them.</summary>
     [Test]
+    [Category("Fuzz")]
     public void AnyNumbers_AreWrittenCorrectly() =>
         Gen.Select(Gen.Int[1, Kept + Kept], Gen.Int.Array[0, Kept * Kept]).Sample(static (capacity, numbers) =>
         {

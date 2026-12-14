@@ -251,6 +251,7 @@ public sealed class VulkanGpuChoiceTests
     /// <summary>Verifies any report a driver could give is read without failing, and a GPU is described only when it has a graphics family.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyReport_IsReadWithoutFailing()
     {
         var reports = Gen.Select(

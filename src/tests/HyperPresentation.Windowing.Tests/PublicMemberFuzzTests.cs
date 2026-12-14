@@ -17,12 +17,14 @@ public sealed class PublicMemberFuzzTests
     /// <summary>Verifies that any windowing member called with any arguments returns or refuses the arguments.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyWindowingCall_ReturnsOrRefuses() =>
         await Assert.That(FuzzCalls.Sample(WindowingApi.Calls)).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
 
     /// <summary>Verifies that any CPU rendering member called with any arguments returns or refuses the arguments.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyCpuCall_ReturnsOrRefuses() =>
         await Assert.That(FuzzCalls.Sample(CpuApi.Calls)).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
 

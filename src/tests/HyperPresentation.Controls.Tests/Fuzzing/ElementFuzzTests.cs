@@ -109,6 +109,7 @@ public sealed class ElementFuzzTests
     /// <summary>Verifies that any public element, after any public calls, handles any input and any screen reader question without failing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyElement_AfterAnyCalls_HandlesInputAndDraws()
     {
         Cases.Sample(Run, iter: FuzzCounts.CostlyIterations, threads: 1);

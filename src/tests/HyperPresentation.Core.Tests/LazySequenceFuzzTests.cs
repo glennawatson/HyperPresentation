@@ -39,6 +39,7 @@ public sealed class LazySequenceFuzzTests
     /// <summary>Verifies the watcher sees what the model says, and the sequence is read one signal at a time.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyRun_MatchesTheModel()
     {
         var checkedCases = 0;

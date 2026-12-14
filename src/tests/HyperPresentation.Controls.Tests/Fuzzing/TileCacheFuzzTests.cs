@@ -71,6 +71,7 @@ public sealed class TileCacheFuzzTests
     /// <summary>Verifies the cache's promises after every step of any run.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnySteps_KeepTheCachesPromises()
     {
         var checkedCases = 0;
@@ -100,6 +101,7 @@ public sealed class TileCacheFuzzTests
     /// <summary>Verifies that keys are equal, and hash alike, exactly when every one of their parts is.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task TileKey_EqualityCountsEveryPart() =>
         await Assert.That(static () => Keys.Equality(static fields => fields
             .Compared(static (key, value) => key with { SourceId = value }, Gen.Int)

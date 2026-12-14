@@ -48,6 +48,7 @@ public sealed class ShapeCacheFuzzTests
     /// <summary>Verifies the cache's promises after every lookup and trim of any run.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyLookups_KeepTheCachesPromises()
     {
         var checkedCases = 0;

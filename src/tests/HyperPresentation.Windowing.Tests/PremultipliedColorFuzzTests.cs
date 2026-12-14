@@ -32,6 +32,7 @@ public sealed class PremultipliedColorFuzzTests
     /// <summary>Verifies that premultiplying any colour scales each channel by its alpha, and that the vertex form only swaps red and blue.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task FromArgb_AnyColour_ScalesEachChannelByAlpha()
     {
         var checkedCases = 0;
@@ -58,6 +59,7 @@ public sealed class PremultipliedColorFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task ToBgraImageColor_AnyColour_PaintsThePremultipliedBgraPixel()
     {
         var checkedCases = 0;

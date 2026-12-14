@@ -123,6 +123,7 @@ public sealed class Win32GpuBackendsTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task WhenMade_UsesOnlyWhatWasMade()
     {
         var checkedCases = 0;

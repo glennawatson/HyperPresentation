@@ -28,6 +28,7 @@ public sealed class RenderTargetFuzzTests
     /// <summary>Verifies that a target is made exactly when the sizes are positive, the stride holds a row and the pixels hold every row.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Constructor_TakesExactlyTheSizesThePixelsHold()
     {
         var checkedCases = 0;

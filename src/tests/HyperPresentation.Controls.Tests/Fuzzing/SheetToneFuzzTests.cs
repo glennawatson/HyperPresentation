@@ -37,6 +37,7 @@ public sealed class SheetToneFuzzTests
     /// <summary>Verifies that the 256 bit, 128 bit and mixed paths tone every byte exactly as the scalar loop does.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Apply_EveryPath_MatchesTheScalarLoop()
     {
         var checkedRows = 0;

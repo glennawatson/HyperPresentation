@@ -30,6 +30,7 @@ public sealed class TabViewFuzzTests
     /// <summary>Verifies that every move matches moving the page in a list, refused moves change nothing, and the open page never changes.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task MoveTab_MatchesAListAndKeepsTheOpenPage()
     {
         var cases = 0;

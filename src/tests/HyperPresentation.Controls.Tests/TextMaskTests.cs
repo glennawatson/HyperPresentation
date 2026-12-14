@@ -157,6 +157,7 @@ public sealed class TextMaskTests
     /// holding a character it takes.
     /// </summary>
     [Test]
+    [Category("Fuzz")]
     public void AnyEdits_KeepTheMasksShape()
     {
         var masks = Gen.Char["09L?Aa&C()-/ .\\x"].Array[0, MostSteps].Select(static chars => new string(chars));

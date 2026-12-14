@@ -46,6 +46,7 @@ public sealed class BindingFuzzTests
     /// <summary>Verifies that item views always match the bound collection's items, in its order, through any changes.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task ItemViews_MatchTheCollection()
     {
         var cases = 0;
@@ -63,6 +64,7 @@ public sealed class BindingFuzzTests
     /// <summary>Verifies that a property observation reports the value once on subscribing and once per covering report, and none after disposal.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task PropertyObservation_ReportsCoveredChanges()
     {
         var cases = 0;
@@ -80,6 +82,7 @@ public sealed class BindingFuzzTests
     /// <summary>Verifies that a path gives the latest owner's value, the fallback without one, and writes changes only to the latest owner.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Paths_FollowTheLatestOwner()
     {
         var cases = 0;
@@ -97,6 +100,7 @@ public sealed class BindingFuzzTests
     /// <summary>Verifies that a command link enables its element exactly while its command can run, and runs it only then.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task CommandLink_EnablesAndRunsOnlyWhenItCan()
     {
         var cases = 0;
@@ -114,6 +118,7 @@ public sealed class BindingFuzzTests
     /// <summary>Verifies that a content view always shows the latest view model, and nothing without one.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task ContentViews_ShowTheLatest()
     {
         var cases = 0;
@@ -131,6 +136,7 @@ public sealed class BindingFuzzTests
     /// <summary>Verifies that a shown dialog reports exactly how it closed, and leaves the host with no dialog once answered or dropped.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Dialogs_ReportHowTheyClosed()
     {
         var cases = 0;
@@ -148,6 +154,7 @@ public sealed class BindingFuzzTests
     /// <summary>Verifies that posted work runs once, in order, on the next drain, and never work posted during a drain.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task WindowContext_RunsPostedWorkInOrder()
     {
         var cases = 0;

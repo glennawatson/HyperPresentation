@@ -20,6 +20,7 @@ public sealed class WindowClipboardFuzzTests
     /// <summary>Verifies that any text set through the clipboard is what the window holds and what the clipboard reads back.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyText_RoundTripsThroughTheWindow()
     {
         var checkedCases = 0;

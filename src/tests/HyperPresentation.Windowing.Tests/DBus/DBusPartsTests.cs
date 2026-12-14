@@ -76,6 +76,7 @@ public sealed class DBusPartsTests
     /// <summary>Verifies that any path, escaped as an address escapes it, reads back as itself.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyEscapedPath_ReadsBack()
     {
         var checkedCases = 0;

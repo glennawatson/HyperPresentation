@@ -71,6 +71,7 @@ public sealed class ImagePixelsFuzzTests
     /// <summary>Verifies that a PNG of any small image decodes to its size and to each pixel's colour multiplied by its alpha, in BGRA order.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Decode_GivesThePremultipliedPixelsAnEncodingHolds()
     {
         var checkedCases = 0;
@@ -95,6 +96,7 @@ public sealed class ImagePixelsFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Decode_AnyBytes_GivesACompleteImageOrRefusesThem()
     {
         var checkedCases = 0;
@@ -123,6 +125,7 @@ public sealed class ImagePixelsFuzzTests
     /// <summary>Verifies that a decoded image converts to each pixel's colour multiplied by its alpha, in BGRA order.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task FromDecoded_GivesThePremultipliedPixels()
     {
         var checkedCases = 0;
@@ -141,6 +144,7 @@ public sealed class ImagePixelsFuzzTests
     /// <summary>Verifies that any bytes and any frame either decode to a complete frame or are refused as the codecs document.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task DecodeFrame_AnyBytes_GivesACompleteFrameOrRefusesThem()
     {
         var checkedCases = 0;
@@ -168,6 +172,7 @@ public sealed class ImagePixelsFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task RenderSvg_AnyDocument_GivesTheViewportOrRefusesIt()
     {
         var checkedCases = 0;
@@ -197,6 +202,7 @@ public sealed class ImagePixelsFuzzTests
     /// <param name="cancellationToken">Cancels the test.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task SaveAndLoad_RoundTripThroughFiles(CancellationToken cancellationToken)
     {
         var folder = Directory.CreateTempSubdirectory("hyperpresentation-images");

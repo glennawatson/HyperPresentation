@@ -77,6 +77,7 @@ public sealed class DBusWireTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyCall_ReadsBackAsWritten()
     {
         var checkedCases = 0;
@@ -97,6 +98,7 @@ public sealed class DBusWireTests
     /// <summary>Verifies that passing over any value, in either byte order and at any alignment, stops exactly at its end.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyValue_SkipsToItsEnd()
     {
         var checkedCases = 0;
@@ -117,6 +119,7 @@ public sealed class DBusWireTests
     /// <summary>Verifies that any value cut short fails as bad data, and never reads past the end.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyValueCutShort_IsBadData()
     {
         var checkedCases = 0;
@@ -136,6 +139,7 @@ public sealed class DBusWireTests
     /// <summary>Verifies that any bytes read as a message either read or fail as bad data, and never fail any other way.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyBytes_ReadOrFailAsBadData()
     {
         var checkedCases = 0;

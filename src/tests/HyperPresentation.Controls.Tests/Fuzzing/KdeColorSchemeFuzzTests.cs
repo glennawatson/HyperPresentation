@@ -64,6 +64,7 @@ public sealed class KdeColorSchemeFuzzTests
     /// <summary>Verifies that a scheme written with any of the colours, in any format, among lines that give none, reads back as those colours over the fallback palette.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Read_GivesTheColoursAFileWrites()
     {
         var checkedCases = 0;
@@ -83,6 +84,7 @@ public sealed class KdeColorSchemeFuzzTests
     /// <summary>Verifies that any bytes, of a scheme or not, read as a palette without failing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Read_AnyBytes_GivesAPalette()
     {
         var checkedCases = 0;

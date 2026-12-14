@@ -88,6 +88,7 @@ public sealed class CpuRenderBackendFuzzTests
     /// <summary>Verifies that a resize takes every size an array can hold and refuses, before allocating, every size it cannot.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Resize_TakesExactlyTheSizesAnArrayHolds()
     {
         var checkedCases = 0;
@@ -117,6 +118,7 @@ public sealed class CpuRenderBackendFuzzTests
     /// <summary>Verifies that a surface takes every size an array can hold and refuses every size it cannot.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Surface_TakesExactlyTheSizesAnArrayHolds()
     {
         var checkedCases = 0;
@@ -148,6 +150,7 @@ public sealed class CpuRenderBackendFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyDraws_AFrameThatStartsClearIgnoresTheFramesBefore()
     {
         var checkedCases = 0;

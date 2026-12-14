@@ -87,6 +87,7 @@ public sealed class NativeLibrariesTests
     /// <summary>Verifies that a list of names loads exactly when one of its names loads on its own.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task TryLoad_ListLoadsWhenOneOfItsNamesDoes()
     {
         var checkedCases = 0;

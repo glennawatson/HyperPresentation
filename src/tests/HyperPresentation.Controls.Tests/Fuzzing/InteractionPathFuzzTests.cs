@@ -21,6 +21,7 @@ public sealed class InteractionPathFuzzTests
     /// <summary>Verifies that only the latest interaction holds the handler through any changes of the path, and none once disposed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Follow_AnswersOnlyTheLatest()
     {
         var cases = 0;

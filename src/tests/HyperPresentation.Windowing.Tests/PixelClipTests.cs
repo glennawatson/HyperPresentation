@@ -21,6 +21,7 @@ public sealed class PixelClipTests
     /// <summary>Verifies that the scissor changes exactly when the run's clip is not the one set, with none set or none wanted counting as a clip.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Changed_OnlyWhenTheClipDiffers()
     {
         var checkedCases = 0;

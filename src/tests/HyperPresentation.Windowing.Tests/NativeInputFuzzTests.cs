@@ -82,6 +82,7 @@ public sealed class NativeInputFuzzTests
     /// <summary>Verifies that a message head is read only when the whole message is there, and reads the fields a plain reading gives.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task WaylandHead_AnyBytes_IsReadOnlyWhenTheMessageIsWhole()
     {
         var checkedCases = 0;
@@ -122,6 +123,7 @@ public sealed class NativeInputFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task WaylandArguments_AnyBody_MatchAPlainReading()
     {
         var checkedCases = 0;
@@ -142,6 +144,7 @@ public sealed class NativeInputFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task XkbKeymap_AnyText_IsReadOrRefused()
     {
         if (!OperatingSystem.IsLinux())

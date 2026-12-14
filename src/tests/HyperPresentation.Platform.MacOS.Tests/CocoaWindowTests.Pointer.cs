@@ -53,6 +53,7 @@ public sealed partial class CocoaWindowTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task PointerChangeOf_MatchesTheDocumentedEventTypes()
     {
         var checkedCases = 0;
@@ -83,6 +84,7 @@ public sealed partial class CocoaWindowTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Exited_OnlyTheWindowsOwnAreaMeansThePointerLeft()
     {
         var checkedCases = 0;

@@ -27,6 +27,7 @@ public sealed class ItemTreeFuzzTests
     /// <summary>Verifies that the rows match the items for any tree, back links and selection.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Rows_MatchTheItems()
     {
         var cases = 0;

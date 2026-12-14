@@ -161,6 +161,7 @@ public sealed class CarouselTests
 
     /// <summary>Checks any moves on any carousel keep the child shown within the children and signal only real moves.</summary>
     [Test]
+    [Category("Fuzz")]
     public void AnyMoves_StayWithinTheChildren()
     {
         var moves = Gen.Select(Gen.Bool, Fuzzing.FuzzInputs.Key, Gen.Int[-MostSteps, MostSteps], static (go, key, index) => new CarouselMove(go, key, index));

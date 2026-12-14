@@ -96,6 +96,7 @@ public sealed class LayoutStreamTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public Task AnyString_ReadsBackInPlace() =>
         Gen.Int[0, Parts.Length - 1].Array[0, MaxParts].SampleAsync(static async picks =>
         {

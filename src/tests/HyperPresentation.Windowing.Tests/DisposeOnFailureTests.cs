@@ -16,6 +16,7 @@ public sealed class DisposeOnFailureTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Make_AnyStep_DisposesOnlyWhenItThrows()
     {
         var checkedCases = 0;
@@ -44,6 +45,7 @@ public sealed class DisposeOnFailureTests
     /// <summary>Verifies that Run runs the step once on the object and returns it, and disposes the object only when the step throws.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Run_AnyStep_DisposesOnlyWhenItThrows()
     {
         var checkedCases = 0;

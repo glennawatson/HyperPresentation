@@ -63,6 +63,7 @@ public sealed class QuadBatcherFuzzTests
     /// <summary>Verifies the batcher's runs and vertices match the model after any run of steps.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnySteps_GiveBackWhatWasAdded()
     {
         var checkedCases = 0;

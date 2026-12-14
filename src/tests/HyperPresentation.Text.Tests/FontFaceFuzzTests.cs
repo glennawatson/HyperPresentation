@@ -69,6 +69,7 @@ public sealed class FontFaceFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyDamagedFont_IsRefusedOrUsable()
     {
         var checkedCases = 0;
