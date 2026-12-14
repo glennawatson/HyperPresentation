@@ -6,6 +6,7 @@ using System.Globalization;
 using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
+using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Testing;
@@ -28,6 +29,9 @@ public sealed class FormFuzzTests
     /// <summary>The kind of step that drags a scroll bar.</summary>
     private const int DragBar = 15;
 
+    /// <summary>The kind of step that walks a tree or edits text with the keyboard.</summary>
+    private const int Walk = 16;
+
     /// <summary>The largest number a step carries.</summary>
     private const int Choices = 2000;
 
@@ -47,7 +51,7 @@ public sealed class FormFuzzTests
     ];
 
     /// <summary>Gets one step.</summary>
-    private static Gen<Step> Steps { get; } = Gen.Select(Gen.Int[0, DragBar], Gen.Int[0, Choices], Gen.Int[0, Choices], static (kind, first, second) => new Step(kind, first, second));
+    private static Gen<Step> Steps { get; } = Gen.Select(Gen.Int[0, Walk], Gen.Int[0, Choices], Gen.Int[0, Choices], static (kind, first, second) => new Step(kind, first, second));
 
     /// <summary>Verifies any way of filling in a form keeps the window drawing and its chosen values in range.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -84,6 +88,9 @@ public sealed class FormFuzzTests
         {
             Refusals.Allow(() => Take(ui, form, step));
             Refusals.Allow(ui.Draw);
+            var over = form.Elements[step.Second % form.Elements.Length].Bounds;
+            window.Raise(new(WindowEventKind.PointerMoved, (int)(over.X + (step.First % Math.Max(1, over.Width))), (int)(over.Y + (step.Second % Math.Max(1, over.Height))), 0, 0));
+            ui.Title = step.Kind == 0 ? "Filled" : ui.Title;
             inRange &= form.Radios.SelectedIndex < form.Radios.Children.Count && form.Table.SelectedIndex < form.Table.Rows.Count;
         }
 
@@ -139,6 +146,12 @@ public sealed class FormFuzzTests
             case DragBar:
             {
                 form.DragScrollBar(ui, step);
+                break;
+            }
+
+            case Walk:
+            {
+                form.Keyboard(ui, step);
                 break;
             }
 
@@ -206,6 +219,27 @@ public sealed class FormFuzzTests
         /// <summary>The canvas.</summary>
         private readonly Canvas _canvas = new() { IsFocusable = true };
 
+        /// <summary>The tree.</summary>
+        private readonly TreeView _tree = new() { Roots = [new("Root", [new("Child", [new("Leaf")])]), new("Other", [new("Below")])] };
+
+        /// <summary>The password field.</summary>
+        private readonly TextField _secret = new() { Kind = TextFieldKind.Password, Text = "secret" };
+
+        /// <summary>The long field.</summary>
+        private readonly TextField _notes = new() { Kind = TextFieldKind.MultiLine, Text = "one\ntwo" };
+
+        /// <summary>The menu shown on its own.</summary>
+        private readonly Menu _context = new();
+
+        /// <summary>The items of the menu that can be ticked.</summary>
+        private readonly MenuItem[] _choices =
+        [
+            new() { Text = "_Small", IsCheckable = true, Group = "size" },
+            new() { Text = "_Large", IsCheckable = true, Group = "size", Glyph = GlyphKind.Dot },
+            new() { Text = "_Ruler", IsCheckable = true },
+            new() { Text = "_Plain", Glyph = GlyphKind.Check, Icon = new PaintedIcon() },
+        ];
+
         /// <summary>The picker.</summary>
         private readonly TimePicker _picker;
 
@@ -235,6 +269,20 @@ public sealed class FormFuzzTests
                 bar.Add(menu);
             }
 
+            _context.Add(new MenuItem { Text = "Sizes", IsHeading = true });
+            _context.Add(new MenuItem { IsSeparator = true });
+            foreach (var choice in _choices)
+            {
+                _context.Add(choice);
+            }
+
+            var split = new SplitView { IsStacked = (setup & (1 + 1)) == 0 };
+            split.Add(new Label { Text = "Above" });
+            split.Add(new Label { Text = "Below" });
+            Column.Add(split);
+            Column.Add(new RichLabel { Text = "[open the guide](guide) or [the notes](notes)" });
+            Column.Add(_secret);
+            Column.Add(_notes);
             _popover.Add(new ComboBox { Items = ["x", "y"] });
             _popover.Add(new TextField { Suggestions = ["one"] });
             Column.Add(bar);
@@ -244,7 +292,7 @@ public sealed class FormFuzzTests
             Column.Add(_picker);
             Column.Add(Table);
             Column.Add(new ComboBox { Items = setup % Kinds == 0 ? [] : ["Ant", "Bee", "Cat"] });
-            Column.Add(new TreeView { Roots = [new("Root", [new("Child", [new("Leaf")])]), new("Other")] });
+            Column.Add(_tree);
             Elements = [.. Column.Children, .. Radios.Children, .. _popover.Children, bar.Children[0]];
         }
 
@@ -263,6 +311,7 @@ public sealed class FormFuzzTests
         /// <inheritdoc/>
         public void Dispose()
         {
+            _context.Dispose();
             _popover.Dispose();
             Column.Dispose();
         }
@@ -282,6 +331,51 @@ public sealed class FormFuzzTests
 
             Key[] endings = [Key.Enter, Key.Escape, Key.Tab, Key.Space];
             Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)endings[step.Second % endings.Length], 0));
+        }
+
+        /// <summary>Walks the tree, or edits a field with the clipboard, by keyboard; or chooses in a menu.</summary>
+        /// <param name="ui">The running tree.</param>
+        /// <param name="step">The step.</param>
+        internal void Keyboard(UiWindow ui, Step step)
+        {
+            switch (step.First % (1 + 1 + 1))
+            {
+                case 0:
+                {
+                    ui.Host.Focus(_tree);
+                    Key[] moves = [Key.Left, Key.Right, Key.Down, Key.Up, Key.Space, Key.Enter];
+                    var turn = step.Second;
+                    for (var i = 0; i < 1 + 1 + 1; i++)
+                    {
+                        Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)moves[turn % moves.Length], 0));
+                        turn /= moves.Length;
+                    }
+
+                    var bounds = _tree.Bounds;
+                    Send(ui, new(WindowEventKind.PointerDown, (int)bounds.X + (step.Second % (Kinds + Kinds)), (int)bounds.Y + (step.Second % Kinds) + Kinds, (uint)PointerButtons.Left, 0));
+                    break;
+                }
+
+                case 1:
+                {
+                    var field = step.Second % (1 + 1) == 0 ? _secret : _notes;
+                    ui.Host.Focus(field);
+                    field.Select(0, step.Second % (field.Text.Length + 1));
+                    Key[] edits = [Key.C, Key.X, Key.V, Key.A];
+                    var held = (uint)(step.First % (1 + 1) == 0 ? KeyModifiers.Control : KeyModifiers.Meta);
+                    Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)edits[step.Second % edits.Length], held));
+                    Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)edits[step.Second / edits.Length % edits.Length], held));
+                    break;
+                }
+
+                default:
+                {
+                    _choices[step.Second % _choices.Length].Click();
+                    ui.Host.ShowMenu(_context, step.Second % Narrowest, step.First % Narrowest);
+                    Send(ui, new(WindowEventKind.PointerMoved, (step.Second % Narrowest) + Kinds, (step.First % Narrowest) + (step.Second % Extent), 0, 0));
+                    break;
+                }
+            }
         }
 
         /// <summary>Drags along an edge of the canvas, where its scroll bars are.</summary>
@@ -336,6 +430,8 @@ public sealed class FormFuzzTests
                 case 1 + 1 + 1 + 1:
                 {
                     Table.Rows = step.First % (1 + 1) == 0 ? [] : [["c", "3", "z"]];
+                    Table.Columns = step.First % Kinds == 0 ? ["Only"] : Table.Columns;
+                    host.Clipboard = (step.First & Kinds) == 0 ? null : host.Clipboard;
                     break;
                 }
 
