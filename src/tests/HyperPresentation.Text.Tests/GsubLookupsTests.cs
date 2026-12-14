@@ -140,6 +140,16 @@ public sealed class GsubLookupsTests
         await Assert.That(LayoutHarness.SubstituteOne(table, "5 5", 0, 1)).IsEqualTo("5 5");
     }
 
+    /// <summary>Verifies that a rule claiming far more records than the table holds, each calling it again, is given up on.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Substitute_ARuleClaimingTensOfThousandsOfRecords_Finishes()
+    {
+        var table = LayoutHarness.Table($"5 0 1 {{ 3 1 {ushort.MaxValue} cov:5 0 0 }}");
+
+        await Assert.That(LayoutHarness.Substitute(table, "5 5 5")).IsEqualTo("5 5 5");
+    }
+
     /// <summary>Verifies how the lookup flags and mark filtering skip glyphs.</summary>
     /// <param name="gdef">The glyph definitions as table text.</param>
     /// <param name="lookup">The lookup as table text.</param>
