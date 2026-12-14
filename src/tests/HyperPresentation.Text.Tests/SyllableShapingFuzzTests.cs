@@ -22,6 +22,9 @@ public sealed class SyllableShapingFuzzTests
     /// <summary>The kinds of character, the last of them any character of the block.</summary>
     private const int Kinds = 13;
 
+    /// <summary>The number of blocks laid out as the Indic scripts are, which come first.</summary>
+    private const int IndicBlocks = 9;
+
     /// <summary>The most lookups in one font.</summary>
     private const int MostLookups = 6;
 
@@ -92,6 +95,50 @@ public sealed class SyllableShapingFuzzTests
                     return shaped.TrueForAll(glyph => glyph.Cluster >= 0 && glyph.Cluster < text.Length);
                 },
                 iter: FuzzCounts.Iterations * (1 + 1 + 1 + 1 + 1));
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies the base of any glyphs, in any order, is one of their consonants, or none when there are none.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyGlyphs_HaveABaseAmongTheirConsonants()
+    {
+        var checkedCases = 0;
+        var flags = Gen.OneOf(GlyphFlags.Consonant, GlyphFlags.Halant, GlyphFlags.Joiner, GlyphFlags.NonJoiner, GlyphFlags.Modifier, default(GlyphFlags));
+        var glyph = Gen.Select(Gen.Int[0, IndicBlocks - 1], Characters, flags, static (script, pick, flag) =>
+            new GlyphRecord(1, 0, char.ConvertToUtf32(Blocks[script].Part(pick), 0)) { Flags = flag });
+        glyph.Array[0, MostCharacters]
+            .Sample(
+                items =>
+                {
+                    _ = Interlocked.Increment(ref checkedCases);
+                    var found = IndicSyllables.FindBase(items, 0, items.Length);
+                    return found < 0
+                        ? Array.TrueForAll(items, static item => (item.Flags & GlyphFlags.Consonant) == 0)
+                        : (items[found].Flags & GlyphFlags.Consonant) != 0;
+                },
+                iter: FuzzCounts.Iterations * (1 + 1 + 1 + 1 + 1));
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies every character of the Indic blocks has a category, and every ra is a consonant.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyIndicCharacter_HasACategory()
+    {
+        var checkedCases = 0;
+        Gen.Int[0x0900, 0x0D7F].Sample(
+            codePoint =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var category = IndicData.CategoryOf(codePoint);
+                return Enum.IsDefined(category) && (!IndicData.IsRa(codePoint) || category == IndicCategory.Consonant);
+            },
+            iter: FuzzCounts.Iterations * (1 + 1 + 1 + 1 + 1));
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
