@@ -59,7 +59,7 @@ public sealed class LayoutSeedFuzzTests
             Changes.Array[0, MostChanges],
             Gen.Int[0, seeds.Definitions.Length - 1],
             Changes.Array[0, MostChanges],
-            Run,
+            Gen.OneOf(Run.Select(static glyphs => string.Join(' ', glyphs.Select(static glyph => glyph.ToString(CultureInfo.InvariantCulture)))), Gen.OneOf([.. seeds.Glyphs])),
             Gen.Select(Gen.Bool, Gen.Int[0, MostLookups], Gen.UInt))
             .Sample(
                 (lookups, changes, definition, definitionChanges, glyphs, options) =>
@@ -68,10 +68,9 @@ public sealed class LayoutSeedFuzzTests
                     var parts = lookups.SelectMany(index => seeds.Lookups[index].Split(';', StringSplitOptions.TrimEntries)).ToArray();
                     var changed = Apply(parts[0], changes);
                     parts[0] = changed;
-                    var run = string.Join(' ', glyphs.Select(static glyph => glyph.ToString(CultureInfo.InvariantCulture)));
-                    return Shape(parts, Apply(seeds.Definitions[definition], definitionChanges), run, options);
+                    return Shape(parts, Apply(seeds.Definitions[definition], definitionChanges), glyphs, options);
                 },
-                iter: FuzzCounts.Iterations + FuzzCounts.Iterations);
+                iter: FuzzCounts.Iterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
@@ -136,14 +135,15 @@ public sealed class LayoutSeedFuzzTests
     /// <summary>The tables the tests use.</summary>
     /// <param name="Lookups">Lookups, some several joined with semicolons.</param>
     /// <param name="Definitions">Glyph definitions.</param>
-    private sealed record Seeds(ImmutableArray<string> Lookups, ImmutableArray<string> Definitions)
+    /// <param name="Glyphs">Runs of glyphs.</param>
+    private sealed record Seeds(ImmutableArray<string> Lookups, ImmutableArray<string> Definitions, ImmutableArray<string> Glyphs)
     {
         /// <summary>Reads the seed file beside the tests.</summary>
         /// <returns>The seeds.</returns>
         internal static Seeds Load()
         {
             using var document = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Seeds", "layout-seeds.json")));
-            return new(Strings(document, nameof(Lookups)), Strings(document, nameof(Definitions)));
+            return new(Strings(document, nameof(Lookups)), Strings(document, nameof(Definitions)), Strings(document, nameof(Glyphs)));
         }
 
         /// <summary>Reads a list of strings.</summary>

@@ -75,7 +75,7 @@ public sealed class CffFuzzTests
 
     /// <summary>Gets a dictionary's extra entries.</summary>
     private static Gen<byte[]> Entries { get; } = Gen.Select(
-        Gen.OneOf(Operand.Where(static operand => !operand.StartsWith("raw:", StringComparison.Ordinal)), Gen.OneOf("0.001", "1e-3", "-2.25", "1e5", ".5")).Array[0, MostPrograms + 1 + 1 + 1],
+        Gen.OneOf(Operand.Where(static operand => !operand.StartsWith("raw:", StringComparison.Ordinal)), Gen.OneOf("0.001", "1e-3", "-2.25", "1e5", ".5", "1e-7")).Array[0, MostPrograms + 1 + 1 + 1],
         Gen.OneOf(Extras),
         static (operands, op) => CffFontBuilder.Dict($"{string.Join(' ', operands)} {op}"))
         .Array[0, 1 + 1].Select(static entries => (byte[])[.. entries.SelectMany(static entry => entry)]);
@@ -190,6 +190,27 @@ public sealed class CffFuzzTests
                 {
                     return true;
                 }
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies any font matrix, however large or small its numbers, gives a number of units per em a font can have.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyMatrix_GivesAUsableEm()
+    {
+        var checkedCases = 0;
+        var number = Gen.OneOf("0", "1", "-1", "0.001", "0.0005", "1e-7", "1e5", "3", ".5");
+        Gen.Select(number, number, Gen.Bool, Gen.Bool, Gen.Bool).Sample(
+            (scale, skew, cid, top, font) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var matrix = CffFontBuilder.Dict($"{scale} {skew} {skew} {scale} 0 0 matrix");
+                var spec = CffFontSpec.Simple("endchar") with { IsCid = cid, TopExtras = top ? matrix : [], FontDictExtras = font ? matrix : [] };
+                return CffProgram.TryParse(CffFontBuilder.Build(spec), out var program) && program.UnitsPerEm > 0 && float.IsFinite(program.UnitsPerEm);
             },
             iter: FuzzCounts.Iterations);
 

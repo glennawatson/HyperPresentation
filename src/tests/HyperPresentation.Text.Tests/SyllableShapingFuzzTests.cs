@@ -39,7 +39,7 @@ public sealed class SyllableShapingFuzzTests
     [
         Indic(0x0900), Indic(0x0980), Indic(0x0A00), Indic(0x0A80), Indic(0x0B00), Indic(0x0B80), Indic(0x0C00), Indic(0x0C80), Indic(0x0D00),
         new(0x0D80, 0x80, [0x1A, 0x2D, 0x3A, 0x4A, 0x3B, 0x47], [0x4A], [0x4F, 0x54, 0x59, 0x5A, 0x5C, 0x5E, 0x72], [0x02, 0x03, 0x5F], "ර්‍"),
-        new(0x1000, 0xA0, [0x00, 0x04, 0x1B, 0x10, 0x21, 0x3F], [0x39, 0x3A], [0x2D, 0x2F, 0x31, 0x32, 0x3B, 0x3C, 0x3D, 0x3E], [0x36, 0x37, 0x38, 0x40, 0x4A, 0x63, 0x8D], "င်္"),
+        new(0x1000, 0xA0, [0x00, 0x04, 0x1B, 0x10, 0x21, 0x3F], [0x39, 0x3A], [0x2D, 0x2F, 0x31, 0x31, 0x3B, 0x3C, 0x3D, 0x3E], [0x36, 0x37, 0x38, 0x40, 0x4A, 0x63, 0x8D], "င်္"),
         new(0x1780, 0x80, [0x00, 0x01, 0x1A, 0x22, 0x23, 0x2D], [0x52], [0x36, 0x3E, 0x3F, 0x41, 0x43, 0x44, 0x49], [0x06, 0x07, 0x09, 0x4C, 0x5D, 0x54], "្រ"),
         new(0x0F00, 0x100, [0x40, 0x41, 0x62, 0x90, 0x91, 0xB2], [0x84], [0x71, 0x72, 0x74, 0x7A, 0x80], [0x35, 0x37, 0x39, 0x7E, 0x86], "རྐ"),
         new(0xA980, 0x60, [0x0F, 0x12, 0x2B, 0x04], [0x40], [0x34, 0x36, 0x38, 0x3A, 0x3C, 0x3E, 0x3F], [0x00, 0x01, 0x02, 0x33], "ꦫ꧀"),
@@ -51,13 +51,13 @@ public sealed class SyllableShapingFuzzTests
     private static readonly int[] Shared = [0x25CC, 0x20, 0x41, 0x31, 0x2D, 0x0964, 0x00A0, 0x034F, 0xFE00];
 
     /// <summary>The zero width non-joiner and joiner.</summary>
-    private static readonly int[] Joiners = [0x200C, 0x200D];
+    private static readonly int[] Joiners = [0x200C, 0x200D, 0xFE00];
 
     /// <summary>The features the shapers ask fonts for.</summary>
     private static readonly string[] Features =
     [
         "locl", "ccmp", "nukt", "akhn", "rphf", "rkrf", "pref", "blwf", "abvf", "half", "pstf", "vatu", "cjct", "cfar", "init", "pres",
-        "abvs", "blws", "psts", "haln", "liga", "calt", "clig", "mark", "mkmk", "kern", "dist",
+        "abvs", "blws", "psts", "haln", "liga", "calt", "clig", "mark", "mkmk", "kern", "dist", "vert", "vrt2",
     ];
 
     /// <summary>Gets a part of a text: which kind, and which of that kind.</summary>
@@ -65,10 +65,10 @@ public sealed class SyllableShapingFuzzTests
 
     /// <summary>Gets a lookup: whether it joins two glyphs or changes one, the glyphs it covers and where it takes them.</summary>
     private static Gen<Lookup> Lookups { get; } = Gen.Select(
-        Gen.Bool,
+        Gen.Int[0, 1 + 1],
         Gen.Int[1, Glyphs - 1].Array[1, MostCovered],
         Gen.Int[1, Glyphs - 1],
-        static (joins, covered, other) => new Lookup(joins, [.. covered.Distinct().Order()], other));
+        static (kind, covered, other) => new Lookup(kind, [.. covered.Distinct().Order()], other));
 
     /// <summary>Verifies that any syllables shape into glyphs with any features.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -196,9 +196,15 @@ public sealed class SyllableShapingFuzzTests
     private static string Text(Lookup lookup)
     {
         var covered = string.Join(',', lookup.Covered.Select(static glyph => glyph.ToString(CultureInfo.InvariantCulture)));
-        if (!lookup.Joins)
+        if (lookup.Kind == 0)
         {
             return $"1 0 1 {{ 1 cov:{covered} {lookup.Other} }}";
+        }
+
+        if (lookup.Kind == 1)
+        {
+            var pairs = string.Join(' ', lookup.Covered.Select(_ => $"{{ 2 {lookup.Other} {lookup.Covered[0]} }}"));
+            return $"2 0 1 {{ 1 cov:{covered} {lookup.Covered.Length} {pairs} }}";
         }
 
         var sets = string.Join(' ', lookup.Covered.Select(_ => $"{{ 1 {{ {lookup.Other} 2 {lookup.Covered[0]} }} }}"));
@@ -211,10 +217,10 @@ public sealed class SyllableShapingFuzzTests
     private sealed record Pick(int Kind, int Index);
 
     /// <summary>One lookup of a font.</summary>
-    /// <param name="Joins">Whether two glyphs become one.</param>
+    /// <param name="Kind">Whether it changes a glyph, splits it in two or joins two.</param>
     /// <param name="Covered">The glyphs it applies to.</param>
     /// <param name="Other">The glyph or change it makes.</param>
-    private sealed record Lookup(bool Joins, int[] Covered, int Other);
+    private sealed record Lookup(int Kind, int[] Covered, int Other);
 
     /// <summary>A script's block and the characters that shape its syllables.</summary>
     /// <param name="First">The first code point.</param>

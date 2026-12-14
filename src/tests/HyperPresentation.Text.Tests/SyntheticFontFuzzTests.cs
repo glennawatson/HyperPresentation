@@ -64,7 +64,7 @@ public sealed class SyntheticFontFuzzTests
     private static readonly int[] PlatformChoices = [0x0, 0x1, 0x3, 0x3, 0x3];
 
     /// <summary>The encodings of character maps.</summary>
-    private static readonly int[] EncodingChoices = [0x0, 0x1, 0x3, 0x4, 0x6, 0xA];
+    private static readonly int[] EncodingChoices = [0x0, 0x0, 0x1, 0x3, 0x4, 0x6, 0xA];
 
     /// <summary>The subtable formats, one of them unsupported.</summary>
     private static readonly int[] FormatChoices = [0x0, 0x4, 0x6, 0xC, 0xD, 0xE];
@@ -158,7 +158,7 @@ public sealed class SyntheticFontFuzzTests
         Subtables.Array[0, MostParts],
         Gen.Select(Gen.OneOf(EmChoices), Gen.Int[0, MostGlyphs + 1]),
         Gen.Byte.Array[0, MetricsBytes].Array[1 + 1 + 1],
-        Gen.Int[0, (1 << MostSegments) - 1],
+        Gen.Int[0, (1 << (MostSegments + 1)) - 1],
         static (glyphs, maps, numbers, metrics, keep) =>
         {
             var head = new byte[HeadBytes];
@@ -169,7 +169,7 @@ public sealed class SyntheticFontFuzzTests
             List<SfntTable> tables = [new("head", head), new("maxp", [.. maxp])];
             tables.AddRange(SfntBuilder.Glyphs(glyphs.Item2, [.. glyphs.Item1.Select(static glyph => glyph.Length == 0 ? string.Empty : $"hex:{Convert.ToHexString(glyph)}")]));
             tables.Add(new("cmap", CharacterMap(maps)));
-            SfntTable[] optional = [new("hhea", metrics[0]), new("hmtx", metrics[1]), new("OS/2", metrics[1 + 1])];
+            SfntTable[] optional = [new("hhea", metrics[0]), new("hmtx", metrics[1]), new("OS/2", metrics[1 + 1]), new("kern", Kerning(metrics[0]))];
             tables.AddRange(optional.Where((_, bit) => (keep & (1 << bit)) == 0));
             return tables.ToArray();
         });
@@ -326,6 +326,25 @@ public sealed class SyntheticFontFuzzTests
         {
             return true;
         }
+    }
+
+    /// <summary>Writes a kerning table whose subtables take their lengths and coverage from any bytes.</summary>
+    /// <param name="seed">The bytes.</param>
+    /// <returns>The table.</returns>
+    private static byte[] Kerning(byte[] seed)
+    {
+        var bytes = new List<byte> { 0, 0 };
+        U16(bytes, seed.Length % MostParts);
+        foreach (var value in seed.Take(MostParts))
+        {
+            U16(bytes, 0);
+            U16(bytes, MostParts * BoundsBytes);
+            U16(bytes, value & 0x0707);
+            U16(bytes, value & 1);
+            bytes.AddRange(new byte[BoundsBytes]);
+        }
+
+        return [.. bytes];
     }
 
     /// <summary>Writes a character map with its subtables after its records.</summary>
