@@ -1,0 +1,99 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using CsCheck;
+using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Sheets;
+using HyperPresentation.Rendering.Cpu;
+using HyperPresentation.Testing;
+
+namespace HyperPresentation.Controls.Tests.Fuzzing;
+
+/// <summary>Makes the same change again and changes controls that do not take changes.</summary>
+public sealed class RepeatedChangeFuzzTests
+{
+    /// <summary>The most changes in one run.</summary>
+    private const int MostChanges = 12;
+
+    /// <summary>The number of places, scores and columns picked from, small so that they repeat.</summary>
+    private const int Few = 3;
+
+    /// <summary>The side of a tile.</summary>
+    private const int Side = 4;
+
+    /// <summary>The tiles a cache has room for.</summary>
+    private const int Room = 2;
+
+    /// <summary>Verifies a tile added again under its key replaces the one before, and the newest is the one kept.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyTilesAddedAgain_ReplaceTheOldOnes()
+    {
+        var checkedCases = 0;
+        Gen.Int[0, Few - 1].Array[1, MostChanges].Sample(
+            columns =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var surfaces = new CpuSurfaceFactory();
+                using var cache = new TileCache(Room * Side * Side * sizeof(uint));
+                foreach (var column in (int[])[columns[0], .. columns])
+                {
+                    var key = new TileKey(1, 0, 1, 0, (short)column, 0);
+                    var surface = surfaces.Create(Side, Side);
+                    cache.Add(key, surface);
+                    if (!cache.TryGet(key, out var kept) || !ReferenceEquals(kept, surface))
+                    {
+                        return false;
+                    }
+                }
+
+                return cache.Count <= Room;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies a bar, a score and a shown area change only when they may and only to something new.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyRepeatedChange_IsTakenOnlyWhenAllowedAndNew()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Bool, Gen.Bool, Gen.Int[0, Few - 1].Array[1, MostChanges]).Sample(
+            (enabled, readOnly, values) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var bar = new ScrollBar { Maximum = Few, ViewportSize = 1, IsEnabled = enabled };
+                var rating = new Rating { IsEnabled = enabled, IsReadOnly = readOnly };
+                var view = new SheetView();
+                foreach (var value in (int[])[values[0], .. values])
+                {
+                    var (before, score) = (bar.Value, rating.Value);
+                    bar.Change(value);
+                    rating.Choose(value);
+                    view.ShownArea = new(value, 0, 0, value, value);
+                    var expected = enabled && !readOnly ? Chosen(score, value) : score;
+                    var moved = enabled ? Math.Min(value, Few - 1) : before;
+                    if (Math.Abs(bar.Value - moved) > 0 || rating.Value != expected || view.ShownArea.Sheet != value)
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Works out the score after choosing one, where choosing the current score clears it.</summary>
+    /// <param name="current">The score before.</param>
+    /// <param name="chosen">The score chosen.</param>
+    /// <returns>The score after.</returns>
+    private static int Chosen(int current, int chosen) => chosen == current && chosen > 0 ? 0 : chosen;
+}

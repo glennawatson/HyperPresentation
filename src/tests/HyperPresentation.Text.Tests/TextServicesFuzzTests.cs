@@ -217,6 +217,27 @@ public sealed class TextServicesFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
 
+    /// <summary>Verifies a family and style past those bundled, either side, gives no face, and one bundled gives a face.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyFamilyAndStyle_GivesABundledFaceOrNone()
+    {
+        var checkedCases = 0;
+        var faces = new BundledFaces();
+        var family = Gen.OneOf(Gen.Int[0, (int)TextFamily.Mono], Gen.Int[int.MinValue, -1], Gen.Int[MostCharacters, int.MaxValue]);
+        Gen.Select(family, Gen.Bool, Gen.Bool).Sample(
+            (number, bold, italic) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var bundled = number is >= 0 and <= (int)TextFamily.Mono;
+                return (faces.Get((TextFamily)number, bold, italic) is not null) == bundled;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
     /// <summary>Puts good, damaged, huge, unreadable and dangling font files in a folder.</summary>
     /// <param name="folder">The folder.</param>
     private static void Fill(string folder)
