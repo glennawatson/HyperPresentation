@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Net.Sockets;
 using System.Text;
 using CsCheck;
 using HyperPresentation.Core.Input;
@@ -186,7 +187,7 @@ public sealed class WaylandWindowFuzzTests
             using var harness = WaylandWindowHarness.Start(options);
             return true;
         }
-        catch (Exception error) when (error is PlatformNotSupportedException or IOException)
+        catch (Exception error) when (error is PlatformNotSupportedException or IOException or SocketException)
         {
             return false;
         }
@@ -236,7 +237,7 @@ public sealed class WaylandWindowFuzzTests
                 broken |= step.Act == Act.Break;
                 _ = broken || harness.Flush();
             }
-            catch (IOException) when (broken || step.Act == Act.Break)
+            catch (Exception error) when (EndsTheSession(error, broken || step.Act == Act.Break))
             {
                 // The compositor reported an error or went away, which ends the session.
                 return true;
@@ -245,6 +246,12 @@ public sealed class WaylandWindowFuzzTests
 
         return true;
     }
+
+    /// <summary>Tells whether an error is the expected end of a session whose connection the compositor broke.</summary>
+    /// <param name="error">The error.</param>
+    /// <param name="broken">Whether the compositor broke it.</param>
+    /// <returns><see langword="true"/> when it is.</returns>
+    private static bool EndsTheSession(Exception error, bool broken) => broken && error is IOException or SocketException;
 
     /// <summary>Tells whether the compositor takes a step, so that it cannot once it broke the connection.</summary>
     /// <param name="act">The step.</param>
