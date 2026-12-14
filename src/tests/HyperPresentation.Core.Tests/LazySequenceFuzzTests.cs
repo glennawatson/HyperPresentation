@@ -54,6 +54,57 @@ public sealed class LazySequenceFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>
+    /// Verifies that signals that give their values while they are subscribed to are walked in order, one at a time, and that a
+    /// walk stopped while a signal is being subscribed to stops that signal too.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyReadySignals_StopWhereAsked()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Int[0, MostSignals], Gen.Int[0, MostSignals]).Sample(
+            (ready, stopAt) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                return ObserveReady(ready, stopAt) == ModelReady(ready, stopAt);
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Walks a first signal that waits, then ready signals, one of which stops the walk as it is subscribed to.</summary>
+    /// <param name="ready">The number of ready signals after the first.</param>
+    /// <param name="stopAt">The signal that stops the walk as it is subscribed to, counting from 1; past the last, none does.</param>
+    /// <returns>What the watcher saw.</returns>
+    private static string ObserveReady(int ready, int stopAt)
+    {
+        var first = new Signal<int>();
+        var walk = new ReadyWalk(first, ready, stopAt);
+        var watch = LazySequence.Concat(walk.Signals()).SubscribeSafe(
+            value => walk.Seen.Add(value.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            error => walk.Seen.Add($"error:{error.Message}"),
+            () => walk.Seen.Add("done"));
+        walk.Watch = watch;
+        first.OnCompleted();
+        watch.Dispose();
+        return $"{string.Join(',', walk.Seen)} after {walk.Disposed} stopped";
+    }
+
+    /// <summary>Works out what the watcher of ready signals should see.</summary>
+    /// <param name="ready">The number of ready signals.</param>
+    /// <param name="stopAt">The signal that stops the walk.</param>
+    /// <returns>What it should see.</returns>
+    private static string ModelReady(int ready, int stopAt)
+    {
+        var stops = stopAt >= 1 && stopAt <= ready;
+        var values = Enumerable.Range(1, stops ? stopAt - 1 : ready).Select(static value => value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        var seen = stops ? values : values.Append("done");
+        return $"{string.Join(',', seen)} after {(stops ? 1 : 0)} stopped";
+    }
+
     /// <summary>Drives a run through the real walk and records what the watcher saw.</summary>
     /// <param name="run">The run.</param>
     /// <returns>What the watcher saw, or a mark that the sequence was read ahead.</returns>
@@ -189,6 +240,53 @@ public sealed class LazySequenceFuzzTests
 
             yield return signals[index];
         }
+    }
+
+    /// <summary>A walk of a waiting signal and then ready ones, whose watcher one of them stops as it is subscribed to.</summary>
+    /// <param name="first">The signal that waits.</param>
+    /// <param name="ready">The number of ready signals.</param>
+    /// <param name="stopAt">The ready signal that stops the watcher.</param>
+    private sealed class ReadyWalk(Signal<int> first, int ready, int stopAt)
+    {
+        /// <summary>Gets what the watcher saw.</summary>
+        public List<string> Seen { get; } = [];
+
+        /// <summary>Gets the number of signals stopped by the walk while they ran.</summary>
+        public int Disposed { get; private set; }
+
+        /// <summary>Gets or sets the watcher's subscription.</summary>
+        public IDisposable? Watch { get; set; }
+
+        /// <summary>Gives the signals in order.</summary>
+        /// <returns>The signals.</returns>
+        public IEnumerable<IObservable<int>> Signals()
+        {
+            yield return first;
+            for (var index = 1; index <= ready; index++)
+            {
+                var value = index;
+                yield return Signal.Create<int>(observer =>
+                {
+                    if (value == stopAt)
+                    {
+                        Watch?.Dispose();
+                        return new CountingDisposable(() => Disposed++);
+                    }
+
+                    observer.OnNext(value);
+                    observer.OnCompleted();
+                    return new CountingDisposable(static () => { });
+                });
+            }
+        }
+    }
+
+    /// <summary>Runs an action once when disposed.</summary>
+    /// <param name="dispose">The action.</param>
+    private sealed class CountingDisposable(Action dispose) : IDisposable
+    {
+        /// <inheritdoc/>
+        public void Dispose() => dispose();
     }
 
     /// <summary>One signal's script.</summary>

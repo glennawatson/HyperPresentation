@@ -24,7 +24,7 @@ public sealed class TextNavigationFuzzTests
     private const int MostSteps = 8;
 
     /// <summary>The characters text is mostly made of: the ones the walks treat specially, and plain letters.</summary>
-    private const string Alphabet = "ab cd\n.!?…。'’\"_9)é ";
+    private const string Alphabet = "ab cd\n.!?…。'’\"_9)é 𐀀";
 
     /// <summary>Gets text: mostly from <see cref="Alphabet"/>, sometimes any character, lone surrogates included.</summary>
     private static Gen<string> Text { get; } = Gen.Frequency(
