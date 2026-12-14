@@ -6,6 +6,7 @@ using System.Globalization;
 using CsCheck;
 using HyperPresentation.Controls.Binding;
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
@@ -20,6 +21,15 @@ public sealed class ItemTreeFuzzTests
 {
     /// <summary>The most items in a case.</summary>
     private const int MostItems = 20;
+
+    /// <summary>The most presses in a case.</summary>
+    private const int MostPresses = 8;
+
+    /// <summary>The side of the window the tree is shown in.</summary>
+    private const int Side = 400;
+
+    /// <summary>Halves a length, to find its middle.</summary>
+    private const int Halves = 2;
 
     /// <summary>Gets the shapes of trees: for each item after the first, the item above it, or -1 for a top item.</summary>
     private static Gen<int[]> Parents { get; } = Gen.Int[0, MostItems].SelectMany(static count => Gen.Int[-1, count].Array[count]);
@@ -40,6 +50,25 @@ public sealed class ItemTreeFuzzTests
             iter: FuzzCounts.Iterations);
 
         await Assert.That(cases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies that pressing any row chooses it, and pressing its arrow also opens or closes it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyPress_ChoosesTheRowAndOnlyTheArrowOpensIt()
+    {
+        var cases = 0;
+        var presses = Gen.Select(Gen.Int[0, MostItems], Gen.Bool, static (row, onArrow) => new RowPress(row, onArrow)).Array[1, MostPresses];
+        Gen.Select(Parents, presses).Sample(
+            (parents, pressed) =>
+            {
+                _ = Interlocked.Increment(ref cases);
+                return PressesHold(new(parents, -1, -1), pressed);
+            },
+            iter: FuzzCounts.CostlyIterations);
+
+        await Assert.That(cases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
 
     /// <summary>Verifies that the user's choice is read back as the item, a foreign row as none, and that disposal empties the tree.</summary>
@@ -97,6 +126,45 @@ public sealed class ItemTreeFuzzTests
         await Assert.That(shown).IsSameReferenceAs(rows.NodeOf(top));
         await Assert.That(cleared).IsNull();
         await Assert.That(failures.Count).IsEqualTo(1);
+    }
+
+    /// <summary>Shows a tree in a window and presses its rows.</summary>
+    /// <param name="shape">The tree.</param>
+    /// <param name="presses">The presses.</param>
+    /// <returns><see langword="true"/> when every press did what it should.</returns>
+    private static bool PressesHold(TreeCase shape, RowPress[] presses)
+    {
+        _ = Build(shape, out var roots, out _);
+        using var window = new FakeWindow(Side, Side);
+        using var view = new TreeView();
+        using var rows = ItemTrees.Bind(view, Signal.Return<IEnumerable<TreeItem?>?>(roots), static item => item.Name, static item => item.Children, static _ => { });
+        using var ui = UiWindow.Attach(window, view, new("Tree", Side, Side));
+        ui.Draw();
+        foreach (var press in presses)
+        {
+            var row = press.Row % view.Rows.Count;
+            ElementRows.RowIntoView(ui.Host, view);
+            var look = ui.Host.Look;
+            var height = ElementRows.RowHeight(look, view);
+            var y = ElementRows.RowArea(look, view).Y + (row * height) - view.RowViewState.Scroll + (height / Halves);
+            if (ElementRows.RowAt(look, view, y) != row)
+            {
+                // The row is scrolled out of sight.
+                continue;
+            }
+
+            var shown = view.Rows[row];
+            var arrow = ElementRows.ChevronBounds(look, new(view.Bounds.X, y, view.Bounds.Width, 1), shown.Depth);
+            var expanded = view.IsExpanded(shown.Node);
+            ElementRows.Press(ui.Host, view, press.OnArrow ? arrow.X + (arrow.Width / Halves) : arrow.Right + 1, y);
+            var toggled = view.IsExpanded(shown.Node) != expanded;
+            if (!ReferenceEquals(view.SelectedNode, shown.Node) || toggled != (press.OnArrow && shown.Node.Children.Count > 0))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Builds a tree from a case, binds it and checks the rows against it.</summary>
@@ -180,4 +248,9 @@ public sealed class ItemTreeFuzzTests
     /// <param name="Link">The item that holds itself, or out of range for none.</param>
     /// <param name="Pick">The item selected, or out of range for none.</param>
     private sealed record TreeCase(int[] Parents, int Link, int Pick);
+
+    /// <summary>One press on a row.</summary>
+    /// <param name="Row">The row, wrapped to the rows shown.</param>
+    /// <param name="OnArrow">Whether the press is on the row's arrow.</param>
+    private sealed record RowPress(int Row, bool OnArrow);
 }

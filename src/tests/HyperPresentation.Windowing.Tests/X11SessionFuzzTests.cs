@@ -44,6 +44,12 @@ public sealed class X11SessionFuzzTests
     /// <summary>One past the last key code and button.</summary>
     private const int Codes = 256;
 
+    /// <summary>The key code of the first of a row of letter keys.</summary>
+    private const int FirstLetterKey = 38;
+
+    /// <summary>The letter keys in that row.</summary>
+    private const int LetterKeys = 9;
+
     /// <summary>One past the last mix of modifier and button state bits.</summary>
     private const int StateMasks = 8192;
 
@@ -314,6 +320,17 @@ public sealed class X11SessionFuzzTests
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static bool Forget(string name) => new X11Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), null, name).NativeHandle != 0;
 
+    /// <summary>Picks the key or button of an input: a small number, which is what buttons and wheels are, a letter key, or any code.</summary>
+    /// <param name="kind">Chooses which of the three.</param>
+    /// <param name="number">Chooses within it.</param>
+    /// <returns>The key code or button.</returns>
+    private static int Detail(int kind, int number) => (kind % (1 + 1 + 1)) switch
+    {
+        0 => number % Ways,
+        1 => FirstLetterKey + (number % LetterKeys),
+        _ => number % Codes,
+    };
+
     /// <summary>Takes one step.</summary>
     /// <param name="harness">The window and the other programs.</param>
     /// <param name="step">The step.</param>
@@ -334,8 +351,8 @@ public sealed class X11SessionFuzzTests
         {
             case Act.Input:
             {
-                // Half the time a small number, which is what buttons and wheels are, and half the time no modifiers, so keys type.
-                var detail = numbers[1 + 1 + 1] % ((numbers[0] & 1) == 0 ? Ways : Codes);
+                // Half the time no modifiers, so that keys type.
+                var detail = Detail(numbers[0], numbers[1 + 1 + 1]);
                 var state = (numbers[1] & 1) == 0 ? 0 : numbers[1 + 1] % StateMasks;
                 peer.SendInput(target, new(Inputs[step.Way % Inputs.Length], numbers[0] % Near, numbers[1] % Near, (uint)state, (uint)detail));
                 break;

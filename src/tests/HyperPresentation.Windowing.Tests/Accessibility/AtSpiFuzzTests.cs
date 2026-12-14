@@ -157,6 +157,57 @@ public sealed class AtSpiFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>Verifies every method and property of every element of a random tree is answered, one that is not there included.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyTree_AnswersEveryMemberOfEveryElement()
+    {
+        var tree = new ScriptedAccessibleTree();
+        await using var harness = await AtSpiHandlerHarness.StartAsync(tree);
+        var checkedCases = 0;
+        await Gen.Select(Elements.Array[1, MostNodes], Gen.Int[0, Choices].Array[MostNodes], Steps).SampleAsync(
+            async (elements, parents, step) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                tree.Fault = null;
+                Fill(tree, elements, parents);
+                for (var element = 0; element <= elements.Length; element++)
+                {
+                    await AskEverything(harness, AtSpiPaths.For(ScriptedAccessibleTree.ApplicationId + element, tree.RootId), step);
+                }
+
+                return true;
+            },
+            iter: FuzzCounts.Common,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
+    /// <summary>Calls every method and reads every property an element's path offers.</summary>
+    /// <param name="harness">The server and the caller.</param>
+    /// <param name="path">The path.</param>
+    /// <param name="step">The arguments.</param>
+    /// <returns>A task.</returns>
+    private static async Task AskEverything(AtSpiHandlerHarness harness, string path, Step step)
+    {
+        for (var at = 0; at < Interfaces.Length; at++)
+        {
+            var methods = AtSpiInterfaces.GetMethodNames(Interfaces[at]).Count();
+            for (var member = 0; member < methods; member++)
+            {
+                await Send(harness, path, step with { Ask = Ask.Method, Interface = at, Member = member, Keep = 1 });
+            }
+
+            var properties = AtSpiInterfaces.GetPropertyNames(Interfaces[at]).Count();
+            for (var member = 0; member < properties; member++)
+            {
+                await Send(harness, path, step with { Ask = Ask.Get, Interface = at, Member = member, Keep = 1 });
+            }
+        }
+    }
+
     /// <summary>Puts the elements in the tree as one application, each under an earlier one.</summary>
     /// <param name="tree">The tree.</param>
     /// <param name="elements">The elements.</param>
@@ -296,6 +347,16 @@ public sealed class AtSpiFuzzTests
             1 + 1 + 1 => $"{AtSpiNames.ObjectPrefix}/unknown",
             _ => AtSpiPaths.For(id, tree.RootId),
         };
+        await Send(harness, path, step);
+    }
+
+    /// <summary>Makes a step's call on a path and waits for its answer, an error being an answer.</summary>
+    /// <param name="harness">The server and the caller.</param>
+    /// <param name="path">The element's path.</param>
+    /// <param name="step">The step.</param>
+    /// <returns>A task.</returns>
+    private static async Task Send(AtSpiHandlerHarness harness, string path, Step step)
+    {
         using var timeout = new CancellationTokenSource(Wait);
         try
         {

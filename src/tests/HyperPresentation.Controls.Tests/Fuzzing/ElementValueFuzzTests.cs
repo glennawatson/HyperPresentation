@@ -25,6 +25,18 @@ public sealed class ElementValueFuzzTests
     /// <summary>The largest hour or minute typed.</summary>
     private const int Largest = 30;
 
+    /// <summary>The minutes in an hour.</summary>
+    private const int Minutes = 60;
+
+    /// <summary>Takes a range past the largest width on both sides of it.</summary>
+    private const int Halves = 2;
+
+    /// <summary>The widest ink.</summary>
+    private const double MostInk = 32;
+
+    /// <summary>How close two widths must be to be the same.</summary>
+    private const double Close = 1e-9;
+
     /// <summary>Verifies that values past their ranges are kept in range, and changes are followed, whether or not there are items.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -62,6 +74,62 @@ public sealed class ElementValueFuzzTests
                 box.Dispose();
                 return list.CheckedIndices.All(row => row >= 0 && row < items) && tabs.TabStripTrailingSpace >= 0
                     && pad.Strokes.Count == 0 && tiles.Tiles.Count == 0 && tabs.HoveredIndex == -1 && (page > 0 || !double.IsFinite(number));
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies any ink width is kept in range and any time is written the way the clock of either kind shows it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyInkWidthAndTime_AreShownInRange()
+    {
+        var checkedCases = 0;
+        var width = Gen.OneOf(Gen.Double.Special, Gen.Double[0, Largest * Halves], Gen.Const(double.NaN));
+        Gen.Select(width, Gen.Int[0, Hours - 1], Gen.Int[0, Minutes - 1], Gen.Bool).Sample(
+            (ink, hour, minute, halfDays) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var pad = new InkPad();
+                var usual = pad.InkWidth;
+                pad.InkWidth = ink;
+                var first = pad.InkWidth;
+                pad.InkWidth = ink;
+                using var picker = new TimePicker(CultureInfo.GetCultureInfo(halfDays ? "en-US" : "de-DE"));
+                var time = new TimeOnly(hour, minute);
+                picker.Time = time;
+                var expected = time.ToString(picker.TwelveHours ? "h:mm tt" : "HH:mm", CultureInfo.InvariantCulture);
+                return Math.Abs(first - pad.InkWidth) < Close && first is >= 1 and <= MostInk && (!double.IsNaN(ink) || Math.Abs(first - usual) < Close)
+                    && picker.Shown == expected;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies a list opens its chosen row only while enabled and chosen, and a scroll bar keeps any size at least zero.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyRowAndSize_AreOpenedAndKept()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Bool, Gen.Int[-1, MostItems], Gen.OneOf(Gen.Double.Special, Gen.Double[-Largest, Largest])).Sample(
+            (enabled, row, size) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var list = new ListView { Items = [.. Enumerable.Repeat("Item", MostItems)], IsEnabled = enabled };
+                list.Choose(row);
+                var opened = 0;
+                using var activated = list.Activated.SubscribeSafe(_ => opened++, static _ => { });
+                list.Activate();
+                using var scroll = new ScrollBar { Maximum = size };
+                var first = scroll.Maximum;
+                scroll.Maximum = size;
+                return opened == (enabled && list.SelectedIndex >= 0 ? 1 : 0)
+                    && first >= 0 && double.IsFinite(first) && Math.Abs(first - scroll.Maximum) < Close;
             },
             iter: FuzzCounts.Iterations);
 

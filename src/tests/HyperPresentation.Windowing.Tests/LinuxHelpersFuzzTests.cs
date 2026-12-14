@@ -24,6 +24,9 @@ public sealed class LinuxHelpersFuzzTests
     /// <summary>The most attempts read.</summary>
     private const int MostAttempts = 10;
 
+    /// <summary>The number of the AT-SPI single-line state.</summary>
+    private const int SingleLineState = 26;
+
     /// <summary>Verifies any role, cursor and frame is looked up, with anything out of range falling back.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -44,6 +47,26 @@ public sealed class LinuxHelpersFuzzTests
                 return (known || (number == AtSpiRoles.Unknown && name == AtSpiRoles.GetName(default)))
                     && shape != 0
                     && presents == (!disposed && canSend && width > 0 && height > 0);
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies any element's states are marked single-line exactly when it is an edit box of one line.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyStates_MarkOnlyAOneLineEditAsSingleLine()
+    {
+        var checkedCases = 0;
+        var roles = Gen.OneOf(Gen.Const(AccessibleRole.Edit), Gen.Enum<AccessibleRole>());
+        Gen.Select(Gen.Int.Select(static value => (AccessibleStates)value), roles).Sample(
+            (states, role) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var single = (AtSpiStateMap.ToMask(states, role) & (1UL << SingleLineState)) != 0;
+                return single == (role == AccessibleRole.Edit && (states & AccessibleStates.MultiLine) == 0);
             },
             iter: FuzzCounts.Iterations);
 
@@ -98,7 +121,11 @@ public sealed class LinuxHelpersFuzzTests
 
                 // A failure the attempts do not carry on from ends them and is reported.
                 using var attached = AtSpiServer.Attach([Signal.Throw<bool>(new InvalidOperationException(text))], logger);
-                return accepted == (failure is null) && AtSpiServer.Attempts(bus, logger).Take(attempts).Count() == attempts;
+
+                // A bus that could not be connected to gives no server.
+                using var unreached = new DBusConnection($"unix:path=/nonexistent/{Uri.EscapeDataString(text)}");
+                var server = await AtSpiServer.CarryOnUnconnected(Signal.Throw<AtSpiServer?>(new IOException(text)), unreached, logger).ToTask();
+                return accepted == (failure is null) && server is null && AtSpiServer.Attempts(bus, logger).Take(attempts).Count() == attempts;
             },
             iter: FuzzCounts.Iterations);
 

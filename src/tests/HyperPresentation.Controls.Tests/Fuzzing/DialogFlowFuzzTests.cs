@@ -187,7 +187,7 @@ public sealed class DialogFlowFuzzTests
             setup % Kinds == 0 ? string.Empty : folder,
             (setup & 1) == 0 ? null : Names[setup % Names.Length],
             (setup & (1 + 1)) != 0,
-            (setup & (1 + 1 + 1 + 1)) != 0 && setup % (1 + 1 + 1) == 0,
+            (setup & (1 + 1 + 1 + 1)) != 0,
             (setup & Kinds) == 0 ? string.Empty : "Pick") { Filters = kinds };
         var answers = 0;
         _ = FileDialogViews.Show(loose, request).SubscribeSafe(static _ => { }, static _ => { });
@@ -260,7 +260,8 @@ public sealed class DialogFlowFuzzTests
 
             case Kinds - (1 + 1):
             {
-                list.Choose(step.First % (list.Items.Count + 1));
+                // Half the time nothing is chosen, so accepting waits for a choice.
+                list.Choose(step.Second % (1 + 1) == 0 ? -1 : step.First % (list.Items.Count + 1));
                 field.Text = string.Empty;
                 Array.Find(buttons, static button => button.IsDefault)!.Click();
                 break;

@@ -430,6 +430,7 @@ public sealed class WaylandWindowFuzzTests
     private static void Release(FakeWaylandCompositor compositor, Step step)
     {
         compositor.SendTo((uint)(step.Detail % (1 + 1) == 0 ? 0 : step.Way + Details), step.Detail % (1 + 1 + 1));
+        compositor.SendTo(uint.MaxValue - (uint)step.Way, 0);
         if (compositor.IdOf("wl_buffer") != 0)
         {
             compositor.SendEvent("wl_buffer", step.Way % (1 + 1));

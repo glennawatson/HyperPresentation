@@ -21,6 +21,42 @@ public sealed class ShapingPartsFuzzTests
     /// <summary>The glyphs a shaping session keeps room for between runs.</summary>
     private const int RetainedGlyphs = 4096;
 
+    /// <summary>The base glyphs a mark table covers.</summary>
+    private const int CoveredBases = 2;
+
+    /// <summary>The first of the covered base glyphs.</summary>
+    private const int FirstBase = 5;
+
+    /// <summary>The farthest a base's anchor is placed.</summary>
+    private const int MostShift = 500;
+
+    /// <summary>The mark's own anchor, across.</summary>
+    private const int MarkX = 20;
+
+    /// <summary>The mark's own anchor, down.</summary>
+    private const int MarkY = 30;
+
+    /// <summary>The lookup type that attaches a mark to a base.</summary>
+    private const int MarkToBase = 4;
+
+    /// <summary>The lookup type that attaches a mark to a ligature.</summary>
+    private const int MarkToLigature = 5;
+
+    /// <summary>The glyph a chain rule wants before the glyph it changes.</summary>
+    private const int Before = 5;
+
+    /// <summary>The glyph a chain rule changes.</summary>
+    private const int Chosen = 6;
+
+    /// <summary>The glyph a chain rule wants after its input.</summary>
+    private const int After = 7;
+
+    /// <summary>The second glyph of a two-glyph input.</summary>
+    private const int Second = 8;
+
+    /// <summary>What the changed glyph's number goes up by.</summary>
+    private const int Delta = 3;
+
     /// <summary>Characters of every direction class: letters of both directions, both kinds of digit, signs, separators and marks.</summary>
     private static readonly int[] Directional = [0x41, 0x61, 0x5D0, 0x627, 0x30, 0x31, 0x661, 0x662, 0x2B, 0x2D, 0x23, 0x24, 0x25, 0x2C, 0x2E, 0x3A, 0x20, 0x28, 0x29, 0x0A, 0x300, 0x200B];
 
@@ -32,6 +68,54 @@ public sealed class ShapingPartsFuzzTests
 
     /// <summary>Gets a text of characters of every direction.</summary>
     private static Gen<int[]> Texts { get; } = Gen.OneOf(Directional).Array[0, MostCharacters];
+
+    /// <summary>Verifies a mark attaches to any covered base that has a record, and stays put on one past the records.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyMarkBaseRecords_AttachOnlyWithinThem()
+    {
+        var checkedCases = 0;
+        var place = Gen.Int[-MostShift, MostShift];
+        Gen.Select(Gen.Bool, Gen.Int[0, CoveredBases], Gen.Int[0, CoveredBases - 1], place, place).Sample(
+            (ligatures, records, chosen, x, y) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+
+                // A base record holds the anchor; a ligature record holds the anchors of its components, here one.
+                var record = ligatures ? $"{{ 1 {{ 1 {x} {y} }} }} " : $"{{ 1 {x} {y} }} ";
+                var type = ligatures ? MarkToLigature : MarkToBase;
+                var bases = string.Concat(Enumerable.Repeat(record, records));
+                var table = LayoutHarness.Table($"{type} 0 1 {{ 1 cov:9 cov:5,6 1 {{ 1 0 {{ 1 {MarkX} {MarkY} }} }} {{ {records} {bases}}} }}");
+                var placed = LayoutHarness.Position(table, LayoutHarness.Gdef("1 0 cdr:9-9=3 ~ ~ ~"), $"{FirstBase + chosen} 9", false);
+                return placed == (chosen < records ? $"0,0,0|0,{x - MarkX},{y - MarkY}" : "0,0,0|0,0,0");
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies a chain rule replaces its glyph exactly where the glyphs before, within and after it are the ones it names.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyRun_IsChangedOnlyWhereAChainRuleMatches()
+    {
+        var checkedCases = 0;
+        var glyphs = Gen.OneOf(Before, Chosen, After, Second, Chosen).Array[1, MostCharacters];
+        Gen.Select(Gen.Bool, glyphs).Sample(
+            (pair, run) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var input = pair ? $"2 {Second}" : "1";
+                var table = LayoutHarness.Table($"1 0 1 {{ 1 cov:{Chosen} {Delta} }}", $"6 0 1 {{ 1 cov:{Chosen} 1 {{ 1 {{ 1 {Before} {input} 1 {After} 1 0 0 }} }} }}");
+                var expected = Matched(run, pair ? 1 + 1 : 1);
+                return LayoutHarness.SubstituteOne(table, string.Join(' ', run), 1, 1) == string.Join(' ', expected);
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
 
     /// <summary>Verifies every character of any text gets a level of a direction, and too few places for levels are refused.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -300,5 +384,28 @@ public sealed class ShapingPartsFuzzTests
             iter: FuzzCounts.CostlyIterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Applies the chain rule by hand: a chosen glyph between the glyphs named goes up, and its input is passed over.</summary>
+    /// <param name="run">The glyphs.</param>
+    /// <param name="input">How many glyphs the rule's input holds.</param>
+    /// <returns>The glyphs expected.</returns>
+    private static int[] Matched(int[] run, int input)
+    {
+        var changed = (int[])run.Clone();
+        var at = 0;
+        while (at < changed.Length)
+        {
+            var matched = changed[at] == Chosen && at > 0 && changed[at - 1] == Before && at + input < changed.Length
+                && (input == 1 || changed[at + 1] == Second) && changed[at + input] == After;
+            if (matched)
+            {
+                changed[at] += Delta;
+            }
+
+            at += matched ? input : 1;
+        }
+
+        return changed;
     }
 }

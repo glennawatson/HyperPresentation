@@ -31,6 +31,9 @@ public sealed class WaylandSessionFuzzTests
     /// <summary>One past the last pointer event.</summary>
     private const int PointerEvents = 10;
 
+    /// <summary>The seat capability bits of a pointer and a keyboard.</summary>
+    private const uint PointerAndKeyboard = 3;
+
     /// <summary>One past the last keyboard event after the keymap.</summary>
     private const int KeyboardEvents = 6;
 
@@ -358,11 +361,28 @@ public sealed class WaylandSessionFuzzTests
 
             default:
             {
-                compositor.StartDrag(mime, step.Numbers[1] % (1 + 1) == 0 ? $"file:///tmp/{Uri.EscapeDataString(step.Text)}\r\nfile:///tmp/b\r\n" : step.Text);
+                compositor.StartDrag(mime, Dragged(step));
+
+                // Half the drags are dropped at once, so what was dragged is read.
+                if (step.Numbers[1 + 1] % (1 + 1) == 0)
+                {
+                    compositor.DropDrag();
+                }
+
                 break;
             }
         }
     }
+
+    /// <summary>Picks what another program drags: files, nothing, or any text.</summary>
+    /// <param name="step">The step.</param>
+    /// <returns>The text.</returns>
+    private static string Dragged(Step step) => (step.Numbers[1] % (1 + 1 + 1)) switch
+    {
+        0 => $"file:///tmp/{Uri.EscapeDataString(step.Text)}\r\nfile:///tmp/b\r\n",
+        1 => string.Empty,
+        _ => step.Text,
+    };
 
     /// <summary>Has another program read, abandon or take the app's clipboard.</summary>
     /// <param name="compositor">The compositor.</param>
@@ -449,7 +469,9 @@ public sealed class WaylandSessionFuzzTests
         {
             case 0 when compositor.IdOf("wl_seat") != 0:
             {
+                // The seat may say again that it has what the window already took.
                 compositor.SendCapabilities(value % PointerEvents);
+                compositor.SendCapabilities(PointerAndKeyboard);
                 break;
             }
 

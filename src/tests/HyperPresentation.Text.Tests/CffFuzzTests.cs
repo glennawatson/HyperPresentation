@@ -36,6 +36,21 @@ public sealed class CffFuzzTests
     /// <summary>The largest number an operand has.</summary>
     private const int Far = 32_000;
 
+    /// <summary>The most bytes of data a subroutine offset is checked against.</summary>
+    private const int MostData = 64;
+
+    /// <summary>The largest value a one-byte dictionary number holds, either way.</summary>
+    private const int SmallIntReach = 107;
+
+    /// <summary>The byte of the one-byte dictionary number zero.</summary>
+    private const int SmallIntBias = 139;
+
+    /// <summary>The operator that says where the character strings are.</summary>
+    private const byte CharStringsOperator = 17;
+
+    /// <summary>The most operands in an entry and the most room for them.</summary>
+    private const int MostEntries = 8;
+
     /// <summary>The operators charstrings are made of.</summary>
     private static readonly string[] Operators =
     [
@@ -133,6 +148,59 @@ public sealed class CffFuzzTests
             _ = Interlocked.Increment(ref checkedCases);
             var bias = Type2Interpreter.Bias(first);
             return bias >= SubrBias && (first <= second ? bias <= Type2Interpreter.Bias(second) : bias >= Type2Interpreter.Bias(second));
+        });
+
+        await Assert.That(checkedCases).IsGreaterThan(0);
+    }
+
+    /// <summary>Verifies any dictionary entry keeps the operands there is room for, in order, and no more.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyDictionaryEntry_KeepsTheOperandsThatFit()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Int[-SmallIntReach, SmallIntReach].Array[0, MostEntries], Gen.Int[0, MostEntries]).Sample((values, capacity) =>
+        {
+            _ = Interlocked.Increment(ref checkedCases);
+            var dict = new byte[values.Length + 1];
+            for (var i = 0; i < values.Length; i++)
+            {
+                dict[i] = (byte)(SmallIntBias + values[i]);
+            }
+
+            dict[^1] = CharStringsOperator;
+            var operands = new double[capacity];
+            var reader = new CffDictReader(dict, operands);
+            var read = reader.TryRead(out var op);
+            var kept = Math.Min(values.Length, capacity);
+            return read && op == CharStringsOperator && reader.Count == kept
+                && operands.AsSpan(0, kept).SequenceEqual(Array.ConvertAll(values[..kept], static value => (double)value));
+        });
+
+        await Assert.That(checkedCases).IsGreaterThan(0);
+    }
+
+    /// <summary>Verifies any subroutine offset is added when it stays inside the data and refused as a bad font otherwise.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnySubroutineOffset_StaysInsideTheDataOrIsRefused()
+    {
+        var checkedCases = 0;
+        var offset = Gen.OneOf(Gen.Int, Gen.Int[-1, MostData + 1]);
+        Gen.Select(Gen.Int[0, MostData], offset, offset).Sample((length, at, relative) =>
+        {
+            _ = Interlocked.Increment(ref checkedCases);
+            var fits = at >= 0 && relative >= 0 && (long)at + relative <= length;
+            try
+            {
+                return CffPrivate.RelativeOffset(new byte[length], at, relative) == at + relative && fits;
+            }
+            catch (FontFormatException)
+            {
+                return !fits;
+            }
         });
 
         await Assert.That(checkedCases).IsGreaterThan(0);
