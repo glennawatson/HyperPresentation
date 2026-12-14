@@ -1,0 +1,390 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using CsCheck;
+using HyperPresentation.Core.Input;
+using HyperPresentation.Platform.Windows.Win32;
+using HyperPresentation.Testing;
+using HyperPresentation.Windowing.Accessibility;
+using HyperPresentation.Windowing.Rendering;
+using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
+using PlatformNative = HyperPresentation.Platform.Windows.Win32.NativeMethods;
+
+namespace HyperPresentation.Windowing.Tests;
+
+/// <summary>
+/// Makes generated runs of calls on a real Win32 window and sends it generated messages, drops of files and changes of display
+/// scale, under each render backend preference. Skips without a desktop.
+/// </summary>
+[NotInParallel]
+[SupportedOSPlatform("windows")]
+public sealed class Win32WindowFuzzTests
+{
+    /// <summary>Why the test skips without a desktop.</summary>
+    private const string NeedsADesktop = "Win32 windows need a Windows desktop.";
+
+    /// <summary>The windows made.</summary>
+    private const int WindowRuns = 60;
+
+    /// <summary>The most calls on one window.</summary>
+    private const int MostSteps = 24;
+
+    /// <summary>The longest text set or copied.</summary>
+    private const int LongestText = 24;
+
+    /// <summary>The largest width or height asked for.</summary>
+    private const int MostSide = 640;
+
+    /// <summary>The smallest number asked for, which a size refuses.</summary>
+    private const int LeastSide = -8;
+
+    /// <summary>The least dots per inch a change of scale gives.</summary>
+    private const int LeastDpi = 48;
+
+    /// <summary>A mask that keeps the dots per inch added to the least small.</summary>
+    private const int DpiSpan = 0x1FF;
+
+    /// <summary>The message that takes the files dropped on a window.</summary>
+    private const uint DropFilesMessage = 0x0233;
+
+    /// <summary>The message that tells a window its display scale changed.</summary>
+    private const uint DpiChangedMessage = 0x02E0;
+
+    /// <summary>The command that minimises a window.</summary>
+    private const int MinimiseCommand = 2;
+
+    /// <summary>The longest a pump waits, in milliseconds.</summary>
+    private const int LongestWait = 3;
+
+    /// <summary>The ways a suggested rectangle is given with a change of scale.</summary>
+    private const int Halves = 2;
+
+    /// <summary>How close the scale read back must be.</summary>
+    private const double ScaleTolerance = 1.0 / LeastDpi / LeastDpi;
+
+    /// <summary>The corners of a suggested rectangle.</summary>
+    private const int RectInts = 4;
+
+    /// <summary>The messages a window is sent: size, paint, close, the background, the cursor, objects, keys, characters and the pointer.</summary>
+    private static readonly uint[] Messages =
+    [
+        0x0005, 0x000F, 0x0010, 0x0014, 0x0020, 0x003D, 0x0007, 0x0008, 0x0100, 0x0101, 0x0102, 0x0104,
+        0x0200, 0x0201, 0x0202, 0x0203, 0x0204, 0x0205, 0x0207, 0x0208, 0x020A, 0x020E, 0x02A3,
+    ];
+
+    /// <summary>What a step does.</summary>
+    private enum Call
+    {
+        /// <summary>Names the window.</summary>
+        Title = 0,
+
+        /// <summary>Asks for a size.</summary>
+        Size = 1,
+
+        /// <summary>Maximises or restores.</summary>
+        Maximise = 2,
+
+        /// <summary>Fills the screen or leaves.</summary>
+        FullScreen = 3,
+
+        /// <summary>Picks a pointer shape.</summary>
+        Cursor = 4,
+
+        /// <summary>Brings the window to the front.</summary>
+        Raise = 5,
+
+        /// <summary>Minimises the window.</summary>
+        Minimise = 6,
+
+        /// <summary>Shows the window.</summary>
+        Show = 7,
+
+        /// <summary>Asks for a frame.</summary>
+        Frame = 8,
+
+        /// <summary>Wakes the pump.</summary>
+        Wake = 9,
+
+        /// <summary>Copies text and reads it.</summary>
+        Clipboard = 10,
+
+        /// <summary>Draws a frame.</summary>
+        Draw = 11,
+
+        /// <summary>Sends a message.</summary>
+        Message = 12,
+
+        /// <summary>Changes the display scale.</summary>
+        Scale = 13,
+
+        /// <summary>Drops files on the window.</summary>
+        Drop = 14,
+
+        /// <summary>Closes the window.</summary>
+        Close = 15,
+    }
+
+    /// <summary>Gets a generator of steps.</summary>
+    private static Gen<Step> Steps => Gen.Select(
+        Gen.Frequency((FuzzCounts.Common, Gen.Int[0, (int)Call.Drop].Select(static call => (Call)call)), (FuzzCounts.Rare, Gen.Const(Call.Close))),
+        Gen.Int[LeastSide, MostSide],
+        Gen.Int[LeastSide, MostSide],
+        Gen.String[Gen.Char['\u0001', '\u2FFF'], 0, LongestText],
+        Gen.Int[0, Messages.Length - 1],
+        static (call, first, second, text, message) => new Step(call, first, second, text, message));
+
+    /// <summary>Any run of calls and messages leaves a window that still answers, and drops arrive as given.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyRunOfCalls_LeavesAWorkingWindow()
+    {
+        if (!Win32DialogDriver.CanShowDialogs)
+        {
+            Skip.Test(NeedsADesktop);
+            return;
+        }
+
+        var checkedCases = 0;
+        Gen.Select(Gen.Int[0, (int)RenderBackendPreference.Vulkan], Gen.Bool, Steps.Array[1, MostSteps]).Sample(
+            (preference, answering, steps) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                return Run((RenderBackendPreference)preference, answering, steps);
+            },
+            iter: WindowRuns,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(WindowRuns);
+    }
+
+    /// <summary>Runs one sequence of steps on a new window.</summary>
+    /// <param name="preference">The backend asked for.</param>
+    /// <param name="answering">Whether the window's bridge takes the requests for its elements.</param>
+    /// <param name="steps">The steps.</param>
+    /// <returns><see langword="true"/> when the window kept answering sensibly.</returns>
+    private static bool Run(RenderBackendPreference preference, bool answering, Step[] steps)
+    {
+        IAccessibilityBridge bridge = answering ? new AnsweringAccessibilityBridge { Answers = true } : new RecordingAccessibilityBridge();
+        using var window = new Win32Window(preference, bridge);
+        List<string[]> drops = [];
+        using var dropped = window.FileDrops.Subscribe(drops.Add);
+        var open = true;
+        foreach (var step in steps)
+        {
+            if (step.Call == Call.Close)
+            {
+                window.Close();
+                open = false;
+            }
+            else if (!Make(window, step, drops, open))
+            {
+                return false;
+            }
+
+            if (window.ClientSize.Width < 0 || window.ClientSize.Height < 0 || window.Scale <= 0)
+            {
+                return false;
+            }
+
+            _ = window.ScreenOrigin;
+            _ = window.IsMaximized;
+        }
+
+        return window.NativeHandle != 0;
+    }
+
+    /// <summary>Makes one step.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="step">The step.</param>
+    /// <param name="drops">The drops seen so far.</param>
+    /// <param name="open">Whether the window is still open.</param>
+    /// <returns><see langword="true"/> when what came back was right.</returns>
+    private static bool Make(Win32Window window, Step step, List<string[]> drops, bool open)
+    {
+        var even = (step.First & 1) == 0;
+        switch (step.Call)
+        {
+            case Call.Title:
+            {
+                window.SetTitle(step.Text);
+                break;
+            }
+
+            case Call.Size:
+            {
+                window.SetSize(step.First, step.Second);
+                break;
+            }
+
+            case Call.Maximise:
+            {
+                window.SetMaximized(even);
+                break;
+            }
+
+            case Call.FullScreen:
+            {
+                window.SetFullScreen(even);
+                break;
+            }
+
+            case Call.Cursor:
+            {
+                window.SetCursor((PointerCursor)(step.First % Messages.Length));
+                break;
+            }
+
+            case Call.Raise:
+            {
+                window.Raise();
+                break;
+            }
+
+            case Call.Minimise:
+            {
+                _ = PlatformNative.ShowWindow((nint)window.WindowHandle, MinimiseCommand);
+                break;
+            }
+
+            default:
+            {
+                return MakePumped(window, step, drops, open);
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Makes a step that pumps messages or needs an open window.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="step">The step.</param>
+    /// <param name="drops">The drops seen so far.</param>
+    /// <param name="open">Whether the window is still open.</param>
+    /// <returns><see langword="true"/> when what came back was right.</returns>
+    private static bool MakePumped(Win32Window window, Step step, List<string[]> drops, bool open)
+    {
+        switch (step.Call)
+        {
+            case Call.Show:
+            {
+                window.Show();
+                window.PumpEvents(0);
+                break;
+            }
+
+            case Call.Frame:
+            {
+                window.RequestFrame();
+                window.PumpEvents(0);
+                break;
+            }
+
+            case Call.Wake:
+            {
+                window.Wake();
+                window.PumpEvents(Math.Clamp(step.First, 0, LongestWait));
+                break;
+            }
+
+            case Call.Clipboard:
+            {
+                window.SetClipboardText(step.Text);
+                _ = window.GetClipboardText();
+                break;
+            }
+
+            default:
+            {
+                return !open || Reach(window, step, drops);
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Draws to an open window or sends it a message.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="step">The step.</param>
+    /// <param name="drops">The drops seen so far.</param>
+    /// <returns><see langword="true"/> when what came back was right.</returns>
+    private static bool Reach(Win32Window window, Step step, List<string[]> drops)
+    {
+        var handle = (nint)window.WindowHandle;
+        var first = Math.Abs(step.First);
+        var second = Math.Abs(step.Second);
+        switch (step.Call)
+        {
+            case Call.Draw:
+            {
+                using var pass = window.Backend.BeginFrame();
+                pass.Clear((uint)step.First);
+                pass.FillRect(new(0, 0, first, second), (uint)step.Second);
+                return true;
+            }
+
+            case Call.Scale:
+            {
+                return Rescale(window, first, second);
+            }
+
+            case Call.Drop:
+            {
+                return DropFiles(window, step.Text, drops);
+            }
+
+            default:
+            {
+                var packed = (nint)(((uint)second << 16) | (ushort)first);
+                _ = NativeMethods.SendMessage(handle, Messages[step.Message], (nuint)first, packed);
+                return true;
+            }
+        }
+    }
+
+    /// <summary>Changes the window's display scale, with a suggested rectangle half the time.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="first">Picks the new scale.</param>
+    /// <param name="second">Picks whether a rectangle is suggested, and its size.</param>
+    /// <returns><see langword="true"/> when the window has the new scale.</returns>
+    private static bool Rescale(Win32Window window, int first, int second)
+    {
+        var dpi = LeastDpi + (first & DpiSpan);
+        var rect = GCHandle.Alloc(new int[RectInts] { 0, 0, second, second }, GCHandleType.Pinned);
+        try
+        {
+            var suggested = second % Halves == 0 ? 0 : rect.AddrOfPinnedObject();
+            _ = NativeMethods.SendMessage((nint)window.WindowHandle, DpiChangedMessage, (nuint)(dpi | (dpi << 16)), suggested);
+        }
+        finally
+        {
+            rect.Free();
+        }
+
+        return Math.Abs(window.Scale - DisplayScale.FromDpi((uint)dpi)) < ScaleTolerance;
+    }
+
+    /// <summary>Drops files named from a text on the window.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="text">The text the names come from.</param>
+    /// <param name="drops">The drops seen so far.</param>
+    /// <returns><see langword="true"/> when the window reported the same names.</returns>
+    private static bool DropFiles(Win32Window window, string text, List<string[]> drops)
+    {
+        string[] names = [.. text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(static name => Path.Combine(@"C:\dropped", name))];
+        _ = NativeMethods.SendMessage((nint)window.WindowHandle, DropFilesMessage, (nuint)Win32WindowMessageTests.BuildDrop(names), 0);
+        return drops.Count > 0 && drops[^1].AsSpan().SequenceEqual(names);
+    }
+
+    /// <summary>One thing done to the window.</summary>
+    /// <param name="Call">What is done.</param>
+    /// <param name="First">A number for it.</param>
+    /// <param name="Second">Another number.</param>
+    /// <param name="Text">A text for it.</param>
+    /// <param name="Message">Which message is sent.</param>
+    private sealed record Step(Call Call, int First, int Second, string Text, int Message);
+}

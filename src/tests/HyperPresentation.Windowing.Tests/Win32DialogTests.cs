@@ -185,6 +185,27 @@ public sealed class Win32DialogTests
         await Assert.That(() => CommonItemDialog.Choose((nint)window.WindowHandle, null!)).Throws<ArgumentNullException>();
     }
 
+    /// <summary>Opens a dialog over a new window on a thread of its own, answers it from this one, and collects what the dialog gave.</summary>
+    /// <typeparam name="T">The type of what the dialog gives.</typeparam>
+    /// <param name="open">Starts the dialog from the window and gives the stream of its result.</param>
+    /// <param name="answer">Answers the dialog.</param>
+    /// <returns>What the dialog gave.</returns>
+    internal static async Task<List<T>> RunDialogAsync<T>(Func<Win32Window, IObservable<T>> open, Func<nint, bool> answer)
+    {
+        var run = await StaThreadRunner.RunAsync(() =>
+        {
+            using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
+            window.Show();
+            var driver = Win32DialogDriver.AnswerAsync(window.WindowHandle, NativeMethods.GetCurrentThreadId(), answer);
+            List<T> values = [];
+            using var subscription = open(window).Subscribe(values.Add);
+            return new Run<T>(values, driver);
+        });
+
+        await run.Driver;
+        return run.Values;
+    }
+
     /// <summary>Presses the OK button of a dialog.</summary>
     /// <param name="dialog">The dialog.</param>
     /// <returns><see langword="true"/> once pressed.</returns>
@@ -219,27 +240,6 @@ public sealed class Win32DialogTests
         }
 
         return true;
-    }
-
-    /// <summary>Opens a dialog over a new window on a thread of its own, answers it from this one, and collects what the dialog gave.</summary>
-    /// <typeparam name="T">The type of what the dialog gives.</typeparam>
-    /// <param name="open">Starts the dialog from the window and gives the stream of its result.</param>
-    /// <param name="answer">Answers the dialog.</param>
-    /// <returns>What the dialog gave.</returns>
-    private static async Task<List<T>> RunDialogAsync<T>(Func<Win32Window, IObservable<T>> open, Func<nint, bool> answer)
-    {
-        var run = await StaThreadRunner.RunAsync(() =>
-        {
-            using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
-            window.Show();
-            var driver = Win32DialogDriver.AnswerAsync(window.WindowHandle, NativeMethods.GetCurrentThreadId(), answer);
-            List<T> values = [];
-            using var subscription = open(window).Subscribe(values.Add);
-            return new Run<T>(values, driver);
-        });
-
-        await run.Driver;
-        return run.Values;
     }
 
     /// <summary>What a dialog gave and the task that answered it.</summary>

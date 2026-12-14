@@ -328,7 +328,8 @@ public sealed class UiaFuzzTests
         events.Apply(Change(tree, call), call.First % (1 + 1 + 1) != 0);
         if (call.First % (1 + 1) == 0)
         {
-            UiaEvents.Flush(events);
+            // The timer hands the flush the events it was made with; anything else is ignored.
+            UiaEvents.Flush(call.Second % (1 + 1) == 0 ? events : null);
         }
 
         return true;

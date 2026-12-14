@@ -330,24 +330,10 @@ public sealed class Win32WindowMessageTests
         }
     }
 
-    /// <summary>Packs two coordinates into a message parameter.</summary>
-    /// <param name="x">The first coordinate.</param>
-    /// <param name="y">The second coordinate.</param>
-    /// <returns>The parameter.</returns>
-    private static nint Pack(int x, int y) => (nint)(((uint)y << 16) | (ushort)x);
-
-    /// <summary>Sends a message to a window and waits for its answer.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="message">The message number.</param>
-    /// <param name="primary">The first parameter.</param>
-    /// <param name="secondary">The second parameter.</param>
-    /// <returns>The window's answer.</returns>
-    private static nint Send(Win32Window window, uint message, nuint primary, nint secondary) => NativeMethods.SendMessage((nint)window.WindowHandle, message, primary, secondary);
-
     /// <summary>Builds the memory block Windows gives a window for a drop of files.</summary>
     /// <param name="paths">The files' paths.</param>
     /// <returns>The block's handle, which the window frees.</returns>
-    private static unsafe nint BuildDrop(params string[] paths)
+    internal static unsafe nint BuildDrop(params string[] paths)
     {
         var characters = paths.Sum(static path => path.Length + 1) + 1;
         var handle = HyperPresentation.Platform.Windows.Win32.NativeMethods.GlobalAlloc(MovableZeroed, (nuint)(DropHeaderSize + (characters * sizeof(char))));
@@ -365,4 +351,18 @@ public sealed class Win32WindowMessageTests
         _ = HyperPresentation.Platform.Windows.Win32.NativeMethods.GlobalUnlock(handle);
         return handle;
     }
+
+    /// <summary>Packs two coordinates into a message parameter.</summary>
+    /// <param name="x">The first coordinate.</param>
+    /// <param name="y">The second coordinate.</param>
+    /// <returns>The parameter.</returns>
+    private static nint Pack(int x, int y) => (nint)(((uint)y << 16) | (ushort)x);
+
+    /// <summary>Sends a message to a window and waits for its answer.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="message">The message number.</param>
+    /// <param name="primary">The first parameter.</param>
+    /// <param name="secondary">The second parameter.</param>
+    /// <returns>The window's answer.</returns>
+    private static nint Send(Win32Window window, uint message, nuint primary, nint secondary) => NativeMethods.SendMessage((nint)window.WindowHandle, message, primary, secondary);
 }
