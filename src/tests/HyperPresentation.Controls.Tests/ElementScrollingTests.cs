@@ -198,6 +198,23 @@ public sealed class ElementScrollingTests
         await Assert.That(() => ElementScrolling.RowIntoView(driver.Host, null!)).Throws<ArgumentNullException>();
     }
 
+    /// <summary>Verifies that a key in a list too short for one row shows the chosen row's top instead of failing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ListKey_ListShorterThanARow_ShowsTheRowsTop()
+    {
+        var list = new ListView { Items = Numbered(Near) };
+        var column = new Column();
+        column.Add(list);
+        using var driver = new ElementDriver(column, Side, Side);
+        ElementLayout.Arrange(driver.Host.Look, list, new(0, 0, Side, Near));
+
+        var used = ElementScrolling.ListKey(driver.Host, list, Key.End);
+
+        await Assert.That(used).IsTrue();
+        await Assert.That(list.Scroll).IsEqualTo((Near - 1) * (double)driver.Host.Look.Metrics.RowHeight);
+    }
+
     /// <summary>Verifies that moving the keyboard to a control above or to the right of a scrolled view's window scrolls it back.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
