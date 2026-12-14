@@ -95,6 +95,9 @@ public sealed class ElementKeyFuzzTests
         /// <summary>A group holding a tag.</summary>
         private readonly Group _group = new();
 
+        /// <summary>A number field typed into.</summary>
+        private readonly NumberBox _number = new();
+
         /// <summary>A view with a pane of pages.</summary>
         private readonly NavigationView _navigation = new() { Height = 100 };
 
@@ -130,7 +133,7 @@ public sealed class ElementKeyFuzzTests
             IElement[] all =
             [
                 parts.Trail, parts.Spinner, parts.Rating, parts.Range, parts.Tree, parts.Tabs, parts.Combo, parts.Field,
-                parts._list, parts._avatar, parts._canvas, parts._progress, parts._grid, parts._group, parts._navigation,
+                parts._list, parts._avatar, parts._canvas, parts._progress, parts._grid, parts._group, parts._navigation, parts._number,
             ];
             parts._group.Add(new Tag { Text = "Grouped" });
             parts._navigation.Add(new Label { Text = "First page" });
@@ -198,6 +201,9 @@ public sealed class ElementKeyFuzzTests
             ElementDates.Open(ui.Host, new() { Date = x % (1 + 1) == 0 ? new DateOnly(1, 1, 1) : null });
             ui.Draw();
             ui.Host.CloseAllPopups();
+            ui.Host.Focused = _number;
+            const string Typed = "0-+.,' a";
+            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.TextInput, 0, 0, Typed[y % Typed.Length], 0));
             ui.Host.Focused = _navigation.Pane;
             _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
             Tabs.RequestClose(Tabs.Children.Count - 1);

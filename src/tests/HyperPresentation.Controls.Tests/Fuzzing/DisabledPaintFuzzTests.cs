@@ -58,7 +58,7 @@ public sealed class DisabledPaintFuzzTests
 
                 var picker = new DatePicker { IsEnabled = enabled, Date = new(1, 1, 1) };
                 picker.Date = valued ? picker.Date : null;
-                var field = new TextField { Text = "Text" };
+                var field = new TextField { Text = "Text", Placeholder = valued ? "Hint" : null!, Error = valued ? string.Empty : null! };
                 field.Text = valued ? field.Text : null!;
                 column.Add(list);
                 column.Add(carousel);
