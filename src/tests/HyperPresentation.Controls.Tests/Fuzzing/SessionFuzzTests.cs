@@ -31,6 +31,9 @@ public sealed class SessionFuzzTests
     /// <summary>The most sessions for one iteration of the shared count.</summary>
     private const int Sessions = 4;
 
+    /// <summary>The kinds of canvas and of binding an app may have, besides none.</summary>
+    private const int Offerings = 2;
+
     /// <summary>The range of the numbers picks and offsets are made from.</summary>
     private const int Choices = 10_000;
 
@@ -83,7 +86,9 @@ public sealed class SessionFuzzTests
         (2, Gen.OneOf(Act.Call)),
         (1, Gen.OneOf(Act.Restyle)),
         (1, Gen.OneOf(Act.Window)),
-        (1, Gen.OneOf(Act.Dialog)));
+        (1, Gen.OneOf(Act.Dialog)),
+        (1, Gen.OneOf(Act.Video)),
+        (3, Gen.OneOf(Act.Host)));
 
     /// <summary>Mostly the moving keys, sometimes any key.</summary>
     private static readonly Gen<Key> Keys= Gen.Frequency((FuzzCounts.Common, Gen.OneOf(Moving)), (FuzzCounts.Rare, FuzzInputs.Key));
@@ -104,7 +109,10 @@ public sealed class SessionFuzzTests
         Gen.Bool,
         Gen.Bool,
         Gen.OneOf(null, "pasted\ttext\r\nand more", string.Empty),
-        static (picker, chooser, clipboard) => new Offers(picker, chooser, clipboard));
+        Gen.Frequency((FuzzCounts.Common, Gen.Const(false)), (FuzzCounts.Rare, Gen.Const(true))),
+        Gen.Int[0, Offerings],
+        Gen.Frequency((FuzzCounts.Common, Gen.Const(0)), (FuzzCounts.Rare, Gen.Int[1, Offerings])),
+        static (picker, chooser, clipboard, runs, canvas, bound) => new Offers(picker, chooser, clipboard, runs, canvas, bound));
 
     /// <summary>Gets the look of a window.</summary>
     private static Gen<UiWindowOptions> Looks { get; } = Gen.Select(
@@ -138,16 +146,18 @@ public sealed class SessionFuzzTests
             .Select(chosen => new Session(parts, chosen.Look, chosen.Steps, chosen.Late, chosen.Offers, chosen.Bar, chosen.Targets)));
 
     /// <summary>Verifies that a window of any elements handles any session without failing.</summary>
+    /// <param name="cancellationToken">The token.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Category("Fuzz")]
-    public async Task AnyWindow_ThroughAnySession_DoesNotFail()
+    public async Task AnyWindow_ThroughAnySession_DoesNotFail(CancellationToken cancellationToken)
     {
         var ran = 0;
-        Cases.Sample(
-            session =>
+        using var film = await MediaFiles.WriteVideoAsync([0, byte.MaxValue, 1], TimeSpan.FromMilliseconds(1), cancellationToken);
+        await Cases.SampleAsync(
+            async session =>
             {
-                Run(session);
+                await Run(session, film.Path);
                 ran++;
             },
             iter: FuzzCounts.Iterations * Sessions,
@@ -158,7 +168,9 @@ public sealed class SessionFuzzTests
 
     /// <summary>Runs one session.</summary>
     /// <param name="session">The session.</param>
-    private static void Run(Session session)
+    /// <param name="film">The path of a video.</param>
+    /// <returns>A task for the session.</returns>
+    private static async Task Run(Session session, string film)
     {
         using var window = new FakeWindow(session.Look.Width, session.Look.Height)
         {
@@ -200,68 +212,119 @@ public sealed class SessionFuzzTests
             }
         }
 
-        using var ui = UiWindow.Attach(window, column, session.Look);
-        ui.Draw();
+        using var screen = new ImageView();
+        using var layers = new HostSteps();
+        var stage = new SessionStage(window, elements, column, film, screen) { Layers = layers };
+        column.Add(screen);
+        SessionStage.AddCanvas(column, session.Offers.Canvas);
+        using (var ui = stage.Open(session.Offers.Bound, session.Look))
+        {
+            ui.Draw();
+            if (session.Offers.Runs)
+            {
+                Loop(stage, ui, session);
+            }
+            else
+            {
+                Pump(stage, ui, session);
+            }
+        }
+
+        await stage.FinishAsync();
+    }
+
+    /// <summary>Takes the steps of a session one pump at a time.</summary>
+    /// <param name="stage">The window.</param>
+    /// <param name="ui">The running tree.</param>
+    /// <param name="session">The session.</param>
+    private static void Pump(SessionStage stage, UiWindow ui, Session session)
+    {
         foreach (var step in session.Steps)
         {
-            Take(window, ui, session, elements, step);
+            if (!ui.IsOpen)
+            {
+                return;
+            }
+
+            Take(stage, ui, session, step);
             ui.Pump(0);
             ui.Draw();
         }
     }
 
-    /// <summary>Takes one step of a session.</summary>
-    /// <param name="window">The window.</param>
+    /// <summary>Takes the steps of a session from inside the window's own loop.</summary>
+    /// <param name="stage">The window.</param>
     /// <param name="ui">The running tree.</param>
     /// <param name="session">The session.</param>
-    /// <param name="elements">The elements.</param>
-    /// <param name="step">The step.</param>
-    private static void Take(FakeWindow window, UiWindow ui, Session session, IElement[] elements, SessionStep step)
+    private static void Loop(SessionStage stage, UiWindow ui, Session session)
     {
+        var next = 0;
+        stage.Window.WhenPumped = () =>
+        {
+            if (next >= session.Steps.Length)
+            {
+                stage.Window.Close();
+                return;
+            }
+
+            Take(stage, ui, session, session.Steps[next]);
+            next++;
+        };
+        ui.Run();
+    }
+
+    /// <summary>Takes one step of a session.</summary>
+    /// <param name="stage">The window.</param>
+    /// <param name="ui">The running tree.</param>
+    /// <param name="session">The session.</param>
+    /// <param name="step">The step.</param>
+    private static void Take(SessionStage stage, UiWindow ui, Session session, SessionStep step)
+    {
+        var window = stage.Window;
         var at = Aim(window, session.Look, step.Pick, step.Other);
         var button = (uint)(step.Odd ? PointerButtons.Right : PointerButtons.Left);
         switch (step.Act)
         {
             case Act.Click:
             {
-                Send(ui, WindowEventKind.PointerDown, at, button, step.Held);
-                Send(ui, WindowEventKind.PointerUp, at, button, step.Held);
+                Send(window, WindowEventKind.PointerDown, at, button, step.Held);
+                Send(window, WindowEventKind.PointerUp, at, button, step.Held);
                 break;
             }
 
             case Act.Drag:
             {
                 var to = Aim(window, session.Look, step.Other, step.Pick);
-                Send(ui, WindowEventKind.PointerDown, at, button, step.Held);
+                Send(window, WindowEventKind.PointerDown, at, button, step.Held);
                 ui.Draw();
-                Send(ui, WindowEventKind.PointerMoved, to, button, step.Held);
+                Send(window, WindowEventKind.PointerMoved, to, button, step.Held);
                 ui.Draw();
-                Send(ui, WindowEventKind.PointerUp, to, button, step.Held);
+                Send(window, WindowEventKind.PointerUp, to, button, step.Held);
                 break;
             }
 
             case Act.Move:
             {
-                Send(ui, step.Odd ? WindowEventKind.PointerLeft : WindowEventKind.PointerMoved, at, 0, step.Held);
+                Send(window, step.Odd ? WindowEventKind.PointerLeft : WindowEventKind.PointerMoved, at, 0, step.Held);
                 break;
             }
 
             case Act.Scroll:
             {
-                Send(ui, WindowEventKind.Scrolled, at, unchecked((uint)(((step.Other % (Notches + Notches + 1)) - Notches) * WindowEvent.ScrollNotch)), step.Held);
+                Send(window, WindowEventKind.Scrolled, at, unchecked((uint)(((step.Other % (Notches + Notches + 1)) - Notches) * WindowEvent.ScrollNotch)), step.Held);
                 break;
             }
 
             case Act.Key:
             {
-                Send(ui, WindowEventKind.KeyDown, at, (uint)step.Key, step.Held);
-                Send(ui, WindowEventKind.KeyUp, at, (uint)step.Key, step.Held);
+                Send(window, WindowEventKind.KeyDown, at, (uint)step.Key, step.Held);
+                Send(window, WindowEventKind.KeyUp, at, (uint)step.Key, step.Held);
                 break;
             }
 
             case Act.Text:
             {
-                Send(ui, WindowEventKind.TextInput, at, (uint)(' ' + (step.Other % ('z' - ' '))), step.Held);
+                Send(window, WindowEventKind.TextInput, at, (uint)(' ' + (step.Other % ('z' - ' '))), step.Held);
                 break;
             }
 
@@ -273,25 +336,24 @@ public sealed class SessionFuzzTests
 
             default:
             {
-                Change(window, ui, session, elements, step);
+                Change(stage, ui, session, step);
                 break;
             }
         }
     }
 
     /// <summary>Changes the window from the app's or the window system's side.</summary>
-    /// <param name="window">The window.</param>
+    /// <param name="stage">The window.</param>
     /// <param name="ui">The running tree.</param>
     /// <param name="session">The session.</param>
-    /// <param name="elements">The elements.</param>
     /// <param name="step">The step.</param>
-    private static void Change(FakeWindow window, UiWindow ui, Session session, IElement[] elements, SessionStep step)
+    private static void Change(SessionStage stage, UiWindow ui, Session session, SessionStep step)
     {
         switch (step.Act)
         {
             case Act.Call:
             {
-                CallLate(session, elements, step.Pick);
+                CallLate(session, stage.Elements, step.Pick);
                 break;
             }
 
@@ -303,13 +365,25 @@ public sealed class SessionFuzzTests
 
             case Act.Dialog:
             {
-                DialogGen.Open(window, ui, step.Pick, step.Other, step.Odd);
+                DialogGen.Open(stage.Window, ui, step.Pick, step.Other, step.Odd);
+                break;
+            }
+
+            case Act.Video:
+            {
+                stage.Video(ui, step.Way);
+                break;
+            }
+
+            case Act.Host:
+            {
+                stage.Layers.Take(ui.Host, stage.Elements, step);
                 break;
             }
 
             default:
             {
-                Report(window, ui, step);
+                Report(stage.Window, ui, step);
                 break;
             }
         }
@@ -343,20 +417,26 @@ public sealed class SessionFuzzTests
             case 0:
             {
                 window.Scale = 1 + ((step.Other % Scales) / Quarters);
-                Send(ui, WindowEventKind.Resized, default, 0, step.Held);
+                Send(window, WindowEventKind.Resized, default, 0, step.Held);
                 break;
             }
 
             case 1:
             {
                 window.SwapBackend();
-                Send(ui, WindowEventKind.Exposed, default, 0, step.Held);
+                Send(window, WindowEventKind.Exposed, default, 0, step.Held);
+                break;
+            }
+
+            case 1 + 1:
+            {
+                ui.Context.Post(static _ => { }, null);
                 break;
             }
 
             default:
             {
-                Send(ui, WindowEventKind.CloseRequested, default, 0, step.Held);
+                Send(window, step.Odd ? WindowEventKind.CloseRequested : WindowEventKind.None, default, 0, step.Held);
                 break;
             }
         }
@@ -425,13 +505,13 @@ public sealed class SessionFuzzTests
     }
 
     /// <summary>Sends one window event.</summary>
-    /// <param name="ui">The running tree.</param>
+    /// <param name="window">The window.</param>
     /// <param name="kind">The kind.</param>
     /// <param name="at">The point.</param>
     /// <param name="code">The key, button or scroll.</param>
     /// <param name="held">The modifiers held.</param>
-    private static void Send(UiWindow ui, WindowEventKind kind, Point at, uint code, KeyModifiers held) =>
-        _ = ElementInput.Handle(ui.Host, new(kind, at.X, at.Y, code, (uint)held));
+    private static void Send(FakeWindow window, WindowEventKind kind, Point at, uint code, KeyModifiers held) =>
+        window.Raise(new(kind, at.X, at.Y, code, (uint)held));
 
     /// <summary>A point in the window.</summary>
     /// <param name="X">The x.</param>

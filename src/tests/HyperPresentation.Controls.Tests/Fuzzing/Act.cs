@@ -39,4 +39,10 @@ internal enum Act
 
     /// <summary>The app opens or closes one of the dialogs.</summary>
     Dialog = 10,
+
+    /// <summary>The app plays, stops or moves a video.</summary>
+    Video = 11,
+
+    /// <summary>The app opens or closes a layer of its window.</summary>
+    Host = 12,
 }
