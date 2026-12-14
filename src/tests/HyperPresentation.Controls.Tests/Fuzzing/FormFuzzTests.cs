@@ -81,7 +81,7 @@ public sealed class FormFuzzTests
     /// <returns><see langword="true"/> when every choice stayed in range.</returns>
     private static bool Run(Step[] steps, int setup, int width)
     {
-        using var window = new FakeWindow(width, Height) { HasBridge = true };
+        using var window = new FakeWindow(width, Height >> (setup % (1 + 1 + 1) == 0 ? 1 : 0)) { HasBridge = true };
         using var form = new Form(setup);
         using var ui = UiWindow.Attach(window, form.Column, new("Form", width, Height));
         ui.Host.OpenMenusOnHover = setup % (1 + 1) == 0;
@@ -255,6 +255,9 @@ public sealed class FormFuzzTests
         /// <summary>The drop-down inside the popover.</summary>
         private readonly ComboBox _nested = new() { Items = ["x", "y", "z"] };
 
+        /// <summary>A view that scrolls both ways.</summary>
+        private readonly ScrollView _inside = new() { Height = 160 };
+
         /// <summary>The picker.</summary>
         private readonly TimePicker _picker;
 
@@ -307,6 +310,7 @@ public sealed class FormFuzzTests
             }
 
             _popover.Add(_nested);
+            FillScrollView();
             Column.Add(new Tag { Text = "Ripe", IsCheckable = true, IsRemovable = true });
             _popover.Add(new TextField { Suggestions = ["one"] });
             Column.Add(bar);
@@ -337,6 +341,7 @@ public sealed class FormFuzzTests
         {
             _context.Dispose();
             _long.Dispose();
+            _inside.Dispose();
             _popover.Dispose();
             Column.Dispose();
         }
@@ -408,11 +413,17 @@ public sealed class FormFuzzTests
         /// <param name="step">The step.</param>
         internal void ReachInto(UiWindow ui, Step step)
         {
-            switch (step.First % (1 + 1 + 1))
+            switch (step.First % (1 + 1 + 1 + 1))
             {
                 case 0:
                 {
                     DragColumn(ui, step);
+                    break;
+                }
+
+                case 1 + 1:
+                {
+                    Scroll(ui, step);
                     break;
                 }
 
@@ -509,6 +520,27 @@ public sealed class FormFuzzTests
             }
         }
 
+        /// <summary>Puts a wide row, a long list and many buttons in the scroll view, and the view in the column.</summary>
+        private void FillScrollView()
+        {
+            var wide = new Row();
+            for (var i = 0; i < Kinds; i++)
+            {
+                wide.Add(new Button { Text = "Across the view" });
+            }
+
+            _inside.Add(wide);
+            _inside.Add(new ListView { Items = [.. Enumerable.Repeat("Row", Kinds + Kinds)], VisibleRows = 1 + 1 + 1, IsMultiSelect = true });
+            _inside.Add(new Table { Columns = ["Name"], Rows = [.. Enumerable.Repeat<IReadOnlyList<string>>(["r"], Kinds + Kinds)], Height = Height >> (1 + 1 + 1 + 1) });
+            _inside.Add(new TextField { Kind = TextFieldKind.MultiLine, Text = new('\n', Kinds + Kinds), Rows = 1 + 1 });
+            for (var i = 0; i < Kinds; i++)
+            {
+                _inside.Add(new Button { Text = "Down the view" });
+            }
+
+            Column.Add(_inside);
+        }
+
         /// <summary>Feels along the table's header for a column edge, drags it, then changes the window's width.</summary>
         /// <param name="ui">The running tree.</param>
         /// <param name="step">The step.</param>
@@ -530,6 +562,37 @@ public sealed class FormFuzzTests
             Send(ui, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
             ui.Host.Resize(new(0, 0, step.Second % Widest, Height));
             ui.Draw();
+        }
+
+        /// <summary>Scrolls over something in the scroll view, or moves the focus to it.</summary>
+        /// <param name="ui">The running tree.</param>
+        /// <param name="step">The step.</param>
+        private void Scroll(UiWindow ui, Step step)
+        {
+            var row = (IPanel)_inside.Children[0];
+            var target = (step.Second % (1 + 1 + 1)) switch
+            {
+                0 => row.Children[step.First % row.Children.Count],
+                1 => _inside.Children[1 + (step.First % (1 + 1 + 1))],
+                _ => _inside.Children[step.Second % _inside.Children.Count],
+            };
+            if (step.First % (1 + 1) == 0)
+            {
+                ui.Host.Focus(target);
+                ui.Draw();
+                ElementScrolling.IntoView(ui.Host, target);
+            }
+
+            if (step.Second % (1 + 1) == 0)
+            {
+                ui.Host.CloseAllPopups();
+            }
+
+            var x = (int)Math.Max(0, target.Bounds.X) + Kinds;
+            Send(ui, new(WindowEventKind.PointerMoved, x, (int)ElementDriver.MiddleY(target), 0, 0));
+            var notches = ((step.Second % (1 + 1 + 1 + 1 + 1)) - (1 + 1)) * WindowEvent.ScrollNotch;
+            var across = step.First % Kinds == 0;
+            Send(ui, new(WindowEventKind.Scrolled, across ? notches : 0, across ? 0 : notches, 0, (uint)(step.Second % Kinds == 0 ? KeyModifiers.Shift : KeyModifiers.None)));
         }
 
         /// <summary>Opens the popover's drop-down and presses in it, beside it or outside everything.</summary>
