@@ -9,6 +9,7 @@ using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives.Disposables;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -76,6 +77,13 @@ public sealed class GalleryFuzzTests
         var built = Build(root, planned);
         using var ui = UiWindow.Attach(window, root, new("Gallery", width, height));
         ui.Draw();
+        var heard = 0;
+        using var listening = new MultipleDisposable();
+        foreach (var element in built)
+        {
+            listening.Add(Listening.To(element, () => heard++));
+        }
+
         foreach (var step in steps)
         {
             var element = built[step.First % built.Count];

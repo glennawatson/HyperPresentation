@@ -7,9 +7,11 @@ using System.Collections.Specialized;
 using System.Windows.Input;
 using CsCheck;
 using HyperPresentation.Controls.Binding;
+using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Testing;
+using Microsoft.Extensions.Logging;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.Primitives.Signals;
@@ -53,6 +55,41 @@ public sealed class BindingSessionFuzzTests
             iter: FuzzCounts.Iterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies translated text and views from generated layouts are bound as given.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyTranslationAndView_AreBound()
+    {
+        var checkedCases = 0;
+        var texts = Gen.Char.AlphaNumeric.Array[0, Choices].Select(string.Concat);
+        Gen.Select(texts, texts.Array[0, 1 + 1 + 1]).Sample(
+            (text, more) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var one = string.Empty;
+                string[] many = [];
+                using var first = TranslatedTexts.Follow(text, Signal.Return, value => one = value, static _ => { });
+                using var rest = TranslatedTexts.Follow(more, Signal.Return, values => many = values, static _ => { });
+                using var bound = BoundView.Of(new PlainView(), text, new RecordingLogger());
+                return one == text && many.SequenceEqual(more) && bound.Root is Label { Text: var shown } && shown == text
+                    && Attributes(text);
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Checks what the layout attributes keep.</summary>
+    /// <param name="text">A layout or event name.</param>
+    /// <returns><see langword="true"/> when they keep it.</returns>
+    private static bool Attributes(string text)
+    {
+        var view = new GeneratedViewAttribute(text);
+        var changes = new UserChangesAttribute(text);
+        return view.Layout.AsSpan().SequenceEqual(text) && changes.Signal.AsSpan().SequenceEqual(text);
     }
 
     /// <summary>Takes steps against bound elements.</summary>
@@ -460,6 +497,23 @@ public sealed class BindingSessionFuzzTests
             1 + 1 + 1 => new(NotifyCollectionChangedAction.Move, step.First % (1 + 1) == 0 ? _one : _two, (step.First % (1 + 1 + 1)) - 1, (step.Second % (1 + 1 + 1)) - 1),
             _ => new(NotifyCollectionChangedAction.Reset),
         };
+    }
+
+    /// <summary>A view of one label.</summary>
+    private sealed class PlainView : IView<string>
+    {
+        /// <summary>The label.</summary>
+        private readonly Label _label = new();
+
+        /// <inheritdoc/>
+        public IElement Root => _label;
+
+        /// <inheritdoc/>
+        public IDisposable Bind(string viewModel, ILogger logger)
+        {
+            _label.Text = viewModel;
+            return new SingleDisposable();
+        }
     }
 
     /// <summary>A command of an app with a fault in it.</summary>
