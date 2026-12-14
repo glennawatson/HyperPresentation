@@ -250,8 +250,7 @@ public sealed class DBusConnectionFuzzTests
 
             case 1:
             {
-                using var error = DBusMessageWriter.Error(call, "org.example.Error", "no");
-                await bus.SendAsync(WireMessages.Bytes(error.CreateMessage(), bus.NextSerial()));
+                await bus.SendAsync(ErrorBytes(call, bus.NextSerial()));
                 break;
             }
 
@@ -267,6 +266,16 @@ public sealed class DBusConnectionFuzzTests
                 break;
             }
         }
+    }
+
+    /// <summary>Builds the bytes of an error reply.</summary>
+    /// <param name="call">The call answered.</param>
+    /// <param name="serial">The reply's serial.</param>
+    /// <returns>The bytes.</returns>
+    private static byte[] ErrorBytes(DBusMessage call, uint serial)
+    {
+        using var error = DBusMessageWriter.Error(call, "org.example.Error", "no");
+        return WireMessages.Bytes(error.CreateMessage(), serial);
     }
 
     /// <summary>Uses the connection while the bus sends its messages and hangs up, and checks that everything ends.</summary>

@@ -266,7 +266,7 @@ public sealed class BindingShapeFuzzTests
     private static string Element(int members, Bound element)
     {
         var property = element.Property < Properties.Length ? Properties[element.Property] : Signals[element.Property - Properties.Length];
-        var dot = property.LastIndexOf('.', StringComparison.Ordinal);
+        var dot = property.AsSpan().LastIndexOf('.');
         var (type, key) = (property[..dot], property[(dot + 1)..]);
 
         // The numbers past the last member name the interface member, or write a literal or a method name instead of a binding.
