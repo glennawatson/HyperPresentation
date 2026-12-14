@@ -126,6 +126,31 @@ public sealed class WaylandWindowFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
 
+    /// <summary>Verifies that however a compositor answers for GPU buffers, a window draws before and after the session is lost.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyAnswerForGpuBuffers_ThenALostSession_StillDraws()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Skip.Test(LinuxOnly);
+        }
+
+        var checkedCases = 0;
+        var preference = Gen.OneOf(RenderBackendPreference.Cpu, RenderBackendPreference.Vulkan);
+        Gen.Select(preference, Gen.Enum<FakeDmabufAnswer>(), Gen.Bool, Steps).Sample(
+            (backend, answer, linear, step) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                return DrawAroundALostSession(new() { HasDmabuf = true, DmabufAnswer = answer, DmabufLinear = linear }, backend, step);
+            },
+            iter: FuzzCounts.Common + FuzzCounts.Common,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
     /// <summary>Verifies a display name with no compositor behind it is reported as such.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -242,6 +267,57 @@ public sealed class WaylandWindowFuzzTests
                 // The compositor reported an error or went away, which ends the session.
                 return true;
             }
+        }
+
+        return true;
+    }
+
+    /// <summary>Draws a frame, loses the session and draws again.</summary>
+    /// <param name="options">The compositor.</param>
+    /// <param name="preference">The backend asked for.</param>
+    /// <param name="step">How the session is lost.</param>
+    /// <returns><see langword="true"/> when nothing failed unexpectedly.</returns>
+    private static bool DrawAroundALostSession(FakeWaylandOptions options, RenderBackendPreference preference, Step step)
+    {
+        using var harness = WaylandWindowHarness.Start(options, preference);
+        Take(harness, step with { Act = Act.Draw });
+        Break(harness.Compositor, step);
+        Lose(harness);
+        return Survives(harness, step);
+    }
+
+    /// <summary>Ends the session and reads until the window knows.</summary>
+    /// <param name="harness">The window and its compositor.</param>
+    private static void Lose(WaylandWindowHarness harness)
+    {
+        try
+        {
+            // Reading until the end of the stream is what tells the window the session is gone.
+            harness.Compositor.Disconnect();
+            harness.Window.PumpEvents(0);
+            harness.Window.PumpEvents(0);
+        }
+        catch (Exception error) when (EndsTheSession(error, true))
+        {
+            // The compositor reported an error or went away.
+        }
+    }
+
+    /// <summary>Hands over frames and draws once the session is gone.</summary>
+    /// <param name="harness">The window and its compositor.</param>
+    /// <param name="step">The frames to hand over.</param>
+    /// <returns><see langword="true"/> when nothing failed unexpectedly.</returns>
+    private static bool Survives(WaylandWindowHarness harness, Step step)
+    {
+        try
+        {
+            Take(harness, step with { Act = Act.Frames });
+            using var pass = harness.Window.Backend.BeginFrame();
+            pass.Clear((uint)step.Way);
+        }
+        catch (Exception error) when (EndsTheSession(error, true))
+        {
+            // The lost session is found by the send.
         }
 
         return true;

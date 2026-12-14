@@ -4,6 +4,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="CsCheck" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
     <Compile Include="..\Shared\NativeApiLedgerAttribute.cs" Link="Shared\NativeApiLedgerAttribute.cs" />
     <Compile Include="..\Shared\FuzzedElsewhereAttribute.cs" Link="Shared\FuzzedElsewhereAttribute.cs" />
     <Compile Include="..\Shared\FakeWindow.cs" Link="Shared\FakeWindow.cs" />
