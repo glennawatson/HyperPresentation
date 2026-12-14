@@ -148,13 +148,18 @@ public sealed class ImagePixelsFuzzTests
     public async Task DecodeFrame_AnyBytes_GivesACompleteFrameOrRefusesThem()
     {
         var checkedCases = 0;
-        Gen.Select(Gen.Byte.Array[0, MostBytes], Gen.Int[-1, PixelBytes]).Sample(
-            (bytes, frame) =>
+        var damaged = from image in Images
+                      from cut in Gen.Frequency((FuzzCounts.Common, Gen.Const(int.MaxValue)), (FuzzCounts.Rare, Gen.Int[0, MostBytes]))
+                      select Damage(image, cut, []);
+        var encodings = Gen.Frequency((FuzzCounts.Common, damaged), (FuzzCounts.Rare, Gen.Byte.Array[0, MostBytes]));
+        Gen.Select(encodings, Gen.Int[-1, PixelBytes], Gen.Int[0, MostSide * MostSide]).Sample(
+            (bytes, frame, mostPixels) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 try
                 {
-                    return ImagePixels.DecodeFrame(bytes, frame, CancellationToken.None).IsComplete;
+                    return ImagePixels.DecodeFrame(bytes, frame, mostPixels, CancellationToken.None).IsComplete
+                        && ImagePixels.DecodeFrame(bytes, frame, CancellationToken.None).IsComplete;
                 }
                 catch (Exception exception) when (exception is NotSupportedException or InvalidDataException or ArgumentOutOfRangeException)
                 {

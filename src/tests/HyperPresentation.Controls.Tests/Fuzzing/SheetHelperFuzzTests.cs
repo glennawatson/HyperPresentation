@@ -4,7 +4,9 @@
 
 using CsCheck;
 using HyperPresentation.Controls.Sheets;
+using HyperPresentation.Core.Rendering;
 using HyperPresentation.Testing;
+using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -37,6 +39,24 @@ public sealed class SheetHelperFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>Verifies that a source saying nothing about preparing its neighbours is ready at once and warms up nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnySheet_OfABareSource_IsReadyAtOnce()
+    {
+        var checkedCases = 0;
+        await Gen.Select(Gen.Int, Gen.Int[0, Far]).SampleAsync(
+            async (sheet, offset) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                return await ReadsAsBare(new BareSource(Far), sheet, offset);
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
     /// <summary>Verifies a node is given back only while it is still in a list.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -60,5 +80,36 @@ public sealed class SheetHelperFuzzTests
             iter: FuzzCounts.Iterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Asks a source what it says about preparing its neighbours.</summary>
+    /// <param name="source">The source.</param>
+    /// <param name="sheet">The sheet.</param>
+    /// <param name="offset">The offset of the part prepared.</param>
+    /// <returns><see langword="true"/> when it is ready at once and warms up nothing.</returns>
+    private static async Task<bool> ReadsAsBare(ISheetSource source, int sheet, int offset)
+    {
+        _ = await source.Prepare(sheet).FirstAsync();
+        return !source.PreparesNeighbours && !source.PrepareAhead(new(sheet, 1, offset, offset), CancellationToken.None);
+    }
+
+    /// <summary>A source that answers only what a source must.</summary>
+    /// <param name="Side">The side of its sheet.</param>
+    private sealed record BareSource(int Side) : ISheetSource
+    {
+        /// <inheritdoc/>
+        public int Id => Side;
+
+        /// <inheritdoc/>
+        public int SheetCount => 1;
+
+        /// <inheritdoc/>
+        public bool IsDisposed => false;
+
+        /// <inheritdoc/>
+        public SheetSize SizeOf(int sheet) => new(Side, Side);
+
+        /// <inheritdoc/>
+        public bool Render(in SheetRender render, RenderTarget target) => false;
     }
 }

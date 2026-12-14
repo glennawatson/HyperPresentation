@@ -1,0 +1,216 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using CsCheck;
+using HyperPresentation.Controls.Sheets;
+using HyperPresentation.Rendering.Cpu;
+using HyperPresentation.Testing;
+
+namespace HyperPresentation.Controls.Tests.Fuzzing;
+
+/// <summary>Asks for tiles while a render is held, changes what is wanted, then lets the render end in any way.</summary>
+public sealed class RenderSchedulerFuzzTests
+{
+    /// <summary>The kinds of step.</summary>
+    private const int Kinds = 6;
+
+    /// <summary>The most steps.</summary>
+    private const int MostSteps = 12;
+
+    /// <summary>The largest number a step chooses with.</summary>
+    private const int Choices = 100;
+
+    /// <summary>The number of columns tiles are asked for.</summary>
+    private const int Columns = 3;
+
+    /// <summary>The ways a render ends.</summary>
+    private const int Endings = 6;
+
+    /// <summary>Verifies that whatever is asked for, taken back or closed while a tile renders, the scheduler comes to rest.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyRequests_AroundAHeldRender_ComeToRest()
+    {
+        var checkedCases = 0;
+        var step = Gen.Select(Gen.Int[0, Kinds - 1], Gen.Int[0, Choices], Gen.Int[0, Choices], static (kind, first, second) => new Step(kind, first, second));
+        await Gen.Select(step.Array[0, MostSteps], Gen.Int[0, Endings - 1]).SampleAsync(
+            async (steps, ending) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                return await Run(steps, ending);
+            },
+            iter: FuzzCounts.CostlyIterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Holds the first render, takes the steps, lets the render end and drains the scheduler.</summary>
+    /// <param name="steps">The steps.</param>
+    /// <param name="ending">How the held render ends.</param>
+    /// <returns><see langword="true"/> when the scheduler came to rest.</returns>
+    private static async Task<bool> Run(Step[] steps, int ending)
+    {
+        using var source = new ScriptedSource(Columns);
+        using var other = new ScriptedSource(Columns);
+        using var cancelled = new CancellationTokenSource();
+        var scheduler = new RenderScheduler(new CpuSurfaceFactory(), 1) { Logger = new RecordingLogger() };
+        source.HoldRenders();
+        var hold = source.WhenRendering;
+        source.WhenRendering = render =>
+        {
+            hold?.Invoke(render);
+            End(ending, cancelled);
+        };
+        var stage = new Stage([source, other], [new(), new()], cancelled.Token);
+        _ = scheduler.Request(stage.Ask(new(0, 0, 0)));
+        var started = await Condition.MetAsync(() => source.HoldStarted);
+        foreach (var next in steps)
+        {
+            Take(scheduler, stage, next);
+        }
+
+        source.Release();
+        var rested = await Condition.MetAsync(() =>
+        {
+            // A finished tile waits to be taken before the scheduler is idle.
+            while (scheduler.TryTakeCompleted(out var tile))
+            {
+                tile.Surface.Dispose();
+            }
+
+            return scheduler.IsIdle;
+        });
+
+        // Disposing again does nothing.
+        scheduler.Dispose();
+        scheduler.Dispose();
+        return started && rested;
+    }
+
+    /// <summary>Ends a render the chosen way.</summary>
+    /// <param name="ending">The way.</param>
+    /// <param name="cancelled">The source of the requests' cancellation.</param>
+    /// <exception cref="OperationCanceledException">The render was cancelled.</exception>
+    /// <exception cref="ObjectDisposedException">The surface was disposed.</exception>
+    /// <exception cref="InvalidOperationException">The page is damaged.</exception>
+    private static void End(int ending, CancellationTokenSource cancelled)
+    {
+        switch (ending)
+        {
+            case 0:
+            {
+                return;
+            }
+
+            case 1:
+            {
+                cancelled.Cancel();
+                cancelled.Token.ThrowIfCancellationRequested();
+                return;
+            }
+
+            case 1 + 1:
+            {
+                cancelled.Cancel();
+                return;
+            }
+
+            case 1 + 1 + 1:
+            {
+                throw new ObjectDisposedException(nameof(ScriptedSource));
+            }
+
+            case 1 + 1 + 1 + 1:
+            {
+                throw new OperationCanceledException("The tile is no longer wanted.");
+            }
+
+            default:
+            {
+                throw new InvalidOperationException("A damaged page.");
+            }
+        }
+    }
+
+    /// <summary>Takes one step.</summary>
+    /// <param name="scheduler">The scheduler.</param>
+    /// <param name="stage">The sources and clients.</param>
+    /// <param name="step">The step.</param>
+    private static void Take(RenderScheduler scheduler, Stage stage, Step step)
+    {
+        switch (step.Kind)
+        {
+            case 0 or 1:
+            {
+                _ = scheduler.Request(stage.Ask(step));
+                break;
+            }
+
+            case 1 + 1:
+            {
+                _ = scheduler.RequestBatch([stage.Ask(step), stage.Ask(step with { First = step.Second })]);
+                break;
+            }
+
+            case 1 + 1 + 1:
+            {
+                scheduler.Invalidate(stage.Sources[step.First % stage.Sources.Length].Id);
+                break;
+            }
+
+            case 1 + 1 + 1 + 1:
+            {
+                _ = stage.Clients[step.First % stage.Clients.Length].Advance();
+                break;
+            }
+
+            default:
+            {
+                stage.Sources[1].MarkDisposed();
+                break;
+            }
+        }
+    }
+
+    /// <summary>One step.</summary>
+    /// <param name="Kind">What happens.</param>
+    /// <param name="First">Chooses a tile and a source.</param>
+    /// <param name="Second">Chooses the rest.</param>
+    private sealed record Step(int Kind, int First, int Second);
+
+    /// <summary>What tiles are asked of and for.</summary>
+    /// <param name="Sources">The sources.</param>
+    /// <param name="Clients">The clients.</param>
+    /// <param name="Token">The requests' cancellation.</param>
+    private sealed record Stage(ScriptedSource[] Sources, RenderClient[] Clients, CancellationToken Token)
+    {
+        /// <summary>The side of a tile.</summary>
+        private const int Side = 16;
+
+        /// <summary>The scale of every tile.</summary>
+        private const int Scale = 1000;
+
+        /// <summary>Writes the request a step asks.</summary>
+        /// <param name="step">The step.</param>
+        /// <returns>The request.</returns>
+        internal RenderRequest Ask(Step step)
+        {
+            var column = step.First % Columns;
+            var source = Sources[step.First / Columns % Sources.Length];
+            var client = Clients[step.Second % Clients.Length];
+            var priority = (RenderPriority)(step.Second / Clients.Length % ((int)RenderPriority.Background + 1));
+            return new(
+                new TileKey(source.Id, 0, Scale, 0, (short)column, 0),
+                source,
+                new SheetRender(0, 1, column, 0),
+                Side + (step.Second % (1 + 1)),
+                Side,
+                priority,
+                client,
+                client.Generation,
+                SheetTone.None) { CancellationToken = step.First % Kinds == 0 ? Token : CancellationToken.None };
+        }
+    }
+}
