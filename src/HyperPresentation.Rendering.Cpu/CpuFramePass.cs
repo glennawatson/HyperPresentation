@@ -114,7 +114,7 @@ public sealed class CpuFramePass(CpuRenderBackend owner) : IFramePass
             return;
         }
 
-        CpuFill.Fill(owner.WritableFrame(), argb);
+        ClearReached(argb);
     }
 
     /// <inheritdoc/>
@@ -343,6 +343,24 @@ public sealed class CpuFramePass(CpuRenderBackend owner) : IFramePass
         _onTrial = false;
         _keeping = false;
         owner.Present();
+    }
+
+    /// <summary>Replaces the pixels a clear reaches: the part of the frame that changed, or all of it.</summary>
+    /// <param name="argb">The clear's colour.</param>
+    private void ClearReached(uint argb)
+    {
+        var frame = owner.WritableFrame();
+        if (_changed is not { } changed)
+        {
+            CpuFill.Fill(frame, argb);
+            return;
+        }
+
+        // Only the changed part is drawn again, so the rest of the frame keeps the pixels of the draws passed over.
+        for (var row = changed.Top; row < changed.Bottom; row++)
+        {
+            CpuFill.Fill(frame.Slice((row * owner.Stride) + (changed.Left * BytesPerPixel), (changed.Right - changed.Left) * BytesPerPixel), argb);
+        }
     }
 
     /// <summary>Holds a draw until the frame ends, unless the held draws are being made now.</summary>
