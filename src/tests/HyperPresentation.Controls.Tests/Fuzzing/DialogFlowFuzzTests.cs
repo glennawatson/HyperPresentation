@@ -84,11 +84,11 @@ public sealed class DialogFlowFuzzTests
             }
 
             var checkedCases = 0;
-            Gen.Select(Gen.Int[0, (1 << Files) - 1], Gen.Bool).Sample(
-                (chosen, picked) =>
+            Gen.Select(Gen.Int[0, (1 << Files) - 1], Gen.Int[0, Files - 1], Gen.Bool).Sample(
+                (chosen, row, opened) =>
                 {
                     _ = Interlocked.Increment(ref checkedCases);
-                    return ChooseSeveral(folder.FullName, chosen, picked);
+                    return ChooseSeveral(folder.FullName, chosen, row, opened);
                 },
                 iter: FuzzCounts.CostlyIterations);
 
@@ -242,12 +242,13 @@ public sealed class DialogFlowFuzzTests
         return answers <= 1;
     }
 
-    /// <summary>Checks some files in a chooser that takes several and accepts them.</summary>
+    /// <summary>Checks some files in a chooser that takes several, then accepts them or opens one of the rows.</summary>
     /// <param name="folder">The folder it starts in.</param>
     /// <param name="chosen">A bit for each file checked.</param>
-    /// <param name="picked">Whether a row is also picked, which leaves the checks as they are.</param>
-    /// <returns><see langword="true"/> when the answer is the checked files, or there is none yet.</returns>
-    private static bool ChooseSeveral(string folder, int chosen, bool picked)
+    /// <param name="row">The row picked, which leaves the checks as they are.</param>
+    /// <param name="opened">Whether the picked row is opened rather than the button clicked.</param>
+    /// <returns><see langword="true"/> when the answer is the checked files, with the one opened, or there is none yet.</returns>
+    private static bool ChooseSeveral(string folder, int chosen, int row, bool opened)
     {
         using var window = new FakeWindow(Side, Side);
         using var column = new Column();
@@ -257,18 +258,28 @@ public sealed class DialogFlowFuzzTests
         using var asked = FileDialogs.ShowDrawn(ui.Host, new(folder, null, true, false, "Pick")).SubscribeSafe(answers.Add, static _ => { });
         var parts = Parts(ui.Host.Dialog!);
         var list = parts.OfType<ListView>().First();
-        for (var row = 0; row < Files; row++)
+        for (var file = 0; file < Files; file++)
         {
-            if ((chosen & (1 << row)) != 0)
+            if ((chosen & (1 << file)) != 0)
             {
-                list.Toggle(row);
+                list.Toggle(file);
             }
         }
 
-        list.Choose(picked ? 0 : -1);
-        Array.Find(parts.OfType<Button>().ToArray(), static button => button.IsDefault)!.Click();
-        var expected = Enumerable.Range(0, Files).Where(row => (chosen & (1 << row)) != 0).Select(row => Path.Combine(folder, $"{(char)('a' + row)}.txt")).ToArray();
-        return chosen == 0 ? answers.Count == 0 && ui.Host.Dialog is not null : answers is [var paths] && paths.SequenceEqual(expected);
+        list.Choose(row);
+        var wanted = chosen;
+        if (opened)
+        {
+            list.Activate();
+            wanted |= 1 << row;
+        }
+        else
+        {
+            Array.Find(parts.OfType<Button>().ToArray(), static button => button.IsDefault)!.Click();
+        }
+
+        var expected = Enumerable.Range(0, Files).Where(file => (wanted & (1 << file)) != 0).Select(file => Path.Combine(folder, $"{(char)('a' + file)}.txt")).ToArray();
+        return wanted == 0 ? answers.Count == 0 && ui.Host.Dialog is not null : answers is [var paths] && paths.SequenceEqual(expected);
     }
 
     /// <summary>Does one thing to the chooser.</summary>
