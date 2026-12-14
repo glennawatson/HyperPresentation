@@ -6,9 +6,11 @@ using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -45,7 +47,7 @@ public sealed class SheetGestureFuzzTests
 
     /// <summary>Gets one step.</summary>
     private static Gen<Step> Steps { get; } = Gen.Select(
-        Gen.Int[0, Kinds - 1],
+        Gen.Int[0, Kinds],
         Gen.Int[-Margin, SheetViewFixture.Side + Margin],
         Gen.Int[-Margin, SheetViewFixture.Side + Margin],
         Gen.Int[0, Choices],
@@ -79,14 +81,38 @@ public sealed class SheetGestureFuzzTests
     {
         using var fixture = new SheetViewFixture(0, rendered, new RecordingLogger());
         using var source = new ScriptedSource(sheets.Length) { Sizes = sheets };
+        using var zooms = fixture.View.ZoomChanged.SubscribeSafe(static _ => { });
+        using var reached = fixture.View.CurrentSheetChanged.SubscribeSafe(static _ => { });
+        using var clicks = fixture.View.SheetClicked.SubscribeSafe(static _ => { });
+        using var asked = fixture.View.ContextRequested.SubscribeSafe(static _ => { });
+        using var spans = fixture.View.SpanChosen.SubscribeSafe(static _ => { });
+        using var spare = new SheetRenderer(new CpuSurfaceFactory());
+        using var small = new SheetRenderer(new CpuSurfaceFactory(), steps.Length, 1);
+        var ahead = new FuzzSheetSource(sheets.Length, new(0, 0, true));
         fixture.View.Source = source;
+        SheetRenderer?[] renderers = [fixture.View.Renderer, spare, small, null];
         Draw(fixture);
         var held = true;
         foreach (var step in steps)
         {
+            var view = fixture.View;
+            if (step.Kind == Kinds)
+            {
+                view.Renderer = renderers[step.Number % renderers.Length];
+                view.Label = step.Number % (1 + 1) == 0 ? "Pages" : null!;
+                view.Source = (step.Number % Margin) switch
+                {
+                    0 => null,
+                    1 => ahead,
+                    _ => source,
+                };
+                view.Refresh();
+                _ = spare.Collect();
+                _ = small.Collect();
+            }
+
             Refusals.Allow(() => Take(fixture, step));
             Draw(fixture);
-            var view = fixture.View;
             held &= view.Layout.Count == 0 || (view.CurrentSheet >= 0 && view.CurrentSheet < view.Layout.Count);
         }
 
@@ -240,7 +266,11 @@ public sealed class SheetGestureFuzzTests
 
             default:
             {
-                view.Marks = [new(sheet, step.X, step.Y, step.Number, step.Number, SheetMarkKind.Current)];
+                view.Marks =
+                [
+                    new(sheet, step.X, step.Y, step.Number, step.Number, (SheetMarkKind)(step.Number % (1 + 1 + 1))),
+                    new(view.CurrentSheet, step.X, step.Y, step.Number % Margin, Margin, (SheetMarkKind)(step.X & 1)),
+                ];
                 view.PointerMode = SheetPointerMode.Choose;
                 break;
             }
