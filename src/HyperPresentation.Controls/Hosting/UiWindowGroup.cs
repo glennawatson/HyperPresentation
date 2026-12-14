@@ -72,7 +72,7 @@ public sealed class UiWindowGroup : IWindowOpener, IDisposable
         Context ??= new(window);
         var ui = UiWindow.Attach(window, content, options, owned, Context);
         ui.Host.Windows = this;
-        _windows.Add(new(this, ui, true, null, null));
+        _windows.Add(new(this, ui, true, new MultipleDisposable(), null));
         return ui;
     }
 
@@ -229,7 +229,7 @@ public sealed class UiWindowGroup : IWindowOpener, IDisposable
         }
 
         window.Window.Dispose();
-        window.Owned?.Dispose();
+        window.Owned.Dispose();
         if (!tell || window.Observer is not { } observer)
         {
             return;
@@ -243,7 +243,7 @@ public sealed class UiWindowGroup : IWindowOpener, IDisposable
     /// <param name="Group">The group.</param>
     /// <param name="Window">The running window.</param>
     /// <param name="Attached">Whether the app attached it, so the app disposes it; otherwise the group opened it.</param>
-    /// <param name="Owned">What goes with a window the group opened, disposed when it closes.</param>
+    /// <param name="Owned">What goes with a window the group opened, disposed when it closes; nothing for an attached window.</param>
     /// <param name="Observer">The subscriber that opened it, told when the user closes it.</param>
-    private sealed record GroupWindow(UiWindowGroup Group, UiWindow Window, bool Attached, IDisposable? Owned, IObserver<bool>? Observer);
+    private sealed record GroupWindow(UiWindowGroup Group, UiWindow Window, bool Attached, IDisposable Owned, IObserver<bool>? Observer);
 }
