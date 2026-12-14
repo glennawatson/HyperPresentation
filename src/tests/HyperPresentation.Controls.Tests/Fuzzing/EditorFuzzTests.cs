@@ -86,6 +86,14 @@ public sealed class EditorFuzzTests
         column.Add(spinner);
         column.Add(bar);
         column.Add(new NumberBox { Value = setup });
+        column.Add(new Slider { Maximum = setup % Words.Length == 0 ? Choices : setup % (Kinds + Kinds + Kinds), ShowTicks = true, IsVertical = (setup & (1 + 1)) == 0, Height = Side >> (1 + 1) });
+        var carousel = new Carousel { IsLooping = (setup & (1 + 1)) == 0, IsEnabled = (setup & (1 + 1 + 1 + 1)) == 0, SelectedIndex = setup % Kinds };
+        for (var i = 0; i < setup % (Kinds + Kinds + Kinds); i++)
+        {
+            carousel.Add(new Label { Text = "Page" });
+        }
+
+        column.Add(carousel);
         using var edits = grid.Edited.SubscribeSafe(static _ => { });
         using var ui = UiWindow.Attach(window, column, new("Editors", Side, Side));
         ui.Draw();
