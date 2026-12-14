@@ -180,6 +180,16 @@ public sealed class ElementKeyFuzzTests
             ui.Host.Focused = Combo;
             _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, (uint)KeyModifiers.Alt));
             var names = Combo.Items;
+            if (ui.Host.OpenList is { } open)
+            {
+                // The pointer over the list's edges and rows lights a row or none.
+                var list = ElementLayout.ListOf(ui.Host, open);
+                for (var down = (int)list.Y; down < list.Bottom; down++)
+                {
+                    _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerMoved, (int)list.X + 1, down, 0, 0));
+                }
+            }
+
             Combo.Items = [];
             _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
             Combo.Items = names;

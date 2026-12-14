@@ -73,6 +73,7 @@ public sealed class DisabledPaintFuzzTests
                 }
 
                 var pad = new InkPad { InkWidth = number };
+                pad.InkWidth = number;
                 var canvas = new Canvas { Label = valued ? "Page" : null! };
                 column.Add(field);
                 column.Add(range);

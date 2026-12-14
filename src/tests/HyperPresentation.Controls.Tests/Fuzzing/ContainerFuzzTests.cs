@@ -434,7 +434,7 @@ public sealed class ContainerFuzzTests
 
                 case 1 + 1 + 1 + 1:
                 {
-                    Key[] keys = [Key.Up, Key.Down, Key.Left, Key.Right, Key.Enter, Key.Escape];
+                    Key[] keys = [Key.Up, Key.Down, Key.Left, Key.Right, Key.Enter, Key.Escape, Key.F, Key.E, Key.O, Key.R];
                     _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)keys[step.Pick % keys.Length], 0));
                     break;
                 }
