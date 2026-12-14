@@ -6,11 +6,13 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using CsCheck;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Platform.Windows;
 using HyperPresentation.Platform.Windows.Win32;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
+using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
 using PlatformNative = HyperPresentation.Platform.Windows.Win32.NativeMethods;
 
@@ -59,6 +61,9 @@ public sealed class Win32WindowFuzzTests
 
     /// <summary>The longest a pump waits, in milliseconds.</summary>
     private const int LongestWait = 3;
+
+    /// <summary>The message that gives a window its new size.</summary>
+    private const uint SizeMessage = 0x0005;
 
     /// <summary>The message that asks for the pointer to be drawn.</summary>
     private const uint SetCursorMessage = 0x0020;
@@ -186,6 +191,34 @@ public sealed class Win32WindowFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(WindowRuns);
     }
 
+    /// <summary>Any backend preference opens a window through the platform, with and without a logger.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyPreference_OpensThroughThePlatform()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Skip.Test(NeedsADesktop);
+            return;
+        }
+
+        var checkedCases = 0;
+        Gen.Select(Gen.Int[0, (int)RenderBackendPreference.Vulkan], Gen.Bool).Sample(
+            (preference, logged) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var opened = logged
+                    ? WindowsPlatform.Open((RenderBackendPreference)preference, NullLogger.Instance)
+                    : WindowsPlatform.Open((RenderBackendPreference)preference);
+                return opened.Window.NativeHandle != 0 && !opened.Window.ClientSize.IsEmpty;
+            },
+            iter: FuzzCounts.Common + FuzzCounts.Common,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
     /// <summary>Runs one sequence of steps on a new window.</summary>
     /// <param name="preference">The backend asked for.</param>
     /// <param name="answering">Whether the window's bridge takes the requests for its elements.</param>
@@ -295,6 +328,11 @@ public sealed class Win32WindowFuzzTests
 
             case Call.Raise:
             {
+                if (even)
+                {
+                    _ = PlatformNative.ShowWindow((nint)window.WindowHandle, MinimiseCommand);
+                }
+
                 window.Raise();
                 break;
             }
@@ -381,6 +419,12 @@ public sealed class Win32WindowFuzzTests
         {
             case Call.Draw:
             {
+                if ((step.Second & 1) == 0)
+                {
+                    // A window shrunk to nothing has no frame to present.
+                    _ = NativeMethods.SendMessage(handle, SizeMessage, 0, 0);
+                }
+
                 using var pass = window.Backend.BeginFrame();
                 pass.Clear((uint)step.First);
                 pass.FillRect(new(0, 0, first, second), (uint)step.Second);
