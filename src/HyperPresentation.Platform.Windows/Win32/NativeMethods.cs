@@ -213,13 +213,6 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(User32, EntryPoint = "PostMessageW")]
     internal static partial int PostMessage(nint window, uint message, nuint primary, nint secondary);
 
-    /// <summary>Native <c>ValidateRect</c>.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="rect">The area, or null for all.</param>
-    /// <returns>Nonzero on success.</returns>
-    [LibraryImport(User32, EntryPoint = "ValidateRect")]
-    internal static partial int ValidateRect(nint window, int* rect);
-
     /// <summary>Native <c>SetDIBitsToDevice</c>.</summary>
     /// <param name="deviceContext">The device context.</param>
     /// <param name="x">The destination left edge.</param>

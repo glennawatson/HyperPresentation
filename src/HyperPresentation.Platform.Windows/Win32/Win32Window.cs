@@ -521,7 +521,9 @@ public sealed unsafe class Win32Window : IPlatformWindow
         }
         else if (windowEvent.Kind == WindowEventKind.Exposed)
         {
-            _ = NativeMethods.ValidateRect(window, null);
+            // Windows repeats the paint message until the paint is done. Its own procedure does that; marking the area valid
+            // alone can leave the message coming back for ever, so that pumping events never ends.
+            _ = NativeMethods.DefWindowProc(window, Win32MessageReader.Paint, 0, 0);
         }
         else if (windowEvent.Kind == WindowEventKind.PointerMoved && !_trackingLeave)
         {
