@@ -39,7 +39,6 @@ public sealed class BindAnalyzerFuzzTests
     {
         var outcome = await GeneratorRun.Run(GeneratorRun.Layout("""{ "type": "Button", "clicked": "Save" }"""), GeneratorRun.Model);
         var options = new CSharpParseOptions(LanguageVersion.Preview);
-        var bare = await GeneratorRun.Analyze(GeneratorRun.CompileWithoutHyperPresentation("class C { void Bind() { } void M() { Bind(); } }"));
 
         await Gen.Select(Gen.Int[0, Calls.Length - 1], Gen.Int[0, Keeps.Length - 1], static (call, keep) => new Written(Calls[call], Keeps[keep])).Array[0, MostCalls].SampleAsync(
             async calls =>
@@ -89,8 +88,22 @@ public sealed class BindAnalyzerFuzzTests
             },
             iter: FuzzCounts.CostlyIterations);
 
-        await Assert.That(bare).IsEmpty();
+        await Assert.That(outcome.Problems).IsEmpty();
     }
+
+    /// <summary>Verifies that without the controls no call is reported, whatever it is named.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public Task AnyCalls_WithoutTheControls_ReportNothing() =>
+        Gen.OneOf("Bind", "Rebind", "Unbind").Array[0, MostCalls].SampleAsync(
+            static async names =>
+            {
+                var calls = string.Join(" ", names.Select(static name => $"{name}();"));
+                var use = $"class C {{ void Bind() {{ }} void Rebind() {{ }} void Unbind() {{ }} void M() {{ {calls} }} }}";
+                return (await GeneratorRun.Analyze(GeneratorRun.CompileWithoutHyperPresentation(use))).IsEmpty;
+            },
+            iter: FuzzCounts.CostlyIterations);
 
     /// <summary>A way of writing a call.</summary>
     /// <param name="Text">The call.</param>

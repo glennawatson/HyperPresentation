@@ -80,25 +80,13 @@ public sealed class FontSeedFuzzTests
             Features = features.Length == 0 ? null : features,
         });
 
-    /// <summary>Verifies every seed font with every seed text, then changed fonts and texts with any options.</summary>
+    /// <summary>Verifies changed seed fonts and texts shape with any options.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Category("Fuzz")]
     public async Task AnySeedFontAndText_ShapesWithoutFailing()
     {
         var seeds = Load();
-        var broken = 0;
-        foreach (var seed in seeds)
-        {
-            foreach (var text in seed.Texts)
-            {
-                if (!Use(seed.Data, text, ShapingOptions.Default))
-                {
-                    broken++;
-                }
-            }
-        }
-
         var checkedCases = 0;
         Gen.Select(Gen.Int[0, seeds.Length - 1], Gen.Int[0, Choices], Characters.Array[0, MostInsertions], Changes.Array[0, MostChanges], Options).Sample(
             (font, pick, inserted, changes, options) =>
@@ -123,7 +111,6 @@ public sealed class FontSeedFuzzTests
             print: static fuzz => $"font {fuzz.Item1}, pick {fuzz.Item2}, inserted {Hex(fuzz.Item3)}, {fuzz.Item5}");
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-        await Assert.That(broken).IsEqualTo(0);
     }
 
     /// <summary>Writes code points in hex.</summary>

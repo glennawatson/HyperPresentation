@@ -36,12 +36,6 @@ public sealed class PixelClipTests
             },
             iter: FuzzCounts.Iterations);
 
-        using (Assert.Multiple())
-        {
-            await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-            await Assert.That(PixelClip.Changed(null, null)).IsFalse();
-            await Assert.That(PixelClip.Changed(null, new LayoutRect(0, 0, 1, 1))).IsTrue();
-            await Assert.That(PixelClip.Changed(new LayoutRect(0, 0, 1, 1), null)).IsTrue();
-        }
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 }

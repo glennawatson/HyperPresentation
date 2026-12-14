@@ -57,6 +57,9 @@ public sealed class CpuFrameSequenceFuzzTests
     /// <summary>The opaque colour of the fills the see-through clear test draws.</summary>
     private const uint SeeThroughClearFill = 0xFF102030U;
 
+    /// <summary>The largest colour with no alpha.</summary>
+    private const uint MostSeeThrough = 0x00FFFFFFU;
+
     /// <summary>The sides of the pictures, the last with see-through pixels.</summary>
     private static readonly int[] Sides = [96, 40, 24];
 
@@ -157,6 +160,13 @@ public sealed class CpuFrameSequenceFuzzTests
         (FuzzCounts.Common, Steps),
         (FuzzCounts.Rare, Gen.Select(Steps, Gen.OneOf(Kind.Clear, Kind.Fade, Kind.Passing), static (step, kind) => step with { Kind = kind })));
 
+    /// <summary>Gets the draw added to a kept group: often one a group cannot hold, in any colour, see-through ones included.</summary>
+    private static Gen<Step> Added { get; } = Gen.Select(
+        Steps,
+        Gen.OneOf(Kind.Clear, Kind.Fade, Kind.Passing, Kind.Fill, Kind.Picture),
+        Gen.OneOf(Colors, Gen.UInt[0, MostSeeThrough]),
+        static (step, kind, color) => step with { Kind = kind, Color = color });
+
     /// <summary>Gets one frame's change.</summary>
     private static Gen<FrameEdit> Edits { get; } = Gen.Select(
         Gen.Frequency((FuzzCounts.Common, Gen.OneOf(Change.None, Change.Replace, Change.Insert, Change.Remove)), (FuzzCounts.Rare, Gen.Enum<Change>())),
@@ -195,35 +205,27 @@ public sealed class CpuFrameSequenceFuzzTests
     [Category("Fuzz")]
     public async Task AnyDrawAddedToAKeptGroup_PresentsWhatItDrawsAlone()
     {
-        // A clear or a fade cannot be part of a kept group, so each is added to one first.
-        // The picture let go after its draw has every frame drawn whole, so the group is kept before a draw is added to it.
-        Step[] group =
-        [
-            new(Kind.BeginKept, default, 0, 0, 1),
-            new(Kind.Fill, new(0, 0, Cell, Cell), SeeThroughClearFill, 0, 1),
-            new(Kind.EndKept, default, 0, 0, 1),
-            new(Kind.Passing, new(0, 0, Cell, Cell), 0, 0, 1),
-        ];
-        foreach (var kind in new[] { Kind.Clear, Kind.Fade })
-        {
-            var added = new Step(kind, default, SeeThroughColor, 0, Half);
-            var again = new FrameEdit(Change.None, 0, added);
-            await Assert.That(Matches(new(LargeSide, group, [again, again, again, new(Change.Insert, 1, added), again]))).IsTrue();
-        }
-
+        // A group is kept after it draws the same for a few frames. A picture let go after its draw has every frame drawn
+        // whole, so the group is redrawn often enough to be kept before a draw is added to it.
         var checkedCases = 0;
-        Gen.Select(Steps.Array[1, Span], Changed, Gen.Int[0, Span]).Sample(
-            (draws, added, at) =>
+        Gen.Select(Steps.Array[1, Span], Added, Areas, Gen.Int[0, Span], Gen.Int[1, Span]).Sample(
+            (draws, added, passing, at, settled) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
-                Step[] first = [new(Kind.BeginKept, default, 0, 0, 1), .. draws, new(Kind.EndKept, default, 0, 0, 1)];
+                Step[] first =
+                [
+                    new(Kind.BeginKept, default, 0, 0, 1),
+                    .. draws,
+                    new(Kind.EndKept, default, 0, 0, 1),
+                    new(Kind.Passing, passing, 0, 0, 1),
+                ];
                 var unchanged = new FrameEdit(Change.None, 0, added);
-                var insert = new FrameEdit(Change.Insert, 1 + (at % draws.Length), added);
-                return Matches(new(LargeSide, first, [unchanged, insert, unchanged]));
+                FrameEdit[] edits = [.. Enumerable.Repeat(unchanged, settled), new(Change.Insert, 1 + (at % draws.Length), added), unchanged];
+                return Matches(new(LargeSide, first, edits));
             },
-            iter: FuzzCounts.CostlyIterations);
+            iter: FuzzCounts.Iterations);
 
-        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
     /// <summary>Verifies a held clear is narrowed to its margin by any rows that share pixels with it, and kept waiting by any that do not.</summary>

@@ -2,6 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using CsCheck;
 using HyperPresentation.Testing;
 using Microsoft.CodeAnalysis;
@@ -10,7 +13,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace HyperPresentation.Controls.Generator.Tests;
 
 /// <summary>Gives the value reader any JSON value for any type of property, and checks what it writes compiles and what it refuses is reported.</summary>
-public sealed class ValueReaderFuzzTests
+public sealed partial class ValueReaderFuzzTests
 {
     /// <summary>A class with a field of each type the reader knows, and some it does not.</summary>
     private const string Holder = """
@@ -47,59 +50,55 @@ public sealed class ValueReaderFuzzTests
         }
         """;
 
+    /// <summary>How many times the shared count of values is tried, so every type meets every kind of value.</summary>
+    private const int Rounds = 4;
+
+    /// <summary>The most digits of a long number.</summary>
+    private const int MostDigits = 25;
+
+    /// <summary>The largest exponent written.</summary>
+    private const int MostExponent = 400;
+
+    /// <summary>How far from the end of a number type a value may land.</summary>
+    private const int Near = 2;
+
+    /// <summary>The fewest and most characters of a colour, near the six and eight that one has.</summary>
+    private const int FewestShades = 4;
+
+    /// <summary>The most characters of a colour.</summary>
+    private const int MostShades = 9;
+
     /// <summary>The fields a value may be written for.</summary>
     private static readonly string[] Fields =
     [
         "S", "B", "D", "F", "M", "I", "L", "U", "E", "NE", "NI", "Date", "NDate", "Time", "Node", "Strings", "Names", "Rows", "Ints", "Map", "Any", "Boxed",
     ];
 
-    /// <summary>Single values: ones some type takes, and ones close to them that none does.</summary>
-    private static readonly string[] Single =
-    [
-        "null",
-        "true",
-        "false",
-        "0",
-        "1",
-        "-1",
-        "12",
-        "1.5",
-        "1e2",
-        "1E2",
-        "7",
-        "99999999999",
-        "4294967295",
-        "\"\"",
-        "\"hi\"",
-        "\"wide\"",
-        "\"Plain\"",
-        "\"zzz\"",
-        "\"#3D6FB6\"",
-        "\"#803D6FB6\"",
-        "\"#abcdef\"",
-        "\"#GGGGGG\"",
-        "\"#12345\"",
-        "\"#/12345\"",
-        "\"#:12345\"",
-        "\"#@12345\"",
-        "\"#`12345\"",
-        "\"123456\"",
-        "\"2026-03-15\"",
-        "\"2026-3-15\"",
-        "\"2026-02-30\"",
-        "\"14:30\"",
-        "\"25:00\"",
-        "\"a\\\"b\"",
-        "99999999999999999999",
-        "-2147483649",
-        "1e39",
-        "1e400",
-        "{}",
-        "[]",
-    ];
+    /// <summary>Gets JSON's words.</summary>
+    private static Gen<string> Words { get; } = Gen.OneOf("null", "true", "false");
 
-    /// <summary>Gets one of the single values.</summary>
-    private static Gen<string> Scalars { get; } = Gen.Int[0, Single.Length - 1].Select(static index => Single[index]);
+    /// <summary>Gets numbers: small ones, any one, ones at the ends of the number types, long ones and ones with exponents.</summary>
+    private static Gen<string> Numbers { get; } = Gen.OneOf(
+        Gen.Int[-Near, MostDigits].Select(static value => value.ToString(CultureInfo.InvariantCulture)),
+        Gen.Long.Select(static value => value.ToString(CultureInfo.InvariantCulture)),
+        Gen.Double.Select(static value => value.ToString("R", CultureInfo.InvariantCulture)),
+        Gen.Select(Gen.OneOf((decimal)int.MinValue, int.MaxValue, uint.MaxValue, long.MaxValue), Gen.Int[-Near, Near], static (end, step) => (end + step).ToString(CultureInfo.InvariantCulture)),
+        Gen.Char['1', '9'].Array[1, MostDigits].Select(static digits => new string(digits)),
+        Gen.Select(Gen.Int[1, Near], Gen.OneOf("e", "E"), Gen.Int[0, MostExponent], static (first, mark, power) => string.Create(CultureInfo.InvariantCulture, $"{first}{mark}{power}")));
+
+    /// <summary>Gets text: any, words some types take, colours, dates and times, right and wrong.</summary>
+    private static Gen<string> Texts { get; } = Gen.OneOf(
+            Gen.String,
+            Gen.OneOf("hi", "wide", "Plain", "Wide", string.Empty),
+            Gen.Select(Gen.Bool, Gen.String[Gen.Char["0123456789abcdefABCDEFG/:@`"], FewestShades, MostShades], static (marked, shades) => marked ? $"#{shades}" : shades),
+            Gen.Select(Gen.Int[0, MostExponent + MostExponent + MostExponent], Gen.Int[0, MostDigits], Gen.Int[0, MostDigits + MostDigits], static (year, month, day) =>
+                string.Create(CultureInfo.InvariantCulture, $"{year + MostExponent:0000}-{month:00}-{day:00}")),
+            Gen.Select(Gen.Int[0, MostExponent], Gen.Int[0, MostDigits], Gen.Int[0, MostDigits], static (year, month, day) => string.Create(CultureInfo.InvariantCulture, $"{year}-{month}-{day}")),
+            Gen.Select(Gen.Int[0, MostDigits + MostDigits], Gen.Int[0, MostExponent], static (hour, minute) => string.Create(CultureInfo.InvariantCulture, $"{hour:00}:{minute:00}")))
+        .Select(static value => JsonSerializer.Serialize(value, ValueJson.Default.String));
+
+    /// <summary>Gets one value that is not an array or an object.</summary>
+    private static Gen<string> Scalars { get; } = Gen.OneOf(Words, Numbers, Texts, Gen.OneOf("{}", "[]"));
 
     /// <summary>Gets values, up to two levels of arrays and tree items.</summary>
     private static Gen<string> Values { get; } = Gen.Recursive<string>(static (depth, self) => depth > 1
@@ -120,21 +119,13 @@ public sealed class ValueReaderFuzzTests
         var checkedCases = 0;
         var compilation = GeneratorRun.Compile(Holder);
         var symbols = KnownSymbols.From(compilation)!;
-        foreach (var field in Fields)
-        {
-            foreach (var value in Single)
-            {
-                await Assert.That(WritesOrReports(compilation, symbols, field, value)).IsTrue();
-            }
-        }
-
         Gen.Select(Gen.Int[0, Fields.Length - 1], Values).Sample(
             (index, json) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 return WritesOrReports(compilation, symbols, Fields[index], json);
             },
-            iter: FuzzCounts.Iterations);
+            iter: FuzzCounts.Iterations * Rounds);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
@@ -162,4 +153,8 @@ public sealed class ValueReaderFuzzTests
         var errors = compilation.AddSyntaxTrees(use).GetSemanticModel(use).GetDiagnostics().Where(static problem => problem.Severity == DiagnosticSeverity.Error);
         return problems.Count == 0 && !errors.Any();
     }
+
+    /// <summary>Writes generated text as JSON.</summary>
+    [JsonSerializable(typeof(string))]
+    private sealed partial class ValueJson : JsonSerializerContext;
 }
