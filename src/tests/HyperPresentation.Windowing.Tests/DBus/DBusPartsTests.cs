@@ -21,6 +21,9 @@ public sealed class DBusPartsTests
     /// <summary>The longest socket path generated; Linux allows 107 bytes.</summary>
     private const int LongestPath = 60;
 
+    /// <summary>The letter a path too long for a socket is made of.</summary>
+    private const char FillLetter = 'x';
+
     /// <summary>A serial for the waiting calls.</summary>
     private const uint SomeSerial = 3;
 
@@ -61,14 +64,16 @@ public sealed class DBusPartsTests
     }
 
     /// <summary>
-    /// Verifies the sockets an address names, in order, passing over the transports and keys the client cannot use. An abstract name
-    /// shows with <c>@</c> in place of the zero byte that starts it.
+    /// Verifies the sockets an address names, in order, passing over the transports and keys the client cannot use, and paths that no
+    /// socket can have. An abstract name shows with <c>@</c> in place of the zero byte that starts it.
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task EndPoints_ReadEveryUnixSocket()
     {
-        var found = DBusAddress.EndPoints("tcp:host=localhost,port=1; unix:guid=1,path=/run/a%20b ;unix:abstract=/tmp/dbus-x;unix:tmpdir=/tmp;unix:flag;;");
+        var found = DBusAddress.EndPoints(
+            "tcp:host=localhost,port=1; unix:guid=1,path=/run/a%20b ;unix:abstract=/tmp/dbus-x;unix:tmpdir=/tmp;unix:flag;"
+            + $"unix:path=;unix:path=/{new string(FillLetter, LongestPath * LongestPath)};;");
 
         await Assert.That(found.Select(static endPoint => endPoint.ToString()).ToArray()).IsEquivalentTo(["/run/a b", "@/tmp/dbus-x"]);
     }

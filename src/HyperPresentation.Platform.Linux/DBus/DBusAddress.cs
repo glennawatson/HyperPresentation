@@ -68,16 +68,31 @@ public static class DBusAddress
             var value = equals < 0 ? string.Empty : Uri.UnescapeDataString(pair[(equals + 1)..]);
             if (key == PathKey)
             {
-                return new(value);
+                return Socket(value);
             }
 
             if (key == AbstractKey)
             {
                 // A leading zero byte makes the name abstract, outside the file system.
-                return new('\0' + value);
+                return Socket('\0' + value);
             }
         }
 
         return null;
+    }
+
+    /// <summary>Gets the socket at a path.</summary>
+    /// <param name="path">The path.</param>
+    /// <returns>The socket, or <see langword="null"/> when the path is empty or longer than a socket's path can be.</returns>
+    private static UnixDomainSocketEndPoint? Socket(string path)
+    {
+        try
+        {
+            return new(path);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return null;
+        }
     }
 }
