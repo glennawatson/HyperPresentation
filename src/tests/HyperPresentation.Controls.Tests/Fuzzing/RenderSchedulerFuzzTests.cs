@@ -116,7 +116,9 @@ public sealed class RenderSchedulerFuzzTests
         var stage = new Stage([source], [new()], cancelled.Token);
         var request = stage.Ask(new(0, column, 0)) with { CancellationToken = cancelled.Token };
         _ = scheduler.Request(request);
-        if (!await Condition.MetAsync(() => source.Prepares == 1))
+
+        // A page that becomes ready before it is listened for would be lost, so wait until it is.
+        if (!await Condition.MetAsync(() => first.HasObservers))
         {
             return false;
         }

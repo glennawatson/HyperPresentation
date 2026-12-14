@@ -110,6 +110,33 @@ public sealed class RepeatedChangeFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>Verifies a grid lays its shown children out below each other, row by row, passing over hidden ones.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyHiddenGridChildren_ArePassedOver()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Int[1, Few], Gen.Bool.Array[1, MostChanges]).Sample(
+            (columns, shown) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var grid = new Grid { Columns = columns };
+                var cells = shown.Select(static visible => new Button { Text = "A", IsVisible = visible }).ToArray();
+                foreach (var cell in cells)
+                {
+                    grid.Add(cell);
+                }
+
+                using var driver = new ElementDriver(grid);
+                var placed = cells.Where(static cell => cell.IsVisible).ToArray();
+                return placed.Select((cell, index) => index < columns || cell.Bounds.Y > placed[index - columns].Bounds.Y).All(static below => below);
+            },
+            iter: FuzzCounts.CostlyIterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
     /// <summary>Verifies a bar, a score and a shown area change only when they may and only to something new.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

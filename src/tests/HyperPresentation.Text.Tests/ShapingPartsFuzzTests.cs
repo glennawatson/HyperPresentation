@@ -216,6 +216,34 @@ public sealed class ShapingPartsFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>Verifies forms are assigned only when there is room for each, and a table too short for a header has no substitution.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyRoomAndTable_AreCheckedBeforeUse()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Int[0, FewTags].Array[0, FewTags], Gen.Int[0, FewTags], Gen.Byte.Array[0, HeaderLength + HeaderLength]).Sample(
+            (codes, room, table) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var vertical = new VerticalForms(table, ReadOnlyMemory<byte>.Empty);
+                var masks = new uint[room];
+                try
+                {
+                    ArabicJoining.AssignForms(codes, masks);
+                    return room >= codes.Length && vertical.IsPresent == new OtLayoutTable(table).IsPresent;
+                }
+                catch (ArgumentException)
+                {
+                    return room < codes.Length;
+                }
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
     /// <summary>Verifies any bytes read as a layout table or a coverage give an answer or fail as a bad font.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

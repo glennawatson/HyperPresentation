@@ -253,6 +253,36 @@ public sealed class X11SessionFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
 
+    /// <summary>Verifies frames of any size, empty ones included, are put on a window or passed over.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyFrameSize_IsPresentedOrPassedOver()
+    {
+        using var probe = await X11WindowHarness.StartAsync();
+        var checkedCases = 0;
+        var side = Gen.OneOf(Gen.Const(0), Gen.Int[1, Near]);
+        using var window = new X11Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), null, probe.Name);
+        window.Show();
+        Gen.Select(side, side, Gen.UInt).Sample(
+            (width, height, color) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                window.Backend.Resize(new(width, height));
+                using (var pass = window.Backend.BeginFrame())
+                {
+                    pass.Clear(color);
+                }
+
+                window.PumpEvents(0);
+                return window.NativeHandle != 0;
+            },
+            iter: FuzzCounts.CostlyIterations,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
     /// <summary>Verifies any session of events from other programs and calls from the app runs without failing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

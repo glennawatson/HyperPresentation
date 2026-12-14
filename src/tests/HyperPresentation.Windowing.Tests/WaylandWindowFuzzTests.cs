@@ -145,13 +145,23 @@ public sealed class WaylandWindowFuzzTests
 
         var checkedCases = 0;
         var preference = Gen.OneOf(RenderBackendPreference.Cpu, RenderBackendPreference.Vulkan);
-        Gen.Select(preference, Gen.Enum<FakeDmabufAnswer>(), Gen.Bool, Steps).Sample(
-            (backend, answer, linear, step) =>
+        Gen.Select(preference, Gen.Shuffle(Enum.GetValues<FakeDmabufAnswer>()), Gen.Bool, Steps).Sample(
+            (backend, answers, linear, step) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
-                return DrawAroundALostSession(new() { HasDmabuf = true, DmabufAnswer = answer, DmabufLinear = linear }, backend, step);
+
+                // Every answer is given in each case, in a generated order, so that none is left to chance.
+                foreach (var answer in answers)
+                {
+                    if (!DrawAroundALostSession(new() { HasDmabuf = true, DmabufAnswer = answer, DmabufLinear = linear }, backend, step))
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
             },
-            iter: FuzzCounts.Common + FuzzCounts.Common,
+            iter: FuzzCounts.Common,
             threads: 1);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
