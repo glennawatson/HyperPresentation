@@ -33,6 +33,11 @@ public static unsafe class CommonItemDialog
     {
         ArgumentNullException.ThrowIfNull(request);
         var (folder, saveName, multiple, directories, title) = request;
+
+        // A save dialog names one file: Windows refuses it the options for several files or for folders.
+        var opens = saveName is null;
+        multiple &= opens;
+        directories &= opens;
         const uint apartmentThreaded = 2;
         const int cancelled = unchecked((int)0x800704C7);
         var cls = saveName is null ? new Guid("DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7") : new Guid("C0B4E2F3-BA21-4773-8DBA-335EC946EB8B");

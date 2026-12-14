@@ -140,6 +140,24 @@ public sealed class Win32DialogTests
         await Assert.That(results.Single()).IsEquivalentTo([Path.Combine(folder.Path, SaveName)]);
     }
 
+    /// <summary>Verifies that a save dialog asked for several files or for folders still names one file.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SaveDialog_IgnoresSeveralFilesAndFolders()
+    {
+        if (!CanRun())
+        {
+            return;
+        }
+
+        using var folder = new TemporaryFolder();
+        var request = new FilePickerRequest(folder.Path, SaveName, true, true, FileTitle);
+
+        var results = await RunDialogAsync(window => window.PickPaths(request), PressOk);
+
+        await Assert.That(results.Single()).IsEquivalentTo([Path.Combine(folder.Path, SaveName)]);
+    }
+
     /// <summary>Verifies that an open dialog gives the file typed into it, one file at a time and several at once, and that a folder dialog gives a folder.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

@@ -43,10 +43,13 @@ public sealed class Win32DialogFuzzTests
     /// <summary>The alpha of a chosen colour.</summary>
     private const uint Opaque = 0xFF000000;
 
-    /// <summary>The buttons each set of a message box has, with what pressing each answers.</summary>
+    /// <summary>
+    /// The buttons each set of a message box has, with what pressing each answers. A box with only an OK button numbers it as
+    /// Cancel, so that Escape presses it.
+    /// </summary>
     private static readonly Answer[][] Answers =
     [
-        [new((int)Win32DialogDriver.Ok, MessageResult.Ok)],
+        [new((int)Win32DialogDriver.Cancel, MessageResult.Ok)],
         [new((int)Win32DialogDriver.Ok, MessageResult.Ok), new((int)Win32DialogDriver.Cancel, MessageResult.Cancel)],
         [new((int)Win32DialogDriver.Yes, MessageResult.Yes), new((int)Win32DialogDriver.No, MessageResult.No)],
         [new((int)Win32DialogDriver.Yes, MessageResult.Yes), new((int)Win32DialogDriver.No, MessageResult.No), new((int)Win32DialogDriver.Cancel, MessageResult.Cancel)],
@@ -138,7 +141,7 @@ public sealed class Win32DialogFuzzTests
                 missing ? Path.Combine(folder.Path, "missing") : folder.Path,
                 saveName,
                 multiple,
-                directories && saveName is null,
+                directories,
                 title!) { Filters = filters });
         var checkedCases = 0;
         await Gen.Select(requests, Gen.Bool).SampleAsync(
