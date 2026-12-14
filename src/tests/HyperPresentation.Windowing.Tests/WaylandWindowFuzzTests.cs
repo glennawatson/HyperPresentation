@@ -34,6 +34,9 @@ public sealed class WaylandWindowFuzzTests
     /// <summary>The largest output scale.</summary>
     private const int MostScale = 3;
 
+    /// <summary>Every seat capability: a pointer, a keyboard and touch.</summary>
+    private const uint AllCapabilities = 7;
+
     /// <summary>The most frames handed to the window, one more than it takes.</summary>
     private const int MostFrames = 5;
 
@@ -182,6 +185,38 @@ public sealed class WaylandWindowFuzzTests
                     _ = harness.Flush();
                     using var pass = harness.Window.Backend.BeginFrame();
                     pass.Clear((uint)scale);
+                }
+
+                return harness.Flush();
+            },
+            iter: FuzzCounts.Common + FuzzCounts.Common,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
+    /// <summary>Verifies the seat may offer, take away and offer again the pointer and keyboard in any order.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnySeatCapabilities_AreTakenOnce()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Skip.Test(LinuxOnly);
+        }
+
+        var checkedCases = 0;
+        Gen.UInt[0, AllCapabilities].Array[1, MostScale].Sample(
+            offered =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var harness = WaylandWindowHarness.Start(new() { HasSeat = true });
+                uint[] sent = [.. offered, AllCapabilities, 0, AllCapabilities];
+                foreach (var capabilities in sent)
+                {
+                    harness.Compositor.SendCapabilities(capabilities);
+                    _ = harness.Flush();
                 }
 
                 return harness.Flush();

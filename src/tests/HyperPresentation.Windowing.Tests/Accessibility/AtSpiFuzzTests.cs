@@ -175,7 +175,12 @@ public sealed class AtSpiFuzzTests
                 OfferEverything(tree, elements.Length);
                 for (var element = 0; element <= elements.Length; element++)
                 {
-                    await AskEverything(harness, AtSpiPaths.For(ScriptedAccessibleTree.ApplicationId + element, tree.RootId), step);
+                    var path = AtSpiPaths.For(ScriptedAccessibleTree.ApplicationId + element, tree.RootId);
+                    await AskEverything(harness, path, step);
+
+                    // A child, a line and a place before the first and at the first, whatever the step's numbers are.
+                    await AskEverything(harness, path, step with { Values = [-1, -1, -1, -1] });
+                    await AskEverything(harness, path, step with { Values = [0, 0, 0, 0] });
                 }
 
                 return true;

@@ -6,6 +6,7 @@ using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Theming;
+using HyperPresentation.Core.Layout;
 using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
@@ -33,6 +34,15 @@ public sealed class PaintHelperFuzzTests
 
     /// <summary>The most ticks along a slider.</summary>
     private const int MostSteps = 5;
+
+    /// <summary>The places along a slider a value is picked from.</summary>
+    private const int Shares = 8;
+
+    /// <summary>The handle number that means neither handle.</summary>
+    private const int NoHandle = -1;
+
+    /// <summary>The hint of a shortcut field.</summary>
+    private const string Hint = "Press a shortcut";
 
     /// <summary>Verifies any colour's alpha is its top byte.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -88,6 +98,41 @@ public sealed class PaintHelperFuzzTests
                 }
 
                 return ElementTokens.BackdropOf(look, leaf) == expected;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies a point over both handles of a range slider takes the one the keyboard is on, and no hint is empty text.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyRangePoint_TakesTheHandleUnderIt()
+    {
+        var checkedCases = 0;
+        var share = Gen.Int[0, Shares].Select(static value => value / (double)Shares);
+        Gen.Select(share, share, Gen.Bool, Gen.Int[0, Side], Gen.Bool).Sample(
+            (lower, upper, upperActive, x, hinted) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var frame = new CpuFrame(Side, Side);
+                var look = TestLook.For(frame.Shapes);
+                var content = new RangeSliderContent(Math.Min(lower, upper), Math.Max(lower, upper), upperActive, NoHandle, 0);
+                LayoutRect bounds = new(0, 0, Side, Side);
+
+                // Both handles at one end say whether the point is on that end.
+                var onLower = RangeSliderPainter.HandleAt(look, bounds, content with { Upper = content.Lower }, x) != NoHandle;
+                var onUpper = RangeSliderPainter.HandleAt(look, bounds, content with { Lower = content.Upper }, x) != NoHandle;
+                var expected = onLower ? 0 : NoHandle;
+                if (onUpper && (!onLower || upperActive))
+                {
+                    expected = 1;
+                }
+
+                var hint = hinted ? Hint : string.Empty;
+                var field = new ShortcutField { Placeholder = hinted ? Hint : null! };
+                return RangeSliderPainter.HandleAt(look, bounds, content, x) == expected && field.Placeholder == hint;
             },
             iter: FuzzCounts.Iterations);
 

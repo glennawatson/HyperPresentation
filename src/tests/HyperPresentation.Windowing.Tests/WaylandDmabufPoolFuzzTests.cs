@@ -37,6 +37,12 @@ public sealed class WaylandDmabufPoolFuzzTests
     [Category("Fuzz")]
     public async Task AnyRunOfFrameSets_KeepsOnlyTheNewest()
     {
+        if (!OperatingSystem.IsLinux())
+        {
+            Skip.Test("Wayland is on Linux.");
+            return;
+        }
+
         var checkedCases = 0;
         var sets = Gen.Select(Gen.Int[0, MostFrames], Gen.Bool, static (count, pumped) => new FrameSet(count, pumped)).Array[1, MostSets];
         Gen.Select(Gen.Bool, sets).Sample(

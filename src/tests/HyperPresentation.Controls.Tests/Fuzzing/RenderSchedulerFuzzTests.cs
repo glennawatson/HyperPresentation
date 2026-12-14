@@ -7,6 +7,9 @@ using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Rendering;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Testing;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -28,6 +31,28 @@ public sealed class RenderSchedulerFuzzTests
     /// <summary>The ways a render ends.</summary>
     private const int Endings = 8;
 
+    /// <summary>The beats a render is watched for before it counts as not coming.</summary>
+    private const int QuietBeats = 20;
+
+    /// <summary>What happens as a page becomes ready.</summary>
+    private enum Change
+    {
+        /// <summary>Nothing happens.</summary>
+        None = 0,
+
+        /// <summary>The request is cancelled.</summary>
+        Cancel = 1,
+
+        /// <summary>The scheduler stops.</summary>
+        Stop = 2,
+
+        /// <summary>The document changes.</summary>
+        Invalidate = 3,
+
+        /// <summary>The document changes and the tile is asked for again.</summary>
+        AskAgain = 4,
+    }
+
     /// <summary>Verifies that whatever is asked for, taken back or closed while a tile renders, the scheduler comes to rest.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -45,6 +70,95 @@ public sealed class RenderSchedulerFuzzTests
             iter: FuzzCounts.CostlyIterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>
+    /// Verifies a page that becomes ready renders only while its tile is still wanted: not as its request is cancelled or the
+    /// scheduler stops, and not once its document has changed, whether or not the tile was asked for again.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyPage_ReadyAroundAChange_RendersOnlyWhenStillWanted()
+    {
+        var checkedCases = 0;
+        await Gen.Select(Gen.Int[0, (int)Change.AskAgain], Gen.Int[0, Columns - 1]).SampleAsync(
+            async (change, column) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                return await ReadyAround((Change)change, column);
+            },
+            iter: FuzzCounts.CostlyIterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Makes a page ready around a change and watches whether its tile renders.</summary>
+    /// <param name="change">What happens as the page becomes ready.</param>
+    /// <param name="column">The tile's column.</param>
+    /// <returns><see langword="true"/> when the tile rendered only if it was still wanted.</returns>
+    private static async Task<bool> ReadyAround(Change change, int column)
+    {
+        using var source = new ScriptedSource(Columns);
+        var first = new Signal<RxVoid>();
+
+        // The page asked for again after a change is still not ready; a page asked for again as ready says so.
+        var waits = change == Change.AskAgain ? 1 + 1 : 1;
+        source.Preparing = _ => source.Prepares switch
+        {
+            1 => first,
+            var made when made <= waits => new Signal<RxVoid>(),
+            _ => Signal.Return(RxVoid.Default),
+        };
+        using var cancelled = new CancellationTokenSource();
+        var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        using var stopping = new SingleDisposable(scheduler);
+        var stage = new Stage([source], [new()], cancelled.Token);
+        var request = stage.Ask(new(0, column, 0)) with { CancellationToken = cancelled.Token };
+        _ = scheduler.Request(request);
+        if (!await Condition.MetAsync(() => source.Prepares == 1))
+        {
+            return false;
+        }
+
+        // Registered after the scheduler's own, so it runs before them as the token is cancelled.
+        var token = change == Change.Stop ? scheduler.ShutdownToken : cancelled.Token;
+        await using var ready = token.UnsafeRegister(static state => ((Signal<RxVoid>)state!).OnNext(RxVoid.Default), first);
+        switch (change)
+        {
+            case Change.Cancel:
+            {
+                await cancelled.CancelAsync();
+                break;
+            }
+
+            case Change.Stop:
+            {
+                scheduler.Dispose();
+                break;
+            }
+
+            default:
+            {
+                if (change != Change.None)
+                {
+                    scheduler.Invalidate(source.Id);
+                }
+
+                if (change == Change.AskAgain)
+                {
+                    _ = scheduler.Request(request);
+                    _ = await Condition.MetAsync(() => source.Prepares == waits);
+                }
+
+                first.OnNext(RxVoid.Default);
+                break;
+            }
+        }
+
+        return change == Change.None
+            ? await Condition.MetAsync(() => source.Renders > 0)
+            : !await Condition.HeldWithinAsync(() => source.Renders > 0, QuietBeats);
     }
 
     /// <summary>Holds the first render, takes the steps, lets the render end and drains the scheduler.</summary>
