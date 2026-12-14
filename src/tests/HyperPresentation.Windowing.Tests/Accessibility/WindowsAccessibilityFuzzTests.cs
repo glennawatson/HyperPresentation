@@ -262,9 +262,9 @@ public sealed class WindowsAccessibilityFuzzTests
 
                 case Call.Listening:
                 {
+                    var flag = WindowsAccessibilityServer.IsScreenReaderFlagSet();
                     var listening = _bridge.IsAssistiveTechnologyActive;
-                    return listening == WindowsAccessibilityServer.IsAssistiveTechnologyListening()
-                        && (listening || !WindowsAccessibilityServer.IsScreenReaderFlagSet());
+                    return listening == WindowsAccessibilityServer.IsAssistiveTechnologyListening() && (listening || !flag);
                 }
 
                 case Call.Close:

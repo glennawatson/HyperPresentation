@@ -193,7 +193,7 @@ public sealed class UiaFuzzTests
         element.GetProviderOptions(out var options);
         var matched = options == ProviderOptions.ServerSideProvider && !unknown.Equals((object)call.Text);
         unknown.Free();
-        foreach (var pattern in Enum.GetValues<UiaPatternId>().Select(static known => (int)known).Append(call.Second))
+        foreach (var pattern in Enum.GetValues<UiaPatternId>().Select(static known => (int)known).Append(call.Second).Append((int)UiaPatternId.Invoke + (call.First % Numbers)))
         {
             var offered = UiaPatterns.Offers(pattern, element.Node);
             var provider = element.GetPatternProvider(pattern);
@@ -203,6 +203,15 @@ public sealed class UiaFuzzTests
             }
 
             matched &= offered == (provider != 0);
+
+            // Asked straight, without the check that the element offers it, a pattern that does not exist gives nothing.
+            var asked = element.ProviderOf(pattern);
+            if (asked != 0)
+            {
+                _ = Marshal.Release(asked);
+            }
+
+            matched &= asked != 0 || !offered;
         }
 
         return matched;
@@ -362,7 +371,9 @@ public sealed class UiaFuzzTests
     private static AccessibleChange Change(ScriptedUiaTree tree, Call call)
     {
         var kinds = Enum.GetValues<AccessibleChangeKind>();
-        var kind = kinds[Math.Abs(call.First) % kinds.Length];
+
+        // One number past the last kind stands for a change nothing is known about.
+        var kind = (AccessibleChangeKind)(Math.Abs(call.First) % (kinds.Length + 1));
 
         // Raising an event for an element that exists calls into Windows, so elsewhere the element named is gone or broken.
         var id = Reachable(tree, call.Id, ScriptedUiaTree.MissingId);

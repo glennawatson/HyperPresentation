@@ -40,6 +40,9 @@ public sealed class Direct3DRefusalFuzzTests
     /// <summary>The frames with many draws.</summary>
     private const int ManyRuns = 4;
 
+    /// <summary>The window handles tried.</summary>
+    private const int Windows = 40;
+
     /// <summary>A window handle no window has.</summary>
     private const int NoSuchWindow = 0x0BAD;
 
@@ -58,26 +61,28 @@ public sealed class Direct3DRefusalFuzzTests
             return;
         }
 
+        using var real = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
+        var shown = Win32DialogDriver.CanShowDialogs ? (nint)real.WindowHandle : 0;
         var checkedCases = 0;
-        Gen.Select(Gen.Int[1, NoSuchWindow], Gen.Int[0, (int)RenderBackendPreference.Vulkan], Gen.Int[UnknownDriver, int.MaxValue]).Sample(
-            (window, preference, driver) =>
+        Gen.Select(Gen.Int[1, NoSuchWindow], Gen.Int[0, (int)RenderBackendPreference.Vulkan], Gen.Int[UnknownDriver, int.MaxValue], Gen.Bool).Sample(
+            (window, preference, driver, existing) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
-                var handle = -(nint)window;
+                var handle = existing && shown != 0 ? shown : -(nint)window;
                 using var chosen = Win32GpuBackends.Start((RenderBackendPreference)preference, handle);
                 using var device = new Direct3DDevice(0);
                 using var newer = new Direct3D12Device(0);
-                return chosen is null
-                    && !device.HasWindow
+                return !device.HasWindow
                     && !newer.HasWindow
-                    && Refused(() => new Direct3DDevice(handle).Dispose())
-                    && Refused(() => new Direct3D12Device(handle).Dispose())
-                    && !device.TryCreate(0, (uint)driver);
+                    && !device.TryCreate(0, (uint)driver)
+                    && (handle == shown ? chosen is not null : chosen is null
+                        && Refused(() => new Direct3DDevice(handle).Dispose())
+                        && Refused(() => new Direct3D12Device(handle).Dispose()));
             },
-            iter: FuzzCounts.Rare,
+            iter: Windows,
             threads: 1);
 
-        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Rare);
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(Windows);
     }
 
     /// <summary>Any call on a backend answers as documented, before and after disposal.</summary>
