@@ -32,6 +32,9 @@ public sealed class NativeInputFuzzTests
     /// <summary>The key codes an XKB map holds.</summary>
     private const uint KeyCodes = 256;
 
+    /// <summary>The most declarations in one section of a generated keymap.</summary>
+    private const int MostFragments = 6;
+
     /// <summary>The largest length word that fits a generated body, so most lengths are usable.</summary>
     private const int FittingLength = MostBody / 2;
 
@@ -46,6 +49,44 @@ public sealed class NativeInputFuzzTests
 
     /// <summary>The mark of a null string.</summary>
     private const string NullText = "null";
+
+    /// <summary>Key code declarations, some well formed and some not.</summary>
+    private static readonly string[] KeyFragments =
+    [
+        "<AD01> = 24;",
+        "<AD06> = 29;",
+        "<KP1> = 87;",
+        "<FAR> = 9999;",
+        "<NEG> = x;",
+        "<NONE> 3;",
+        "alias <AC12> = <AD01>;",
+        "alias <AC13> = <MISSING>;",
+        "alias <AC14> <AD01>;",
+        "alias",
+        "minimum = 8;",
+        ";",
+        "}",
+    ];
+
+    /// <summary>Symbol declarations, some well formed and some not.</summary>
+    private static readonly string[] SymbolFragments =
+    [
+        "key <AD01> { [ q, Q, at, Greek_OMEGA ] };",
+        "key <AC12> { [ { a, b }, 0x1000041, 0xzz, NoSuchSymbolAtAll ] };",
+        "key <AD06> { type= \"ALPHABETIC\", symbols[Group1]= [ z, Z ], symbols[Group2]= [ Cyrillic_en, Cyrillic_EN ] };",
+        "key <KP1> { actions[Group1]= [ NoAction() ], [ KP_End, KP_1 ] };",
+        "key <KP1> { type[Group1]= \"TWO_LEVEL\", symbols[Group9]= [ a ], symbols= [ b ] };",
+        "key <AD01> { symbols[] = [ 1, 2, 3, 4, 5, 6, 7, 8, 9 ] };",
+        "key <FAR> { [ q ] };",
+        "key <MISSING> { [ q ], [ w ], [ e ], [ r ], [ t ] };",
+        "key <AD01> [ q ];",
+        "key <AD01> { [ VeryLongKeySymbolNameThatNoKeyboardEverHasButAMapCouldStillSayIt_AndThenSomeMoreOfIt ] };",
+        "name[group1]=\"German\";",
+        "key",
+        "symbols[",
+        ";",
+        "}",
+    ];
 
     /// <summary>What reading one argument does.</summary>
     private enum ArgumentRead
@@ -183,6 +224,41 @@ public sealed class NativeInputFuzzTests
             iter: FuzzCounts.CostlyIterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Verifies any arrangement of keymap declarations, well formed or not, is read and looked up without failing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task XkbKeymap_AnyDeclarations_AreReadOrRefused()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Skip.Test("Key symbol names are looked up in libX11, which is on Linux.");
+        }
+
+        var checkedCases = 0;
+        Gen.Select(Gen.OneOf(KeyFragments).Array[0, MostFragments], Gen.OneOf(SymbolFragments).Array[0, MostFragments], Gen.Int[0, KeyFragments.Length]).Sample(
+            (codes, symbols, cut) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var text = $"xkb_keymap {{ xkb_keycodes {(cut == 0 ? string.Empty : "{")} {string.Join(' ', codes)} }}; "
+                    + $"xkb_symbols {(cut == 1 ? string.Empty : "{")} {string.Join(' ', symbols)} }}; }};";
+                if (XkbKeymap.Parse(Encoding.UTF8.GetBytes(text)) is not { } map)
+                {
+                    return true;
+                }
+
+                for (uint code = 0; code < KeyCodes; code++)
+                {
+                    _ = map.Symbol(code, codes.Length % (1 + 1 + 1), symbols.Length % (1 + 1 + 1 + 1 + 1));
+                }
+
+                return map.Symbol(KeyCodes, 0, 0) == 0;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
     /// <summary>Reads arguments with the real reader.</summary>
