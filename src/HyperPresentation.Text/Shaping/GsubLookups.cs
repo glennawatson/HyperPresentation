@@ -199,7 +199,9 @@ public static class GsubLookups
         }
 
         var count = FontBytes.U16(table, sequence);
-        if (count > MaxSequence)
+
+        // A rule can apply again to the glyphs it has just made, which without a limit would never end.
+        if (count > MaxSequence || !run.CanGrow(count - 1))
         {
             return false;
         }

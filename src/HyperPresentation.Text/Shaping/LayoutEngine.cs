@@ -69,6 +69,24 @@ public sealed class LayoutEngine
     /// <summary>The lookup type of a GSUB reverse chaining contextual single substitution.</summary>
     private const int GsubReverseChaining = 8;
 
+    /// <summary>The glyphs a run may always grow to, so a short run has room for any real font.</summary>
+    private const int LeastGlyphRoom = 16_384;
+
+    /// <summary>The glyphs a long run may grow to for each glyph it started with.</summary>
+    private const int GlyphRoomPerGlyph = 64;
+
+    /// <summary>The nested lookups a run may always apply.</summary>
+    private const int LeastNested = 16_384;
+
+    /// <summary>The nested lookups a long run may apply for each glyph it started with.</summary>
+    private const int NestedPerGlyph = 1024;
+
+    /// <summary>The glyphs the run had when its first stage started.</summary>
+    private int _startGlyphs;
+
+    /// <summary>The nested lookups applied since the run began.</summary>
+    private long _nested;
+
     /// <summary>The lookup flags of the lookup being applied.</summary>
     private int _flags;
 
@@ -128,12 +146,19 @@ public sealed class LayoutEngine
         _flags = 0;
         _markSet = 0;
         _depth = 0;
+        _startGlyphs = 0;
+        _nested = 0;
     }
 
     /// <summary>Runs the lookups of a stage, each over the whole buffer.</summary>
     /// <param name="stage">The lookups, in lookup list order.</param>
     public void RunStage(LookupEntry[] stage)
     {
+        if (_startGlyphs == 0)
+        {
+            _startGlyphs = Buffer.Count;
+        }
+
         foreach (var entry in stage)
         {
             RunLookup(entry);
@@ -147,13 +172,16 @@ public sealed class LayoutEngine
     public bool ApplyNested(int lookup, int index)
     {
         var offset = Layout.LookupOffset(lookup);
-        if (offset < 0 || _depth >= MaxDepth || (uint)index >= (uint)Buffer.Count)
+
+        // A font whose rules call each other many times over would take practically forever, so the calls are counted.
+        if (offset < 0 || _depth >= MaxDepth || (uint)index >= (uint)Buffer.Count || _nested >= Math.Max(_startGlyphs * (long)NestedPerGlyph, LeastNested))
         {
             return false;
         }
 
         var savedFlags = _flags;
         var savedSet = _markSet;
+        _nested++;
         _depth++;
         try
         {
@@ -231,6 +259,11 @@ public sealed class LayoutEngine
 
         return glyphClass == MarkClass && SkipsMark(glyph.Glyph);
     }
+
+    /// <summary>Gets whether the run may grow by a number of glyphs.</summary>
+    /// <param name="added">The glyphs to add.</param>
+    /// <returns><see langword="false"/> when a font keeps making glyphs, as no real one does.</returns>
+    internal bool CanGrow(int added) => Buffer.Count + added <= Math.Max(_startGlyphs * (long)GlyphRoomPerGlyph, LeastGlyphRoom);
 
     /// <summary>Determines whether a mark glyph set or mark attachment class excludes a mark.</summary>
     /// <param name="glyph">The mark glyph.</param>
