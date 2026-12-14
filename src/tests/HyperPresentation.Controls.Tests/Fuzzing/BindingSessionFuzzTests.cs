@@ -69,6 +69,12 @@ public sealed class BindingSessionFuzzTests
                 return new(opened, opened);
             },
             new("Group", Side, Side));
+        using var refusing = new UiWindowGroup(static () => throw new InvalidOperationException("No display."), new("Refusing", Side, Side));
+        using var other = new FakeWindow(Side, Side);
+        using var otherUi = refusing.Attach(other, new Column(), new("Other", Side, Side), null);
+        _ = refusing.Open(new Label(), new SingleDisposable()).SubscribeSafe(static _ => { }, static _ => { });
+        other.WhenPumped = other.Close;
+        refusing.Run();
         using var window = new FakeWindow(Side, Side);
         using var stage = new Stage(combo);
         using var ui = grouped ? group.Attach(window, stage.Column, new("Main", Side, Side), null) : UiWindow.Attach(window, stage.Column, new("Main", Side, Side));
@@ -177,7 +183,8 @@ public sealed class BindingSessionFuzzTests
 
             default:
             {
-                _ = group.Open(new Label(), new SingleDisposable()).SubscribeSafe(static _ => { }, static _ => { });
+                IElement content = step.First % (1 + 1) == 0 ? new Label() : stage.Panel;
+                _ = group.Open(content, new SingleDisposable()).SubscribeSafe(static _ => { }, static _ => { });
                 break;
             }
         }
@@ -188,6 +195,9 @@ public sealed class BindingSessionFuzzTests
     {
         /// <summary>A changed item.</summary>
         private static readonly string[] _one = ["x"];
+
+        /// <summary>Two changed items.</summary>
+        private static readonly string[] _two = ["x", "y"];
 
         /// <summary>Another changed item.</summary>
         private static readonly string[] _other = ["y"];
@@ -225,13 +235,21 @@ public sealed class BindingSessionFuzzTests
             Column.Add(Panel);
             Column.Add(_button);
             Rows = ItemLists.Bind(_list, _sources, static item => item == "refused" ? null : item, static _ => { });
-            Views = new(Panel, static item => item.Length == 0 ? null : new(new Label { Text = item }, new SingleDisposable()), static _ => { });
+            Views = new(
+                Panel,
+                static item => item switch
+                {
+                    "" => null,
+                    "broken" => throw new InvalidOperationException("No view."),
+                    _ => new(new Label { Text = item }, new SingleDisposable()),
+                },
+                static _ => { });
             _bound.Add(Rows);
             _bound.Add(Views);
             _bound.Add(Rows.FollowSelection(_selected, static _ => { }));
             _bound.Add(Views.FollowSelection(_selected, static _ => { }, static _ => { }));
-            _bound.Add(_list is ListView ? Rows.FollowActivation(_commands, static _ => { }) : new SingleDisposable());
-            _bound.Add(_list is ListView ? Rows.FollowActivation(static _ => { }, static _ => { }) : new SingleDisposable());
+            Refusals.Allow(() => _bound.Add(Rows.FollowActivation(_commands, static _ => { })));
+            Refusals.Allow(() => _bound.Add(Rows.FollowActivation(static _ => { }, static _ => { })));
             _bound.Add(CommandBindings.Bind(_button, _button.Clicked, _commands, static value => value, static _ => { }));
             _bound.Add(CommandBindings.Bind(_button, _button.Clicked, _commands, _parameters, static _ => { }));
             _bound.Add(WindowTitles.Follow(Column, Titles, static _ => { }));
@@ -308,6 +326,7 @@ public sealed class BindingSessionFuzzTests
                 default:
                 {
                     Views.Apply(Strange(step));
+                    Alone(step, name);
                     break;
                 }
             }
@@ -404,6 +423,22 @@ public sealed class BindingSessionFuzzTests
             }
         }
 
+        /// <summary>Makes lists that follow nothing, changes them and lets them go.</summary>
+        /// <param name="step">The step.</param>
+        /// <param name="name">A name.</param>
+        private static void Alone(Step step, string? name)
+        {
+            using var panel = new Column();
+            using var views = new ItemViewList<string?>(panel, static item => item is null ? null : new(new Label(), new SingleDisposable()), static _ => { });
+            views.Reset([name, "one"]);
+            views.Select(name);
+            views.Apply(Strange(step));
+            using var box = new ListView();
+            using var rows = new ItemList<string>(box, static item => item);
+            rows.Reset([name, "one"]);
+            rows.Select(name);
+        }
+
         /// <summary>Makes a change that may not fit what is shown.</summary>
         /// <param name="step">The step.</param>
         /// <returns>The change.</returns>
@@ -412,7 +447,7 @@ public sealed class BindingSessionFuzzTests
             0 => new(NotifyCollectionChangedAction.Add, _one, step.First % (1 + 1) == 0 ? -1 : 0),
             1 => new(NotifyCollectionChangedAction.Remove, _one, step.First % (1 + 1) == 0 ? -1 : step.First),
             1 + 1 => new(NotifyCollectionChangedAction.Replace, _one, _other, step.First % (1 + 1) == 0 ? -1 : step.First),
-            1 + 1 + 1 => new(NotifyCollectionChangedAction.Move, _one, step.First, step.Second),
+            1 + 1 + 1 => new(NotifyCollectionChangedAction.Move, step.First % (1 + 1) == 0 ? _one : _two, (step.First % (1 + 1 + 1)) - 1, (step.Second % (1 + 1 + 1)) - 1),
             _ => new(NotifyCollectionChangedAction.Reset),
         };
     }
