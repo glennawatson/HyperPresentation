@@ -19,6 +19,9 @@ public sealed class KdeColorSchemeFuzzTests
     /// <summary>The luminance under which a window background makes a scheme dark, from the reader's documentation.</summary>
     private const double DarkLuminance = 0.5;
 
+    /// <summary>The longest colour text.</summary>
+    private const int MostColor = 14;
+
     /// <summary>The colour sets of a scheme, as KDE names their groups, in the order of the palette's sets.</summary>
     private static readonly string[] Sets = ["Window", "Button", "View", "Selection", "Tooltip", "Header", "Complementary"];
 
@@ -50,6 +53,25 @@ public sealed class KdeColorSchemeFuzzTests
 
         /// <summary><c>#aarrggbb</c>.</summary>
         HexWithAlpha = 3,
+    }
+
+    /// <summary>What state a file is in.</summary>
+    private enum FileState
+    {
+        /// <summary>No path is given.</summary>
+        Unnamed = 0,
+
+        /// <summary>There is no such file.</summary>
+        Missing = 1,
+
+        /// <summary>Another stream holds it.</summary>
+        Locked = 2,
+
+        /// <summary>Nobody may read it.</summary>
+        Forbidden = 3,
+
+        /// <summary>It can be read.</summary>
+        Readable = 4,
     }
 
     /// <summary>Gets a colour: mostly opaque, sometimes any, with transparent black on purpose.</summary>
@@ -98,6 +120,71 @@ public sealed class KdeColorSchemeFuzzTests
             iter: FuzzCounts.Iterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies any file, folder or colour text is either read or refused without a failure escaping.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyFileFolderOrColor_IsReadOrRefused()
+    {
+        var folder = Directory.CreateTempSubdirectory("kde-fuzz");
+        try
+        {
+            var checkedCases = 0;
+            var colors = Gen.OneOf(Gen.Char["# ,0123456789aAfFxg"].Array[0, MostColor], Gen.Const(Array.Empty<char>()));
+            var folders = Gen.OneOf(Gen.Const((string?)null), Gen.Const(string.Empty), Gen.Char["abc"].Array[1, MostColor].Select(static letters => new string(letters)));
+            Gen.Select(Gen.Enum<FileState>(), Gen.Byte.Array[0, MostBytes], colors, folders, folders).Sample(
+                (state, content, color, config, home) =>
+                {
+                    var index = Interlocked.Increment(ref checkedCases);
+                    var read = ReadsAs(Path.Combine(folder.FullName, index.ToString(CultureInfo.InvariantCulture)), state, content);
+                    var path = state == FileState.Unnamed && home is null ? KdeColorScheme.UserGlobalsPath() : KdeColorScheme.UserGlobalsPath(config, home);
+                    var parsed = KdeColorScheme.TryParseColor(Encoding.UTF8.GetBytes(color), out var argb);
+                    var expectedEmpty = !(state == FileState.Unnamed && home is null) && string.IsNullOrEmpty(config) && string.IsNullOrEmpty(home);
+                    return read && (path.Length == 0 || !expectedEmpty) && (parsed || argb == 0);
+                },
+                iter: FuzzCounts.Iterations);
+
+            await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
+    /// <summary>Puts a file into a state and checks it reads as that state allows.</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="state">The state.</param>
+    /// <param name="content">What it holds.</param>
+    /// <returns><see langword="true"/> when it read as it should.</returns>
+    private static bool ReadsAs(string path, FileState state, byte[] content)
+    {
+        if (state == FileState.Unnamed)
+        {
+            return !KdeColorScheme.TryReadFile(string.Empty, out _);
+        }
+
+        if (state == FileState.Missing)
+        {
+            return !KdeColorScheme.TryReadFile(path, out _);
+        }
+
+        File.WriteAllBytes(path, content);
+        if (state == FileState.Locked)
+        {
+            using var held = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            return !KdeColorScheme.TryReadFile(path, out _);
+        }
+
+        if (state == FileState.Forbidden && !OperatingSystem.IsWindows() && !Environment.IsPrivilegedProcess)
+        {
+            File.SetUnixFileMode(path, UnixFileMode.None);
+            return !KdeColorScheme.TryReadFile(path, out _);
+        }
+
+        return KdeColorScheme.TryReadFile(path, out var palette) && palette == KdeColorScheme.Read(content);
     }
 
     /// <summary>Writes a scheme file: the general group, then each entry in its set's group, with noise between them.</summary>
