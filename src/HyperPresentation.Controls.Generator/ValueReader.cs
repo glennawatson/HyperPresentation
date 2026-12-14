@@ -77,6 +77,12 @@ internal static class ValueReader
         return code;
     }
 
+    /// <summary>Gets whether a parsed floating point number can be written.</summary>
+    /// <param name="parsed">Whether it parsed; a compiler on .NET Framework fails here for a number too large for the type.</param>
+    /// <param name="number">The number; a newer compiler reads one too large for the type as infinity.</param>
+    /// <returns>Whether the type holds it.</returns>
+    internal static bool Fits(bool parsed, double number) => parsed && !double.IsInfinity(number);
+
     /// <summary>Gets the C# for a value as it streams, or <see langword="null"/>, reporting only a bad enum name.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="json">The stream, on the value's first token; left on its last.</param>
@@ -120,8 +126,8 @@ internal static class ValueReader
     /// <returns>The C#, or <see langword="null"/>.</returns>
     private static string? Number(string text, SpecialType type) => type switch
     {
-        SpecialType.System_Double when double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && !double.IsInfinity(number) => Real(text),
-        SpecialType.System_Single when float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && !float.IsInfinity(number) => $"{text}f",
+        SpecialType.System_Double when Fits(double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number), number) => Real(text),
+        SpecialType.System_Single when Fits(float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number), number) => $"{text}f",
         SpecialType.System_Decimal when decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _) => $"{text}m",
         SpecialType.System_Int32 when int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _) => text,
         SpecialType.System_Int64 when long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _) => text,

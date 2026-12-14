@@ -62,6 +62,9 @@ public sealed partial class ValueReaderFuzzTests
     /// <summary>How far from the end of a number type a value may land.</summary>
     private const int Near = 2;
 
+    /// <summary>The characters of a colour without alpha.</summary>
+    private const int RgbLength = 6;
+
     /// <summary>The fewest and most characters of a colour, near the six and eight that one has.</summary>
     private const int FewestShades = 4;
 
@@ -119,11 +122,22 @@ public sealed partial class ValueReaderFuzzTests
         var checkedCases = 0;
         var compilation = GeneratorRun.Compile(Holder);
         var symbols = KnownSymbols.From(compilation)!;
-        Gen.Select(Gen.Int[0, Fields.Length - 1], Values).Sample(
-            (index, json) =>
+
+        // Numbers too large for a floating point field and colours of the right length are rare by chance, so they are added.
+        var large = Gen.Select(
+            Gen.OneOf("D", "F", "M", "I", "L"),
+            Gen.OneOf("1e40", "-1e40", "1e400", "-1e400", "1.5", "99999999999999999999999999999999", "7"),
+            static (field, json) => new Written(Array.IndexOf(Fields, field), json));
+        var trees = Gen.Select(Gen.OneOf("\"a\"", "3"), Gen.Int[0, RgbLength]).Select(static node => new Written(
+            Array.IndexOf(Fields, "Node"),
+            $$"""{ "text": {{node.Item1}}, "children": [{{string.Join(", ", Enumerable.Repeat("\"b\"", node.Item2))}}] }"""));
+        var colors = Gen.String[Gen.Char["09afAF/:@`gG"], RgbLength, RgbLength].Select(static shades => new Written(Array.IndexOf(Fields, "U"), $"\"#{shades}\""));
+        var any = Gen.Select(Gen.Int[0, Fields.Length - 1], Values, static (field, json) => new Written(field, json));
+        Gen.Frequency((FuzzCounts.Common, any), (FuzzCounts.Rare, large), (FuzzCounts.Rare, colors), (FuzzCounts.Rare, trees)).Sample(
+            written =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
-                return WritesOrReports(compilation, symbols, Fields[index], json);
+                return WritesOrReports(compilation, symbols, Fields[written.Field], written.Json);
             },
             iter: FuzzCounts.Iterations * Rounds);
 
@@ -157,4 +171,9 @@ public sealed partial class ValueReaderFuzzTests
     /// <summary>Writes generated text as JSON.</summary>
     [JsonSerializable(typeof(string))]
     private sealed partial class ValueJson : JsonSerializerContext;
+
+    /// <summary>A value and the field it is written for.</summary>
+    /// <param name="Field">The field&apos;s index.</param>
+    /// <param name="Json">The value.</param>
+    private sealed record Written(int Field, string Json);
 }
