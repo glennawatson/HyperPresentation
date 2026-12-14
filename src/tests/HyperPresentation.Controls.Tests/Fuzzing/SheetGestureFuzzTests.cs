@@ -1,0 +1,269 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using CsCheck;
+using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Sheets;
+using HyperPresentation.Core.Input;
+using HyperPresentation.Testing;
+using HyperPresentation.Windowing.Rendering;
+using HyperPresentation.Windowing.Windows;
+
+namespace HyperPresentation.Controls.Tests.Fuzzing;
+
+/// <summary>Drags a sheet view's scroll bars and sheets, chooses spans, shows areas and reveals points, with an overlay or none.</summary>
+public sealed class SheetGestureFuzzTests
+{
+    /// <summary>The most steps in one run.</summary>
+    private const int MostSteps = 20;
+
+    /// <summary>The most sheets in a document.</summary>
+    private const int MostSheets = 7;
+
+    /// <summary>The largest side of a sheet in its units.</summary>
+    private const int LargestSide = 2000;
+
+    /// <summary>The kinds of step.</summary>
+    private const int Kinds = 13;
+
+    /// <summary>The largest number a step carries.</summary>
+    private const int Choices = 1000;
+
+    /// <summary>How far outside the view a point may land.</summary>
+    private const int Margin = 24;
+
+    /// <summary>The keys that move a sheet view.</summary>
+    private static readonly Key[] Keys =
+    [
+        Key.Up, Key.Down, Key.Left, Key.Right, Key.PageUp, Key.PageDown, Key.Space, Key.Home, Key.End, Key.Plus, Key.Minus, Key.Digit0, Key.Escape, Key.A,
+    ];
+
+    /// <summary>Gets a document's sheet sizes, often one shape repeated, sometimes very wide or tall.</summary>
+    private static Gen<SheetSize[]> Document { get; } =
+        Gen.Select(Gen.Int[0, LargestSide], Gen.Int[0, LargestSide], static (width, height) => new SheetSize(width, height)).Array[0, MostSheets];
+
+    /// <summary>Gets one step.</summary>
+    private static Gen<Step> Steps { get; } = Gen.Select(
+        Gen.Int[0, Kinds - 1],
+        Gen.Int[-Margin, SheetViewFixture.Side + Margin],
+        Gen.Int[-Margin, SheetViewFixture.Side + Margin],
+        Gen.Int[0, Choices],
+        static (kind, x, y, number) => new Step(kind, x, y, number));
+
+    /// <summary>Verifies any run of gestures keeps the view within its sheets and on one of them.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyGestures_KeepTheViewOnItsSheets()
+    {
+        var checkedCases = 0;
+        Gen.Select(Document, Steps.Array[1, MostSteps], Gen.Bool).Sample(
+            (sheets, steps, rendered) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                return Run(sheets, steps, rendered);
+            },
+            iter: FuzzCounts.CostlyIterations,
+            print: static run => $"sheets [{string.Join(", ", run.Item1)}] steps [{string.Join(", ", run.Item2)}] rendered {run.Item3}");
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Takes steps against a view of a document.</summary>
+    /// <param name="sheets">The sheet sizes.</param>
+    /// <param name="steps">The steps.</param>
+    /// <param name="rendered">Whether the view has a renderer.</param>
+    /// <returns><see langword="true"/> when the view stayed on a sheet it has.</returns>
+    private static bool Run(SheetSize[] sheets, Step[] steps, bool rendered)
+    {
+        using var fixture = new SheetViewFixture(0, rendered, new RecordingLogger());
+        using var source = new ScriptedSource(sheets.Length) { Sizes = sheets };
+        fixture.View.Source = source;
+        Draw(fixture);
+        var held = true;
+        foreach (var step in steps)
+        {
+            Refusals.Allow(() => Take(fixture, step));
+            Draw(fixture);
+            var view = fixture.View;
+            held &= view.Layout.Count == 0 || (view.CurrentSheet >= 0 && view.CurrentSheet < view.Layout.Count);
+        }
+
+        return held;
+    }
+
+    /// <summary>Lays the view out and draws it.</summary>
+    /// <param name="fixture">The view and its host.</param>
+    private static void Draw(SheetViewFixture fixture)
+    {
+        _ = ElementLayout.Update(fixture.Host);
+        fixture.Paint();
+    }
+
+    /// <summary>Takes one step: input, or something the app does.</summary>
+    /// <param name="fixture">The view and its host.</param>
+    /// <param name="step">The step.</param>
+    private static void Take(SheetViewFixture fixture, Step step)
+    {
+        var view = fixture.View;
+        var held = (KeyModifiers)(step.Number % Kinds);
+        switch (step.Kind)
+        {
+            case 0:
+            {
+                _ = fixture.Press(Keys[step.Number % Keys.Length], held);
+                break;
+            }
+
+            case 1:
+            {
+                _ = fixture.Down(step.X, step.Y);
+                break;
+            }
+
+            case 1 + 1:
+            {
+                _ = fixture.Move(step.X, step.Y);
+                break;
+            }
+
+            case 1 + 1 + 1:
+            {
+                _ = fixture.Up(step.X, step.Y);
+                break;
+            }
+
+            case 1 + 1 + 1 + 1:
+            {
+                var turn = ((step.Number % Kinds) - (Kinds / (1 + 1))) * WindowEvent.ScrollNotch;
+                _ = fixture.Send(WindowEventKind.Scrolled, step.X, step.Y, unchecked((uint)turn), held);
+                break;
+            }
+
+            case 1 + 1 + 1 + 1 + 1:
+            {
+                DragBar(fixture, step);
+                break;
+            }
+
+            case 1 + 1 + 1 + 1 + 1 + 1:
+            {
+                Disturb(fixture, view, step);
+                break;
+            }
+
+            default:
+            {
+                Ask(fixture, view, step);
+                break;
+            }
+        }
+    }
+
+    /// <summary>Presses on a scroll bar, drags and lets go.</summary>
+    /// <param name="fixture">The view and its host.</param>
+    /// <param name="step">The step, which chooses the bar and where along it.</param>
+    private static void DragBar(SheetViewFixture fixture, Step step)
+    {
+        var look = fixture.Host.Look;
+        var down = step.Number % (1 + 1) == 0;
+        var bar = down ? ElementSheets.BarDown(look, fixture.View) : ElementSheets.BarAcross(look, fixture.View);
+        var share = step.Number / (double)Choices;
+        var x = (int)(down ? bar.X + (bar.Width / (1 + 1)) : bar.X + (bar.Width * share));
+        var y = (int)(down ? bar.Y + (bar.Height * share) : bar.Y + (bar.Height / (1 + 1)));
+        _ = fixture.Down(x, y);
+        _ = fixture.Move(step.X, step.Y);
+        _ = fixture.Up(step.X, step.Y);
+    }
+
+    /// <summary>Sends other events, moves the clock, changes the look and leaves a scroll that is not a number.</summary>
+    /// <param name="fixture">The view and its host.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="step">The step.</param>
+    private static void Disturb(SheetViewFixture fixture, SheetView view, Step step)
+    {
+        var kind = (WindowEventKind)(step.Number % (Kinds - 1));
+        _ = fixture.Send(kind, step.X, step.Y, (uint)(step.Number % (1 + 1) == 0 ? PointerButtons.Right : PointerButtons.Left), KeyModifiers.None);
+        fixture.Host.Clock += step.Number / (double)Choices;
+        fixture.Host.Look = fixture.Host.Look with { ReduceMotion = step.X > 0 };
+        view.ScrollX = step.Number % Margin == 0 ? double.NaN : view.ScrollX;
+        view.ScrollY = step.Number % Margin == 0 ? double.PositiveInfinity : view.ScrollY;
+    }
+
+    /// <summary>Does what an app does with a view.</summary>
+    /// <param name="fixture">The view and its host.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="step">The step.</param>
+    private static void Ask(SheetViewFixture fixture, SheetView view, Step step)
+    {
+        var sheet = (step.Number % (MostSheets + (1 + 1))) - 1;
+        SheetArea area = new(sheet, step.X, step.Y, step.Number - (Choices / Kinds), step.Number);
+        switch (step.Kind)
+        {
+            case Kinds - 1:
+            {
+                view.ShownArea = area;
+                ElementSheets.FillWith(fixture.Host.Look, view, area);
+                break;
+            }
+
+            case Kinds - (1 + 1):
+            {
+                ElementSheets.Reveal(fixture.Host, view, new(sheet, step.X, step.Y));
+                _ = ElementSheets.PlaceOf(view, sheet);
+                _ = ElementSheets.PointAt(view, step.X, step.Y);
+                _ = ElementSheets.ScrollBy(view, step.X, step.Y);
+                break;
+            }
+
+            case Kinds - (1 + 1 + 1):
+            {
+                view.Overlay = step.Number % (1 + 1) == 0 ? new FuzzOverlay(step.X > 0) : null;
+                view.PointerMode = (SheetPointerMode)(step.Number % Kinds % (1 + 1));
+                break;
+            }
+
+            case Kinds - (1 + 1 + 1 + 1):
+            {
+                view.Arrangement = (SheetArrangement)(step.Number % (Kinds / (1 + 1 + 1)));
+                view.Fit = (SheetFit)(step.Number % (1 + 1 + 1));
+                break;
+            }
+
+            case Kinds - (1 + 1 + 1 + 1 + 1):
+            {
+                view.CurrentSheet = sheet;
+                view.ZoomTo(step.Number / (double)Margin);
+                break;
+            }
+
+            default:
+            {
+                view.Marks = [new(sheet, step.X, step.Y, step.Number, step.Number, SheetMarkKind.Current)];
+                view.PointerMode = SheetPointerMode.Choose;
+                break;
+            }
+        }
+    }
+
+    /// <summary>An overlay that draws nothing, and takes the pointer or leaves it.</summary>
+    /// <param name="takes">Whether it takes what it is offered.</param>
+    private sealed class FuzzOverlay(bool takes) : ISheetOverlay
+    {
+        /// <inheritdoc/>
+        public void Paint(IFramePass pass, in SheetPlace place)
+        {
+        }
+
+        /// <inheritdoc/>
+        public bool Handle(in WindowEvent windowEvent, in SheetPoint point) => takes;
+    }
+
+    /// <summary>One step.</summary>
+    /// <param name="Kind">What happens.</param>
+    /// <param name="X">The pointer's x.</param>
+    /// <param name="Y">The pointer's y.</param>
+    /// <param name="Number">A number it uses.</param>
+    private sealed record Step(int Kind, int X, int Y, int Number);
+}
