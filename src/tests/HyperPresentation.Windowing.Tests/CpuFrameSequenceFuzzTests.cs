@@ -57,6 +57,9 @@ public sealed class CpuFrameSequenceFuzzTests
     /// <summary>The opaque colour of the fills the see-through clear test draws.</summary>
     private const uint SeeThroughClearFill = 0xFF102030U;
 
+    /// <summary>The sides of the pictures, the last with see-through pixels.</summary>
+    private static readonly int[] Sides = [96, 40, 24];
+
     /// <summary>The kinds of draw.</summary>
     private enum Kind
     {
@@ -83,6 +86,9 @@ public sealed class CpuFrameSequenceFuzzTests
 
         /// <summary>Ends a kept group.</summary>
         EndKept = 7,
+
+        /// <summary>Draws a picture made for this draw and let go at once.</summary>
+        Passing = 8,
     }
 
     /// <summary>The changes one frame makes to the one before.</summary>
@@ -139,17 +145,29 @@ public sealed class CpuFrameSequenceFuzzTests
         Gen.OneOf(0.0, Half, Mostly, 1.0),
         static (kind, area, color, picture, opacity) => new Step(kind, area, color, picture, opacity));
 
+    /// <summary>Gets the draws of a first frame: any draws, all of them one kept group, or a large fill with pictures over it.</summary>
+    private static Gen<Step[]> FirstFrames { get; } = Gen.OneOf(
+        Steps.Array[0, MostDraws],
+        Steps.Array[0, MostDraws].Select(static draws => (Step[])
+            [new(Kind.BeginKept, default, 0, 0, 1), .. draws, new(Kind.EndKept, default, 0, 0, 1)]),
+        Gen.Select(Gen.Int[-1, 1], Steps.Array[1, Span], OverAFill));
+
+    /// <summary>Gets the draws frames change to: any draw, or now and then one that a kept group cannot hold.</summary>
+    private static Gen<Step> Changed { get; } = Gen.Frequency(
+        (FuzzCounts.Common, Steps),
+        (FuzzCounts.Rare, Gen.Select(Steps, Gen.OneOf(Kind.Clear, Kind.Fade, Kind.Passing), static (step, kind) => step with { Kind = kind })));
+
     /// <summary>Gets one frame's change.</summary>
     private static Gen<FrameEdit> Edits { get; } = Gen.Select(
         Gen.Frequency((FuzzCounts.Common, Gen.OneOf(Change.None, Change.Replace, Change.Insert, Change.Remove)), (FuzzCounts.Rare, Gen.Enum<Change>())),
         Gen.Int[0, MostDraws],
-        Steps,
+        Changed,
         static (change, at, step) => new FrameEdit(change, at, step));
 
     /// <summary>Gets a run: the size, the first frame and the changes after it.</summary>
     private static Gen<Run> Runs { get; } = Gen.Select(
         Gen.Frequency((FuzzCounts.Common, Gen.Const(LargeSide)), (FuzzCounts.Rare, Gen.Int[1, LargeSide])),
-        Steps.Array[0, MostDraws],
+        FirstFrames,
         Edits.Array[1, MostFrames],
         static (side, first, edits) => new Run(side, first, edits));
 
@@ -171,6 +189,89 @@ public sealed class CpuFrameSequenceFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>Verifies a kept group that changes after it was kept, by any draw added to it, still presents what it draws alone.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyDrawAddedToAKeptGroup_PresentsWhatItDrawsAlone()
+    {
+        var checkedCases = 0;
+        Gen.Select(Steps.Array[1, Span], Changed, Gen.Int[0, Span]).Sample(
+            (draws, added, at) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                Step[] first = [new(Kind.BeginKept, default, 0, 0, 1), .. draws, new(Kind.EndKept, default, 0, 0, 1)];
+                var unchanged = new FrameEdit(Change.None, 0, added);
+                var insert = new FrameEdit(Change.Insert, 1 + (at % draws.Length), added);
+                return Matches(new(LargeSide, first, [unchanged, insert, unchanged]));
+            },
+            iter: FuzzCounts.CostlyIterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Verifies a held clear is narrowed to its margin by any rows that share pixels with it, and kept waiting by any that do not.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyRows_NarrowAHeldClearOnlyWhenTheyShareIt()
+    {
+        var checkedCases = 0;
+        var edges = Gen.Int[0, Cells];
+        Gen.Select(edges, edges, edges, edges).Sample(
+            (left, top, right, bottom) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var backend = new CpuRenderBackend(static (_, _, _) => { });
+                backend.Resize(new(Cells, Cells));
+                var covered = new CoveredFill();
+                covered.BeginClear(new(1, 1, Cells - 1, Cells - 1), SeeThroughClearFill);
+                var shares = Math.Max(left, 1) < Math.Min(right, Cells - 1) && Math.Max(top, 1) < Math.Min(bottom, Cells - 1);
+                return covered.TryNarrowClear(backend, new(left, top, right, bottom)) == shares && covered.IsWaiting == !shares;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies a backend answers for its frames, refuses surfaces it did not make and lets a frame end after it closed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyFrame_AnswersForItselfAndRefusesForeignSurfaces()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Int[1, LargeSide], Areas, Colors, Gen.Bool).Sample(
+            (side, area, color, smooth) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var presented = 0;
+                var backend = new CpuRenderBackend((_, _, _) => presented++);
+                backend.Resize(new(side, side));
+                var answers = backend.Kind == RenderBackendKind.Cpu && backend.IsAlive;
+                using var foreign = new ForeignSurface();
+                using (var pass = backend.BeginFrame())
+                {
+                    answers &= pass.Size == new SurfaceSize(side, side) && Refuses(pass, foreign, area, smooth);
+                    pass.Clear(color);
+                }
+
+                // The same frame again draws nothing, and a frame that ends after its backend closed shows nothing.
+                using (var pass = backend.BeginFrame())
+                {
+                    pass.Clear(color);
+                    backend.Dispose();
+                }
+
+                var command = new PassCommand(PassCommandKind.Fill, area, color, null, 0, smooth, 1);
+                answers &= command.GetHashCode() == (command with { }).GetHashCode();
+                return answers && !backend.IsAlive && presented == 1;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
     /// <summary>Verifies a see-through clear drawn again in part of a frame leaves the pixels of the draws outside that part.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -181,6 +282,43 @@ public sealed class CpuFrameSequenceFuzzTests
         var above = new Step(Kind.Fill, new(0, 0, Cell, Cell), SeeThroughClearFill, 0, 1);
 
         await Assert.That(Matches(new(LargeSide, [clear, below], [new(Change.Insert, 0, above)]))).IsTrue();
+    }
+
+    /// <summary>Makes a large opaque fill with pictures drawn over it.</summary>
+    /// <param name="corner">Where the fill starts, in cells.</param>
+    /// <param name="over">The draws whose places and pictures are drawn over it.</param>
+    /// <returns>The draws.</returns>
+    private static Step[] OverAFill(int corner, Step[] over)
+    {
+        var draws = new Step[over.Length + 1];
+        draws[0] = new(Kind.Fill, new(corner * Cell, corner * Cell, LargeSide, LargeSide), SeeThroughClearFill, 0, 1);
+        for (var i = 0; i < over.Length; i++)
+        {
+            // A picture drawn at its own size is one the fill can wait for.
+            var side = Sides[over[i].Picture];
+            draws[i + 1] = over[i] with { Kind = Kind.Picture, Area = new(over[i].Area.X, over[i].Area.Y, side, side) };
+        }
+
+        return draws;
+    }
+
+    /// <summary>Says whether a frame refuses a surface its backend did not make.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="surface">The surface.</param>
+    /// <param name="area">Where it would go.</param>
+    /// <param name="smooth">How it would be scaled.</param>
+    /// <returns><see langword="true"/> when it is refused.</returns>
+    private static bool Refuses(IFramePass pass, IRenderSurface surface, in LayoutRect area, bool smooth)
+    {
+        try
+        {
+            pass.DrawSurface(surface, area, smooth);
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            return true;
+        }
     }
 
     /// <summary>Draws a run on one backend and each of its frames on a new one.</summary>
@@ -288,9 +426,6 @@ public sealed class CpuFrameSequenceFuzzTests
         /// <summary>The alpha of a see-through pixel.</summary>
         private const byte SeeThrough = 0x80;
 
-        /// <summary>The sides of the pictures, the last with see-through pixels.</summary>
-        private static readonly int[] Sides = [96, 40, 24];
-
         /// <summary>The backend.</summary>
         private readonly CpuRenderBackend _backend;
 
@@ -368,6 +503,15 @@ public sealed class CpuFrameSequenceFuzzTests
             _backend.Dispose();
         }
 
+        /// <summary>Draws a picture made for this draw and lets it go before the frame ends.</summary>
+        /// <param name="pass">The frame.</param>
+        /// <param name="step">The draw.</param>
+        private void DrawPassing(IFramePass pass, Step step)
+        {
+            using var passing = _backend.Surfaces.Create(Sides[^1], Sides[^1]);
+            pass.DrawSurface(passing, step.Area, (step.Color & 1) != 0);
+        }
+
         /// <summary>Makes one draw.</summary>
         /// <param name="pass">The frame.</param>
         /// <param name="step">The draw.</param>
@@ -392,6 +536,12 @@ public sealed class CpuFrameSequenceFuzzTests
                 case Kind.Picture:
                 {
                     pass.DrawSurface(_pictures[step.Picture], step.Area, (step.Color & 1) != 0);
+                    break;
+                }
+
+                case Kind.Passing:
+                {
+                    DrawPassing(pass, step);
                     break;
                 }
 

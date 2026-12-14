@@ -36,6 +36,21 @@ public sealed class ScaledCopyCacheFuzzTests
     /// <summary>The value the guard bytes hold.</summary>
     private const byte GuardValue = 0xA5;
 
+    /// <summary>The pictures drawn large, more than the cache holds scalings of.</summary>
+    private const int LargePictures = 24;
+
+    /// <summary>The largest side of a kept scaling.</summary>
+    private const int LargestKept = 512;
+
+    /// <summary>The most scalings of that size the cache holds once nothing draws them.</summary>
+    private const int MostHeld = 17;
+
+    /// <summary>The most frames of one run of large scalings.</summary>
+    private const int MostFrames = 6;
+
+    /// <summary>The side of the frame and of the large pictures' sources.</summary>
+    private const int SmallSide = 4;
+
     /// <summary>What a step does.</summary>
     private enum StepKind
     {
@@ -109,6 +124,85 @@ public sealed class ScaledCopyCacheFuzzTests
             iter: FuzzCounts.Iterations);
 
         await Assert.That(overran).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies large scalings draw their pictures however many are held, and are dropped to the limit once undrawn.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyLargeScalings_DrawTheirPictures_AndStayWithinTheLimit()
+    {
+        var checkedCases = 0;
+        var drawnSets = Gen.Frequency((FuzzCounts.Common, Gen.Int[0, (1 << LargePictures) - 1]), (FuzzCounts.Common, Gen.Const((1 << LargePictures) - 1)), (FuzzCounts.Rare, Gen.Const(0)));
+        drawnSets.Array[1, MostFrames].Sample(
+            frames =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                return DrawsLarge(frames);
+            },
+            iter: FuzzCounts.CostlyIterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Draws frames of large scalings, then a frame that draws none.</summary>
+    /// <param name="frames">The pictures each frame draws, one bit each.</param>
+    /// <returns><see langword="true"/> when every draw showed its picture and the cache kept to its limit.</returns>
+    private static bool DrawsLarge(int[] frames)
+    {
+        using var cache = new ScaledCopyCache();
+        var surfaces = new CpuPixelSurface[LargePictures];
+        for (var i = 0; i < surfaces.Length; i++)
+        {
+            surfaces[i] = new(SmallSide, SmallSide);
+            _ = surfaces[i].Write(
+                i,
+                static (target, in value) =>
+                {
+                    target.Pixels.Fill((byte)(value + 1));
+                    return true;
+                });
+        }
+
+        var shown = true;
+        foreach (var drawn in frames)
+        {
+            shown &= DrawSet(cache, surfaces, drawn);
+            cache.EndFrame();
+        }
+
+        cache.EndFrame();
+        shown &= cache.Count <= MostHeld;
+        foreach (var surface in surfaces)
+        {
+            surface.Dispose();
+        }
+
+        return shown;
+    }
+
+    /// <summary>Draws one frame's scalings.</summary>
+    /// <param name="cache">The cache.</param>
+    /// <param name="surfaces">The pictures.</param>
+    /// <param name="drawn">The pictures to draw, one bit each.</param>
+    /// <returns><see langword="true"/> when each showed its own colour.</returns>
+    private static bool DrawSet(ScaledCopyCache cache, CpuPixelSurface[] surfaces, int drawn)
+    {
+        var frame = new byte[SmallSide * SmallSide * PixelBytes];
+        var grid = new PixelGrid(SmallSide, SmallSide, SmallSide * PixelBytes);
+        var shown = true;
+        for (var i = 0; i < surfaces.Length; i++)
+        {
+            if ((drawn & (1 << i)) == 0)
+            {
+                continue;
+            }
+
+            var request = new BlitRequest(0, 0, LargestKept - i, LargestKept, true, true);
+            shown &= cache.TryDraw(frame, grid, surfaces[i], request) && !frame.AsSpan().ContainsAnyExcept((byte)(i + 1));
+        }
+
+        return shown;
     }
 
     /// <summary>Runs one case.</summary>

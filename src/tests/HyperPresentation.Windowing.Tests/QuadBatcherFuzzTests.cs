@@ -25,6 +25,9 @@ public sealed class QuadBatcherFuzzTests
     /// <summary>The largest channel value.</summary>
     private const int ChannelMax = 255;
 
+    /// <summary>The quads of a frame that grows the vertex array past its first size.</summary>
+    private const int ManyQuads = 700;
+
     /// <summary>What a step does.</summary>
     private enum BatchAction
     {
@@ -60,6 +63,11 @@ public sealed class QuadBatcherFuzzTests
         Gen.Frequency((FuzzCounts.Common, Gen.Double[-0.5, 1.5]), (FuzzCounts.Rare, Gen.OneOf(double.NaN, 0D, 1D, double.PositiveInfinity))),
         static (action, tile, smooth, area, argb, opacity) => new BatchStep(action, Tiles[tile], smooth, area, argb, opacity));
 
+    /// <summary>Gets runs of steps: short ones of any steps, and now and then long frames with no new frame between their quads.</summary>
+    private static Gen<BatchStep[]> Sequences { get; } = Gen.Frequency(
+        (FuzzCounts.Common, Steps.Array[0, MostSteps]),
+        (FuzzCounts.Rare, Steps.Where(static step => step.Action != BatchAction.Reset).Array[ManyQuads + MostSteps, ManyQuads + ManyQuads]));
+
     /// <summary>Verifies the batcher's runs and vertices match the model after any run of steps.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -67,7 +75,7 @@ public sealed class QuadBatcherFuzzTests
     public async Task AnySteps_GiveBackWhatWasAdded()
     {
         var checkedCases = 0;
-        Steps.Array[0, MostSteps].Sample(
+        Sequences.Sample(
             steps =>
             {
                 _ = Interlocked.Increment(ref checkedCases);

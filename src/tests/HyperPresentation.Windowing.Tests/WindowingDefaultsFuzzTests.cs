@@ -152,6 +152,71 @@ public sealed class WindowingDefaultsFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>Verifies that a choice is read by any of its names, however it is spaced and capitalised, and no other text is read.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyChoiceText_IsReadByItsNames()
+    {
+        var checkedCases = 0;
+        var named = Gen.Select(
+            Gen.OneOf(
+                new ChoiceText("cpu", RenderBackendPreference.Cpu),
+                new ChoiceText("Processor", RenderBackendPreference.Cpu),
+                new ChoiceText("SOFTWARE", RenderBackendPreference.Cpu),
+                new ChoiceText("gpu", RenderBackendPreference.Gpu),
+                new ChoiceText("auto", RenderBackendPreference.Gpu),
+                new ChoiceText("automatic", RenderBackendPreference.Gpu),
+                new ChoiceText("d3d11", RenderBackendPreference.Direct3D11),
+                new ChoiceText("direct3d11", RenderBackendPreference.Direct3D11),
+                new ChoiceText("dx11", RenderBackendPreference.Direct3D11),
+                new ChoiceText("d3d12", RenderBackendPreference.Direct3D12),
+                new ChoiceText("direct3d12", RenderBackendPreference.Direct3D12),
+                new ChoiceText("dx12", RenderBackendPreference.Direct3D12),
+                new ChoiceText("vulkan", RenderBackendPreference.Vulkan),
+                new ChoiceText("vk", RenderBackendPreference.Vulkan)),
+            Gen.Bool,
+            Gen.OneOf(string.Empty, "  ", "\t"),
+            static (name, capitals, space) => name with { Text = $"{space}{(capitals ? name.Text!.ToUpperInvariant() : name.Text)}{space}" });
+        var unnamed = Gen.OneOf(Gen.Const((string?)null), Gen.String.Select(static text => (string?)$"?{text}")).Select(static text => new ChoiceText(text, null));
+        Gen.OneOf(named, unnamed).Sample(
+            choice =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                return RenderBackendChoices.Parse(choice.Text) == choice.Expected;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies that a window and its bridge are both kept and both closed, however often the pair is closed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyPair_ClosesBothItsParts()
+    {
+        var checkedCases = 0;
+        Gen.Int[1, MostCalls].Sample(
+            closes =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var window = new StubPlatformWindow();
+                var bridge = new RecordingAccessibilityBridge();
+                var pair = new AccessibleWindow(window, bridge);
+                var kept = ReferenceEquals(pair.Window, window) && ReferenceEquals(pair.Accessibility, bridge);
+                for (var i = 0; i < closes; i++)
+                {
+                    pair.Dispose();
+                }
+
+                return kept && window.Disposed && bridge.Disposed;
+            },
+            iter: FuzzCounts.CostlyIterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
     /// <summary>Verifies that the CPU is chosen exactly when asked for or when the GPU gives no live backend.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -518,4 +583,9 @@ public sealed class WindowingDefaultsFuzzTests
     /// <param name="Parent">The parent's id.</param>
     /// <param name="Children">The children's ids.</param>
     private sealed record NodeShape(int Parent, int[] Children);
+
+    /// <summary>The text of a choice and what it names.</summary>
+    /// <param name="Text">The text.</param>
+    /// <param name="Expected">The preference it names, or <see langword="null"/>.</param>
+    private sealed record ChoiceText(string? Text, RenderBackendPreference? Expected);
 }
