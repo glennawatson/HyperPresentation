@@ -1,0 +1,310 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Globalization;
+using CsCheck;
+using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Hosting;
+using HyperPresentation.Core.Input;
+using HyperPresentation.Core.Layout;
+using HyperPresentation.Testing;
+using HyperPresentation.Windowing.Windows;
+
+namespace HyperPresentation.Controls.Tests.Fuzzing;
+
+/// <summary>Fills in forms: suggestions, masks, radio groups, time pickers, tables, menus and a scrolling canvas.</summary>
+public sealed class FormFuzzTests
+{
+    /// <summary>The most steps.</summary>
+    private const int MostSteps = 40;
+
+    /// <summary>The kinds of step.</summary>
+    private const int Kinds = 14;
+
+    /// <summary>The largest number a step carries.</summary>
+    private const int Choices = 2000;
+
+    /// <summary>The narrowest window.</summary>
+    private const int Narrowest = 120;
+
+    /// <summary>The widest window.</summary>
+    private const int Widest = 700;
+
+    /// <summary>The height of the window.</summary>
+    private const int Height = 700;
+
+    /// <summary>The keys pressed.</summary>
+    private static readonly Key[] Keys =
+    [
+        Key.Tab, Key.Enter, Key.Space, Key.Escape, Key.Up, Key.Down, Key.Left, Key.Right, Key.Home, Key.End, Key.Back, Key.Delete, Key.PageDown, Key.PageUp, Key.A, Key.F4, Key.F10, Key.F, Key.E,
+    ];
+
+    /// <summary>Gets one step.</summary>
+    private static Gen<Step> Steps { get; } = Gen.Select(Gen.Int[0, Kinds - 1], Gen.Int[0, Choices], Gen.Int[0, Choices], static (kind, first, second) => new Step(kind, first, second));
+
+    /// <summary>Verifies any way of filling in a form keeps the window drawing and its chosen values in range.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyFillingIn_KeepsChoicesInRange()
+    {
+        var checkedCases = 0;
+        Gen.Select(Steps.Array[1, MostSteps], Gen.Int[0, Choices], Gen.Int[Narrowest, Widest]).Sample(
+            (steps, setup, width) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                return Run(steps, setup, width);
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Takes steps against a form.</summary>
+    /// <param name="steps">The steps.</param>
+    /// <param name="setup">Chooses the settings.</param>
+    /// <param name="width">The window width.</param>
+    /// <returns><see langword="true"/> when every choice stayed in range.</returns>
+    private static bool Run(Step[] steps, int setup, int width)
+    {
+        using var window = new FakeWindow(width, Height) { HasBridge = true };
+        using var form = new Form(setup);
+        using var ui = UiWindow.Attach(window, form.Column, new("Form", width, Height));
+        ui.Draw();
+        var inRange = true;
+        foreach (var step in steps)
+        {
+            Refusals.Allow(() => Take(ui, form, step));
+            Refusals.Allow(ui.Draw);
+            inRange &= form.Radios.SelectedIndex < form.Radios.Children.Count && form.Table.SelectedIndex < form.Table.Rows.Count;
+        }
+
+        return inRange;
+    }
+
+    /// <summary>Takes one step.</summary>
+    /// <param name="ui">The running tree.</param>
+    /// <param name="form">The form.</param>
+    /// <param name="step">The step.</param>
+    private static void Take(UiWindow ui, Form form, Step step)
+    {
+        var element = form.Elements[step.First % form.Elements.Length];
+        switch (step.Kind)
+        {
+            case 0:
+            {
+                ui.Host.Focus(element);
+                break;
+            }
+
+            case 1 or 1 + 1:
+            {
+                Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)Keys[step.Second % Keys.Length], (uint)(step.First % (1 + 1) == 0 ? 0 : step.First % Kinds)));
+                break;
+            }
+
+            case 1 + 1 + 1 or 1 + 1 + 1 + 1:
+            {
+                const string typed = "onetwl12:ap?";
+                Send(ui, new(WindowEventKind.TextInput, 0, 0, typed[step.Second % typed.Length], 0));
+                break;
+            }
+
+            case 1 + 1 + 1 + 1 + 1:
+            {
+                ElementKinds.Click(ui.Host, element, ElementDriver.MiddleX(element), ElementDriver.MiddleY(element));
+                break;
+            }
+
+            case 1 + 1 + 1 + 1 + 1 + 1:
+            {
+                form.Change(ui.Host, step);
+                break;
+            }
+
+            default:
+            {
+                Point(ui, element, step);
+                break;
+            }
+        }
+    }
+
+    /// <summary>Sends one window event.</summary>
+    /// <param name="ui">The running tree.</param>
+    /// <param name="windowEvent">The event.</param>
+    private static void Send(UiWindow ui, in WindowEvent windowEvent)
+    {
+        _ = ElementInput.Handle(ui.Host, windowEvent);
+        ui.Draw();
+    }
+
+    /// <summary>Presses, drags, hovers or scrolls at or near an element, or anywhere.</summary>
+    /// <param name="ui">The running tree.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="step">The step.</param>
+    private static void Point(UiWindow ui, IElement element, Step step)
+    {
+        var bounds = element.Bounds;
+        var inside = step.Kind % (1 + 1) == 0;
+        var x = inside ? (int)(bounds.X + (step.Second % Math.Max(1, bounds.Width))) : step.Second % Widest;
+        var y = inside ? (int)(bounds.Y + (step.First % Math.Max(1, bounds.Height))) : step.First % Height;
+        var button = (uint)(step.Second % Kinds == 0 ? PointerButtons.Right : PointerButtons.Left);
+        var held = (uint)(step.First % (1 + 1 + 1) == 0 ? KeyModifiers.Shift : KeyModifiers.None);
+        if (step.Kind == Kinds - 1)
+        {
+            var across = step.Second % (1 + 1) == 0 ? 0 : (step.Second % Choices) - (Choices >> 1);
+            Send(ui, new(WindowEventKind.Scrolled, across, y, unchecked((uint)((step.First % (1 + 1 + 1)) - 1) * (uint)WindowEvent.ScrollNotch), held));
+            Send(ui, new(WindowEventKind.Scrolled, x, y, unchecked((uint)-WindowEvent.ScrollNotch), held));
+            return;
+        }
+
+        Send(ui, new(WindowEventKind.PointerMoved, x, y, 0, 0));
+        Send(ui, new(WindowEventKind.PointerDown, x, y, button, held));
+        Send(ui, new(WindowEventKind.PointerMoved, x + (step.First % Widest) - (Widest >> 1), y + (step.Second % Kinds), button, held));
+        if (step.Kind != Kinds - (1 + 1))
+        {
+            Send(ui, new(WindowEventKind.PointerUp, x, y, button, held));
+        }
+    }
+
+    /// <summary>The form of a run.</summary>
+    private sealed class Form : IDisposable
+    {
+        /// <summary>The tallest scroll extent.</summary>
+        private const int Extent = 900;
+
+        /// <summary>The masks a field may have.</summary>
+        private static readonly string[] Masks = [string.Empty, "00", "LL-00", "&&", "aa?"];
+
+        /// <summary>The popover.</summary>
+        private readonly Popover _popover = new();
+
+        /// <summary>The field with suggestions.</summary>
+        private readonly TextField _field = new() { Suggestions = ["one", "two", "twelve", "nine", "ten"] };
+
+        /// <summary>The canvas.</summary>
+        private readonly Canvas _canvas = new() { IsFocusable = true };
+
+        /// <summary>The picker.</summary>
+        private readonly TimePicker _picker;
+
+        /// <summary>Initializes a new instance of the <see cref="Form"/> class.</summary>
+        /// <param name="setup">Chooses the settings.</param>
+        internal Form(int setup)
+        {
+            _field.Kind = (TextFieldKind)(setup % (1 + 1 + 1));
+            _field.Mask = setup % (1 + 1) == 0 ? string.Empty : Masks[setup % Masks.Length];
+            _canvas.SetScrollExtent(new(setup % Extent, setup / (1 + 1) % Extent));
+            _picker = new(CultureInfo.GetCultureInfo((setup & (1 + 1)) == 0 ? "en-US" : "de-DE"));
+            for (var i = 0; i < setup % (1 + 1 + 1 + 1); i++)
+            {
+                Radios.Add(new RadioButton { Text = "Choice" });
+            }
+
+            Radios.Add(new Label { Text = "Between" });
+            Radios.Add(new RadioButton { Text = "Last", IsEnabled = (setup & (1 + 1 + 1 + 1)) == 0 });
+            var bar = new MenuBar();
+            foreach (var title in new[] { "_File", "_Edit" })
+            {
+                var menu = new MenuItem { Text = title };
+                var deeper = new MenuItem { Text = "_Open" };
+                deeper.Add(new MenuItem { Text = "_Recent" });
+                menu.Add(deeper);
+                menu.Add(new MenuItem { Text = "_Exit", IsVisible = (setup & Kinds) == 0 });
+                bar.Add(menu);
+            }
+
+            _popover.Add(new ComboBox { Items = ["x", "y"] });
+            _popover.Add(new TextField { Suggestions = ["one"] });
+            Column.Add(bar);
+            Column.Add(_field);
+            Column.Add(Radios);
+            Column.Add(_picker);
+            Column.Add(Table);
+            Column.Add(new ComboBox { Items = setup % Kinds == 0 ? [] : ["Ant", "Bee", "Cat"] });
+            Column.Add(_canvas);
+            Elements = [.. Column.Children, .. Radios.Children, .. _popover.Children, bar.Children[0]];
+        }
+
+        /// <summary>Gets the column shown.</summary>
+        internal Column Column { get; } = new();
+
+        /// <summary>Gets the radio group.</summary>
+        internal RadioGroup Radios { get; } = new();
+
+        /// <summary>Gets the table.</summary>
+        internal Table Table { get; } = new() { Columns = ["Name", "Size", "Kind"], Rows = [["a", "1", "x"], ["b", "2", "y"]] };
+
+        /// <summary>Gets the elements steps act on.</summary>
+        internal IElement[] Elements { get; }
+
+        /// <inheritdoc/>
+        public void Dispose()
+        {
+            _popover.Dispose();
+            Column.Dispose();
+        }
+
+        /// <summary>Does what an app does.</summary>
+        /// <param name="host">The host.</param>
+        /// <param name="step">The step.</param>
+        internal void Change(ElementHost host, Step step)
+        {
+            switch (step.Second % (1 + 1 + 1 + 1 + 1 + 1 + 1))
+            {
+                case 0:
+                {
+                    LayoutRect place = new(step.First % Widest, step.First % Height, 1, 1);
+                    host.ShowPopover(_popover, place);
+                    break;
+                }
+
+                case 1:
+                {
+                    Radios.SelectedIndex = (step.First % Kinds) - 1;
+                    break;
+                }
+
+                case 1 + 1:
+                {
+                    _picker.Time = step.First % (1 + 1) == 0 ? null : new TimeOnly(step.First % (Kinds + Kinds - (1 + 1 + 1 + 1)), 1);
+                    break;
+                }
+
+                case 1 + 1 + 1:
+                {
+                    _canvas.SetScrollExtent(new(step.First, step.First % Extent));
+                    _canvas.ScrollTo(step.First, step.First);
+                    break;
+                }
+
+                case 1 + 1 + 1 + 1:
+                {
+                    Table.Rows = step.First % (1 + 1) == 0 ? [] : [["c", "3", "z"]];
+                    break;
+                }
+
+                case 1 + 1 + 1 + 1 + 1:
+                {
+                    _field.Edit(string.Empty, 0);
+                    _field.Suggestions = step.First % (1 + 1) == 0 ? [] : ["one", "only"];
+                    break;
+                }
+
+                default:
+                {
+                    host.CloseAllPopups();
+                    break;
+                }
+            }
+        }
+    }
+
+    /// <summary>One step.</summary>
+    /// <param name="Kind">What happens.</param>
+    /// <param name="First">Chooses an element.</param>
+    /// <param name="Second">Chooses the rest.</param>
+    private sealed record Step(int Kind, int First, int Second);
+}
