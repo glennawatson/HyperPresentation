@@ -132,8 +132,7 @@ public sealed unsafe class VulkanDmabufChain(VulkanContext gpu, IDmabufWindow wi
     {
         fixed (byte* name = "vkGetMemoryFdKHR\0"u8)
         {
-            var getMemoryFd = NativeMethods.GetDeviceProcAddr(context.Device, name);
-            return getMemoryFd != 0 && Shares(context, DmabufCalls.Native((delegate* unmanaged<ulong, byte*, int*, int>)getMemoryFd));
+            return SharesThrough(context, NativeMethods.GetDeviceProcAddr(context.Device, name));
         }
     }
 
@@ -225,6 +224,19 @@ public sealed unsafe class VulkanDmabufChain(VulkanContext gpu, IDmabufWindow wi
         _current = -1;
         _window.ShowFrame(index);
     }
+
+    /// <summary>Learns whether a GPU that offers the sharing extensions really shares images.</summary>
+    /// <param name="context">The Vulkan context.</param>
+    /// <param name="offered">Whether the GPU lists the extensions.</param>
+    /// <returns><see langword="true"/> when it lists them and a trial image was shared.</returns>
+    internal static bool SharesWhenOffered(VulkanContext context, bool offered) => offered && Shares(context);
+
+    /// <summary>Makes one small shared image through the device's function that exports memory, when it has one.</summary>
+    /// <param name="context">The Vulkan context.</param>
+    /// <param name="getMemoryFd">The address of <c>vkGetMemoryFdKHR</c>, or 0 when the device does not have it.</param>
+    /// <returns><see langword="true"/> when the image was made and shared.</returns>
+    internal static bool SharesThrough(VulkanContext context, nint getMemoryFd) =>
+        getMemoryFd != 0 && Shares(context, DmabufCalls.Native((delegate* unmanaged<ulong, byte*, int*, int>)getMemoryFd));
 
     /// <summary>Makes one shared image and its dmabuf.</summary>
     /// <param name="request">The GPU, the calls and the size.</param>

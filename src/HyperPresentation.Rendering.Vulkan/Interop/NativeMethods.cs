@@ -18,7 +18,7 @@ internal static unsafe class NativeMethods
     private static readonly string[] LoaderNames = ["vulkan-1.dll", "libvulkan.so.1", "libvulkan.so", "libvulkan.1.dylib", "libMoltenVK.dylib"];
 
     /// <summary>The loader's handle, or 0 when no loader is installed.</summary>
-    private static readonly nint Loader = NativeLibraries.TryLoad(LoaderNames, out var handle) ? handle : 0;
+    private static readonly nint Loader = Load(LoaderNames);
 
     /// <summary>The address of <c>vkCreateInstance</c>.</summary>
     private static readonly nint CreateInstanceAddress = Export("vkCreateInstance");
@@ -1021,6 +1021,29 @@ internal static unsafe class NativeMethods
     internal static nint GetDeviceProcAddr(ulong device, byte* name) =>
         ((delegate* unmanaged<ulong, byte*, nint>)Function(GetDeviceProcAddrAddress))(device, name);
 
+    /// <summary>Gives a function to call, failing as an import of a missing library or function would.</summary>
+    /// <param name="address">The function's exported address, or 0.</param>
+    /// <param name="loader">The loader's handle, or 0 when no loader is installed.</param>
+    /// <returns>The address.</returns>
+    /// <exception cref="DllNotFoundException">No Vulkan loader is installed.</exception>
+    /// <exception cref="EntryPointNotFoundException">The loader does not export the function.</exception>
+    internal static nint Require(nint address, nint loader) => address switch
+    {
+        0 when loader == 0 => throw new DllNotFoundException("No Vulkan loader is installed."),
+        0 => throw new EntryPointNotFoundException("The Vulkan loader does not export this function."),
+        _ => address,
+    };
+
+    /// <summary>Loads the first of the loader's names that can be.</summary>
+    /// <param name="names">The names, most specific first.</param>
+    /// <returns>The handle, or 0 when none loads.</returns>
+    private static nint Load(string[] names)
+    {
+        // A failed load leaves the handle 0.
+        _ = NativeLibraries.TryLoad(names, out var handle);
+        return handle;
+    }
+
     /// <summary>Finds a function the loader exports.</summary>
     /// <param name="name">The function's name.</param>
     /// <returns>Its address, or 0 when there is no loader or it does not export the function.</returns>
@@ -1032,10 +1055,5 @@ internal static unsafe class NativeMethods
     /// <exception cref="DllNotFoundException">No Vulkan loader is installed.</exception>
     /// <exception cref="EntryPointNotFoundException">The loader does not export the function.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static nint Function(nint address) => address switch
-    {
-        0 when Loader == 0 => throw new DllNotFoundException("No Vulkan loader is installed."),
-        0 => throw new EntryPointNotFoundException("The Vulkan loader does not export this function."),
-        _ => address,
-    };
+    private static nint Function(nint address) => Require(address, Loader);
 }
