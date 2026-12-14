@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using CsCheck;
+using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Sheets;
@@ -39,20 +40,22 @@ public sealed class EdgeValueFuzzTests
     public async Task AnyNameAndSize_GivesInitialsAndMetrics()
     {
         var checkedCases = 0;
-        Gen.Select(Names, Gen.Double.Special, Gen.Bool).Sample(
-            (name, points, preview) =>
+        Gen.Select(Names, Gen.Double.Special, Gen.Bool, Gen.Double.Special).Sample(
+            (name, points, preview, scale) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 using var scope = new FrameScope();
                 var look = scope.Look(SoftPalettes.Light, preview);
                 var initials = TokenPainter.Initials(name);
                 _ = TokenPainter.AvatarColor(look, name);
-                var metrics = ControlMetrics.For(1, points);
+                var metrics = ControlMetrics.For(scale, points);
+                using var item = new MenuItem { Shortcut = name! };
                 var row = default(MenuRow);
                 var list = default(ListContent);
                 var field = default(TextFieldContent);
                 return initials.Length <= 1 + 1 + 1 + 1 && metrics.RowHeight > 0
-                    && row.Text.Length == 0 && row.Shortcut.Length == 0 && list.Items.Count == 0 && field.Text.Length == 0 && field.Placeholder.Length == 0;
+                    && item.Shortcut.Length == (name?.Length ?? 0) && row.Text.Length == 0 && row.Shortcut.Length == 0 && list.Items.Count == 0
+                    && field.Text.Length == 0 && field.Placeholder.Length == 0;
             },
             iter: FuzzCounts.Iterations);
 
@@ -78,7 +81,11 @@ public sealed class EdgeValueFuzzTests
                 var star = ChoicePainter.StarAt(look, bounds, index, x);
                 var step = StepIndicatorPainter.StepAt(look, bounds, names, x);
                 var crumb = BreadcrumbPainter.CrumbBounds(look, bounds, names, Math.Min(index, names.Length - 1));
-                return share is >= 0 and <= 1 && star >= 0 && step >= -1 && step < names.Length && crumb.X >= bounds.X;
+                var across = bounds.X + (x % Math.Max(1, bounds.Width));
+                var down = bounds.Y + (y % Math.Max(1, bounds.Height));
+                var swatch = SwatchPainter.At(look, bounds, index, names.Length, across, down);
+                _ = new SheetPlace(index, bounds, 1).ToWindow(x, y);
+                return swatch < index * names.Length && share is >= 0 and <= 1 && star >= 0 && step >= -1 && step < names.Length && crumb.X >= bounds.X;
             },
             iter: FuzzCounts.Iterations);
 
