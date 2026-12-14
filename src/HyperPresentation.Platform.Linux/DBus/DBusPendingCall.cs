@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 namespace HyperPresentation.Platform.Linux.DBus;
 
@@ -37,12 +38,17 @@ internal sealed class DBusPendingCall
     /// <summary>Gets the task that completes with the reply.</summary>
     internal Task<DBusMessage> Reply => _reply.Task;
 
+    /// <summary>Cancels the call a token registration carries.</summary>
+    /// <param name="state">The registration's state.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void CancelRegistered(object? state) => (state as DBusPendingCall)?.Cancel();
+
     /// <summary>Stops waiting when a token is cancelled.</summary>
     /// <param name="cancellationToken">The token.</param>
     internal void StopWhen(CancellationToken cancellationToken)
     {
         _cancellationToken = cancellationToken;
-        _registration = cancellationToken.UnsafeRegister(static state => ((DBusPendingCall)state!).Cancel(), this);
+        _registration = cancellationToken.UnsafeRegister(CancelRegistered, this);
     }
 
     /// <summary>Completes the call with its reply: the message on success, an exception for an error reply.</summary>

@@ -205,15 +205,15 @@ public static class AtSpiTextMethods
     /// <param name="index">The selection's index; only the first exists.</param>
     private static void ReplySelection(in AtSpiCall call, int index)
     {
-        if (index != 0 || !HasSelection(call))
+        if (index != 0 || call.Node.Text is not { } text || !HasSelection(call))
         {
             call.Request.ReplyError("org.freedesktop.DBus.Error.InvalidArgs", "There is no such selection.");
             return;
         }
 
         using var writer = call.Request.CreateReplyWriter("ii");
-        writer.WriteInt32(call.Node.Text!.SelectionStart);
-        writer.WriteInt32(call.Node.Text.SelectionEnd);
+        writer.WriteInt32(text.SelectionStart);
+        writer.WriteInt32(text.SelectionEnd);
         call.Request.Reply(writer.CreateMessage());
     }
 

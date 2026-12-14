@@ -26,7 +26,7 @@ public sealed class ItemViewList<TItem> : IDisposable
     private readonly Action<Exception> _onError;
 
     /// <summary>The items, in order.</summary>
-    private readonly List<TItem> _items = [];
+    private readonly List<TItem?> _items = [];
 
     /// <summary>The views, one per item.</summary>
     private readonly List<BoundView> _views = [];
@@ -222,14 +222,14 @@ public sealed class ItemViewList<TItem> : IDisposable
     {
         for (var i = 0; i < added.Count; i++)
         {
-            Insert(index + i, (TItem)added[i]!);
+            Insert(index + i, (TItem?)added[i]);
         }
     }
 
     /// <summary>Builds the view of an item and puts it at a place in the panel; an item with no view gets a hidden spacer so places still match.</summary>
     /// <param name="index">The place.</param>
     /// <param name="item">The item.</param>
-    private void Insert(int index, TItem item)
+    private void Insert(int index, TItem? item)
     {
         var view = (item is null ? null : _create(item)) ?? new BoundView(new Spacer { IsVisible = false }, new ReactiveUI.Primitives.Disposables.MultipleDisposable());
         var at = Math.Min(index, _items.Count);

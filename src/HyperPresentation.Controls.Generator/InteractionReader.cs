@@ -79,7 +79,7 @@ internal static class InteractionReader
     internal static void Read(LayoutContext context, ViewPlan plan, LayoutStream json)
     {
         var start = json.Span;
-        if (context.ViewModel is null)
+        if (!context.HasViewModel)
         {
             context.Report(Diagnostics.NoViewModel, start, InteractionsKey);
             json.Skip();
@@ -168,7 +168,7 @@ internal static class InteractionReader
 
         if (ViewModelMembers.Value(context, bind.Text) is not { } member)
         {
-            context.Report(Diagnostics.MemberNotFound, bind.Span, bind.Text, context.ViewModel!.ToDisplayString());
+            context.Report(Diagnostics.MemberNotFound, bind.Span, bind.Text, context.Model.ToDisplayString());
             return;
         }
 

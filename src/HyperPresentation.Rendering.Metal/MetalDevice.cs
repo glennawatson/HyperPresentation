@@ -252,7 +252,8 @@ public sealed unsafe class MetalDevice : IDisposable
             UploadTiles(quads.Batches);
             UploadVertices(quads.Vertices);
             DescribePass(target, quads.Batches);
-            var commands = NativeMethods.Send(_queue!.Handle, Selectors.CommandBuffer);
+            ArgumentNullException.ThrowIfNull(_queue);
+            var commands = NativeMethods.Send(_queue.Handle, Selectors.CommandBuffer);
             var encoder = NativeMethods.Send(commands, Selectors.RenderCommandEncoder, _pass.Handle);
             Encode(encoder, quads.Batches);
             NativeMethods.SendVoid(encoder, Selectors.EndEncoding);
@@ -283,10 +284,13 @@ public sealed unsafe class MetalDevice : IDisposable
         try
         {
             // Waiting on an empty command buffer waits for the frame before it, because the queue runs its buffers in order.
-            using var commands = _queue!.CommandBuffer()!;
+            ArgumentNullException.ThrowIfNull(_queue);
+            using var commands = _queue.CommandBuffer();
+            ArgumentNullException.ThrowIfNull(commands);
             if (_frameTexture.StorageMode == MTLStorageMode.Managed)
             {
-                using var blit = commands.BlitCommandEncoder!;
+                using var blit = commands.BlitCommandEncoder;
+                ArgumentNullException.ThrowIfNull(blit);
                 blit.Synchronize(_frameTexture);
                 blit.EndEncoding();
             }

@@ -66,7 +66,7 @@ public sealed class UiaEvents : IDisposable
     public static UiaEvents Start(UiaElements elements)
     {
         var events = new UiaEvents(elements);
-        events._flush = new(static state => ((UiaEvents)state!).SendStructureChanges(), events, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        events._flush = new(Flush, events, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
         // The step reads the elements held here; Primitives has no state-passing SubscribeSafe yet.
         events._subscription = elements.Tree.Changes.SubscribeSafe(events.Apply, LogMessages.SignalFailures(elements.Logger));
@@ -135,6 +135,11 @@ public sealed class UiaEvents : IDisposable
             LogMessages.CarriedOn(_elements.Logger, ex, $"UI Automation event for {change.Kind} {change.NodeId} was not delivered.");
         }
     }
+
+    /// <summary>Sends the structure changes gathered by the events a timer carries.</summary>
+    /// <param name="state">The timer's state.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Flush(object? state) => (state as UiaEvents)?.SendStructureChanges();
 
     /// <summary>Sends the events for one change, when a client is listening.</summary>
     /// <param name="change">The change.</param>

@@ -74,12 +74,12 @@ internal sealed class PooledStringBuilder : IDisposable
     /// <returns>This builder.</returns>
     internal PooledStringBuilder Append(string? value)
     {
-        if (string.IsNullOrEmpty(value))
+        if (value is not { Length: > 0 })
         {
             return this;
         }
 
-        Ensure(value!.Length);
+        Ensure(value.Length);
         value.CopyTo(0, _buffer, Length, value.Length);
         Length += value.Length;
         return this;

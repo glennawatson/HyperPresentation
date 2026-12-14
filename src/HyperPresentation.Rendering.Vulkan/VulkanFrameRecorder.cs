@@ -63,7 +63,8 @@ public static unsafe class VulkanFrameRecorder
         var offset = 0;
         foreach (var tile in uploads)
         {
-            tile.Pixels.CopyTo(frame.Staging!.Memory[offset..]);
+            ArgumentNullException.ThrowIfNull(frame.Staging);
+            tile.Pixels.CopyTo(frame.Staging.Memory[offset..]);
             offset += tile.Width * tile.Height * BytesPerPixel;
         }
 
@@ -148,10 +149,12 @@ public static unsafe class VulkanFrameRecorder
         ulong offset = 0;
         foreach (var tile in uploads)
         {
-            var image = tile.Image!;
+            var image = tile.Image;
+            ArgumentNullException.ThrowIfNull(image);
+            ArgumentNullException.ThrowIfNull(frame.Staging);
             var before = tile.IsFirstUpload ? BeforeFirstUpload : BeforeReupload;
             VulkanCommands.Barrier(frame.Commands.Buffer, image.Handle, before);
-            VulkanCommands.CopyBufferToImage(frame.Commands.Buffer, frame.Staging!.Handle, offset, image.Handle, tile.Width, tile.Height);
+            VulkanCommands.CopyBufferToImage(frame.Commands.Buffer, frame.Staging.Handle, offset, image.Handle, tile.Width, tile.Height);
             VulkanCommands.Barrier(frame.Commands.Buffer, image.Handle, UploadDone);
             tile.IsFirstUpload = false;
             offset += (ulong)(tile.Width * tile.Height * BytesPerPixel);

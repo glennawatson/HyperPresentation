@@ -100,7 +100,8 @@ public static class PortalFileChooser
         using var bus = new DBusConnection(address);
         await bus.ConnectAsync(cancellationToken).ConfigureAwait(false);
         var id = $"hyperpresentation_{Guid.NewGuid():N}";
-        var sender = bus.UniqueName!.TrimStart(':').Replace('.', '_');
+        ArgumentNullException.ThrowIfNull(bus.UniqueName);
+        var sender = bus.UniqueName.TrimStart(':').Replace('.', '_');
         var rule = new DBusMatchRule(Desktop, $"{RequestPrefix}{sender}/{id}", RequestInterface, ResponseSignal);
         var answer = new TaskCompletionSource<string[]>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = await bus.SubscribeAsync(

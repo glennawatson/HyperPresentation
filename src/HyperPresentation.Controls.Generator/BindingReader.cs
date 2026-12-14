@@ -37,7 +37,7 @@ internal static class BindingReader
             return;
         }
 
-        if (context.ViewModel is null)
+        if (!context.HasViewModel)
         {
             context.Report(Diagnostics.NoViewModel, options.Span, options.Member);
             return;
@@ -121,7 +121,7 @@ internal static class BindingReader
             link.Plan.Bindings.Add($"{target} = {link.Shown(ViewModelMembers.Access(path.Last, path.Root))};");
             if (link.Options.Mode == BindingMode.OneWay)
             {
-                context.Report(Diagnostics.ReadOnce, link.Options.Span, context.ViewModel!.ToDisplayString(), path.Last.Name);
+                context.Report(Diagnostics.ReadOnce, link.Options.Span, context.Model.ToDisplayString(), path.Last.Name);
             }
 
             return true;

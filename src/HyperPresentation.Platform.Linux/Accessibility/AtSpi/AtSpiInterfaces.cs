@@ -2,6 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 
 /// <summary>Finds the method and property tables of each AT-SPI interface by its name.</summary>
@@ -32,10 +34,10 @@ public static class AtSpiInterfaces
     /// <param name="member">The method name.</param>
     /// <param name="method">The method.</param>
     /// <returns>Whether the interface has the method.</returns>
-    public static bool TryGetMethod(string interfaceName, string member, out AtSpiMethod method)
+    public static bool TryGetMethod(string interfaceName, string member, [MaybeNullWhen(false)] out AtSpiMethod method)
     {
-        method = null!;
-        return MethodTables.TryGetValue(interfaceName, out var table) && table.TryGetValue(member, out method!);
+        method = null;
+        return MethodTables.TryGetValue(interfaceName, out var table) && table.TryGetValue(member, out method);
     }
 
     /// <summary>Finds a property.</summary>
@@ -43,10 +45,10 @@ public static class AtSpiInterfaces
     /// <param name="name">The property name.</param>
     /// <param name="property">The property.</param>
     /// <returns>Whether the interface has the property.</returns>
-    public static bool TryGetProperty(string interfaceName, string name, out AtSpiProperty property)
+    public static bool TryGetProperty(string interfaceName, string name, [MaybeNullWhen(false)] out AtSpiProperty property)
     {
-        property = null!;
-        return PropertyTables.TryGetValue(interfaceName, out var table) && table.TryGetValue(name, out property!);
+        property = null;
+        return PropertyTables.TryGetValue(interfaceName, out var table) && table.TryGetValue(name, out property);
     }
 
     /// <summary>Lists the names of the methods an interface answers.</summary>

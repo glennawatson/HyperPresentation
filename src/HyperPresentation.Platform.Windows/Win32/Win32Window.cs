@@ -292,18 +292,22 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <inheritdoc/>
     public void SetFullScreen(bool on)
     {
-        if (on == _windowed.HasValue)
+        if (_windowed is not { } placement)
         {
+            if (on)
+            {
+                _windowed = Win32FullScreen.Enter((nint)_window);
+            }
+
             return;
         }
 
         if (on)
         {
-            _windowed = Win32FullScreen.Enter((nint)_window);
             return;
         }
 
-        Win32FullScreen.Leave((nint)_window, _windowed!.Value);
+        Win32FullScreen.Leave((nint)_window, placement);
         _windowed = null;
     }
 
@@ -418,7 +422,7 @@ public sealed unsafe class Win32Window : IPlatformWindow
         var target = NativeMethods.GetWindowLongPtr(window, UserDataSlot);
         return target == 0
             ? NativeMethods.DefWindowProc(window, message, primary, secondary)
-            : ((Win32Window)GCHandle.FromIntPtr(target).Target!).Handle(window, message, primary, secondary);
+            : GCHandle<Win32Window>.FromIntPtr(target).Target.Handle(window, message, primary, secondary);
     }
 
     /// <summary>Registers the window class. A class that already exists from an earlier window is reused.</summary>

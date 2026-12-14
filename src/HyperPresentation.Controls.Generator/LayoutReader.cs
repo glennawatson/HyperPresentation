@@ -246,7 +246,7 @@ internal static class LayoutReader
         var interactions = json.Is(InteractionReader.InteractionsKey);
         var name = interactions ? InteractionReader.InteractionsKey : TitleReader.TitleKey;
         _ = json.Read();
-        if (context.ViewModel is null && head.ViewModelUser.Length == 0)
+        if (!context.HasViewModel && head.ViewModelUser.Length == 0)
         {
             head.ViewModelUser = name;
         }
@@ -282,7 +282,7 @@ internal static class LayoutReader
     {
         var first = !head.RootSeen;
         head.RootSeen = true;
-        if (context.ViewModel is null && head.ViewModelUser.Length == 0)
+        if (!context.HasViewModel && head.ViewModelUser.Length == 0)
         {
             head.ViewModelUser = RootKey;
         }
@@ -321,9 +321,9 @@ internal static class LayoutReader
 
         head.Plan?.Dispose();
         head.Plan = new(Path.GetFileName(context.Path), ns, className);
-        if (context.ViewModel is { } model)
+        if (context.HasViewModel)
         {
-            head.Plan.ViewModel = model.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            head.Plan.ViewModel = context.Model.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         }
     }
 
@@ -341,7 +341,7 @@ internal static class LayoutReader
             return;
         }
 
-        context.ViewModel = type;
+        context.UseViewModel(type);
         if (plan is not null)
         {
             plan.ViewModel = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);

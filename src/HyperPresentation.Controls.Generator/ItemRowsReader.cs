@@ -53,7 +53,7 @@ internal static class ItemRowsReader
             return;
         }
 
-        if (context.ViewModel is null)
+        if (!context.HasViewModel)
         {
             context.Report(Diagnostics.NoViewModel, start, member.Name);
             json.Skip();
@@ -76,7 +76,7 @@ internal static class ItemRowsReader
 
         if (rows.Known && PathReader.Resolve(context, bind.Text, bind.Span) is { } path)
         {
-            ReadItems(context, plan, element, shape, rows, path);
+            ReadItems(context, plan, element, shape, rows, bind, path);
         }
     }
 
@@ -86,10 +86,10 @@ internal static class ItemRowsReader
     /// <param name="element">The element.</param>
     /// <param name="shape">The kind of rows.</param>
     /// <param name="rows">What the binding object writes.</param>
+    /// <param name="bind">The items' binding as written.</param>
     /// <param name="path">The items' path.</param>
-    private static void ReadItems(LayoutContext context, ViewPlan plan, ElementPlan element, RowsShape shape, RowsOptions rows, PathPlan path)
+    private static void ReadItems(LayoutContext context, ViewPlan plan, ElementPlan element, RowsShape shape, RowsOptions rows, WrittenValue bind, PathPlan path)
     {
-        var bind = rows.Bind!.Value;
         if (context.Symbols.ItemsOf(path.ValueType) is not { } item)
         {
             context.Report(Diagnostics.NotItems, bind.Span, bind.Text, path.ValueType.ToDisplayString());
@@ -128,8 +128,8 @@ internal static class ItemRowsReader
     {
         // A plain name that is no member but a method taking the item is called with it, as a WinForms ItemActivate handler would be.
         if (Names.IsIdentifier(activated.Text)
-            && ViewModelMembers.ValueOf(context, context.ViewModel!, activated.Text) is null
-            && InstanceMethods.Find(context, context.ViewModel!, activated.Text, item) is { } method)
+            && ViewModelMembers.ValueOf(context, context.Model, activated.Text) is null
+            && InstanceMethods.Find(context, context.Model, activated.Text, item) is { } method)
         {
             plan.Bindings.Add($"bindings.Add({rows}.FollowActivation(item => viewModel.{method.Name}(item), {BindingReader.ErrorHandler}));");
             return;

@@ -181,6 +181,21 @@ public sealed class DBusPartsTests
         await Assert.That(request.IsIntrospection).IsFalse();
     }
 
+    /// <summary>Verifies that a cancellation registration carrying no pending call cancels nothing, and one carrying a call cancels it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CancelRegistered_CancelsOnlyAPendingCall()
+    {
+        using var connection = new DBusConnection(NoBus);
+        var pending = new DBusPendingCall(connection, SomeSerial);
+
+        DBusPendingCall.CancelRegistered(null);
+        await Assert.That(pending.Reply.IsCompleted).IsFalse();
+
+        DBusPendingCall.CancelRegistered(pending);
+        await Assert.That(pending.Reply.IsCanceled).IsTrue();
+    }
+
     /// <summary>Verifies that a waiting call fails with the reason its connection closed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

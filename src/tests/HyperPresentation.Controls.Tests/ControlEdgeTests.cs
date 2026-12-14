@@ -337,6 +337,12 @@ public sealed class ControlEdgeTests
         await Assert.That(context.WindowCount).IsEqualTo(1 + 1);
     }
 
+    /// <summary>Verifies that asking whether text of another shape fills a mask is refused.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TextMask_CompletenessOfAnotherShape_IsRefused() =>
+        await Assert.That(static () => TextMasks.IsComplete(TextMasks.Parse("00"), "1")).Throws<ArgumentException>();
+
     /// <summary>Verifies no area lies between a point off the sheets, or two points on different sheets.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

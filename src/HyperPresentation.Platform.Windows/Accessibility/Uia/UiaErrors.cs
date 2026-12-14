@@ -25,10 +25,20 @@ public static class UiaErrors
     /// <summary>Makes the error for an element that has gone. The generated COM code turns the error into its HRESULT.</summary>
     /// <returns>The error.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Exception ElementGone() => Marshal.GetExceptionForHR(unchecked((int)ElementNotAvailableCode), IgnoreErrorInfo)!;
+    public static Exception ElementGone() => ErrorFor(ElementNotAvailableCode);
 
     /// <summary>Makes the error for a call the element does not support. The generated COM code turns the error into its HRESULT.</summary>
     /// <returns>The error.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Exception Unsupported() => Marshal.GetExceptionForHR(unchecked((int)NotSupportedCode), IgnoreErrorInfo)!;
+    public static Exception Unsupported() => ErrorFor(NotSupportedCode);
+
+    /// <summary>Makes the error that carries a failure code, ignoring the thread's error information.</summary>
+    /// <param name="code">The failure code, for which there is always an exception.</param>
+    /// <returns>The error.</returns>
+    private static Exception ErrorFor(uint code)
+    {
+        var error = Marshal.GetExceptionForHR(unchecked((int)code), IgnoreErrorInfo);
+        ArgumentNullException.ThrowIfNull(error);
+        return error;
+    }
 }

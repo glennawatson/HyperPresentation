@@ -196,8 +196,9 @@ public sealed class AtSpiServer : IDisposable
     /// <returns>The server.</returns>
     private static AtSpiServer Serve(DBusConnection bus, IAccessibleTree tree, ILogger logger)
     {
-        // A connected bus always has the unique name the bus gave it in its reply to Hello; the property throws, not gives null, before that.
-        var session = new AtSpiSession(tree, bus.UniqueName!, logger);
+        // A connected bus always has the unique name the bus gave it in its reply to Hello.
+        ArgumentNullException.ThrowIfNull(bus.UniqueName);
+        var session = new AtSpiSession(tree, bus.UniqueName, logger);
         AtSpiObjectHandler.Serve(bus, session);
         var server = new AtSpiServer(bus, session);
 
@@ -229,7 +230,8 @@ public sealed class AtSpiServer : IDisposable
             Signal.FromAsync(async token =>
             {
                 // Unsubscribing, as the timeout does, cancels the token, which forgets the call so a late answer is dropped.
-                using var reply = await bus.CallAsync(EmbedCall(bus.UniqueName!), token).ConfigureAwait(false);
+                ArgumentNullException.ThrowIfNull(bus.UniqueName);
+                using var reply = await bus.CallAsync(EmbedCall(bus.UniqueName), token).ConfigureAwait(false);
                 return true;
             })
             .Timeout(EmbedTimeout),

@@ -15,7 +15,7 @@ internal static class ViewModelMembers
     /// <param name="name">The name.</param>
     /// <returns>The member, or <see langword="null"/>.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static ISymbol? Value(LayoutContext context, string name) => ValueOf(context, context.ViewModel!, name);
+    internal static ISymbol? Value(LayoutContext context, string name) => ValueOf(context, context.Model, name);
 
     /// <summary>Gets the type of a property or field.</summary>
     /// <param name="member">The member.</param>
@@ -65,7 +65,7 @@ internal static class ViewModelMembers
     internal static ISymbol? StaticValue(LayoutContext context, string name)
     {
         var compilation = context.Symbols.Compilation;
-        for (ITypeSymbol? at = context.ViewModel; at is not null; at = at.BaseType)
+        for (ITypeSymbol? at = context.Model; at is not null; at = at.BaseType)
         {
             foreach (var symbol in at.GetMembers(name))
             {
@@ -94,7 +94,7 @@ internal static class ViewModelMembers
     /// <param name="name">The name.</param>
     /// <returns>The members, nearest first.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static IEnumerable<ISymbol> Named(LayoutContext context, string name) => Named(context, context.ViewModel!, name);
+    internal static IEnumerable<ISymbol> Named(LayoutContext context, string name) => Named(context, context.Model, name);
 
     /// <summary>Gets the instance members of a type with a name that the generated code can reach, its bases' and interfaces' included.</summary>
     /// <param name="context">The reading.</param>

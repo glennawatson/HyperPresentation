@@ -58,7 +58,7 @@ public static class BindingPaths
     /// <param name="owner">The owner, or <see langword="null"/>.</param>
     /// <param name="value">The change.</param>
     /// <param name="write">Writes it.</param>
-    public static void Write<TOwner, TValue>(TOwner owner, TValue value, Action<TOwner, TValue> write)
+    public static void Write<TOwner, TValue>(TOwner? owner, TValue value, Action<TOwner, TValue> write)
     {
         if (owner is not null)
         {

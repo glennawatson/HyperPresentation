@@ -40,6 +40,7 @@ internal sealed class LayoutContext
         Symbols = symbols;
         Catalog = catalog;
         _report = report;
+        Model = symbols.Compilation.ObjectType;
     }
 
     /// <summary>Gets the file's path.</summary>
@@ -54,14 +55,25 @@ internal sealed class LayoutContext
     /// <summary>Gets the names given to elements so far.</summary>
     internal HashSet<string> Names { get; } = [];
 
-    /// <summary>Gets or sets the view model type, or <see langword="null"/> when the layout names none.</summary>
-    internal INamedTypeSymbol? ViewModel { get; set; }
+    /// <summary>Gets the view model type, or <see cref="object"/> when the layout names none.</summary>
+    internal INamedTypeSymbol Model { get; private set; }
+
+    /// <summary>Gets a value indicating whether the layout names a view model.</summary>
+    internal bool HasViewModel { get; private set; }
 
     /// <summary>Gets or sets the translation the layout's text goes through, as C# that names the method, or empty for none.</summary>
     internal string Translate { get; set; } = string.Empty;
 
     /// <summary>Gets a value indicating whether an error was found.</summary>
     internal bool Failed { get; private set; }
+
+    /// <summary>Takes the view model type the layout names.</summary>
+    /// <param name="type">The type.</param>
+    internal void UseViewModel(INamedTypeSymbol type)
+    {
+        Model = type;
+        HasViewModel = true;
+    }
 
     /// <summary>Notes a problem at a place in the file, and reports it when the reader was given a report.</summary>
     /// <param name="rule">The rule.</param>

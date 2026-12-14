@@ -30,13 +30,13 @@ internal static class NumberConversions
     /// <returns>The C# for the target's value.</returns>
     internal static string Convert(LayoutContext context, string value, ITypeSymbol from, ITypeSymbol to)
     {
-        if (!Joins(context, from, to))
+        if (NumberOf(to) is not { } target || NumberOf(from) is not { } source || context.Symbols.Converts(from, to))
         {
             return value;
         }
 
-        var number = from.TypeKind == TypeKind.Enum ? $"({Names.Type(NumberOf(from)!)})({value})" : value;
-        var made = $"global::System.Convert.{MethodFor(NumberOf(to)!)}({number})";
+        var number = from.TypeKind == TypeKind.Enum ? $"({Names.Type(source)})({value})" : value;
+        var made = $"global::System.Convert.{MethodFor(target)}({number})";
         return to.TypeKind == TypeKind.Enum ? $"({Names.Type(to)}){made}" : made;
     }
 

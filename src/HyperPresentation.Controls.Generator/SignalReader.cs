@@ -38,7 +38,7 @@ internal static class SignalReader
     {
         var start = json.Span;
         var name = Names.Camel(signal.Name);
-        if (context.ViewModel is null)
+        if (!context.HasViewModel)
         {
             context.Report(Diagnostics.NoViewModel, start, name);
             json.Skip();
@@ -313,7 +313,7 @@ internal static class SignalReader
     /// <param name="value">The type of the values handed on.</param>
     private static void Explain(LayoutContext context, WrittenValue target, IPropertySymbol signal, ITypeSymbol value)
     {
-        var model = context.ViewModel!.ToDisplayString();
+        var model = context.Model.ToDisplayString();
         using var members = ViewModelMembers.Named(context, target.Text).GetEnumerator();
         if (!members.MoveNext())
         {

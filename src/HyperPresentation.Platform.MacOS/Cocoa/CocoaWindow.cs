@@ -137,7 +137,9 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
         // Closing hides the window instead of freeing it, so the platform layer can see the close and release the window itself.
         _window.ReleaseWhenClosed(false);
         _window.Center();
-        _view = _window.ContentView!;
+        var view = _window.ContentView;
+        ArgumentNullException.ThrowIfNull(view);
+        _view = view;
         _trackingArea = new(
             CGRect.Empty,
             NSTrackingAreaOptions.MouseEnteredAndExited | NSTrackingAreaOptions.ActiveAlways | NSTrackingAreaOptions.InVisibleRect,
@@ -145,7 +147,9 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
             null);
         _view.AddTrackingArea(_trackingArea);
         _view.WantsLayer = true;
-        _wakeEvent = NSEvent.OtherEvent(NSEventType.ApplicationDefined, CGPoint.Empty, 0, 0, 0, null, 0, 0, 0)!;
+        var wake = NSEvent.OtherEvent(NSEventType.ApplicationDefined, CGPoint.Empty, 0, 0, 0, null, 0, 0, 0);
+        ArgumentNullException.ThrowIfNull(wake);
+        _wakeEvent = wake;
         Backend = RenderBackendSelector.Choose(preference, this, static window => window.StartMetal(), static window => window.StartCpu()).Backend;
         ReadSize();
         Backend.Resize(_size);
@@ -433,7 +437,8 @@ public sealed unsafe class CocoaWindow : IPlatformWindow, INativeMenuBar
 
         var provider = NativeMethods.DataProviderCreate(data);
         var image = NativeMethods.ImageCreate((nuint)size.Width, (nuint)size.Height, BitsPerChannel, BitsPerPixel, (nuint)stride, _colors.Handle, PremultipliedBgra, provider, null, 0, 0);
-        NativeMethods.SendVoid(_layer!.Handle, SetContents, image);
+        ArgumentNullException.ThrowIfNull(_layer);
+        NativeMethods.SendVoid(_layer.Handle, SetContents, image);
         NativeMethods.Release(image);
         NativeMethods.Release(provider);
         NativeMethods.Release(data);
