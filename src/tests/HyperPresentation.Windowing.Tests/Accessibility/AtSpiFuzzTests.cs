@@ -194,6 +194,31 @@ public sealed class AtSpiFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
     }
 
+    /// <summary>Verifies an element its parent does not list has no place among the parent's children.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyDisownedElement_HasNoPlaceInItsParent()
+    {
+        var checkedCases = 0;
+        await using var harness = await AtSpiHandlerHarness.StartAsync(new());
+        var button = harness.Tree.Get(ScriptedAccessibleTree.ButtonId)!;
+        var parent = harness.Tree.Get(button.ParentId)!;
+        var path = AtSpiPaths.For(button.Id, harness.Tree.RootId);
+        await Gen.Bool.SampleAsync(
+            async listed =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                harness.Tree.Put(listed ? parent : parent with { Children = [ScriptedAccessibleTree.EditId] });
+                var index = await harness.CallAsync(path, AtSpiNames.AccessibleInterface, "GetIndexInParent", AtSpiReplies.ReadInt);
+                return listed == (index >= 0);
+            },
+            iter: FuzzCounts.Common + FuzzCounts.Common,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
     /// <summary>Verifies a window that becomes active or stops being active is announced as such.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

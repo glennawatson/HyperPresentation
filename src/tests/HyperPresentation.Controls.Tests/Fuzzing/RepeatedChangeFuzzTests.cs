@@ -9,6 +9,7 @@ using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Core.Layout;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Windows;
@@ -118,6 +119,34 @@ public sealed class RepeatedChangeFuzzTests
             iter: FuzzCounts.Iterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies a working progress bar draws at any moment, enabled or not.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyWorkingBar_DrawsAtAnyMoment()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Bool, Gen.Int[0, MostScaleKey]).Sample(
+            (still, moment) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var frame = new CpuFrame(WindowSide, WindowSide);
+                var look = TestLook.For(frame.Shapes) with { ReduceMotion = still };
+                using (var pass = frame.Backend.BeginFrame())
+                {
+                    var bounds = new LayoutRect(0, 0, WindowSide, WindowSide);
+                    ProgressPainter.DrawRunning(pass, look, bounds, moment, ControlState.None);
+                    ProgressPainter.DrawRunning(pass, look, bounds, moment, ControlState.Disabled);
+                }
+
+                // Held still, the segment sits in the middle, so there is always something to see.
+                return !still || frame.Backend.FramePixels.ContainsAnyExcept((byte)0);
+            },
+            iter: FuzzCounts.CostlyIterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
 
     /// <summary>Verifies kept number texts hold at least one and at most as many as asked, and read as the number.</summary>
