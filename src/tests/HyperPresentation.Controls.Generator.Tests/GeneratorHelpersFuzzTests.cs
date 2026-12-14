@@ -166,7 +166,16 @@ public sealed class GeneratorHelpersFuzzTests
                 var layout = GeneratorRun.Layout($$"""{ "type": "Button", "text": "{{text}}", "nope": 1 }""");
                 var problems = new List<Diagnostic>();
                 _ = LayoutReader.Read(new(ViewPath, layout), symbols, [], string.Empty, problems.Add);
-                return problems is [{ } problem] && problem.Location.GetLineSpan().StartLinePosition.Character == layout.IndexOf("\"nope\"", StringComparison.Ordinal);
+                if (problems is not [{ } problem] || problem.Location.GetLineSpan().StartLinePosition.Character != layout.IndexOf("\"nope\"", StringComparison.Ordinal))
+                {
+                    return false;
+                }
+
+                // A syntax error is placed by the reader's count of bytes, which is turned back into characters.
+                var broken = GeneratorRun.Layout($$"""{ "type": "Button", "text": "{{text}}" ] }""");
+                problems.Clear();
+                _ = LayoutReader.Read(new("/project/Views/View.ui.json", broken), symbols, [], string.Empty, problems.Add);
+                return problems is [{ } invalid] && invalid.Location.GetLineSpan().StartLinePosition.Character == broken.IndexOf(']', StringComparison.Ordinal);
             },
             iter: FuzzCounts.CostlyIterations);
 

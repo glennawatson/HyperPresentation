@@ -195,6 +195,22 @@ public sealed class CpuFrameSequenceFuzzTests
     [Category("Fuzz")]
     public async Task AnyDrawAddedToAKeptGroup_PresentsWhatItDrawsAlone()
     {
+        // A clear or a fade cannot be part of a kept group, so each is added to one first.
+        // The picture let go after its draw has every frame drawn whole, so the group is kept before a draw is added to it.
+        Step[] group =
+        [
+            new(Kind.BeginKept, default, 0, 0, 1),
+            new(Kind.Fill, new(0, 0, Cell, Cell), SeeThroughClearFill, 0, 1),
+            new(Kind.EndKept, default, 0, 0, 1),
+            new(Kind.Passing, new(0, 0, Cell, Cell), 0, 0, 1),
+        ];
+        foreach (var kind in new[] { Kind.Clear, Kind.Fade })
+        {
+            var added = new Step(kind, default, SeeThroughColor, 0, Half);
+            var again = new FrameEdit(Change.None, 0, added);
+            await Assert.That(Matches(new(LargeSide, group, [again, again, again, new(Change.Insert, 1, added), again]))).IsTrue();
+        }
+
         var checkedCases = 0;
         Gen.Select(Steps.Array[1, Span], Changed, Gen.Int[0, Span]).Sample(
             (draws, added, at) =>
