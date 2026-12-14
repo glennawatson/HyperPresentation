@@ -405,7 +405,7 @@ public sealed class UiWindow : IDisposable
     private void Follow()
     {
         var onError = LogMessages.SignalFailures(Options.Logger);
-        _subscriptions.Add(_window.Events.SubscribeSafe(OnEvent, onError));
+        _subscriptions.Add(_window.Events.SubscribeSafe(HandleEvent, onError));
         _subscriptions.Add(Host.Invalidated.SubscribeSafe(_ => _window.RequestFrame(), onError));
         _subscriptions.Add(Host.TitleChanged.SubscribeSafe(ShowTitle, onError));
     }
@@ -416,6 +416,21 @@ public sealed class UiWindow : IDisposable
     {
         Options = Options with { Title = title };
         _window.SetTitle(title);
+    }
+
+    /// <summary>Handles one window event, reporting a handler that fails.</summary>
+    /// <param name="windowEvent">The event.</param>
+    private void HandleEvent(WindowEvent windowEvent)
+    {
+        try
+        {
+            OnEvent(windowEvent);
+        }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or AccessViolationException))
+        {
+            // An exception that escaped would end the subscription, leaving a window that ignores every later event, closing included.
+            LogMessages.CarriedOn(Options.Logger, ex, "Handling a window event failed.");
+        }
     }
 
     /// <summary>Handles one window event.</summary>

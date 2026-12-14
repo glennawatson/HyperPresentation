@@ -4,9 +4,13 @@
 
 using CsCheck;
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Controls.Sheets;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Testing;
+using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -27,6 +31,9 @@ public sealed class RepeatedChangeFuzzTests
 
     /// <summary>The largest scale key.</summary>
     private const int MostScaleKey = 100_000;
+
+    /// <summary>The side of a window.</summary>
+    private const int WindowSide = 300;
 
     /// <summary>Verifies a tile added again under its key replaces the one before, and the newest is the one kept.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -131,6 +138,50 @@ public sealed class RepeatedChangeFuzzTests
                 using var driver = new ElementDriver(grid);
                 var placed = cells.Where(static cell => cell.IsVisible).ToArray();
                 return placed.Select((cell, index) => index < columns || cell.Bounds.Y > placed[index - columns].Bounds.Y).All(static below => below);
+            },
+            iter: FuzzCounts.CostlyIterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Verifies a window closes when asked whichever clicks its handlers failed on.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyFailingClicks_LeaveTheWindowClosable()
+    {
+        var checkedCases = 0;
+        Gen.Bool.Array[1, MostChanges].Sample(
+            failing =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var window = new FakeWindow(WindowSide, WindowSide);
+                var column = new Column();
+                var button = new Button { Text = "Break" };
+                column.Add(button);
+                var clicks = 0;
+                using var handler = button.Clicked.Subscribe(_ =>
+                {
+                    var click = clicks;
+                    clicks++;
+                    if (failing[click])
+                    {
+                        throw new InvalidOperationException("The view model failed.");
+                    }
+                });
+                using var ui = UiWindow.Attach(window, column, new("Form", 0, 0) { Logger = new RecordingLogger() });
+                ui.Draw();
+                var x = (int)ElementDriver.MiddleX(button);
+                var y = (int)ElementDriver.MiddleY(button);
+                for (var i = 0; i < failing.Length; i++)
+                {
+                    window.Raise(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
+                    window.Raise(new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+                }
+
+                window.Close();
+
+                return !ui.IsOpen && clicks == failing.Length;
             },
             iter: FuzzCounts.CostlyIterations);
 

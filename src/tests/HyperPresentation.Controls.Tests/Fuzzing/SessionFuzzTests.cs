@@ -256,13 +256,20 @@ public sealed class SessionFuzzTests
     /// <param name="stage">The window.</param>
     /// <param name="ui">The running tree.</param>
     /// <param name="session">The session.</param>
+    /// <exception cref="InvalidOperationException">The window did not close when asked, which would leave its loop running for ever.</exception>
     private static void Loop(SessionStage stage, UiWindow ui, Session session)
     {
         var next = 0;
         stage.Window.WhenPumped = () =>
         {
-            if (next >= session.Steps.Length)
+            if (next > session.Steps.Length)
             {
+                throw new InvalidOperationException("The window did not close when asked.");
+            }
+
+            if (next == session.Steps.Length)
+            {
+                next++;
                 stage.Window.Close();
                 return;
             }
