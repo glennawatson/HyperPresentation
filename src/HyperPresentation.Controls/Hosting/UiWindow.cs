@@ -60,6 +60,9 @@ public sealed class UiWindow : IDisposable
     /// <summary>The cursor last shown.</summary>
     private PointerCursor _cursor;
 
+    /// <summary>Whether the window has been disposed.</summary>
+    private int _disposed;
+
     /// <summary>Initializes a new instance of the <see cref="UiWindow"/> class.</summary>
     /// <param name="window">The window.</param>
     /// <param name="content">The tree.</param>
@@ -327,6 +330,11 @@ public sealed class UiWindow : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         Close();
         _subscriptions.Dispose();
         Context.Leave(_window);

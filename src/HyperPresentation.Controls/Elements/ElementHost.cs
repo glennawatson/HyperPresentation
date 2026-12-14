@@ -51,6 +51,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>1 while a frame has been asked for and not drawn yet, else 0.</summary>
     private int _pending;
 
+    /// <summary>Whether the host has been disposed.</summary>
+    private int _disposed;
+
     /// <summary>Initializes a new instance of the <see cref="ElementHost"/> class.</summary>
     /// <param name="content">The top element.</param>
     /// <param name="look">What the tree is drawn with.</param>
@@ -361,6 +364,11 @@ public sealed class ElementHost : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         Reader?.Dispose();
         Content.ElementState.Host = null;
         _menuBack?.Dispose();
