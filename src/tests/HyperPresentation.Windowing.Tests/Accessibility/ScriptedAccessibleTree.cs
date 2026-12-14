@@ -160,6 +160,9 @@ internal sealed class ScriptedAccessibleTree : IAccessibleTree
     /// <param name="node">The element.</param>
     internal void Put(AccessibleNode node) => _nodes[node.Id] = node;
 
+    /// <summary>Removes every element.</summary>
+    internal void Clear() => _nodes.Clear();
+
     /// <summary>Tells everyone following the tree about a change.</summary>
     /// <param name="change">The change.</param>
     internal void Publish(AccessibleChange change) => _changes.OnNext(change);
