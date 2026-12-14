@@ -237,14 +237,8 @@ public sealed class TileCache : IDisposable
             Release(excess);
         }
 
-        while (CurrentBytes > BudgetBytes)
+        while (CurrentBytes > BudgetBytes && (Victim(_recency, newest) ?? Victim(_previews, newest) ?? StillListed(newest)) is { } victim)
         {
-            var victim = Victim(_recency, newest) ?? Victim(_previews, newest) ?? StillListed(newest);
-            if (victim is null)
-            {
-                return;
-            }
-
             _ = _entries.Remove(victim.Value.Key);
             Release(victim);
         }

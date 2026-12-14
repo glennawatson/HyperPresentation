@@ -50,6 +50,9 @@ public sealed class TileCacheFuzzTests
 
         /// <summary>Changes the budget.</summary>
         Budget = 6,
+
+        /// <summary>Looks every added tile up, so each one still cached counts as used.</summary>
+        GetEvery = 7,
     }
 
     /// <summary>Gets a tile key from a small set, previews among them.</summary>
@@ -158,6 +161,11 @@ public sealed class TileCacheFuzzTests
             {
                 var found = cache.TryGet(step.Key, out var surface);
                 return found == before.Contains(step.Key) && (!found || ReferenceEquals(surface, latest[step.Key]));
+            }
+
+            case StepKind.GetEvery:
+            {
+                return latest.Keys.Count(key => cache.TryGet(key, out _)) == before.Count;
             }
 
             case StepKind.Clear:

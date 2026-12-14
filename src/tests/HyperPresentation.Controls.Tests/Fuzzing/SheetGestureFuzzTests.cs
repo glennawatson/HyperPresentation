@@ -72,6 +72,43 @@ public sealed class SheetGestureFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
 
+    /// <summary>Verifies that any keys with any modifiers, on any document however arranged, keep the view on its sheets.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyKeys_KeepTheViewOnItsSheets()
+    {
+        var checkedCases = 0;
+        var press = Gen.Select(Gen.Int[0, Keys.Length - 1], Gen.Int[0, (int)(KeyModifiers.Shift | KeyModifiers.Control)]);
+        var documents = Gen.Frequency(
+            (FuzzCounts.Common, Document),
+            (FuzzCounts.Rare, Gen.Int[0, LargestSide].Select(static height => new SheetSize(0, height)).Array[0, MostSheets]));
+        Gen.Select(documents, press.Array[1, MostSteps], Gen.Int[0, 1 + 1], Gen.Int[0, 1 + 1]).Sample(
+            (sheets, presses, arrangement, fit) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var fixture = new SheetViewFixture(0, false, new RecordingLogger());
+                using var source = new ScriptedSource(sheets.Length) { Sizes = sheets };
+                var view = fixture.View;
+                view.Source = source;
+                view.Arrangement = (SheetArrangement)arrangement;
+                view.Fit = (SheetFit)fit;
+                Draw(fixture);
+                var held = true;
+                foreach (var (key, modifiers) in presses)
+                {
+                    _ = ElementSheets.Key(fixture.Host, view, Keys[key], (KeyModifiers)modifiers);
+                    Draw(fixture);
+                    held &= view.Layout.Count == 0 || (view.CurrentSheet >= 0 && view.CurrentSheet < view.Layout.Count);
+                }
+
+                return held;
+            },
+            iter: FuzzCounts.CostlyIterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
     /// <summary>Takes steps against a view of a document.</summary>
     /// <param name="sheets">The sheet sizes.</param>
     /// <param name="steps">The steps.</param>
