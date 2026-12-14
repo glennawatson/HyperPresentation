@@ -113,7 +113,7 @@ public sealed class EdgeValueFuzzTests
     public async Task AnyStylesAndPlaces_Draw()
     {
         var checkedCases = 0;
-        Gen.Select(Gen.Bool, Gen.Bool, Gen.Int[-1, MostItems + 1], Gen.Int[0, (int)GlyphKind.Minus], Gen.Int[0, MostItems]).Sample(
+        Gen.Select(Gen.Bool, Gen.Bool, Gen.Int[-1, MostItems + 1], Gen.Int[(int)GlyphKind.None, (int)GlyphKind.Minus + 1], Gen.Int[0, MostItems]).Sample(
             (track, coloured, index, glyph, rows) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
@@ -123,6 +123,9 @@ public sealed class EdgeValueFuzzTests
                 ScrollPainter.Draw(scope.Pass, look, new(0, 0, Long, Long), 0, Long / (double)Huge, ControlState.None, coloured);
                 Labels.Underline(scope.Pass, look, 0, 0, "ab", index, uint.MaxValue);
                 _ = scope.Shapes.Glyph(new((GlyphKind)glyph, MostItems + MostItems, 1, uint.MaxValue));
+                RangeSliderContent handles = new(index, index / (double)MostItems, track, 0, 0);
+                _ = RangeSliderPainter.HandleAt(look, new(0, 0, Long, Long), handles, coloured ? Long : 0);
+                SurfacePainter.Window(scope.Pass, look, new(0, 0, Long, Long));
                 return new SheetLayout().RowTopOf(rows) == 0;
             },
             iter: FuzzCounts.Iterations);
@@ -172,9 +175,10 @@ public sealed class EdgeValueFuzzTests
                 }
 
                 var pressed = MemoryPressure.IsHigh(near, limit);
+                var preview = TileGrid.GetPreviewScale(new(limit, limit));
                 var current = page + (near % (MostItems + MostItems)) - MostItems;
                 var kept = NeighbourPages.IsInWindow(page, current);
-                return (!kept || page != current) && MemoryPressure.IsShort(cache, () => high) == (high || full) && pressed == (limit > 0 && near >= limit);
+                return preview > 0 && (!kept || page != current) && MemoryPressure.IsShort(cache, () => high) == (high || full) && pressed == (limit > 0 && near >= limit);
             },
             iter: FuzzCounts.Iterations);
 

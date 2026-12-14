@@ -11,6 +11,8 @@ using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
@@ -105,6 +107,8 @@ public sealed class ContainerFuzzTests
                     ui.Draw();
                 }
 
+                PressBesideAList(ui, anchor, key);
+
                 return placed;
             },
             iter: FuzzCounts.CostlyIterations);
@@ -119,12 +123,14 @@ public sealed class ContainerFuzzTests
     public async Task AnyMenuUse_IsAnswered()
     {
         var checkedCases = 0;
-        var step = Gen.Select(Gen.Int[0, MostChildren + 1], Gen.Int[0, Choices], static (kind, pick) => new Step(kind, pick));
+        var step = Gen.Select(Gen.Int[0, MostChildren + 1 + 1], Gen.Int[0, Choices], static (kind, pick) => new Step(kind, pick));
         Gen.Select(Gen.Int[0, Choices], step.Array[1, MostSteps]).Sample(
             (setup, steps) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
-                using var window = new FakeWindow(Width, Height);
+
+                // Some windows are too short to show a row of a menu.
+                using var window = new FakeWindow(Width, setup % (1 + 1 + 1 + 1 + 1) == 0 ? MostChildren : Height);
                 using var column = new Column();
                 var bar = new MenuBar();
                 var menus = new Menus(bar, setup);
@@ -132,6 +138,7 @@ public sealed class ContainerFuzzTests
                 using var ui = UiWindow.Attach(window, column, new("Menus", Width, Height));
                 ui.Draw();
                 ui.Host.Conventions = setup % (1 + 1) == 0 ? InputConventions.MacOS : InputConventions.Windows;
+                ui.Host.OpenMenusOnHover = setup % (1 + 1 + 1) != 0;
                 foreach (var next in steps)
                 {
                     Refusals.Allow(() => menus.Take(ui, next));
@@ -187,8 +194,8 @@ public sealed class ContainerFuzzTests
     public async Task AnyCanvasPlacement_TakesATreeAndChanges()
     {
         var checkedCases = 0;
-        Gen.Select(Gen.Int[0, MostChildren], Gen.Bool, Gen.Bool).Sample(
-            (placement, gone, removes) =>
+        Gen.Select(Gen.Int[0, MostChildren], Gen.Bool, Gen.Bool, Gen.Int[-1, 0], Gen.Int[1, MostChildren * MostChildren * MostChildren]).Sample(
+            (placement, gone, removes, root, side) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 using var window = new FakeWindow(Width, Height);
@@ -200,14 +207,21 @@ public sealed class ContainerFuzzTests
                 var canvas = new Canvas();
                 Place(ui, column, button, canvas, placement);
                 var readers = ui.Host.Reader;
+                using var changes = readers?.Changes.SubscribeSafe(static _ => { });
                 if (gone)
                 {
                     readers?.Dispose();
                 }
 
                 var tree = new FuzzCanvasTree([0, placement]);
+                using var source = new RootedTree(root);
+                canvas.AccessibleContent = source;
+                ui.Draw();
+                source.Raise(new(AccessibleChangeKind.Name, root, null, null));
                 readers?.ChangeCanvas(canvas, removes ? null : tree);
                 readers?.PublishCanvasChange(canvas, new(AccessibleChangeKind.Announcement, 0, null, null) { Message = "Changed" });
+                source.Raise(new(AccessibleChangeKind.Name, root, null, null));
+                ScrollIn(ui, canvas, side);
                 return readers is not null;
             },
             iter: FuzzCounts.CostlyIterations);
@@ -247,6 +261,65 @@ public sealed class ContainerFuzzTests
 
         ui.Host.ClosePopover();
         ui.Draw();
+    }
+
+    /// <summary>Opens a list inside a popover, then presses beside it, on the popover or away from it.</summary>
+    /// <param name="ui">The running tree.</param>
+    /// <param name="x">The press's x.</param>
+    /// <param name="y">The press's y.</param>
+    private static void PressBesideAList(UiWindow ui, int x, int y)
+    {
+        var popover = new Popover();
+        var combo = new ComboBox { Items = ["One", "Two"] };
+        var beside = new Button { Text = "A button wide enough to press beside the list" };
+        popover.Add(beside);
+        popover.Add(combo);
+        ui.Host.ShowPopover(popover, new LayoutRect(0, 0, 1, 1));
+        ui.Draw();
+        ui.Host.Focused = combo;
+        _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, (uint)KeyModifiers.Alt));
+        ui.Draw();
+        var box = popover.Bounds;
+
+        // A popover opened from inside the first stacks over it, and a press on the first closes only the second.
+        var inner = new Popover();
+        inner.Add(new Label { Text = "Inner" });
+        ui.Host.ShowPopover(inner, beside);
+        ui.Draw();
+        _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, (int)box.X + (x % Math.Max(1, (int)box.Width)), (int)box.Y + 1, (uint)PointerButtons.Left, 0));
+        ui.Host.ShowPopover(popover, new LayoutRect(0, 0, 1, 1));
+        ui.Draw();
+        var pressedX = x % (1 + 1) == 0 ? (int)box.Right - 1 - (x % MostSteps) : x;
+        for (var down = (int)box.Y; down < Height; down += MostSteps)
+        {
+            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerMoved, (int)box.X + (x % Math.Max(1, (int)box.Width)), down, 0, 0));
+        }
+
+        _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, pressedX, (int)box.Y + (y % MostSteps), (uint)PointerButtons.Left, 0));
+        ui.Draw();
+    }
+
+    /// <summary>Gives a canvas a small size and a long scroll, then drags along each of its edges.</summary>
+    /// <param name="ui">The running tree.</param>
+    /// <param name="canvas">The canvas.</param>
+    /// <param name="side">The canvas's side.</param>
+    private static void ScrollIn(UiWindow ui, Canvas canvas, int side)
+    {
+        canvas.Width = side;
+        canvas.Height = side;
+        canvas.IsFocusable = side % (1 + 1) == 0;
+        canvas.SetScrollExtent(new(Width, Height));
+        _ = canvas.SetScrollState(new(new(Width, Height), new(side, side), 1, 1));
+        ui.Draw();
+        var box = canvas.Bounds;
+        int[] across = [(int)box.Right - 1, (int)box.X + 1];
+        int[] down = [(int)box.Y, (int)box.Bottom - 1];
+        for (var i = 0; i < across.Length; i++)
+        {
+            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, across[0], down[i], (uint)PointerButtons.Left, 0));
+            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerMoved, across[i], down[1], (uint)PointerButtons.Left, 0));
+            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerUp, across[i], down[1], (uint)PointerButtons.Left, 0));
+        }
     }
 
     /// <summary>Reads every published part.</summary>
@@ -341,6 +414,24 @@ public sealed class ContainerFuzzTests
                     break;
                 }
 
+                case 1 + 1 + 1 + 1 + 1 + 1:
+                {
+                    // Opening a submenu and then lighting another row closes it when the menus are fitted again.
+                    // A menu of a title that is not on the bar moves to the bar's first.
+                    ElementMenus.OpenFromBar(ui.Host, _bar, _items[^1]);
+                    _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Left, 0));
+                    ElementMenus.OpenFromBar(ui.Host, _bar, _items[0]);
+                    _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
+                    _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Right, 0));
+                    if (ui.Host.Menus.Count > 1)
+                    {
+                        ui.Host.Menus[0].Highlight = (step.Pick % (1 + 1)) - 1;
+                        ElementMenus.Reflow(ui.Host);
+                    }
+
+                    break;
+                }
+
                 case 1 + 1 + 1 + 1:
                 {
                     Key[] keys = [Key.Up, Key.Down, Key.Left, Key.Right, Key.Enter, Key.Escape];
@@ -355,6 +446,45 @@ public sealed class ContainerFuzzTests
                 }
             }
         }
+    }
+
+    /// <summary>A tree of one part whose root may be no part at all.</summary>
+    /// <param name="root">The root's identifier.</param>
+    private sealed class RootedTree(int root) : IAccessibleTree, IDisposable
+    {
+        /// <summary>The changes.</summary>
+        private readonly Signal<AccessibleChange> _changes = new();
+
+        /// <inheritdoc/>
+        public int RootId => root;
+
+        /// <inheritdoc/>
+        public int FocusedId => -1;
+
+        /// <inheritdoc/>
+        public IObservable<AccessibleChange> Changes => _changes;
+
+        /// <inheritdoc/>
+        public AccessibleNode? Get(int id) => null;
+
+        /// <inheritdoc/>
+        public int HitTest(int x, int y) => -1;
+
+        /// <inheritdoc/>
+        public bool DoAction(int id, int action) => false;
+
+        /// <inheritdoc/>
+        public bool Focus(int id) => false;
+
+        /// <inheritdoc/>
+        public bool SetCaret(int id, int offset) => false;
+
+        /// <inheritdoc/>
+        public void Dispose() => _changes.Dispose();
+
+        /// <summary>Signals a change.</summary>
+        /// <param name="change">The change.</param>
+        internal void Raise(AccessibleChange change) => _changes.OnNext(change);
     }
 
     /// <summary>One section of an accordion.</summary>

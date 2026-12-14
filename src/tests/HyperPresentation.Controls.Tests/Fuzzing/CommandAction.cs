@@ -21,4 +21,7 @@ public enum CommandAction
 
     /// <summary>Turns whether one of the commands can run over.</summary>
     Toggle = 4,
+
+    /// <summary>Turns whether running one of the commands fails over.</summary>
+    Break = 5,
 }

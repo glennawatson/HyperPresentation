@@ -50,6 +50,7 @@ public sealed class ElementValueFuzzTests
                 using var spins = spinner.SelectionChanged.SubscribeSafe(static _ => { });
                 using var split = new SplitView();
                 using var splits = split.PositionChanged.SubscribeSafe(static _ => { });
+                split.Position = number;
                 using var canvas = new Canvas();
                 using var scrolls = canvas.ScrollChanged.SubscribeSafe(static _ => { });
                 var box = new NumberBox { Step = number };
@@ -81,7 +82,7 @@ public sealed class ElementValueFuzzTests
                 using var window = new FakeWindow(Largest, Largest);
                 using var column = new Column();
                 using var loose = new Column();
-                using var ui = shown ? UiWindow.Attach(window, column, new("Asked", Largest, Largest)) : null;
+                var ui = shown ? UiWindow.Attach(window, column, new("Asked", Largest, Largest)) : null;
                 var root = shown ? column : loose;
                 var pasted = await ClipboardViews.Paste(root).FirstAsync();
                 _ = ElementChanges.LoggerOf(root);
@@ -90,12 +91,41 @@ public sealed class ElementValueFuzzTests
                     return pasted is null;
                 }
 
+                if (titled)
+                {
+                    ui.Host.Clipboard = null;
+                }
+
+                using var foreign = new ImageView();
+                var refused = false;
+                try
+                {
+                    await ui.PlayVideoAsync(foreign, "video", CancellationToken.None);
+                }
+                catch (InvalidOperationException)
+                {
+                    refused = true;
+                }
+
+                _ = await ClipboardViews.Paste(root).FirstAsync();
                 using var asked = ColorDialogs.ShowDrawn(ui.Host, titled ? "Colour" : null!, (uint)colour).SubscribeSafe(static _ => { });
                 ui.Draw();
                 var message = new MessageRequest("Title", "Text", MessageKind.Information, (MessageButtons)((uint)colour % ((int)MessageButtons.YesNoCancel + 1)));
                 using var answered = MessageDialogs.ShowDrawn(ui.Host, message).SubscribeSafe(static _ => { });
                 ui.Draw();
-                return ui.Host.Dialog is not null;
+                var drawn = ui.Host.Dialog is not null;
+                ui.Dispose();
+                try
+                {
+                    await ui.PlayVideoAsync(foreign, "video", CancellationToken.None);
+                    refused = false;
+                }
+                catch (InvalidOperationException)
+                {
+                    // A closed window plays nothing.
+                }
+
+                return refused && drawn;
             },
             iter: FuzzCounts.CostlyIterations);
 

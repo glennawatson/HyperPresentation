@@ -359,7 +359,8 @@ public sealed class BindingFuzzTests
         }
 
         link.Dispose();
-        return commands.Sum(static command => command.Runs.Count) == expectedRuns && Array.TrueForAll(commands, static command => !command.IsFollowed) && failures.Count == 0;
+        return commands.Sum(static command => command.Runs.Count) == expectedRuns && Array.TrueForAll(commands, static command => !command.IsFollowed)
+            && failures.Count == commands.Sum(static command => command.Failed);
     }
 
     /// <summary>Does one action to a command link.</summary>
@@ -393,8 +394,14 @@ public sealed class BindingFuzzTests
 
             case CommandAction.Run:
             {
-                expectedRuns += current?.CanRun == true ? 1 : 0;
+                expectedRuns += current is { CanRun: true, Fails: false } ? 1 : 0;
                 link.Run(step.Pick);
+                return current;
+            }
+
+            case CommandAction.Break:
+            {
+                commands[step.Pick].Fails = !commands[step.Pick].Fails;
                 return current;
             }
 

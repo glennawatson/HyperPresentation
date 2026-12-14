@@ -16,6 +16,12 @@ public sealed class TestCommand<T> : ICommand
     /// <summary>Gets the parameters of the runs, in order.</summary>
     public List<object?> Runs { get; } = [];
 
+    /// <summary>Gets or sets a value indicating whether running the command fails.</summary>
+    public bool Fails { get; set; }
+
+    /// <summary>Gets how many runs failed.</summary>
+    public int Failed { get; private set; }
+
     /// <summary>Gets or sets a value indicating whether the command can run.</summary>
     public bool CanRun
     {
@@ -34,7 +40,16 @@ public sealed class TestCommand<T> : ICommand
     public bool CanExecute(object? parameter) => CanRun;
 
     /// <inheritdoc/>
-    public void Execute(object? parameter) => Runs.Add(parameter);
+    public void Execute(object? parameter)
+    {
+        if (Fails)
+        {
+            Failed++;
+            throw new InvalidOperationException("The command failed.");
+        }
+
+        Runs.Add(parameter);
+    }
 
     /// <summary>Runs the command with a typed parameter.</summary>
     /// <param name="parameter">The parameter.</param>

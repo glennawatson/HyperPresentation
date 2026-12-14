@@ -5,7 +5,9 @@
 using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
+using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Windows;
 
@@ -17,8 +19,11 @@ public sealed class ElementKeyFuzzTests
     /// <summary>The most items or steps.</summary>
     private const int MostItems = 3;
 
-    /// <summary>The side of the window.</summary>
+    /// <summary>The width of the window.</summary>
     private const int Side = 200;
+
+    /// <summary>The height of the window, enough to show every control.</summary>
+    private const int Tall = 2000;
 
     /// <summary>Verifies that keys, letters, hovers and presses on any of these controls are answered, whatever they hold.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -27,16 +32,17 @@ public sealed class ElementKeyFuzzTests
     public async Task AnyUse_OfAControl_IsAnswered()
     {
         var checkedCases = 0;
-        var keys = Gen.Frequency((FuzzCounts.Common, Gen.Int[0, (int)Key.Other]), (FuzzCounts.Rare, Gen.OneOf((int)Key.Enter, (int)Key.Space, (int)Key.Down)));
+        var named = Gen.OneOf((int)Key.Enter, (int)Key.Space, (int)Key.Down, (int)Key.Left, (int)Key.Home, (int)Key.End, (int)Key.Right);
+        var keys = Gen.Frequency((FuzzCounts.Common, Gen.Int[0, (int)Key.Other]), (FuzzCounts.Rare, named));
         var use = Gen.Select(keys, Gen.Int[0, Side], Gen.Int[0, Side]);
         Gen.Select(Gen.Int[0, MostItems], Gen.Bool, Gen.Bool, use.Array[1, MostItems]).Sample(
             (items, first, second, uses) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
-                using var window = new FakeWindow(Side, Side);
+                using var window = new FakeWindow(Side, Tall);
                 using var column = new Column();
                 var parts = Parts.Add(column, items, first, second);
-                using var ui = UiWindow.Attach(window, column, new("Keys", Side, Side));
+                using var ui = UiWindow.Attach(window, column, new("Keys", Side, Tall));
                 ui.Draw();
                 var answered = true;
                 foreach (var (key, x, y) in uses)
@@ -72,13 +78,25 @@ public sealed class ElementKeyFuzzTests
         private const int NoticeKinds = 4;
 
         /// <summary>A list that cannot be used, with a row chosen.</summary>
-        private readonly ListView _list = new() { Items = ["Item"], SelectedIndex = 0, IsEnabled = false };
+        private readonly ListView _list = new() { Items = ["Item"], SelectedIndex = 0, IsEnabled = false, Height = 60 };
 
         /// <summary>An avatar with a picture that changes.</summary>
         private readonly Avatar _avatar = new() { Text = "A B" };
 
-        /// <summary>A focusable canvas.</summary>
-        private readonly Canvas _canvas = new() { IsFocusable = true, Height = 20 };
+        /// <summary>A canvas that may take the keyboard.</summary>
+        private readonly Canvas _canvas = new() { Height = 20 };
+
+        /// <summary>A progress bar that cannot be used.</summary>
+        private readonly ProgressBar _progress = new() { IsEnabled = false, Value = 0.5 };
+
+        /// <summary>A grid of rows with some cells hidden.</summary>
+        private readonly Grid _grid = new() { Columns = 2 };
+
+        /// <summary>A group holding a tag.</summary>
+        private readonly Group _group = new();
+
+        /// <summary>A view with a pane of pages.</summary>
+        private readonly NavigationView _navigation = new() { Height = 100 };
 
         /// <summary>Puts the controls in a column.</summary>
         /// <param name="column">The column.</param>
@@ -103,7 +121,25 @@ public sealed class ElementKeyFuzzTests
                 parts.Tabs.Add(new TabPage { Header = "Page", IsClosable = first });
             }
 
-            IElement[] all = [parts.Trail, parts.Spinner, parts.Rating, parts.Range, parts.Tree, parts.Tabs, parts.Combo, parts.Field, parts._list, parts._avatar, parts._canvas];
+            parts._canvas.IsFocusable = first;
+            parts._grid.Add(new Label { Text = "Hidden", IsVisible = false });
+            parts._grid.Add(new Label { Text = "Shown" });
+            parts.Tabs.IsEnabled = first || second;
+            parts.Spinner.IsWrapping = second;
+            parts.Tree.Expand(parts.Tree.Roots[0], first);
+            IElement[] all =
+            [
+                parts.Trail, parts.Spinner, parts.Rating, parts.Range, parts.Tree, parts.Tabs, parts.Combo, parts.Field,
+                parts._list, parts._avatar, parts._canvas, parts._progress, parts._grid, parts._group, parts._navigation,
+            ];
+            parts._group.Add(new Tag { Text = "Grouped" });
+            parts._navigation.Add(new Label { Text = "First page" });
+            parts._navigation.Add(new Label { Text = "Second page" });
+            if (second)
+            {
+                parts.Tabs.Add(new Label { Text = "Not a page" });
+            }
+
             foreach (var element in all)
             {
                 column.Add(element);
@@ -138,7 +174,25 @@ public sealed class ElementKeyFuzzTests
             _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, (int)_canvas.Bounds.X, (int)_canvas.Bounds.Y, (uint)PointerButtons.Left, 0));
             _ = ElementShortcuts.ValueOf(new ShortcutField());
             _ = ElementShortcuts.ValueOf(Field);
-            using var view = new SheetView();
+            Spinner.Step(x - y);
+            ui.Host.Focused = Tree;
+            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Right, 0));
+            ui.Host.Focused = Combo;
+            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, (uint)KeyModifiers.Alt));
+            var names = Combo.Items;
+            Combo.Items = [];
+            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
+            Combo.Items = names;
+            new Slider { IsEnabled = false }.Change(x);
+            ElementDates.Open(ui.Host, new() { IsEnabled = false });
+            ElementDates.Open(ui.Host, new() { Date = x % (1 + 1) == 0 ? new DateOnly(1, 1, 1) : null });
+            ui.Draw();
+            ui.Host.CloseAllPopups();
+            ui.Host.Focused = _navigation.Pane;
+            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Down, 0));
+            Tabs.RequestClose(Tabs.Children.Count - 1);
+            using var renderer = new SheetRenderer(new CpuSurfaceFactory());
+            using var view = new SheetView { Renderer = x % (1 + 1) == 0 ? renderer : null };
             _ = TabStrip.Key(Tabs, key);
             Tabs.RequestClose((x % (MostItems + MostItems)) - 1);
             _ = Field.SelectedText;

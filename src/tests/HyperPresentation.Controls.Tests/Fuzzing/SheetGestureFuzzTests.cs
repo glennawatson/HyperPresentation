@@ -97,7 +97,20 @@ public sealed class SheetGestureFuzzTests
                 var held = true;
                 foreach (var (key, modifiers) in presses)
                 {
+                    if (modifiers == 0)
+                    {
+                        // A scroll that is not a number is taken back to the start.
+                        view.ScrollX = double.NaN;
+                        view.ScrollY = double.NaN;
+                        _ = ElementSheets.ScrollBy(view, 1, 1);
+                    }
+
                     _ = ElementSheets.Key(fixture.Host, view, Keys[key], (KeyModifiers)modifiers);
+                    for (var x = -SheetViewFixture.Side; x < SheetViewFixture.Side + SheetViewFixture.Side; x += 1 + 1)
+                    {
+                        _ = view.Layout.NearestTo(x + view.ScrollX, view.ScrollY + modifiers);
+                    }
+
                     Draw(fixture);
                     held &= view.Layout.Count == 0 || (view.CurrentSheet >= 0 && view.CurrentSheet < view.Layout.Count);
                 }

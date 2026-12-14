@@ -91,7 +91,7 @@ public sealed class HelperFuzzTests
         using var parts = new Parts();
         using var values = new Signal<int>();
         var model = new FuzzModel();
-        using var watching = new PropertySubscription<FuzzModel, int>(model, nameof(FuzzModel.Value), values, static source => source.Value);
+        var watching = new PropertySubscription<FuzzModel, int>(model, nameof(FuzzModel.Value), values, static source => source.Value);
         watching.Start();
         var held = true;
         foreach (var step in steps)
@@ -100,6 +100,9 @@ public sealed class HelperFuzzTests
             held &= parts.Panel.Children.Count <= 1;
         }
 
+        // A change that arrives after the property is no longer followed reports nothing.
+        watching.Dispose();
+        watching.OnChanged(model, new(nameof(FuzzModel.Value)));
         return held;
     }
 

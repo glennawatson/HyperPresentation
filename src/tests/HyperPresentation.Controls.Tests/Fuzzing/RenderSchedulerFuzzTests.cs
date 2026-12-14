@@ -4,6 +4,7 @@
 
 using CsCheck;
 using HyperPresentation.Controls.Sheets;
+using HyperPresentation.Core.Rendering;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Testing;
 
@@ -25,7 +26,7 @@ public sealed class RenderSchedulerFuzzTests
     private const int Columns = 3;
 
     /// <summary>The ways a render ends.</summary>
-    private const int Endings = 6;
+    private const int Endings = 8;
 
     /// <summary>Verifies that whatever is asked for, taken back or closed while a tile renders, the scheduler comes to rest.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -55,7 +56,10 @@ public sealed class RenderSchedulerFuzzTests
         using var source = new ScriptedSource(Columns);
         using var other = new ScriptedSource(Columns);
         using var cancelled = new CancellationTokenSource();
-        var scheduler = new RenderScheduler(new CpuSurfaceFactory(), 1) { Logger = new RecordingLogger() };
+        var scheduler = new RenderScheduler(new Surfaces(ending == Endings - 1 ? cancelled : null), 1) { Logger = new RecordingLogger() };
+
+        // One ending draws nothing.
+        source.RenderSucceeds = ending != Endings - (1 + 1);
         source.HoldRenders();
         var hold = source.WhenRendering;
         source.WhenRendering = render =>
@@ -65,7 +69,9 @@ public sealed class RenderSchedulerFuzzTests
         };
         var stage = new Stage([source, other], [new(), new()], cancelled.Token);
         _ = scheduler.Request(stage.Ask(new(0, 0, 0)));
-        var started = await Condition.MetAsync(() => source.HoldStarted);
+
+        // A surface refused as the render is cancelled never reaches the source.
+        var started = ending == Endings - 1 || await Condition.MetAsync(() => source.HoldStarted);
         foreach (var next in steps)
         {
             Take(scheduler, stage, next);
@@ -99,7 +105,7 @@ public sealed class RenderSchedulerFuzzTests
     {
         switch (ending)
         {
-            case 0:
+            case 0 or Endings - (1 + 1):
             {
                 return;
             }
@@ -171,6 +177,26 @@ public sealed class RenderSchedulerFuzzTests
                 stage.Sources[1].MarkDisposed();
                 break;
             }
+        }
+    }
+
+    /// <summary>Makes surfaces, or cancels the render and refuses to.</summary>
+    /// <param name="Refusing">The cancellation a refusal comes with, or <see langword="null"/> to make surfaces.</param>
+    private sealed record Surfaces(CancellationTokenSource? Refusing) : IRenderSurfaceFactory
+    {
+        /// <summary>The factory that makes the surfaces.</summary>
+        private readonly CpuSurfaceFactory _made = new();
+
+        /// <inheritdoc/>
+        public IRenderSurface Create(int width, int height)
+        {
+            if (Refusing is null)
+            {
+                return _made.Create(width, height);
+            }
+
+            Refusing.Cancel();
+            throw new OperationCanceledException(Refusing.Token);
         }
     }
 
