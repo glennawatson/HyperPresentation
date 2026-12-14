@@ -151,37 +151,27 @@ public sealed class RepeatedChangeFuzzTests
     public async Task AnyFailingClicks_LeaveTheWindowClosable()
     {
         var checkedCases = 0;
-        Gen.Bool.Array[1, MostChanges].Sample(
-            failing =>
+        Gen.Select(Gen.Bool.Array[1, MostChanges], Gen.Bool).Sample(
+            (failing, shortOfMemory) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
-                using var window = new FakeWindow(WindowSide, WindowSide);
-                var column = new Column();
-                var button = new Button { Text = "Break" };
-                column.Add(button);
-                var clicks = 0;
-                using var handler = button.Clicked.Subscribe(_ =>
+                var logger = new RecordingLogger();
+                var fails = Array.Exists(failing, static fail => fail);
+                try
                 {
-                    var click = clicks;
-                    clicks++;
-                    if (failing[click])
+                    var (window, ui, clicks) = ClickFailingButton(failing, shortOfMemory, logger);
+                    using (window)
+                    using (ui)
                     {
-                        throw new InvalidOperationException("The view model failed.");
+                        window.Close();
+                        return !ui.IsOpen && clicks[0] == failing.Length && fails == (logger.Entries.Length > 0) && !(shortOfMemory && fails);
                     }
-                });
-                using var ui = UiWindow.Attach(window, column, new("Form", 0, 0) { Logger = new RecordingLogger() });
-                ui.Draw();
-                var x = (int)ElementDriver.MiddleX(button);
-                var y = (int)ElementDriver.MiddleY(button);
-                for (var i = 0; i < failing.Length; i++)
-                {
-                    window.Raise(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
-                    window.Raise(new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
                 }
-
-                window.Close();
-
-                return !ui.IsOpen && clicks == failing.Length;
+                catch (MemoryShortageException)
+                {
+                    // Running out of memory is not carried on from, so it reaches whoever raised the event.
+                    return shortOfMemory && fails;
+                }
             },
             iter: FuzzCounts.CostlyIterations);
 
@@ -223,9 +213,51 @@ public sealed class RepeatedChangeFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>Clicks a button whose handler fails on the chosen clicks.</summary>
+    /// <param name="failing">Which clicks fail.</param>
+    /// <param name="shortOfMemory">Whether they fail for lack of memory.</param>
+    /// <param name="logger">The logger the window reports to.</param>
+    /// <returns>The window, its running tree and the number of clicks the handler saw.</returns>
+    /// <exception cref="MemoryShortageException">Thrown from the handler, and escaping the clicks, when short of memory.</exception>
+    private static Clicked ClickFailingButton(bool[] failing, bool shortOfMemory, RecordingLogger logger)
+    {
+        var window = new FakeWindow(WindowSide, WindowSide);
+        var column = new Column();
+        var button = new Button { Text = "Break" };
+        column.Add(button);
+        var clicks = new int[1];
+        var handler = button.Clicked.Subscribe(_ =>
+        {
+            var click = clicks[0];
+            clicks[0]++;
+            if (failing[click])
+            {
+                throw shortOfMemory ? new MemoryShortageException() : new InvalidOperationException("The view model failed.");
+            }
+        });
+        var ui = UiWindow.Attach(window, column, new("Form", 0, 0) { Logger = logger });
+        ui.Draw();
+        var x = (int)ElementDriver.MiddleX(button);
+        var y = (int)ElementDriver.MiddleY(button);
+        for (var i = 0; i < failing.Length; i++)
+        {
+            window.Raise(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
+            window.Raise(new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+        }
+
+        GC.KeepAlive(handler);
+        return new(window, ui, clicks);
+    }
+
     /// <summary>Works out the score after choosing one, where choosing the current score clears it.</summary>
     /// <param name="current">The score before.</param>
     /// <param name="chosen">The score chosen.</param>
     /// <returns>The score after.</returns>
     private static int Chosen(int current, int chosen) => chosen == current && chosen > 0 ? 0 : chosen;
+
+    /// <summary>A window clicked on.</summary>
+    /// <param name="Window">The window.</param>
+    /// <param name="Ui">The running tree.</param>
+    /// <param name="Clicks">The clicks the handler saw, in one place.</param>
+    private sealed record Clicked(FakeWindow Window, UiWindow Ui, int[] Clicks);
 }

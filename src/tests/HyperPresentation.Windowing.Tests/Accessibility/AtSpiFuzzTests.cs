@@ -194,6 +194,31 @@ public sealed class AtSpiFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
     }
 
+    /// <summary>Verifies a window that becomes active or stops being active is announced as such.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyWindowActivity_IsAnnounced()
+    {
+        var checkedCases = 0;
+        await using var harness = await AtSpiHandlerHarness.StartAsync(new());
+        var window = harness.Tree.Get(ScriptedAccessibleTree.WindowId)!;
+        var off = window with { States = window.States & ~AccessibleStates.Active };
+        var on = window with { States = window.States | AccessibleStates.Active };
+        await Gen.Bool.SampleAsync(
+            async active =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                harness.Apply(new(AccessibleChangeKind.States, window.Id, active ? off : on, active ? on : off));
+                var signal = await harness.NextSignalAsync(active ? AtSpiNames.ActivateSignal : AtSpiNames.DeactivateSignal);
+                return signal.Path == ScriptedAccessibleTree.WindowPath;
+            },
+            iter: FuzzCounts.Common + FuzzCounts.Common,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
     /// <summary>Verifies a child added or removed under any parent, one not in the tree included, is announced to that parent.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
