@@ -21,6 +21,9 @@ namespace HyperPresentation.Windowing.Tests;
 [NotInParallel]
 public sealed class WaylandWindowFuzzTests
 {
+    /// <summary>Why the tests are skipped elsewhere.</summary>
+    private const string LinuxOnly = "Wayland is on Linux.";
+
     /// <summary>The most steps in one session.</summary>
     private const int MostSteps = 20;
 
@@ -106,7 +109,7 @@ public sealed class WaylandWindowFuzzTests
     {
         if (!OperatingSystem.IsLinux())
         {
-            Skip.Test("Wayland is on Linux.");
+            Skip.Test(LinuxOnly);
         }
 
         var checkedCases = 0;
@@ -130,7 +133,7 @@ public sealed class WaylandWindowFuzzTests
     {
         if (!OperatingSystem.IsLinux())
         {
-            Skip.Test("Wayland is on Linux.");
+            Skip.Test(LinuxOnly);
         }
 
         var checkedCases = 0;
@@ -147,6 +150,46 @@ public sealed class WaylandWindowFuzzTests
             threads: 1);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Verifies a compositor that offers too little, or hangs up, is reported while the window opens.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyUnusableCompositor_IsReported()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Skip.Test(LinuxOnly);
+        }
+
+        var checkedCases = 0;
+        Gen.Select(Gen.Bool, Gen.Int[1, Details], Gen.Int[1, Details]).Sample(
+            (hangsUp, width, height) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                return !Starts(new() { Width = width, Height = height, HangsUp = hangsUp, HasShell = hangsUp });
+            },
+            iter: FuzzCounts.CostlyIterations,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Tries to open a window against a compositor.</summary>
+    /// <param name="options">The compositor.</param>
+    /// <returns><see langword="true"/> when one opened.</returns>
+    private static bool Starts(FakeWaylandOptions options)
+    {
+        try
+        {
+            using var harness = WaylandWindowHarness.Start(options);
+            return true;
+        }
+        catch (Exception error) when (error is PlatformNotSupportedException or IOException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Tries to open a window.</summary>
@@ -256,12 +299,14 @@ public sealed class WaylandWindowFuzzTests
 
             case Act.Configure:
             {
-                compositor.SendConfigure(Side * (step.Way % MostFrames), Side * (step.Detail % MostFrames), [(uint)(step.Way % MostFrames)]);
+                Configure(compositor, step);
                 break;
             }
 
             case Act.Draw:
             {
+                // Reading first lets the window notice a connection that has ended.
+                harness.Window.PumpEvents(0);
                 using var pass = harness.Window.Backend.BeginFrame();
                 pass.Clear((uint)step.Way);
                 break;
@@ -278,6 +323,22 @@ public sealed class WaylandWindowFuzzTests
                 break;
             }
         }
+    }
+
+    /// <summary>Has the shell size the window, or the output change its scale.</summary>
+    /// <param name="compositor">The compositor.</param>
+    /// <param name="step">The step.</param>
+    private static void Configure(FakeWaylandCompositor compositor, Step step)
+    {
+        if (step.Detail % (1 + 1) == 0 && compositor.IdOf("wl_output") != 0)
+        {
+            compositor.SendOutputScale(step.Way % (1 + 1 + 1));
+            compositor.SendEvent("wl_output", step.Way % MostFrames, 0);
+            return;
+        }
+
+        compositor.SendConfigure(Side * (step.Way % (1 + 1)), Side * (step.Detail % (1 + 1 + 1)), [(uint)(step.Way % MostFrames)]);
+        compositor.SendEvent("xdg_toplevel", step.Way % MostFrames, 0, 0, 0);
     }
 
     /// <summary>Releases a buffer, or names one the window never made.</summary>
@@ -297,13 +358,15 @@ public sealed class WaylandWindowFuzzTests
     /// <param name="step">The step.</param>
     private static void Manage(WaylandWindow window, Step step)
     {
+        window.Show();
+        _ = window.Dmabuf;
         _ = window.ClientSize;
         _ = window.IsMaximized;
         _ = window.HasSystemFrame;
         _ = window.NativeHandle;
         _ = window.ScreenOrigin;
         _ = window.PickPaths(new(string.Empty, null, false, false, "Open"));
-        switch (step.Way % MostSteps)
+        switch (step.Way % (1 + 1 + 1 + 1 + 1 + 1 + 1 + 1))
         {
             case 0:
             {
@@ -337,7 +400,18 @@ public sealed class WaylandWindowFuzzTests
 
             case 1 + 1 + 1 + 1 + 1:
             {
-                window.SetSize(step.Detail - (Details >> 1), step.Way - (Details >> 1));
+                var width = Side * ((step.Detail % (1 + 1 + 1)) - 1);
+                var height = Side * (step.Way % (1 + 1 + 1));
+
+                // Asking for the size the window already has changes nothing.
+                window.SetSize(width, height);
+                window.SetSize(width, height);
+                break;
+            }
+
+            case 1 + 1 + 1 + 1 + 1 + 1:
+            {
+                window.SetFullScreen(step.Detail % (1 + 1) == 0);
                 break;
             }
 
@@ -442,6 +516,11 @@ public sealed class WaylandWindowFuzzTests
 
             default:
             {
+                if (step.Detail % (1 + 1) == 0)
+                {
+                    compositor.SendRaw([(byte)step.Way, 0]);
+                }
+
                 compositor.Disconnect();
                 break;
             }
