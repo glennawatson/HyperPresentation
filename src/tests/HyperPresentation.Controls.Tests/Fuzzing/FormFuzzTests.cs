@@ -298,6 +298,8 @@ public sealed class FormFuzzTests
             split.Add(new Label { Text = "Above" });
             split.Add(new Label { Text = "Below" });
             Column.Add(split);
+            Column.Add(new StepIndicator { Steps = ["Cart", "Address", "Pay"], Current = setup % (1 + 1 + 1), IsLinear = (setup & (1 + 1 + 1 + 1)) == 0 });
+            Column.Add(Buttons((setup & 1) == 0));
             Column.Add(new RichLabel { Text = "[open the guide](guide) or [the notes](notes)" });
             Column.Add(_secret);
             Column.Add(_notes);
@@ -518,6 +520,18 @@ public sealed class FormFuzzTests
                     break;
                 }
             }
+        }
+
+        /// <summary>Makes a row of dialog buttons.</summary>
+        /// <param name="twoDefaults">Whether a second button is a default one.</param>
+        /// <returns>The buttons.</returns>
+        private static DialogButtons Buttons(bool twoDefaults)
+        {
+            var buttons = new DialogButtons();
+            buttons.Add(new Button { Text = "Ok", IsDefault = true });
+            buttons.Add(new Button { Text = "Cancel" });
+            buttons.Add(new Button { Text = "Apply", IsDefault = twoDefaults });
+            return buttons;
         }
 
         /// <summary>Puts a wide row, a long list and many buttons in the scroll view, and the view in the column.</summary>

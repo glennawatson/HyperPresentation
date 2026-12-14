@@ -309,13 +309,16 @@ public sealed class ReaderFuzzTests
                 case Kinds - (1 + 1 + 1 + 1):
                 {
                     ui.Host.ShowDialog(_dialog);
-                    ui.Host.ShowToast("Saved", InfoKind.Success);
+                    ui.Host.ShowToast("Saved", InfoKind.Success, TimeSpan.FromSeconds(step.First % (1 + 1)));
                     break;
                 }
 
                 case Kinds - (1 + 1 + 1 + 1 + 1) when step.Second % Kinds == 0:
                 {
+                    // A toast shown or run out after the window closed asks for nothing.
                     ui.Dispose();
+                    ui.Host.ShowToast("Closed", InfoKind.Warning, TimeSpan.Zero);
+                    _ = ui.Host.ExpireToast();
                     break;
                 }
 

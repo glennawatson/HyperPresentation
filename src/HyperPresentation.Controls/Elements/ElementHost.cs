@@ -452,6 +452,12 @@ public sealed class ElementHost : IDisposable
     /// <param name="layout">Whether elements can have moved.</param>
     public void Invalidate(bool layout)
     {
+        // A handler can dispose the window while its loop is still running, and a toast can run out after that.
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
         NeedsLayout |= layout;
         if (Interlocked.Exchange(ref _pending, 1) == 0)
         {
