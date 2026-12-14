@@ -191,6 +191,44 @@ public sealed class Win32WindowFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(WindowRuns);
     }
 
+    /// <summary>Frames of any size, empty ones included, reach a window drawing on the CPU, and any keys held are read.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyFrameAndKeys_AreTaken()
+    {
+        if (!Win32DialogDriver.CanShowDialogs)
+        {
+            Skip.Test(NeedsADesktop);
+            return;
+        }
+
+        var checkedCases = 0;
+        using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
+        Gen.Select(Gen.OneOf(Gen.Const(0), Gen.Int[1, MostSide]), Gen.UInt, Gen.Int[0, (1 << ModifierKeys) - 1]).Sample(
+            (side, color, held) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                _ = NativeMethods.SendMessage((nint)window.WindowHandle, SizeMessage, 0, (side << 16) | side);
+                using (var pass = window.Backend.BeginFrame())
+                {
+                    pass.Clear(color);
+                }
+
+                HoldModifiers(held);
+                var expected = ((held & 1) != 0 ? KeyModifiers.Shift : KeyModifiers.None)
+                    | ((held & (1 << 1)) != 0 ? KeyModifiers.Control : KeyModifiers.None)
+                    | ((held & (1 << (1 + 1))) != 0 ? KeyModifiers.Alt : KeyModifiers.None);
+                var read = Win32Cursors.Modifiers();
+                HoldModifiers(0);
+                return read == (uint)expected && window.ClientSize.Width == side;
+            },
+            iter: FuzzCounts.CostlyIterations,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
     /// <summary>Any backend preference opens a window through the platform, with and without a logger.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
