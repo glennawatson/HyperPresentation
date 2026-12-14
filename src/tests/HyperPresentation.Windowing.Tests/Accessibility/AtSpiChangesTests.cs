@@ -101,7 +101,21 @@ public sealed class AtSpiChangesTests
         await Assert.That(signals.Count).IsEqualTo(0);
     }
 
-    /// <summary>Verifies that a message is announced to be spoken.</summary>
+    /// <summary>Verifies that an emitter cannot be made without a connection or a server.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Emitter_NeedsAConnectionAndASession()
+    {
+        await using var harness = await AtSpiHandlerHarness.StartAsync(new());
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(() => new AtSpiEmitter(null!, harness.Session)).Throws<ArgumentNullException>();
+            await Assert.That(() => new AtSpiEmitter(harness.Connection, null!)).Throws<ArgumentNullException>();
+        }
+    }
+
+    /// <summary>Verifies an announcement is sent to screen readers as a signal they speak.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Announcement_IsSpoken()

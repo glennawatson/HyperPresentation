@@ -26,14 +26,19 @@ internal static class ViewModelMembers
     /// <param name="context">The reading.</param>
     /// <param name="member">The member.</param>
     /// <returns><see langword="true"/> when it can.</returns>
-    internal static bool IsWritable(LayoutContext context, ISymbol member) => member switch
+    internal static bool IsWritable(LayoutContext context, ISymbol member)
     {
-        IPropertySymbol { IsStatic: false, SetMethod: { IsInitOnly: false } setter } => context.Symbols.Compilation.IsSymbolAccessibleWithin(setter, context.Symbols.Compilation.Assembly),
+        // A static member is read once, so nothing writes it back.
+        if (member.IsStatic)
+        {
+            return false;
+        }
 
-        // A static member is read once, so nothing writes it back; an instance field is never a constant.
-        IFieldSymbol { IsReadOnly: false, IsStatic: false } => true,
-        _ => false,
-    };
+        // A value member that is no property is a field, and an instance field is never a constant.
+        return member is IPropertySymbol property
+            ? property.SetMethod is { IsInitOnly: false } setter && context.Symbols.Compilation.IsSymbolAccessibleWithin(setter, context.Symbols.Compilation.Assembly)
+            : !((IFieldSymbol)member).IsReadOnly;
+    }
 
     /// <summary>Finds a property or field of any type by name, its bases' and interfaces' included.</summary>
     /// <param name="context">The reading.</param>
@@ -64,7 +69,7 @@ internal static class ViewModelMembers
         {
             foreach (var symbol in at.GetMembers(name))
             {
-                if (symbol is IPropertySymbol { IsStatic: true, IsIndexer: false } or IFieldSymbol { IsStatic: true } && compilation.IsSymbolAccessibleWithin(symbol, compilation.Assembly))
+                if (symbol.IsStatic && symbol is IPropertySymbol or IFieldSymbol && compilation.IsSymbolAccessibleWithin(symbol, compilation.Assembly))
                 {
                     return symbol;
                 }

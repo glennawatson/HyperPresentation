@@ -50,6 +50,9 @@ internal sealed class AtSpiHandlerHarness : IAsyncDisposable
     /// <summary>Gets the tree served.</summary>
     internal ScriptedAccessibleTree Tree { get; }
 
+    /// <summary>Gets the connection the handler and the emitter are on.</summary>
+    internal DBusConnection Connection => _server;
+
     /// <summary>Gets the server's state.</summary>
     internal AtSpiSession Session { get; }
 

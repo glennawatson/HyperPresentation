@@ -73,6 +73,18 @@ public sealed class BidiTests
         await Assert.That(string.Concat(result.Select(static level => (char)(Zero + level)))).IsEqualTo(levels);
     }
 
+    /// <summary>Verifies that a level buffer shorter than the text is refused, as is a base level that is neither direction.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ResolveLevels_RefusesWhatItCannotFill()
+    {
+        using (Assert.Multiple())
+        {
+            await Assert.That(static () => Bidi.ResolveLevels(CodePoints("abc"), 0, new byte[1])).Throws<ArgumentException>();
+            await Assert.That(static () => Bidi.ResolveLevels(CodePoints("abc"), 1 + 1, new byte[1 + 1 + 1])).Throws<ArgumentOutOfRangeException>();
+        }
+    }
+
     /// <summary>Lists the code points of a text, with the stand-in characters replaced.</summary>
     /// <param name="text">The text.</param>
     /// <returns>The code points.</returns>
