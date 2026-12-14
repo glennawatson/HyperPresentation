@@ -5,6 +5,8 @@
 
   <ItemGroup>
     <PackageReference Include="CsCheck" />
+    <!-- The fonts and texts the font fuzzer starts from. -->
+    <None Include="Seeds\font-seeds.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
