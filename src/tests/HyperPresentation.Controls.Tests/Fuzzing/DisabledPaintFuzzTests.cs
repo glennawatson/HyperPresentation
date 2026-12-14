@@ -65,7 +65,7 @@ public sealed class DisabledPaintFuzzTests
                 column.Add(picker);
                 var range = new RangeSlider { IsEnabled = enabled };
                 range.Change(number);
-                var table = new Table { Columns = ["Name"], Rows = [["r"]], IsEnabled = enabled };
+                var table = new Table { Columns = ["Name"], Rows = [["r"]], SelectedIndex = 0, IsEnabled = enabled };
                 table.SortBy(0);
                 if (valued)
                 {
