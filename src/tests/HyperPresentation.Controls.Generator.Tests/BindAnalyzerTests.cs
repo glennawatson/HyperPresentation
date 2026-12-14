@@ -13,6 +13,8 @@ public sealed class BindAnalyzerTests
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Arguments("view.Bind(model);", true)]
+    [Arguments("view?.Bind(model);", true)]
+    [Arguments("var kept = view?.Bind(model);", false)]
     [Arguments("using var bindings = view.Bind(model);", false)]
     [Arguments("_ = view.Bind(model);", false)]
     public async Task DroppedBindings_AreReported(string statement, bool reported)
