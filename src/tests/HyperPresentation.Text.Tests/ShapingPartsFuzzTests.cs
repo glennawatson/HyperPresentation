@@ -42,6 +42,9 @@ public sealed class ShapingPartsFuzzTests
     /// <summary>The lookup type that attaches a mark to a ligature.</summary>
     private const int MarkToLigature = 5;
 
+    /// <summary>The lookup flag that passes over base glyphs.</summary>
+    private const int IgnoreBases = 2;
+
     /// <summary>The glyph a chain rule wants before the glyph it changes.</summary>
     private const int Before = 5;
 
@@ -77,18 +80,41 @@ public sealed class ShapingPartsFuzzTests
     {
         var checkedCases = 0;
         var place = Gen.Int[-MostShift, MostShift];
-        Gen.Select(Gen.Bool, Gen.Int[0, CoveredBases], Gen.Int[0, CoveredBases - 1], place, place).Sample(
-            (ligatures, records, chosen, x, y) =>
+        Gen.Select(Gen.Bool, Gen.Bool, Gen.Int[0, CoveredBases], Gen.Int[0, CoveredBases - 1], place, place).Sample(
+            (ligatures, anchored, records, chosen, x, y) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
 
-                // A base record holds the anchor; a ligature record holds the anchors of its components, here one.
-                var record = ligatures ? $"{{ 1 {{ 1 {x} {y} }} }} " : $"{{ 1 {x} {y} }} ";
+                // A base record holds the anchor, or none; a ligature record holds the anchors of its components, here one.
+                var anchor = anchored ? $"{{ 1 {x} {y} }}" : "~";
+                var record = ligatures ? $"{{ 1 {anchor} }} " : $"{anchor} ";
                 var type = ligatures ? MarkToLigature : MarkToBase;
                 var bases = string.Concat(Enumerable.Repeat(record, records));
                 var table = LayoutHarness.Table($"{type} 0 1 {{ 1 cov:9 cov:5,6 1 {{ 1 0 {{ 1 {MarkX} {MarkY} }} }} {{ {records} {bases}}} }}");
                 var placed = LayoutHarness.Position(table, LayoutHarness.Gdef("1 0 cdr:9-9=3 ~ ~ ~"), $"{FirstBase + chosen} 9", false);
-                return placed == (chosen < records ? $"0,0,0|0,{x - MarkX},{y - MarkY}" : "0,0,0|0,0,0");
+                return placed == (anchored && chosen < records ? $"0,0,0|0,{x - MarkX},{y - MarkY}" : "0,0,0|0,0,0");
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies a mark stacks on the mark before it, passing over a base between them only when the lookup ignores bases.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyMarkPair_StacksPastOnlyIgnoredBases()
+    {
+        var checkedCases = 0;
+        var place = Gen.Int[-MostShift, MostShift];
+        Gen.Select(Gen.Bool, Gen.Bool, place, place).Sample(
+            (ignoring, between, x, y) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var table = LayoutHarness.Table($"6 {(ignoring ? IgnoreBases : 0)} 1 {{ 1 cov:13 cov:9 1 {{ 1 0 {{ 1 {MarkX} {MarkY} }} }} {{ 1 {{ 1 {x} {y} }} }} }}");
+                var placed = LayoutHarness.Position(table, LayoutHarness.Gdef("1 0 cdr:5-5=1,9-9=3,13-13=3 ~ ~ ~"), between ? "9 5 13" : "9 13", false);
+                var stacked = !between || ignoring ? $"0,{x - MarkX},{y - MarkY}" : "0,0,0";
+                return placed == (between ? $"0,0,0|0,0,0|{stacked}" : $"0,0,0|{stacked}");
             },
             iter: FuzzCounts.Iterations);
 

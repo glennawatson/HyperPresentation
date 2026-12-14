@@ -116,10 +116,19 @@ public sealed class ElementValueFuzzTests
     public async Task AnyRowAndSize_AreOpenedAndKept()
     {
         var checkedCases = 0;
-        Gen.Select(Gen.Bool, Gen.Int[-1, MostItems], Gen.OneOf(Gen.Double.Special, Gen.Double[-Largest, Largest])).Sample(
-            (enabled, row, size) =>
+        var range = Gen.Int[-MostItems, MostItems];
+        Gen.Select(Gen.Bool, Gen.Int[-1, MostItems], Gen.OneOf(Gen.Double.Special, Gen.Double[-Largest, Largest]), Gen.Select(range, range, range), Gen.Bool).Sample(
+            (enabled, row, size, slid, named) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
+                using var slider = new Slider { Minimum = slid.Item1, Maximum = slid.Item2, Step = slid.Item3 };
+                var steps = slider.Step > 0 && slider.Maximum > slider.Minimum ? (int)Math.Round((slider.Maximum - slider.Minimum) / slider.Step) : 0;
+                using var button = new ToolButton { AccessibleName = named ? "Save" : null! };
+                if (slider.Steps != steps || button.AccessibleName != (named ? "Save" : string.Empty))
+                {
+                    return false;
+                }
+
                 using var list = new ListView { Items = [.. Enumerable.Repeat("Item", MostItems)], IsEnabled = enabled };
                 list.Choose(row);
                 var opened = 0;

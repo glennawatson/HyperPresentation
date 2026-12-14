@@ -471,6 +471,8 @@ public sealed class WaylandSessionFuzzTests
             {
                 // The seat may say again that it has what the window already took.
                 compositor.SendCapabilities(value % PointerEvents);
+                compositor.SendCapabilities(0);
+                compositor.SendCapabilities(PointerAndKeyboard);
                 compositor.SendCapabilities(PointerAndKeyboard);
                 break;
             }

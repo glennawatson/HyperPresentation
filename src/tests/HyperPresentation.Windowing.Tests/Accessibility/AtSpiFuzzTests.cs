@@ -172,6 +172,7 @@ public sealed class AtSpiFuzzTests
                 _ = Interlocked.Increment(ref checkedCases);
                 tree.Fault = null;
                 Fill(tree, elements, parents);
+                OfferEverything(tree, elements.Length);
                 for (var element = 0; element <= elements.Length; element++)
                 {
                     await AskEverything(harness, AtSpiPaths.For(ScriptedAccessibleTree.ApplicationId + element, tree.RootId), step);
@@ -183,6 +184,18 @@ public sealed class AtSpiFuzzTests
             threads: 1);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
+    /// <summary>Makes every element below the application a document with actions and text, so that each offers every interface.</summary>
+    /// <param name="tree">The tree.</param>
+    /// <param name="count">The number of elements.</param>
+    private static void OfferEverything(ScriptedAccessibleTree tree, int count)
+    {
+        for (var element = 1; element < count; element++)
+        {
+            var node = tree.Get(ScriptedAccessibleTree.ApplicationId + element)!;
+            tree.Put(node with { Role = AccessibleRole.Document, Actions = [.. node.Actions, "open"], Text = node.Text ?? new AccessibleText("word", 0, 0, 0) });
+        }
     }
 
     /// <summary>Calls every method and reads every property an element's path offers.</summary>

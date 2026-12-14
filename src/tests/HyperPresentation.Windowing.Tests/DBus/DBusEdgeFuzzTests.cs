@@ -134,6 +134,35 @@ public sealed class DBusEdgeFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>Verifies a variant is read as a boolean only when it holds one.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyVariant_IsReadAsABooleanOnlyWhenItIsOne()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.OneOf("b", "u"), Gen.Bool, Gen.Bool).Sample(
+            (type, value, bigEndian) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var builder = new WireBuilder(bigEndian);
+                builder.Signature(type);
+                builder.UInt32(value ? 1U : 0U);
+                var reader = new DBusMessageReader(builder.ToBytes(), 0, bigEndian);
+                try
+                {
+                    return reader.ReadVariantBool() == value && type == "b";
+                }
+                catch (InvalidDataException)
+                {
+                    return type != "b";
+                }
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
     /// <summary>Verifies calls, subscriptions and descriptors used after they are finished with do nothing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

@@ -28,6 +28,9 @@ public sealed class DialogFlowFuzzTests
     /// <summary>The side of the window.</summary>
     private const int Side = 500;
 
+    /// <summary>The files a chooser of several offers.</summary>
+    private const int Files = 3;
+
     /// <summary>The names of the files and folders there are, or are not.</summary>
     private static readonly string[] Names = ["a.txt", "b.md", "c", "d.TXT", "missing.txt", "inner", "..", ".", string.Empty, "inner/e.txt"];
 
@@ -55,6 +58,37 @@ public sealed class DialogFlowFuzzTests
                 {
                     _ = Interlocked.Increment(ref checkedCases);
                     return Choose(folder.FullName, steps, setup);
+                },
+                iter: FuzzCounts.CostlyIterations);
+
+            await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
+    /// <summary>Verifies accepting several files answers with the checked files, and waits while none is checked.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyCheckedFiles_AreTheAnswer()
+    {
+        var folder = Directory.CreateTempSubdirectory("chooser-multi");
+        try
+        {
+            foreach (var name in (string[])["a.txt", "b.txt", "c.txt"])
+            {
+                await File.WriteAllTextAsync(Path.Combine(folder.FullName, name), name);
+            }
+
+            var checkedCases = 0;
+            Gen.Select(Gen.Int[0, (1 << Files) - 1], Gen.Bool).Sample(
+                (chosen, picked) =>
+                {
+                    _ = Interlocked.Increment(ref checkedCases);
+                    return ChooseSeveral(folder.FullName, chosen, picked);
                 },
                 iter: FuzzCounts.CostlyIterations);
 
@@ -206,6 +240,35 @@ public sealed class DialogFlowFuzzTests
         }
 
         return answers <= 1;
+    }
+
+    /// <summary>Checks some files in a chooser that takes several and accepts them.</summary>
+    /// <param name="folder">The folder it starts in.</param>
+    /// <param name="chosen">A bit for each file checked.</param>
+    /// <param name="picked">Whether a row is also picked, which leaves the checks as they are.</param>
+    /// <returns><see langword="true"/> when the answer is the checked files, or there is none yet.</returns>
+    private static bool ChooseSeveral(string folder, int chosen, bool picked)
+    {
+        using var window = new FakeWindow(Side, Side);
+        using var column = new Column();
+        using var ui = UiWindow.Attach(window, column, new("Chooser", Side, Side));
+        ui.Draw();
+        List<string[]> answers = [];
+        using var asked = FileDialogs.ShowDrawn(ui.Host, new(folder, null, true, false, "Pick")).SubscribeSafe(answers.Add, static _ => { });
+        var parts = Parts(ui.Host.Dialog!);
+        var list = parts.OfType<ListView>().First();
+        for (var row = 0; row < Files; row++)
+        {
+            if ((chosen & (1 << row)) != 0)
+            {
+                list.Toggle(row);
+            }
+        }
+
+        list.Choose(picked ? 0 : -1);
+        Array.Find(parts.OfType<Button>().ToArray(), static button => button.IsDefault)!.Click();
+        var expected = Enumerable.Range(0, Files).Where(row => (chosen & (1 << row)) != 0).Select(row => Path.Combine(folder, $"{(char)('a' + row)}.txt")).ToArray();
+        return chosen == 0 ? answers.Count == 0 && ui.Host.Dialog is not null : answers is [var paths] && paths.SequenceEqual(expected);
     }
 
     /// <summary>Does one thing to the chooser.</summary>
