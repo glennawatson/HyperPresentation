@@ -24,6 +24,9 @@ public sealed class EdgeValueFuzzTests
     /// <summary>The largest tile drawn for a glyph is smaller than this.</summary>
     private const int Huge = 600;
 
+    /// <summary>One more tile than the shape cache keeps.</summary>
+    private const int Tiles = 1025;
+
     /// <summary>Gets a name: none, empty, spaces, or any words.</summary>
     private static Gen<string?> Names { get; } = Gen.Frequency(
         (FuzzCounts.Rare, Gen.Const((string?)null)),
@@ -103,6 +106,54 @@ public sealed class EdgeValueFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
 
+    /// <summary>Verifies that a scroll bar with its own colours or none, an underline at any place and any glyph draw.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyStylesAndPlaces_Draw()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Bool, Gen.Bool, Gen.Int[-1, MostItems + 1], Gen.Int[0, (int)GlyphKind.Minus], Gen.Int[0, MostItems]).Sample(
+            (track, coloured, index, glyph, rows) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var scope = new FrameScope();
+                uint? color = coloured ? uint.MaxValue : null;
+                var look = scope.Look(SoftPalettes.Light, false) with { ScrollBars = new(track, color, color) };
+                ScrollPainter.Draw(scope.Pass, look, new(0, 0, Long, Long), 0, Long / (double)Huge, ControlState.None, coloured);
+                Labels.Underline(scope.Pass, look, 0, 0, "ab", index, uint.MaxValue);
+                _ = scope.Shapes.Glyph(new((GlyphKind)glyph, MostItems + MostItems, 1, uint.MaxValue));
+                return new SheetLayout().RowTopOf(rows) == 0;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies that the shape cache lets its tiles go only once it keeps more than any steady looks need.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyNumberOfTiles_IsTrimmedOnlyWhenTooMany()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.OneOf(Gen.Int[0, MostItems], Gen.Int[Tiles, Tiles + MostItems]), Gen.Int).Sample(
+            (tiles, seed) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var scope = new FrameScope();
+                for (var i = 0; i < tiles; i++)
+                {
+                    _ = scope.Shapes.Glyph(new(GlyphKind.Check, MostItems, 1, (uint)(seed + i)));
+                }
+
+                return scope.Shapes.Trim() == (tiles >= Tiles);
+            },
+            iter: FuzzCounts.Common);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
     /// <summary>Verifies that pages are in the window of pages kept only near the current one, and a full cache or memory counts as short.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -110,14 +161,20 @@ public sealed class EdgeValueFuzzTests
     public async Task AnyPageAndPressure_AreJudged()
     {
         var checkedCases = 0;
-        Gen.Select(Gen.Int[0, Long], Gen.Int[0, Long], Gen.Bool).Sample(
-            (page, near, high) =>
+        Gen.Select(Gen.Int[0, Long], Gen.Int[0, Long], Gen.Bool, Gen.Bool, Gen.Int[-1, Long]).Sample(
+            (page, near, high, full, limit) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 using var cache = new TileCache(1);
+                if (full)
+                {
+                    cache.Add(default, new FakeSurface(1));
+                }
+
+                var pressed = MemoryPressure.IsHigh(near, limit);
                 var current = page + (near % (MostItems + MostItems)) - MostItems;
                 var kept = NeighbourPages.IsInWindow(page, current);
-                return (!kept || page != current) && MemoryPressure.IsShort(cache, () => high) == high;
+                return (!kept || page != current) && MemoryPressure.IsShort(cache, () => high) == (high || full) && pressed == (limit > 0 && near >= limit);
             },
             iter: FuzzCounts.Iterations);
 

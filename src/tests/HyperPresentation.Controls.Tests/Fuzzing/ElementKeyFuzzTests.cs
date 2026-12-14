@@ -27,7 +27,8 @@ public sealed class ElementKeyFuzzTests
     public async Task AnyUse_OfAControl_IsAnswered()
     {
         var checkedCases = 0;
-        var use = Gen.Select(Gen.Int[0, (int)Key.Other], Gen.Int[0, Side], Gen.Int[0, Side]);
+        var keys = Gen.Frequency((FuzzCounts.Common, Gen.Int[0, (int)Key.Other]), (FuzzCounts.Rare, Gen.OneOf((int)Key.Enter, (int)Key.Space, (int)Key.Down)));
+        var use = Gen.Select(keys, Gen.Int[0, Side], Gen.Int[0, Side]);
         Gen.Select(Gen.Int[0, MostItems], Gen.Bool, Gen.Bool, use.Array[1, MostItems]).Sample(
             (items, first, second, uses) =>
             {
@@ -41,7 +42,9 @@ public sealed class ElementKeyFuzzTests
                 foreach (var (key, x, y) in uses)
                 {
                     parts.Use(ui, (Key)key, x, y);
-                    ui.Context.Post(static _ => { }, null);
+
+                    // Work that posts more work leaves some waiting when the window is pumped.
+                    ui.Context.Post(static state => ((UiWindow)state!).Context.Post(static _ => { }, null), ui);
                     ui.Pump(0);
                     ui.Draw();
                     answered &= ui.IsOpen;
@@ -65,6 +68,18 @@ public sealed class ElementKeyFuzzTests
     /// <param name="Field">A masked field.</param>
     private sealed record Parts(Breadcrumb Trail, ItemSpinner Spinner, Rating Rating, RangeSlider Range, TreeView Tree, TabView Tabs, ComboBox Combo, TextField Field)
     {
+        /// <summary>The number of kinds of notice.</summary>
+        private const int NoticeKinds = 4;
+
+        /// <summary>A list that cannot be used, with a row chosen.</summary>
+        private readonly ListView _list = new() { Items = ["Item"], SelectedIndex = 0, IsEnabled = false };
+
+        /// <summary>An avatar with a picture that changes.</summary>
+        private readonly Avatar _avatar = new() { Text = "A B" };
+
+        /// <summary>A focusable canvas.</summary>
+        private readonly Canvas _canvas = new() { IsFocusable = true, Height = 20 };
+
         /// <summary>Puts the controls in a column.</summary>
         /// <param name="column">The column.</param>
         /// <param name="items">How many items they hold.</param>
@@ -88,7 +103,7 @@ public sealed class ElementKeyFuzzTests
                 parts.Tabs.Add(new TabPage { Header = "Page", IsClosable = first });
             }
 
-            IElement[] all = [parts.Trail, parts.Spinner, parts.Rating, parts.Range, parts.Tree, parts.Tabs, parts.Combo, parts.Field];
+            IElement[] all = [parts.Trail, parts.Spinner, parts.Rating, parts.Range, parts.Tree, parts.Tabs, parts.Combo, parts.Field, parts._list, parts._avatar, parts._canvas];
             foreach (var element in all)
             {
                 column.Add(element);
@@ -111,6 +126,19 @@ public sealed class ElementKeyFuzzTests
             _ = ElementChoices.Hover(look, Rating, x);
             ElementRangeSliders.Press(look, Range, x);
             _ = Tree.RowOf(Tree.Roots[0].Children[0]);
+            _ = Tree.RowOf(Tree.Roots[0]);
+            _ = ElementChoices.Type(Rating, new('i'));
+            Field.IsEnabled = x % (1 + 1) == 0;
+            Field.Edit("34", 1);
+            Field.IsEnabled = true;
+            ElementSuggestions.Take(ui.Host, Field);
+            _avatar.Image = ImagePixels.FromDecoded(HyperCodecs.Images.RedGreenBlueAlphaImage.CopyFrom(new(1, 1), [0, 0, 0, byte.MaxValue], CancellationToken.None), CancellationToken.None);
+            ui.Host.ShowToast("Note", (InfoKind)(y % NoticeKinds));
+            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, (int)_canvas.Bounds.X, (int)_canvas.Bounds.Y, (uint)PointerButtons.Left, 0));
+            _ = ElementInput.Handle(ui.Host, new(WindowEventKind.PointerDown, (int)_canvas.Bounds.X, (int)_canvas.Bounds.Y, (uint)PointerButtons.Left, 0));
+            _ = ElementShortcuts.ValueOf(new ShortcutField());
+            _ = ElementShortcuts.ValueOf(Field);
+            using var view = new SheetView();
             _ = TabStrip.Key(Tabs, key);
             _ = Field.SelectedText;
             ui.Host.Focused = Combo;
