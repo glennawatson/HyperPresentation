@@ -2,9 +2,11 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Globalization;
 using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
+using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
@@ -90,6 +92,49 @@ public sealed class RepeatedChangeFuzzTests
                 }
 
                 return TileGrid.ToScaleKey(TileGrid.FromScaleKey(key)) == key;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies a tag signals its removal only while it is enabled and removable.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyTag_IsRemovedOnlyWhenItMayBe()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Bool, Gen.Bool).Sample(
+            (enabled, removable) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var tag = new Tag { Text = "Tag", IsEnabled = enabled, IsRemovable = removable };
+                var removed = 0;
+                using var subscription = tag.Removed.Subscribe(_ => removed++);
+                tag.Remove();
+                return removed == (enabled && removable ? 1 : 0);
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies kept number texts hold at least one and at most as many as asked, and read as the number.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyNumberTexts_KeepWithinTheirBounds()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Int, Gen.Int.Array[1, MostChanges]).Sample(
+            (capacity, numbers) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var texts = new NumberTexts(capacity);
+                return texts.Capacity >= 1
+                    && texts.Capacity <= Math.Max(1, capacity)
+                    && Array.TrueForAll(numbers, number => texts.Of(number) == number.ToString(CultureInfo.CurrentCulture) && texts.Of(number) == number.ToString(CultureInfo.CurrentCulture));
             },
             iter: FuzzCounts.Iterations);
 

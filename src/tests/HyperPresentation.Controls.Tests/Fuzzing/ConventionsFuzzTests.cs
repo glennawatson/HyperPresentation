@@ -31,18 +31,20 @@ public sealed class ConventionsFuzzTests
     [Category("Fuzz")]
     public async Task Label_ShowsEveryHeldModifierOnce()
     {
-        Gen.Select(FuzzInputs.Conventions, FuzzInputs.Key, FuzzInputs.Modifiers).Sample(
-            static (conventions, key, modifiers) =>
-            {
-                var label = ShortcutLabels.Label(conventions, key, modifiers);
-                if (key == Key.Other)
+        Gen.Select(FuzzInputs.Conventions, Gen.Shuffle(Enum.GetValues<Key>()), FuzzInputs.Modifiers).Sample(
+            static (conventions, keys, modifiers) => Array.TrueForAll(
+                keys,
+                key =>
                 {
-                    return label.Length == 0;
-                }
+                    var label = ShortcutLabels.Label(conventions, key, modifiers);
+                    if (key == Key.Other)
+                    {
+                        return label.Length == 0;
+                    }
 
-                var prefix = Prefix(conventions.SymbolShortcuts, modifiers);
-                return label.Length > prefix.Length && label.StartsWith(prefix, StringComparison.Ordinal);
-            },
+                    var prefix = Prefix(conventions.SymbolShortcuts, modifiers);
+                    return label.Length > prefix.Length && label.StartsWith(prefix, StringComparison.Ordinal);
+                }),
             iter: FuzzCounts.Iterations);
 
         await Assert.That(ShortcutLabels.Label(InputConventions.Windows, Key.Other, KeyModifiers.Control)).IsEmpty();

@@ -24,6 +24,12 @@ public sealed class GeneratorCornerFuzzTests
     /// <summary>Gets how a parameter is passed.</summary>
     private static string[] Passing { get; } = [string.Empty, "in ", "ref ", "out "];
 
+    /// <summary>Gets the members of a tab view whose order matters.</summary>
+    private static string[] TabMembers { get; } = ["\"itemViews\": \"Items\"", "\"closeRequested\": \"Close\""];
+
+    /// <summary>Gets the members of a tree's item a layout may name as its children.</summary>
+    private static string[] TreeChildren { get; } = ["Children", "Names", "Count"];
+
     /// <summary>Verifies that only the names the view uses itself are reserved.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -152,6 +158,33 @@ public sealed class GeneratorCornerFuzzTests
             iter: FuzzCounts.CostlyIterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Verifies that item views are refused only after a signal, and a tree's children only when they are not its items.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyOrderAndChildren_AreRefusedOnlyWhenTheyDoNotFit()
+    {
+        var checkedCases = 0;
+        await Gen.Select(Gen.Shuffle(TabMembers), Gen.Shuffle(TreeChildren)).SampleAsync(
+            async (order, names) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var tabs = await BindingSamples.Run(BindingSamples.Hub($$"""{ "type": "TabView", {{string.Join(", ", order)}} }""", "[]"));
+                var right = tabs.Ids.Contains("HUI028") == order[0].StartsWith("\"closeRequested\"", StringComparison.Ordinal);
+                foreach (var name in names)
+                {
+                    var root = $$"""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "children": "{{name}}" } }""";
+                    var tree = await BindingSamples.Run(BindingSamples.Hub(root, "[]"));
+                    right &= tree.Ids.Contains("HUI024") != (name == "Children");
+                }
+
+                return right;
+            },
+            iter: FuzzCounts.Common);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
     }
 
     /// <summary>Verifies that any file chooser, clipboard and view model settings of an interaction are written or reported.</summary>
