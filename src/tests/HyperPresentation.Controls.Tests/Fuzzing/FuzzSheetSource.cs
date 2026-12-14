@@ -37,6 +37,9 @@ internal sealed class FuzzSheetSource(int sheets, SourceBehaviour behaviour) : I
     /// <summary>Whether it is closed.</summary>
     private volatile bool _closed;
 
+    /// <summary>The sheets asked to be prepared ahead.</summary>
+    private int _asked;
+
     /// <inheritdoc/>
     public int Id { get; } = Interlocked.Increment(ref _made);
 
@@ -55,6 +58,12 @@ internal sealed class FuzzSheetSource(int sheets, SourceBehaviour behaviour) : I
         Gen.Int[0, Renderings - 1],
         Gen.Bool,
         static (prepare, render, ahead) => new SourceBehaviour(prepare, render, ahead));
+
+    /// <summary>Gets how many sheets were asked to be prepared ahead.</summary>
+    internal int Asked => Volatile.Read(ref _asked);
+
+    /// <summary>Gets how many preparations are waiting to be finished.</summary>
+    internal int Pending => _waiting.Count;
 
     /// <inheritdoc/>
     public SheetSize SizeOf(int sheet) => new(Side, Side);
@@ -104,7 +113,11 @@ internal sealed class FuzzSheetSource(int sheets, SourceBehaviour behaviour) : I
     }
 
     /// <inheritdoc/>
-    public bool PrepareAhead(in SheetRender render, CancellationToken cancellationToken) => behaviour.Ahead;
+    public bool PrepareAhead(in SheetRender render, CancellationToken cancellationToken)
+    {
+        _ = Interlocked.Increment(ref _asked);
+        return behaviour.Ahead;
+    }
 
     /// <inheritdoc/>
     public bool Render(in SheetRender render, RenderTarget target) => behaviour.Render switch

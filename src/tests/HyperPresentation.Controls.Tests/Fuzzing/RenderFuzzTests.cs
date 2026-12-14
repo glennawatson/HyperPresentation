@@ -67,10 +67,10 @@ public sealed class RenderFuzzTests
                         : new RenderScheduler(Surfaces(surfaces));
                     return Refuses(scheduler) && await Schedule(scheduler, behaviours, steps);
                 },
-                iter: FuzzCounts.Iterations,
+                iter: FuzzCounts.CostlyIterations,
                 threads: 1);
 
-        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
 
     /// <summary>Verifies any run of visits, interruptions and time prepares neighbouring sheets without failing.</summary>
@@ -92,6 +92,53 @@ public sealed class RenderFuzzTests
             iter: FuzzCounts.Iterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies the renderer's own preparation of neighbouring sheets reaches the source once the reader rests.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyRestingSheet_HasItsNeighboursPrepared()
+    {
+        var checkedCases = 0;
+        await Gen.Select(Gen.Int[1 + 1, Sheets], Gen.Int[0, Sheets - 1], Gen.Int[1, Sources], Gen.Bool)
+            .SampleAsync(
+                async (sheets, sheet, workers, interrupted) =>
+                {
+                    _ = Interlocked.Increment(ref checkedCases);
+                    using var renderer = new SheetRenderer(new CpuSurfaceFactory(), TileSide * TileSide * Choices, workers);
+                    var source = new FuzzSheetSource(sheets, new(interrupted ? 1 : 0, 0, true));
+                    renderer.Neighbours.Visit(source, sheet % sheets, 1);
+                    return await Rests(renderer, source, interrupted);
+                },
+                iter: FuzzCounts.Common);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
+    /// <summary>Waits for the renderer to prepare a neighbour, cutting the first try short when asked to.</summary>
+    /// <param name="renderer">The renderer.</param>
+    /// <param name="source">The sheets.</param>
+    /// <param name="interrupted">Whether something on screen interrupts the first try.</param>
+    /// <returns><see langword="true"/> when a neighbour was prepared, or memory was too short to try.</returns>
+    private static async Task<bool> Rests(SheetRenderer renderer, FuzzSheetSource source, bool interrupted)
+    {
+        if (interrupted)
+        {
+            if (!await Condition.MetAsync(() => source.Pending > 0 || MemoryPressure.IsSystemHigh()))
+            {
+                return false;
+            }
+
+            renderer.Neighbours.Preempt();
+            source.Finish(false);
+        }
+
+        return await Condition.MetAsync(() =>
+        {
+            source.Finish(false);
+            return source.Asked > 0 || MemoryPressure.IsSystemHigh();
+        });
     }
 
     /// <summary>Makes surfaces that are prepared as chosen.</summary>
