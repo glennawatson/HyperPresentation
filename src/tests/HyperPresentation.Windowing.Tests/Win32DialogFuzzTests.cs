@@ -75,7 +75,7 @@ public sealed class Win32DialogFuzzTests
     /// <summary>Gets a generator of short texts of any character but the terminator and surrogates.</summary>
     private static Gen<string> Texts => Gen.String[Gen.Char['\u0001', '퟿'], 0, LongestText];
 
-    /// <summary>Any message box answers with the button pressed.</summary>
+    /// <summary>Any message box answers with whichever of its buttons is pressed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Category("Fuzz")]
@@ -88,16 +88,22 @@ public sealed class Win32DialogFuzzTests
         }
 
         var checkedCases = 0;
-        await Gen.Select(Texts, Texts, Gen.Int[0, Choices - 1], Gen.Int[0, Choices - 1], Gen.Int[0, Choices - 1]).SampleAsync(
-            async (title, message, kind, buttons, press) =>
+        await Gen.Select(Texts, Texts, Gen.Int[0, Choices - 1], Gen.Int[0, Choices - 1]).SampleAsync(
+            async (title, message, kind, buttons) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
-                var answers = Answers[buttons & ChoiceMask];
-                var answer = answers[press % answers.Length];
-                var results = await Win32DialogTests.RunDialogAsync(
-                    window => window.ShowMessage(new(title, message, (MessageKind)kind, (MessageButtons)buttons)),
-                    dialog => Win32DialogDriver.Press(dialog, (nuint)answer.Button));
-                return results is [var result] && result == answer.Result;
+                foreach (var answer in Answers[buttons & ChoiceMask])
+                {
+                    var results = await Win32DialogTests.RunDialogAsync(
+                        window => window.ShowMessage(new(title, message, (MessageKind)kind, (MessageButtons)buttons)),
+                        dialog => Win32DialogDriver.Press(dialog, (nuint)answer.Button));
+                    if (results is not [var result] || result != answer.Result)
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
             },
             iter: DialogRuns,
             threads: 1);
