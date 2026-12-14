@@ -16,6 +16,9 @@ namespace HyperPresentation.Windowing.Tests.Accessibility;
 /// </summary>
 public sealed class AtSpiFuzzTests
 {
+    /// <summary>One past the last text granularity.</summary>
+    private const int Granularities = 6;
+
     /// <summary>The most elements in a tree.</summary>
     private const int MostNodes = 7;
 
@@ -63,15 +66,23 @@ public sealed class AtSpiFuzzTests
     /// <summary>Gets text with sentences, lines and pairs.</summary>
     private static Gen<string> Texts { get; } = Gen.OneOf("a", "Word", " ", ". ", "? ", "\n", "é", "😀", "-").Array[0, 12].Select(string.Concat);
 
+    /// <summary>Gets a role, often one that readers treat specially.</summary>
+    private static Gen<AccessibleRole> Roles { get; } = Gen.Frequency(
+        (FuzzCounts.Rare, Gen.OneOf(AccessibleRole.Window, AccessibleRole.Dialog, AccessibleRole.Edit)),
+        (FuzzCounts.Rare, Gen.Int[0, Enum.GetValues<AccessibleRole>().Length].Select(static value => (AccessibleRole)value)));
+
+    /// <summary>Gets a place in a text, often near its start.</summary>
+    private static Gen<int> Places { get; } = Gen.Frequency((FuzzCounts.Rare, Gen.Int[-1, Near]), (FuzzCounts.Rare, Gen.Int[0, Granularities]));
+
     /// <summary>Gets an element without its place in the tree.</summary>
     private static Gen<Element> Elements { get; } = Gen.Select(
-        Gen.Select(Gen.Int[0, Enum.GetValues<AccessibleRole>().Length], Gen.UInt, Texts, Texts),
+        Gen.Select(Roles, Gen.UInt, Texts, Texts),
         Gen.Select(Gen.Int[-Near, Near], Gen.Int[-Near, Near], Gen.Int[0, Near], Gen.Int[0, Near], static (x, y, width, height) => new AccessibleBounds(x, y, width, height)),
         Gen.Select(Gen.Int[0, MostNodes], Gen.Int[0, MostNodes], Gen.Int[0, MostNodes], Gen.OneOf(string.Empty, "main", "navigation", "form", "other")),
         Texts.Array[0, 3],
-        Gen.Select(Texts, Gen.Int[-1, Near], Gen.Int[-1, Near], Gen.Int[-1, Near], static (value, caret, start, end) => new AccessibleText(value, caret, start, end)).Null(),
+        Gen.Select(Texts, Places, Places, Places, static (value, caret, start, end) => new AccessibleText(value, caret, start, end)).Null(),
         static (role, bounds, places, actions, text) => new Element(
-            new(0, 0, (AccessibleRole)role.Item1, role.Item3, role.Item4, (AccessibleStates)role.Item2, bounds, [], places.Item1, places.Item2, places.Item3, places.Item4, actions, text, 0)));
+            new(0, 0, role.Item1, role.Item3, role.Item4, (AccessibleStates)role.Item2, bounds, [], places.Item1, places.Item2, places.Item3, places.Item4, actions, text, 0)));
 
     /// <summary>Gets one step.</summary>
     private static Gen<Step> Steps { get; } = Gen.Select(
@@ -79,11 +90,36 @@ public sealed class AtSpiFuzzTests
         Gen.Int[0, Choices],
         Gen.Int[0, Interfaces.Length - 1],
         Gen.Int[0, Choices],
-        Gen.Frequency((FuzzCounts.Common, Gen.Int[-1, Near]), (FuzzCounts.Rare, Gen.Int)).Array[Arguments],
-        Gen.Enum<AccessibleChangeKind>(),
+        Gen.Frequency((FuzzCounts.Common, Gen.Int[-1, Near]), (FuzzCounts.Common, Gen.Int[0, Granularities]), (FuzzCounts.Common, Gen.Const(0)), (FuzzCounts.Rare, Gen.Int)).Array[Arguments],
+        Gen.Int[0, Enum.GetValues<AccessibleChangeKind>().Length].Select(static value => (AccessibleChangeKind)value),
         Elements,
         Gen.Int[0, Choices],
         static (ask, path, interfaceAt, member, values, change, next, keep) => new Step(ask, path, interfaceAt, member, values, change, next.Node, keep));
+
+    /// <summary>Verifies the window of any element is found however the parents are arranged, loops included.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyParentChain_FindsItsWindow()
+    {
+        var checkedCases = 0;
+        Gen.Select(Roles, Gen.Int[0, MostNodes]).Array[1, MostNodes].Sample(
+            chain =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var tree = new ScriptedAccessibleTree();
+                tree.Clear();
+                for (var i = 0; i < chain.Length; i++)
+                {
+                    tree.Put(new(i, chain[i].Item2 - 1, chain[i].Item1, string.Empty, string.Empty, default, default, [], 0, 0, 0, string.Empty, [], null, 0));
+                }
+
+                return AtSpiGeometry.WindowOf(tree, tree.Get(0)!)?.Id == FirstWindow(chain);
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
 
     /// <summary>Verifies every call on a random tree is answered, as the tree changes under the caller.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -98,9 +134,12 @@ public sealed class AtSpiFuzzTests
             async (elements, parents, steps) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
+                tree.Fault = null;
                 Fill(tree, elements, parents);
+                var held = Array.TrueForAll(elements, static element => ReadsAsWritten(element.Node));
                 foreach (var step in steps)
                 {
+                    tree.Fault = step.Ask != Ask.Change && step.Keep % (MostSteps + MostSteps) == 0 ? new InvalidOperationException("The tree is changing.") : null;
                     if (step.Ask == Ask.Change)
                     {
                         Change(harness, tree, step, elements.Length);
@@ -110,7 +149,7 @@ public sealed class AtSpiFuzzTests
                     await Answered(harness, tree, step, elements.Length);
                 }
 
-                return true;
+                return held;
             },
             iter: FuzzCounts.Iterations,
             threads: 1);
@@ -145,12 +184,50 @@ public sealed class AtSpiFuzzTests
             tree.Put(elements[index].Node with
             {
                 Id = id,
-                ParentId = index == 0 ? -1 : above[index],
+                ParentId = Parent(index, above[index], parents[index]),
                 Role = index == 0 ? AccessibleRole.Application : elements[index].Node.Role,
                 Children = children,
             });
         }
     }
+
+    /// <summary>Chooses an element's parent, now and then one that is not there, as a tree changing under a reader can.</summary>
+    /// <param name="index">The element's place.</param>
+    /// <param name="above">The parent its place gives it.</param>
+    /// <param name="choice">Chooses the fault.</param>
+    /// <returns>The parent's id.</returns>
+    private static int Parent(int index, int above, int choice) => (index, choice % (MostNodes + MostNodes)) switch
+    {
+        (0, _) => -1,
+        (_, 0) => Choices,
+        _ => above,
+    };
+
+    /// <summary>Follows parents from the first element, one step at most for each element, to the first window or dialog.</summary>
+    /// <param name="chain">Each element's role and one more than its parent.</param>
+    /// <returns>The window's id, or <see langword="null"/> when there is none.</returns>
+    private static int? FirstWindow((AccessibleRole Role, int Above)[] chain)
+    {
+        var at = 0;
+        for (var step = 0; step < chain.Length && at >= 0 && at < chain.Length; step++)
+        {
+            if (chain[at].Role is AccessibleRole.Window or AccessibleRole.Dialog)
+            {
+                return at;
+            }
+
+            at = chain[at].Above - 1;
+        }
+
+        return null;
+    }
+
+    /// <summary>Checks the text helpers read an element as it was written.</summary>
+    /// <param name="node">The element.</param>
+    /// <returns><see langword="true"/> when they do.</returns>
+    private static bool ReadsAsWritten(AccessibleNode node) =>
+        AtSpiTextMethods.ValueOf(node) == (node.Text?.Value ?? string.Empty)
+        && AtSpiTextMethods.HasSelection(node) == (node.Text is { } text && text.SelectionStart >= 0 && text.SelectionEnd > text.SelectionStart);
 
     /// <summary>Changes an element and has the server announce it.</summary>
     /// <param name="harness">The server.</param>
@@ -214,6 +291,8 @@ public sealed class AtSpiFuzzTests
         {
             0 => AtSpiNames.RootPath,
             1 => AtSpiNames.NullPath,
+            1 + 1 => AtSpiNames.ObjectPrefix,
+            1 + 1 + 1 => $"{AtSpiNames.ObjectPrefix}/unknown",
             _ => AtSpiPaths.For(id, tree.RootId),
         };
         using var timeout = new CancellationTokenSource(Wait);

@@ -129,8 +129,11 @@ internal sealed class ScriptedAccessibleTree : IAccessibleTree
     /// <summary>Gets the offset the caret was last asked to move to, or -1.</summary>
     internal int LastCaret { get; private set; } = -1;
 
+    /// <summary>Gets or sets the error reading an element throws, as a tree that fails does.</summary>
+    internal Exception? Fault { get; set; }
+
     /// <inheritdoc/>
-    public AccessibleNode? Get(int id) => _nodes.GetValueOrDefault(id);
+    public AccessibleNode? Get(int id) => Fault is { } fault ? throw fault : _nodes.GetValueOrDefault(id);
 
     /// <inheritdoc/>
     public int HitTest(int x, int y) => AccessibleHits.Last(_nodes.Values, x, y);
