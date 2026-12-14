@@ -24,11 +24,22 @@ internal sealed class FuzzCanvasTree(int[] parents) : IAccessibleTree
     public int FocusedId { get; private set; } = -1;
 
     /// <inheritdoc/>
-    public IObservable<AccessibleChange> Changes => _changes;
+    public IObservable<AccessibleChange> Changes
+    {
+        get
+        {
+            Meddle?.Invoke();
+            return _changes;
+        }
+    }
+
+    /// <summary>Gets or sets what the app does while the window is asking the tree for something.</summary>
+    internal Action? Meddle { get; set; }
 
     /// <inheritdoc/>
     public AccessibleNode? Get(int id)
     {
+        Meddle?.Invoke();
         if ((uint)id > (uint)parents.Length)
         {
             return null;
