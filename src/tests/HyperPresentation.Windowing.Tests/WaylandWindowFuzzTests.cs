@@ -31,6 +31,9 @@ public sealed class WaylandWindowFuzzTests
     /// <summary>The number of different detail values.</summary>
     private const int Details = 120;
 
+    /// <summary>The largest output scale.</summary>
+    private const int MostScale = 3;
+
     /// <summary>The most frames handed to the window, one more than it takes.</summary>
     private const int MostFrames = 5;
 
@@ -144,6 +147,44 @@ public sealed class WaylandWindowFuzzTests
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 return DrawAroundALostSession(new() { HasDmabuf = true, DmabufAnswer = answer, DmabufLinear = linear }, backend, step);
+            },
+            iter: FuzzCounts.Common + FuzzCounts.Common,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
+    /// <summary>
+    /// Verifies that any change of the output's scale is applied to the frames after it, that releases of buffers the window never
+    /// made are passed over, and that the window can be woken at any time.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyOutputScale_IsAppliedToTheNextFrames()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Skip.Test(LinuxOnly);
+        }
+
+        var checkedCases = 0;
+        Gen.Select(Gen.Int[1, MostScale].Array[1, MostScale], Gen.Int[0, Details - 1]).Sample(
+            (scales, unknown) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var harness = WaylandWindowHarness.Start(new());
+                foreach (var scale in scales)
+                {
+                    harness.Compositor.SendOutputScale(scale);
+                    harness.Compositor.SendTo(uint.MaxValue - (uint)unknown, 0);
+                    harness.Window.Wake();
+                    _ = harness.Flush();
+                    using var pass = harness.Window.Backend.BeginFrame();
+                    pass.Clear((uint)scale);
+                }
+
+                return harness.Flush();
             },
             iter: FuzzCounts.Common + FuzzCounts.Common,
             threads: 1);
