@@ -91,6 +91,40 @@ public sealed class UiaFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>Verifies that siblings listed but not in the tree are passed over, whichever way the walk goes.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyMissingSibling_IsPassedOver()
+    {
+        var checkedCases = 0;
+        Gen.Int[0, MostEdits].Sample(
+            place =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var tree = new ScriptedUiaTree();
+                var parent = tree.Nodes[ScriptedUiaTree.WindowId];
+                var children = parent.Children.ToArray();
+                var at = place % (children.Length + 1);
+                tree.Nodes[ScriptedUiaTree.WindowId] = parent with { Children = [.. children[..at], ScriptedUiaTree.MissingId, .. children[at..]] };
+                return Array.TrueForAll(children, child => Passes(tree, child, NavigateDirection.NextSibling) && Passes(tree, child, NavigateDirection.PreviousSibling));
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Walks from an element and checks it arrives at one in the tree, or nowhere.</summary>
+    /// <param name="tree">The tree.</param>
+    /// <param name="id">The element.</param>
+    /// <param name="direction">The way.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private static bool Passes(ScriptedUiaTree tree, int id, NavigateDirection direction)
+    {
+        var found = UiaNavigation.Find(tree, tree.Nodes[id], direction);
+        return found == -1 || tree.Get(found) is not null;
+    }
+
     /// <summary>Changes one node of a tree.</summary>
     /// <param name="tree">The tree.</param>
     /// <param name="edit">The change.</param>

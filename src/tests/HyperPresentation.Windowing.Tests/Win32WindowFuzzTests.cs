@@ -65,6 +65,9 @@ public sealed class Win32WindowFuzzTests
     /// <summary>The message that gives a window its new size.</summary>
     private const uint SizeMessage = 0x0005;
 
+    /// <summary>The message that asks a window for its accessible object.</summary>
+    private const uint GetObjectMessage = 0x003D;
+
     /// <summary>The message that asks for the pointer to be drawn.</summary>
     private const uint SetCursorMessage = 0x0020;
 
@@ -204,11 +207,19 @@ public sealed class Win32WindowFuzzTests
         }
 
         var checkedCases = 0;
-        using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
-        Gen.Select(Gen.OneOf(Gen.Const(0), Gen.Int[1, MostSide]), Gen.UInt, Gen.Int[0, (1 << ModifierKeys) - 1]).Sample(
-            (side, color, held) =>
+        var bridge = new AnsweringAccessibilityBridge();
+        using var window = new Win32Window(RenderBackendPreference.Cpu, bridge);
+        Gen.Select(Gen.OneOf(Gen.Const(0), Gen.Int[1, MostSide]), Gen.UInt, Gen.Int[0, (1 << ModifierKeys) - 1], Gen.Bool).Sample(
+            (side, color, held, answers) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
+                bridge.Answers = answers;
+                var answered = NativeMethods.SendMessage((nint)window.WindowHandle, GetObjectMessage, 0, 0);
+                if (answers != (answered == AnsweringAccessibilityBridge.Answer))
+                {
+                    return false;
+                }
+
                 _ = NativeMethods.SendMessage((nint)window.WindowHandle, SizeMessage, 0, (side << 16) | side);
                 using (var pass = window.Backend.BeginFrame())
                 {

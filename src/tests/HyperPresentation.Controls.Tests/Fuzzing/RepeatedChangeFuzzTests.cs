@@ -96,6 +96,27 @@ public sealed class RepeatedChangeFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>Verifies pasting puts the text in a field on one line, and pasting nothing changes nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyPastedText_IsKeptOnOneLine()
+    {
+        var checkedCases = 0;
+        var pasted = Gen.OneOf(Gen.Const((string)null!), Gen.Const(string.Empty), Gen.String[Gen.Char["a\r\n "], 1, MostChanges]);
+        pasted.Sample(
+            text =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var field = new TextField { Text = "x" };
+                ElementTextInput.Paste(field, text);
+                return !field.Text.Contains('\n', StringComparison.Ordinal) && (!string.IsNullOrEmpty(text) || field.Text == "x");
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
     /// <summary>Verifies a meter keeps any value within its range, and a tree chooses only rows it has.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
