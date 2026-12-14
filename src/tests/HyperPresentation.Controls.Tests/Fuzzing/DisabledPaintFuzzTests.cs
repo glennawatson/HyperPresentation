@@ -27,6 +27,9 @@ public sealed class DisabledPaintFuzzTests
     /// <summary>The most sheets and rows.</summary>
     private const int MostItems = 4;
 
+    /// <summary>Slides added for each item.</summary>
+    private const int Slides = 25;
+
     /// <summary>The largest side of a sheet.</summary>
     private const int LargestSheet = 30;
 
@@ -37,8 +40,8 @@ public sealed class DisabledPaintFuzzTests
     public async Task AnyControl_DrawsInOrOutOfUse()
     {
         var checkedCases = 0;
-        Gen.Select(Gen.Bool, Gen.Bool, Gen.Int[1, MostItems]).Sample(
-            (enabled, valued, items) =>
+        Gen.Select(Gen.Bool, Gen.Bool, Gen.Int[1, MostItems], Gen.Double.Special).Sample(
+            (enabled, valued, items, number) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 using var window = new FakeWindow(Side, Tall);
@@ -46,7 +49,9 @@ public sealed class DisabledPaintFuzzTests
                 var names = Enumerable.Repeat("Item", items).ToArray();
                 var list = new ListView { Items = names, SelectedIndex = 0, IsEnabled = enabled, Height = LargestSheet + LargestSheet };
                 var carousel = new Carousel { IsEnabled = enabled, Height = LargestSheet + LargestSheet };
-                for (var i = 0; i < items + MostItems + MostItems; i++)
+
+                // More slides than there are dots shows the position as numbers.
+                for (var i = 0; i < items * Slides; i++)
                 {
                     carousel.Add(new Label { Text = "Slide" });
                 }
@@ -58,12 +63,28 @@ public sealed class DisabledPaintFuzzTests
                 column.Add(list);
                 column.Add(carousel);
                 column.Add(picker);
+                var range = new RangeSlider { IsEnabled = enabled };
+                range.Change(number);
+                var table = new Table { Columns = ["Name"], Rows = [["r"]], IsEnabled = enabled };
+                table.SortBy(0);
+                if (valued)
+                {
+                    table.SortBy(0);
+                }
+
+                var pad = new InkPad { InkWidth = number };
+                var canvas = new Canvas { Label = valued ? "Page" : null! };
                 column.Add(field);
+                column.Add(range);
+                column.Add(table);
+                column.Add(pad);
+                column.Add(canvas);
                 using var ui = UiWindow.Attach(window, column, new("Paint", Side, Tall));
                 ui.Draw();
                 using var scope = new FrameScope();
                 TabPainter.Draw(scope.Pass, ui.Host.Look, new(0, 0, Side, LargestSheet), "Tab", ControlState.None);
-                return picker.Shown.Length == 0 != valued;
+                var thumb = new CanvasScrollBar(new(0, 0, valued ? Side : 0, valued ? Side : 0), Orientation.Vertical, items, enabled ? 1 : items, 0).Thumb(ui.Host.Look);
+                return picker.Shown.Length == 0 != valued && double.IsFinite(pad.InkWidth) && canvas.Label is not null && thumb.Width >= 0;
             },
             iter: FuzzCounts.CostlyIterations);
 
