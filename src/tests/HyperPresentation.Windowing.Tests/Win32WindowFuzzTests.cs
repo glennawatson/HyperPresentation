@@ -60,6 +60,24 @@ public sealed class Win32WindowFuzzTests
     /// <summary>The longest a pump waits, in milliseconds.</summary>
     private const int LongestWait = 3;
 
+    /// <summary>The message that asks for the pointer to be drawn.</summary>
+    private const uint SetCursorMessage = 0x0020;
+
+    /// <summary>The parameter of that message when the pointer is over the window's own area.</summary>
+    private const nint OverClientArea = 0x02000001;
+
+    /// <summary>The keys of the keyboard's state table.</summary>
+    private const int Keys = 256;
+
+    /// <summary>The bit of a key state that says the key is down.</summary>
+    private const byte Down = 0x80;
+
+    /// <summary>The first of the Shift, Control and Alt keys, which are numbered in turn.</summary>
+    private const int FirstModifierKey = 0x10;
+
+    /// <summary>The modifier keys.</summary>
+    private const int ModifierKeys = 3;
+
     /// <summary>The ways a suggested rectangle is given with a change of scale.</summary>
     private const int Halves = 2;
 
@@ -124,15 +142,21 @@ public sealed class Win32WindowFuzzTests
         /// <summary>Drops files on the window.</summary>
         Drop = 14,
 
+        /// <summary>Holds or lets go of Shift, Control and Alt.</summary>
+        Keyboard = 15,
+
         /// <summary>Closes the window.</summary>
-        Close = 15,
+        Close = 16,
     }
 
     /// <summary>Gets a generator of steps.</summary>
     private static Gen<Step> Steps => Gen.Select(
-        Gen.Frequency((FuzzCounts.Common, Gen.Int[0, (int)Call.Drop].Select(static call => (Call)call)), (FuzzCounts.Rare, Gen.Const(Call.Close))),
-        Gen.Int[LeastSide, MostSide],
-        Gen.Int[LeastSide, MostSide],
+        Gen.Frequency(
+            (FuzzCounts.Common, Gen.Int[0, (int)Call.Keyboard].Select(static call => (Call)call)),
+            (FuzzCounts.Common, Gen.OneOf(Gen.Const(Call.Message), Gen.Const(Call.FullScreen))),
+            (FuzzCounts.Rare, Gen.Const(Call.Close))),
+        Gen.OneOf(Gen.Const(0), Gen.Int[LeastSide, MostSide]),
+        Gen.OneOf(Gen.Const(0), Gen.Int[LeastSide, MostSide]),
         Gen.String[Gen.Char['\u0001', '\u2FFF'], 0, LongestText],
         Gen.Int[0, Messages.Length - 1],
         static (call, first, second, text, message) => new Step(call, first, second, text, message));
@@ -172,7 +196,9 @@ public sealed class Win32WindowFuzzTests
         IAccessibilityBridge bridge = answering ? new AnsweringAccessibilityBridge { Answers = true } : new RecordingAccessibilityBridge();
         using var window = new Win32Window(preference, bridge);
         List<string[]> drops = [];
+        List<WindowEvent> events = [];
         using var dropped = window.FileDrops.Subscribe(drops.Add);
+        using var seen = window.Events.Subscribe(events.Add);
         var open = true;
         foreach (var step in steps)
         {
@@ -181,7 +207,7 @@ public sealed class Win32WindowFuzzTests
                 window.Close();
                 open = false;
             }
-            else if (!Make(window, step, drops, open))
+            else if (!Holds(window, step, drops, events, open))
             {
                 return false;
             }
@@ -195,7 +221,35 @@ public sealed class Win32WindowFuzzTests
             _ = window.IsMaximized;
         }
 
+        HoldModifiers(0);
         return window.NativeHandle != 0;
+    }
+
+    /// <summary>Makes a step and checks what it reported.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="step">The step.</param>
+    /// <param name="drops">The drops seen so far.</param>
+    /// <param name="events">The events seen so far.</param>
+    /// <param name="open">Whether the window is still open.</param>
+    /// <returns><see langword="true"/> when what came back was right.</returns>
+    private static bool Holds(Win32Window window, Step step, List<string[]> drops, List<WindowEvent> events, bool open) =>
+        Make(window, step, drops, open) && (!open || step.Call != Call.Scale || events is [.., { Kind: WindowEventKind.Resized }]);
+
+    /// <summary>Sets which of Shift, Control and Alt this thread sees held.</summary>
+    /// <param name="held">A bit for each.</param>
+    private static void HoldModifiers(int held)
+    {
+        unsafe
+        {
+            var states = stackalloc byte[Keys];
+            new Span<byte>(states, Keys).Clear();
+            for (var key = 0; key < ModifierKeys; key++)
+            {
+                states[FirstModifierKey + key] = (held & (1 << key)) != 0 ? Down : (byte)0;
+            }
+
+            _ = NativeMethods.SetKeyboardState(states);
+        }
     }
 
     /// <summary>Makes one step.</summary>
@@ -270,6 +324,12 @@ public sealed class Win32WindowFuzzTests
     {
         switch (step.Call)
         {
+            case Call.Keyboard:
+            {
+                HoldModifiers(step.First);
+                break;
+            }
+
             case Call.Show:
             {
                 window.Show();
@@ -339,8 +399,9 @@ public sealed class Win32WindowFuzzTests
 
             default:
             {
-                var packed = (nint)(((uint)second << 16) | (ushort)first);
-                _ = NativeMethods.SendMessage(handle, Messages[step.Message], (nuint)first, packed);
+                var message = Messages[step.Message];
+                var packed = message == SetCursorMessage && (first & 1) == 0 ? OverClientArea : (nint)(((uint)second << 16) | (ushort)first);
+                _ = NativeMethods.SendMessage(handle, message, (nuint)first, packed);
                 return true;
             }
         }

@@ -98,6 +98,38 @@ public sealed class UiAppFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
 
+    /// <summary>Verifies that any title, size and backend open a window through the app on Windows, which closes when asked.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [NotInParallel]
+    [Category("Fuzz")]
+    public async Task AnyWindow_OpensOnWindowsAndCloses()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Skip.Test("The plain .NET targets open Win32 windows only on Windows.");
+            return;
+        }
+
+        var checkedCases = 0;
+        var side = Gen.Int[1, LargestSide];
+        Gen.Select(Gen.String[1, LargestSide], Gen.String, side, side, Gen.Enum<RenderBackendPreference>()).Sample(
+            (applicationId, title, width, height, preference) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var content = new Column();
+                var ui = UiApp.Open(applicationId, content, new(title, width, height), preference);
+                var held = ui.IsOpen && ReferenceEquals(ui.Host.Content, content);
+                ui.Close();
+                UiApp.RunUntilClosed(ui);
+                return held && !ui.IsOpen;
+            },
+            iter: FuzzCounts.Rare + FuzzCounts.Common,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
     /// <summary>Determines whether an action throws an exception of a kind.</summary>
     /// <typeparam name="T">The kind.</typeparam>
     /// <param name="action">The action.</param>

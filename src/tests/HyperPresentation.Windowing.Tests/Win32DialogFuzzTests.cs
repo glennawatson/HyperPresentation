@@ -4,10 +4,12 @@
 
 using System.Runtime.Versioning;
 using CsCheck;
+using HyperPresentation.Platform.Windows.Shell;
 using HyperPresentation.Platform.Windows.Win32;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Windowing.Tests;
 
@@ -39,6 +41,21 @@ public sealed class Win32DialogFuzzTests
 
     /// <summary>The attempts to read back a copy while another program holds the clipboard.</summary>
     private const int ClipboardAttempts = 100;
+
+    /// <summary>The file dialogs opened.</summary>
+    private const int FileDialogRuns = 40;
+
+    /// <summary>How often a request leaves out the saved name.</summary>
+    private const double Half = 0.5;
+
+    /// <summary>A file typed into an open dialog.</summary>
+    private const string FirstFile = "first.txt";
+
+    /// <summary>The other file typed into an open dialog.</summary>
+    private const string SecondFile = "second.txt";
+
+    /// <summary>The flag for memory that can be moved, as the clipboard takes it.</summary>
+    private const uint Movable = 2;
 
     /// <summary>The alpha of a chosen colour.</summary>
     private const uint Opaque = 0xFF000000;
@@ -116,7 +133,10 @@ public sealed class Win32DialogFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(DialogRuns);
     }
 
-    /// <summary>Any file dialog gives no paths when cancelled, and a save dialog without types gives the name offered.</summary>
+    /// <summary>
+    /// Any file dialog gives no paths when cancelled, a save dialog without types gives the name offered, and a dialog that opens
+    /// several files gives the two typed into it.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Category("Fuzz")]
@@ -129,13 +149,20 @@ public sealed class Win32DialogFuzzTests
         }
 
         using var folder = new TemporaryFolder();
+        string[] typed = [Path.Combine(folder.Path, FirstFile), Path.Combine(folder.Path, SecondFile)];
+        foreach (var file in typed)
+        {
+            await File.WriteAllTextAsync(file, FirstFile);
+        }
+
         var names = Gen.String[Gen.Char.AlphaNumeric, 1, LongestText];
+        var likely = Gen.Frequency((FuzzCounts.Common, false), (FuzzCounts.Rare, true));
         var requests = Gen.Select(
+            likely,
             Gen.Bool,
-            Gen.Bool,
-            Gen.Bool,
+            likely,
             Texts.Null(),
-            names.Null(),
+            names.Null(Half),
             Gen.Select(Texts, names, static (name, extension) => new FileFilter(name, [$"*.{extension}"])).Array[0, MostFilters],
             (missing, multiple, directories, title, saveName, filters) => new FilePickerRequest(
                 missing ? Path.Combine(folder.Path, "missing") : folder.Path,
@@ -144,20 +171,24 @@ public sealed class Win32DialogFuzzTests
                 directories,
                 title!) { Filters = filters });
         var checkedCases = 0;
-        await Gen.Select(requests, Gen.Bool).SampleAsync(
-            async (request, accept) =>
+        await Gen.Select(requests, likely.Select(static rare => !rare), Gen.Bool).SampleAsync(
+            async (request, accept, directly) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
-                var saves = accept && request.SaveName is not null && request.Filters.Count == 0 && request.Folder == folder.Path;
+                var reachable = accept && request.Folder == folder.Path;
+                var saves = reachable && request.SaveName is not null && request.Filters.Count == 0;
+                var opens = reachable && request is { SaveName: null, Multiple: true, Directories: false };
                 var results = await Win32DialogTests.RunDialogAsync(
-                    window => window.PickPaths(request),
-                    dialog => Win32DialogDriver.Press(dialog, saves ? Win32DialogDriver.Ok : Win32DialogDriver.Cancel));
-                return results is [var paths] && (saves ? paths.Length == 1 && Path.GetFileNameWithoutExtension(paths[0]) == request.SaveName : paths.Length == 0);
+                    window => directly && request.Filters.Count == 0 ? Choose(window, request) : window.PickPaths(request),
+                    dialog => opens
+                        ? Win32DialogDriver.TypeAndAccept(dialog, $"\"{FirstFile}\" \"{SecondFile}\"")
+                        : Win32DialogDriver.Press(dialog, saves ? Win32DialogDriver.Ok : Win32DialogDriver.Cancel));
+                return results is [var paths] && Gives(paths, request, saves, opens ? typed : []);
             },
-            iter: DialogRuns,
+            iter: FileDialogRuns,
             threads: 1);
 
-        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(DialogRuns);
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FileDialogRuns);
     }
 
     /// <summary>Any text copied reads back, and nothing is copied or read when memory cannot be had.</summary>
@@ -183,7 +214,8 @@ public sealed class Win32DialogFuzzTests
                 var read = copied && Attempt(() => Win32Clipboard.GetText(handle) == text);
                 var refused = !Win32Clipboard.SetText(handle, text, Win32ClipboardStandIns.NoMemory())
                     && !Win32Clipboard.SetText(handle, text, Win32ClipboardStandIns.NoLock())
-                    && Win32Clipboard.GetText(handle, Win32ClipboardStandIns.NoLock()) is null;
+                    && Win32Clipboard.GetText(handle, Win32ClipboardStandIns.NoLock()) is null
+                    && !Win32Clipboard.Taken(0, HyperPresentation.Platform.Windows.Win32.NativeMethods.GlobalAlloc(Movable, sizeof(char)));
                 return read && refused;
             },
             iter: FuzzCounts.CostlyIterations,
@@ -191,6 +223,23 @@ public sealed class Win32DialogFuzzTests
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
+
+    /// <summary>Opens the chooser through the overload that takes its choices one by one.</summary>
+    /// <param name="window">The window it opens over.</param>
+    /// <param name="request">The choices.</param>
+    /// <returns>The paths chosen.</returns>
+    private static IObservable<string[]> Choose(Win32Window window, FilePickerRequest request) =>
+        Signal.Defer(() => Signal.Return(
+            CommonItemDialog.Choose((nint)window.WindowHandle, request.Folder, request.SaveName, request.Multiple, request.Directories, request.Title)));
+
+    /// <summary>Checks the paths a dialog gave.</summary>
+    /// <param name="paths">The paths.</param>
+    /// <param name="request">What was asked for.</param>
+    /// <param name="saves">Whether a name was saved.</param>
+    /// <param name="opened">The files typed into the dialog.</param>
+    /// <returns><see langword="true"/> when they are the paths the answer gives.</returns>
+    private static bool Gives(string[] paths, FilePickerRequest request, bool saves, string[] opened) =>
+        saves ? paths is [var saved] && Path.GetFileNameWithoutExtension(saved) == request.SaveName : paths.SequenceEqual(opened, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Tries something that another program holding the clipboard can refuse for a moment.</summary>
     /// <param name="attempt">What to try.</param>

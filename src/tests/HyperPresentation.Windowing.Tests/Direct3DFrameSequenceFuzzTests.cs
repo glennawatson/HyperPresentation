@@ -114,16 +114,50 @@ public sealed class Direct3DFrameSequenceFuzzTests
                 bool first;
                 using (var older = new Direct3DRenderBackend((nint)window.WindowHandle))
                 {
-                    first = Present(older, () => older.Size.IsEmpty, frames);
+                    first = Present(older, () => older.Size.IsEmpty, frames) && RefusesToRead(older);
                 }
 
                 using var newer = new Direct3D12RenderBackend((nint)window.WindowHandle);
-                return first && Present(newer, () => newer.Size.IsEmpty, frames);
+                return first && Present(newer, () => newer.Size.IsEmpty, frames) && RefusesToRead(newer);
             },
             iter: WindowRuns,
             threads: 1);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(WindowRuns);
+    }
+
+    /// <summary>Checks a backend that draws to a window will not give its frame back.</summary>
+    /// <param name="backend">The backend.</param>
+    /// <returns><see langword="true"/> when it refused, or has no frame.</returns>
+    private static bool RefusesToRead(IRenderBackend backend)
+    {
+        var pixels = new byte[MostSide * MostSide * sizeof(uint)];
+        try
+        {
+            switch (backend)
+            {
+                case Direct3DRenderBackend older when !older.Size.IsEmpty:
+                {
+                    older.ReadPixels(pixels);
+                    return false;
+                }
+
+                case Direct3D12RenderBackend newer when !newer.Size.IsEmpty:
+                {
+                    newer.ReadPixels(pixels);
+                    return false;
+                }
+
+                default:
+                {
+                    return true;
+                }
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            return true;
+        }
     }
 
     /// <summary>Presents generated frames at generated sizes.</summary>

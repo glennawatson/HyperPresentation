@@ -70,6 +70,9 @@ public sealed class WindowsAccessibilityFuzzTests
 
         /// <summary>Makes the tree fail, or work again.</summary>
         Fail = 11,
+
+        /// <summary>Asks whether assistive technology is listening.</summary>
+        Listening = 12,
     }
 
     /// <summary>Any order of attaching, asking, stopping and closing is taken without failing.</summary>
@@ -255,6 +258,13 @@ public sealed class WindowsAccessibilityFuzzTests
                     }
 
                     break;
+                }
+
+                case Call.Listening:
+                {
+                    var listening = _bridge.IsAssistiveTechnologyActive;
+                    return listening == WindowsAccessibilityServer.IsAssistiveTechnologyListening()
+                        && (listening || !WindowsAccessibilityServer.IsScreenReaderFlagSet());
                 }
 
                 case Call.Close:

@@ -31,10 +31,10 @@ public sealed class UiaFuzzTests
     private const int Numbers = 1024;
 
     /// <summary>The kinds of change made to a node.</summary>
-    private const int EditKinds = 8;
+    private const int EditKinds = 9;
 
     /// <summary>The kinds of call made.</summary>
-    private const int CallKinds = 7;
+    private const int CallKinds = 8;
 
     /// <summary>Gets the ids a tree knows and one it does not.</summary>
     private static Gen<int> Ids { get; } = Gen.OneOf(Gen.Int[ScriptedUiaTree.ApplicationId, ScriptedUiaTree.OtherButtonId], Gen.Const(ScriptedUiaTree.MissingId));
@@ -96,8 +96,12 @@ public sealed class UiaFuzzTests
     /// <param name="edit">The change.</param>
     private static void Apply(ScriptedUiaTree tree, Edit edit)
     {
-        var node = tree.Nodes[edit.Id];
         var number = edit.Number;
+        if (!tree.Nodes.TryGetValue(edit.Id, out var node))
+        {
+            return;
+        }
+
         string[] actions = [AccessibleActions.Click, AccessibleActions.Toggle, AccessibleActions.Expand, AccessibleActions.Collapse, AccessibleActions.Select];
         tree.Nodes[edit.Id] = edit.Kind switch
         {
@@ -115,9 +119,14 @@ public sealed class UiaFuzzTests
             1 + 1 + 1 + 1 + 1 + 1 => node with { Children = [.. node.Children.Where((_, index) => (number & (1 << index)) != 0), ScriptedUiaTree.MissingId] },
             _ => node,
         };
-        if (edit.Kind == EditKinds - 1)
+        if (edit.Kind == EditKinds - (1 + 1))
         {
             _ = tree.FailingIds.Add(edit.Id);
+        }
+        else if (edit.Kind == EditKinds - 1)
+        {
+            // A tree can be asked for before its application is there.
+            _ = tree.Nodes.Remove(ScriptedUiaTree.ApplicationId);
         }
     }
 
@@ -153,7 +162,8 @@ public sealed class UiaFuzzTests
                 1 + 1 + 1 => Reads(element),
                 1 + 1 + 1 + 1 => Ranges(element, elements.Get(call.Other), call),
                 1 + 1 + 1 + 1 + 1 => Raises(tree, events, call),
-                _ => Finds(elements, call),
+                1 + 1 + 1 + 1 + 1 + 1 => Finds(elements, call),
+                _ => Reaches(element, tree, call),
             };
         }
         catch (COMException)
@@ -168,26 +178,34 @@ public sealed class UiaFuzzTests
         }
     }
 
-    /// <summary>Reads a property and asks for a pattern.</summary>
+    /// <summary>Reads every property and asks for every pattern, and one of each that does not exist.</summary>
     /// <param name="element">The element.</param>
     /// <param name="call">The call.</param>
     /// <returns><see langword="true"/> when a pattern is given exactly when the element offers it.</returns>
     private static bool Describes(UiaElement element, Call call)
     {
-        var properties = Enum.GetValues<UiaPropertyId>();
-        var property = call.First < 0 ? call.Second : (int)properties[call.First % properties.Length];
-        element.GetPropertyValue(property).Free();
-        element.GetProviderOptions(out var options);
-        var patterns = Enum.GetValues<UiaPatternId>();
-        var pattern = call.Second < 0 ? call.First : (int)patterns[call.Second % patterns.Length];
-        var offered = UiaPatterns.Offers(pattern, element.Node);
-        var provider = element.GetPatternProvider(pattern);
-        if (provider != 0)
+        foreach (var property in Enum.GetValues<UiaPropertyId>())
         {
-            _ = Marshal.Release(provider);
+            element.GetPropertyValue((int)property).Free();
         }
 
-        return offered == (provider != 0) && options == ProviderOptions.ServerSideProvider;
+        var unknown = element.GetPropertyValue(call.First);
+        element.GetProviderOptions(out var options);
+        var matched = options == ProviderOptions.ServerSideProvider && !unknown.Equals((object)call.Text);
+        unknown.Free();
+        foreach (var pattern in Enum.GetValues<UiaPatternId>().Select(static known => (int)known).Append(call.Second))
+        {
+            var offered = UiaPatterns.Offers(pattern, element.Node);
+            var provider = element.GetPatternProvider(pattern);
+            if (provider != 0)
+            {
+                _ = Marshal.Release(provider);
+            }
+
+            matched &= offered == (provider != 0);
+        }
+
+        return matched;
     }
 
     /// <summary>Walks from an element.</summary>
@@ -197,7 +215,9 @@ public sealed class UiaFuzzTests
     private static bool Moves(UiaElement element, Call call)
     {
         var directions = Enum.GetValues<NavigateDirection>();
-        _ = element.Navigate(directions[Math.Abs(call.First) % directions.Length]);
+
+        // One number past the last direction stands for a direction that does not exist.
+        _ = element.Navigate((NavigateDirection)(Math.Abs(call.First) % (directions.Length + 1)));
         _ = element.GetFragmentRoot();
         _ = element.ElementProviderFromPoint(call.First, call.Second);
         _ = element.GetFocus();
@@ -359,6 +379,56 @@ public sealed class UiaFuzzTests
     /// <param name="otherwise">The element named where the wanted one cannot be.</param>
     /// <returns>The element&apos;s id.</returns>
     private static int Reachable(ScriptedUiaTree tree, int wanted, int otherwise) => OperatingSystem.IsWindows() || tree.FailingIds.Contains(wanted) ? wanted : otherwise;
+
+    /// <summary>Makes the calls that answer with memory Windows makes, and a raise that an older Windows does not have.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="tree">The tree.</param>
+    /// <param name="call">The call.</param>
+    /// <returns><see langword="true"/> when the answers held.</returns>
+    private static bool Reaches(UiaElement element, ScriptedUiaTree tree, Call call)
+    {
+        var missing = call.First % (1 + 1) == 0;
+        var raised = UiaEvents.RaiseIfSupported(
+            missing,
+            static absent =>
+            {
+                if (absent)
+                {
+                    throw new EntryPointNotFoundException();
+                }
+            });
+        if (!OperatingSystem.IsWindows())
+        {
+            return raised != missing;
+        }
+
+        tree.Published.OnNext(Change(tree, call));
+        var range = element.GetDocumentRange();
+        range.GetAttributeValue(call.First).Free();
+        Destroy(element.GetRuntimeId());
+        Destroy(element.GetSelection());
+        Destroy(element.GetVisibleRanges());
+        Destroy(range.GetBoundingRectangles());
+        Destroy(new UiaTextRange(element, call.Second, call.Second).GetBoundingRectangles());
+        Destroy(range.GetChildren());
+        var host = element.GetHostRawElementProvider();
+        if (host != 0)
+        {
+            _ = Marshal.Release(host);
+        }
+
+        return raised != missing;
+    }
+
+    /// <summary>Frees an array Windows made, when one was.</summary>
+    /// <param name="array">The array, or 0.</param>
+    private static void Destroy(nint array)
+    {
+        if (array != 0)
+        {
+            _ = NativeMethods.SafeArrayDestroy(array);
+        }
+    }
 
     /// <summary>Finds and forgets providers.</summary>
     /// <param name="elements">The providers.</param>
