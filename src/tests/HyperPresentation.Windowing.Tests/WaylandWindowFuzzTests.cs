@@ -1,0 +1,461 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Text;
+using CsCheck;
+using HyperPresentation.Core.Input;
+using HyperPresentation.Platform.Linux.Wayland;
+using HyperPresentation.Rendering.Vulkan;
+using HyperPresentation.Testing;
+using HyperPresentation.Windowing.Rendering;
+using HyperPresentation.Windowing.Windows;
+using WaylandNative = HyperPresentation.Platform.Linux.Wayland.NativeMethods;
+
+namespace HyperPresentation.Windowing.Tests;
+
+/// <summary>
+/// Manages a Wayland window, types on it with any keyboard state and hands it GPU frames, against a compositor in the test that
+/// accepts, refuses or never answers them and may break the connection.
+/// </summary>
+[NotInParallel]
+public sealed class WaylandWindowFuzzTests
+{
+    /// <summary>The most steps in one session.</summary>
+    private const int MostSteps = 20;
+
+    /// <summary>The number of different detail values.</summary>
+    private const int Details = 120;
+
+    /// <summary>The most frames handed to the window, one more than it takes.</summary>
+    private const int MostFrames = 5;
+
+    /// <summary>The side of a frame.</summary>
+    private const int Side = 16;
+
+    /// <summary>The bytes in one row of a frame.</summary>
+    private const int Stride = Side * 4;
+
+    /// <summary>The evdev code of the left button.</summary>
+    private const int LeftButton = 0x110;
+
+    /// <summary>The names a session is told the compositor listens on, none of which it does.</summary>
+    private static readonly string?[] Displays = [null, string.Empty, "no-such-compositor", "/no/such/compositor", "also-missing"];
+
+    /// <summary>What a step does.</summary>
+    private enum Act
+    {
+        /// <summary>The app manages the window.</summary>
+        Manage = 0,
+
+        /// <summary>The user presses a button on the window.</summary>
+        Press = 1,
+
+        /// <summary>The user types.</summary>
+        Type = 2,
+
+        /// <summary>The app hands the window new frames.</summary>
+        Frames = 3,
+
+        /// <summary>The app shows a frame.</summary>
+        Show = 4,
+
+        /// <summary>The compositor releases a buffer, or names one the window never made.</summary>
+        Release = 5,
+
+        /// <summary>The shell sizes the window.</summary>
+        Configure = 6,
+
+        /// <summary>The app draws.</summary>
+        Draw = 7,
+
+        /// <summary>The connection breaks.</summary>
+        Break = 8,
+    }
+
+    /// <summary>Gets how a session is set up.</summary>
+    private static Gen<Setup> Setups { get; } = Gen.Select(
+        Gen.Select(Gen.Bool, Gen.Bool, Gen.Bool, Gen.Bool),
+        Gen.Enum<FakeDmabufAnswer>(),
+        Gen.Int[0, Details - 1],
+        static (flags, answer, chance) => new Setup(
+            new()
+            {
+                HasSeat = flags.Item1 || flags.Item2,
+                HasDmabuf = flags.Item3,
+                HasDecoration = flags.Item4,
+                HasExporter = flags.Item2,
+                DmabufAnswer = answer,
+                DmabufLinear = flags.Item1,
+                KeepBuffers = flags.Item2 && flags.Item3,
+            },
+            chance));
+
+    /// <summary>Gets one step.</summary>
+    private static Gen<Step> Steps { get; } = Gen.Select(
+        Gen.Frequency((FuzzCounts.Common, Gen.OneOf(Act.Manage, Act.Press, Act.Type, Act.Frames, Act.Show)), (FuzzCounts.Rare, Gen.Enum<Act>())),
+        Gen.Int[0, Details - 1],
+        Gen.Int[0, Details - 1],
+        static (act, way, detail) => new Step(act, way, detail));
+
+    /// <summary>Verifies any use of the window against any compositor fails only with the compositor's own error.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyUse_OfTheWindow_IsAnswered()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Skip.Test("Wayland is on Linux.");
+        }
+
+        var checkedCases = 0;
+        Gen.Select(Setups, Steps.Array[1, MostSteps]).Sample(
+            (setup, steps) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                return Run(setup, steps);
+            },
+            iter: FuzzCounts.CostlyIterations,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Verifies a display name with no compositor behind it is reported as such.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyMissingDisplay_IsRefused()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Skip.Test("Wayland is on Linux.");
+        }
+
+        var checkedCases = 0;
+        Gen.Select(Gen.OneOf(Displays), Gen.Bool, Gen.Int[0, Details - 1]).Sample(
+            (display, hasRuntime, suffix) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var name = display is { Length: > 0 } ? $"{display}-{suffix}" : display;
+                using var runtime = new EnvironmentVariableScope("XDG_RUNTIME_DIR", hasRuntime ? Path.GetTempPath() : null);
+                using var scope = new EnvironmentVariableScope("WAYLAND_DISPLAY", name);
+                return !WaylandWindow.IsAvailable() && !Opens();
+            },
+            iter: FuzzCounts.CostlyIterations,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Tries to open a window.</summary>
+    /// <returns><see langword="true"/> when one opened.</returns>
+    private static bool Opens()
+    {
+        try
+        {
+            using var window = new WaylandWindow(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), "fuzz");
+            return true;
+        }
+        catch (PlatformNotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Runs one session.</summary>
+    /// <param name="setup">The setup.</param>
+    /// <param name="steps">The steps.</param>
+    /// <returns><see langword="true"/> when nothing failed unexpectedly.</returns>
+    private static bool Run(Setup setup, Step[] steps)
+    {
+        using var ownFrame = new EnvironmentVariableScope("HYPERPRESENTATION_OWN_WINDOW_FRAME", setup.Chance % (1 + 1 + 1 + 1) == 0 ? "1" : null);
+        var preference = setup.Chance % MostSteps == 0 ? RenderBackendPreference.Vulkan : RenderBackendPreference.Cpu;
+        using var harness = WaylandWindowHarness.Start(setup.Options, preference);
+        if (setup.Chance % (1 + 1) == 0 && harness.Compositor.IdOf("wl_keyboard") != 0)
+        {
+            harness.Compositor.SendKeymap(WaylandSampleKeymap.Text);
+        }
+
+        var broken = false;
+        foreach (var step in steps)
+        {
+            if (broken && IsFromCompositor(step.Act))
+            {
+                continue;
+            }
+
+            try
+            {
+                Take(harness, step);
+                harness.Window.PumpEvents(0);
+                broken |= step.Act == Act.Break;
+                _ = broken || harness.Flush();
+            }
+            catch (IOException) when (broken || step.Act == Act.Break)
+            {
+                // The compositor reported an error or went away, which ends the session.
+                return true;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Tells whether the compositor takes a step, so that it cannot once it broke the connection.</summary>
+    /// <param name="act">The step.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private static bool IsFromCompositor(Act act) => act is not (Act.Manage or Act.Frames or Act.Show or Act.Draw);
+
+    /// <summary>Takes one step.</summary>
+    /// <param name="harness">The window and its compositor.</param>
+    /// <param name="step">The step.</param>
+    private static void Take(WaylandWindowHarness harness, Step step)
+    {
+        var compositor = harness.Compositor;
+        switch (step.Act)
+        {
+            case Act.Manage:
+            {
+                Manage(harness.Window, step);
+                break;
+            }
+
+            case Act.Press when compositor.IdOf("wl_pointer") != 0:
+            {
+                Press(compositor, step);
+                break;
+            }
+
+            case Act.Type when compositor.IdOf("wl_keyboard") != 0:
+            {
+                Type(compositor, step);
+                break;
+            }
+
+            case Act.Frames:
+            {
+                Frames(harness.Window, step);
+                break;
+            }
+
+            case Act.Show:
+            {
+                IDmabufWindow frames = harness.Window;
+                var free = frames.TakeFreeFrame();
+                frames.ShowFrame(step.Way % (1 + 1) == 0 && free >= 0 ? free : step.Detail % (MostFrames - 1));
+                break;
+            }
+
+            case Act.Release:
+            {
+                Release(compositor, step);
+                break;
+            }
+
+            case Act.Configure:
+            {
+                compositor.SendConfigure(Side * (step.Way % MostFrames), Side * (step.Detail % MostFrames), [(uint)(step.Way % MostFrames)]);
+                break;
+            }
+
+            case Act.Draw:
+            {
+                using var pass = harness.Window.Backend.BeginFrame();
+                pass.Clear((uint)step.Way);
+                break;
+            }
+
+            case Act.Break:
+            {
+                Break(compositor, step);
+                break;
+            }
+
+            default:
+            {
+                break;
+            }
+        }
+    }
+
+    /// <summary>Releases a buffer, or names one the window never made.</summary>
+    /// <param name="compositor">The compositor.</param>
+    /// <param name="step">The step.</param>
+    private static void Release(FakeWaylandCompositor compositor, Step step)
+    {
+        compositor.SendTo((uint)(step.Detail % (1 + 1) == 0 ? 0 : step.Way + Details), step.Detail % (1 + 1 + 1));
+        if (compositor.IdOf("wl_buffer") != 0)
+        {
+            compositor.SendEvent("wl_buffer", step.Way % (1 + 1));
+        }
+    }
+
+    /// <summary>Has the app read the window's state and ask the shell for something.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="step">The step.</param>
+    private static void Manage(WaylandWindow window, Step step)
+    {
+        _ = window.ClientSize;
+        _ = window.IsMaximized;
+        _ = window.HasSystemFrame;
+        _ = window.NativeHandle;
+        _ = window.ScreenOrigin;
+        _ = window.PickPaths(new(string.Empty, null, false, false, "Open"));
+        switch (step.Way % MostSteps)
+        {
+            case 0:
+            {
+                window.SetMaximized(step.Detail % (1 + 1) == 0);
+                break;
+            }
+
+            case 1:
+            {
+                window.BeginMove();
+                break;
+            }
+
+            case 1 + 1:
+            {
+                window.BeginResize((WindowEdges)(step.Detail % MostSteps));
+                break;
+            }
+
+            case 1 + 1 + 1:
+            {
+                window.Minimize();
+                break;
+            }
+
+            case 1 + 1 + 1 + 1:
+            {
+                window.AskToClose();
+                break;
+            }
+
+            case 1 + 1 + 1 + 1 + 1:
+            {
+                window.SetSize(step.Detail - (Details >> 1), step.Way - (Details >> 1));
+                break;
+            }
+
+            default:
+            {
+                window.SetCursor((PointerCursor)(step.Detail % (1 + 1)));
+                break;
+            }
+        }
+    }
+
+    /// <summary>Moves the pointer onto the window and presses or releases a button.</summary>
+    /// <param name="compositor">The compositor.</param>
+    /// <param name="step">The step.</param>
+    private static void Press(FakeWaylandCompositor compositor, Step step)
+    {
+        compositor.SendPointer(0, step.Way, (int)compositor.IdOf("wl_surface"), step.Detail << (1 + 1 + 1), step.Way << (1 + 1 + 1));
+        compositor.SendPointer(1 + 1 + 1, step.Detail + 1, 0, LeftButton, step.Way % (1 + 1));
+    }
+
+    /// <summary>Gets the numbers of a modifiers event: a serial, the held, latched and locked modifiers, and the layout group.</summary>
+    /// <param name="step">The step.</param>
+    /// <returns>The numbers.</returns>
+    private static uint[] Modifiers(Step step) =>
+    [
+        (uint)step.Way,
+        (uint)(step.Detail % MostSteps),
+        (uint)(step.Way % (1 + 1)) * Stride,
+        (uint)(step.Detail % (1 + 1 + 1)),
+        (uint)(step.Detail % (1 + 1)),
+    ];
+
+    /// <summary>Sends keyboard focus, modifiers and keys as a compositor shapes them.</summary>
+    /// <param name="compositor">The compositor.</param>
+    /// <param name="step">The step.</param>
+    private static void Type(FakeWaylandCompositor compositor, Step step)
+    {
+        switch (step.Way % (1 + 1 + 1 + 1))
+        {
+            case 0:
+            {
+                compositor.SendKeyboard(1 + 1 + 1 + 1, Modifiers(step));
+                break;
+            }
+
+            case 1:
+            {
+                compositor.SendKeyboard(1 + (step.Detail % (1 + 1)), (uint)step.Way, compositor.IdOf("wl_surface"), 0);
+                break;
+            }
+
+            default:
+            {
+                var code = step.Way % (1 + 1) == 0 ? (uint)step.Detail : new[] { WaylandSampleKeymap.QCode, WaylandSampleKeymap.ZCode, WaylandSampleKeymap.PadCode }[step.Detail % (1 + 1 + 1)];
+                compositor.SendKeyboard(1 + 1 + 1, (uint)step.Way, 0, code, (uint)(step.Way % (1 + 1 + 1) == 0 ? 0 : 1));
+                break;
+            }
+        }
+    }
+
+    /// <summary>Hands the window new frames, and closes the ones it does not take.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="step">The step.</param>
+    private static void Frames(WaylandWindow window, Step step)
+    {
+        IDmabufWindow target = window;
+        var frames = new DmabufFrame[step.Detail % (MostFrames + 1)];
+        for (var i = 0; i < frames.Length; i++)
+        {
+            frames[i] = new(WaylandNative.MemfdCreate("hyperpresentation-fuzz-frame", 0), Side, Side, Stride, 0);
+        }
+
+        if (target.SetFrames(frames))
+        {
+            return;
+        }
+
+        foreach (var frame in frames)
+        {
+            _ = WaylandNative.Close(frame.Descriptor);
+        }
+    }
+
+    /// <summary>Breaks the session with a protocol error or by going away.</summary>
+    /// <param name="compositor">The compositor.</param>
+    /// <param name="step">The step.</param>
+    private static void Break(FakeWaylandCompositor compositor, Step step)
+    {
+        switch (step.Way % (1 + 1 + 1))
+        {
+            case 0:
+            {
+                compositor.SendError((uint)step.Detail, (uint)step.Way, Encoding.UTF8.GetString("broken"u8));
+                break;
+            }
+
+            case 1:
+            {
+                compositor.SendTo(1, 1 + (step.Detail % (1 + 1)), (uint)step.Way);
+                break;
+            }
+
+            default:
+            {
+                compositor.Disconnect();
+                break;
+            }
+        }
+    }
+
+    /// <summary>How a session is set up.</summary>
+    /// <param name="Options">What the compositor offers.</param>
+    /// <param name="Chance">Chooses the rarer settings.</param>
+    private sealed record Setup(FakeWaylandOptions Options, int Chance);
+
+    /// <summary>One step.</summary>
+    /// <param name="Act">What happens.</param>
+    /// <param name="Way">Chooses how.</param>
+    /// <param name="Detail">Chooses the rest.</param>
+    private sealed record Step(Act Act, int Way, int Detail);
+}
