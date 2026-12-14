@@ -115,11 +115,14 @@ public sealed class Win32DialogTests
         var plain = await RunDialogAsync(window => ChooseDirectly(window, folder.Path), PressCancel);
         var untitled = new FilePickerRequest(folder.Path, null, false, false, null!);
         var withoutTitle = await RunDialogAsync(window => window.PickPaths(untitled), PressCancel);
+        var folders = new FilePickerRequest(folder.Path, null, true, true, FileTitle) { Filters = [new("Text", ["*.txt"])] };
+        var foldersWithFilters = await RunDialogAsync(window => window.PickPaths(folders), PressCancel);
 
         await Assert.That(withoutTitle.Single()).IsEmpty();
         await Assert.That(withFilters.Single()).IsEmpty();
         await Assert.That(noFolder.Single()).IsEmpty();
         await Assert.That(plain.Single()).IsEmpty();
+        await Assert.That(foldersWithFilters.Single()).IsEmpty();
     }
 
     /// <summary>Verifies that a save dialog gives the folder and the name it offered.</summary>

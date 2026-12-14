@@ -50,7 +50,9 @@ public static unsafe class CommonItemDialog
             try
             {
                 Configure(dialog, folder, saveName, multiple, directories, title);
-                using var types = FileTypes.Set(dialog, request.Filters);
+
+                // Windows refuses kinds of file on a dialog that picks folders.
+                using var types = FileTypes.Set(dialog, directories ? [] : request.Filters);
                 const int show = 3;
                 var result = ((delegate* unmanaged[Stdcall]<nint, nint, int>)Slot(dialog, show))(dialog, owner);
                 if (result == cancelled)
