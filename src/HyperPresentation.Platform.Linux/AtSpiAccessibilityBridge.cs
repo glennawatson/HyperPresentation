@@ -70,7 +70,7 @@ public sealed class AtSpiAccessibilityBridge : IAccessibilityBridge
 
     /// <summary>Records the started server, or stops it when the bridge has been disposed in the meantime.</summary>
     /// <param name="server">The running server, or <see langword="null"/> when the session has no accessibility bus.</param>
-    private void Started(IDisposable? server)
+    internal void Started(IDisposable? server)
     {
         if (server is null)
         {

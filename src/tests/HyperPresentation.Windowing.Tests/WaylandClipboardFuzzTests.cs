@@ -29,6 +29,12 @@ public sealed class WaylandClipboardFuzzTests
     /// <summary>The length of a text longer than the window pastes.</summary>
     private const int HugeText = 5 << 20;
 
+    /// <summary>The most a paste reads before it stops.</summary>
+    private const int MaxPasteBytes = 4 << 20;
+
+    /// <summary>Why a test skips away from Linux.</summary>
+    private const string LinuxOnly = "Wayland is on Linux.";
+
     /// <summary>The event of wl_data_device that moves a drag.</summary>
     private const int DeviceMotion = 3;
 
@@ -90,7 +96,7 @@ public sealed class WaylandClipboardFuzzTests
     {
         if (!OperatingSystem.IsLinux())
         {
-            Skip.Test("Wayland is on Linux.");
+            Skip.Test(LinuxOnly);
         }
 
         var checkedCases = 0;
@@ -130,7 +136,7 @@ public sealed class WaylandClipboardFuzzTests
     {
         if (!OperatingSystem.IsLinux())
         {
-            Skip.Test("Wayland is on Linux.");
+            Skip.Test(LinuxOnly);
             return;
         }
 
@@ -145,6 +151,36 @@ public sealed class WaylandClipboardFuzzTests
                 var reading = Task.Run(() => harness.Compositor.ReadSource(MimeTypes[1]));
                 _ = harness.PumpUntil(() => reading.IsCompleted);
                 return (await reading ?? string.Empty) == copied;
+            },
+            iter: FuzzCounts.Common + FuzzCounts.Common,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
+    /// <summary>Verifies another program's text is pasted whole, or up to the limit when it is longer.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyOfferedText_IsPastedUpToTheLimit()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Skip.Test(LinuxOnly);
+            return;
+        }
+
+        var checkedCases = 0;
+        var offered = Gen.OneOf(Gen.String[Gen.Char.AlphaNumeric, 1, LongRepeats], Gen.Int[MaxPasteBytes, HugeText].Select(static length => new string('x', length)));
+        using var harness = WaylandWindowHarness.Start();
+        offered.Sample(
+            text =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                harness.Compositor.OfferClipboard(text);
+                _ = harness.Flush();
+                var pasted = harness.Window.GetClipboardText() ?? string.Empty;
+                return text.Length < MaxPasteBytes ? pasted == text : pasted.Length >= MaxPasteBytes && text.StartsWith(pasted, StringComparison.Ordinal);
             },
             iter: FuzzCounts.Common + FuzzCounts.Common,
             threads: 1);

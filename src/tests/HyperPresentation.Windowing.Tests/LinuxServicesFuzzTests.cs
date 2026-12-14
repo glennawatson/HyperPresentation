@@ -187,6 +187,35 @@ public sealed class LinuxServicesFuzzTests(AccessibilityBusFixture fixture)
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
 
+    /// <summary>Verifies a server that starts is kept only by a bridge not yet disposed, and one that does not start is passed over.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyServerStartedAroundDisposal_IsStoppedWithTheBridge()
+    {
+        var checkedCases = 0;
+        Gen.Select(Gen.Bool, Gen.Bool).Sample(
+            (disposedFirst, started) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var bridge = new AtSpiAccessibilityBridge();
+                if (disposedFirst)
+                {
+                    bridge.Dispose();
+                }
+
+                using var server = new StartedServer();
+                bridge.Started(started ? server : null);
+                var running = bridge.IsAssistiveTechnologyActive;
+                var stoppedAtOnce = server.IsDisposed;
+                bridge.Dispose();
+                return running == (started && !disposedFirst) && stoppedAtOnce == (started && disposedFirst) && server.IsDisposed == started;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
     /// <summary>Verifies any mix of compositor, X server and preference opens a window or says there is no display.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -294,5 +323,15 @@ public sealed class LinuxServicesFuzzTests(AccessibilityBusFixture fixture)
         {
             Skip.Test("No dbus-daemon is installed.");
         }
+    }
+
+    /// <summary>A server that says whether it has been stopped.</summary>
+    private sealed class StartedServer : IDisposable
+    {
+        /// <summary>Gets a value indicating whether the server was stopped.</summary>
+        internal bool IsDisposed { get; private set; }
+
+        /// <inheritdoc/>
+        public void Dispose() => IsDisposed = true;
     }
 }

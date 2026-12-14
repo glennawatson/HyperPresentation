@@ -71,10 +71,12 @@ public sealed class RepeatedChangeFuzzTests
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 var field = new TextField();
+                var radio = new RadioButton();
                 foreach (var mask in (int[])[masks[0], .. masks])
                 {
                     field.Mask = new('0', mask);
-                    if (field.Mask.Length != mask)
+                    radio.Text = field.Mask;
+                    if (field.Mask.Length != mask || radio.Text != field.Mask)
                     {
                         return false;
                     }

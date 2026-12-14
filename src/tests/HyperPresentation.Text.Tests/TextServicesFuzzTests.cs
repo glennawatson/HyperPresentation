@@ -191,7 +191,7 @@ public sealed class TextServicesFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
     }
 
-    /// <summary>Verifies text of any size gives a run, or none when it is of no size or too large for any surface.</summary>
+    /// <summary>Verifies text of any size gives a run a surface can hold, or none, as text of no size does.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Category("Fuzz")]
@@ -208,8 +208,8 @@ public sealed class TextServicesFuzzTests
                 using var runs = new TextRuns(backend.Surfaces);
                 var run = runs.Get(text, new(points, TextWeight.Normal), 0);
 
-                // A run too large for a surface, or of no size or no text, has no surface to draw.
-                return points is > 0 and < HugeSize || run.Surface is null;
+                // A run of no size has nothing to draw. One of huge text is left out unless it is narrow enough for a surface, as marks are.
+                return points <= 0 ? run.Surface is null : run.Surface is null || run.Surface.ByteSize <= Array.MaxLength;
             },
             iter: FuzzCounts.CostlyIterations,
             threads: 1);

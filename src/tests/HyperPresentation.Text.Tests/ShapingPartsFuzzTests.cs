@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Buffers.Binary;
 using CsCheck;
 using HyperPresentation.Testing;
 using HyperPresentation.Text.Fonts;
@@ -17,6 +18,18 @@ public sealed class ShapingPartsFuzzTests
 
     /// <summary>The most bytes of a layout table.</summary>
     private const int MostBytes = 64;
+
+    /// <summary>The language tags picked from, and the most a script lists.</summary>
+    private const int FewTags = 4;
+
+    /// <summary>The bytes of a layout table's header.</summary>
+    private const int HeaderLength = 10;
+
+    /// <summary>The bytes of a script table before its language records.</summary>
+    private const int ScriptHead = 4;
+
+    /// <summary>The bytes of one language record.</summary>
+    private const int RecordLength = 6;
 
     /// <summary>The glyphs a shaping session keeps room for between runs.</summary>
     private const int RetainedGlyphs = 4096;
@@ -166,6 +179,39 @@ public sealed class ShapingPartsFuzzTests
                 }
             },
             iter: FuzzCounts.Iterations * (1 + 1 + 1 + 1 + 1));
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies a script's language system is found by its tag, falling back to the script's default, if it has one.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyScript_FindsItsLanguageOrItsDefault()
+    {
+        var checkedCases = 0;
+        var tag = Gen.Int[0, FewTags];
+        Gen.Select(Gen.Int[0, 1 + 1], tag.Array[0, FewTags], tag).Sample(
+            (fallback, languages, language) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var bytes = new byte[HeaderLength + ScriptHead + (languages.Length * RecordLength)];
+                var script = bytes.AsSpan(HeaderLength);
+                BinaryPrimitives.WriteUInt16BigEndian(script, (ushort)fallback);
+                BinaryPrimitives.WriteUInt16BigEndian(script[sizeof(ushort)..], (ushort)languages.Length);
+                for (var i = 0; i < languages.Length; i++)
+                {
+                    var record = script[(ScriptHead + (i * RecordLength))..];
+                    BinaryPrimitives.WriteUInt32BigEndian(record, (uint)languages[i]);
+                    BinaryPrimitives.WriteUInt16BigEndian(record[sizeof(uint)..], (ushort)(i + 1));
+                }
+
+                var at = language == 0 ? -1 : Array.IndexOf(languages, language);
+                var otherwise = fallback == 0 ? -1 : HeaderLength + fallback;
+                var expected = at >= 0 ? HeaderLength + at + 1 : otherwise;
+                return new OtLayoutTable(bytes).FindLangSys(HeaderLength, (uint)language) == expected;
+            },
+            iter: FuzzCounts.Iterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
