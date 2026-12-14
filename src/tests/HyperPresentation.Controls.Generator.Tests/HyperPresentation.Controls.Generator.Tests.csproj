@@ -10,4 +10,9 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="CsCheck" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
+    <!-- The projects the layout fuzzer starts from. -->
+    <None Include="Seeds\layout-seeds.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
