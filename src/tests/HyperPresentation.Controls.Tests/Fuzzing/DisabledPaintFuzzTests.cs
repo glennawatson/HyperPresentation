@@ -130,6 +130,50 @@ public sealed class DisabledPaintFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
+    /// <summary>Verifies that a menu opens and draws in a window of any size, and tree keys keep the chosen item within the tree.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyWindowSizeAndTreeKeys_AreHandled()
+    {
+        var checkedCases = 0;
+        var side = Gen.Int[1, LargestSheet + LargestSheet];
+        var key = Gen.OneOf(Key.Right, Key.Left, Key.Down, Key.Space);
+        Gen.Select(side, side, Gen.Int[0, MostItems], key.Array[1, MostItems]).Sample(
+            (width, height, children, keys) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var window = new FakeWindow(width, height);
+                using var column = new Column();
+                var bar = new MenuBar();
+                var menu = new MenuItem { Text = "_File" };
+                menu.Add(new MenuItem { Text = "_Open" });
+                bar.Add(menu);
+                var root = new TreeNode("Root", [.. Enumerable.Repeat(new TreeNode("Leaf"), children)]);
+                var tree = new TreeView { Roots = [root, new TreeNode("Last")] };
+                tree.Expand(root, width > height);
+                column.Add(bar);
+                column.Add(tree);
+                using var ui = UiWindow.Attach(window, column, new("Small", width, height));
+                ui.Draw();
+                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.F, (uint)KeyModifiers.Alt));
+                ui.Draw();
+                _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Escape, 0));
+                ui.Host.Focused = tree;
+                tree.SelectedNode = root;
+                foreach (var pressed in keys)
+                {
+                    _ = ElementInput.Handle(ui.Host, new(WindowEventKind.KeyDown, 0, 0, (uint)pressed, 0));
+                    ui.Draw();
+                }
+
+                return tree.CurrentRow >= -1 && tree.CurrentRow < tree.RowCount;
+            },
+            iter: FuzzCounts.CostlyIterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
     /// <summary>Verifies that a press on a popover under another one closes only the one on top.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
