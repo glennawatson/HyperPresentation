@@ -72,4 +72,18 @@ public sealed class ContextMenuLayoutTests
         await Assert.That(outcome.Ids).IsEquivalentTo(["HUI005"]);
         await Assert.That(outcome.GeneratorProblems).IsEmpty();
     }
+
+    /// <summary>Verifies a context menu object that no element can be read from is reported as not being a menu.</summary>
+    /// <param name="menu">The context menu written.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("{ }")]
+    [Arguments("""{ "type": "Nowhere" }""")]
+    public async Task ObjectThatMakesNoElement_IsReported(string menu)
+    {
+        var outcome = await WideModel.Run($$"""{ "type": "Label", "contextMenu": {{menu}} }""");
+
+        await Assert.That(outcome.Ids).Contains("HUI005");
+        await Assert.That(outcome.GeneratorProblems).IsEmpty();
+    }
 }
