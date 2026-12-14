@@ -116,6 +116,12 @@ public sealed class SheetGestureFuzzTests
             held &= view.Layout.Count == 0 || (view.CurrentSheet >= 0 && view.CurrentSheet < view.Layout.Count);
         }
 
+        if (sheets.Length % (1 + 1) == 0)
+        {
+            fixture.View.Renderer = null;
+            fixture.View.Dispose();
+        }
+
         return held;
     }
 
@@ -213,6 +219,14 @@ public sealed class SheetGestureFuzzTests
         _ = fixture.Send(kind, step.X, step.Y, (uint)(step.Number % (1 + 1) == 0 ? PointerButtons.Right : PointerButtons.Left), KeyModifiers.None);
         fixture.Host.Clock += step.Number / (double)Choices;
         fixture.Host.Look = fixture.Host.Look with { ReduceMotion = step.X > 0 };
+        view.IsEnabled = (step.Number & Margin) == 0;
+        view.AskContextAt(default);
+        view.Clicked(new(step.Number % MostSheets, step.X, step.Y));
+        view.Chose(default);
+        view.Zoom = step.Number % Margin == 0 ? double.NaN : view.Zoom;
+        view.Tone = step.X > 0 ? new SheetTone((uint)step.Number, 0) : null!;
+        view.Marks = step.Y > 0 ? view.Marks : null!;
+        view.ShownArea = step.X % Margin == 0 ? default : new(0, step.X, step.Y, Margin, Margin);
         view.ScrollX = step.Number % Margin == 0 ? double.NaN : view.ScrollX;
         view.ScrollY = step.Number % Margin == 0 ? double.PositiveInfinity : view.ScrollY;
     }
