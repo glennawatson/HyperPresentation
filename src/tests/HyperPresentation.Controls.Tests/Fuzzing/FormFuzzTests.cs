@@ -32,6 +32,9 @@ public sealed class FormFuzzTests
     /// <summary>The kind of step that walks a tree or edits text with the keyboard.</summary>
     private const int Walk = 16;
 
+    /// <summary>The kind of step that drags a column edge, picks from a drop-down or scrolls a long menu.</summary>
+    private const int Reach = 17;
+
     /// <summary>The largest number a step carries.</summary>
     private const int Choices = 2000;
 
@@ -41,8 +44,8 @@ public sealed class FormFuzzTests
     /// <summary>The widest window.</summary>
     private const int Widest = 700;
 
-    /// <summary>The height of the window.</summary>
-    private const int Height = 700;
+    /// <summary>The height of the window, tall enough that everything in the form is on screen.</summary>
+    private const int Height = 1400;
 
     /// <summary>The keys pressed.</summary>
     private static readonly Key[] Keys =
@@ -51,7 +54,7 @@ public sealed class FormFuzzTests
     ];
 
     /// <summary>Gets one step.</summary>
-    private static Gen<Step> Steps { get; } = Gen.Select(Gen.Int[0, Walk], Gen.Int[0, Choices], Gen.Int[0, Choices], static (kind, first, second) => new Step(kind, first, second));
+    private static Gen<Step> Steps { get; } = Gen.Select(Gen.Int[0, Reach], Gen.Int[0, Choices], Gen.Int[0, Choices], static (kind, first, second) => new Step(kind, first, second));
 
     /// <summary>Verifies any way of filling in a form keeps the window drawing and its chosen values in range.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -155,6 +158,12 @@ public sealed class FormFuzzTests
                 break;
             }
 
+            case Reach:
+            {
+                form.ReachInto(ui, step);
+                break;
+            }
+
             default:
             {
                 Point(ui, element, step);
@@ -240,6 +249,12 @@ public sealed class FormFuzzTests
             new() { Text = "_Plain", Glyph = GlyphKind.Check, Icon = new PaintedIcon() },
         ];
 
+        /// <summary>A menu longer than the window.</summary>
+        private readonly Menu _long = new();
+
+        /// <summary>The drop-down inside the popover.</summary>
+        private readonly ComboBox _nested = new() { Items = ["x", "y", "z"] };
+
         /// <summary>The picker.</summary>
         private readonly TimePicker _picker;
 
@@ -283,7 +298,16 @@ public sealed class FormFuzzTests
             Column.Add(new RichLabel { Text = "[open the guide](guide) or [the notes](notes)" });
             Column.Add(_secret);
             Column.Add(_notes);
-            _popover.Add(new ComboBox { Items = ["x", "y"] });
+            var submenu = new MenuItem { Text = "_More" };
+            submenu.Add(new MenuItem { Text = "_Deeper" });
+            _long.Add(submenu);
+            for (var i = 0; i < Height / Kinds; i++)
+            {
+                _long.Add(new MenuItem { Text = "Entry" });
+            }
+
+            _popover.Add(_nested);
+            Column.Add(new Tag { Text = "Ripe", IsCheckable = true, IsRemovable = true });
             _popover.Add(new TextField { Suggestions = ["one"] });
             Column.Add(bar);
             Column.Add(_canvas);
@@ -312,6 +336,7 @@ public sealed class FormFuzzTests
         public void Dispose()
         {
             _context.Dispose();
+            _long.Dispose();
             _popover.Dispose();
             Column.Dispose();
         }
@@ -373,6 +398,40 @@ public sealed class FormFuzzTests
                     _choices[step.Second % _choices.Length].Click();
                     ui.Host.ShowMenu(_context, step.Second % Narrowest, step.First % Narrowest);
                     Send(ui, new(WindowEventKind.PointerMoved, (step.Second % Narrowest) + Kinds, (step.First % Narrowest) + (step.Second % Extent), 0, 0));
+                    break;
+                }
+            }
+        }
+
+        /// <summary>Drags a column edge, picks from a drop-down inside a popover, or scrolls and goes back in a long menu.</summary>
+        /// <param name="ui">The running tree.</param>
+        /// <param name="step">The step.</param>
+        internal void ReachInto(UiWindow ui, Step step)
+        {
+            switch (step.First % (1 + 1 + 1))
+            {
+                case 0:
+                {
+                    DragColumn(ui, step);
+                    break;
+                }
+
+                case 1:
+                {
+                    PickInPopover(ui, step);
+                    break;
+                }
+
+                default:
+                {
+                    ui.Host.OpenMenusOnHover = step.First % (1 + 1) == 0;
+                    ui.Host.ShowMenu(_long, 1, 1);
+                    ui.Draw();
+                    Send(ui, new(WindowEventKind.PointerMoved, Kinds, step.Second % Height, 0, 0));
+                    Send(ui, new(WindowEventKind.Scrolled, 0, ((step.First % (1 + 1 + 1 + 1 + 1)) - (1 + 1)) * WindowEvent.ScrollNotch, 0, 0));
+                    Send(ui, new(WindowEventKind.PointerDown, Kinds, step.First % Narrowest, (uint)PointerButtons.Left, 0));
+                    Send(ui, new(WindowEventKind.PointerUp, Kinds, step.First % Narrowest, (uint)PointerButtons.Left, 0));
+                    Send(ui, new(WindowEventKind.PointerDown, Kinds, step.Second % Narrowest, (uint)PointerButtons.Left, 0));
                     break;
                 }
             }
@@ -448,6 +507,46 @@ public sealed class FormFuzzTests
                     break;
                 }
             }
+        }
+
+        /// <summary>Feels along the table's header for a column edge, drags it, then changes the window's width.</summary>
+        /// <param name="ui">The running tree.</param>
+        /// <param name="step">The step.</param>
+        private void DragColumn(UiWindow ui, Step step)
+        {
+            var bounds = Table.Bounds;
+            var y = (int)bounds.Y + (step.Second % Kinds);
+            var x = (int)bounds.X + (step.Second % Narrowest);
+            while (Table.HoverEdge < 0 && x < bounds.Right)
+            {
+                Send(ui, new(WindowEventKind.PointerMoved, x, y, 0, 0));
+                x += 1 + 1 + 1;
+            }
+
+            Send(ui, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
+            Send(ui, new(WindowEventKind.PointerMoved, x + (step.Second % Narrowest) - (Narrowest >> 1), y, (uint)PointerButtons.Left, 0));
+            Table.Columns = step.Second % Kinds == 0 ? ["Only"] : Table.Columns;
+            Send(ui, new(WindowEventKind.PointerMoved, x + Kinds, y, (uint)PointerButtons.Left, 0));
+            Send(ui, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+            ui.Host.Resize(new(0, 0, step.Second % Widest, Height));
+            ui.Draw();
+        }
+
+        /// <summary>Opens the popover's drop-down and presses in it, beside it or outside everything.</summary>
+        /// <param name="ui">The running tree.</param>
+        /// <param name="step">The step.</param>
+        private void PickInPopover(UiWindow ui, Step step)
+        {
+            ui.Host.ShowPopover(_popover, Table);
+            ui.Draw();
+            ElementKinds.Click(ui.Host, _nested, ElementDriver.MiddleX(_nested), ElementDriver.MiddleY(_nested));
+            ui.Draw();
+            var x = step.Second % (1 + 1) == 0 ? (int)ElementDriver.MiddleX(_nested) : step.Second % Widest;
+            var y = (int)_nested.Bounds.Bottom + (step.First % Narrowest) - Kinds;
+            Send(ui, new(WindowEventKind.PointerMoved, x, y, 0, 0));
+            Send(ui, new(WindowEventKind.KeyDown, 0, 0, (uint)(step.Second % (1 + 1) == 0 ? Key.Down : Key.Up), 0));
+            Send(ui, new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
+            Send(ui, new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
         }
     }
 
