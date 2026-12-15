@@ -319,6 +319,39 @@ public sealed class DBusEdgeFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
 
+    /// <summary>
+    /// Verifies a match rule fits a signal when every part it names is the signal's, leaving a well-known sender name to the bus.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyMatchRule_FitsOnlyTheSignalsItNames()
+    {
+        var checkedCases = 0;
+        var sender = Gen.OneOf(":1.1", ":1.2", "org.example.App");
+        var path = Gen.OneOf("/a", "/b");
+        var name = Gen.OneOf("a.b", "c.d");
+        var anySender = Gen.OneOf(Gen.Const((string?)null), sender.Select(static found => (string?)found));
+        var anyPath = Gen.OneOf(Gen.Const((string?)null), path.Select(static found => (string?)found));
+        var anyName = Gen.OneOf(Gen.Const((string?)null), name.Select(static found => (string?)found));
+        Gen.Select(Gen.Select(anySender, anyPath, anyName, anyName), Gen.Select(sender, path, name, name)).Sample(
+            (wanted, sent) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var rule = new DBusMatchRule(wanted.Item1, wanted.Item2, wanted.Item3, wanted.Item4);
+                using var signal = WireMessages.Read(SignalOf(sent.Item1, sent.Item2, sent.Item3, sent.Item4));
+                var senderFits = wanted.Item1 is null || wanted.Item1[0] != ':' || wanted.Item1 == sent.Item1;
+                var fits = senderFits
+                    && (wanted.Item2 ?? sent.Item2) == sent.Item2
+                    && (wanted.Item3 ?? sent.Item3) == sent.Item3
+                    && (wanted.Item4 ?? sent.Item4) == sent.Item4;
+                return rule.Matches(signal) == fits;
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
     /// <summary>Verifies the small decisions about errors, descriptors, names and missing arguments.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -354,6 +387,24 @@ public sealed class DBusEdgeFuzzTests
             iter: FuzzCounts.Iterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Builds the bytes of a signal.</summary>
+    /// <param name="sender">The sender's bus name.</param>
+    /// <param name="path">The object path.</param>
+    /// <param name="interfaceName">The interface.</param>
+    /// <param name="member">The signal's name.</param>
+    /// <returns>The bytes.</returns>
+    private static byte[] SignalOf(string sender, string path, string interfaceName, string member)
+    {
+        var builder = new WireBuilder(false);
+        builder.Header(DBusMessageType.Signal, DBusProtocol.NoReplyExpected, 1);
+        builder.Field(DBusProtocol.PathField, "o", path);
+        builder.Field(DBusProtocol.InterfaceField, "s", interfaceName);
+        builder.Field(DBusProtocol.MemberField, "s", member);
+        builder.Field(DBusProtocol.SenderField, "s", sender);
+        builder.EndHeader();
+        return builder.ToMessage();
     }
 
     /// <summary>Checks an emitter refuses to be made without its connection or its session.</summary>

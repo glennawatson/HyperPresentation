@@ -35,6 +35,9 @@ public sealed class VulkanBackendFuzzTests
     /// <summary>The bytes of a GPU's memory properties.</summary>
     private const int MemoryBytes = 4 + (32 * 8);
 
+    /// <summary>The bits of a colour's alpha channel.</summary>
+    private const uint OpaqueAlpha = 0xFF000000;
+
     /// <summary>The names of the steps a GPU can refuse.</summary>
     private static readonly RefusedStep[] Refusals = [RefusedStep.CreateImage, RefusedStep.Allocate, RefusedStep.BindImageMemory, RefusedStep.GetMemoryFd];
 
@@ -68,6 +71,41 @@ public sealed class VulkanBackendFuzzTests
             threads: 1);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>
+    /// Verifies that after any resize of a backend that drew a fading layer, a fading layer of the new size draws as the CPU
+    /// backend draws it.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyResizeAfterAFadingLayer_DrawsAsTheCpuDoes()
+    {
+        using var probe = VulkanContext.TryCreate();
+        Skip.When(probe is null, "There is no GPU.");
+        var checkedCases = 0;
+        var side = Gen.Int[1, MostSide];
+        Gen.Select(side, side, Gen.Double[0, 1], Gen.UInt).Sample(
+            (width, height, opacity, color) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var gpu = new VulkanRenderBackend(VulkanContext.TryCreate()!);
+                using var cpu = new CpuRenderBackend(static (_, _, _) => { });
+                gpu.Resize(new(BackendParityFrame.FrameSize, BackendParityFrame.FrameSize));
+                BackendParityFrame.DrawLayers(gpu);
+                gpu.Resize(new(width, height));
+                cpu.Resize(new(width, height));
+                Fade(gpu, width, height, opacity, color);
+                Fade(cpu, width, height, opacity, color);
+                var drawn = new byte[width * height * BackendParityFrame.BytesPerPixel];
+                gpu.ReadPixels(drawn);
+                return BackendParityFrame.MaxDifference(cpu.FramePixels, drawn) <= BackendParityFrame.Tolerance;
+            },
+            iter: FuzzCounts.Common + FuzzCounts.Common,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
     }
 
     /// <summary>Verifies a chain whose GPU refuses a step is left unusable, and any use of it after does nothing.</summary>
@@ -144,6 +182,21 @@ public sealed class VulkanBackendFuzzTests
             iter: FuzzCounts.Iterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Draws a fill that fades as a layer over a white frame.</summary>
+    /// <param name="backend">The backend.</param>
+    /// <param name="width">The frame's width.</param>
+    /// <param name="height">The frame's height.</param>
+    /// <param name="opacity">How far the layer is faded.</param>
+    /// <param name="color">The fill's colour, drawn opaque.</param>
+    private static void Fade(IRenderBackend backend, int width, int height, double opacity, uint color)
+    {
+        using var pass = backend.BeginFrame();
+        pass.Clear(uint.MaxValue);
+        pass.SetOpacity(opacity);
+        pass.FillRect(new(0, 0, width, height), color | OpaqueAlpha);
+        pass.SetOpacity(1);
     }
 
     /// <summary>Finds a memory type, or learns there is none.</summary>
