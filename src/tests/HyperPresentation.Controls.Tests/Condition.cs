@@ -10,8 +10,8 @@ internal static class Condition
     /// <summary>The milliseconds between looks.</summary>
     private const int BeatMilliseconds = 5;
 
-    /// <summary>The seconds a wait lasts at most, long enough for a render thread starved by the rest of a loaded run.</summary>
-    private const int LimitSeconds = 60;
+    /// <summary>The seconds a wait lasts at most.</summary>
+    private const int LimitSeconds = 10;
 
     /// <summary>The longest a wait lasts.</summary>
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(LimitSeconds);

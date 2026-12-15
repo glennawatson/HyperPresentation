@@ -117,8 +117,10 @@ public sealed class RenderSchedulerFuzzTests
         var request = stage.Ask(new(0, column, 0)) with { CancellationToken = cancelled.Token };
         _ = scheduler.Request(request);
 
-        // A page that becomes ready before it is listened for would be lost, so wait until it is.
-        if (!await Condition.MetAsync(() => first.HasObservers))
+        // A page that becomes ready before it is listened for would be lost, and one that becomes ready before the render thread
+        // has stopped waiting inside the call that listens is drawn at once, so wait until the thread has moved on.
+        using var barrier = new ScriptedSource(Columns);
+        if (!await Condition.MetAsync(() => first.HasObservers) || !await RenderThread.MovedOnAsync(scheduler, barrier))
         {
             return false;
         }

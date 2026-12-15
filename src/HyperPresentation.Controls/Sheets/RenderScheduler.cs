@@ -70,6 +70,9 @@ public sealed class RenderScheduler : IDisposable
     /// <summary>Cancels the render thread.</summary>
     private readonly CancellationTokenSource _shutdown = new();
 
+    /// <summary>The number of render threads.</summary>
+    private readonly int _workers;
+
     /// <summary>The render threads still running, and one for the dispose. The last to let go releases what they share.</summary>
     private int _liveWorkers;
 
@@ -107,6 +110,7 @@ public sealed class RenderScheduler : IDisposable
         VisibleWorkRequested = new(_visibleRequested);
 
         // The dispose holds the shared resources as well as each thread, so whichever lets go last releases them, once.
+        _workers = workers;
         _liveWorkers = workers + 1;
         for (var i = 0; i < workers; i++)
         {
@@ -351,6 +355,11 @@ public sealed class RenderScheduler : IDisposable
         }
 
         _shutdown.Cancel();
+
+        // A permit each wakes the threads to find the token cancelled. Cancelling their wait instead would end each with an
+        // exception, and building one takes a lock the whole process shares: many schedulers closing at once would queue on it
+        // and hold up every other thread that raises an error, the render threads of the schedulers still running among them.
+        _ = _signal.Release(_workers);
         Leave();
     }
 
@@ -564,13 +573,11 @@ public sealed class RenderScheduler : IDisposable
         try
         {
             var token = _shutdown.Token;
-            while (!token.IsCancellationRequested)
+            while (true)
             {
-                try
-                {
-                    _signal.Wait(token);
-                }
-                catch (OperationCanceledException)
+                // The dispose releases a permit for every thread, so the wait ends without a token.
+                _signal.Wait(CancellationToken.None);
+                if (token.IsCancellationRequested)
                 {
                     return;
                 }
