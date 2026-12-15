@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Linux.DBus;
 using HyperPresentation.Platform.Linux.X11;
@@ -302,6 +303,25 @@ public sealed class X11WindowStateTests
         await Assert.That(bridge.Disposed).IsTrue();
     }
 
+    /// <summary>Verifies a window let go without being disposed is finalized, which closes its connection, and then reclaimed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [NotInParallel]
+    public async Task Window_LetGoWithoutDisposing_IsFinalizedAndReclaimed()
+    {
+        using var harness = await X11WindowHarness.StartAsync();
+        var window = OpenAndForget(harness.Name);
+
+        // Asking for the memory in use after a full collection is the only way a test can have the garbage collector run a finalizer.
+        // The first collection queues it and the second reclaims the finalized window
+        _ = GC.GetTotalMemory(forceFullCollection: true);
+        GC.WaitForPendingFinalizers();
+        _ = GC.GetTotalMemory(forceFullCollection: true);
+
+        await Assert.That(window.TryGetTarget(out _)).IsFalse();
+        await Assert.That(harness.Flush()).IsTrue();
+    }
+
     /// <summary>Verifies a window cannot open without a bridge, or on a server that is not there.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -344,4 +364,11 @@ public sealed class X11WindowStateTests
     /// <param name="harness">The harness.</param>
     /// <returns>The messages.</returns>
     private static List<PeerEvent> Messages(X11WindowHarness harness) => [.. harness.PeerEvents.Where(static found => found.Type == ClientMessage)];
+
+    /// <summary>Opens a window and keeps only a weak reference to it, in a method of its own so nothing on the caller's stack holds it.</summary>
+    /// <param name="name">The server's name.</param>
+    /// <returns>The reference, which follows the window through its finalizer.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference<X11Window> OpenAndForget(string name) =>
+        new(new X11Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), null, name), trackResurrection: true);
 }

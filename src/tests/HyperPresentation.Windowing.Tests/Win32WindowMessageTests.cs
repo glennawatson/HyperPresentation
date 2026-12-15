@@ -153,6 +153,29 @@ public sealed class Win32WindowMessageTests
         await Assert.That(events.Exists(static e => e.Kind == WindowEventKind.Scrolled && e.Y == WindowEvent.ScrollNotch)).IsTrue();
     }
 
+    /// <summary>Verifies a close sent before anything follows the window, as while it is opening, is reported once something does.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ACloseBeforeAnythingFollows_IsKept()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Skip.Test(WindowsOnly);
+            return;
+        }
+
+        List<WindowEvent> events = [];
+        using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
+
+        _ = Send(window, CloseMessage, 0, 0);
+        window.PumpEvents(0);
+        using var subscription = window.Events.Subscribe(events.Add);
+        window.PumpEvents(0);
+        window.PumpEvents(0);
+
+        await Assert.That(events.Count(static e => e.Kind == WindowEventKind.CloseRequested)).IsEqualTo(1);
+    }
+
     /// <summary>Verifies that key and character messages become key and text events.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -330,24 +353,10 @@ public sealed class Win32WindowMessageTests
         }
     }
 
-    /// <summary>Packs two coordinates into a message parameter.</summary>
-    /// <param name="x">The first coordinate.</param>
-    /// <param name="y">The second coordinate.</param>
-    /// <returns>The parameter.</returns>
-    private static nint Pack(int x, int y) => (nint)(((uint)y << 16) | (ushort)x);
-
-    /// <summary>Sends a message to a window and waits for its answer.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="message">The message number.</param>
-    /// <param name="primary">The first parameter.</param>
-    /// <param name="secondary">The second parameter.</param>
-    /// <returns>The window's answer.</returns>
-    private static nint Send(Win32Window window, uint message, nuint primary, nint secondary) => NativeMethods.SendMessage((nint)window.WindowHandle, message, primary, secondary);
-
     /// <summary>Builds the memory block Windows gives a window for a drop of files.</summary>
     /// <param name="paths">The files' paths.</param>
     /// <returns>The block's handle, which the window frees.</returns>
-    private static unsafe nint BuildDrop(params string[] paths)
+    internal static unsafe nint BuildDrop(params string[] paths)
     {
         var characters = paths.Sum(static path => path.Length + 1) + 1;
         var handle = HyperPresentation.Platform.Windows.Win32.NativeMethods.GlobalAlloc(MovableZeroed, (nuint)(DropHeaderSize + (characters * sizeof(char))));
@@ -365,4 +374,18 @@ public sealed class Win32WindowMessageTests
         _ = HyperPresentation.Platform.Windows.Win32.NativeMethods.GlobalUnlock(handle);
         return handle;
     }
+
+    /// <summary>Packs two coordinates into a message parameter.</summary>
+    /// <param name="x">The first coordinate.</param>
+    /// <param name="y">The second coordinate.</param>
+    /// <returns>The parameter.</returns>
+    private static nint Pack(int x, int y) => (nint)(((uint)y << 16) | (ushort)x);
+
+    /// <summary>Sends a message to a window and waits for its answer.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="message">The message number.</param>
+    /// <param name="primary">The first parameter.</param>
+    /// <param name="secondary">The second parameter.</param>
+    /// <returns>The window's answer.</returns>
+    private static nint Send(Win32Window window, uint message, nuint primary, nint secondary) => NativeMethods.SendMessage((nint)window.WindowHandle, message, primary, secondary);
 }

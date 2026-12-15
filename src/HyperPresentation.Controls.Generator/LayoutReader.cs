@@ -33,14 +33,6 @@ internal static class LayoutReader
     /// <summary>The members read before the root, each as it comes.</summary>
     private static readonly string[] HeadKeys = [ClassKey, ViewModelKey, TranslateReader.TranslateKey];
 
-    /// <summary>Reads a layout for the generator, which reports nothing.</summary>
-    /// <param name="file">The layout file.</param>
-    /// <param name="symbols">The known types, or <see langword="null"/> when the controls library is not referenced.</param>
-    /// <param name="catalog">The views of every layout in the compilation.</param>
-    /// <returns>The view, or <see langword="null"/> when the layout has an error.</returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static ViewSpec? Read(LayoutFile file, KnownSymbols? symbols, LayoutView[] catalog) => Read(file, symbols, catalog, string.Empty, null);
-
     /// <summary>Reads a layout for the generator, which reports nothing, with the project's translation.</summary>
     /// <param name="file">The layout file.</param>
     /// <param name="symbols">The known types, or <see langword="null"/> when the controls library is not referenced.</param>
@@ -49,15 +41,6 @@ internal static class LayoutReader
     /// <returns>The view, or <see langword="null"/> when the layout has an error.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static ViewSpec? Read(LayoutFile file, KnownSymbols? symbols, LayoutView[] catalog, string translate) => Read(file, symbols, catalog, translate, null);
-
-    /// <summary>Reads a layout among the other layouts of its compilation, with no project translation.</summary>
-    /// <param name="file">The layout file.</param>
-    /// <param name="symbols">The known types, or <see langword="null"/> when the controls library is not referenced.</param>
-    /// <param name="catalog">The views of every layout in the compilation.</param>
-    /// <param name="report">Takes each problem, or <see langword="null"/> to report nothing.</param>
-    /// <returns>The view, or <see langword="null"/> when the layout has an error.</returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static ViewSpec? Read(LayoutFile file, KnownSymbols? symbols, LayoutView[] catalog, Action<Diagnostic>? report) => Read(file, symbols, catalog, string.Empty, report);
 
     /// <summary>Reads a layout among the other layouts of its compilation.</summary>
     /// <param name="file">The layout file.</param>
@@ -246,7 +229,7 @@ internal static class LayoutReader
         var interactions = json.Is(InteractionReader.InteractionsKey);
         var name = interactions ? InteractionReader.InteractionsKey : TitleReader.TitleKey;
         _ = json.Read();
-        if (context.ViewModel is null && head.ViewModelUser.Length == 0)
+        if (!context.HasViewModel && head.ViewModelUser.Length == 0)
         {
             head.ViewModelUser = name;
         }
@@ -282,7 +265,7 @@ internal static class LayoutReader
     {
         var first = !head.RootSeen;
         head.RootSeen = true;
-        if (context.ViewModel is null && head.ViewModelUser.Length == 0)
+        if (!context.HasViewModel && head.ViewModelUser.Length == 0)
         {
             head.ViewModelUser = RootKey;
         }
@@ -321,9 +304,9 @@ internal static class LayoutReader
 
         head.Plan?.Dispose();
         head.Plan = new(Path.GetFileName(context.Path), ns, className);
-        if (context.ViewModel is { } model)
+        if (context.HasViewModel)
         {
-            head.Plan.ViewModel = model.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            head.Plan.ViewModel = context.Model.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         }
     }
 
@@ -341,7 +324,7 @@ internal static class LayoutReader
             return;
         }
 
-        context.ViewModel = type;
+        context.UseViewModel(type);
         if (plan is not null)
         {
             plan.ViewModel = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);

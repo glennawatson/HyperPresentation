@@ -13,6 +13,12 @@ public sealed class GsubLookupsTests
     /// <summary>The most glyphs a ligature or multiple substitution may keep or produce.</summary>
     private const int MaxKept = 64;
 
+    /// <summary>The glyphs a short run may grow to.</summary>
+    private const int MostGrownGlyphs = 16_384;
+
+    /// <summary>Calls enough that nesting them would take years without a limit.</summary>
+    private const int ManyCalls = 200;
+
     /// <summary>The glyph definitions for the flag tests: glyph 9 is a mark and 5 a base.</summary>
     private const string BaseAndMark = "1 0 cdr:5-5=1,9-9=3,11-11=2 ~ ~ ~";
 
@@ -109,6 +115,39 @@ public sealed class GsubLookupsTests
         var table = LayoutHarness.Table("1 0 1 { 1 cov:5 3 }", "1 0 1 { 1 cov:8 4 }");
 
         await Assert.That(LayoutHarness.Substitute(table, "5 5")).IsEqualTo("12 12");
+    }
+
+    /// <summary>Verifies that a rule which keeps applying to the glyphs it makes stops once the run has grown far enough.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Substitute_ARuleThatFeedsItself_StopsGrowing()
+    {
+        var table = LayoutHarness.Table("5 0 1 { 1 cov:5 1 { 1 { 1 1 0 1 } } }", "2 0 1 { 1 cov:5 1 { 2 5 5 } }");
+
+        var grown = LayoutHarness.SubstituteOne(table, "5", 0, 1);
+
+        await Assert.That(grown.Split(' ').Length).IsEqualTo(MostGrownGlyphs);
+    }
+
+    /// <summary>Verifies that rules which call each other many times over are given up on.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Substitute_RulesThatCallThemselvesManyTimes_Finish()
+    {
+        var calls = string.Join(' ', Enumerable.Repeat("0 0", ManyCalls));
+        var table = LayoutHarness.Table($"5 0 1 {{ 1 cov:5 1 {{ 1 {{ 1 {ManyCalls} {calls} }} }} }}");
+
+        await Assert.That(LayoutHarness.SubstituteOne(table, "5 5", 0, 1)).IsEqualTo("5 5");
+    }
+
+    /// <summary>Verifies that a rule claiming far more records than the table holds, each calling it again, is given up on.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Substitute_ARuleClaimingTensOfThousandsOfRecords_Finishes()
+    {
+        var table = LayoutHarness.Table($"5 0 1 {{ 3 1 {ushort.MaxValue} cov:5 0 0 }}");
+
+        await Assert.That(LayoutHarness.Substitute(table, "5 5 5")).IsEqualTo("5 5 5");
     }
 
     /// <summary>Verifies how the lookup flags and mark filtering skip glyphs.</summary>

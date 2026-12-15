@@ -168,6 +168,7 @@ public sealed class DockPanelTests
 
     /// <summary>Checks any children docked to any sides, in a panel of any size, are placed inside the panel with no negative size.</summary>
     [Test]
+    [Category("Fuzz")]
     public void AnyDocks_StayInsideThePanel()
     {
         var child = Gen.Select(Gen.Enum<DockSide>(), Gen.Int[0, LargestSide], Gen.Int[0, LargestSide], Gen.Bool, static (side, width, height, shown) => new DockedChild(side, width, height, shown));

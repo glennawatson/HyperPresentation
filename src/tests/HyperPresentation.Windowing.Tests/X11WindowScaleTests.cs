@@ -23,7 +23,7 @@ public sealed class X11WindowScaleTests
     /// <summary>The smallest change of scale the window follows.</summary>
     private const double ScaleStep = 0.01;
 
-    /// <summary>Two items: the numbers in a property, or the events after a repeat of the same setting.</summary>
+    /// <summary>The second of the two numbers in a property.</summary>
     private const int Two = 2;
 
     /// <summary>The dots per inch of a screen that is twice the usual size.</summary>
@@ -45,14 +45,15 @@ public sealed class X11WindowScaleTests
             var dpi = Math.Abs(DisplayScale.FromDpi(DoubleDpi) - harness.Window.Scale) < ScaleStep ? HalfAgainDpi : DoubleDpi;
             var text = string.Create(CultureInfo.InvariantCulture, $"Xft.dpi:\t{dpi}\n");
             harness.Peer.SetRootText(Resources, text);
-            await Assert.That(harness.PumpUntil(() => harness.Events.Count == 1)).IsTrue();
+
+            // The server may report other things about the window meanwhile, so only the reports of a new size count.
+            await Assert.That(harness.PumpUntil(() => Resizes(harness) > 0)).IsTrue();
             var scale = harness.Window.Scale;
             harness.Peer.SetRootText(Resources, text);
             await Assert.That(harness.Flush()).IsTrue();
 
-            await Assert.That(harness.Events[0].Kind).IsEqualTo(WindowEventKind.Resized);
             await Assert.That(scale).IsEqualTo(DisplayScale.FromDpi(dpi));
-            await Assert.That(harness.Events.Count).IsEqualTo(Two);
+            await Assert.That(Resizes(harness)).IsEqualTo(1);
         }
         finally
         {
@@ -109,4 +110,9 @@ public sealed class X11WindowScaleTests
             harness.Peer.RemoveRootProperty(Resources);
         }
     }
+
+    /// <summary>Counts the reports of a new size, which is how the window says its scale changed.</summary>
+    /// <param name="harness">The harness.</param>
+    /// <returns>The number of reports.</returns>
+    private static int Resizes(X11WindowHarness harness) => harness.Events.Count(static found => found.Kind == WindowEventKind.Resized);
 }

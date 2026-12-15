@@ -24,6 +24,7 @@
     <Compile Include="..\Shared\FakeAccessibleTree.cs" Link="Shared\FakeAccessibleTree.cs" />
     <Compile Include="..\Shared\AccessibleHits.cs" Link="Shared\AccessibleHits.cs" />
     <Compile Include="..\Shared\Disposal.cs" Link="Shared\Disposal.cs" />
+    <ProjectReference Include="..\..\HyperPresentation.App\HyperPresentation.App.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Vulkan\HyperPresentation.Rendering.Vulkan.csproj" />

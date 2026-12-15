@@ -7,4 +7,8 @@ namespace HyperPresentation.Windowing.Tests.Accessibility;
 /// <summary>What the fake portal answers.</summary>
 /// <param name="Kind">What the portal does.</param>
 /// <param name="Uris">The addresses of the chosen files.</param>
-internal sealed record PortalAnswer(PortalAnswerKind Kind, string[] Uris);
+internal sealed record PortalAnswer(PortalAnswerKind Kind, string[] Uris)
+{
+    /// <summary>Gets keys sent as text before the files, which the chooser passes over.</summary>
+    internal string[] OtherKeys { get; init; } = [];
+}

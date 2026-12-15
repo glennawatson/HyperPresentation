@@ -48,7 +48,10 @@ public sealed class BindAnalyzer : DiagnosticAnalyzer
     private static void Check(in SyntaxNodeAnalysisContext context, INamedTypeSymbol attribute)
     {
         var call = (InvocationExpressionSyntax)context.Node;
-        if (call.Parent is not ExpressionStatementSyntax || NameOf(call.Expression) != BindName)
+
+        // A conditional call, such as view?.Bind(model), is dropped when the whole conditional access is.
+        var whole = call.Parent is ConditionalAccessExpressionSyntax conditional && conditional.WhenNotNull == call ? conditional.Parent : call.Parent;
+        if (whole is not ExpressionStatementSyntax || NameOf(call.Expression) != BindName)
         {
             return;
         }
@@ -68,6 +71,7 @@ public sealed class BindAnalyzer : DiagnosticAnalyzer
     private static string NameOf(ExpressionSyntax expression) => expression switch
     {
         MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText,
+        MemberBindingExpressionSyntax binding => binding.Name.Identifier.ValueText,
         IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
         _ => string.Empty,
     };

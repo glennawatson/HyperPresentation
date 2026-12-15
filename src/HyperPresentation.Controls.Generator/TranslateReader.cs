@@ -73,7 +73,7 @@ internal static class TranslateReader
     /// <param name="written">The C# of the value the layout writes: a text, or an array of texts.</param>
     internal static void Read(LayoutContext context, ViewPlan plan, ElementPlan element, IPropertySymbol property, string written)
     {
-        if (context.Translate.Length == 0 || context.ViewModel is null || !context.Symbols.IsDisplayText(property) || !HasText(written))
+        if (context.Translate.Length == 0 || !context.HasViewModel || !context.Symbols.IsDisplayText(property) || !HasText(written))
         {
             return;
         }

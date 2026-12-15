@@ -5,6 +5,10 @@
 
   <ItemGroup>
     <PackageReference Include="CsCheck" />
+    <!-- The fonts and texts the font fuzzer starts from. -->
+    <None Include="Seeds\font-seeds.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The layout tables the layout fuzzer starts from. -->
+    <None Include="Seeds\layout-seeds.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

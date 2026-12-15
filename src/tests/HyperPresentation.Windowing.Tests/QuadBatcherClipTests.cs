@@ -55,6 +55,9 @@ public sealed class QuadBatcherClipTests
     /// <summary>One past the last row the clip touches.</summary>
     private const int WholeBottom = 6;
 
+    /// <summary>The place of the bottom right corner among a quad's six vertices.</summary>
+    private const int BottomRight = 4;
+
     /// <summary>How far a clip reaches past the corner of the frame.</summary>
     private const int Over = 2;
 
@@ -92,6 +95,38 @@ public sealed class QuadBatcherClipTests
         batcher.AddQuad(null, smooth: false, new(0, 0, Size, Size), White);
 
         await Assert.That(batcher.Batches[0].Clip).IsNull();
+    }
+
+    /// <summary>
+    /// A layer opens with an empty run, its quads keep their colour in a run of their own, and the quad that shows it covers the frame
+    /// with white at the layer's opacity. A second layer ends the first, a new frame forgets an open one, and ending none adds nothing.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task ALayerIsShownByAQuadOverTheFrame()
+    {
+        var batcher = new QuadBatcher<string>();
+        SurfaceSize frame = new(Frame, Frame);
+        batcher.SetLayer(HalfOpacity, frame);
+        batcher.AddQuad(null, smooth: false, new(0, 0, Size, Size), White);
+        batcher.SetLayer(HalfOpacity, frame);
+        batcher.AddQuad(null, smooth: false, new(0, 0, Size, Size), White);
+        batcher.SetLayer(1, frame);
+        batcher.EndLayer();
+        var layers = string.Join(' ', batcher.Batches.ToArray().Select(static batch => batch.Layer));
+        var drawn = batcher.Vertices[0].Color;
+        var first = batcher.Batches[^1].First;
+        var shown = batcher.Vertices[first];
+        var corner = batcher.Vertices[first + BottomRight];
+        batcher.SetLayer(HalfOpacity, frame);
+        batcher.Reset();
+        batcher.EndLayer();
+
+        await Assert.That(layers).IsEqualTo("Begin None End Begin None End");
+        await Assert.That(drawn).IsEqualTo(White);
+        await Assert.That(shown.Color).IsEqualTo(HalfWhiteVertex);
+        await Assert.That(new LayoutRect(shown.X, shown.Y, corner.X, corner.Y)).IsEqualTo(new(0, 0, Frame, Frame));
+        await Assert.That(batcher.Batches.Length).IsEqualTo(0);
     }
 
     /// <summary>A tile added under a lower opacity gets white at that alpha, a fill gets its own alpha lowered, and the next frame starts opaque.</summary>

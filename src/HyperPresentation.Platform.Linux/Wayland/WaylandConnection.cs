@@ -133,7 +133,10 @@ public sealed unsafe class WaylandConnection : IDisposable
         for (var offset = 0; offset + DataOffset <= control.Length; offset += (size + sizeof(nuint) - 1) & ~(sizeof(nuint) - 1))
         {
             var message = control[offset..];
-            size = (int)MemoryMarshal.Read<nuint>(message);
+
+            // The kernel keeps each message within the control data it wrote, but the length is bounded here too, as a longer one would
+            // read, or step, outside the buffer.
+            size = (int)Math.Min(MemoryMarshal.Read<nuint>(message), (nuint)message.Length);
             if (size < DataOffset)
             {
                 return;
@@ -144,10 +147,7 @@ public sealed unsafe class WaylandConnection : IDisposable
                 continue;
             }
 
-            // The kernel keeps each message within the control data it wrote, but the bound is checked here too, as a read past it would
-            // leave the buffer.
-            var end = Math.Min(size, message.Length);
-            for (var at = DataOffset; at + sizeof(int) <= end; at += sizeof(int))
+            for (var at = DataOffset; at + sizeof(int) <= size; at += sizeof(int))
             {
                 descriptors.Enqueue(MemoryMarshal.Read<int>(message[at..]));
             }

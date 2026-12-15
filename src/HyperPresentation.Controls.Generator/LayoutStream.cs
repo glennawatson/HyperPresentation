@@ -225,7 +225,10 @@ internal sealed class LayoutStream : IDisposable
         // An escaped string is read again on its own, quotes and all, so the reader unescapes it.
         var alone = new Utf8JsonReader(new ReadOnlySpan<byte>(_buffer, _tokenStart, _tokenLength + 1 + 1), Options);
         _ = alone.Read();
-        return alone.GetString()!;
+
+        // The unescaped text is never longer than the written one.
+        var unescaped = new char[_tokenLength];
+        return new(unescaped, 0, alone.CopyString(unescaped));
     }
 
     /// <summary>Reads the value the stream is on, passing over an object or array whole.</summary>

@@ -150,6 +150,7 @@ public sealed class ElementTextAreaTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task CaretScroll_KeepsTheCaretLineInView()
     {
         var checkedCases = 0;

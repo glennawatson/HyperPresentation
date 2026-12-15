@@ -20,9 +20,11 @@ public static class ElementNavigation
         var pane = ElementLayout.Measure(look, navigation.Pane);
         var width = 0.0;
         var height = 0.0;
-        for (var i = 0; i < navigation.PageCount; i++)
+
+        // The pages are every child after the list.
+        for (var i = 1; i < navigation.Children.Count; i++)
         {
-            var size = ElementLayout.Measure(look, navigation.PageAt(i)!);
+            var size = ElementLayout.Measure(look, navigation.Children[i]);
             width = Math.Max(width, size.Width);
             height = Math.Max(height, size.Height);
         }
@@ -54,9 +56,9 @@ public static class ElementNavigation
         }
 
         // Every page is placed, so choosing another shows it at once without a new layout.
-        for (var i = 0; i < navigation.PageCount; i++)
+        for (var i = 1; i < navigation.Children.Count; i++)
         {
-            ElementLayout.Arrange(look, navigation.PageAt(i)!, room);
+            ElementLayout.Arrange(look, navigation.Children[i], room);
         }
     }
 }

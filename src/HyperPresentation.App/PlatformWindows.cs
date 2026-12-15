@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics.CodeAnalysis;
 using HyperPresentation.Platform.Linux;
 using HyperPresentation.Platform.Windows;
 using HyperPresentation.Windowing.Rendering;
@@ -29,20 +28,8 @@ public static class PlatformWindows
             throw new PlatformNotSupportedException("A macOS app must target net10.0-macos or net11.0-macos to open windows.");
         }
 
-        return OpenNative(platform, applicationId, preference, logger);
-    }
-
-    /// <summary>Opens a Windows or Linux window.</summary>
-    /// <param name="platform">The platform the app runs on.</param>
-    /// <param name="applicationId">The app's id.</param>
-    /// <param name="preference">Which render backend to try first.</param>
-    /// <param name="logger">The logger accessibility problems are reported to.</param>
-    /// <returns>The window and its screen reader bridge.</returns>
-    [ExcludeFromCodeCoverage]
-    private static AccessibleWindow OpenNative(NativePlatform platform, string applicationId, RenderBackendPreference preference, ILogger logger) =>
-        // Excluded because each arm calls one operating system's native window API, which exists only on that system and opens a
-        // real window there. The choice of arm is tested through UiApp.Choose, and what is done with the window through UiApp.Attach.
-        platform == NativePlatform.Windows && OperatingSystem.IsWindows()
+        return platform == NativePlatform.Windows && OperatingSystem.IsWindows()
             ? WindowsPlatform.Open(preference, logger)
             : LinuxPlatform.Open(applicationId, preference, logger);
+    }
 }

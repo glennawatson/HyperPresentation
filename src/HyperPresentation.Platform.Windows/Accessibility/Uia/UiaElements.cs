@@ -17,6 +17,9 @@ namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 [DebuggerDisplay("UiaElements: {_elements.Count} providers")]
 public sealed class UiaElements
 {
+    /// <summary>The most parents followed when looking for a window, which keeps a cycle from looping.</summary>
+    private const int MaxDepth = 256;
+
     /// <summary>The providers by element number.</summary>
     private readonly Dictionary<int, UiaElement> _elements = [];
 
@@ -94,8 +97,13 @@ public sealed class UiaElements
     internal UiaElement? RootOf(AccessibleNode node)
     {
         var current = node;
-        while (current.ParentId != Tree.RootId)
+        for (var depth = 0; depth < MaxDepth; depth++)
         {
+            if (current.ParentId == Tree.RootId)
+            {
+                return Get(current.Id);
+            }
+
             if (current.ParentId < 0 || Tree.Get(current.ParentId) is not { } parent)
             {
                 return null;
@@ -104,6 +112,6 @@ public sealed class UiaElements
             current = parent;
         }
 
-        return Get(current.Id);
+        return null;
     }
 }

@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
@@ -43,11 +42,8 @@ public static class UiApp
     /// <param name="applicationId">The app's id: on Linux, the name of its .desktop file without the extension.</param>
     /// <param name="content">The tree; for a JSON layout, the generated view's <c>Content</c>.</param>
     /// <param name="options">How the window opens and looks.</param>
-    [ExcludeFromCodeCoverage]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Run(string applicationId, IElement content, UiWindowOptions options) =>
-        // Excluded because it opens a real window and reads its events until a person closes it, which no test can do and then
-        // return. Opening is tested through Open, and the reading and closing through RunUntilClosed.
         RunUntilClosed(Open(applicationId, content, options));
 
     /// <summary>Runs a tree of elements in a platform window, closing the window when the tree is refused.</summary>

@@ -334,6 +334,16 @@ internal sealed unsafe class FakeWaylandCompositor : IDisposable
     /// <summary>Closes the connection, as a compositor that quits does.</summary>
     internal void Disconnect() => _client?.Dispose();
 
+    /// <summary>Sends bytes as they are, such as an event cut short.</summary>
+    /// <param name="bytes">The bytes.</param>
+    internal void SendRaw(byte[] bytes)
+    {
+        lock (_gate)
+        {
+            _client?.Send(bytes);
+        }
+    }
+
     /// <summary>Asks the window to close.</summary>
     internal void SendClose() => Send(IdOf(ToplevelInterface), ToplevelClose, static _ => { });
 
@@ -697,6 +707,12 @@ internal sealed unsafe class FakeWaylandCompositor : IDisposable
     /// <param name="request">The request.</param>
     private void Answer(uint objectId, uint created, WaylandRequest request)
     {
+        if (_options.HangsUp)
+        {
+            Disconnect();
+            return;
+        }
+
         if (_options.Mute)
         {
             return;
@@ -875,6 +891,13 @@ internal sealed unsafe class FakeWaylandCompositor : IDisposable
         if (!_configured && _latest.ContainsKey(ToplevelInterface))
         {
             _configured = true;
+
+            // Sent ahead of the configure, so the window reads the close while it is still waiting to be configured.
+            if (_options.ClosesWhileOpening)
+            {
+                SendLocked(_latest[ToplevelInterface], ToplevelClose, static _ => { });
+            }
+
             Configure(_options.Width, _options.Height, []);
             return;
         }

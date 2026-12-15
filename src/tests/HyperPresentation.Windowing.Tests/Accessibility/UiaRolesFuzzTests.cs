@@ -32,6 +32,7 @@ public sealed class UiaRolesFuzzTests
     /// <summary>Verifies that any role number, including ones past the last role, becomes a control type UI Automation defines.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyRole_BecomesADefinedControlType()
     {
         var checkedCases = 0;
@@ -50,6 +51,7 @@ public sealed class UiaRolesFuzzTests
     /// <summary>Verifies that any landmark name becomes a landmark number, and that a name UI Automation does not know is the custom one.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyLandmark_BecomesALandmarkNumber()
     {
         var checkedCases = 0;
@@ -69,6 +71,7 @@ public sealed class UiaRolesFuzzTests
     /// <summary>Verifies that any heading level becomes a heading number in range, and that a deeper level never gives a smaller number.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyHeadingLevel_IsHeldInRangeAndOrder()
     {
         var checkedCases = 0;

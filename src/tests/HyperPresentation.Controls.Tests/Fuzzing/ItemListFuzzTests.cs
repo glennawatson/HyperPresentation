@@ -35,6 +35,7 @@ public sealed class ItemListFuzzTests
     /// <summary>Verifies that the rows always match the collection and the selected item's row stays selected.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Rows_MatchTheCollection()
     {
         var cases = 0;

@@ -4,6 +4,7 @@
 
 using CsCheck;
 using HyperPresentation.Controls.Sheets;
+using HyperPresentation.Core.Rendering;
 using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
@@ -37,6 +38,7 @@ public sealed class SheetToneFuzzTests
     /// <summary>Verifies that the 256 bit, 128 bit and mixed paths tone every byte exactly as the scalar loop does.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Apply_EveryPath_MatchesTheScalarLoop()
     {
         var checkedRows = 0;
@@ -52,6 +54,35 @@ public sealed class SheetToneFuzzTests
             iter: FuzzCounts.Iterations);
 
         await Assert.That(checkedRows).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>Verifies toning a whole buffer matches toning its rows, and leaves it alone for the plain tone.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task Apply_WholeBuffer_MatchesItsRows()
+    {
+        var checkedBuffers = 0;
+        Gen.Select(Gen.Bool, Gen.Int[0, MostColor], Gen.Int[0, MostColor], Row).Sample(
+            (plain, paper, ink, row) =>
+            {
+                _ = Interlocked.Increment(ref checkedBuffers);
+                var tone = plain ? new SheetTone(MostColor, 0) : new SheetTone((uint)paper, (uint)ink);
+                var width = row.Length / PixelBytes;
+                if (width == 0)
+                {
+                    return tone.Equals(tone) && tone.GetHashCode() == tone.Id;
+                }
+
+                var whole = (byte[])row.Clone();
+                tone.Apply(new RenderTarget(whole, width, 1, row.Length));
+                var rows = (byte[])row.Clone();
+                tone.Apply(rows.AsSpan(0, width * PixelBytes));
+                return whole.AsSpan().SequenceEqual(rows) && tone.GetHashCode() == tone.Id && (!tone.IsIdentity || whole.AsSpan().SequenceEqual(row));
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(checkedBuffers).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
     /// <summary>Tones a copy of a row along one path and compares it with the expected bytes.</summary>

@@ -66,6 +66,9 @@ public sealed class CffProgramTests
     [Test]
     [Arguments("0.0005 0 0 0.0005 0 0 matrix", 2000F)]
     [Arguments("0 0 0 0.001 0 0 matrix", 1000F)]
+    [Arguments("3 0 0 3 0 0 matrix", 1000F)]
+    [Arguments("1e-7 0 0 1e-7 0 0 matrix", 1000F)]
+    [Arguments("-0.001 0 0 0.001 0 0 matrix", 1000F)]
     [Arguments("", 1000F)]
     public async Task UnitsPerEm_FollowsTheFontMatrix(string matrix, float expected)
     {

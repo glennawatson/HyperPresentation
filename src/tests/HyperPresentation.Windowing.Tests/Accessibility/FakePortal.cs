@@ -164,6 +164,13 @@ internal sealed class FakePortal
         using var writer = DBusMessageWriter.Signal(requestPath, "org.freedesktop.portal.Request", "Response", "ua{sv}");
         writer.WriteUInt32(_answer.Kind == PortalAnswerKind.Cancelled ? 1U : 0U);
         var dictionary = writer.WriteDictionaryStart();
+        foreach (var key in _answer.OtherKeys)
+        {
+            writer.WriteDictionaryEntryStart();
+            writer.WriteString(key);
+            writer.WriteVariantString(key);
+        }
+
         if (_answer.Kind == PortalAnswerKind.Chosen)
         {
             writer.WriteDictionaryEntryStart();

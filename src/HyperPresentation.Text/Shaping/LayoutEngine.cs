@@ -69,6 +69,24 @@ public sealed class LayoutEngine
     /// <summary>The lookup type of a GSUB reverse chaining contextual single substitution.</summary>
     private const int GsubReverseChaining = 8;
 
+    /// <summary>The glyphs a run may always grow to, so a short run has room for any real font.</summary>
+    private const int LeastGlyphRoom = 16_384;
+
+    /// <summary>The glyphs a long run may grow to for each glyph it started with.</summary>
+    private const int GlyphRoomPerGlyph = 64;
+
+    /// <summary>The lookup records of matched rules a run may always follow.</summary>
+    private const int LeastRecords = 16_384;
+
+    /// <summary>The lookup records a long run may follow for each glyph it started with.</summary>
+    private const int RecordsPerGlyph = 1024;
+
+    /// <summary>The glyphs the run had when its first stage started.</summary>
+    private int _startGlyphs;
+
+    /// <summary>The lookup records followed since the run began.</summary>
+    private long _records;
+
     /// <summary>The lookup flags of the lookup being applied.</summary>
     private int _flags;
 
@@ -128,12 +146,19 @@ public sealed class LayoutEngine
         _flags = 0;
         _markSet = 0;
         _depth = 0;
+        _startGlyphs = 0;
+        _records = 0;
     }
 
     /// <summary>Runs the lookups of a stage, each over the whole buffer.</summary>
     /// <param name="stage">The lookups, in lookup list order.</param>
     public void RunStage(LookupEntry[] stage)
     {
+        if (_startGlyphs == 0)
+        {
+            _startGlyphs = Buffer.Count;
+        }
+
         foreach (var entry in stage)
         {
             RunLookup(entry);
@@ -231,6 +256,25 @@ public sealed class LayoutEngine
 
         return glyphClass == MarkClass && SkipsMark(glyph.Glyph);
     }
+
+    /// <summary>Takes one lookup record of a matched rule from the run's budget.</summary>
+    /// <returns><see langword="false"/> once a font has asked for more records than any real one needs.</returns>
+    internal bool TakeRecord()
+    {
+        // Rules that call each other, or that claim tens of thousands of records, would take practically forever.
+        if (_records >= Math.Max(_startGlyphs * (long)RecordsPerGlyph, LeastRecords))
+        {
+            return false;
+        }
+
+        _records++;
+        return true;
+    }
+
+    /// <summary>Gets whether the run may grow by a number of glyphs.</summary>
+    /// <param name="added">The glyphs to add.</param>
+    /// <returns><see langword="false"/> when a font keeps making glyphs, as no real one does.</returns>
+    internal bool CanGrow(int added) => Buffer.Count + added <= Math.Max(_startGlyphs * (long)GlyphRoomPerGlyph, LeastGlyphRoom);
 
     /// <summary>Determines whether a mark glyph set or mark attachment class excludes a mark.</summary>
     /// <param name="glyph">The mark glyph.</param>

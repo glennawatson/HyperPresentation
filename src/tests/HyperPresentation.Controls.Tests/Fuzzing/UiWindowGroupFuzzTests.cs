@@ -40,6 +40,7 @@ public sealed class UiWindowGroupFuzzTests
     /// <summary>Verifies that the group holds the windows a list says are open through any steps, and closes them with the app's window.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Steps_KeepTheWindowsAListWould()
     {
         var cases = 0;

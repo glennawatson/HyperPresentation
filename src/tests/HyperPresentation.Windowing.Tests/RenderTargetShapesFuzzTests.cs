@@ -35,6 +35,7 @@ public sealed class RenderTargetShapesFuzzTests
     /// <summary>Verifies that clearing any target zeroes every pixel, leaves the row padding alone, and gives its layout.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Clear_AnyTarget_EmptiesThePixelsAndKeepsThePadding()
     {
         var checkedCases = 0;
@@ -61,6 +62,7 @@ public sealed class RenderTargetShapesFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Fill_AnyRectangle_PaintsExactlyItsPixels()
     {
         var checkedCases = 0;

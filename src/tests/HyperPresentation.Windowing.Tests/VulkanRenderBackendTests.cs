@@ -32,4 +32,22 @@ public sealed class VulkanRenderBackendTests
 
         await Assert.That(BackendParityFrame.MaxDifference(BackendParityFrame.DrawOnCpu(), gpuPixels)).IsLessThanOrEqualTo(BackendParityFrame.Tolerance);
     }
+
+    /// <summary>Draws that overlap in a fading layer fade as one, as they do on the CPU backend, and a resize makes a new layer.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task GpuLayersFadeAsOnTheCpu()
+    {
+        if (VulkanContext.TryCreate() is not { } context)
+        {
+            Skip.Test("This machine has no Vulkan driver.");
+            return;
+        }
+
+        using var gpu = new VulkanRenderBackend(context);
+        GpuBackendUnderTest under = new(gpu, gpu.ReadPixels, () => gpu.Size);
+        await GpuBackendChecks.FadesLayersAsTheCpuDoes(under);
+        gpu.Resize(new(1, 1));
+        await GpuBackendChecks.FadesLayersAsTheCpuDoes(under);
+    }
 }

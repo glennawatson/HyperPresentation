@@ -52,6 +52,19 @@ public sealed class UiaElementsTests
         await Assert.That(elements.RootOf(tree.Nodes[ScriptedUiaTree.ButtonId])).IsNull();
     }
 
+    /// <summary>Verifies that elements which name each other as parents have no window, rather than being walked for ever.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RootOf_ParentsThatLoopHaveNoWindow()
+    {
+        using var tree = new ScriptedUiaTree();
+        var elements = new UiaElements(tree);
+        tree.Nodes[ScriptedUiaTree.ButtonId] = tree.Nodes[ScriptedUiaTree.ButtonId] with { ParentId = ScriptedUiaTree.CheckBoxId };
+        tree.Nodes[ScriptedUiaTree.CheckBoxId] = tree.Nodes[ScriptedUiaTree.CheckBoxId] with { ParentId = ScriptedUiaTree.ButtonId };
+
+        await Assert.That(elements.RootOf(tree.Nodes[ScriptedUiaTree.ButtonId])).IsNull();
+    }
+
     /// <summary>Verifies that a forgotten element is made again the next time it is asked for.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

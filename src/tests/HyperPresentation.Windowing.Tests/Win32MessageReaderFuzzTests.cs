@@ -32,6 +32,7 @@ public sealed class Win32MessageReaderFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyMessage_ReadsIntoAnEvent()
     {
         var checkedCases = 0;

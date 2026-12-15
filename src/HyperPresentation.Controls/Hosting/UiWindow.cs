@@ -60,6 +60,9 @@ public sealed class UiWindow : IDisposable
     /// <summary>The cursor last shown.</summary>
     private PointerCursor _cursor;
 
+    /// <summary>Whether the window has been disposed.</summary>
+    private int _disposed;
+
     /// <summary>Initializes a new instance of the <see cref="UiWindow"/> class.</summary>
     /// <param name="window">The window.</param>
     /// <param name="content">The tree.</param>
@@ -327,6 +330,11 @@ public sealed class UiWindow : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         Close();
         _subscriptions.Dispose();
         Context.Leave(_window);
@@ -397,7 +405,7 @@ public sealed class UiWindow : IDisposable
     private void Follow()
     {
         var onError = LogMessages.SignalFailures(Options.Logger);
-        _subscriptions.Add(_window.Events.SubscribeSafe(OnEvent, onError));
+        _subscriptions.Add(_window.Events.SubscribeSafe(HandleEvent, onError));
         _subscriptions.Add(Host.Invalidated.SubscribeSafe(_ => _window.RequestFrame(), onError));
         _subscriptions.Add(Host.TitleChanged.SubscribeSafe(ShowTitle, onError));
     }
@@ -408,6 +416,21 @@ public sealed class UiWindow : IDisposable
     {
         Options = Options with { Title = title };
         _window.SetTitle(title);
+    }
+
+    /// <summary>Handles one window event, reporting a handler that fails.</summary>
+    /// <param name="windowEvent">The event.</param>
+    private void HandleEvent(WindowEvent windowEvent)
+    {
+        try
+        {
+            OnEvent(windowEvent);
+        }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or AccessViolationException))
+        {
+            // An exception that escaped would end the subscription, leaving a window that ignores every later event, closing included.
+            LogMessages.CarriedOn(Options.Logger, ex, "Handling a window event failed.");
+        }
     }
 
     /// <summary>Handles one window event.</summary>

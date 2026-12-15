@@ -9,6 +9,7 @@ using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -67,6 +68,28 @@ public sealed class UiWindowRunTests
         await Assert.That(window.Pumped).IsEqualTo(1);
         await Assert.That(ui.IsOpen).IsFalse();
         await Assert.That(() => ui.Restyle(null!)).Throws<ArgumentNullException>();
+    }
+
+    /// <summary>Verifies that a window whose click handler throws reports it and still closes when asked.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Events_AfterAHandlerFails_AreStillHandled()
+    {
+        using var window = new FakeWindow(Width, Height);
+        var logger = new RecordingLogger();
+        var button = new Button { Text = "Break" };
+        using var breaking = button.Clicked.Subscribe(static _ => throw new InvalidOperationException("The view model failed."));
+        using var ui = UiWindow.Attach(window, Column(button), new("Form", 0, 0) { Logger = logger });
+        ui.Draw();
+        var x = (int)ElementDriver.MiddleX(button);
+        var y = (int)ElementDriver.MiddleY(button);
+
+        window.Raise(new(WindowEventKind.PointerDown, x, y, (uint)PointerButtons.Left, 0));
+        window.Raise(new(WindowEventKind.PointerUp, x, y, (uint)PointerButtons.Left, 0));
+        window.Close();
+
+        await Assert.That(ui.IsOpen).IsFalse();
+        await Assert.That(logger.Entries).Contains(static entry => entry.Exception is InvalidOperationException);
     }
 
     /// <summary>Verifies that a pointer resting on a control with a tool tip shows it on the next pump.</summary>

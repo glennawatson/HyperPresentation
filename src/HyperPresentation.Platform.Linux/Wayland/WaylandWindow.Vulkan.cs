@@ -18,8 +18,14 @@ public sealed partial class WaylandWindow
     /// <returns>The backend, or <see langword="null"/> when the GPU or the compositor cannot share frames, so the CPU backend is used.</returns>
     public VulkanRenderBackend? StartVulkan(VulkanContext? made)
     {
-        // Frames reach the compositor as dmabufs, so a GPU that cannot export one is let go.
-        if (_dmabuf is not { } buffers || Disposal.KeepIf(made, static context => context.CanExportDmabuf) is not { } context)
+        // Frames reach the compositor as dmabufs, so without one that takes them, or a GPU that can export one, the context is let go.
+        if (_dmabuf is not { } buffers)
+        {
+            made?.Dispose();
+            return null;
+        }
+
+        if (Disposal.KeepIf(made, static context => context.CanExportDmabuf) is not { } context)
         {
             return null;
         }
@@ -52,7 +58,7 @@ public sealed partial class WaylandWindow
     /// <summary>Starts the Vulkan backend, drawing into images the compositor reads as dmabufs.</summary>
     /// <returns>The backend, or <see langword="null"/> when the GPU or the compositor cannot share frames, so the CPU backend is used.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private VulkanRenderBackend? StartVulkan() => StartVulkan(VulkanContext.TryCreate());
+    private VulkanRenderBackend? StartVulkan() => _dmabuf is null ? null : StartVulkan(VulkanContext.TryCreate());
 
     /// <summary>Waits until the compositor has handled every request sent so far and its events have been read.</summary>
     private void Roundtrip()

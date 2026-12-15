@@ -182,7 +182,7 @@ internal static class ViewBindingReader
     private static ViewBindingOptions? Options(LayoutContext context, string binding, LayoutStream json)
     {
         var start = json.Span;
-        if (context.ViewModel is null)
+        if (!context.HasViewModel)
         {
             context.Report(Diagnostics.NoViewModel, start, binding);
             json.Skip();

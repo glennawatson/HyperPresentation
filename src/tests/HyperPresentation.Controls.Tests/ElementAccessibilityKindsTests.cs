@@ -291,8 +291,10 @@ public sealed class ElementAccessibilityKindsTests
         nested.Add(new MenuItem { Text = "Inner" });
         var heading = new MenuItem { Text = "Group", IsHeading = true };
         var file = (MenuItem)parts.Bar.Children[0];
+        var separator = new MenuItem { IsSeparator = true };
         file.Add(nested);
         file.Add(heading);
+        file.Add(separator);
         parts.Tabs.Add(second);
         parts.Tabs.Add(off);
         parts.Window.Add(tool);
@@ -308,6 +310,7 @@ public sealed class ElementAccessibilityKindsTests
         var open = driver.Host.IsMenuOpen;
         var chosen = tree.DoAction(tree.IdOf(parts.MenuItem), 0);
         var headingNode = tree.Get(tree.IdOf(heading))!;
+        var separatorNode = tree.Get(tree.IdOf(separator))!;
         var looseNode = tree.Get(tree.IdOf(loose))!;
 
         await Assert.That(acted).IsEqualTo((true, true));
@@ -316,6 +319,7 @@ public sealed class ElementAccessibilityKindsTests
         await Assert.That(refused).IsEqualTo((false, false, false, false));
         await Assert.That(opened && open && chosen).IsTrue();
         await Assert.That(headingNode.Actions).IsEmpty();
+        await Assert.That(separatorNode.Actions).IsEmpty();
         await Assert.That(looseNode.States & AccessibleStates.Selected).IsEqualTo(AccessibleStates.None);
         await Assert.That(looseNode.Bounds.Width).IsEqualTo((int)loose.Bounds.Width);
     }

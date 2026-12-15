@@ -120,6 +120,9 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <summary>One when a frame was asked for and not yet reported.</summary>
     private int _frameWanted;
 
+    /// <summary>Whether a close was asked for while nothing followed the events, so it is still to be reported.</summary>
+    private bool _closeKept;
+
     /// <summary>Whether the first xdg_surface configure arrived.</summary>
     private bool _configured;
 
@@ -253,7 +256,7 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void AskToClose() => Emit(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+    public void AskToClose() => ReportClose();
 
     /// <inheritdoc/>
     public void SetSize(int width, int height)
@@ -330,7 +333,19 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <param name="timeoutMilliseconds">How long to wait for the first event, 0 to not wait.</param>
     public void PumpEvents(int timeoutMilliseconds)
     {
-        if (_connection.Ended || Volatile.Read(ref _disposed) != 0)
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        // A close that arrived while the window was opening, before anything could follow it, is reported now.
+        if (_closeKept && _events.HasObservers)
+        {
+            ReportClose();
+            return;
+        }
+
+        if (_connection.Ended)
         {
             return;
         }
@@ -340,7 +355,7 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
         var wanted = Interlocked.Exchange(ref _frameWanted, 0);
         if (_connection.Ended)
         {
-            Emit(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+            ReportClose();
         }
         else if (wanted != 0)
         {
@@ -814,7 +829,7 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     {
         if (opcode == 1)
         {
-            Emit(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+            ReportClose();
             return;
         }
 
@@ -1013,6 +1028,16 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
             _keyboard.SetModifiers(reader.ReadUInt(), reader.ReadUInt(), reader.ReadUInt(), reader.ReadUInt());
             _modifiers = _keyboard.Modifiers;
         }
+    }
+
+    /// <summary>
+    /// Reports a request to close. One that arrives while nothing follows the events, as during opening, is kept for a later pump,
+    /// because a lost request leaves the window open for good.
+    /// </summary>
+    private void ReportClose()
+    {
+        _closeKept = !_events.HasObservers;
+        Emit(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
     }
 
     /// <summary>Hands an event to the current pump handler, if there is one.</summary>

@@ -114,6 +114,19 @@ public sealed class AtSpiServer : IDisposable
         _bus.Dispose();
     }
 
+    /// <summary>Makes an attempt to attach to the registry, then a wait, for as long as the sequence is read.</summary>
+    /// <param name="bus">The connection to the accessibility bus.</param>
+    /// <param name="logger">The logger a refused attempt is reported to.</param>
+    /// <returns>Signals giving whether the registry accepted the application; the waits give <see langword="false"/>.</returns>
+    internal static IEnumerable<IObservable<bool>> Attempts(DBusConnection bus, ILogger logger)
+    {
+        while (true)
+        {
+            yield return TryEmbed(bus, logger);
+            yield return Signal.Timer(EmbedRetryPeriod, TaskPoolSequencer.Default).Select(static _ => false);
+        }
+    }
+
     /// <summary>Asks the session bus for the address of the accessibility bus.</summary>
     /// <param name="logger">The logger problems are reported to.</param>
     /// <returns>A cold signal giving once the address, or <see langword="null"/> when the session has no accessibility bus.</returns>
@@ -196,27 +209,15 @@ public sealed class AtSpiServer : IDisposable
     /// <returns>The server.</returns>
     private static AtSpiServer Serve(DBusConnection bus, IAccessibleTree tree, ILogger logger)
     {
-        // A connected bus always has the unique name the bus gave it in its reply to Hello; the property throws, not gives null, before that.
-        var session = new AtSpiSession(tree, bus.UniqueName!, logger);
+        // A connected bus always has the unique name the bus gave it in its reply to Hello.
+        ArgumentNullException.ThrowIfNull(bus.UniqueName);
+        var session = new AtSpiSession(tree, bus.UniqueName, logger);
         AtSpiObjectHandler.Serve(bus, session);
         var server = new AtSpiServer(bus, session);
 
         // Disposing the server ends the attempts.
         server._embedding.Add(Attach(Attempts(bus, logger), logger));
         return server;
-    }
-
-    /// <summary>Makes an attempt to attach to the registry, then a wait, for as long as the sequence is read.</summary>
-    /// <param name="bus">The connection to the accessibility bus.</param>
-    /// <param name="logger">The logger a refused attempt is reported to.</param>
-    /// <returns>Signals giving whether the registry accepted the application; the waits give <see langword="false"/>.</returns>
-    private static IEnumerable<IObservable<bool>> Attempts(DBusConnection bus, ILogger logger)
-    {
-        while (true)
-        {
-            yield return TryEmbed(bus, logger);
-            yield return Signal.Timer(EmbedRetryPeriod, TaskPoolSequencer.Default).Select(static _ => false);
-        }
     }
 
     /// <summary>Makes one attempt to attach to the registry, which is what makes screen readers see the application.</summary>
@@ -229,7 +230,8 @@ public sealed class AtSpiServer : IDisposable
             Signal.FromAsync(async token =>
             {
                 // Unsubscribing, as the timeout does, cancels the token, which forgets the call so a late answer is dropped.
-                using var reply = await bus.CallAsync(EmbedCall(bus.UniqueName!), token).ConfigureAwait(false);
+                ArgumentNullException.ThrowIfNull(bus.UniqueName);
+                using var reply = await bus.CallAsync(EmbedCall(bus.UniqueName), token).ConfigureAwait(false);
                 return true;
             })
             .Timeout(EmbedTimeout),

@@ -93,6 +93,7 @@ public sealed class SheetViewFuzzTests
     /// <summary>Verifies that any steps keep the view within its sheets and on one of them, and leave no render thread failed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnySteps_KeepTheViewOnItsSheets()
     {
         var checkedCases = 0;

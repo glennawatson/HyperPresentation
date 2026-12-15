@@ -240,6 +240,25 @@ public sealed class CpuRenderBackendTests
         await Assert.That(backend.IsAlive).IsTrue();
     }
 
+    /// <summary>Verifies a frame of no size, as a minimised window has, takes a clear and pictures without failing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FrameOfNoSize_DrawsNothing()
+    {
+        using var backend = NewBackend();
+        using var tile = backend.Surfaces.Create(TileSize, TileSize);
+        backend.Resize(default);
+
+        using (var pass = backend.BeginFrame())
+        {
+            pass.Clear(uint.MaxValue);
+            pass.DrawSurface(tile, new(0, 0, TileSize, TileSize), smooth: false);
+            pass.DrawSurface(tile, new(0, 0, FrameSize, FrameSize), smooth: true);
+        }
+
+        await Assert.That(backend.IsAlive).IsTrue();
+    }
+
     /// <summary>Makes a backend of the test frame size that ignores its frames.</summary>
     /// <returns>The backend.</returns>
     private static CpuRenderBackend NewBackend()

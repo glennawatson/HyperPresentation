@@ -130,6 +130,9 @@ public sealed unsafe class Direct3D12Device : IDisposable
     /// <summary>The buffer the CPU reads a frame back from.</summary>
     private ulong _readBack;
 
+    /// <summary>The texture a fading layer is drawn into, made the first time a frame of this size fades.</summary>
+    private ulong _layer;
+
     /// <summary>The event that is set when the fence reaches a value.</summary>
     private nint _fenceEvent;
 
@@ -177,8 +180,17 @@ public sealed unsafe class Direct3D12Device : IDisposable
     /// <summary>Gets the frame height in pixels.</summary>
     public int Height { get; private set; }
 
+    /// <summary>Gets the texture a fading layer is drawn into, which shaders read between layers, or 0 before <see cref="EnsureLayer"/>.</summary>
+    public ulong Layer => _layer;
+
     /// <summary>Gets the CPU descriptor of the render target of the frame being recorded. It stays internal as it is a raw native address.</summary>
     internal nuint Target => _targetStart + (nuint)(_index * (int)_targetStride);
+
+    /// <summary>
+    /// Gets the CPU descriptor of the render target of the fading layer, which follows those of the frame buffers. It stays internal as
+    /// it is a raw native address.
+    /// </summary>
+    internal nuint LayerTarget => _targetStart + (nuint)(BufferCount * (int)_targetStride);
 
     /// <summary>Rounds a size up to a multiple of a power of two.</summary>
     /// <param name="value">The size.</param>
@@ -273,6 +285,27 @@ public sealed unsafe class Direct3D12Device : IDisposable
             Direct3D12Calls.CreateRenderTargetView((void*)_device, (void*)_targets[i], _targetStart + (nuint)(i * (int)_targetStride));
         }
     }
+
+    /// <summary>Makes the texture a fading layer is drawn into, the size of the frame, unless this size already has one.</summary>
+    /// <exception cref="InvalidOperationException">Direct3D 12 could not make the layer.</exception>
+    public void EnsureLayer()
+    {
+        if (_layer != 0)
+        {
+            return;
+        }
+
+        _layer = (ulong)CreateTexture(Width, Height, AllowRenderTarget, StatePixelResource);
+        Direct3D12Calls.CreateRenderTargetView((void*)_device, (void*)_layer, LayerTarget);
+    }
+
+    /// <summary>Records that the layer is drawn into from here on.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void OpenLayer() => Transition(_layer, StatePixelResource, StateRenderTarget);
+
+    /// <summary>Records that the layer is read by a shader from here on.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void CloseLayer() => Transition(_layer, StateRenderTarget, StatePixelResource);
 
     /// <summary>Starts recording a frame: the allocator and list start over and a window buffer becomes a render target.</summary>
     /// <exception cref="InvalidOperationException">Direct3D 12 could not start the list.</exception>
@@ -465,7 +498,8 @@ public sealed unsafe class Direct3D12Device : IDisposable
         _fence = (ulong)fence;
         _fenceEvent = FenceEvent(NativeMethods.CreateEvent(0, 0, 0, 0));
 
-        var heapDescription = new DescriptorHeapDescription(RenderTargetHeapType, BufferCount, 0, 0);
+        // One view for each frame buffer, and one for the layer.
+        var heapDescription = new DescriptorHeapDescription(RenderTargetHeapType, BufferCount + 1, 0, 0);
         void* heap;
         HResult.Check(Direct3D12Calls.CreateDescriptorHeap((void*)_device, &heapDescription, &heap), "make the target heap");
         _targetHeap = (ulong)heap;
@@ -520,6 +554,8 @@ public sealed unsafe class Direct3D12Device : IDisposable
 
         Direct3D12Calls.Release((void*)_readBack);
         _readBack = 0;
+        Direct3D12Calls.Release((void*)_layer);
+        _layer = 0;
     }
 
     /// <summary>Releases every Direct3D object the device holds.</summary>

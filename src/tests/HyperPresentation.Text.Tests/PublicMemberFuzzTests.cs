@@ -16,6 +16,7 @@ public sealed class PublicMemberFuzzTests
     /// <summary>Verifies that any member called on any value with any arguments returns or refuses the arguments.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyCall_ReturnsOrRefuses() =>
         await Assert.That(FuzzCalls.Sample(TextApi.Calls)).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
 

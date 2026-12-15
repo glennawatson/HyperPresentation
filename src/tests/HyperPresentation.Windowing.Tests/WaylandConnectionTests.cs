@@ -205,12 +205,15 @@ public sealed class WaylandConnectionTests
     }
 
     /// <summary>Verifies that a rights message that claims more data than was written is read only up to the end of the data.</summary>
+    /// <param name="claimed">The length the message states, including one so large that stepping over it would wrap.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task ReadDescriptors_OverlongMessage_StopsAtTheEnd()
+    [Arguments(ControlBytes)]
+    [Arguments(int.MaxValue)]
+    public async Task ReadDescriptors_OverlongMessage_StopsAtTheEnd(int claimed)
     {
         var control = new byte[ControlStep];
-        WriteControl(control, 0, ControlBytes, RightsType, FirstDescriptor);
+        WriteControl(control, 0, claimed, RightsType, FirstDescriptor);
         var descriptors = new Queue<int>();
 
         WaylandConnection.ReadDescriptors(control, descriptors);

@@ -21,6 +21,7 @@ public sealed class InteractionPathFuzzTests
     /// <summary>Verifies that only the latest interaction holds the handler through any changes of the path, and none once disposed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Follow_AnswersOnlyTheLatest()
     {
         var cases = 0;
@@ -29,6 +30,43 @@ public sealed class InteractionPathFuzzTests
             {
                 _ = Interlocked.Increment(ref cases);
                 return FollowHolds(picks);
+            },
+            iter: FuzzCounts.Iterations);
+
+        await Assert.That(cases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
+    }
+
+    /// <summary>
+    /// Verifies that through any moves, with some registrations refused and no path followed, a registration holds the latest
+    /// interaction it could register, reports each refusal, and lets go when disposed.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task Answer_HoldsTheLatestItCouldRegister()
+    {
+        var cases = 0;
+        Gen.Select(Gen.Int[-1, Interactions].Array[0, MostSteps], Gen.Bool.Array[Interactions + 1]).Sample(
+            (picks, refused) =>
+            {
+                _ = Interlocked.Increment(ref cases);
+                CountedInteraction[] all = [new(), new(), new(), new()];
+                var failures = new List<Exception>();
+                var held = true;
+                var registration = new InteractionRegistration<CountedInteraction>(
+                    interaction => refused[Array.IndexOf(all, interaction)] ? throw new InvalidOperationException("refused") : interaction.RegisterHandler(),
+                    failures.Add);
+                var expected = 0;
+                foreach (var pick in picks)
+                {
+                    var next = pick < 0 ? null : all[pick];
+                    expected += next is not null && !ReferenceEquals(next, registration.Current) && refused[pick] ? 1 : 0;
+                    registration.Answer(next);
+                    held &= ReferenceEquals(registration.Current, next is null || refused[pick] ? null : next);
+                }
+
+                registration.Dispose();
+                return held && failures.Count == expected && registration.Current is null;
             },
             iter: FuzzCounts.Iterations);
 

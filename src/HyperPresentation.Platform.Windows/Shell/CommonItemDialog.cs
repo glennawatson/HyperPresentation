@@ -33,6 +33,11 @@ public static unsafe class CommonItemDialog
     {
         ArgumentNullException.ThrowIfNull(request);
         var (folder, saveName, multiple, directories, title) = request;
+
+        // A save dialog names one file: Windows refuses it the options for several files or for folders.
+        var opens = saveName is null;
+        multiple &= opens;
+        directories &= opens;
         const uint apartmentThreaded = 2;
         const int cancelled = unchecked((int)0x800704C7);
         var cls = saveName is null ? new Guid("DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7") : new Guid("C0B4E2F3-BA21-4773-8DBA-335EC946EB8B");
@@ -45,7 +50,9 @@ public static unsafe class CommonItemDialog
             try
             {
                 Configure(dialog, folder, saveName, multiple, directories, title);
-                using var types = FileTypes.Set(dialog, request.Filters);
+
+                // Windows refuses kinds of file on a dialog that picks folders.
+                using var types = FileTypes.Set(dialog, directories ? [] : request.Filters);
                 const int show = 3;
                 var result = ((delegate* unmanaged[Stdcall]<nint, nint, int>)Slot(dialog, show))(dialog, owner);
                 if (result == cancelled)

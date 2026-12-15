@@ -32,6 +32,7 @@ public sealed class ModifierMasksFuzzTests
     /// <summary>Verifies that each modifier is held exactly when its mask shares a bit with the state, checked one modifier at a time.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Read_MatchesEachMaskOnItsOwn()
     {
         var checkedCases = 0;

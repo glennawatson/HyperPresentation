@@ -145,6 +145,7 @@ public sealed class StepIndicatorTests
 
     /// <summary>Checks any clicks and keys on any steps keep the current step where the user could go, and signal only real moves.</summary>
     [Test]
+    [Category("Fuzz")]
     public void AnyMoves_StayWithinTheSteps()
     {
         var keys = Gen.OneOf(Key.Left, Key.Right, Key.Home, Key.End, Key.A);

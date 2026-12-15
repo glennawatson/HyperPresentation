@@ -50,6 +50,7 @@ public sealed class TextRunsFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyText_LaysOutMeasuresAndDraws()
     {
         var checkedCases = 0;

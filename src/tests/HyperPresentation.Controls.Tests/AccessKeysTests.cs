@@ -51,6 +51,7 @@ public sealed class AccessKeysTests
 
     /// <summary>Verifies that any text with each underscore doubled reads back as itself, with no access key.</summary>
     [Test]
+    [Category("Fuzz")]
     public void DoubledMarks_ReadAsWritten() =>
         Gen.String[Gen.Char["ab_ "], 0, LongestLabel].Sample(static text =>
         {

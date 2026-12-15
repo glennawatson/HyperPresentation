@@ -167,6 +167,7 @@ namespace HyperPresentation.Windowing.Tests;
 [FuzzedElsewhere(typeof(VulkanFrameResources), $"{VulkanFrame}; VulkanRenderBackendTests resizes frames to nothing and back.")]
 [FuzzedElsewhere(typeof(VulkanFrameTarget), $"{VulkanFrame}; VulkanDmabufFailureTests skips frames that do not fit.")]
 [FuzzedElsewhere(typeof(VulkanImage), $"{VulkanFrame}; VulkanCommandsTests copies between real images.")]
+[FuzzedElsewhere(typeof(VulkanLayer), $"{VulkanFrame}; VulkanFrameSequenceFuzzTests draws generated frames that fade and resize against the CPU backend.")]
 [FuzzedElsewhere(typeof(VulkanMemory), "Picks a memory type; VulkanGpuChoiceTests.FindType_TakesTheFirstFittingType and DmabufStandIns use it.")]
 [FuzzedElsewhere(typeof(VulkanPipelineParts), $"{VulkanFrame}; VulkanContextTests.DriverAcceptsThePipelines builds every pipeline.")]
 [FuzzedElsewhere(typeof(VulkanPipelineState), $"{VulkanFrame}; VulkanContextTests.DriverAcceptsThePipelines builds every pipeline.")]

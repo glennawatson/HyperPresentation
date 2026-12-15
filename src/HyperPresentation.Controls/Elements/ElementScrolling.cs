@@ -179,7 +179,9 @@ public static class ElementScrolling
         var row = host.Look.Metrics.RowHeight;
         var height = ListPainter.RowArea(host.Look, list.Bounds).Height;
         var top = list.SelectedIndex * (double)row;
-        list.Scroll = Math.Clamp(list.Scroll, top + row - height, top);
+
+        // A list shorter than a row cannot show all of it, so it shows the row's top.
+        list.Scroll = Math.Clamp(list.Scroll, Math.Min(top + row - height, top), top);
         list.Invalidate(false);
     }
 

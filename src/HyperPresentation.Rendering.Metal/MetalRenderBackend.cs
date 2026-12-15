@@ -118,6 +118,7 @@ public sealed class MetalRenderBackend : IRenderBackend
         }
 
         MetalDevice.ReleaseRetired(_retired);
+        _quads.EndLayer();
         _device.DrawFrame(_quads);
     }
 }

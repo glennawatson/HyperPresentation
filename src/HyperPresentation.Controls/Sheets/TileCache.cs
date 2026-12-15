@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Rendering;
 
@@ -72,7 +73,7 @@ public sealed class TileCache : IDisposable
     /// <param name="key">The key.</param>
     /// <param name="surface">The surface when found.</param>
     /// <returns><see langword="true"/> when found.</returns>
-    public bool TryGet(in TileKey key, out IRenderSurface surface)
+    public bool TryGet(in TileKey key, [MaybeNullWhen(false)] out IRenderSurface surface)
     {
         if (_entries.TryGetValue(key, out var node))
         {
@@ -82,7 +83,7 @@ public sealed class TileCache : IDisposable
             return true;
         }
 
-        surface = null!;
+        surface = null;
         return false;
     }
 
@@ -236,14 +237,8 @@ public sealed class TileCache : IDisposable
             Release(excess);
         }
 
-        while (CurrentBytes > BudgetBytes)
+        while (CurrentBytes > BudgetBytes && (Victim(_recency, newest) ?? Victim(_previews, newest) ?? StillListed(newest)) is { } victim)
         {
-            var victim = Victim(_recency, newest) ?? Victim(_previews, newest) ?? StillListed(newest);
-            if (victim is null)
-            {
-                return;
-            }
-
             _ = _entries.Remove(victim.Value.Key);
             Release(victim);
         }
@@ -253,7 +248,7 @@ public sealed class TileCache : IDisposable
     /// <param name="node">The node.</param>
     private void Release(LinkedListNode<CacheEntry> node)
     {
-        node.List!.Remove(node);
+        (node.Value.Key.IsPreview ? _previews : _recency).Remove(node);
         CurrentBytes -= node.Value.Surface.ByteSize;
         if (node.Value.Key.IsPreview)
         {

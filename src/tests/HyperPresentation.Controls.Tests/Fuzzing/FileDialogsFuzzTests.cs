@@ -33,6 +33,7 @@ public sealed class FileDialogsFuzzTests
     /// <summary>Verifies that <see cref="FileDialogPaths.EffectiveFilters"/> is empty only when given none, and otherwise always includes a catch-all filter.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task EffectiveFilters_AlwaysIncludesCatchAllWhenNonEmpty()
     {
         var cases = 0;
@@ -65,6 +66,7 @@ public sealed class FileDialogsFuzzTests
     /// <summary>Verifies that <see cref="FileDialogPaths.ApplySaveExtension"/> is idempotent and preserves existing extensions.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task ApplySaveExtension_IsIdempotentAndPreservesExistingExtensions()
     {
         var cases = 0;
@@ -90,6 +92,7 @@ public sealed class FileDialogsFuzzTests
     /// <summary>Verifies that an extension glob matches files with that extension regardless of letter case.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task MatchesFilter_IsCaseInsensitiveOnExtensions()
     {
         var cases = 0;

@@ -19,7 +19,7 @@ internal static class TitleReader
     internal static void Read(LayoutContext context, ViewPlan plan, LayoutStream json)
     {
         var start = json.Span;
-        if (context.ViewModel is null)
+        if (!context.HasViewModel)
         {
             context.Report(Diagnostics.NoViewModel, start, TitleKey);
             json.Skip();

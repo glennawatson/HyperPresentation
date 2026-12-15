@@ -44,31 +44,42 @@ internal static class PathReader
     internal static PathPlan? Resolve(LayoutContext context, string path, TextSpan span, bool followLast)
     {
         var steps = path.Split('.');
-        ITypeSymbol owner = context.ViewModel!;
-        var observable = string.Empty;
-        var owners = string.Empty;
-        ITypeSymbol? value = null;
-        ISymbol? last = null;
-        for (var i = 0; i < steps.Length; i++)
+        ITypeSymbol owner = context.Model;
+        if (Find(context, owner, steps[0], true) is not { } last)
         {
-            if (Find(context, owner, steps[i], i == 0) is not { } member)
+            return Missing(context, owner, steps[0], span);
+        }
+
+        var owners = string.Empty;
+        var observable = Step(context, owner, last, Source(last, 0), followLast || steps.Length > 1, out var value);
+        for (var i = 1; i < steps.Length; i++)
+        {
+            owner = value;
+            if (Find(context, owner, steps[i], false) is not { } member)
             {
-                context.Report(Diagnostics.MemberNotFound, span, steps[i], owner.ToDisplayString());
-                return null;
+                return Missing(context, owner, steps[i], span);
             }
 
             owners = observable;
             var step = Step(context, owner, member, Source(member, i), followLast || i < steps.Length - 1, out value);
-            observable = i == 0 ? step : $"{Then}<{Names.Type(owner)}, {Names.Type(value)}>({observable}, static o => {step}, default({Names.Type(value)})!)";
+            observable = $"{Then}<{Names.Type(owner)}, {Names.Type(value)}>({observable}, static o => {step}, default({Names.Type(value)})!)";
             last = member;
-            if (i < steps.Length - 1)
-            {
-                owner = value;
-            }
         }
 
-        var readOnce = steps.Length == 1 && ReadsOnce(context, last!, followLast);
-        return new(observable, value!, last!, owners, Names.Type(owner), readOnce);
+        var readOnce = steps.Length == 1 && ReadsOnce(context, last, followLast);
+        return new(observable, value, last, owners, Names.Type(owner), readOnce);
+    }
+
+    /// <summary>Reports a step that is no member of its owner.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="owner">The step's owner type.</param>
+    /// <param name="name">The step.</param>
+    /// <param name="span">The path's place in the file.</param>
+    /// <returns>No plan.</returns>
+    private static PathPlan? Missing(LayoutContext context, ITypeSymbol owner, string name, TextSpan span)
+    {
+        context.Report(Diagnostics.MemberNotFound, span, name, owner.ToDisplayString());
+        return null;
     }
 
     /// <summary>Finds a step's member: an instance member of its owner, or for the first step a static member of the view model.</summary>
@@ -106,7 +117,7 @@ internal static class PathReader
             return true;
         }
 
-        return (!followLast || context.Symbols.ObservedBy(ViewModelMembers.TypeOf(last)) is null) && !context.Symbols.Notifies(context.ViewModel!);
+        return (!followLast || context.Symbols.ObservedBy(ViewModelMembers.TypeOf(last)) is null) && !context.Symbols.Notifies(context.Model);
     }
 
     /// <summary>Writes the observable of one step from an object.</summary>

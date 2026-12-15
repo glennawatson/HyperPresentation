@@ -47,7 +47,7 @@ public sealed class Direct3DFramePass(Direct3DRenderBackend owner) : IFramePass
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void SetOpacity(double opacity) => owner.Quads.SetOpacity(opacity);
+    public void SetOpacity(double opacity) => owner.Quads.SetLayer(opacity, owner.Size);
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

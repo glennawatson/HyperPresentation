@@ -10,9 +10,10 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Windowing.Tests;
 
 /// <summary>
-/// Checks the quad batcher against a list of the clears and quads added, over any run of clips, opacities, clears, quads and frame
-/// starts: the runs, read in order, give back every clear and quad with its tile, sampler and clip; each quad has the six corners of
-/// its area with its colour faded by the opacity; and two runs next to each other never share a tile, sampler and clip.
+/// Checks the quad batcher against a list of the clears, quads and layers added, over any run of clips, opacities, layers, clears, quads
+/// and frame starts: the runs, read in order, give back every clear and quad with its tile, sampler and clip, and every layer's start and
+/// the quad that shows it at its opacity; each quad has the six corners of its area with its colour faded by the opacity; and two
+/// ordinary runs next to each other never share a tile, sampler and clip.
 /// </summary>
 public sealed class QuadBatcherFuzzTests
 {
@@ -22,8 +23,14 @@ public sealed class QuadBatcherFuzzTests
     /// <summary>The most steps in one run, past the first vertex array's size now and then.</summary>
     private const int MostSteps = 120;
 
-    /// <summary>The largest channel value.</summary>
-    private const int ChannelMax = 255;
+    /// <summary>The quads of a frame that grows the vertex array past its first size.</summary>
+    private const int ManyQuads = 700;
+
+    /// <summary>The width of the frame a layer is shown over.</summary>
+    private const int FrameWidth = 40;
+
+    /// <summary>The height of that frame.</summary>
+    private const int FrameHeight = 30;
 
     /// <summary>What a step does.</summary>
     private enum BatchAction
@@ -45,7 +52,16 @@ public sealed class QuadBatcherFuzzTests
 
         /// <summary>Starts a new frame.</summary>
         Reset = 5,
+
+        /// <summary>Ends the open layer and starts another, unless the opacity is 1.</summary>
+        Layer = 6,
+
+        /// <summary>Ends the open layer.</summary>
+        EndLayer = 7,
     }
+
+    /// <summary>Gets the frame a layer is shown over.</summary>
+    private static SurfaceSize Frame { get; } = new(FrameWidth, FrameHeight);
 
     /// <summary>Gets the tiles a quad may show, few so runs join.</summary>
     private static string?[] Tiles { get; } = [null, new('a', 1), new('b', 1)];
@@ -60,66 +76,31 @@ public sealed class QuadBatcherFuzzTests
         Gen.Frequency((FuzzCounts.Common, Gen.Double[-0.5, 1.5]), (FuzzCounts.Rare, Gen.OneOf(double.NaN, 0D, 1D, double.PositiveInfinity))),
         static (action, tile, smooth, area, argb, opacity) => new BatchStep(action, Tiles[tile], smooth, area, argb, opacity));
 
+    /// <summary>Gets runs of steps: short ones of any steps, and now and then long frames with no new frame between their quads.</summary>
+    private static Gen<BatchStep[]> Sequences { get; } = Gen.Frequency(
+        (FuzzCounts.Common, Steps.Array[0, MostSteps]),
+        (FuzzCounts.Rare, Steps.Where(static step => step.Action != BatchAction.Reset).Array[ManyQuads + MostSteps, ManyQuads + ManyQuads]));
+
     /// <summary>Verifies the batcher's runs and vertices match the model after any run of steps.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnySteps_GiveBackWhatWasAdded()
     {
         var checkedCases = 0;
-        Steps.Array[0, MostSteps].Sample(
+        Sequences.Sample(
             steps =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 var batcher = new QuadBatcher<string>();
-                var added = new List<Added>();
-                LayoutRect? clip = null;
-                var opacity = ChannelMax;
+                var model = new Model();
                 foreach (var step in steps)
                 {
                     Apply(batcher, step);
-                    switch (step.Action)
-                    {
-                        case BatchAction.Quad:
-                        {
-                            added.Add(new(false, step.Tile, step.Smooth, clip, step.Area, VertexColour(step.Argb, opacity)));
-                            break;
-                        }
-
-                        case BatchAction.Clear:
-                        {
-                            added.Add(new(true, null, false, null, default, step.Argb));
-                            break;
-                        }
-
-                        case BatchAction.Clip:
-                        {
-                            clip = step.Area;
-                            break;
-                        }
-
-                        case BatchAction.Unclip:
-                        {
-                            clip = null;
-                            break;
-                        }
-
-                        case BatchAction.Opacity:
-                        {
-                            opacity = double.IsNaN(step.Opacity) ? 0 : (int)Math.Round(Math.Clamp(step.Opacity, 0, 1) * ChannelMax);
-                            break;
-                        }
-
-                        default:
-                        {
-                            added.Clear();
-                            clip = null;
-                            opacity = ChannelMax;
-                            break;
-                        }
-                    }
+                    model.Apply(step);
                 }
 
-                return Matches(batcher, added);
+                return Matches(batcher, model.Entries);
             },
             iter: FuzzCounts.Iterations);
 
@@ -163,6 +144,18 @@ public sealed class QuadBatcherFuzzTests
                 break;
             }
 
+            case BatchAction.Layer:
+            {
+                batcher.SetLayer(step.Opacity, Frame);
+                break;
+            }
+
+            case BatchAction.EndLayer:
+            {
+                batcher.EndLayer();
+                break;
+            }
+
             default:
             {
                 batcher.Reset();
@@ -203,11 +196,11 @@ public sealed class QuadBatcherFuzzTests
     /// <returns><see langword="true"/> when the run holds what was added.</returns>
     private static bool Reads(in QuadBatch<string> batch, ReadOnlySpan<QuadVertex> vertices, List<Added> added, ref int next, ref int vertex)
     {
-        if (batch.IsClear)
+        if (batch.IsClear || batch.Layer == QuadLayer.Begin)
         {
-            var clear = batch.Count == 0 && next < added.Count && added[next] == new Added(true, null, false, null, default, batch.Color);
+            var marker = batch.Count == 0 && next < added.Count && added[next] == new Added(batch.IsClear, null, false, null, default, batch.Color) { Layer = batch.Layer };
             next++;
-            return clear;
+            return marker;
         }
 
         for (var quad = 0; quad < batch.Count / QuadVertices; quad++)
@@ -229,7 +222,8 @@ public sealed class QuadBatcherFuzzTests
     /// <param name="after">The later run.</param>
     /// <returns><see langword="true"/> when they share a tile, sampler and clip.</returns>
     private static bool Joinable(in QuadBatch<string> before, in QuadBatch<string> after) =>
-        ReferenceEquals(before.Tile, after.Tile) && before.Smooth == after.Smooth && before.Clip == after.Clip;
+        before.Layer == QuadLayer.None && after.Layer == QuadLayer.None
+        && ReferenceEquals(before.Tile, after.Tile) && before.Smooth == after.Smooth && before.Clip == after.Clip;
 
     /// <summary>Tells whether a run's quad is the one added.</summary>
     /// <param name="added">The quad added.</param>
@@ -247,20 +241,7 @@ public sealed class QuadBatcherFuzzTests
             new(left, top, 0, 0, added.Colour), new(right, top, 1, 0, added.Colour), new(left, bottom, 0, 1, added.Colour),
             new(right, top, 1, 0, added.Colour), new(right, bottom, 1, 1, added.Colour), new(left, bottom, 0, 1, added.Colour),
         ];
-        return !added.IsClear && ReferenceEquals(added.Tile, batch.Tile) && added.Smooth == batch.Smooth && added.Clip == batch.Clip && corners.SequenceEqual(expected);
-    }
-
-    /// <summary>Works out a quad's vertex colour the plain way: alpha scaled by the opacity, premultiplied, with red and blue swapped.</summary>
-    /// <param name="argb">The colour as 0xAARRGGBB.</param>
-    /// <param name="opacity">The opacity out of 255.</param>
-    /// <returns>The vertex colour.</returns>
-    private static uint VertexColour(uint argb, int opacity)
-    {
-        var alpha = (int)Math.Round((int)(argb >> 24) * opacity / (double)ChannelMax);
-        var red = (int)Math.Round((int)((argb >> 16) & ChannelMax) * alpha / (double)ChannelMax);
-        var green = (int)Math.Round((int)((argb >> 8) & ChannelMax) * alpha / (double)ChannelMax);
-        var blue = (int)Math.Round((int)(argb & ChannelMax) * alpha / (double)ChannelMax);
-        return ((uint)alpha << 24) | ((uint)blue << 16) | ((uint)green << 8) | (uint)red;
+        return !added.IsClear && added.Layer == batch.Layer && ReferenceEquals(added.Tile, batch.Tile) && added.Smooth == batch.Smooth && added.Clip == batch.Clip && corners.SequenceEqual(expected);
     }
 
     /// <summary>One step of a run.</summary>
@@ -279,5 +260,134 @@ public sealed class QuadBatcherFuzzTests
     /// <param name="Clip">The clip in force, or <see langword="null"/>.</param>
     /// <param name="Area">Where the quad goes.</param>
     /// <param name="Colour">The quad's vertex colour, or the clear's colour.</param>
-    private readonly record struct Added(bool IsClear, string? Tile, bool Smooth, LayoutRect? Clip, LayoutRect Area, uint Colour);
+    private readonly record struct Added(bool IsClear, string? Tile, bool Smooth, LayoutRect? Clip, LayoutRect Area, uint Colour)
+    {
+        /// <summary>Gets what the entry does to the layer.</summary>
+        public QuadLayer Layer { get; init; }
+    }
+
+    /// <summary>What the batcher should hold after the steps so far.</summary>
+    private sealed class Model
+    {
+        /// <summary>The largest channel value.</summary>
+        private const int ChannelMax = 255;
+
+        /// <summary>One in the low bit of every channel, so an alpha times it puts that alpha in all four.</summary>
+        private const uint EveryChannel = 0x01010101;
+
+        /// <summary>The clip in force.</summary>
+        private LayoutRect? _clip;
+
+        /// <summary>The opacity of the quads, out of 255.</summary>
+        private int _opacity = ChannelMax;
+
+        /// <summary>The opacity of the open layer out of 255, or <see langword="null"/> when none is open.</summary>
+        private int? _layer;
+
+        /// <summary>Gets what was added, in order.</summary>
+        public List<Added> Entries { get; } = [];
+
+        /// <summary>Takes one step.</summary>
+        /// <param name="step">The step.</param>
+        public void Apply(in BatchStep step)
+        {
+            switch (step.Action)
+            {
+                case BatchAction.Quad:
+                {
+                    Entries.Add(new(false, step.Tile, step.Smooth, _clip, step.Area, VertexColour(step.Argb, _opacity)));
+                    break;
+                }
+
+                case BatchAction.Clear:
+                {
+                    Entries.Add(new(true, null, false, null, default, step.Argb));
+                    break;
+                }
+
+                case BatchAction.Clip:
+                {
+                    _clip = step.Area;
+                    break;
+                }
+
+                case BatchAction.Unclip:
+                {
+                    _clip = null;
+                    break;
+                }
+
+                case BatchAction.Opacity:
+                {
+                    _opacity = OutOfMax(step.Opacity);
+                    break;
+                }
+
+                case BatchAction.Layer:
+                {
+                    Close();
+                    Open(step.Opacity);
+                    break;
+                }
+
+                case BatchAction.EndLayer:
+                {
+                    Close();
+                    break;
+                }
+
+                default:
+                {
+                    Entries.Clear();
+                    _clip = null;
+                    _opacity = ChannelMax;
+                    _layer = null;
+                    break;
+                }
+            }
+        }
+
+        /// <summary>Works out a quad's vertex colour the plain way: alpha scaled by the opacity, premultiplied, with red and blue swapped.</summary>
+        /// <param name="argb">The colour as 0xAARRGGBB.</param>
+        /// <param name="opacity">The opacity out of 255.</param>
+        /// <returns>The vertex colour.</returns>
+        private static uint VertexColour(uint argb, int opacity)
+        {
+            var alpha = (int)Math.Round((int)(argb >> 24) * opacity / (double)ChannelMax);
+            var red = (int)Math.Round((int)((argb >> 16) & ChannelMax) * alpha / (double)ChannelMax);
+            var green = (int)Math.Round((int)((argb >> 8) & ChannelMax) * alpha / (double)ChannelMax);
+            var blue = (int)Math.Round((int)(argb & ChannelMax) * alpha / (double)ChannelMax);
+            return ((uint)alpha << 24) | ((uint)blue << 16) | ((uint)green << 8) | (uint)red;
+        }
+
+        /// <summary>Works out an opacity out of 255 the plain way, taking a number that is not one as nothing.</summary>
+        /// <param name="opacity">The opacity.</param>
+        /// <returns>The opacity out of 255.</returns>
+        private static int OutOfMax(double opacity) => double.IsNaN(opacity) ? 0 : (int)Math.Round(Math.Clamp(opacity, 0, 1) * ChannelMax);
+
+        /// <summary>Opens a layer, unless it would count in full.</summary>
+        /// <param name="opacity">How much it counts.</param>
+        private void Open(double opacity)
+        {
+            if (opacity >= 1)
+            {
+                return;
+            }
+
+            _layer = OutOfMax(opacity);
+            Entries.Add(new(false, null, false, null, default, 0) { Layer = QuadLayer.Begin });
+        }
+
+        /// <summary>Ends the open layer with the quad that shows it: white at its opacity, over the whole frame.</summary>
+        private void Close()
+        {
+            if (_layer is not { } alpha)
+            {
+                return;
+            }
+
+            _layer = null;
+            Entries.Add(new(false, null, false, null, new(0, 0, Frame.Width, Frame.Height), (uint)alpha * EveryChannel) { Layer = QuadLayer.End });
+        }
+    }
 }

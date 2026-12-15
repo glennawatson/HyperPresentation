@@ -146,6 +146,7 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
         }
 
         ReleaseRetired();
+        _quads.EndLayer();
         UploadTiles();
         _pipeline.BeginFrame(_quads.Vertices);
         DrawBatches();
@@ -188,13 +189,29 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
         var context = _device.Context;
         void* boundView = null;
         void* boundSampler = null;
+        var target = _device.Target;
         LayoutRect? boundClip = null;
         foreach (ref readonly var batch in _quads.Batches)
         {
+            if (batch.Layer == QuadLayer.Begin)
+            {
+                // The layer of an earlier fade may still be bound to the shader, which Direct3D would unbind behind our back.
+                boundView = _pipeline.WhiteView;
+                Direct3DCalls.SetPixelTexture(context, boundView);
+                target = OpenLayer();
+                continue;
+            }
+
             if (batch.IsClear)
             {
-                Clear(batch.Color);
+                Clear(target, batch.Color);
                 continue;
+            }
+
+            if (batch.Layer == QuadLayer.End)
+            {
+                target = _device.Target;
+                Direct3DCalls.SetRenderTarget(context, target);
             }
 
             if (PixelClip.Changed(boundClip, batch.Clip))
@@ -203,7 +220,7 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
                 boundClip = batch.Clip;
             }
 
-            var view = batch.Tile is { } tile ? (void*)tile.View : _pipeline.WhiteView;
+            var view = ViewOf(batch);
             if (view != boundView)
             {
                 Direct3DCalls.SetPixelTexture(context, view);
@@ -232,13 +249,38 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
         Direct3DCalls.SetScissor(_device.Context, &scissor);
     }
 
-    /// <summary>Clears the frame to a colour.</summary>
+    /// <summary>Clears the frame or the layer to a colour.</summary>
+    /// <param name="target">The render target view being drawn into.</param>
     /// <param name="argb">The colour as 0xAARRGGBB.</param>
-    private void Clear(uint argb)
+    private void Clear(void* target, uint argb)
     {
         var color = stackalloc float[ClearColor.Channels];
         ClearColor.Fill(argb, new(color, ClearColor.Channels));
-        Direct3DCalls.ClearRenderTarget(_device.Context, _device.Target, color);
+        Direct3DCalls.ClearRenderTarget(_device.Context, target, color);
+    }
+
+    /// <summary>Starts drawing into the layer, which begins transparent.</summary>
+    /// <returns>The render target view of the layer.</returns>
+    private void* OpenLayer()
+    {
+        _device.EnsureLayer();
+        var target = _device.LayerTarget;
+        Direct3DCalls.SetRenderTarget(_device.Context, target);
+        Clear(target, 0);
+        return target;
+    }
+
+    /// <summary>Gets the view a run samples: the layer for the quad that closes it, the run's tile, or white for a fill.</summary>
+    /// <param name="batch">The run.</param>
+    /// <returns>The view.</returns>
+    private void* ViewOf(in QuadBatch<Direct3DTileSurface> batch)
+    {
+        if (batch.Layer == QuadLayer.End)
+        {
+            return _device.LayerView;
+        }
+
+        return batch.Tile is { } tile ? (void*)tile.View : _pipeline.WhiteView;
     }
 
     /// <summary>Releases the GPU objects of tiles that were disposed since the last frame.</summary>

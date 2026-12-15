@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -218,11 +217,6 @@ public sealed unsafe partial class X11Window : IPlatformWindow
     }
 
     /// <summary>Finalizes an instance of the <see cref="X11Window"/> class. A window that was never let go still closes its connection to the X server, which frees everything made on it.</summary>
-    /// <remarks>
-    /// Only the garbage collector runs this, for a window that was never disposed. Tests dispose every window and the analyzers forbid
-    /// forcing a collection, so no test can run it; <see cref="X11Display.Close"/> holds the work and is tested.
-    /// </remarks>
-    [ExcludeFromCodeCoverage]
     ~X11Window() => X11Display.Close(_display);
 
     /// <inheritdoc/>

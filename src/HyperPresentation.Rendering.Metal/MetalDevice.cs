@@ -90,8 +90,23 @@ public sealed unsafe class MetalDevice : IDisposable
     /// <summary>The texture frames go to when there is no layer.</summary>
     private IMTLTexture? _frameTexture;
 
+    /// <summary>The texture a fading layer is drawn into, made the first time a frame of this size fades.</summary>
+    private IMTLTexture? _fadeTexture;
+
     /// <summary>The number of vertices the vertex buffer holds.</summary>
     private int _vertexCapacity;
+
+    /// <summary>The render command encoder of the pass being encoded.</summary>
+    private nint _encoder;
+
+    /// <summary>The handle of the texture bound in the pass, or 0.</summary>
+    private nint _boundTexture;
+
+    /// <summary>The handle of the sampler bound in the pass, or 0.</summary>
+    private nint _boundSampler;
+
+    /// <summary>The clip the scissor of the pass is set to, or <see langword="null"/> for the whole target.</summary>
+    private LayoutRect? _boundClip;
 
     /// <summary>Initializes a new instance of the <see cref="MetalDevice"/> class, with none of its objects made yet.</summary>
     /// <param name="layer">The CAMetalLayer, or <see langword="null"/> to draw into a texture.</param>
@@ -179,7 +194,14 @@ public sealed unsafe class MetalDevice : IDisposable
     public static IMTLRenderPipelineState Made(IMTLRenderPipelineState? pipeline) =>
         pipeline ?? throw new InvalidOperationException("Metal rejected the compositor pipeline.");
 
-    /// <summary>Gets the clear colour of the first run, as Metal takes it, from a colour in 0xAARRGGBB.</summary>
+    /// <summary>Checks that Metal made a texture to draw a fading layer into.</summary>
+    /// <param name="texture">The texture, or <see langword="null"/> when Metal made none.</param>
+    /// <returns>The texture.</returns>
+    /// <exception cref="InvalidOperationException">Metal made no texture.</exception>
+    public static IMTLTexture MadeLayer(IMTLTexture? texture) =>
+        texture ?? throw new InvalidOperationException("Metal made no texture to draw a fading layer into.");
+
+    /// <summary>Gets the clear colour of a run, as Metal takes it, from a colour in 0xAARRGGBB.</summary>
     /// <param name="argb">The colour.</param>
     /// <returns>The premultiplied colour with each channel from 0 to 1.</returns>
     public static MTLClearColor ClearColorOf(uint argb)
@@ -195,6 +217,7 @@ public sealed unsafe class MetalDevice : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        _fadeTexture?.Dispose();
         _frameTexture?.Dispose();
         _vertices?.Dispose();
         _white?.Dispose();
@@ -217,6 +240,8 @@ public sealed unsafe class MetalDevice : IDisposable
         Height = height;
         _frameTexture?.Dispose();
         _frameTexture = null;
+        _fadeTexture?.Dispose();
+        _fadeTexture = null;
         if (width <= 0 || height <= 0)
         {
             return;
@@ -251,11 +276,9 @@ public sealed unsafe class MetalDevice : IDisposable
 
             UploadTiles(quads.Batches);
             UploadVertices(quads.Vertices);
-            DescribePass(target, quads.Batches);
-            var commands = NativeMethods.Send(_queue!.Handle, Selectors.CommandBuffer);
-            var encoder = NativeMethods.Send(commands, Selectors.RenderCommandEncoder, _pass.Handle);
-            Encode(encoder, quads.Batches);
-            NativeMethods.SendVoid(encoder, Selectors.EndEncoding);
+            ArgumentNullException.ThrowIfNull(_queue);
+            var commands = NativeMethods.Send(_queue.Handle, Selectors.CommandBuffer);
+            Encode(commands, target, quads.Batches);
             if (drawable != 0)
             {
                 NativeMethods.SendVoid(commands, Selectors.PresentDrawable, drawable);
@@ -283,10 +306,13 @@ public sealed unsafe class MetalDevice : IDisposable
         try
         {
             // Waiting on an empty command buffer waits for the frame before it, because the queue runs its buffers in order.
-            using var commands = _queue!.CommandBuffer()!;
+            ArgumentNullException.ThrowIfNull(_queue);
+            using var commands = _queue.CommandBuffer();
+            ArgumentNullException.ThrowIfNull(commands);
             if (_frameTexture.StorageMode == MTLStorageMode.Managed)
             {
-                using var blit = commands.BlitCommandEncoder!;
+                using var blit = commands.BlitCommandEncoder;
+                ArgumentNullException.ThrowIfNull(blit);
                 blit.Synchronize(_frameTexture);
                 blit.EndEncoding();
             }
@@ -344,21 +370,86 @@ public sealed unsafe class MetalDevice : IDisposable
         return device.CreateTexture(descriptor);
     }
 
-    /// <summary>Points the render pass at the frame's target and says whether it starts from a clear.</summary>
+    /// <summary>
+    /// Starts a render pass on a target and binds what every run shares. A pass starts with no texture or sampler bound and the scissor
+    /// over the whole target.
+    /// </summary>
+    /// <param name="commands">The command buffer.</param>
     /// <param name="target">The handle of the texture drawn into.</param>
-    /// <param name="batches">The runs of the frame.</param>
-    private void DescribePass(nint target, ReadOnlySpan<QuadBatch<MetalTileSurface>> batches)
+    /// <param name="clear">The colour the pass starts from, as 0xAARRGGBB, or <see langword="null"/> to keep what the target holds.</param>
+    private void StartPass(nint commands, nint target, uint? clear)
     {
         // The target is a raw handle the frame was handed: setting it through the bindings would make a managed object for it.
         NativeMethods.SendVoid(_attachment.Handle, Selectors.SetTexture, target);
-        if (batches.IsEmpty || !batches[0].IsClear)
+        _attachment.LoadAction = clear is null ? MTLLoadAction.Load : MTLLoadAction.Clear;
+        if (clear is { } argb)
         {
-            _attachment.LoadAction = MTLLoadAction.Load;
-            return;
+            _attachment.ClearColor = ClearColorOf(argb);
         }
 
-        _attachment.LoadAction = MTLLoadAction.Clear;
-        _attachment.ClearColor = ClearColorOf(batches[0].Color);
+        var encoder = NativeMethods.Send(commands, Selectors.RenderCommandEncoder, _pass.Handle);
+        var scale = stackalloc float[FrameConstantsFloats];
+        scale[0] = ClipSpan / Width;
+        scale[1] = ClipSpan / Height;
+        NativeMethods.SendVoid(encoder, Selectors.SetRenderPipelineState, HandleOf(_pipeline));
+        NativeMethods.SendVertexBuffer(encoder, Selectors.SetVertexBuffer, HandleOf(_vertices), 0, 0);
+        NativeMethods.SendVertexBytes(encoder, Selectors.SetVertexBytes, scale, FrameConstantsFloats * sizeof(float), FrameConstantsIndex);
+        _encoder = encoder;
+        _boundTexture = 0;
+        _boundSampler = 0;
+        _boundClip = null;
+    }
+
+    /// <summary>Ends the pass being encoded and starts the next one, on another target or from a clear.</summary>
+    /// <param name="commands">The command buffer.</param>
+    /// <param name="target">The handle of the texture drawn into next.</param>
+    /// <param name="clear">The colour the next pass starts from, or <see langword="null"/> to keep what the target holds.</param>
+    private void NextPass(nint commands, nint target, uint? clear)
+    {
+        NativeMethods.SendVoid(_encoder, Selectors.EndEncoding);
+        StartPass(commands, target, clear);
+    }
+
+    /// <summary>
+    /// Encodes every run in order. A pass can only clear as it starts, so a clear ends the pass and starts another, and a fading layer
+    /// is drawn in a pass of its own before the frame is taken up again.
+    /// </summary>
+    /// <param name="commands">The command buffer.</param>
+    /// <param name="target">The handle of the frame's texture.</param>
+    /// <param name="batches">The runs of the frame.</param>
+    private void Encode(nint commands, nint target, ReadOnlySpan<QuadBatch<MetalTileSurface>> batches)
+    {
+        // A frame that starts with a clear draws it as its first pass starts.
+        var clears = !batches.IsEmpty && batches[0].IsClear;
+        StartPass(commands, target, clears ? batches[0].Color : null);
+        var current = target;
+        for (var i = clears ? 1 : 0; i < batches.Length; i++)
+        {
+            ref readonly var batch = ref batches[i];
+            if (batch.Layer == QuadLayer.Begin)
+            {
+                _fadeTexture ??= MadeLayer(CreateTexture(_device, Width, Height, renderTarget: true));
+                current = HandleOf(_fadeTexture);
+                NextPass(commands, current, 0U);
+                continue;
+            }
+
+            if (batch.IsClear)
+            {
+                NextPass(commands, current, batch.Color);
+                continue;
+            }
+
+            if (batch.Layer == QuadLayer.End)
+            {
+                current = target;
+                NextPass(commands, current, null);
+            }
+
+            DrawRun(batch);
+        }
+
+        NativeMethods.SendVoid(_encoder, Selectors.EndEncoding);
     }
 
     /// <summary>Makes the queue, the pipeline, the samplers, the white texture and the vertex buffer, and points the layer at the GPU.</summary>
@@ -434,53 +525,43 @@ public sealed unsafe class MetalDevice : IDisposable
         NativeMethods.SendScissor(encoder, Selectors.SetScissorRect, new((nuint)pixels.Left, (nuint)pixels.Top, (nuint)pixels.Width, (nuint)pixels.Height));
     }
 
-    /// <summary>Encodes every run in order, changing the texture and sampler only when a run needs a different one.</summary>
-    /// <param name="encoder">The render command encoder.</param>
-    /// <param name="batches">The runs of the frame.</param>
-    private void Encode(nint encoder, ReadOnlySpan<QuadBatch<MetalTileSurface>> batches)
+    /// <summary>Draws one run, changing the scissor, texture and sampler only when it needs different ones.</summary>
+    /// <param name="batch">The run.</param>
+    private void DrawRun(in QuadBatch<MetalTileSurface> batch)
     {
-        var scale = stackalloc float[FrameConstantsFloats];
-        scale[0] = ClipSpan / Width;
-        scale[1] = ClipSpan / Height;
-        NativeMethods.SendVoid(encoder, Selectors.SetRenderPipelineState, HandleOf(_pipeline));
-        NativeMethods.SendVertexBuffer(encoder, Selectors.SetVertexBuffer, HandleOf(_vertices), 0, 0);
-        NativeMethods.SendVertexBytes(encoder, Selectors.SetVertexBytes, scale, FrameConstantsFloats * sizeof(float), FrameConstantsIndex);
-        var white = HandleOf(_white);
-        var linear = HandleOf(_linear);
-        var nearest = HandleOf(_nearest);
-        nint boundTexture = 0;
-        nint boundSampler = 0;
-        LayoutRect? boundClip = null;
-        foreach (ref readonly var batch in batches)
+        if (PixelClip.Changed(_boundClip, batch.Clip))
         {
-            if (batch.IsClear)
-            {
-                // The pass starts from the clear, so there is nothing to draw for it.
-                continue;
-            }
-
-            // A pass starts with the scissor over the whole target, so it is only set when a run's clip differs from the last.
-            if (PixelClip.Changed(boundClip, batch.Clip))
-            {
-                SetScissor(encoder, batch.Clip);
-                boundClip = batch.Clip;
-            }
-
-            var texture = batch.Tile?.Texture is { } tileTexture ? (nint)tileTexture.Handle : white;
-            if (texture != boundTexture)
-            {
-                NativeMethods.SendVoidAtIndex(encoder, Selectors.SetFragmentTexture, texture, 0);
-                boundTexture = texture;
-            }
-
-            var sampler = batch.Smooth ? linear : nearest;
-            if (sampler != boundSampler)
-            {
-                NativeMethods.SendVoidAtIndex(encoder, Selectors.SetFragmentSamplerState, sampler, 0);
-                boundSampler = sampler;
-            }
-
-            NativeMethods.SendDraw(encoder, Selectors.DrawPrimitives, (nuint)MTLPrimitiveType.Triangle, (nuint)batch.First, (nuint)batch.Count);
+            SetScissor(_encoder, batch.Clip);
+            _boundClip = batch.Clip;
         }
+
+        var texture = TextureOf(batch);
+        if (texture != _boundTexture)
+        {
+            NativeMethods.SendVoidAtIndex(_encoder, Selectors.SetFragmentTexture, texture, 0);
+            _boundTexture = texture;
+        }
+
+        var sampler = HandleOf(batch.Smooth ? _linear : _nearest);
+        if (sampler != _boundSampler)
+        {
+            NativeMethods.SendVoidAtIndex(_encoder, Selectors.SetFragmentSamplerState, sampler, 0);
+            _boundSampler = sampler;
+        }
+
+        NativeMethods.SendDraw(_encoder, Selectors.DrawPrimitives, (nuint)MTLPrimitiveType.Triangle, (nuint)batch.First, (nuint)batch.Count);
+    }
+
+    /// <summary>Gets the texture a run samples: the layer for the quad that closes it, the run's tile, or white for a fill.</summary>
+    /// <param name="batch">The run.</param>
+    /// <returns>The handle of the texture.</returns>
+    private nint TextureOf(in QuadBatch<MetalTileSurface> batch)
+    {
+        if (batch.Layer == QuadLayer.End)
+        {
+            return HandleOf(_fadeTexture);
+        }
+
+        return batch.Tile?.Texture is { } texture ? (nint)texture.Handle : HandleOf(_white);
     }
 }

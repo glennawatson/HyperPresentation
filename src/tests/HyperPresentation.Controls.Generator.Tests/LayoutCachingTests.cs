@@ -70,13 +70,13 @@ public sealed class LayoutCachingTests
         LayoutView[] catalog = [LayoutCatalog.Read(file)!];
         var broken = new LayoutFile("/project/Views/Broken.ui.json", """{ "class": "Sample.Broken", "root": { "type": "Nowhere" } }""");
 
-        var first = LayoutReader.Read(file, symbols, catalog);
-        var second = LayoutReader.Read(file, symbols, catalog);
-        var failed = LayoutReader.Read(broken, symbols, catalog);
+        var first = LayoutReader.Read(file, symbols, catalog, string.Empty);
+        var second = LayoutReader.Read(file, symbols, catalog, string.Empty);
+        var failed = LayoutReader.Read(broken, symbols, catalog, string.Empty);
 
         await Assert.That(first).IsEqualTo(second);
         await Assert.That(first!.GetHashCode()).IsEqualTo(second!.GetHashCode());
-        await Assert.That(failed).IsEqualTo(LayoutReader.Read(broken, symbols, catalog));
+        await Assert.That(failed).IsEqualTo(LayoutReader.Read(broken, symbols, catalog, string.Empty));
         await Assert.That(failed).IsNotEqualTo(first);
         await Assert.That(first).IsNotNull();
         await Assert.That(failed).IsNull();

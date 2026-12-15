@@ -2,6 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Collections.Concurrent;
+using System.Runtime.ExceptionServices;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Testing;
@@ -729,6 +731,7 @@ public sealed class RenderSchedulerTests
     public async Task Preparation_ReadyAsItsWorkEnds_QueuesNothing(bool stopScheduler)
     {
         using var source = new ScriptedSource(Sheets);
+        using var barrier = new ScriptedSource(Sheets);
         var gate = new Signal<RxVoid>();
         source.Preparing = _ => gate;
         using var cancelled = new CancellationTokenSource();
@@ -736,6 +739,7 @@ public sealed class RenderSchedulerTests
         var client = new RenderClient();
         _ = scheduler.Request(Ask(source, client, 0, RenderPriority.Visible) with { CancellationToken = cancelled.Token });
         await Condition.MetAsync(() => source.Prepares == 1);
+        _ = await RenderThread.MovedOnAsync(scheduler, barrier);
         var token = stopScheduler ? scheduler.ShutdownToken : cancelled.Token;
 
         // Registered after the scheduler's own, so it runs before them.
@@ -784,6 +788,86 @@ public sealed class RenderSchedulerTests
         await Assert.That(source.Renders).IsEqualTo(1);
     }
 
+    /// <summary>Verifies that a page that is never ready at once is drawn after it says it is ready, without being prepared again.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Preparation_NeverReadyAtOnce_DrawsTheTileOnceReady()
+    {
+        using var source = new ScriptedSource(Sheets);
+        var gates = new ConcurrentQueue<ReplaySignal<RxVoid>>();
+
+        // Each time the page is asked for, it is ready only later, as a source that always reads asynchronously would say.
+        source.Preparing = _ =>
+        {
+            var gate = new ReplaySignal<RxVoid>();
+            gates.Enqueue(gate);
+            return gate;
+        };
+        using var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var client = new RenderClient();
+
+        _ = scheduler.Request(Ask(source, client, 0, RenderPriority.Visible));
+        _ = await Condition.MetAsync(() => !gates.IsEmpty);
+        var renderedEarly = await Condition.HeldWithinAsync(() => source.Renders > 0, QuietBeats);
+        _ = gates.TryPeek(out var first);
+        first!.OnNext(RxVoid.Default);
+        first.OnCompleted();
+        var tiles = await TakeAsync(scheduler, 1);
+
+        await Assert.That(renderedEarly).IsFalse();
+        await Assert.That(tiles.Length).IsEqualTo(1);
+        await Assert.That(source.Prepares).IsEqualTo(1);
+    }
+
+    /// <summary>Verifies that a preparation that ends without ever saying the page is ready loses its tile, so the scheduler comes to rest.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Preparation_EndingWithoutBeingReady_LosesTheTile()
+    {
+        using var source = new ScriptedSource(Sheets);
+        source.Preparing = static _ => Signal.Empty<RxVoid>();
+        using var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var client = new RenderClient();
+
+        _ = scheduler.Request(Ask(source, client, 0, RenderPriority.Visible));
+        var idle = await Condition.MetAsync(() => scheduler.IsIdle && source.Prepares == 1);
+
+        await Assert.That(idle).IsTrue();
+        await Assert.That(source.Renders).IsEqualTo(0);
+    }
+
+    /// <summary>
+    /// Verifies that a preparation that fails for a request another client has since replaced leaves the newer request, even
+    /// when a render thread has already taken it.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Preparation_FailingForAReplacedRequest_LeavesTheNewerOne()
+    {
+        using var source = new ScriptedSource(Sheets);
+        ReplaySignal<RxVoid>[] gates = [new(), new()];
+        var first = gates[0];
+        var second = gates[1];
+        source.Preparing = _ => gates[source.Prepares - 1];
+        using var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var replaced = new RenderClient();
+        var replacing = new RenderClient();
+
+        _ = scheduler.Request(Ask(source, replaced, 0, RenderPriority.Visible));
+        _ = await Condition.MetAsync(() => source.Prepares == 1);
+        var newer = Ask(source, replacing, 0, RenderPriority.Visible);
+        _ = scheduler.Request(newer);
+        _ = await Condition.MetAsync(() => source.Prepares == ColumnTwo);
+        first.OnError(new InvalidOperationException("The page could not be read for the first request."));
+        var kept = scheduler.IsPending(newer.Key);
+        second.OnNext(RxVoid.Default);
+        second.OnCompleted();
+        var tiles = await TakeAsync(scheduler, 1);
+
+        await Assert.That(kept).IsTrue();
+        await Assert.That(tiles.Length).IsEqualTo(1);
+    }
+
     /// <summary>Verifies that a page that fails to prepare loses its tile, whether it fails at once or after waiting.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -820,10 +904,12 @@ public sealed class RenderSchedulerTests
         _ = scheduler.Request(Ask(healthy, client, 0, RenderPriority.Visible));
         var tiles = await TakeAsync(scheduler, 1);
         var reported = await Condition.MetAsync(() => Array.Exists(logger.Entries, static entry => entry is { Level: LogLevel.Error, Exception: MemoryShortageException }));
+        var idle = await Condition.MetAsync(() => scheduler.IsIdle);
 
         await Assert.That(tiles.Length).IsEqualTo(1);
         await Assert.That(broken.Renders).IsEqualTo(0);
         await Assert.That(reported).IsTrue();
+        await Assert.That(idle).IsTrue();
     }
 
     /// <summary>Verifies that a request cancelled while its page is preparing is dropped.</summary>
@@ -906,6 +992,7 @@ public sealed class RenderSchedulerTests
     public async Task Preparation_OfADroppedTile_QueuesNothing()
     {
         using var source = new ScriptedSource(Sheets);
+        using var barrier = new ScriptedSource(Sheets);
         var gate = new Signal<RxVoid>();
         source.Preparing = _ => gate;
         using var scheduler = new RenderScheduler(new CpuSurfaceFactory());
@@ -913,13 +1000,15 @@ public sealed class RenderSchedulerTests
 
         _ = scheduler.Request(Ask(source, client, 0, RenderPriority.Visible));
         await Condition.MetAsync(() => source.Prepares == 1);
+        _ = await RenderThread.MovedOnAsync(scheduler, barrier);
         scheduler.Invalidate(source.Id);
         gate.OnNext(RxVoid.Default);
         gate.OnCompleted();
         var rendered = await Condition.HeldWithinAsync(() => source.Renders > 0, QuietBeats);
+        var pending = scheduler.IsPending(Ask(source, client, 0, RenderPriority.Visible).Key);
 
         await Assert.That(rendered).IsFalse();
-        await Assert.That(scheduler.IsIdle).IsTrue();
+        await Assert.That(pending).IsFalse();
     }
 
     /// <summary>Verifies that several render threads share the work, each tile rendering once.</summary>
@@ -939,6 +1028,45 @@ public sealed class RenderSchedulerTests
 
         await Assert.That(tiles.Select(static tile => tile.Key.Column).Distinct().Count()).IsEqualTo(ManyTiles);
         await Assert.That(source.Renders).IsEqualTo(ManyTiles);
+    }
+
+    /// <summary>
+    /// Verifies that a waiting render thread stops without an exception. Building one takes a lock the whole process shares, so
+    /// many schedulers closing at once would hold up every other thread that raises an error, for seconds.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Dispose_StopsAWaitingThreadWithoutAnException()
+    {
+        using var source = new ScriptedSource(Sheets);
+        Thread[] renderThread = [Thread.CurrentThread];
+        source.WhenRendering = _ => renderThread[0] = Thread.CurrentThread;
+        var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var client = new RenderClient();
+        _ = scheduler.Request(Ask(source, client, 0, RenderPriority.Visible));
+        _ = await TakeAsync(scheduler, 1);
+        var thread = renderThread[0];
+        var waiting = await Condition.MetAsync(() => (thread.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0);
+        var raised = new ConcurrentQueue<Exception>();
+
+        EventHandler<FirstChanceExceptionEventArgs> record = (_, args) =>
+        {
+            if (Thread.CurrentThread != thread)
+            {
+                return;
+            }
+
+            raised.Enqueue(args.Exception);
+        };
+
+        AppDomain.CurrentDomain.FirstChanceException += record;
+        scheduler.Dispose();
+        var ended = await Condition.MetAsync(() => !thread.IsAlive);
+        AppDomain.CurrentDomain.FirstChanceException -= record;
+
+        await Assert.That(waiting).IsTrue();
+        await Assert.That(ended).IsTrue();
+        await Assert.That(raised).IsEmpty();
     }
 
     /// <summary>Verifies that disposing releases the finished tiles nobody took, and the scheduler stops work.</summary>

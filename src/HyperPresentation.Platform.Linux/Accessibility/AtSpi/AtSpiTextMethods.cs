@@ -78,7 +78,7 @@ public static class AtSpiTextMethods
         ["GetCharacterExtents"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyExtentsAfterOffsets(call, ref reader, CharacterOffsets),
         ["GetRangeExtents"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyExtentsAfterOffsets(call, ref reader, RangeOffsets),
         ["GetOffsetAtPoint"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyInt32(0),
-        ["GetNSelections"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyInt32(HasSelection(call) ? 1 : 0),
+        ["GetNSelections"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyInt32(HasSelection(call.Node) ? 1 : 0),
         ["GetSelection"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplySelection(call, reader.ReadInt32()),
         ["AddSelection"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyBool(false),
         ["RemoveSelection"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyBool(false),
@@ -102,6 +102,11 @@ public static class AtSpiTextMethods
     /// <returns>The text, or an empty string for an element without text.</returns>
     public static string ValueOf(AccessibleNode node) => node.Text?.Value ?? string.Empty;
 
+    /// <summary>Checks whether any text is selected.</summary>
+    /// <param name="node">The element.</param>
+    /// <returns>Whether a selection exists.</returns>
+    internal static bool HasSelection(AccessibleNode node) => node.Text is { SelectionStart: >= 0 } text && text.SelectionEnd > text.SelectionStart;
+
     /// <summary>Maps an old style boundary type to a size of stretch.</summary>
     /// <param name="boundary">The boundary type.</param>
     /// <returns>The granularity.</returns>
@@ -124,11 +129,6 @@ public static class AtSpiTextMethods
         GranularityParagraph => TextGranularity.Paragraph,
         _ => TextGranularity.Character,
     };
-
-    /// <summary>Checks whether any text is selected.</summary>
-    /// <param name="call">The request.</param>
-    /// <returns>Whether a selection exists.</returns>
-    private static bool HasSelection(in AtSpiCall call) => call.Node.Text is { SelectionStart: >= 0 } text && text.SelectionEnd > text.SelectionStart;
 
     /// <summary>Replies with part of the text.</summary>
     /// <param name="call">The request.</param>
@@ -205,15 +205,15 @@ public static class AtSpiTextMethods
     /// <param name="index">The selection's index; only the first exists.</param>
     private static void ReplySelection(in AtSpiCall call, int index)
     {
-        if (index != 0 || !HasSelection(call))
+        if (index != 0 || call.Node.Text is not { } text || !HasSelection(call.Node))
         {
             call.Request.ReplyError("org.freedesktop.DBus.Error.InvalidArgs", "There is no such selection.");
             return;
         }
 
         using var writer = call.Request.CreateReplyWriter("ii");
-        writer.WriteInt32(call.Node.Text!.SelectionStart);
-        writer.WriteInt32(call.Node.Text.SelectionEnd);
+        writer.WriteInt32(text.SelectionStart);
+        writer.WriteInt32(text.SelectionEnd);
         call.Request.Reply(writer.CreateMessage());
     }
 

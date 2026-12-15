@@ -182,7 +182,7 @@ public static class SequenceContext
     private static bool Finish(LayoutEngine run, in MatchedRule rule, Span<int> positions, out int next)
     {
         var table = run.Table;
-        for (var r = 0; r < rule.RecordCount; r++)
+        for (var r = 0; r < rule.RecordCount && run.TakeRecord(); r++)
         {
             var record = rule.Records + (r * RecordBytes);
             var sequence = FontBytes.U16(table, record);

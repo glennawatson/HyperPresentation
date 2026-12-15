@@ -71,6 +71,7 @@ public sealed class ImagePixelsFuzzTests
     /// <summary>Verifies that a PNG of any small image decodes to its size and to each pixel's colour multiplied by its alpha, in BGRA order.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Decode_GivesThePremultipliedPixelsAnEncodingHolds()
     {
         var checkedCases = 0;
@@ -95,6 +96,7 @@ public sealed class ImagePixelsFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Decode_AnyBytes_GivesACompleteImageOrRefusesThem()
     {
         var checkedCases = 0;
@@ -123,6 +125,7 @@ public sealed class ImagePixelsFuzzTests
     /// <summary>Verifies that a decoded image converts to each pixel's colour multiplied by its alpha, in BGRA order.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task FromDecoded_GivesThePremultipliedPixels()
     {
         var checkedCases = 0;
@@ -141,16 +144,22 @@ public sealed class ImagePixelsFuzzTests
     /// <summary>Verifies that any bytes and any frame either decode to a complete frame or are refused as the codecs document.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task DecodeFrame_AnyBytes_GivesACompleteFrameOrRefusesThem()
     {
         var checkedCases = 0;
-        Gen.Select(Gen.Byte.Array[0, MostBytes], Gen.Int[-1, PixelBytes]).Sample(
-            (bytes, frame) =>
+        var damaged = from image in Images
+                      from cut in Gen.Frequency((FuzzCounts.Common, Gen.Const(int.MaxValue)), (FuzzCounts.Rare, Gen.Int[0, MostBytes]))
+                      select Damage(image, cut, []);
+        var encodings = Gen.Frequency((FuzzCounts.Common, damaged), (FuzzCounts.Rare, Gen.Byte.Array[0, MostBytes]));
+        Gen.Select(encodings, Gen.Int[-1, PixelBytes], Gen.Int[0, MostSide * MostSide]).Sample(
+            (bytes, frame, mostPixels) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 try
                 {
-                    return ImagePixels.DecodeFrame(bytes, frame, CancellationToken.None).IsComplete;
+                    return ImagePixels.DecodeFrame(bytes, frame, mostPixels, CancellationToken.None).IsComplete
+                        && ImagePixels.DecodeFrame(bytes, frame, CancellationToken.None).IsComplete;
                 }
                 catch (Exception exception) when (exception is NotSupportedException or InvalidDataException or ArgumentOutOfRangeException)
                 {
@@ -168,6 +177,7 @@ public sealed class ImagePixelsFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task RenderSvg_AnyDocument_GivesTheViewportOrRefusesIt()
     {
         var checkedCases = 0;
@@ -197,6 +207,7 @@ public sealed class ImagePixelsFuzzTests
     /// <param name="cancellationToken">Cancels the test.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task SaveAndLoad_RoundTripThroughFiles(CancellationToken cancellationToken)
     {
         var folder = Directory.CreateTempSubdirectory("hyperpresentation-images");

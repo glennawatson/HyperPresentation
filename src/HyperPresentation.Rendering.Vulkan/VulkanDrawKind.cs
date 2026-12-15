@@ -21,4 +21,10 @@ public enum VulkanDrawKind
 
     /// <summary>Lets what is drawn after it reach the whole frame again.</summary>
     Unclip = 4,
+
+    /// <summary>Starts drawing what follows into a transparent layer.</summary>
+    BeginLayer = 5,
+
+    /// <summary>Draws the layer over the frame, tinted white at the layer's alpha, and goes back to drawing into the frame.</summary>
+    EndLayer = 6,
 }

@@ -38,7 +38,7 @@ internal static class SignalReader
     {
         var start = json.Span;
         var name = Names.Camel(signal.Name);
-        if (context.ViewModel is null)
+        if (!context.HasViewModel)
         {
             context.Report(Diagnostics.NoViewModel, start, name);
             json.Skip();
@@ -291,12 +291,12 @@ internal static class SignalReader
         var bare = false;
         foreach (var symbol in ViewModelMembers.Named(context, name))
         {
-            if (symbol is IMethodSymbol { Parameters.Length: 1 } method && context.Symbols.Converts(reported.Type, method.Parameters[0].Type))
+            if (symbol is IMethodSymbol method && InstanceMethods.TakesByValue(method) && context.Symbols.Converts(reported.Type, method.Parameters[0].Type))
             {
                 return $"value => viewModel.{name}({reported.Code})";
             }
 
-            bare |= symbol is IMethodSymbol { Parameters.IsEmpty: true };
+            bare |= symbol is IMethodSymbol { Parameters.IsEmpty: true, IsGenericMethod: false };
             if (symbol is IPropertySymbol or IFieldSymbol && context.Symbols.ObserverOf(ViewModelMembers.TypeOf(symbol)) is { } observer && context.Symbols.Converts(reported.Type, observer))
             {
                 return $"value => viewModel.{name}.OnNext({reported.Code})";
@@ -313,7 +313,7 @@ internal static class SignalReader
     /// <param name="value">The type of the values handed on.</param>
     private static void Explain(LayoutContext context, WrittenValue target, IPropertySymbol signal, ITypeSymbol value)
     {
-        var model = context.ViewModel!.ToDisplayString();
+        var model = context.Model.ToDisplayString();
         using var members = ViewModelMembers.Named(context, target.Text).GetEnumerator();
         if (!members.MoveNext())
         {

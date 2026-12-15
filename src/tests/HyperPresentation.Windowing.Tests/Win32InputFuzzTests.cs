@@ -29,6 +29,7 @@ public sealed class Win32InputFuzzTests
     /// <summary>Verifies that any virtual key number reads as a key without failing.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyVirtualKey_ReadsAsAKey()
     {
         var checkedCases = 0;
@@ -46,6 +47,7 @@ public sealed class Win32InputFuzzTests
     /// <summary>Verifies that any key state word gives exactly the buttons whose bits are set, and no others.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyKeyState_GivesTheButtonsHeld()
     {
         var checkedCases = 0;

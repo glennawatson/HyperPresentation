@@ -69,7 +69,7 @@ public sealed unsafe class VulkanContext : IDisposable
         QueueFamily = selection.QueueFamily;
 
         // Set last: the trial export uses the handles above.
-        CanExportDmabuf = selection.CanExportDmabuf && VulkanDmabufChain.Shares(this);
+        CanExportDmabuf = VulkanDmabufChain.SharesWhenOffered(this, selection.CanExportDmabuf);
     }
 
     /// <summary>Gets the name of the GPU.</summary>
@@ -80,6 +80,9 @@ public sealed unsafe class VulkanContext : IDisposable
 
     /// <summary>Gets a value indicating whether the GPU can export an image as a dmabuf, which is how frames reach a Wayland compositor.</summary>
     public bool CanExportDmabuf { get; }
+
+    /// <summary>Gets a value indicating whether the device and instance have been destroyed.</summary>
+    public bool IsDisposed => Volatile.Read(ref _disposed) != 0;
 
     /// <summary>Gets a value indicating whether the context can present frames to a window through a swapchain.</summary>
     public bool CanPresent { get; private init; }

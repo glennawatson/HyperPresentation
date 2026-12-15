@@ -21,7 +21,8 @@ internal static class InstanceMethods
         {
             foreach (var member in current.GetMembers(name))
             {
-                if (member is IMethodSymbol { IsStatic: false, DeclaredAccessibility: Accessibility.Public, IsGenericMethod: false, Parameters.Length: 1 } found
+                if (member is IMethodSymbol { IsStatic: false, DeclaredAccessibility: Accessibility.Public } found
+                    && TakesByValue(found)
                     && context.Symbols.Converts(input, found.Parameters[0].Type))
                 {
                     return found;
@@ -31,4 +32,10 @@ internal static class InstanceMethods
 
         return null;
     }
+
+    /// <summary>Gets whether a method can be called by writing its name and one value: not generic, with one parameter that is not <c>ref</c> or <c>out</c>.</summary>
+    /// <param name="method">The method.</param>
+    /// <returns><see langword="true"/> when it can.</returns>
+    internal static bool TakesByValue(IMethodSymbol method) =>
+        !method.IsGenericMethod && method.Parameters.Length == 1 && method.Parameters[0].RefKind is not (RefKind.Ref or RefKind.Out);
 }

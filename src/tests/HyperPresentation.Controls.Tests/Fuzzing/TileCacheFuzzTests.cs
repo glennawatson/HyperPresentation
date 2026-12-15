@@ -50,6 +50,9 @@ public sealed class TileCacheFuzzTests
 
         /// <summary>Changes the budget.</summary>
         Budget = 6,
+
+        /// <summary>Looks every added tile up, so each one still cached counts as used.</summary>
+        GetEvery = 7,
     }
 
     /// <summary>Gets a tile key from a small set, previews among them.</summary>
@@ -71,6 +74,7 @@ public sealed class TileCacheFuzzTests
     /// <summary>Verifies the cache's promises after every step of any run.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnySteps_KeepTheCachesPromises()
     {
         var checkedCases = 0;
@@ -100,6 +104,7 @@ public sealed class TileCacheFuzzTests
     /// <summary>Verifies that keys are equal, and hash alike, exactly when every one of their parts is.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task TileKey_EqualityCountsEveryPart() =>
         await Assert.That(static () => Keys.Equality(static fields => fields
             .Compared(static (key, value) => key with { SourceId = value }, Gen.Int)
@@ -156,6 +161,11 @@ public sealed class TileCacheFuzzTests
             {
                 var found = cache.TryGet(step.Key, out var surface);
                 return found == before.Contains(step.Key) && (!found || ReferenceEquals(surface, latest[step.Key]));
+            }
+
+            case StepKind.GetEvery:
+            {
+                return latest.Keys.Count(key => cache.TryGet(key, out _)) == before.Count;
             }
 
             case StepKind.Clear:

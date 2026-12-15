@@ -22,6 +22,7 @@ public sealed class MetalDeviceTests
         {
             await Assert.That(static () => MetalDevice.Create(null, null)).Throws<InvalidOperationException>();
             await Assert.That(static () => MetalDevice.Made(null)).Throws<InvalidOperationException>();
+            await Assert.That(static () => MetalDevice.MadeLayer(null)).Throws<InvalidOperationException>();
         }
     }
 

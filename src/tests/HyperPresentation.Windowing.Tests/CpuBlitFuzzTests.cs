@@ -69,6 +69,7 @@ public sealed class CpuBlitFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task DrawNearest_AnySource_PicksThePixelsAPlainWalkPicks()
     {
         var checkedDraws = 0;
@@ -104,6 +105,7 @@ public sealed class CpuBlitFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task DrawSmooth_FlatSource_GivesItsColour()
     {
         var checkedDraws = 0;
@@ -139,6 +141,7 @@ public sealed class CpuBlitFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Draw_AnyClip_WritesOnlyInsideIt()
     {
         var checkedDraws = 0;

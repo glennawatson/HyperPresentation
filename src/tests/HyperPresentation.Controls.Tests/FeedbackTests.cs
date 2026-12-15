@@ -101,6 +101,24 @@ public sealed class FeedbackTests
         await Assert.That(host.Toast).IsNull();
     }
 
+    /// <summary>Verifies that a toast running out after the host is disposed is taken down without asking for a frame.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Toast_RunningOutAfterDispose_IsTakenDown()
+    {
+        using var frame = new CpuFrame(Width, Height);
+        var host = Host(frame, new Column());
+        var time = new SteppedTime();
+        host.Time = time;
+        host.ShowToast(SavedText, InfoKind.Success);
+        host.Dispose();
+        time.Advance(TimeSpan.FromMinutes(1));
+        var taken = host.ExpireToast();
+
+        await Assert.That(taken).IsTrue();
+        await Assert.That(host.Toast).IsNull();
+    }
+
     /// <summary>Verifies that a popover opens under its button with the keyboard, and Escape closes it, signals, and gives the keyboard back.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

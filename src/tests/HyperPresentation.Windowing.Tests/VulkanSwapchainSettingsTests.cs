@@ -63,6 +63,7 @@ public sealed class VulkanSwapchainSettingsTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task WriteWindowSurfaceInfo_MatchesTheVulkanLayout()
     {
         var checkedCases = 0;
@@ -132,6 +133,7 @@ public sealed class VulkanSwapchainSettingsTests
     /// <summary>Verifies any image limits a driver reports give a count within them, and any format list gives a format.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task AnyReport_GivesSettingsWithinIt()
     {
         await Assert.That(static () => Gen.Select(Gen.UInt, Gen.UInt).Sample(static (least, most) =>

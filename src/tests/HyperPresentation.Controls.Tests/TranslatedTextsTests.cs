@@ -71,6 +71,7 @@ public sealed class TranslatedTextsTests
     /// text in the last language.
     /// </summary>
     [Test]
+    [Category("Fuzz")]
     public void AnyList_EndsInTheLastLanguage() =>
         Gen.Select(Gen.String[Gen.Char["ab:"], 0, LongestText].Array[0, MostTexts], Gen.String[Gen.Char["xyz"], 1, LongestText].Array[0, MostChanges]).Sample(static (texts, changes) =>
         {

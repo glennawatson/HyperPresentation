@@ -88,19 +88,15 @@ public sealed class SheetLayout
     /// <param name="arrangement">How the sheets are set out.</param>
     public void Measure(ISheetSource? source, SheetArrangement arrangement)
     {
-        var count = source is null || source.IsDisposed ? 0 : Math.Max(0, source.SheetCount);
-        if (_sizes.Length < count)
+        var count = 0;
+        if (source is { IsDisposed: false })
         {
-            _sizes = new SheetSize[count];
-            _sheets = new LayoutRect[count];
-            _rowTops = new double[count];
-            _rowBottoms = new double[count];
-            _rowFirst = new int[count];
-        }
-
-        for (var i = 0; i < count; i++)
-        {
-            _sizes[i] = source!.SizeOf(i);
+            count = Math.Max(0, source.SheetCount);
+            Reserve(count);
+            for (var i = 0; i < count; i++)
+            {
+                _sizes[i] = source.SizeOf(i);
+            }
         }
 
         Count = count;
@@ -446,6 +442,22 @@ public sealed class SheetLayout
     /// <param name="row">The row.</param>
     /// <returns>The sheet.</returns>
     private int EndOf(int row) => row + 1 < RowCount ? _rowFirst[row + 1] : Count;
+
+    /// <summary>Makes room for a number of sheets, keeping the buffers when they are long enough.</summary>
+    /// <param name="count">The sheets.</param>
+    private void Reserve(int count)
+    {
+        if (_sizes.Length >= count)
+        {
+            return;
+        }
+
+        _sizes = new SheetSize[count];
+        _sheets = new LayoutRect[count];
+        _rowTops = new double[count];
+        _rowBottoms = new double[count];
+        _rowFirst = new int[count];
+    }
 
     /// <summary>Gets the row a sheet is in.</summary>
     /// <param name="sheet">The sheet.</param>

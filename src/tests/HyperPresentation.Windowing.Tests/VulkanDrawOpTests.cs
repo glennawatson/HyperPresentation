@@ -17,6 +17,7 @@ public sealed class VulkanDrawOpTests
     /// <summary>Verifies that every part of a draw step counts towards equality, and that equal steps hash alike.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Equality_CountsEveryPart()
     {
         var retired = new ConcurrentQueue<VulkanRetired>();

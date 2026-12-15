@@ -79,6 +79,7 @@ public sealed class RichLabelTests
 
     /// <summary>Checks text with no marks reads back as it is, and any text reads into no more characters than it had.</summary>
     [Test]
+    [Category("Fuzz")]
     public void AnyText_ReadsIntoNoMoreThanItHad() =>
         Gen.String[Gen.Char["ab *`[]()\\\n"], 0, LongestText].Sample(static text =>
         {
@@ -90,6 +91,7 @@ public sealed class RichLabelTests
 
     /// <summary>Checks any text wrapped to any width starts no word past the width unless the word is alone on its line.</summary>
     [Test]
+    [Category("Fuzz")]
     public void AnyWrap_KeepsWordsInsideTheWidth() =>
         Gen.Select(Gen.String[Gen.Char["abc **`\n"], 0, LongestText], Gen.Int[1, WidestSample]).Sample(static (text, width) =>
         {

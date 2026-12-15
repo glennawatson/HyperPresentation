@@ -261,6 +261,23 @@ public sealed class ElementRowsTests
         await Assert.That(above).IsEqualTo(-1);
     }
 
+    /// <summary>Verifies that showing the chosen row of a table too short for one row does not fail.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RowIntoView_TableShorterThanARow_DoesNotFail()
+    {
+        var table = Table();
+        var column = new Column();
+        column.Add(table);
+        using var driver = new ElementDriver(column);
+        ElementLayout.Arrange(driver.Host.Look, table, new(0, 0, TileSide * Near, Near));
+        table.ChooseRow(Near);
+
+        ElementRows.RowIntoView(driver.Host, table);
+
+        await Assert.That(table.RowViewState.Scroll).IsGreaterThanOrEqualTo(0);
+    }
+
     /// <summary>Verifies that a table whose rows are shorter than its columns still measures.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

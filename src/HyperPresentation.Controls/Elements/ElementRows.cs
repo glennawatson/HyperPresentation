@@ -402,7 +402,9 @@ public static class ElementRows
         var row = RowHeight(host.Look, view);
         var height = RowArea(host.Look, view).Height;
         var top = view.CurrentRow * row;
-        view.RowViewState.Scroll = Math.Clamp(Math.Clamp(view.RowViewState.Scroll, top + row - height, top), 0, MostScroll(host.Look, view));
+
+        // A view shorter than a row cannot show all of it, so it shows the row's top.
+        view.RowViewState.Scroll = Math.Clamp(Math.Clamp(view.RowViewState.Scroll, Math.Min(top + row - height, top), top), 0, MostScroll(host.Look, view));
         view.Invalidate(false);
     }
 

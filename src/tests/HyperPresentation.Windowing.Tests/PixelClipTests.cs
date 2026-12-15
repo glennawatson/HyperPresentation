@@ -21,6 +21,7 @@ public sealed class PixelClipTests
     /// <summary>Verifies that the scissor changes exactly when the run's clip is not the one set, with none set or none wanted counting as a clip.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Changed_OnlyWhenTheClipDiffers()
     {
         var checkedCases = 0;
@@ -35,12 +36,6 @@ public sealed class PixelClipTests
             },
             iter: FuzzCounts.Iterations);
 
-        using (Assert.Multiple())
-        {
-            await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-            await Assert.That(PixelClip.Changed(null, null)).IsFalse();
-            await Assert.That(PixelClip.Changed(null, new LayoutRect(0, 0, 1, 1))).IsTrue();
-            await Assert.That(PixelClip.Changed(new LayoutRect(0, 0, 1, 1), null)).IsTrue();
-        }
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 }

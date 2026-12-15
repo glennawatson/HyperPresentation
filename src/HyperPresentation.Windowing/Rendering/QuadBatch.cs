@@ -21,4 +21,7 @@ public readonly record struct QuadBatch<TTile>(bool IsClear, TTile? Tile, bool S
 {
     /// <summary>Gets the rectangle in frame pixels that the run is limited to, or <see langword="null"/> for the whole frame.</summary>
     public LayoutRect? Clip { get; init; }
+
+    /// <summary>Gets what the run does to the layer: nothing, open it, or close it by drawing it over the frame.</summary>
+    public QuadLayer Layer { get; init; }
 }

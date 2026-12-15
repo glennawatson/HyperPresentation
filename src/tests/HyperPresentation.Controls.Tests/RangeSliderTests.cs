@@ -96,6 +96,7 @@ public sealed class RangeSliderTests
 
     /// <summary>Checks any changes in any order keep the least, lower, upper and most values in order.</summary>
     [Test]
+    [Category("Fuzz")]
     public void AnyChanges_KeepTheEndsInOrder()
     {
         var change = Gen.Select(Gen.Bool, Gen.Double[-Most, Most + Most], static (upper, value) => new RangeChange(upper, value));

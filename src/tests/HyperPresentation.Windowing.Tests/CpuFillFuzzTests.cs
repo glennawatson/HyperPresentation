@@ -32,6 +32,7 @@ public sealed class CpuFillFuzzTests
     /// <summary>Verifies that a fill writes the premultiplied colour to every whole pixel and nothing else.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Fill_AnyRow_WritesTheColourToEveryWholePixel()
     {
         var checkedCases = 0;
@@ -57,6 +58,7 @@ public sealed class CpuFillFuzzTests
     /// <summary>Verifies that drawing a colour over any row blends each whole pixel as source over and leaves the ragged end alone.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Over_AnyRow_BlendsSourceOverEachWholePixel()
     {
         var checkedCases = 0;

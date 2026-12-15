@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace HyperPresentation.Controls.Binding;
 
@@ -12,5 +13,7 @@ namespace HyperPresentation.Controls.Binding;
 public sealed class LatestOwner<TOwner>
 {
     /// <summary>Gets or sets the object, or the type's default before the path gives one.</summary>
-    public TOwner Owner { get; set; } = default!;
+    [MaybeNull]
+    [AllowNull]
+    public TOwner Owner { get; set; }
 }

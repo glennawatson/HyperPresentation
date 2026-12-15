@@ -130,6 +130,9 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <summary>Whether Windows has a leave notification armed for this window.</summary>
     private bool _trackingLeave;
 
+    /// <summary>Whether a close was asked for while nothing followed the events, so it is still to be reported.</summary>
+    private bool _closeKept;
+
     /// <summary>Initializes a new instance of the <see cref="Win32Window"/> class.</summary>
     /// <param name="preference">What the settings ask for.</param>
     /// <param name="accessibility">The bridge that publishes this window to UI Automation.</param>
@@ -292,18 +295,22 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <inheritdoc/>
     public void SetFullScreen(bool on)
     {
-        if (on == _windowed.HasValue)
+        if (_windowed is not { } placement)
         {
+            if (on)
+            {
+                _windowed = Win32FullScreen.Enter((nint)_window);
+            }
+
             return;
         }
 
         if (on)
         {
-            _windowed = Win32FullScreen.Enter((nint)_window);
             return;
         }
 
-        Win32FullScreen.Leave((nint)_window, _windowed!.Value);
+        Win32FullScreen.Leave((nint)_window, placement);
         _windowed = null;
     }
 
@@ -370,6 +377,14 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <inheritdoc/>
     public void PumpEvents(int timeoutMilliseconds)
     {
+        // A close that arrived before anything could follow the window is reported now.
+        if (_closeKept && _events.HasObservers)
+        {
+            _closeKept = false;
+            _events.OnNext(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+            return;
+        }
+
         // A negative time waits without limit, which is what the same bits mean to Windows.
         if (timeoutMilliseconds != 0)
         {
@@ -418,7 +433,7 @@ public sealed unsafe class Win32Window : IPlatformWindow
         var target = NativeMethods.GetWindowLongPtr(window, UserDataSlot);
         return target == 0
             ? NativeMethods.DefWindowProc(window, message, primary, secondary)
-            : ((Win32Window)GCHandle.FromIntPtr(target).Target!).Handle(window, message, primary, secondary);
+            : GCHandle<Win32Window>.FromIntPtr(target).Target.Handle(window, message, primary, secondary);
     }
 
     /// <summary>Registers the window class. A class that already exists from an earlier window is reused.</summary>
@@ -480,10 +495,19 @@ public sealed unsafe class Win32Window : IPlatformWindow
         }
 
         Apply(window, windowEvent);
-        _events.OnNext(windowEvent);
+        Report(windowEvent);
 
         // A close request is for the app to answer, so the window is not destroyed here.
         return 0;
+    }
+
+    /// <summary>Reports a message's event, keeping a request to close that nothing follows yet.</summary>
+    /// <param name="windowEvent">The event.</param>
+    private void Report(in WindowEvent windowEvent)
+    {
+        // Windows can send a close while the window is still opening, and a lost one leaves the window open for good.
+        _closeKept |= windowEvent.Kind == WindowEventKind.CloseRequested && !_events.HasObservers;
+        _events.OnNext(windowEvent);
     }
 
     /// <summary>Follows a change of display scale: the window moved to a display with another scale, or the user changed the setting.</summary>
@@ -517,7 +541,9 @@ public sealed unsafe class Win32Window : IPlatformWindow
         }
         else if (windowEvent.Kind == WindowEventKind.Exposed)
         {
-            _ = NativeMethods.ValidateRect(window, null);
+            // Windows repeats the paint message until the paint is done. Its own procedure does that; marking the area valid
+            // alone can leave the message coming back for ever, so that pumping events never ends.
+            _ = NativeMethods.DefWindowProc(window, Win32MessageReader.Paint, 0, 0);
         }
         else if (windowEvent.Kind == WindowEventKind.PointerMoved && !_trackingLeave)
         {
@@ -545,7 +571,7 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <param name="stride">The bytes per line.</param>
     private void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride)
     {
-        if (Volatile.Read(ref _disposed) != 0 || size.IsEmpty || _window == 0)
+        if (Volatile.Read(ref _disposed) != 0 || size.IsEmpty)
         {
             return;
         }

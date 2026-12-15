@@ -24,9 +24,12 @@ public sealed class NativeLibrariesTests
     /// <summary>Plain native libraries that sit in the runtime's directory on each operating system.</summary>
     private static readonly string[] RuntimeLibraries = ["libSystem.Native.so", "libSystem.Native.dylib", "System.IO.Compression.Native.dll"];
 
-    /// <summary>Gets library file names: real ones, missing ones, and names the system loader would misread.</summary>
+    /// <summary>The name of a library copied beside the application, which a bare name is looked for first.</summary>
+    private static readonly string LocalCopy = CopyBesideTheApplication();
+
+    /// <summary>Gets library file names: real ones, missing ones, one beside the application, and names the system loader would misread.</summary>
     private static Gen<string> Names { get; } = Gen.Frequency(
-        (FuzzCounts.Common, Gen.OneOf([Missing, .. SystemLibraries])),
+        (FuzzCounts.Common, Gen.OneOf([Missing, LocalCopy, Path.Combine(AppContext.BaseDirectory, LocalCopy), .. SystemLibraries])),
         (FuzzCounts.Rare, Gen.OneOf(Gen.Const(string.Empty), Gen.Const("\0"), Gen.Const("libc.so.6\0junk"), Gen.String)));
 
     /// <summary>Verifies that a missing list of names is refused.</summary>
@@ -63,12 +66,7 @@ public sealed class NativeLibrariesTests
     [Test]
     public async Task TryLoad_LooksBesideTheApplicationFirst()
     {
-        var runtimeDirectory = RuntimeEnvironment.GetRuntimeDirectory();
-        var source = RuntimeLibraries.Select(name => Path.Combine(runtimeDirectory, name)).First(File.Exists);
-        var local = $"hyperpresentation-local-copy{Path.GetExtension(source)}";
-        File.Copy(source, Path.Combine(AppContext.BaseDirectory, local), true);
-
-        var loaded = NativeLibraries.TryLoad([local], out _);
+        var loaded = NativeLibraries.TryLoad([LocalCopy], out _);
 
         await Assert.That(loaded).IsTrue();
     }
@@ -87,6 +85,7 @@ public sealed class NativeLibrariesTests
     /// <summary>Verifies that a list of names loads exactly when one of its names loads on its own.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task TryLoad_ListLoadsWhenOneOfItsNamesDoes()
     {
         var checkedCases = 0;
@@ -100,5 +99,16 @@ public sealed class NativeLibrariesTests
             iter: FuzzCounts.CostlyIterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
+    }
+
+    /// <summary>Copies one of the runtime's libraries beside the application under a name of its own.</summary>
+    /// <returns>The copy's file name.</returns>
+    private static string CopyBesideTheApplication()
+    {
+        var runtimeDirectory = RuntimeEnvironment.GetRuntimeDirectory();
+        var source = RuntimeLibraries.Select(name => Path.Combine(runtimeDirectory, name)).First(File.Exists);
+        var local = $"hyperpresentation-local-copy{Path.GetExtension(source)}";
+        File.Copy(source, Path.Combine(AppContext.BaseDirectory, local), true);
+        return local;
     }
 }

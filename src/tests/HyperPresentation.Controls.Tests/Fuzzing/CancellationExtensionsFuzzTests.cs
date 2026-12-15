@@ -35,6 +35,7 @@ public sealed class CancellationExtensionsFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task ThrowWhenCancelled_MatchesAModel()
     {
         var checkedCases = 0;

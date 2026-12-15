@@ -59,6 +59,13 @@ public static unsafe class VulkanDescriptors
         NativeMethods.UpdateDescriptorSets(context.Device, 1, write, 0, null);
     }
 
+    /// <summary>Returns one descriptor set to the pool.</summary>
+    /// <param name="context">The Vulkan context.</param>
+    /// <param name="pipelines">The pipelines that own the pool.</param>
+    /// <param name="set">The set.</param>
+    public static void Free(VulkanContext context, VulkanPipelines pipelines, ulong set) =>
+        _ = NativeMethods.FreeDescriptorSets(context.Device, pipelines.DescriptorPool, 1, &set);
+
     /// <summary>Returns two descriptor sets to the pool.</summary>
     /// <param name="context">The Vulkan context.</param>
     /// <param name="pipelines">The pipelines that own the pool.</param>

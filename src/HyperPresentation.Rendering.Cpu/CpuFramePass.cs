@@ -114,7 +114,16 @@ public sealed class CpuFramePass(CpuRenderBackend owner) : IFramePass
             return;
         }
 
-        CpuFill.Fill(owner.WritableFrame(), argb);
+        if (_behind is { } behind)
+        {
+            // Inside a layer a clear replaces what the layer holds, so the frame under it shows as it was where the clear lets it through.
+            var frame = owner.WritableFrame();
+            behind.AsSpan(0, frame.Length).CopyTo(frame);
+            CpuFill.Over(frame, argb);
+            return;
+        }
+
+        ClearReached(argb);
     }
 
     /// <inheritdoc/>
@@ -227,7 +236,7 @@ public sealed class CpuFramePass(CpuRenderBackend owner) : IFramePass
 
         _onTrial = true;
         _clipBeforeTrial = _clip;
-        _kept.Begin();
+        BeginFollowing();
         return true;
     }
 
@@ -265,7 +274,7 @@ public sealed class CpuFramePass(CpuRenderBackend owner) : IFramePass
         }
 
         _keeping = !_onTrial;
-        _kept.Begin();
+        BeginFollowing();
     }
 
     /// <inheritdoc/>
@@ -343,6 +352,24 @@ public sealed class CpuFramePass(CpuRenderBackend owner) : IFramePass
         _onTrial = false;
         _keeping = false;
         owner.Present();
+    }
+
+    /// <summary>Replaces the pixels a clear reaches: the part of the frame that changed, or all of it.</summary>
+    /// <param name="argb">The clear's colour.</param>
+    private void ClearReached(uint argb)
+    {
+        var frame = owner.WritableFrame();
+        if (_changed is not { } changed)
+        {
+            CpuFill.Fill(frame, argb);
+            return;
+        }
+
+        // Only the changed part is drawn again, so the rest of the frame keeps the pixels of the draws passed over.
+        for (var row = changed.Top; row < changed.Bottom; row++)
+        {
+            CpuFill.Fill(frame.Slice((row * owner.Stride) + (changed.Left * BytesPerPixel), (changed.Right - changed.Left) * BytesPerPixel), argb);
+        }
     }
 
     /// <summary>Holds a draw until the frame ends, unless the held draws are being made now.</summary>
@@ -549,7 +576,17 @@ public sealed class CpuFramePass(CpuRenderBackend owner) : IFramePass
         return _onTrial;
     }
 
-    /// <summary>Follows a change of the clip for the kept group, when one is on trial or being drawn.</summary>
+    /// <summary>
+    /// Starts following a kept group. The clip in force decides where the group's draws land, so it is part of what the group
+    /// is: the same draws under another clip leave other pixels.
+    /// </summary>
+    private void BeginFollowing()
+    {
+        _kept.Begin();
+        FollowClip();
+    }
+
+    /// <summary>Follows the clip in force for the kept group, when one is on trial or being drawn.</summary>
     private void FollowClip()
     {
         if (!_onTrial && !_keeping)

@@ -24,7 +24,7 @@ public sealed class TextNavigationFuzzTests
     private const int MostSteps = 8;
 
     /// <summary>The characters text is mostly made of: the ones the walks treat specially, and plain letters.</summary>
-    private const string Alphabet = "ab cd\n.!?…。'’\"_9)é ";
+    private const string Alphabet = "ab cd\n.!?…。'’\"_9)é 𐀀";
 
     /// <summary>Gets text: mostly from <see cref="Alphabet"/>, sometimes any character, lone surrogates included.</summary>
     private static Gen<string> Text { get; } = Gen.Frequency(
@@ -39,6 +39,7 @@ public sealed class TextNavigationFuzzTests
     /// <summary>Verifies that the span at a place inside the text holds that place, and a place outside gives the empty end.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task At_HoldsThePlaceOrGivesTheEnd()
     {
         var checkedCases = 0;
@@ -60,6 +61,7 @@ public sealed class TextNavigationFuzzTests
     /// <summary>Verifies that walking from the start, each span begins where the last ended and holds only places whose span it is, so the spans tile the text.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task At_SpansTileTheText()
     {
         var checkedCases = 0;
@@ -98,6 +100,7 @@ public sealed class TextNavigationFuzzTests
     /// <summary>Verifies that a line runs from after the line feed before the place to the line feed after it, which it includes.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task At_LinesMatchASplitAtLineFeeds()
     {
         var checkedCases = 0;
@@ -128,6 +131,7 @@ public sealed class TextNavigationFuzzTests
     /// <summary>Verifies that the span after a place starts where the span at it ends, and the span before it ends where it starts.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task BeforeAndAfter_MeetTheSpanAtThePlace()
     {
         var checkedCases = 0;
@@ -151,6 +155,7 @@ public sealed class TextNavigationFuzzTests
     /// <summary>Verifies that a character never splits a surrogate pair, and the whole document is always the whole text.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Expand_KeepsPairsWholeAndDocumentsEntire()
     {
         var checkedCases = 0;
@@ -175,6 +180,7 @@ public sealed class TextNavigationFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Move_StaysInsideAndInOrder()
     {
         var checkedCases = 0;

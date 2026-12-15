@@ -53,6 +53,7 @@ public sealed class SheetLayoutFuzzTests
     /// <summary>Verifies that the sheets do not overlap, stay inside the extent, and come in reading order.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task Arrange_PlacesSheetsApartInsideTheExtentInOrder()
     {
         var checkedCases = 0;
@@ -78,6 +79,7 @@ public sealed class SheetLayoutFuzzTests
     /// <summary>Verifies that a hit test finds the sheet that a search of every sheet finds, and the nearest sheet to a sheet's middle is that sheet.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task HitTestAndNearest_MatchASearchOfEverySheet()
     {
         var checkedCases = 0;
@@ -109,6 +111,7 @@ public sealed class SheetLayoutFuzzTests
     /// <summary>Verifies that the range of sheets in a band or an area holds every sheet that shares any of it, and only real sheets.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task BetweenAndWithin_HoldEverySheetInView()
     {
         var checkedCases = 0;

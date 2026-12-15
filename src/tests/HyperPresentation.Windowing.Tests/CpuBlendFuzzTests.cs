@@ -46,6 +46,7 @@ public sealed class CpuBlendFuzzTests
     /// <summary>Verifies that checking a row with and without vectors gives the same answer.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task IsOpaque_EveryPath_MatchesTheScalarLoop()
     {
         var checkedRows = 0;
@@ -63,6 +64,7 @@ public sealed class CpuBlendFuzzTests
     /// <summary>Verifies that the 256 bit, 128 bit and mixed paths mix every byte exactly as the scalar loop does.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task MixRows_EveryPath_MatchesTheScalarLoop()
     {
         var checkedRows = 0;
@@ -88,6 +90,7 @@ public sealed class CpuBlendFuzzTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Category("Fuzz")]
     public async Task MixRows_AnyLengths_ReadsOnlyItsRows()
     {
         var checkedRows = 0;

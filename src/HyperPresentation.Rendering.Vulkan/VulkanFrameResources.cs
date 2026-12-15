@@ -43,10 +43,19 @@ public sealed class VulkanFrameResources : IDisposable
     /// <summary>Gets the staging buffer, or <see langword="null"/> before the first upload.</summary>
     public VulkanBuffer? Staging { get; private set; }
 
+    /// <summary>Gets the layer a fade draws into, or <see langword="null"/> until a frame of this size fades.</summary>
+    public VulkanLayer? LayerOrNull { get; private set; }
+
+    /// <summary>Gets the layer a fade draws into, making it for the current size on first use.</summary>
+    /// <returns>The layer.</returns>
+    /// <exception cref="InvalidOperationException">The backend has not been resized yet, or the GPU could not create the layer.</exception>
+    public VulkanLayer EnsureLayer() => LayerOrNull ??= new(Context, Pipelines, Target.Width, Target.Height);
+
     /// <inheritdoc/>
     public void Dispose()
     {
         _ = NativeMethods.DeviceWaitIdle(Context.Device);
+        LayerOrNull?.Dispose();
         Staging?.Dispose();
         TargetOrNull?.Dispose();
         Commands.Dispose();
@@ -61,6 +70,8 @@ public sealed class VulkanFrameResources : IDisposable
         _ = NativeMethods.DeviceWaitIdle(Context.Device);
         TargetOrNull?.Dispose();
         TargetOrNull = null;
+        LayerOrNull?.Dispose();
+        LayerOrNull = null;
         if (width <= 0 || height <= 0)
         {
             return;

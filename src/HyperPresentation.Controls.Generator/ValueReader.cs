@@ -77,6 +77,12 @@ internal static class ValueReader
         return code;
     }
 
+    /// <summary>Gets whether a parsed floating point number can be written.</summary>
+    /// <param name="parsed">Whether it parsed; a compiler on .NET Framework fails here for a number too large for the type.</param>
+    /// <param name="number">The number; a newer compiler reads one too large for the type as infinity.</param>
+    /// <returns>Whether the type holds it.</returns>
+    internal static bool Fits(bool parsed, double number) => parsed && !double.IsInfinity(number);
+
     /// <summary>Gets the C# for a value as it streams, or <see langword="null"/>, reporting only a bad enum name.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="json">The stream, on the value's first token; left on its last.</param>
@@ -109,13 +115,30 @@ internal static class ValueReader
     {
         SpecialType.System_String when value.IsString => Names.Literal(value.Text),
         SpecialType.System_Boolean when value.Kind is JsonTokenType.True or JsonTokenType.False => value.Text,
-        SpecialType.System_Double when value.Kind == JsonTokenType.Number => value.Text,
-        SpecialType.System_Single when value.Kind == JsonTokenType.Number => $"{value.Text}f",
-        SpecialType.System_Decimal when value.Kind == JsonTokenType.Number => $"{value.Text}m",
-        SpecialType.System_Int32 or SpecialType.System_Int64 when value.Kind == JsonTokenType.Number && IsWhole(value.Text) => value.Text,
         SpecialType.System_UInt32 => Color(value),
+        _ when value.Kind == JsonTokenType.Number => Number(value.Text, type),
         _ => null,
     };
+
+    /// <summary>Gets the C# for a number, refusing one the type cannot hold, which would not compile.</summary>
+    /// <param name="text">The number as written.</param>
+    /// <param name="type">The type.</param>
+    /// <returns>The C#, or <see langword="null"/>.</returns>
+    private static string? Number(string text, SpecialType type) => type switch
+    {
+        SpecialType.System_Double when Fits(double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number), number) => Real(text),
+        SpecialType.System_Single when Fits(float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number), number) => $"{text}f",
+        SpecialType.System_Decimal when decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _) => $"{text}m",
+        SpecialType.System_Int32 when int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _) => text,
+        SpecialType.System_Int64 when long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _) => text,
+        _ => null,
+    };
+
+    /// <summary>Gets the C# for a number a double holds: whole numbers too large for an integer literal need the suffix.</summary>
+    /// <param name="text">The number as written.</param>
+    /// <returns>The C#.</returns>
+    private static string Real(string text) =>
+        IsWhole(text) && !long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _) ? $"{text}d" : text;
 
     /// <summary>Gets the C# for a text of a type the layer knows: a date, a time or a tree item that is a leaf.</summary>
     /// <param name="value">The value.</param>
