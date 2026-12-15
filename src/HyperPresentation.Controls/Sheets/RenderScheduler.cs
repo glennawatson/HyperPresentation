@@ -292,11 +292,19 @@ public sealed class RenderScheduler : IDisposable
             _invalidated[secondDocumentId] = _epoch;
             foreach (var (key, pending) in _pending)
             {
-                // Work that has not started yet will render the new content, so only started work is cut loose.
-                if ((key.SourceId == firstDocumentId || key.SourceId == secondDocumentId) && pending.Started)
+                if (key.SourceId != firstDocumentId && key.SourceId != secondDocumentId)
+                {
+                    continue;
+                }
+
+                if (pending.Started)
                 {
                     RemovePending(key);
+                    continue;
                 }
+
+                // Work that has not started renders the new content, once its sheet is made ready again.
+                CollectionsMarshal.GetValueRefOrNullRef(_pending, key) = pending with { PreparedBy = null };
             }
         }
     }
@@ -500,12 +508,22 @@ public sealed class RenderScheduler : IDisposable
     /// <param name="oldPriority">The priority of the tile being replaced, or <see langword="null"/> when there was none.</param>
     private void QueueNewEntry(ref PendingTile pending, in RenderRequest request, RenderPriority? oldPriority)
     {
+        var stamp = NextStamp(request.Priority);
+        CountVisible(oldPriority, request.Priority);
+
+        // What made the sheet ready stays known, so a new entry for the tile does not wait for the sheet again.
+        pending = new(request, Started: false, Epoch: 0, Stamp: stamp) { PreparedBy = pending.PreparedBy };
+        _queue.Enqueue(new(request.Key, stamp));
+    }
+
+    /// <summary>Makes the queue ordering key of a new entry: its priority, then the order it arrived in; call with the gate held.</summary>
+    /// <param name="priority">The priority.</param>
+    /// <returns>The key.</returns>
+    private long NextStamp(RenderPriority priority)
+    {
         var sequence = _sequence;
         _sequence = sequence + 1;
-        var stamp = ((long)request.Priority << PriorityShift) | sequence;
-        CountVisible(oldPriority, request.Priority);
-        pending = new(request, Started: false, Epoch: 0, Stamp: stamp);
-        _queue.Enqueue(new(request.Key, stamp));
+        return ((long)priority << PriorityShift) | sequence;
     }
 
     /// <summary>
@@ -557,19 +575,19 @@ public sealed class RenderScheduler : IDisposable
                     return;
                 }
 
-                if (!TryDequeue(out var request, out var epoch))
+                if (!TryDequeue(out var next))
                 {
                     continue;
                 }
 
-                if (!PreparedAtOnce(request, epoch, token))
+                if (!next.Prepared && !PreparedAtOnce(next, token))
                 {
                     continue;
                 }
 
-                if (!Execute(request, epoch))
+                if (!Execute(next.Request, next.Epoch))
                 {
-                    Forget(request.Key, epoch);
+                    Forget(next.Request.Key, next.Stamp);
                 }
             }
         }
@@ -615,69 +633,95 @@ public sealed class RenderScheduler : IDisposable
         _invalidated.TryGetValue(key.SourceId, out var changed) && epoch < changed;
 
     /// <summary>Prepares the request's page without occupying the render thread when the page has to wait for external resources.</summary>
-    /// <param name="request">The request.</param>
-    /// <param name="epoch">The invalidation epoch the preparation started under.</param>
+    /// <param name="next">The request taken from the queue.</param>
     /// <param name="shutdown">Ends the wait when the scheduler stops.</param>
     /// <returns>
     /// <see langword="true"/> when the page was ready as the subscription was made and the tile can be drawn now; otherwise the
-    /// request is requeued once the page is ready, or dropped when it fails or is cancelled.
+    /// request is requeued once the page is ready, or dropped when it fails, is cancelled or ends without being ready.
     /// </returns>
-    private bool PreparedAtOnce(in RenderRequest request, long epoch, CancellationToken shutdown)
+    private bool PreparedAtOnce(in Dequeued next, CancellationToken shutdown)
     {
         // A request cannot be captured by reference, so what the wait needs is taken from it here.
-        var key = request.Key;
-        var requestToken = request.CancellationToken;
-        var document = request.Source;
-        var sheet = request.Render.Sheet;
+        var key = next.Request.Key;
+        var document = next.Request.Source;
+        var sheet = next.Request.Render.Sheet;
+        var epoch = next.Epoch;
+        var stamp = next.Stamp;
         var wait = new PreparationWait();
+        var arrived = false;
 
         // The wait ends by itself, when its work is cancelled, or when the scheduler stops, so nothing needs to hold the subscription.
         // The wait object and the pipeline are allocated per tile that is prepared; this runs on the render thread, not the frame path.
         _ = Signal.Defer(() => document.Prepare(sheet))
-            .ThrowWhenCancelled(WorkToken(request))
-            .Catch<RxVoid, Exception>(exception => PreparationFailed(exception, key, epoch))
+            .ThrowWhenCancelled(WorkToken(next.Request))
+            .Catch<RxVoid, Exception>(exception => PreparationFailed(exception, key, stamp))
             .TakeUntil(shutdown)
             .SubscribeSafe(
                 _ =>
                 {
+                    arrived = true;
                     if (wait.ArrivedAfterReturn())
                     {
-                        Requeue(key, epoch, requestToken);
+                        PreparedLater(key, document, epoch, stamp);
                     }
                 },
-                error => LogMessages.Failed(Logger, error, "Page preparation"));
+                error =>
+                {
+                    Forget(key, stamp);
+                    LogMessages.Failed(Logger, error, "Page preparation");
+                },
+                () =>
+                {
+                    // A page that never says it is ready would leave its tile pending for good.
+                    if (!arrived)
+                    {
+                        Forget(key, stamp);
+                    }
+                });
         return wait.ReadyBeforeReturn();
     }
 
-    /// <summary>Puts a request whose page is now prepared back in the queue, when it is still wanted.</summary>
+    /// <summary>
+    /// Records that a page is now prepared, so its tile is drawn without being prepared again, and puts the request that waited back
+    /// in the queue. A page that is asked to be prepared again each time it is dequeued would otherwise never be drawn when it is
+    /// never ready at once.
+    /// </summary>
     /// <param name="key">The tile of the request that waited.</param>
+    /// <param name="source">The document that prepared the page.</param>
     /// <param name="epoch">The invalidation epoch the preparation started under.</param>
-    /// <param name="requestToken">Cancels the request.</param>
-    private void Requeue(TileKey key, long epoch, CancellationToken requestToken)
+    /// <param name="stamp">The queue stamp of the entry that waited.</param>
+    private void PreparedLater(TileKey key, ISheetSource source, long epoch, long stamp)
     {
         lock (_gate)
         {
-            if (Volatile.Read(ref _disposed) != 0 || requestToken.IsCancellationRequested
-                || !_pending.TryGetValue(key, out var pending) || IsInvalidated(key, epoch))
+            ref var pending = ref CollectionsMarshal.GetValueRefOrNullRef(_pending, key);
+            if (Volatile.Read(ref _disposed) != 0 || Unsafe.IsNullRef(ref pending) || IsInvalidated(key, epoch))
             {
                 return;
             }
 
-            var sequence = _sequence;
-            _sequence = sequence + 1;
-            var stamp = ((long)pending.Latest.Priority << PriorityShift) | sequence;
-            _pending[key] = pending with { Started = false, Stamp = stamp };
-            _queue.Enqueue(new(key, stamp));
-            _ = _signal.Release();
+            // Whatever asks for the tile now has its page ready, even when the entry that waited was replaced meanwhile.
+            pending = pending with { PreparedBy = source };
+            if (!pending.Started || pending.Stamp != stamp)
+            {
+                return;
+            }
+
+            // Whether the latest request is still wanted is judged as it is dequeued.
+            var again = NextStamp(pending.Latest.Priority);
+            pending = pending with { Started = false, Stamp = again };
+            _queue.Enqueue(new(key, again));
         }
+
+        _ = WakeRenderThread(1);
     }
 
     /// <summary>Drops a request whose page could not be prepared, unless the failure means the process is failing.</summary>
     /// <param name="exception">The failure.</param>
     /// <param name="key">The tile of the request that waited.</param>
-    /// <param name="epoch">The invalidation epoch the preparation started under.</param>
+    /// <param name="stamp">The queue stamp of the entry that waited.</param>
     /// <returns>A signal that ends, or fails with the same error when it must not be hidden.</returns>
-    private IObservable<RxVoid> PreparationFailed(Exception exception, TileKey key, long epoch)
+    private IObservable<RxVoid> PreparationFailed(Exception exception, TileKey key, long stamp)
     {
         if (!IsRecoverable(exception))
         {
@@ -685,19 +729,17 @@ public sealed class RenderScheduler : IDisposable
         }
 
         LogMessages.CarriedOn(Logger, exception, $"Page preparation failed for {key}.");
-        Forget(key, epoch);
+        Forget(key, stamp);
         return Signal.Empty<RxVoid>();
     }
 
     /// <summary>Dequeues the latest request for the next live key, discarding stale and superseded entries.</summary>
-    /// <param name="request">The request to render.</param>
-    /// <param name="epoch">The invalidation epoch the render starts under.</param>
+    /// <param name="next">The request to render.</param>
     /// <returns><see langword="true"/> when a request should be rendered.</returns>
-    private bool TryDequeue(out RenderRequest request, out long epoch)
+    private bool TryDequeue(out Dequeued next)
     {
         lock (_gate)
         {
-            epoch = _epoch;
             while (_queue.TryDequeue(out var entry))
             {
                 ref var pending = ref CollectionsMarshal.GetValueRefOrNullRef(_pending, entry.Key);
@@ -709,18 +751,19 @@ public sealed class RenderScheduler : IDisposable
                     continue;
                 }
 
-                request = pending.Latest;
+                var request = pending.Latest;
                 if (request.Generation != request.Client.Generation || request.Source.IsDisposed || request.CancellationToken.IsCancellationRequested)
                 {
                     RemovePending(entry.Key);
                     continue;
                 }
 
-                pending = pending with { Started = true, Epoch = epoch };
+                next = new(request, _epoch, entry.Stamp, ReferenceEquals(pending.PreparedBy, request.Source));
+                pending = pending with { Started = true, Epoch = _epoch };
                 return true;
             }
 
-            request = default;
+            next = default;
             return false;
         }
     }
@@ -812,14 +855,14 @@ public sealed class RenderScheduler : IDisposable
 
     /// <summary>Removes a key from the pending map after a failed or skipped render.</summary>
     /// <param name="key">The key.</param>
-    /// <param name="epoch">The epoch the request started under.</param>
-    private void Forget(in TileKey key, long epoch)
+    /// <param name="stamp">The queue stamp of the entry that was taken.</param>
+    private void Forget(in TileKey key, long stamp)
     {
         lock (_gate)
         {
-            // Only the entry this render started is removed; a newer request queued after an invalidation stays. An invalidation
-            // removes every started entry of its document, so a started entry of this epoch was not invalidated since.
-            if (_pending.TryGetValue(key, out var pending) && pending.Started && pending.Epoch == epoch)
+            // Only the entry this work started is removed. A newer request for the tile, queued after an invalidation or by another
+            // client, has a stamp of its own and stays, whether or not a render thread has taken it since.
+            if (_pending.TryGetValue(key, out var pending) && pending.Started && pending.Stamp == stamp)
             {
                 RemovePending(key);
             }
@@ -831,7 +874,18 @@ public sealed class RenderScheduler : IDisposable
     /// <param name="Started">Whether the render thread has taken it.</param>
     /// <param name="Epoch">The invalidation epoch when the render started.</param>
     /// <param name="Stamp">The queue stamp of the live entry for this tile; entries with another stamp are stale.</param>
-    private readonly record struct PendingTile(RenderRequest Latest, bool Started, long Epoch, long Stamp);
+    private readonly record struct PendingTile(RenderRequest Latest, bool Started, long Epoch, long Stamp)
+    {
+        /// <summary>Gets the document that said this tile's page is ready after making it wait, or <see langword="null"/>.</summary>
+        public ISheetSource? PreparedBy { get; init; }
+    }
+
+    /// <summary>A request taken from the queue to be drawn.</summary>
+    /// <param name="Request">The request.</param>
+    /// <param name="Epoch">The invalidation epoch the render starts under.</param>
+    /// <param name="Stamp">The queue stamp of the entry taken.</param>
+    /// <param name="Prepared">Whether the page is already known to be ready.</param>
+    private readonly record struct Dequeued(RenderRequest Request, long Epoch, long Stamp, bool Prepared);
 
     /// <summary>A request and the scheduler that judges whether its result is still wanted, passed to the surface writer.</summary>
     /// <param name="Request">The request.</param>
