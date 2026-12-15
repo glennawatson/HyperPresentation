@@ -191,21 +191,22 @@ public sealed class RepeatedChangeFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
-    /// <summary>Verifies a meter keeps any value within its range, and a tree chooses only rows it has.</summary>
+    /// <summary>Verifies a meter keeps any value within its range and takes any name, and a tree chooses only rows it has.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Category("Fuzz")]
     public async Task AnyValueAndRow_AreKeptInRange()
     {
         var checkedCases = 0;
-        Gen.Select(Gen.OneOf(Gen.Double[-Few, Few], Gen.Const(double.NaN), Gen.Const(double.PositiveInfinity)), Gen.Int[-Few, Few]).Sample(
-            (value, row) =>
+        var values = Gen.OneOf(Gen.Double[-Few, Few], Gen.Const(double.NaN), Gen.Const(double.PositiveInfinity));
+        Gen.Select(values, Gen.Int[-Few, Few], Gen.OneOf(Gen.Const((string)null!), Gen.Const("Storage used"))).Sample(
+            (value, row, name) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
-                var meter = new Meter { Maximum = 1, Value = value };
+                var meter = new Meter { Maximum = 1, Value = value, Text = name };
                 var tree = new TreeView { Roots = [new("Root")] };
                 tree.ChooseRow(row);
-                return meter.Value is >= 0 and <= 1 && tree.SelectedNode is not null == (row == 0);
+                return meter.Value is >= 0 and <= 1 && meter.Text == (name ?? string.Empty) && tree.SelectedNode is not null == (row == 0);
             },
             iter: FuzzCounts.Iterations);
 
