@@ -146,6 +146,44 @@ public sealed class CpuKeptGroupTests
         await Assert.That(backend.KeptRestores > 0).IsEqualTo(expected);
     }
 
+    /// <summary>A kept group is not put back under a clip it was not drawn under: the same draws leave other pixels there.</summary>
+    /// <param name="clippedLater">Whether the clip comes after the group was kept, rather than being lifted after it was.</param>
+    /// <returns>A task.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task KeptGroupIsDrawnAfreshUnderAnotherClip(bool clippedLater)
+    {
+        using var keeping = NewBackend();
+        using var fresh = NewBackend();
+        using var keptPicture = NewOpaquePicture(keeping);
+        using var freshPicture = NewOpaquePicture(fresh);
+        var differences = 0;
+        for (var frame = 0; frame < Frames; frame++)
+        {
+            var clipped = (frame >= ChangeAt) == clippedLater;
+            var behind = Behind + ((uint)frame * BehindStep);
+            using (var pass = keeping.BeginFrame())
+            {
+                pass.Clear(behind);
+                ClipThroughThePicture(pass, clipped);
+                DrawKeptPicture(pass, keptPicture);
+            }
+
+            using (var pass = fresh.BeginFrame())
+            {
+                pass.Clear(behind);
+                ClipThroughThePicture(pass, clipped);
+                DrawPicture(pass, freshPicture);
+            }
+
+            differences += FrameBytes.CountDifferences(keeping.FramePixels, fresh.FramePixels);
+        }
+
+        await Assert.That(differences).IsEqualTo(0);
+        await Assert.That(keeping.KeptRestores).IsGreaterThan(0);
+    }
+
     /// <summary>A frame whose draws are those of the frame before is not drawn again, and a frame with any other draw is.</summary>
     /// <returns>A task.</returns>
     [Test]
@@ -251,6 +289,58 @@ public sealed class CpuKeptGroupTests
         {
             pass.FillRect(new(0, BarHeight, Width, BarHeight), Shade);
         }
+    }
+
+    /// <summary>Clips to the left part of the frame, which cuts the picture in half, or leaves the frame unclipped.</summary>
+    /// <param name="pass">The frame pass.</param>
+    /// <param name="clipped">Whether to clip.</param>
+    private static void ClipThroughThePicture(IFramePass pass, bool clipped)
+    {
+        if (!clipped)
+        {
+            return;
+        }
+
+        pass.SetClip(new(0, 0, PictureAt + (PictureSize >> 1), Height));
+    }
+
+    /// <summary>Draws a group of one picture alone, on trial first as <see cref="DrawKeptGroup"/> does.</summary>
+    /// <param name="pass">The frame pass.</param>
+    /// <param name="picture">The picture.</param>
+    private static void DrawKeptPicture(IFramePass pass, IRenderSurface picture)
+    {
+        if (pass.BeginKeptTrial())
+        {
+            DrawPicture(pass, picture);
+            if (pass.EndKeptTrial())
+            {
+                return;
+            }
+        }
+
+        pass.BeginKeptGroup();
+        DrawPicture(pass, picture);
+        pass.EndKeptGroup();
+    }
+
+    /// <summary>Draws the picture in its place.</summary>
+    /// <param name="pass">The frame pass.</param>
+    /// <param name="picture">The picture.</param>
+    private static void DrawPicture(IFramePass pass, IRenderSurface picture) =>
+        pass.DrawSurface(picture, new(PictureAt, PictureAt, PictureSize, PictureSize), false);
+
+    /// <summary>Makes a picture with nothing showing through it, so a group of it alone can be kept.</summary>
+    /// <param name="backend">The backend that draws it.</param>
+    /// <returns>The picture.</returns>
+    private static IRenderSurface NewOpaquePicture(CpuRenderBackend backend)
+    {
+        var picture = backend.Surfaces.Create(PictureSize, PictureSize);
+        _ = picture.Write(byte.MaxValue, static (target, in value) =>
+        {
+            target.Pixels.Fill(value);
+            return true;
+        });
+        return picture;
     }
 
     /// <summary>Makes a backend with a frame.</summary>

@@ -236,7 +236,7 @@ public sealed class CpuFramePass(CpuRenderBackend owner) : IFramePass
 
         _onTrial = true;
         _clipBeforeTrial = _clip;
-        _kept.Begin();
+        BeginFollowing();
         return true;
     }
 
@@ -274,7 +274,7 @@ public sealed class CpuFramePass(CpuRenderBackend owner) : IFramePass
         }
 
         _keeping = !_onTrial;
-        _kept.Begin();
+        BeginFollowing();
     }
 
     /// <inheritdoc/>
@@ -576,7 +576,17 @@ public sealed class CpuFramePass(CpuRenderBackend owner) : IFramePass
         return _onTrial;
     }
 
-    /// <summary>Follows a change of the clip for the kept group, when one is on trial or being drawn.</summary>
+    /// <summary>
+    /// Starts following a kept group. The clip in force decides where the group's draws land, so it is part of what the group
+    /// is: the same draws under another clip leave other pixels.
+    /// </summary>
+    private void BeginFollowing()
+    {
+        _kept.Begin();
+        FollowClip();
+    }
+
+    /// <summary>Follows the clip in force for the kept group, when one is on trial or being drawn.</summary>
     private void FollowClip()
     {
         if (!_onTrial && !_keeping)
