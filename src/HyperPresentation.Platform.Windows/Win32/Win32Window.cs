@@ -130,6 +130,9 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <summary>Whether Windows has a leave notification armed for this window.</summary>
     private bool _trackingLeave;
 
+    /// <summary>Whether a close was asked for while nothing followed the events, so it is still to be reported.</summary>
+    private bool _closeKept;
+
     /// <summary>Initializes a new instance of the <see cref="Win32Window"/> class.</summary>
     /// <param name="preference">What the settings ask for.</param>
     /// <param name="accessibility">The bridge that publishes this window to UI Automation.</param>
@@ -374,6 +377,14 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <inheritdoc/>
     public void PumpEvents(int timeoutMilliseconds)
     {
+        // A close that arrived before anything could follow the window is reported now.
+        if (_closeKept && _events.HasObservers)
+        {
+            _closeKept = false;
+            _events.OnNext(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+            return;
+        }
+
         // A negative time waits without limit, which is what the same bits mean to Windows.
         if (timeoutMilliseconds != 0)
         {
@@ -484,10 +495,19 @@ public sealed unsafe class Win32Window : IPlatformWindow
         }
 
         Apply(window, windowEvent);
-        _events.OnNext(windowEvent);
+        Report(windowEvent);
 
         // A close request is for the app to answer, so the window is not destroyed here.
         return 0;
+    }
+
+    /// <summary>Reports a message's event, keeping a request to close that nothing follows yet.</summary>
+    /// <param name="windowEvent">The event.</param>
+    private void Report(in WindowEvent windowEvent)
+    {
+        // Windows can send a close while the window is still opening, and a lost one leaves the window open for good.
+        _closeKept |= windowEvent.Kind == WindowEventKind.CloseRequested && !_events.HasObservers;
+        _events.OnNext(windowEvent);
     }
 
     /// <summary>Follows a change of display scale: the window moved to a display with another scale, or the user changed the setting.</summary>

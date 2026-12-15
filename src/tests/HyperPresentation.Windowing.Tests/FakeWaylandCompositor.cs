@@ -891,6 +891,13 @@ internal sealed unsafe class FakeWaylandCompositor : IDisposable
         if (!_configured && _latest.ContainsKey(ToplevelInterface))
         {
             _configured = true;
+
+            // Sent ahead of the configure, so the window reads the close while it is still waiting to be configured.
+            if (_options.ClosesWhileOpening)
+            {
+                SendLocked(_latest[ToplevelInterface], ToplevelClose, static _ => { });
+            }
+
             Configure(_options.Width, _options.Height, []);
             return;
         }

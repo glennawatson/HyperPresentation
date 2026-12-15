@@ -153,6 +153,29 @@ public sealed class Win32WindowMessageTests
         await Assert.That(events.Exists(static e => e.Kind == WindowEventKind.Scrolled && e.Y == WindowEvent.ScrollNotch)).IsTrue();
     }
 
+    /// <summary>Verifies a close sent before anything follows the window, as while it is opening, is reported once something does.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ACloseBeforeAnythingFollows_IsKept()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Skip.Test(WindowsOnly);
+            return;
+        }
+
+        List<WindowEvent> events = [];
+        using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
+
+        _ = Send(window, CloseMessage, 0, 0);
+        window.PumpEvents(0);
+        using var subscription = window.Events.Subscribe(events.Add);
+        window.PumpEvents(0);
+        window.PumpEvents(0);
+
+        await Assert.That(events.Count(static e => e.Kind == WindowEventKind.CloseRequested)).IsEqualTo(1);
+    }
+
     /// <summary>Verifies that key and character messages become key and text events.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

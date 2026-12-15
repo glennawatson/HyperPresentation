@@ -88,6 +88,30 @@ public sealed class UiAppWaylandTests
         await Assert.That(running.IsCompletedSuccessfully).IsTrue();
     }
 
+    /// <summary>Verifies that running a tree returns when the user closes the window before it has finished opening.</summary>
+    /// <param name="token">Ends the wait.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Run_ReturnsWhenTheWindowIsClosedWhileItOpens(CancellationToken token)
+    {
+        SkipUnlessLinux();
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
+        limit.CancelAfter(TimeSpan.FromSeconds(TimeoutSeconds));
+        using var compositor = new FakeWaylandCompositor(new() { ClosesWhileOpening = true });
+        using var display = new EnvironmentVariableScope(WaylandDisplay, compositor.SocketPath);
+        using var content = new Column();
+
+        var running = Task.Factory.StartNew(
+            static state => UiApp.Run(AppId, (Column)state!, Options()),
+            content,
+            limit.Token,
+            TaskCreationOptions.LongRunning,
+            TaskScheduler.Default);
+        await running.WaitAsync(limit.Token);
+
+        await Assert.That(running.IsCompletedSuccessfully).IsTrue();
+    }
+
     /// <summary>Verifies that any app id, size and title open a window in the session under that id, whether it is run or only opened.</summary>
     /// <param name="token">Ends the waits.</param>
     /// <returns>A task representing the asynchronous test.</returns>

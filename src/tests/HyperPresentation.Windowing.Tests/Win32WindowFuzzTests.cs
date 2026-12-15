@@ -62,6 +62,12 @@ public sealed class Win32WindowFuzzTests
     /// <summary>The longest a pump waits, in milliseconds.</summary>
     private const int LongestWait = 3;
 
+    /// <summary>The message that asks a window to close.</summary>
+    private const uint CloseMessage = 0x0010;
+
+    /// <summary>The most times a window is asked to close, and pumped, before anything follows it.</summary>
+    private const int MostCloses = 3;
+
     /// <summary>The message that gives a window its new size.</summary>
     private const uint SizeMessage = 0x0005;
 
@@ -261,6 +267,49 @@ public sealed class Win32WindowFuzzTests
                     ? WindowsPlatform.Open((RenderBackendPreference)preference, NullLogger.Instance)
                     : WindowsPlatform.Open((RenderBackendPreference)preference);
                 return opened.Window.NativeHandle != 0 && !opened.Window.ClientSize.IsEmpty;
+            },
+            iter: FuzzCounts.Common + FuzzCounts.Common,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
+    /// <summary>However often a window is asked to close and read before anything follows it, the request is reported exactly once.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyCloseBeforeTheWindowIsFollowed_IsReportedOnce()
+    {
+        if (!Win32DialogDriver.CanShowDialogs)
+        {
+            Skip.Test(NeedsADesktop);
+            return;
+        }
+
+        var checkedCases = 0;
+        Gen.Select(Gen.Int[1, MostCloses], Gen.Int[1, MostCloses], Gen.Int[0, (int)RenderBackendPreference.Vulkan]).Sample(
+            (asked, pumps, preference) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                using var window = new Win32Window((RenderBackendPreference)preference, new RecordingAccessibilityBridge());
+                for (var i = 0; i < asked; i++)
+                {
+                    _ = NativeMethods.SendMessage((nint)window.WindowHandle, CloseMessage, 0, 0);
+                }
+
+                for (var i = 0; i < pumps; i++)
+                {
+                    window.PumpEvents(0);
+                }
+
+                List<WindowEvent> events = [];
+                using var seen = window.Events.Subscribe(events.Add);
+                for (var i = 0; i <= pumps; i++)
+                {
+                    window.PumpEvents(0);
+                }
+
+                return events.Count(static found => found.Kind == WindowEventKind.CloseRequested) == 1;
             },
             iter: FuzzCounts.Common + FuzzCounts.Common,
             threads: 1);

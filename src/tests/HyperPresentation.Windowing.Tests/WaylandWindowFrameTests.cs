@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Platform.Linux.Wayland;
+using HyperPresentation.Rendering.Vulkan;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Windowing.Tests;
@@ -207,6 +208,30 @@ public sealed class WaylandWindowFrameTests
         using var harness = WaylandWindowHarness.Start(new() { HasDmabuf = hasDmabuf });
 
         await Assert.That(harness.Window.StartVulkan(null)).IsNull();
+    }
+
+    /// <summary>Verifies a GPU context made for a window whose compositor takes no dmabufs is destroyed rather than leaked.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Gpu_ForACompositorWithoutDmabufs_LetsTheContextGo()
+    {
+        using var harness = WaylandWindowHarness.Start();
+        if (VulkanContext.TryCreate() is not { } context)
+        {
+            Skip.Test("The machine has no GPU Vulkan can use.");
+            return;
+        }
+
+        using (context)
+        {
+            var backend = harness.Window.StartVulkan(context);
+
+            using (Assert.Multiple())
+            {
+                await Assert.That(backend).IsNull();
+                await Assert.That(context.IsDisposed).IsTrue();
+            }
+        }
     }
 
     /// <summary>Verifies a GPU window falls back to the CPU when the compositor refuses the GPU buffers.</summary>

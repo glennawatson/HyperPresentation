@@ -9,6 +9,7 @@ using HyperPresentation.Platform.Linux.Wayland;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Windowing.Tests;
 
@@ -245,6 +246,55 @@ public sealed class WaylandWindowStateTests
 
         await Assert.That(harness.Events.Count).IsEqualTo(1);
         await Assert.That(harness.Events[0].Kind).IsEqualTo(WindowEventKind.CloseRequested);
+    }
+
+    /// <summary>Verifies a close asked for while the window is still opening, before anything can follow it, is reported once something does.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ACloseSentWhileOpening_IsReportedOnceTheWindowIsFollowed()
+    {
+        using var compositor = new FakeWaylandCompositor(new() { ClosesWhileOpening = true });
+        using var display = new EnvironmentVariableScope(WaylandDisplay, compositor.SocketPath);
+        using var window = new WaylandWindow(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), ApplicationId);
+        List<WindowEvent> events = [];
+
+        // Nothing follows the window yet, so a pump must not use the close up.
+        window.PumpEvents(0);
+        using var following = window.Events.SubscribeSafe(events.Add, static error => throw new InvalidOperationException("A window signal failed.", error));
+        window.PumpEvents(0);
+        window.PumpEvents(0);
+
+        await Assert.That(events.Count(static found => found.Kind == WindowEventKind.CloseRequested)).IsEqualTo(1);
+    }
+
+    /// <summary>Verifies a close asked for, or a compositor that goes away, before anything follows the window is not lost.</summary>
+    /// <param name="compositorGoes">Whether the compositor goes away, rather than the app asking to close.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ACloseBeforeAnythingFollows_IsKept(bool compositorGoes)
+    {
+        using var compositor = new FakeWaylandCompositor(new());
+        using var display = new EnvironmentVariableScope(WaylandDisplay, compositor.SocketPath);
+        using var window = new WaylandWindow(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge(), ApplicationId);
+        List<WindowEvent> events = [];
+
+        if (compositorGoes)
+        {
+            compositor.Disconnect();
+        }
+        else
+        {
+            window.AskToClose();
+        }
+
+        // A pump while nothing follows must not use the close up. It waits only when there is a hang-up to read.
+        window.PumpEvents(compositorGoes ? LongWaitMilliseconds : 0);
+        using var following = window.Events.SubscribeSafe(events.Add, static error => throw new InvalidOperationException("A window signal failed.", error));
+        window.PumpEvents(0);
+
+        await Assert.That(events.Count(static found => found.Kind == WindowEventKind.CloseRequested)).IsEqualTo(1);
     }
 
     /// <summary>Verifies a window on a compositor with no decoration protocol, or with the own frame variable set, asks for no frame.</summary>

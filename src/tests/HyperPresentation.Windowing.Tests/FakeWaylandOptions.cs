@@ -46,6 +46,12 @@ internal sealed record FakeWaylandOptions
     /// <summary>Gets a value indicating whether the compositor keeps every frame buffer it is given and never says it is done with one.</summary>
     internal bool KeepBuffers { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether the compositor asks the window to close just before it first configures it, as when the user
+    /// closes a window that is still opening.
+    /// </summary>
+    internal bool ClosesWhileOpening { get; init; }
+
     /// <summary>Gets a value indicating whether the compositor reads requests and never answers them.</summary>
     internal bool Mute { get; init; }
 

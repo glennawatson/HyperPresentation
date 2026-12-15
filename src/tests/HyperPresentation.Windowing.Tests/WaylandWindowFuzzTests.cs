@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Net.Sockets;
 using System.Text;
 using CsCheck;
@@ -11,6 +12,7 @@ using HyperPresentation.Rendering.Vulkan;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
 using WaylandNative = HyperPresentation.Platform.Linux.Wayland.NativeMethods;
 
 namespace HyperPresentation.Windowing.Tests;
@@ -49,8 +51,27 @@ public sealed class WaylandWindowFuzzTests
     /// <summary>The evdev code of the left button.</summary>
     private const int LeftButton = 0x110;
 
+    /// <summary>The longest a test waits for a close request to be reported, in seconds.</summary>
+    private const double CloseSeconds = 20;
+
     /// <summary>The names a session is told the compositor listens on, none of which it does.</summary>
     private static readonly string?[] Displays = [null, string.Empty, "no-such-compositor", "/no/such/compositor", "also-missing"];
+
+    /// <summary>How a window is asked to close.</summary>
+    private enum Closing
+    {
+        /// <summary>The compositor asks while the window is still opening.</summary>
+        WhileOpening = 0,
+
+        /// <summary>The compositor asks once the window is open.</summary>
+        ByTheCompositor = 1,
+
+        /// <summary>The app asks.</summary>
+        ByTheApp = 2,
+
+        /// <summary>The compositor goes away.</summary>
+        BySessionEnd = 3,
+    }
 
     /// <summary>What a step does.</summary>
     private enum Act
@@ -200,6 +221,67 @@ public sealed class WaylandWindowFuzzTests
                 return harness.Flush();
             },
             iter: FuzzCounts.Common + FuzzCounts.Common,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
+    /// <summary>
+    /// Verifies that however and whenever a window is asked to close, and however often it is read before anything follows it, the
+    /// request is reported exactly once.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyCloseBeforeTheWindowIsFollowed_IsReportedOnce()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Skip.Test(LinuxOnly);
+        }
+
+        var checkedCases = 0;
+        var preference = Gen.OneOf(RenderBackendPreference.Cpu, RenderBackendPreference.Vulkan);
+        Gen.Select(preference, Gen.Bool, Gen.Int[1, MostScale], Gen.Shuffle(Enum.GetValues<Closing>())).Sample(
+            (backend, dmabuf, pumps, closings) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+
+                // Every way of closing is tried in each case, in a generated order, so that none is left to chance.
+                return Array.TrueForAll(closings, closing => CountCloses(backend, dmabuf, closing, pumps) == 1);
+            },
+            iter: FuzzCounts.Common,
+            threads: 1);
+
+        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
+    }
+
+    /// <summary>
+    /// Verifies that a window draws with a GPU context it is handed or destroys it, whether or not it was handed one and whatever
+    /// its compositor does with GPU buffers.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Category("Fuzz")]
+    public async Task AnyGpuContext_IsUsedOrDestroyed()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Skip.Test(LinuxOnly);
+        }
+
+        var checkedCases = 0;
+        Gen.Select(Gen.Bool, Gen.Enum<FakeDmabufAnswer>()).Sample(
+            (linear, answer) =>
+            {
+                _ = Interlocked.Increment(ref checkedCases);
+                var options = new FakeWaylandOptions { DmabufAnswer = answer, DmabufLinear = linear };
+                return HandOver(options, false)
+                    && HandOver(options, true)
+                    && HandOver(options with { HasDmabuf = true }, false)
+                    && HandOver(options with { HasDmabuf = true }, true);
+            },
+            iter: FuzzCounts.Common,
             threads: 1);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Common);
@@ -356,6 +438,70 @@ public sealed class WaylandWindowFuzzTests
         }
 
         return true;
+    }
+
+    /// <summary>Asks a new window to close, reads it while nothing follows it, then follows it and counts the close requests.</summary>
+    /// <param name="preference">The backend asked for.</param>
+    /// <param name="dmabuf">Whether the compositor takes GPU buffers.</param>
+    /// <param name="closing">How the window is asked to close.</param>
+    /// <param name="pumps">How often it is read before anything follows it.</param>
+    /// <returns>The close requests reported.</returns>
+    private static int CountCloses(RenderBackendPreference preference, bool dmabuf, Closing closing, int pumps)
+    {
+        using var compositor = new FakeWaylandCompositor(new() { ClosesWhileOpening = closing == Closing.WhileOpening, HasDmabuf = dmabuf });
+        using var display = new EnvironmentVariableScope("WAYLAND_DISPLAY", compositor.SocketPath);
+        using var window = new WaylandWindow(preference, new RecordingAccessibilityBridge(), "hyperpresentation-fuzz");
+        Ask(compositor, window, closing);
+        for (var i = 0; i < pumps; i++)
+        {
+            window.PumpEvents(0);
+        }
+
+        List<WindowEvent> events = [];
+        using var following = window.Events.SubscribeSafe(events.Add, static error => throw new InvalidOperationException("A window signal failed.", error));
+        var started = Stopwatch.GetTimestamp();
+        while (events.TrueForAll(static found => found.Kind != WindowEventKind.CloseRequested) && Stopwatch.GetElapsedTime(started).TotalSeconds < CloseSeconds)
+        {
+            window.PumpEvents(1);
+        }
+
+        window.PumpEvents(0);
+        window.PumpEvents(0);
+        return events.Count(static found => found.Kind == WindowEventKind.CloseRequested);
+    }
+
+    /// <summary>Asks an open window to close. One asked while opening has already been.</summary>
+    /// <param name="compositor">The compositor.</param>
+    /// <param name="window">The window.</param>
+    /// <param name="closing">How it is asked.</param>
+    private static void Ask(FakeWaylandCompositor compositor, WaylandWindow window, Closing closing)
+    {
+        if (closing == Closing.ByTheCompositor)
+        {
+            compositor.SendClose();
+        }
+        else if (closing == Closing.ByTheApp)
+        {
+            window.AskToClose();
+        }
+        else if (closing == Closing.BySessionEnd)
+        {
+            compositor.Disconnect();
+        }
+    }
+
+    /// <summary>Hands a window a GPU context, or none, and checks what becomes of it.</summary>
+    /// <param name="options">The compositor.</param>
+    /// <param name="hasContext">Whether the window is handed a context, on a machine with a GPU.</param>
+    /// <returns><see langword="true"/> when a context not drawn with was destroyed, and one drawn with lasted as long as its backend.</returns>
+    private static bool HandOver(FakeWaylandOptions options, bool hasContext)
+    {
+        using var harness = WaylandWindowHarness.Start(options);
+        using var context = hasContext ? VulkanContext.TryCreate() : null;
+        var backend = harness.Window.StartVulkan(context);
+        var lasted = backend is null || (options.HasDmabuf && context?.IsDisposed == false);
+        backend?.Dispose();
+        return lasted && context?.IsDisposed != false;
     }
 
     /// <summary>Draws a frame, loses the session and draws again.</summary>
