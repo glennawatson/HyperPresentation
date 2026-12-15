@@ -136,6 +136,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
         }
 
         ReleaseRetired();
+        _quads.EndLayer();
         Reserve();
         _device.BeginFrame();
         UploadTiles();
@@ -151,6 +152,13 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
         var bytes = _pipeline.WhitePending ? Direct3D12Textures.UploadSize(1, 1) : 0;
         foreach (ref readonly var batch in _quads.Batches)
         {
+            if (batch.Layer == QuadLayer.End)
+            {
+                // The quad that shows the layer reads it through a view of its own.
+                views++;
+                _device.EnsureLayer();
+            }
+
             if (batch.Tile is not { } tile)
             {
                 continue;
@@ -231,13 +239,27 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
         var nextSlot = WhiteSlot + 1;
         var boundSlot = -1;
         var boundSmooth = -1;
+        var target = _device.Target;
         LayoutRect? boundClip = null;
         foreach (ref readonly var batch in _quads.Batches)
         {
+            if (batch.Layer == QuadLayer.Begin)
+            {
+                target = OpenLayer();
+                continue;
+            }
+
             if (batch.IsClear)
             {
-                Clear(batch.Color);
+                Clear(target, batch.Color);
                 continue;
+            }
+
+            if (batch.Layer == QuadLayer.End)
+            {
+                _device.CloseLayer();
+                target = _device.Target;
+                CommandListCalls.SetRenderTarget(list, target);
             }
 
             // The scissor of the whole frame is set as the frame starts, so a run is only limited when its clip differs from the last.
@@ -247,13 +269,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
                 boundClip = batch.Clip;
             }
 
-            var slot = WhiteSlot;
-            if (batch.Tile is { } tile)
-            {
-                slot = nextSlot++;
-                _pipeline.WriteView(slot, tile.Texture);
-            }
-
+            var slot = WriteRunView(batch, ref nextSlot);
             if (slot != boundSlot)
             {
                 _pipeline.BindView(slot);
@@ -280,13 +296,45 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
         CommandListCalls.SetScissor(_device.List, &scissor);
     }
 
-    /// <summary>Clears the frame to a colour.</summary>
+    /// <summary>Clears the frame or the layer to a colour.</summary>
+    /// <param name="target">The render target being drawn into.</param>
     /// <param name="argb">The colour as 0xAARRGGBB.</param>
-    private void Clear(uint argb)
+    private void Clear(nuint target, uint argb)
     {
         var color = stackalloc float[ClearColor.Channels];
         ClearColor.Fill(argb, new(color, ClearColor.Channels));
-        CommandListCalls.ClearRenderTarget(_device.List, _device.Target, color);
+        CommandListCalls.ClearRenderTarget(_device.List, target, color);
+    }
+
+    /// <summary>Starts drawing into the layer, which begins transparent.</summary>
+    /// <returns>The render target of the layer.</returns>
+    private nuint OpenLayer()
+    {
+        var target = _device.LayerTarget;
+        _device.OpenLayer();
+        CommandListCalls.SetRenderTarget(_device.List, target);
+        Clear(target, 0);
+        return target;
+    }
+
+    /// <summary>
+    /// Writes the view a run samples into the next free slot of the view heap: the layer for the quad that closes it, or the run's
+    /// tile. A fill samples the white texture, whose view is there already.
+    /// </summary>
+    /// <param name="batch">The run.</param>
+    /// <param name="nextSlot">The next free slot.</param>
+    /// <returns>The slot the run binds.</returns>
+    private int WriteRunView(in QuadBatch<Direct3D12TileSurface> batch, ref int nextSlot)
+    {
+        var texture = batch.Layer == QuadLayer.End ? _device.Layer : batch.Tile?.Texture ?? 0;
+        if (texture == 0)
+        {
+            return WhiteSlot;
+        }
+
+        var slot = nextSlot++;
+        _pipeline.WriteView(slot, texture);
+        return slot;
     }
 
     /// <summary>Releases the GPU textures of tiles that were disposed since the last frame.</summary>

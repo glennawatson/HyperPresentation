@@ -30,6 +30,23 @@ public sealed class Direct3DRenderBackendTests
         await GpuBackendChecks.MatchesTheCpuFrame(UnderTest(gpu));
     }
 
+    /// <summary>Draws that overlap in a fading layer fade as one, as they do on the CPU backend, and a resize makes a new layer.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task GpuLayersFadeAsOnTheCpu()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Skip.Test(WindowsOnly);
+            return;
+        }
+
+        using var gpu = new Direct3DRenderBackend();
+        await GpuBackendChecks.FadesLayersAsTheCpuDoes(UnderTest(gpu));
+        gpu.Resize(new(1, 1));
+        await GpuBackendChecks.FadesLayersAsTheCpuDoes(UnderTest(gpu));
+    }
+
     /// <summary>Runs that change sampler and clip, a tile drawn again unchanged and after a write, and a frame bigger than the first vertex buffer all draw.</summary>
     /// <returns>A task.</returns>
     [Test]

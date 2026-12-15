@@ -9,9 +9,10 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Testing;
 
 /// <summary>
-/// One small frame every render backend draws the same way: a clear, a tile at its own size, the tile scaled up two times and a half
-/// transparent fill, then the tile scaled over the whole frame but limited to a small clip, then a tile and a fill drawn as a half opaque
-/// layer. GPU backend tests compare their pixels with the CPU backend's.
+/// Small frames every render backend draws the same way. One has a clear, a tile at its own size, the tile scaled up two times and a
+/// half transparent fill, then the tile scaled over the whole frame but limited to a small clip, then a tile and a fill drawn as a half
+/// opaque layer. The other fades draws that overlap, so a backend that fades each draw by itself shows different pixels. GPU backend
+/// tests compare their pixels with the CPU backend's.
 /// </summary>
 internal static class BackendParityFrame
 {
@@ -56,6 +57,18 @@ internal static class BackendParityFrame
 
     /// <summary>The top edge of the faded fill, under the faded tile.</summary>
     private const double FadedFillTop = 12;
+
+    /// <summary>How much the second of two layers in a row counts.</summary>
+    private const double QuarterOpacity = 0.25;
+
+    /// <summary>An opaque red.</summary>
+    private const uint OpaqueRed = 0xFFFF0000;
+
+    /// <summary>The side of a quarter of the frame.</summary>
+    private const double Quarter = 4;
+
+    /// <summary>A small inset from an edge.</summary>
+    private const double Inset = 2;
 
     /// <summary>The step between the colour values of neighbouring tile pixels.</summary>
     private const int Step = 40;
@@ -109,6 +122,28 @@ internal static class BackendParityFrame
         pass.SetOpacity(1);
     }
 
+    /// <summary>Draws the frame of fading layers on the CPU backend and returns its pixels.</summary>
+    /// <returns>The premultiplied BGRA pixels.</returns>
+    internal static byte[] DrawLayersOnCpu()
+    {
+        using var cpu = new CpuRenderBackend(static (_, _, _) => { });
+        cpu.Resize(new(FrameSize, FrameSize));
+        DrawLayers(cpu);
+        return cpu.FramePixels.ToArray();
+    }
+
+    /// <summary>Draws a frame whose layers overlap themselves, each other and a clip on a backend.</summary>
+    /// <param name="backend">The backend, already sized to the frame.</param>
+    internal static void DrawLayers(IRenderBackend backend)
+    {
+        using var tile = backend.Surfaces.Create(TileSize, TileSize);
+        _ = tile.Write(0, static (target, in _) => FillTile(target));
+        using var pass = backend.BeginFrame();
+        pass.Clear(White);
+        DrawOverlappingLayers(pass, tile);
+        DrawClearedAndClippedLayers(pass);
+    }
+
     /// <summary>Finds the largest difference between any channel of two frames.</summary>
     /// <param name="first">The first frame.</param>
     /// <param name="second">The second frame.</param>
@@ -122,6 +157,53 @@ internal static class BackendParityFrame
         }
 
         return largest;
+    }
+
+    /// <summary>Draws a layer of fills and a tile that overlap, then a second layer straight after it with a clip inside.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="tile">The tile.</param>
+    private static void DrawOverlappingLayers(IFramePass pass, IRenderSurface tile)
+    {
+        pass.SetOpacity(HalfOpacity);
+        pass.FillRect(new(0, 0, HalfFrame, HalfFrame), OpaqueRed);
+        pass.DrawSurface(tile, new(Inset, Inset, DoubleTile, DoubleTile), smooth: false);
+        pass.FillRect(new(Quarter, Quarter, HalfFrame, HalfFrame), HalfBlue);
+
+        pass.SetOpacity(QuarterOpacity);
+        pass.FillRect(new(HalfFrame, 0, HalfFrame, HalfFrame), OpaqueBlue);
+        pass.SetClip(new(HalfFrame + Inset, Inset, Quarter, Quarter));
+        pass.FillRect(new(HalfFrame, 0, HalfFrame, HalfFrame), OpaqueRed);
+        pass.ClearClip();
+        pass.SetOpacity(1);
+    }
+
+    /// <summary>
+    /// Draws a layer that a half transparent clear replaces, a layer that does not show, and a layer under a clip that is left open at
+    /// the end of the frame.
+    /// </summary>
+    /// <param name="pass">The frame.</param>
+    private static void DrawClearedAndClippedLayers(IFramePass pass)
+    {
+        pass.SetOpacity(HalfOpacity);
+        pass.FillRect(new(0, HalfFrame, HalfFrame, HalfFrame), OpaqueBlue);
+        pass.Clear(HalfBlue);
+        pass.FillRect(new(Inset, HalfFrame + Inset, Quarter, Quarter), OpaqueRed);
+
+        // The layer is drawn over the whole frame even under a small clip, and the clip holds again for what follows.
+        pass.SetClip(new(0, 0, Inset, Inset));
+        pass.SetOpacity(1);
+        pass.FillRect(new(0, 0, FrameSize, FrameSize), HalfBlue);
+        pass.ClearClip();
+
+        pass.SetOpacity(0);
+        pass.FillRect(new(0, 0, FrameSize, FrameSize), OpaqueRed);
+        pass.SetOpacity(1);
+
+        pass.SetClip(new(FadedFillTop, FadedFillTop, Quarter, Quarter));
+        pass.SetOpacity(HalfOpacity);
+        pass.FillRect(new(0, 0, FrameSize, FrameSize), OpaqueRed);
+        pass.ClearClip();
+        pass.FillRect(new(FadedFillTop, HalfFrame, Quarter, Quarter), OpaqueBlue);
     }
 
     /// <summary>Fills a tile with a gradient so every pixel differs.</summary>

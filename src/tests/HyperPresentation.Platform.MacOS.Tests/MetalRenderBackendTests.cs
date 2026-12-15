@@ -103,7 +103,7 @@ public sealed class MetalRenderBackendTests
     [Test]
     public async Task GpuFrameMatchesTheCpuFrame()
     {
-        var gpuPixels = DrawOnMetal();
+        var gpuPixels = DrawOnMetal(BackendParityFrame.Draw);
         if (gpuPixels is null)
         {
             Skip.Test(NoGpu);
@@ -111,6 +111,21 @@ public sealed class MetalRenderBackendTests
         }
 
         await Assert.That(BackendParityFrame.MaxDifference(BackendParityFrame.DrawOnCpu(), gpuPixels)).IsLessThanOrEqualTo(BackendParityFrame.Tolerance);
+    }
+
+    /// <summary>Draws that overlap in a fading layer fade as one, as they do on the CPU backend.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task GpuLayersFadeAsOnTheCpu()
+    {
+        var gpuPixels = DrawOnMetal(BackendParityFrame.DrawLayers);
+        if (gpuPixels is null)
+        {
+            Skip.Test(NoGpu);
+            return;
+        }
+
+        await Assert.That(BackendParityFrame.MaxDifference(BackendParityFrame.DrawLayersOnCpu(), gpuPixels)).IsLessThanOrEqualTo(BackendParityFrame.Tolerance);
     }
 
     /// <summary>The backend says what it is, takes sizes, ignores a size it already has, and goes empty and dead as it should.</summary>
@@ -133,7 +148,7 @@ public sealed class MetalRenderBackendTests
     [Test]
     public Task FramePassServesFramesAndRefusesForeignSurfaces() => Check(Scenario.FramePass);
 
-    /// <summary>A clear after other drawing fills the whole frame instead.</summary>
+    /// <summary>A clear after other drawing clears the whole frame.</summary>
     /// <returns>A task.</returns>
     [Test]
     public Task ClearAfterDrawingFillsTheFrame() => Check(Scenario.ClearAfterDrawing);
@@ -429,9 +444,10 @@ public sealed class MetalRenderBackendTests
         return false;
     }
 
-    /// <summary>Draws the parity frame with Metal and reads it back.</summary>
+    /// <summary>Draws a parity frame with Metal and reads it back.</summary>
+    /// <param name="draw">Draws the frame.</param>
     /// <returns>The pixels, or <see langword="null"/> when the machine has no GPU Metal can use.</returns>
-    private static byte[]? DrawOnMetal()
+    private static byte[]? DrawOnMetal(Action<IRenderBackend> draw)
     {
         MetalRenderBackend gpu;
         try
@@ -447,7 +463,7 @@ public sealed class MetalRenderBackendTests
         {
             var pixels = new byte[BackendParityFrame.FrameSize * BackendParityFrame.FrameSize * BackendParityFrame.BytesPerPixel];
             gpu.Resize(new(BackendParityFrame.FrameSize, BackendParityFrame.FrameSize));
-            BackendParityFrame.Draw(gpu);
+            draw(gpu);
             gpu.ReadPixels(pixels);
             return pixels;
         }

@@ -65,7 +65,7 @@ internal static class RenderChecks
                 pass.SetOpacity(1);
                 pass.ClearClip();
 
-                // A clear after other drawing becomes a fill of the whole frame.
+                // A clear after other drawing ends the render pass and starts one that clears.
                 pass.Clear(Background);
             }
 

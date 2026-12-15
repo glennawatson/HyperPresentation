@@ -37,6 +37,23 @@ public sealed class Direct3D12RenderBackendTests
         await GpuBackendChecks.MatchesTheCpuFrame(UnderTest(gpu));
     }
 
+    /// <summary>Draws that overlap in a fading layer fade as one, as they do on the CPU backend, and a resize makes a new layer.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task GpuLayersFadeAsOnTheCpu()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Skip.Test(WindowsOnly);
+            return;
+        }
+
+        using var gpu = new Direct3D12RenderBackend();
+        await GpuBackendChecks.FadesLayersAsTheCpuDoes(UnderTest(gpu));
+        gpu.Resize(new(1, 1));
+        await GpuBackendChecks.FadesLayersAsTheCpuDoes(UnderTest(gpu));
+    }
+
     /// <summary>The same backend draws a second frame after a resize, which reuses its pipeline and uploads again.</summary>
     /// <returns>A task.</returns>
     [Test]

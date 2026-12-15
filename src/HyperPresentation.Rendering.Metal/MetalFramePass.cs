@@ -19,17 +19,8 @@ public sealed class MetalFramePass(MetalRenderBackend owner) : IFramePass
     public SurfaceSize Size => owner.Size;
 
     /// <inheritdoc/>
-    public void Clear(uint argb)
-    {
-        // Metal clears a frame only as it starts drawing, so a clear after other drawing becomes a fill of the whole frame.
-        if (owner.Quads.Batches.IsEmpty)
-        {
-            owner.Quads.AddClear(argb);
-            return;
-        }
-
-        owner.Quads.AddQuad(null, smooth: false, new(0, 0, owner.Size.Width, owner.Size.Height), argb);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Clear(uint argb) => owner.Quads.AddClear(argb);
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -56,7 +47,7 @@ public sealed class MetalFramePass(MetalRenderBackend owner) : IFramePass
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void SetOpacity(double opacity) => owner.Quads.SetOpacity(opacity);
+    public void SetOpacity(double opacity) => owner.Quads.SetLayer(opacity, owner.Size);
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

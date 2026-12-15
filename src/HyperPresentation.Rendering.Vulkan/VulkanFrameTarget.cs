@@ -24,11 +24,23 @@ public sealed unsafe class VulkanFrameTarget : IDisposable
     /// <param name="height">The height in pixels.</param>
     /// <exception cref="InvalidOperationException">The GPU could not create the target.</exception>
     public VulkanFrameTarget(VulkanContext context, ulong renderPass, int width, int height)
+        : this(context, renderPass, width, height, VkEnums.ImageUsageColorAttachment | VkEnums.ImageUsageTransferSource)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="VulkanFrameTarget"/> class whose image has the uses asked for.</summary>
+    /// <param name="context">The Vulkan context.</param>
+    /// <param name="renderPass">The render pass the framebuffer is compatible with.</param>
+    /// <param name="width">The width in pixels.</param>
+    /// <param name="height">The height in pixels.</param>
+    /// <param name="usage">The image usage bits, which include drawing into the image.</param>
+    /// <exception cref="InvalidOperationException">The GPU could not create the target.</exception>
+    public VulkanFrameTarget(VulkanContext context, ulong renderPass, int width, int height, uint usage)
     {
         _context = context;
         Width = width;
         Height = height;
-        Image = new(context, width, height, VkEnums.ImageUsageColorAttachment | VkEnums.ImageUsageTransferSource);
+        Image = new(context, width, height, usage);
         var view = Image.View;
         byte* info = stackalloc byte[StructSize];
         var writer = new VkWriter(new(info, StructSize));

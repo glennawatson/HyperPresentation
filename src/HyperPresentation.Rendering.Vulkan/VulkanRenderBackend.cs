@@ -11,7 +11,10 @@ using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Rendering.Vulkan;
 
-/// <summary>Draws frames on the GPU with Vulkan: tiles become images and each one is a textured quad in a single render pass. Every method must run on one thread.</summary>
+/// <summary>
+/// Draws frames on the GPU with Vulkan: tiles become images and each one is a textured quad in the frame's render pass, with a pass of
+/// its own for a layer that fades. Every method must run on one thread.
+/// </summary>
 [DebuggerDisplay("VulkanRenderBackend: {Size}")]
 public sealed class VulkanRenderBackend : IRenderBackend
 {

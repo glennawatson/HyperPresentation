@@ -29,6 +29,27 @@ internal static class GpuBackendChecks
         await Assert.That(BackendParityFrame.MaxDifference(BackendParityFrame.DrawOnCpu(), pixels)).IsLessThanOrEqualTo(BackendParityFrame.Tolerance);
     }
 
+    /// <summary>
+    /// Checks that draws that overlap in a fading layer fade as one, as they do on the CPU backend, with clears and clips inside
+    /// layers and a layer left open at the end of the frame. The frame is drawn twice, so the second draws into a layer made before.
+    /// </summary>
+    /// <param name="gpu">A new backend.</param>
+    /// <returns>A task representing the asynchronous check.</returns>
+    internal static async Task FadesLayersAsTheCpuDoes(GpuBackendUnderTest gpu)
+    {
+        var pixels = new byte[BackendParityFrame.FrameSize * BackendParityFrame.FrameSize * BackendParityFrame.BytesPerPixel];
+        gpu.Backend.Resize(new(BackendParityFrame.FrameSize, BackendParityFrame.FrameSize));
+        BackendParityFrame.DrawLayers(gpu.Backend);
+        gpu.ReadPixels(pixels);
+        var first = BackendParityFrame.MaxDifference(BackendParityFrame.DrawLayersOnCpu(), pixels);
+        BackendParityFrame.Draw(gpu.Backend);
+        BackendParityFrame.DrawLayers(gpu.Backend);
+        gpu.ReadPixels(pixels);
+
+        await Assert.That(first).IsLessThanOrEqualTo(BackendParityFrame.Tolerance);
+        await Assert.That(BackendParityFrame.MaxDifference(BackendParityFrame.DrawLayersOnCpu(), pixels)).IsLessThanOrEqualTo(BackendParityFrame.Tolerance);
+    }
+
     /// <summary>Checks that runs changing sampler and clip, a tile drawn again unchanged and after a write, and a frame bigger than the first vertex buffer all draw.</summary>
     /// <param name="gpu">A new backend.</param>
     /// <returns>A task representing the asynchronous check.</returns>

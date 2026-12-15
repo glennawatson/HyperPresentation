@@ -77,6 +77,15 @@ public sealed unsafe class Direct3DDevice : IDisposable
     /// <summary>The render target view of the current frame.</summary>
     private ulong _target;
 
+    /// <summary>The texture a fading layer is drawn into, made the first time a frame of this size fades.</summary>
+    private ulong _layerTexture;
+
+    /// <summary>The render target view of <see cref="_layerTexture"/>.</summary>
+    private ulong _layerTarget;
+
+    /// <summary>The shader resource view of <see cref="_layerTexture"/>.</summary>
+    private ulong _layerView;
+
     /// <summary>Initializes a new instance of the <see cref="Direct3DDevice"/> class.</summary>
     /// <param name="window">The window handle, or 0 to draw into a texture.</param>
     /// <exception cref="InvalidOperationException">No Direct3D 11 device could be made.</exception>
@@ -96,6 +105,12 @@ public sealed unsafe class Direct3DDevice : IDisposable
 
     /// <summary>Gets the render target view of the current frame, or null while the frame has no size.</summary>
     public void* Target => (void*)_target;
+
+    /// <summary>Gets the render target view a fading layer is drawn into, or null before <see cref="EnsureLayer"/>.</summary>
+    public void* LayerTarget => (void*)_layerTarget;
+
+    /// <summary>Gets the view a shader reads a fading layer through, or null before <see cref="EnsureLayer"/>.</summary>
+    public void* LayerView => (void*)_layerView;
 
     /// <summary>Gets a value indicating whether frames go to a window.</summary>
     public bool HasWindow => _swapChain != 0;
@@ -150,6 +165,24 @@ public sealed unsafe class Direct3DDevice : IDisposable
         void* target;
         HResult.Check(Direct3DCalls.CreateRenderTargetView((void*)_device, (void*)_frameTexture, &target), "make the frame target");
         _target = (ulong)target;
+    }
+
+    /// <summary>Makes the texture a fading layer is drawn into, the size of the frame, unless this size already has one.</summary>
+    /// <exception cref="InvalidOperationException">Direct3D could not make the layer.</exception>
+    public void EnsureLayer()
+    {
+        if (_layerView != 0)
+        {
+            return;
+        }
+
+        _layerTexture = (ulong)CreateTexture(new((uint)Width, (uint)Height, 1, 1, FormatBgra, 1, 0, 0, BindRenderTarget | BindShaderResource, 0, 0));
+        void* target;
+        HResult.Check(Direct3DCalls.CreateRenderTargetView((void*)_device, (void*)_layerTexture, &target), "make the layer target");
+        _layerTarget = (ulong)target;
+        void* view;
+        HResult.Check(Direct3DCalls.CreateShaderResourceView((void*)_device, (void*)_layerTexture, &view), "make the layer view");
+        _layerView = (ulong)view;
     }
 
     /// <summary>Shows the frame in the window and waits for the display's refresh. Does nothing without a window.</summary>
@@ -260,8 +293,14 @@ public sealed unsafe class Direct3DDevice : IDisposable
         Direct3DCalls.Release((void*)_target);
         Direct3DCalls.Release((void*)_frameTexture);
         Direct3DCalls.Release((void*)_readTexture);
+        Direct3DCalls.Release((void*)_layerView);
+        Direct3DCalls.Release((void*)_layerTarget);
+        Direct3DCalls.Release((void*)_layerTexture);
         _target = 0;
         _frameTexture = 0;
         _readTexture = 0;
+        _layerView = 0;
+        _layerTarget = 0;
+        _layerTexture = 0;
     }
 }

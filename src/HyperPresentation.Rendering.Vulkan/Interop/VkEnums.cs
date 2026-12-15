@@ -157,6 +157,9 @@ internal static class VkEnums
     /// <summary>The access bit for shader reads.</summary>
     internal const uint AccessShaderRead = 32;
 
+    /// <summary>The access bit for colour attachment reads.</summary>
+    internal const uint AccessColorAttachmentRead = 128;
+
     /// <summary>The access bit for colour attachment writes.</summary>
     internal const uint AccessColorAttachmentWrite = 256;
 

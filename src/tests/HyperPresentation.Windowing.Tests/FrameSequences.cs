@@ -179,9 +179,8 @@ internal static class FrameSequences
                 {
                     frame = step.Act == Act.Change ? step.Draws : frame;
 
-                    // Stretched pictures round differently on each backend, and the GPU fades each draw where the CPU fades the
-                    // draws as one layer, so such a frame is not compared.
-                    exact = !Array.Exists(frame, static draw => draw.Kind == Kind.Stretched || (draw.Kind == Kind.Fade && draw.Opacity < 1));
+                    // Stretched pictures round differently on each backend, so such a frame is not compared.
+                    exact = !Array.Exists(frame, static draw => draw.Kind == Kind.Stretched);
                     gpu.Draw(frame);
                     cpu.Draw(frame);
                     if (!shown && exact && !size.IsEmpty && !Same(under.ReadPixels, presented, size))

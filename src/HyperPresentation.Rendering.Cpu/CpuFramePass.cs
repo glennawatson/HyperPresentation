@@ -114,6 +114,15 @@ public sealed class CpuFramePass(CpuRenderBackend owner) : IFramePass
             return;
         }
 
+        if (_behind is { } behind)
+        {
+            // Inside a layer a clear replaces what the layer holds, so the frame under it shows as it was where the clear lets it through.
+            var frame = owner.WritableFrame();
+            behind.AsSpan(0, frame.Length).CopyTo(frame);
+            CpuFill.Over(frame, argb);
+            return;
+        }
+
         ClearReached(argb);
     }
 
