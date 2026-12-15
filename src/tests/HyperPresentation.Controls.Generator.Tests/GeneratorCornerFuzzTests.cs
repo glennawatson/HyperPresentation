@@ -194,7 +194,7 @@ public sealed class GeneratorCornerFuzzTests
     public async Task AnyInteractionSettings_AreWrittenOrReported()
     {
         var checkedCases = 0;
-        var member = Gen.OneOf("Files", "Numbered", "Copied", "Asked", "Counted");
+        var member = Gen.OneOf("Files", "Numbered", "Copied", "Asked", "Counted", "Parent.Counted", "Parent.Index", "Parent.Plain");
         var settings = Gen.OneOf("{}", "3", "true", "[]", "\"all\"", """{ "title": "Open" }""", """{ "title": 3 }""", """{ "other": 1 }""", """{ "filters": 3 }""");
         var other = Gen.OneOf("\"viewModel\": 3", "\"viewModel\": \"Sample.Choice\"", "\"viewModel\": \"Sample.Nowhere\"", "\"clipboard\": \"copy\"", "\"clipboard\": \"paste\"", "\"clipboard\": 3");
         await Gen.Select(member, settings, other, Gen.Bool).SampleAsync(

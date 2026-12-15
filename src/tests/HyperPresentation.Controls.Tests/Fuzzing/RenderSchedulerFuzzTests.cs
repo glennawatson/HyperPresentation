@@ -51,6 +51,12 @@ public sealed class RenderSchedulerFuzzTests
 
         /// <summary>The document changes and the tile is asked for again.</summary>
         AskAgain = 4,
+
+        /// <summary>Another client asks for the tile, and the render thread takes its request before the page is ready.</summary>
+        Replace = 5,
+
+        /// <summary>Another client asks for the tile while the render thread is busy, so its request still waits when the page is ready.</summary>
+        ReplaceWaiting = 6,
     }
 
     /// <summary>Verifies that whatever is asked for, taken back or closed while a tile renders, the scheduler comes to rest.</summary>
@@ -74,7 +80,8 @@ public sealed class RenderSchedulerFuzzTests
 
     /// <summary>
     /// Verifies a page that becomes ready renders only while its tile is still wanted: not as its request is cancelled or the
-    /// scheduler stops, and not once its document has changed, whether or not the tile was asked for again.
+    /// scheduler stops, and not once its document has changed, whether or not the tile was asked for again. A page that becomes
+    /// ready for a request another client has replaced renders the tile for the newer request, once that one is ready for it.
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -82,7 +89,7 @@ public sealed class RenderSchedulerFuzzTests
     public async Task AnyPage_ReadyAroundAChange_RendersOnlyWhenStillWanted()
     {
         var checkedCases = 0;
-        await Gen.Select(Gen.Int[0, (int)Change.AskAgain], Gen.Int[0, Columns - 1]).SampleAsync(
+        await Gen.Select(Gen.Int[0, (int)Change.ReplaceWaiting], Gen.Int[0, Columns - 1]).SampleAsync(
             async (change, column) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
@@ -101,13 +108,14 @@ public sealed class RenderSchedulerFuzzTests
     {
         using var source = new ScriptedSource(Columns);
         var first = new Signal<RxVoid>();
+        var second = new Signal<RxVoid>();
 
         // The page asked for again after a change is still not ready; a page asked for again as ready says so.
-        var waits = change == Change.AskAgain ? 1 + 1 : 1;
+        var waits = change is Change.AskAgain or Change.Replace ? 1 + 1 : 1;
         source.Preparing = _ => source.Prepares switch
         {
             1 => first,
-            var made when made <= waits => new Signal<RxVoid>(),
+            var made when made <= waits => second,
             _ => Signal.Return(RxVoid.Default),
         };
         using var cancelled = new CancellationTokenSource();
@@ -125,6 +133,44 @@ public sealed class RenderSchedulerFuzzTests
             return false;
         }
 
+        var client = new RenderClient();
+        var newer = request with { Client = client, Generation = client.Generation };
+        switch (change)
+        {
+            case Change.Replace:
+                return await ReplaceTaken(source, scheduler, newer, first, second);
+
+            case Change.ReplaceWaiting:
+                return await ReplaceWaiting(source, scheduler, newer, first);
+
+            default:
+            {
+                await ReadyDuring(change, source, scheduler, request, cancelled, first, waits);
+                return change == Change.None
+                    ? await Condition.MetAsync(() => source.Renders > 0)
+                    : !await Condition.HeldWithinAsync(() => source.Renders > 0, QuietBeats);
+            }
+        }
+    }
+
+    /// <summary>Makes the page ready as a change happens to its tile.</summary>
+    /// <param name="change">What happens.</param>
+    /// <param name="source">The tile's source.</param>
+    /// <param name="scheduler">The scheduler.</param>
+    /// <param name="request">The tile's request.</param>
+    /// <param name="cancelled">The source of the request's cancellation.</param>
+    /// <param name="first">The page the request waits on.</param>
+    /// <param name="waits">The preparations made before the page is ready at once.</param>
+    /// <returns>A task representing the change.</returns>
+    private static async Task ReadyDuring(
+        Change change,
+        ScriptedSource source,
+        RenderScheduler scheduler,
+        RenderRequest request,
+        CancellationTokenSource cancelled,
+        Signal<RxVoid> first,
+        int waits)
+    {
         // Registered after the scheduler's own, so it runs before them as the token is cancelled.
         var token = change == Change.Stop ? scheduler.ShutdownToken : cancelled.Token;
         await using var ready = token.UnsafeRegister(static state => ((Signal<RxVoid>)state!).OnNext(RxVoid.Default), first);
@@ -159,10 +205,41 @@ public sealed class RenderSchedulerFuzzTests
                 break;
             }
         }
+    }
 
-        return change == Change.None
-            ? await Condition.MetAsync(() => source.Renders > 0)
-            : !await Condition.HeldWithinAsync(() => source.Renders > 0, QuietBeats);
+    /// <summary>Has the render thread take a newer request while the page is preparing, then makes the page ready for each.</summary>
+    /// <param name="source">The tile's source.</param>
+    /// <param name="scheduler">The scheduler.</param>
+    /// <param name="newer">The other client's request.</param>
+    /// <param name="first">The page the first request waits on.</param>
+    /// <param name="second">The page the newer request waits on.</param>
+    /// <returns><see langword="true"/> when the tile rendered only once the newer request's page was ready.</returns>
+    private static async Task<bool> ReplaceTaken(ScriptedSource source, RenderScheduler scheduler, RenderRequest newer, Signal<RxVoid> first, Signal<RxVoid> second)
+    {
+        _ = scheduler.Request(newer);
+        var taken = await Condition.MetAsync(() => second.HasObservers);
+        first.OnNext(RxVoid.Default);
+        var early = await Condition.HeldWithinAsync(() => source.Renders > 0, QuietBeats);
+        second.OnNext(RxVoid.Default);
+        return taken && !early && await Condition.MetAsync(() => source.Renders > 0);
+    }
+
+    /// <summary>Makes the page ready while a newer request for its tile waits behind a held render.</summary>
+    /// <param name="source">The tile's source.</param>
+    /// <param name="scheduler">The scheduler.</param>
+    /// <param name="newer">The other client's request.</param>
+    /// <param name="first">The page the first request waits on.</param>
+    /// <returns><see langword="true"/> when the newer request rendered without preparing the page again.</returns>
+    private static async Task<bool> ReplaceWaiting(ScriptedSource source, RenderScheduler scheduler, RenderRequest newer, Signal<RxVoid> first)
+    {
+        using var busy = new ScriptedSource(Columns);
+        busy.HoldRenders();
+        _ = scheduler.Request(new Stage([busy], [new()], CancellationToken.None).Ask(new(0, 0, 0)));
+        var held = await Condition.MetAsync(() => busy.HoldStarted);
+        _ = scheduler.Request(newer);
+        first.OnNext(RxVoid.Default);
+        busy.Release();
+        return held && await Condition.MetAsync(() => source.Renders > 0) && source.Prepares == 1;
     }
 
     /// <summary>Holds the first render, takes the steps, lets the render end and drains the scheduler.</summary>
