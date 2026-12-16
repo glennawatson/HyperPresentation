@@ -17,7 +17,7 @@ jobs:
       contents: read # checks out the code
       actions: write # deletes the temporary test artifacts of each system once the coverage is merged
       pull-requests: write # comments the Snyk results on the pull request
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-setup-and-build.yml@90440347609748696f919a7a5364370f0673e579 # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-setup-and-build.yml@22fd99fbf3342b4e64a10a271cb33c081d432527 # main
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
@@ -51,7 +51,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup .NET Environment
-        uses: glennawatson/actions-common/.github/actions/dotnet-environment@90440347609748696f919a7a5364370f0673e579 # main
+        uses: glennawatson/actions-common/.github/actions/dotnet-environment@22fd99fbf3342b4e64a10a271cb33c081d432527 # main
         with:
           solution-file: HyperPresentation.slnx
           install-workloads: 'true'
@@ -73,12 +73,12 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup .NET Environment
-        uses: glennawatson/actions-common/.github/actions/dotnet-environment@90440347609748696f919a7a5364370f0673e579 # main
+        uses: glennawatson/actions-common/.github/actions/dotnet-environment@22fd99fbf3342b4e64a10a271cb33c081d432527 # main
         with:
           stamp-version: 'false'
       # Shared source files are pulled in by the entry points, so only entry points are built.
       - name: Build the tools and scripts
-        uses: glennawatson/actions-common/.github/actions/dotnet-build-file-based-apps@90440347609748696f919a7a5364370f0673e579 # main
+        uses: glennawatson/actions-common/.github/actions/dotnet-build-file-based-apps@22fd99fbf3342b4e64a10a271cb33c081d432527 # main
         with:
           apps: |
             src/tools/*.cs
