@@ -42,14 +42,16 @@ public sealed class SystemMediaPlatform : IMediaPlatform
         _outputs = outputs;
     }
 
-    /// <summary>Finds whether a decoder is one the system gives, which any decoder that does not come from the HyperCodecs or HyperCodecs.Managed assembly is.</summary>
+    /// <summary>
+    /// Finds whether a decoder is one the system gives, which any decoder that does not come from the HyperCodecs.Managed assembly is.
+    /// The HyperCodecs assembly holds no decoders, only their base type.
+    /// </summary>
     /// <param name="decoder">The decoder.</param>
     /// <returns><see langword="true"/> when the system's hardware makes the pictures.</returns>
     public static bool IsSystemDecoder(VideoDecoder decoder)
     {
         ArgumentNullException.ThrowIfNull(decoder);
-        var assembly = decoder.GetType().Assembly;
-        return assembly != typeof(VideoDecoder).Assembly && assembly != typeof(VideoDecoders).Assembly;
+        return decoder.GetType().Assembly != typeof(VideoDecoders).Assembly;
     }
 
     /// <summary>Keeps a decoder only when the system's hardware makes the pictures, and disposes one that is the managed fallback.</summary>
@@ -69,6 +71,11 @@ public sealed class SystemMediaPlatform : IMediaPlatform
         return null;
     }
 
+    /// <summary>Gives the sound output of a system's streaming output.</summary>
+    /// <param name="output">The system's output, or <see langword="null"/> when it has none.</param>
+    /// <returns>The sound output, or <see langword="null"/> when the system has none.</returns>
+    public static IAudioOutput? AudioOutputOf(IStreamingAudioOutput? output) => output is null ? null : new SystemAudioOutput(output);
+
     /// <inheritdoc/>
     public VideoDecoder? CreateDecoder(MediaTrack track, out bool isHardware)
     {
@@ -83,9 +90,6 @@ public sealed class SystemMediaPlatform : IMediaPlatform
         OnlyHardware(_decoders(track), out reason);
 
     /// <inheritdoc/>
-    public IAudioOutput? CreateAudioOutput()
-    {
-        var output = _outputs();
-        return output is null ? null : new SystemAudioOutput(output);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public IAudioOutput? CreateAudioOutput() => AudioOutputOf(_outputs());
 }

@@ -16,6 +16,17 @@ public sealed class SystemAudioOutputFuzzTests
     /// <summary>The most milliseconds of delay generated.</summary>
     private const int MostDelay = 100_000;
 
+    /// <summary>Verifies a system's output is wrapped in a sound output, and a system with none gives none.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AudioOutputOf_WrapsAnOutputAndGivesNoneForNone()
+    {
+        using var wrapped = SystemMediaPlatform.AudioOutputOf(new ScriptedOutput(true, true, TimeSpan.Zero));
+
+        await Assert.That(wrapped).IsTypeOf<SystemAudioOutput>();
+        await Assert.That(SystemMediaPlatform.AudioOutputOf(null)).IsNull();
+    }
+
     /// <summary>Fuzzes the properties: any state and delay of the system's output are the output's own.</summary>
     [Test]
     [Category("Fuzz")]

@@ -114,9 +114,16 @@ public sealed class X11Clipboard(nint display, nint window, X11ClipboardAtoms at
 
     /// <summary>Offers again what was offered on an earlier connection, unless another application has the clipboard since.</summary>
     /// <param name="payload">The data, or <see langword="null"/>.</param>
-    internal void Restore(SelectionPayload? payload)
+    /// <param name="lost">The window of the earlier connection, which still owns the clipboard until the server notices its connection has gone.</param>
+    internal void Restore(SelectionPayload? payload, nint lost)
     {
-        if (payload is not null && NativeMethods.XGetSelectionOwner(display, (nint)atoms.Clipboard) == 0)
+        if (payload is null)
+        {
+            return;
+        }
+
+        var owner = NativeMethods.XGetSelectionOwner(display, (nint)atoms.Clipboard);
+        if (owner == 0 || owner == lost)
         {
             SetPayload(payload);
         }

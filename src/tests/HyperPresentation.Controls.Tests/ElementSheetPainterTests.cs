@@ -127,6 +127,27 @@ public sealed class ElementSheetPainterTests
         await Assert.That(pixels[4]).IsEqualTo(plain);
     }
 
+    /// <summary>Verifies a mark of a kind this version does not know is drawn as an outline, which leaves the middle of the sheet as it was.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AMarkOfAnUnknownKind_IsDrawnAsAnOutline()
+    {
+        using var fixture = new SheetViewFixture(Sheets, true);
+        var view = fixture.View;
+        var centre = CentreOfSheet(fixture, 0);
+        var drawn = await fixture.PaintUntilAsync(() => fixture.Frame.Pixel(centre.X, centre.Y) == ScriptedSource.Ink);
+        var size = fixture.Source.SizeOf(0);
+        var plain = fixture.Frame.Pixel(centre.X, centre.Y);
+
+        view.Marks = [new(0, 0, 0, size.Width, size.Height, (SheetMarkKind)(-1))];
+        fixture.Paint();
+        var marked = fixture.Frame.Pixel(centre.X, centre.Y);
+        view.Marks = null!;
+
+        await Assert.That(drawn).IsTrue();
+        await Assert.That(marked).IsEqualTo(plain);
+    }
+
     /// <summary>Verifies a caret is drawn on its own sheet, with no width needed, and is drawn nowhere with no height.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

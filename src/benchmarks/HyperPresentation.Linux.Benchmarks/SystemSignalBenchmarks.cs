@@ -71,15 +71,15 @@ public class SystemSignalBenchmarks
 
     /// <summary>Writes the body of a changed setting, little-endian, holding a number.</summary>
     /// <param name="space">The namespace.</param>
-    /// <param name="key">The key.</param>
+    /// <param name="setting">The setting's name.</param>
     /// <param name="type">The value's type code.</param>
     /// <param name="value">The value.</param>
     /// <returns>The body.</returns>
-    private static byte[] Changed(string space, string key, char type, uint value)
+    private static byte[] Changed(string space, string setting, char type, uint value)
     {
         var body = new List<byte>();
         Text(body, space);
-        Text(body, key);
+        Text(body, setting);
         body.AddRange([1, (byte)type, 0]);
         Number(body, value);
         return [.. body];

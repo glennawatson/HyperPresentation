@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using HyperCodecs;
 using HyperPresentation.Platform;
 using HyperPresentation.Platform.Windows;
 
@@ -37,6 +38,38 @@ public sealed class PlatformHostTests
         var folders = WindowsFolders.For(Id, static _ => string.Empty, Home);
 
         await Assert.That(folders.State).IsEqualTo(Path.Combine(Home, AppData, "Local", Id));
+    }
+
+    /// <summary>Verifies the media platform an app builds over Windows's own factories asks them for each decoder and sound output.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CreateMedia_OverTheSystemsFactories_AsksThem()
+    {
+        var decoders = 0;
+        var outputs = 0;
+        var platform = PlatformHost.CreateMedia(
+            _ =>
+            {
+                decoders++;
+                return null;
+            },
+            () =>
+            {
+                outputs++;
+                return null;
+            });
+
+        var output = platform.CreateAudioOutput();
+        var decoder = platform.CreateHardwareDecoder(new(0, MediaTrackKind.Video, MediaCodec.H264, 0, 0, 0, 1, 1, default), out var reason);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(output).IsNull();
+            await Assert.That(decoder).IsNull();
+            await Assert.That(reason).IsNotEmpty();
+            await Assert.That(outputs).IsEqualTo(1);
+            await Assert.That(decoders).IsEqualTo(1);
+        }
     }
 
     /// <summary>Verifies the host's folders are the app's own, its names compare as the system's do and it makes media.</summary>

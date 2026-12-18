@@ -46,8 +46,8 @@ public static class PlatformHost
     public static AccessibleWindow OpenWindow(string applicationId, RenderBackendPreference preference, ILogger logger) => WindowsPlatform.Open(preference, logger);
 
     /// <summary>
-    /// Makes the media platform of a build for plain .NET, which has the managed decoders and no sound: HyperCodecs.Platform 4 has Media
-    /// Foundation and WASAPI only for a Windows target framework, which this library is not built for.
+    /// Makes the media platform of a build for plain .NET, which has the managed decoders and no sound: HyperCodecs.Platform.Windows has
+    /// Media Foundation and WASAPI only for a Windows target framework, which this library is not built for.
     /// </summary>
     /// <returns>The media platform.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -55,7 +55,7 @@ public static class PlatformHost
 
     /// <summary>
     /// Makes the media platform over Windows's own decoders and sound output, which an app built for a Windows target framework such as
-    /// <c>net11.0-windows10.0.19041</c> gets from HyperCodecs.Platform: <c>PlatformVideoDecoders.Create</c> and <c>PlatformAudioOutputs.Create</c>.
+    /// <c>net11.0-windows10.0.19041</c> gets from HyperCodecs.Platform.Windows: <c>PlatformVideoDecoders.Create</c> and <c>PlatformAudioOutputs.Create</c>.
     /// </summary>
     /// <param name="decoders">Makes the decoder for a track: Media Foundation's when it has one, else the managed one.</param>
     /// <param name="outputs">Makes the WASAPI sound output, or gives <see langword="null"/> when there is none.</param>

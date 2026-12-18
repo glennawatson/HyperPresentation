@@ -658,7 +658,7 @@ public sealed partial class X11Window : IPlatformWindow
         _scale = session.Scale;
         _size = session.Size;
         Backend = MakeBackend();
-        Replay(lost.Clipboard.Payload);
+        Replay(lost.Clipboard.Payload, (nint)lost.Ids.Window);
 
         // The new window has no states until the window manager reports them.
         if (_states != WindowStates.None)
@@ -682,7 +682,8 @@ public sealed partial class X11Window : IPlatformWindow
 
     /// <summary>Gives a rebuilt window what the app had given the old one.</summary>
     /// <param name="clipboard">What the old window offered on the clipboard, or <see langword="null"/>.</param>
-    private void Replay(SelectionPayload? clipboard)
+    /// <param name="lost">The old window.</param>
+    private void Replay(SelectionPayload? clipboard, nint lost)
     {
         var wanted = _wanted;
         if (_title is { } title)
@@ -696,7 +697,7 @@ public sealed partial class X11Window : IPlatformWindow
             SetTextInputArea(area);
         }
 
-        _session.Clipboard.Restore(clipboard);
+        _session.Clipboard.Restore(clipboard, lost);
         if (!_shown)
         {
             return;

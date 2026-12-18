@@ -1308,5 +1308,145 @@
     "type": "HyperPresentation.Platform.Linux.LinuxSettings",
     "frame": "HyperPresentation.Benchmarks.SystemSignalBenchmarks.ChangedTheme",
     "reason": "The settings read from the desktop are an immutable snapshot, made only when a signal changes one of them."
+  },
+  {
+    "type": "HyperPresentation.Windowing.Windows.SystemNotice",
+    "frame": "HyperPresentation.Benchmarks.WindowSignalBenchmarks.SessionEnding",
+    "reason": "The notice is what subscribers are given. Each has its own answer and refusal, so it cannot be shared or reused. The system sends one only for a change, sleep, waking or the end of a session."
+  },
+  {
+    "type": "HyperPresentation.Controls.Hosting.QuitRequest",
+    "frame": "HyperPresentation.Benchmarks.AppLifecycleBenchmarks.RequestToEnd",
+    "reason": "Each request has its own refusal, so it cannot be shared. The system sends one only as a session or the process ends."
+  },
+  {
+    "type": "System.String[]",
+    "frame": "HyperPresentation.Benchmarks.AppLifecycleBenchmarks.ParseLaunch",
+    "reason": "The activation holds a copy of the arguments, the files and the links, which the app keeps. A launch happens once as the app starts, or when a second launch hands over its arguments."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[System.String]",
+    "frame": "HyperPresentation.Benchmarks.AppLifecycleBenchmarks.ParseLaunch",
+    "reason": "The files and links found are gathered before the activation is made, once per launch."
+  },
+  {
+    "type": "System.String",
+    "frame": "HyperPresentation.Benchmarks.AppLifecycleBenchmarks.ParseLaunch",
+    "reason": "A relative path and a file link each become the full path the app opens, which it keeps. Once per launch."
+  },
+  {
+    "type": "System.Uri",
+    "frame": "HyperPresentation.Benchmarks.AppLifecycleBenchmarks.ParseLaunch",
+    "reason": "The system's own reader of a file link, used only for an argument that is one. Once per launch."
+  },
+  {
+    "type": "UriInfo",
+    "frame": "HyperPresentation.Benchmarks.AppLifecycleBenchmarks.ParseLaunch",
+    "reason": "The system's own reader of a file link, used only for an argument that is one. Once per launch."
+  },
+  {
+    "type": "HyperPresentation.App.Lifecycle.Activation",
+    "frame": "HyperPresentation.Benchmarks.AppLifecycleBenchmarks.ParseLaunch",
+    "reason": "The activation is the result, which the app keeps. Once per launch."
+  },
+  {
+    "type": "<>z__ReadOnlyArray",
+    "frame": "HyperPresentation.Benchmarks.AppLifecycleBenchmarks.ParseLaunch",
+    "reason": "The activation's copy of the arguments, which the app keeps. Once per launch."
+  },
+  {
+    "type": "System.String[]",
+    "frame": "HyperPresentation.Benchmarks.AppStateBenchmarks.",
+    "reason": "The list of recent files is the result, one array of exactly its size. The app makes one as a file is opened or found gone."
+  },
+  {
+    "type": "HyperPresentation.App.State.WindowPlacement",
+    "frame": "HyperPresentation.App.State.AppStateJson",
+    "reason": "The placement read is the result, which the app keeps. The app reads it once as it opens."
+  },
+  {
+    "type": "System.Runtime.CompilerServices.Continuation",
+    "frame": "HyperPresentation.Benchmarks.AppStateBenchmarks.",
+    "reason": "The benchmark awaits the file read or write, which is real asynchronous file work."
+  },
+  {
+    "type": "System.IO.",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "The file's stream and what it holds. The app reads its state once as it opens and writes it as a window closes or a file is opened; a missing file is a first run."
+  },
+  {
+    "type": "Microsoft.Win32.SafeHandles.SafeFileHandle",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "The handle of the file's stream, made once per read or write of the app's state."
+  },
+  {
+    "type": "System.String",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "The paths of the file and its temporary file, and the message of the exception for a missing file. Once per read or write of the app's state."
+  },
+  {
+    "type": "System.SByte[]",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "The buffers the file's stream and the reader of its text work through, once per read or write of the app's state."
+  },
+  {
+    "type": "System.Byte[]",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "The buffers the file's stream and the reader of its text work through, once per read or write of the app's state."
+  },
+  {
+    "type": "System.Threading.",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "What the asynchronous file work of the system waits on, once per read or write of the app's state."
+  },
+  {
+    "type": "System.Text.Json.",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "The writer of the state's text, once per write of the app's state."
+  },
+  {
+    "type": "System.Action",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "The continuation of the system's asynchronous file work, once per read or write of the app's state."
+  },
+  {
+    "type": "System.Runtime.CompilerServices.",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "The state of the asynchronous read or write, once per read or write of the app's state."
+  },
+  {
+    "type": "AsyncStateMachineBox",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "The state of the system's asynchronous serialization, once per write of the app's state."
+  },
+  {
+    "type": "RuntimeAsyncTask",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "The task of the asynchronous read or write, once per read or write of the app's state."
+  },
+  {
+    "type": "ThreadPoolValueTaskSource",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "What the system's asynchronous file work waits on, once per write of the app's state."
+  },
+  {
+    "type": "ValueTaskSourceContinuation",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "The continuation of the system's asynchronous file work, once per read or write of the app's state."
+  },
+  {
+    "type": "System.Boolean",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "A flag the system's asynchronous file work boxes now and then as it completes, once per read of the app's state at most."
+  },
+  {
+    "type": "RuntimeTypeCache",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "The system's cache of a type's information, made once as the serializer first meets the type."
+  },
+  {
+    "type": "ActivatorCache",
+    "frame": "HyperPresentation.App.State.AppStateFile.",
+    "reason": "The system's cache of how to make a type, made once as the serializer first meets the type."
   }
 ]
