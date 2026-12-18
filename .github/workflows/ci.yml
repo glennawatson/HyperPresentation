@@ -17,7 +17,7 @@ jobs:
       contents: read # checks out the code
       actions: write # deletes the temporary test artifacts of each system once the coverage is merged
       pull-requests: write # comments the Snyk results on the pull request
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-setup-and-build.yml@22fd99fbf3342b4e64a10a271cb33c081d432527 # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-setup-and-build.yml@fde0f446529c65f7335e60cd3108ff8a829a41e5 # main
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
@@ -29,9 +29,9 @@ jobs:
       uploadCodecov: false
       # The Cocoa and Metal libraries target net10.0-macos and net11.0-macos, which need the macOS workload on every leg.
       installWorkloads: true
-      # The .NET 11 macOS workload needs Xcode 27.2, which only the xcode-27 image has.
+      # The current macOS workload needs the macOS 27.3 SDK (Xcode 27.3), which only the xcode-27 image has.
       macosRunner: xcode-27
-      xcodeVersion: '27.2'
+      xcodeVersion: '27.3'
       # The Linux runner has no Vulkan driver, so the Vulkan backend's tests, and the Linux windows' GPU parts in their *.Vulkan.cs files,
       # skip there. The linux-vulkan job below runs them on Mesa's software driver; its coverage is not merged into this one.
       # The macOS libraries' tests run in an app bundle on the macOS runner, and the window tests drive AppKit from the separate
@@ -51,7 +51,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup .NET Environment
-        uses: glennawatson/actions-common/.github/actions/dotnet-environment@22fd99fbf3342b4e64a10a271cb33c081d432527 # main
+        uses: glennawatson/actions-common/.github/actions/dotnet-environment@fde0f446529c65f7335e60cd3108ff8a829a41e5 # main
         with:
           solution-file: HyperPresentation.slnx
           install-workloads: 'true'
@@ -73,12 +73,12 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup .NET Environment
-        uses: glennawatson/actions-common/.github/actions/dotnet-environment@22fd99fbf3342b4e64a10a271cb33c081d432527 # main
+        uses: glennawatson/actions-common/.github/actions/dotnet-environment@fde0f446529c65f7335e60cd3108ff8a829a41e5 # main
         with:
           stamp-version: 'false'
       # Shared source files are pulled in by the entry points, so only entry points are built.
       - name: Build the tools and scripts
-        uses: glennawatson/actions-common/.github/actions/dotnet-build-file-based-apps@22fd99fbf3342b4e64a10a271cb33c081d432527 # main
+        uses: glennawatson/actions-common/.github/actions/dotnet-build-file-based-apps@fde0f446529c65f7335e60cd3108ff8a829a41e5 # main
         with:
           apps: |
             src/tools/*.cs

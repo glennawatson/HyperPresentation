@@ -22,7 +22,7 @@ jobs:
       actions: read # reads the workflow run CodeQL reports against
       packages: read # reads the CodeQL query packs
       security-events: write # uploads the CodeQL results to code scanning
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-codeql.yml@22fd99fbf3342b4e64a10a271cb33c081d432527 # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-codeql.yml@fde0f446529c65f7335e60cd3108ff8a829a41e5 # main
     with:
       solutionFile: HyperPresentation.slnx
       csharpRunsOn: ubuntu-latest
