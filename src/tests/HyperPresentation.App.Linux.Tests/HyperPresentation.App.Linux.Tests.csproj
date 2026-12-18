@@ -6,4 +6,8 @@
     <ProjectReference Include="..\..\HyperPresentation.Platform.Linux\HyperPresentation.Platform.Linux.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.App\HyperPresentation.App.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
 </Project>

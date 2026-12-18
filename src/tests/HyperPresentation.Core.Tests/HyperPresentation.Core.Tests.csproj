@@ -21,4 +21,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\HyperPresentation.Core\HyperPresentation.Core.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
 </Project>

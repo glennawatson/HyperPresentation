@@ -35,4 +35,8 @@
   </ItemGroup>
 
   <Import Project="..\..\HyperPresentation.Controls\buildTransitive\HyperPresentation.Controls.props" />
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
 </Project>

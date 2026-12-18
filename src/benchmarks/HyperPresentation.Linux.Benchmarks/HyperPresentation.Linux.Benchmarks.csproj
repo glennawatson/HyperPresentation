@@ -32,4 +32,8 @@
     <Compile Include="..\..\HyperPresentation.Rendering.Metal\ObjectiveC\ObjectiveCObject.cs" Link="ObjectiveC\ObjectiveCObject.cs" />
     <Compile Include="..\..\HyperPresentation.Rendering.Metal\ObjectiveC\ObjectiveCReference.cs" Link="ObjectiveC\ObjectiveCReference.cs" />
   </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
 </Project>
