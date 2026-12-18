@@ -12,6 +12,9 @@ namespace HyperPresentation.Controls.Blocks;
 /// <summary>Takes a block list's pointer and keys: a click or the arrow keys make a block current, and Enter or a second click chooses it.</summary>
 public static class BlockListInput
 {
+    /// <summary>How far, in pixels, a view can be from where it should go and still count as there.</summary>
+    private const double Tolerance = 0.5;
+
     /// <summary>How soon a second click on a block counts as a double click.</summary>
     private static readonly TimeSpan DoubleClick = TimeSpan.FromMilliseconds(500);
 
@@ -27,7 +30,7 @@ public static class BlockListInput
         {
             WindowEventKind.PointerDown => Press(content, windowEvent, view),
             WindowEventKind.PointerUp => Release(content),
-            WindowEventKind.KeyDown => windowEvent.Held == KeyModifiers.None && Navigate(content, windowEvent.Key),
+            WindowEventKind.KeyDown => Keyed(content, windowEvent),
             _ => false,
         };
     }
@@ -137,14 +140,51 @@ public static class BlockListInput
         return held;
     }
 
-    /// <summary>Takes a key that moves the current block or chooses it.</summary>
+    /// <summary>Takes a key press: the movement keys with nothing held, and Shift with Space to go back a screenful.</summary>
+    /// <param name="content">The list.</param>
+    /// <param name="windowEvent">The key press.</param>
+    /// <returns><see langword="true"/> when the list used the key.</returns>
+    private static bool Keyed(BlockListContent content, in WindowEvent windowEvent) => windowEvent.Held switch
+    {
+        KeyModifiers.None => Navigate(content, windowEvent.Key),
+        KeyModifiers.Shift => windowEvent.Key == Key.Space && ScreenScroll(content, -1),
+        _ => false,
+    };
+
+    /// <summary>Scrolls the view by one screenful, as reading screen by screen does, and makes the block at the top of the view current.</summary>
+    /// <param name="content">The list.</param>
+    /// <param name="direction">1 to go on, -1 to go back.</param>
+    /// <returns><see langword="true"/>, because the list takes the key whether or not the view could move.</returns>
+    private static bool ScreenScroll(BlockListContent content, int direction)
+    {
+        if (content.Store.Count == 0)
+        {
+            return true;
+        }
+
+        var scroll = content.Pane.Scroll;
+        var farthest = Math.Max(0, scroll.Extent.Height - scroll.Viewport.Height);
+        var target = Math.Clamp(scroll.Y + (direction * scroll.Viewport.Height), 0, farthest);
+
+        // A view that cannot move any more goes to the last or the first block instead.
+        if (Math.Abs(target - scroll.Y) <= Tolerance)
+        {
+            Move(content, direction > 0 ? content.Store.Count - 1 : 0);
+            return true;
+        }
+
+        BlockListScroll.ScrollByScreens(content, direction);
+        SetCurrent(content, Math.Max(0, content.Flow.IndexAt(target)));
+        return true;
+    }
+
+    /// <summary>Takes a key that moves the current block or the view, or chooses a block.</summary>
     /// <param name="content">The list.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was one of those.</returns>
     private static bool Navigate(BlockListContent content, Key key)
     {
         var count = content.Store.Count;
-        var page = Math.Max(1, content.LastShown - content.FirstShown);
         switch (key)
         {
             case Key.Up:
@@ -161,14 +201,12 @@ public static class BlockListInput
 
             case Key.PageUp:
             {
-                Step(content, -page);
-                return true;
+                return ScreenScroll(content, -1);
             }
 
-            case Key.PageDown:
+            case Key.PageDown or Key.Space:
             {
-                Step(content, page);
-                return true;
+                return ScreenScroll(content, 1);
             }
 
             case Key.Home:
