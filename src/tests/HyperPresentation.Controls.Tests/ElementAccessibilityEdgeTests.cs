@@ -269,6 +269,64 @@ public sealed class ElementAccessibilityEdgeTests
         await Assert.That(told).IsEquivalentTo([Beta]);
     }
 
+    /// <summary>Verifies that words changed and changed back before the next frame are not announced again.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task StatusBar_DoesNotAnnounceWordsThatEndTheFrameAsTheyWere()
+    {
+        var bar = new StatusBar();
+        using var driver = new ElementDriver(Stack(bar), Side, Side);
+        using var tree = ElementAccessibility.Attach(driver.Host);
+        var told = new List<string>();
+        using var watch = tree.Changes.SubscribeSafe(change =>
+        {
+            if (change.Kind == AccessibleChangeKind.Announcement)
+            {
+                told.Add(change.Message!);
+            }
+        });
+        var label = new Label();
+        bar.Add(label);
+        label.Text = Beta;
+        driver.Paint();
+        tree.Sync();
+
+        label.Text = Alpha;
+        label.Text = Beta;
+        driver.Paint();
+        tree.Sync();
+
+        await Assert.That(told).IsEquivalentTo([Beta]);
+    }
+
+    /// <summary>Verifies that words of a touched element the regions never saw join are announced, and announced once.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task LiveRegions_AnnounceTheWordsOfAnElementTheyNeverSawJoin()
+    {
+        var bar = new StatusBar();
+        var label = new Label { Text = Beta };
+        bar.Add(label);
+        using var driver = new ElementDriver(Stack(bar), Side, Side);
+        using var tree = ElementAccessibility.Attach(driver.Host);
+        var regions = new AccessibleLiveRegions();
+        var told = new List<string>();
+        using var watch = tree.Changes.SubscribeSafe(change =>
+        {
+            if (change.Kind == AccessibleChangeKind.Announcement)
+            {
+                told.Add(change.Message!);
+            }
+        });
+
+        regions.Touch(label);
+        regions.Announce(tree);
+        regions.Touch(label);
+        regions.Announce(tree);
+
+        await Assert.That(told).IsEquivalentTo([Beta]);
+    }
+
     /// <summary>Verifies that screen readers are told of the keyboard's place when a window's state changes, with no frame drawn.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

@@ -73,7 +73,8 @@ public sealed class AppJson(JsonValueKind kind, int start, string text)
     /// <param name="into">The object or array.</param>
     private static void Contents(ref Utf8JsonReader reader, Places places, AppJson into)
     {
-        while (reader.Read() && reader.TokenType is not (JsonTokenType.EndObject or JsonTokenType.EndArray))
+        // A file that ends inside the value makes the reader throw rather than stop, so every read finds a token.
+        for (_ = reader.Read(); reader.TokenType is not (JsonTokenType.EndObject or JsonTokenType.EndArray); _ = reader.Read())
         {
             var name = string.Empty;
             if (reader.TokenType == JsonTokenType.PropertyName)

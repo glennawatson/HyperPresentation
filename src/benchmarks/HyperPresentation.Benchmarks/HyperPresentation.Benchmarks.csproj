@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.App\HyperPresentation.App.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Icons\HyperPresentation.Icons.csproj" />

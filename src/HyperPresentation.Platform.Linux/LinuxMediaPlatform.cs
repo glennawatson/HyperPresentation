@@ -30,5 +30,5 @@ public sealed class LinuxMediaPlatform : IMediaPlatform
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IAudioOutput? CreateAudioOutput() => PlatformAudioOutputs.Create() is { } output ? new SystemAudioOutput(output) : null;
+    public IAudioOutput? CreateAudioOutput() => SystemMediaPlatform.AudioOutputOf(PlatformAudioOutputs.Create());
 }

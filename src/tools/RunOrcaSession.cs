@@ -44,14 +44,15 @@ if (Array.IndexOf(args[0].Split('/', '\\'), "..") >= 0)
 
 var logs = Path.GetFullPath(args[0]);
 
-string[] allowedRoots =
-[
-    Directory.GetCurrentDirectory(),
-    Path.GetTempPath(),
-    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache"),
-];
+var currentPrefix = Path.TrimEndingDirectorySeparator(Directory.GetCurrentDirectory()) + Path.DirectorySeparatorChar;
 
-if (!Array.Exists(allowedRoots, root => IsInside(root, logs)))
+var temporaryPrefix = Path.TrimEndingDirectorySeparator(Path.GetTempPath()) + Path.DirectorySeparatorChar;
+
+var cachePrefix = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache") + Path.DirectorySeparatorChar;
+
+if (!logs.StartsWith(currentPrefix, StringComparison.Ordinal)
+    && !logs.StartsWith(temporaryPrefix, StringComparison.Ordinal)
+    && !logs.StartsWith(cachePrefix, StringComparison.Ordinal))
 {
     throw new ArgumentException("The log folder must be inside the current folder, the temporary folder or ~/.cache.");
 }
@@ -150,11 +151,4 @@ try
 finally
 {
     Directory.Delete(folder, true);
-}
-
-// Tells whether a path is the root or below it.
-static bool IsInside(string root, string path)
-{
-    var relative = Path.GetRelativePath(root, path);
-    return relative != ".." && !relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal) && !Path.IsPathRooted(relative);
 }

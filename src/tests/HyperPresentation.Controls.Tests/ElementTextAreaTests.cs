@@ -23,6 +23,9 @@ public sealed class ElementTextAreaTests
         last 😀😀😀😀😀😀
         """;
 
+    /// <summary>The length of the text's first line.</summary>
+    private const int FirstLineLength = 10;
+
     /// <summary>The width of the field.</summary>
     private const int FieldWidth = 200;
 
@@ -129,6 +132,28 @@ public sealed class ElementTextAreaTests
 
         await Assert.That(followed).IsGreaterThan(0);
         await Assert.That(scrolled).IsGreaterThanOrEqualTo(0);
+    }
+
+    /// <summary>Verifies that the runs a spell checker marked are underlined on the field's lines, and a run outside the text is not.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Draw_UnderlinesTheMarkedRuns()
+    {
+        var (area, driver) = Area();
+        using var disposing = driver;
+        driver.Paint(uint.MaxValue);
+        var plain = driver.Frame.Backend.FramePixels.ToArray();
+
+        area.Underlines = [new(0, FirstLineLength)];
+        driver.Paint(uint.MaxValue);
+        var marked = driver.Frame.Backend.FramePixels.ToArray();
+
+        area.Underlines = [new(area.Text.Length + 1, FirstLineLength)];
+        driver.Paint(uint.MaxValue);
+        var outside = driver.Frame.Backend.FramePixels.ToArray();
+
+        await Assert.That(marked.SequenceEqual(plain)).IsFalse();
+        await Assert.That(outside.SequenceEqual(plain)).IsTrue();
     }
 
     /// <summary>Verifies that a box shorter than a line, as the fuzz tests drew one, scrolls to the top of the caret's line instead of failing.</summary>

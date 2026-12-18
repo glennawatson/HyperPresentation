@@ -35,7 +35,7 @@ public sealed class AppClassGenerator : IIncrementalGenerator
             .Select(static (views, _) => LayoutCatalog.Gather(views))
             .WithComparer(Pooling.ArrayComparer<LayoutView>.Instance);
         var runs = context.CompilationProvider.Select(static (compilation, _) => compilation.GetTypeByMetadataName("HyperPresentation.App.UiApp") is not null);
-        var built = context.CompilationProvider.Select(static (compilation, _) => BuildVersion(compilation.Assembly));
+        var built = context.CompilationProvider.Select(static (compilation, _) => BuildVersion(compilation));
         var hosts = context.CompilationProvider
             .Select(static (compilation, _) => compilation.GetTypesByMetadataName("HyperPresentation.Platform.PlatformHost").IsEmpty is false);
         var source = descriptions.Combine(catalog).Combine(runs).Combine(built).Combine(hosts)
@@ -52,13 +52,15 @@ public sealed class AppClassGenerator : IIncrementalGenerator
     }
 
     /// <summary>Gets the version the build gave the assembly: its informational version, or else its assembly version.</summary>
-    /// <param name="assembly">The assembly being compiled.</param>
+    /// <param name="compilation">The compilation of the project.</param>
     /// <returns>The version.</returns>
-    private static string BuildVersion(IAssemblySymbol assembly)
+    private static string BuildVersion(Compilation compilation)
     {
+        var assembly = compilation.Assembly;
+        var informational = compilation.GetTypeByMetadataName(typeof(AssemblyInformationalVersionAttribute).FullName!);
         foreach (var attribute in assembly.GetAttributes())
         {
-            if (attribute.AttributeClass?.Name == nameof(AssemblyInformationalVersionAttribute)
+            if (SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, informational)
                 && attribute.ConstructorArguments.Length == 1
                 && attribute.ConstructorArguments[0].Value is string version)
             {

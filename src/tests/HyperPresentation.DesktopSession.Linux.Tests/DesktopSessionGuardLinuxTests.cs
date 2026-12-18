@@ -64,19 +64,25 @@ public sealed class DesktopSessionGuardLinuxTests
     /// <summary>
     /// Verifies that the runtime directory the guard hands out is a folder that exists, is private to the user and holds no session sockets. Programs that
     /// run when the process ends, such as the code coverage collector's named mutex, use the runtime directory and abort the process when it is missing.
+    /// A headless run keeps the runtime directory of its own private session, which holds that session's sockets, so only the folder is checked there.
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task RuntimeDirectory_Guarded_IsAnExistingPrivateFolderWithoutSessionSockets()
     {
+        var startup = DesktopSessionGuard.Parse(await File.ReadAllBytesAsync("/proc/self/environ"));
+        var headless = startup.GetValueOrDefault(DesktopSessionGuard.HeadlessWaylandVariable) == "1";
         var runtime = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR")!;
 
         using (Assert.Multiple())
         {
             await Assert.That(Directory.Exists(runtime)).IsTrue();
-            await Assert.That(Directory.Exists(Path.Combine(runtime, "bus")) || File.Exists(Path.Combine(runtime, "bus"))).IsFalse();
-            await Assert.That(Directory.EnumerateFileSystemEntries(runtime, "wayland-*").Any()).IsFalse();
             await Assert.That(File.GetUnixFileMode(runtime)).IsEqualTo(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            if (!headless)
+            {
+                await Assert.That(Directory.Exists(Path.Combine(runtime, "bus")) || File.Exists(Path.Combine(runtime, "bus"))).IsFalse();
+                await Assert.That(Directory.EnumerateFileSystemEntries(runtime, "wayland-*").Any()).IsFalse();
+            }
         }
     }
 

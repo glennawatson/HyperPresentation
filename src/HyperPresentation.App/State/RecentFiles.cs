@@ -18,21 +18,15 @@ public static class RecentFiles
         ArgumentNullException.ThrowIfNull(files);
         ArgumentException.ThrowIfNullOrEmpty(path);
         ArgumentOutOfRangeException.ThrowIfNegative(limit);
-        var kept = new List<string>(Math.Min(limit, files.Count + 1));
-        if (limit > 0)
+        if (limit == 0)
         {
-            kept.Add(path);
+            return [];
         }
 
-        for (var i = 0; i < files.Count && kept.Count < limit; i++)
-        {
-            if (!string.Equals(files[i], path, comparison))
-            {
-                kept.Add(files[i]);
-            }
-        }
-
-        return [.. kept];
+        var kept = new string[Math.Min(limit, CountOthers(files, path, comparison) + 1)];
+        kept[0] = path;
+        CopyOthers(files, path, comparison, kept, 1);
+        return kept;
     }
 
     /// <summary>Takes a file off the list, as when it is gone.</summary>
@@ -44,15 +38,47 @@ public static class RecentFiles
     {
         ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(path);
-        var kept = new List<string>(files.Count);
+        var kept = new string[CountOthers(files, path, comparison)];
+        CopyOthers(files, path, comparison, kept, 0);
+        return kept;
+    }
+
+    /// <summary>Counts the files that are not the one named.</summary>
+    /// <param name="files">The list.</param>
+    /// <param name="path">The file.</param>
+    /// <param name="comparison">How the system's file names compare.</param>
+    /// <returns>The count.</returns>
+    private static int CountOthers(IReadOnlyList<string> files, string path, StringComparison comparison)
+    {
+        var others = 0;
         for (var i = 0; i < files.Count; i++)
         {
             if (!string.Equals(files[i], path, comparison))
             {
-                kept.Add(files[i]);
+                others++;
             }
         }
 
-        return [.. kept];
+        return others;
+    }
+
+    /// <summary>Copies the files that are not the one named, in order, until the room is full.</summary>
+    /// <param name="files">The list.</param>
+    /// <param name="path">The file.</param>
+    /// <param name="comparison">How the system's file names compare.</param>
+    /// <param name="kept">The room the files are copied to.</param>
+    /// <param name="next">The first place in the room to fill.</param>
+    private static void CopyOthers(IReadOnlyList<string> files, string path, StringComparison comparison, string[] kept, int next)
+    {
+        for (var i = 0; i < files.Count && next < kept.Length; i++)
+        {
+            if (string.Equals(files[i], path, comparison))
+            {
+                continue;
+            }
+
+            kept[next] = files[i];
+            next++;
+        }
     }
 }

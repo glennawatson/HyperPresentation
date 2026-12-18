@@ -125,6 +125,8 @@ public sealed class AppClassGeneratorTests
     [Test]
     [Arguments("[assembly: System.Reflection.AssemblyInformationalVersion(\"2.3.0-beta.1+abc\")]", "2.3.0-beta.1")]
     [Arguments("[assembly: System.Reflection.AssemblyVersion(\"4.5.6.7\")]", "4.5.6.7")]
+    [Arguments("[assembly: System.Reflection.AssemblyInformationalVersion(null)][assembly: System.Reflection.AssemblyVersion(\"4.5.6.7\")]", "4.5.6.7")]
+    [Arguments("[assembly: System.Reflection.AssemblyTitle(\"Title\")][assembly: System.Reflection.AssemblyVersion(\"4.5.6.7\")]", "4.5.6.7")]
     public async Task NoVersion_TakesTheBuilds(string attribute, string expected)
     {
         var run = Run(
@@ -133,6 +135,18 @@ public sealed class AppClassGeneratorTests
 
         await Assert.That(run.Errors).IsEmpty();
         await Assert.That(run.Source).Contains($"Version = \"{expected}\"");
+    }
+
+    /// <summary>Verifies an assembly attribute the compiler cannot name does not stop the build's version being found.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task NoVersion_AnAttributeThatCannotBeNamed_IsPassedOver()
+    {
+        var run = Run(
+            """{ "name": "N", "id": "org.example.app", "class": "Sample.App", "mainLayout": "MainView.ui.json" }""",
+            "[assembly: Missing.Nowhere][assembly: Nowhere(1)][assembly: Nowhere][assembly: System.Reflection.AssemblyVersion(\"4.5.6.7\")]\nnamespace Sample { public partial class App { } }");
+
+        await Assert.That(run.Source).Contains("Version = \"4.5.6.7\"");
     }
 
     /// <summary>Verifies an app without a main layout must build its own content.</summary>

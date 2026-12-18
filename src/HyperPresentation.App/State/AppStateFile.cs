@@ -55,7 +55,12 @@ public static class AppStateFile
         ArgumentException.ThrowIfNullOrEmpty(path);
         ArgumentNullException.ThrowIfNull(typeInfo);
         var full = Path.GetFullPath(path);
-        _ = Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        var folder = Path.GetDirectoryName(full)!;
+        if (!Directory.Exists(folder))
+        {
+            _ = Directory.CreateDirectory(folder);
+        }
+
         var next = $"{full}.{Path.GetRandomFileName()}";
         try
         {

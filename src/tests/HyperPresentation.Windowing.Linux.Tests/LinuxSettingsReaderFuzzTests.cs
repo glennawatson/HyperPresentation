@@ -240,14 +240,14 @@ public sealed class LinuxSettingsReaderFuzzTests
         }
     }
 
-    /// <summary>Writes a dictionary entry's key and its value's signature.</summary>
+    /// <summary>Writes a dictionary entry's name and its value's signature.</summary>
     /// <param name="builder">The body.</param>
-    /// <param name="key">The key.</param>
+    /// <param name="name">The entry's name.</param>
     /// <param name="signature">The value's type.</param>
-    private static void Entry(WireBuilder builder, string key, string signature)
+    private static void Entry(WireBuilder builder, string name, string signature)
     {
         builder.Pad(DBusProtocol.StructAlignment);
-        builder.String(key);
+        builder.String(name);
         builder.Signature(signature);
     }
 

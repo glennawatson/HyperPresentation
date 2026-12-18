@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using BenchmarkDotNet.Attributes;
+using HyperPresentation.App.Lifecycle;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Testing;
@@ -25,6 +26,9 @@ public class WindowSignalBenchmarks
 
     /// <summary>The window's controls.</summary>
     private UiWindow _ui = null!;
+
+    /// <summary>What an app hears of the window, passed on from its signals.</summary>
+    private AppSignals _signals = null!;
 
     /// <summary>A second window whose own thread is not the benchmark's.</summary>
     private UiWindow _elsewhere = null!;
@@ -50,6 +54,12 @@ public class WindowSignalBenchmarks
         _ = _ui.DisplaysChanged.SubscribeSafe(_ => _heard++);
         _ = _ui.PreferencesChanged.SubscribeSafe(_ => _heard++);
         _ = _ui.SystemNotices.SubscribeSafe(_ => _heard++);
+        _signals = new();
+        _ = _signals.HiddenChanged.SubscribeSafe(_ => _heard++);
+        _ = _signals.DisplaysChanged.SubscribeSafe(_ => _heard++);
+        _ = _signals.PreferencesChanged.SubscribeSafe(_ => _heard++);
+        _ = _signals.SessionEnding.SubscribeSafe(_ => _heard++);
+        _signals.Watch(_ui);
 
         _elsewhereSystem = new(SystemPreferences.Unknown);
         var thread = new Thread(() =>
@@ -66,6 +76,7 @@ public class WindowSignalBenchmarks
     [GlobalCleanup]
     public void Cleanup()
     {
+        _signals.Dispose();
         _ui.Dispose();
         _system.Dispose();
         _elsewhereSystem.Dispose();
@@ -106,6 +117,15 @@ public class WindowSignalBenchmarks
     {
         _dark = !_dark;
         _system.Update(SystemPreferences.Unknown with { Theme = _dark ? SystemTheme.Dark : SystemTheme.Light });
+        return _heard;
+    }
+
+    /// <summary>The session asks the app to end.</summary>
+    /// <returns>What has been heard.</returns>
+    [Benchmark]
+    public int SessionEnding()
+    {
+        _ = _system.Raise(SystemNoticeKind.SessionEnding, null);
         return _heard;
     }
 
