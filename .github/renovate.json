@@ -1,23 +1,24 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "config:best-practices already brings config migration PRs, GitHub Actions digest pinning and abandoned-package reporting (abandonments:recommended, one year with no release).",
+    "Updates for NuGet packages wait three days after release, and security fixes skip that wait."
+  ],
   "extends": [
     "config:best-practices",
-    "helpers:pinGitHubActionDigests",
     ":separateMajorReleases",
     ":combinePatchMinorReleases",
     "group:dotnetMonorepo",
     "group:nugetMonorepo",
     "security:openssf-scorecard"
   ],
-  "mode": "full",
   "timezone": "Australia/Melbourne",
   "prConcurrentLimit": 10,
   "prHourlyLimit": 10,
   "labels": ["dependencies"],
-  "recreateWhen": "auto",
+  "internalChecksFilter": "strict",
   "semanticCommits": "enabled",
   "semanticCommitType": "build",
-  "semanticCommitScope": "deps",
   "commitMessageAction": "bump",
   "automerge": true,
   "automergeType": "pr",
@@ -41,10 +42,38 @@
     }
   ],
   "vulnerabilityAlerts": {
-    "schedule": ["at any time"],
     "labels": ["dependencies", "security"]
   },
   "packageRules": [
+    {
+      "description": "Version entries such as 1.2.3 in Directory.Packages.props are open-ended minimums. Since Renovate 43.208.2 only the bump strategy updates them, so ask for it.",
+      "matchDatasources": ["nuget"],
+      "rangeStrategy": "bump"
+    },
+    {
+      "description": "Supply chain protection: raise a NuGet update only when the release is three days old, so malware scanners and unpublish windows pass first. Security fixes skip this wait (vulnerabilityAlerts sets minimumReleaseAge to null). internalChecksFilter strict stops a branch forming before the check passes.",
+      "matchDatasources": ["nuget"],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Packages and actions glennawatson publishes (HyperCodecs from glennawatson/HyperCodecs, the Style, Performance and Security analyzers from glennawatson/RoslynCommonAnalyzers, glennawatson/actions-common and any other glennawatson action) update straight away. The owner verified each package on nuget.org. A null age is the same as 0 days.",
+      "matchPackageNames": [
+        "glennawatson/**",
+        "/^HyperCodecs(\\.|$)/",
+        "/^HyperPresentation\\./",
+        "/^HyperPDFLibrary(\\.|$)/",
+        "StyleSharp.Analyzers",
+        "PerformanceSharp.Analyzers",
+        "SecuritySharp.Analyzers"
+      ],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Pins, rollbacks and replacements have no new release to age, so do not hold them.",
+      "matchDatasources": ["nuget"],
+      "matchUpdateTypes": ["pin", "rollback", "replacement"],
+      "minimumReleaseAge": null
+    },
     {
       "matchManagers": ["nuget"],
       "matchPackageNames": ["StyleSharp.Analyzers", "PerformanceSharp.Analyzers", "SecuritySharp.Analyzers"],
@@ -115,6 +144,17 @@
       "ignoreUnstable": false,
       "groupName": ".NET 11 packages",
       "groupSlug": "dotnet-11"
+    },
+    {
+      "description": "Roslyn packages stay on 5.0.0 so source generators and analyzers load in the oldest supported compiler. Microsoft.CodeAnalysis.Analyzers, NetAnalyzers and PublicApiAnalyzers are not part of the Roslyn release line and are not matched.",
+      "matchDatasources": ["nuget"],
+      "matchPackageNames": [
+        "Microsoft.CodeAnalysis",
+        "/^Microsoft\\.CodeAnalysis\\.(Common|CSharp|VisualBasic)$/",
+        "/^Microsoft\\.CodeAnalysis\\.Workspaces\\.(Common|MSBuild)$/",
+        "/^Microsoft\\.CodeAnalysis\\.(CSharp|VisualBasic)\\.(Workspaces|Features|Scripting)$/"
+      ],
+      "enabled": false
     }
   ]
 }
