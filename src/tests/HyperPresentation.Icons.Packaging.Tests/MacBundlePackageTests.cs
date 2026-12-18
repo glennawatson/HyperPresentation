@@ -58,6 +58,26 @@ public sealed class MacBundlePackageTests(PackedFeed feed)
         await Assert.That(IsSigned(await File.ReadAllBytesAsync(Path.Combine(contents, "MacOS", ConsumerProject.Name)))).IsTrue();
     }
 
+    /// <summary>Verifies a Native AOT publish builds first without the program it makes later, so no bundle is written around that build.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task APublishingBuildWithNoProgramYet_WritesNoBundleAndStillBuilds()
+    {
+        using var project = new ConsumerProject(
+            feed,
+            "\n    <OutputType>Exe</OutputType>",
+            "\n    <HyperPresentationBakePlatform Include=\"MacOS\" />",
+            "HyperPresentation.Icons.Baking");
+        project.Write("Program.cs", "System.Console.WriteLine();");
+        project.Write("mark.svg", IconSamples.Svg(IconSamples.Red));
+        project.Write("app.ui.json", Description);
+
+        var run = await project.BuildAsync(["-p:RuntimeIdentifier=osx-arm64", "-p:PublishAot=true", "-p:_IsPublishing=true"]);
+
+        await Assert.That(run.Succeeded).IsTrue().Because(run.Output);
+        await Assert.That(Directory.Exists(Path.Combine(project.Output, "Mark.app"))).IsFalse();
+    }
+
     /// <summary>Reads the text values of a property list, which pairs every key with the element after it.</summary>
     /// <param name="path">The file.</param>
     /// <returns>The values by key.</returns>
