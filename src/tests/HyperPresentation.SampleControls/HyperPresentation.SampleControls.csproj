@@ -10,4 +10,8 @@
     <!-- The element generator runs here as it does for a package consumer. -->
     <ProjectReference Include="..\..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
 </Project>

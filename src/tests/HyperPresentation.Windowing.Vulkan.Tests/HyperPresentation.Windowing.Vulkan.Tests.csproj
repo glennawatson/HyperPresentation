@@ -48,4 +48,8 @@
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Direct3D12\HyperPresentation.Rendering.Direct3D12.csproj" />
 
   </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
 </Project>

@@ -17,4 +17,8 @@
 
     <ProjectReference Include="..\..\HyperPresentation.Platform.Media\HyperPresentation.Platform.Media.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
 </Project>

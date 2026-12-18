@@ -10,4 +10,8 @@
     <Compile Include="..\Shared\DesktopSessionGuard.cs" Link="Shared\DesktopSessionGuard.cs" />
     <Compile Include="..\Shared\NoDesktopSessionExecutor.cs" Link="Shared\NoDesktopSessionExecutor.cs" />
   </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
 </Project>

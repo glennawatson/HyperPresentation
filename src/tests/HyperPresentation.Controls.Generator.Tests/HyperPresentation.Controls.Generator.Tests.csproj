@@ -21,4 +21,8 @@
     <!-- The projects the layout fuzzer starts from. -->
     <None Include="Seeds\layout-seeds.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
 </Project>

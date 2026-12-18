@@ -10,4 +10,8 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\IconSamples.cs" Link="Shared\IconSamples.cs" />  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
 </Project>

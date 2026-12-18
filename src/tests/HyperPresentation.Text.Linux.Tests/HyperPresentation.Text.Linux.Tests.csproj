@@ -20,4 +20,8 @@
     <Compile Include="..\HyperPresentation.Text.Tests\RecordingOutlineSink.cs" Link="RecordingOutlineSink.cs" />
     <ProjectReference Include="..\..\HyperPresentation.Text\HyperPresentation.Text.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
 </Project>

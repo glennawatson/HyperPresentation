@@ -60,4 +60,8 @@
     <HyperPresentationBakePlatform Include="Windows" />
   </ItemGroup>
   <Import Project="..\..\HyperPresentation.Icons.Baking\build\HyperPresentation.Icons.Baking.targets" />
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
 </Project>

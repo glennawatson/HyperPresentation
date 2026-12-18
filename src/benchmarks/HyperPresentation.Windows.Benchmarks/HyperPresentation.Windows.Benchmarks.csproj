@@ -29,4 +29,8 @@
     <Compile Include="..\..\tests\Shared\BakedIconSources.cs" Link="Icons\BakedIconSources.cs" />
     <Compile Include="..\..\tests\HyperPresentation.Controls.Tests\BlockTextPainter.cs" Link="Controls\BlockTextPainter.cs" />
   </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
 </Project>
