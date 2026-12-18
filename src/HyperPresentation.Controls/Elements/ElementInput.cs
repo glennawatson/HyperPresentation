@@ -539,10 +539,14 @@ public static class ElementInput
     /// <param name="host">The host.</param>
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
-    /// <returns><see langword="true"/> when a shortcut field or a menu used the key.</returns>
+    /// <returns><see langword="true"/> when a shortcut field, a menu or the tab close keys used the key.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool FirstKey(ElementHost host, Key key, KeyModifiers held) =>
-        ElementShortcuts.Record(host, key, held) || ElementRangeSliders.Tab(host, key, held) || ElementRichLabels.Tab(host, key, held) || MenuKey(host, key, held);
+        ElementShortcuts.Record(host, key, held)
+        || ElementRangeSliders.Tab(host, key, held)
+        || ElementRichLabels.Tab(host, key, held)
+        || MenuKey(host, key, held)
+        || TabStrip.CloseKey(host, key, held);
 
     /// <summary>
     /// Chooses the menu item whose shortcut a function key is, alone or with Shift. An open menu or list keeps every key, a

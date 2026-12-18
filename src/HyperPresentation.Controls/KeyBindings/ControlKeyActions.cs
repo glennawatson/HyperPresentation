@@ -64,6 +64,8 @@ public static class ControlKeyActions
         Command("controls.previousTab", "Previous tab", Switching, "Show the tab before.", Key.Tab, KeyModifiers.Control | KeyModifiers.Shift),
         Command("controls.nextTabPage", "Next tab (page key)", Switching, "Show the next tab with the page key.", Key.PageDown, KeyModifiers.Control),
         Command("controls.previousTabPage", "Previous tab (page key)", Switching, "Show the tab before with the page key.", Key.PageUp, KeyModifiers.Control),
+        Command("controls.closeTab", "Close tab", Switching, "Ask to close the tab shown, when it can be closed.", Key.W, KeyModifiers.Control),
+        Command("controls.closeTabFunction", "Close tab (function key)", Switching, "Ask to close the tab shown with the function key, when it can be closed.", Key.F4, KeyModifiers.Control),
         Command("controls.contextMenu", "Open the context menu", Menus, "Open the menu of the control that has the keyboard.", Key.Menu, KeyModifiers.None),
         Command("controls.contextMenuShift", "Open the context menu (second way)", Menus, "Open the menu of the control that has the keyboard.", Key.F10, KeyModifiers.Shift),
         Command("controls.menuBar", "Open the menu bar", Menus, "Move the keyboard into the menu bar.", Key.F10, KeyModifiers.None),

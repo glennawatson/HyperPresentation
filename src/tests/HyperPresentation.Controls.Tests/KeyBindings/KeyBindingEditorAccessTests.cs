@@ -33,6 +33,9 @@ public sealed class KeyBindingEditorAccessTests
     /// <summary>The chord Control and W.</summary>
     private const string CtrlW = "Ctrl+W";
 
+    /// <summary>The chord Control and Q.</summary>
+    private const string CtrlQ = "Ctrl+Q";
+
     /// <summary>The name of the button that stops recording.</summary>
     private const string CancelName = "Cancel";
 
@@ -260,14 +263,15 @@ public sealed class KeyBindingEditorAccessTests
 
         using (rig)
         {
-            _ = rig.Registry.Set(SaveId, [Chord(CtrlW)]);
-            var textBefore = Texts(rig.Editor).Contains("Ctrl + W");
+            // The control actions already use Control+W for closing a tab, so the changed key is one no action has.
+            _ = rig.Registry.Set(SaveId, [Chord(CtrlQ)]);
+            var textBefore = Texts(rig.Editor).Contains("Ctrl + Q");
             var posted = context.Posted;
             context.RunAll();
 
             await Assert.That(textBefore).IsFalse();
             await Assert.That(posted).IsGreaterThan(0);
-            await Assert.That(Texts(rig.Editor)).Contains("Ctrl + W");
+            await Assert.That(Texts(rig.Editor)).Contains("Ctrl + Q");
         }
     }
 

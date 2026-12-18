@@ -187,6 +187,32 @@ public static class TabStrip
         return true;
     }
 
+    /// <summary>Takes Control+W and Control+F4, which ask the tab shown to close. A menu item with the same shortcut has had the key first.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when the key closed a tab.</returns>
+    public static bool CloseKey(ElementHost host, Key key, KeyModifiers held)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        return held == KeyModifiers.Control && key is (Core.Input.Key.W or Core.Input.Key.F4) && CloseShown(host.Focused ?? host.InputRoot);
+    }
+
+    /// <summary>Asks to close the page shown by the tab view around an element, as Control+W and Control+F4 do.</summary>
+    /// <param name="from">The element the keyboard is on, or the tree's root.</param>
+    /// <returns><see langword="true"/> when the view has a closable page shown, and it was asked to close.</returns>
+    public static bool CloseShown(IElement from)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        if (Around(from) is not { SelectedPage.IsClosable: true } view)
+        {
+            return false;
+        }
+
+        view.RequestClose(view.SelectedIndex);
+        return true;
+    }
+
     /// <summary>Gets the header of a page, or empty for a child that is not a page.</summary>
     /// <param name="child">The child.</param>
     /// <returns>The header.</returns>
