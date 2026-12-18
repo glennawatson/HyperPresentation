@@ -26,7 +26,7 @@ internal sealed record LayoutSeeds(
     internal static LayoutSeeds Load()
     {
         using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Seeds", "layout-seeds.json")));
-        var texts = document.RootElement.GetProperty("sources").EnumerateArray().Select(static source => source.GetString()!).ToArray();
+        string[] texts = [.. document.RootElement.GetProperty("sources").EnumerateArray().Select(static source => source.GetString()!)];
         var projects = ImmutableArray.CreateBuilder<LayoutSeed>();
         var byKey = new SortedDictionary<string, SortedSet<string>>(StringComparer.Ordinal);
         foreach (var entry in document.RootElement.GetProperty("seeds").EnumerateArray())

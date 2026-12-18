@@ -9,7 +9,7 @@ namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>The image a frame is drawn into and the framebuffer that draws onto it.</summary>
 [DebuggerDisplay("VulkanFrameTarget: {Width} x {Height}")]
-public sealed unsafe class VulkanFrameTarget : IDisposable
+public sealed class VulkanFrameTarget : IDisposable
 {
     /// <summary>A size that holds any structure built here.</summary>
     private const int StructSize = 96;
@@ -42,19 +42,19 @@ public sealed unsafe class VulkanFrameTarget : IDisposable
         Height = height;
         Image = new(context, width, height, usage);
         var view = Image.View;
-        byte* info = stackalloc byte[StructSize];
-        var writer = new VkWriter(new(info, StructSize));
+        Span<byte> info = stackalloc byte[StructSize];
+        var writer = new VkWriter(info);
         writer.U32(VkEnums.FramebufferCreateInfoType);
-        writer.U64(0);
+        writer.Pointer(0);
         writer.U32(0);
         writer.U64(renderPass);
         writer.U32(1);
-        writer.U64((ulong)&view);
+        writer.Pointer(VkWriter.AddressOf(new ReadOnlySpan<ulong>(in view)));
         writer.U32((uint)width);
         writer.U32((uint)height);
         writer.U32(1);
-        ulong framebuffer;
-        Framebuffer = VkResults.MadeOrDispose(NativeMethods.CreateFramebuffer(context.Device, info, null, &framebuffer), framebuffer, Image, "The GPU could not create a framebuffer.");
+        var result = NativeMethods.CreateFramebuffer(context.Device, info, out var framebuffer);
+        Framebuffer = VkResults.MadeOrDispose(result, framebuffer, Image, "The GPU could not create a framebuffer.");
     }
 
     /// <summary>Gets the width in pixels.</summary>
@@ -72,7 +72,7 @@ public sealed unsafe class VulkanFrameTarget : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        NativeMethods.DestroyFramebuffer(_context.Device, Framebuffer, null);
+        NativeMethods.DestroyFramebuffer(_context.Device, Framebuffer);
         Image.Dispose();
     }
 }

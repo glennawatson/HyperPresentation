@@ -16,9 +16,9 @@ public static class AtSpiAccessibleMethods
     /// <summary>Gets the methods by name.</summary>
     public static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
     {
-        ["GetRole"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyUInt32(AtSpiRoles.GetNumber(call.Node.Role)),
-        ["GetRoleName"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyString(AtSpiRoles.GetName(call.Node.Role)),
-        ["GetLocalizedRoleName"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyString(AtSpiRoles.GetName(call.Node.Role)),
+        ["GetRole"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyUInt32(AtSpiRoles.NumberOf(call.Node)),
+        ["GetRoleName"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyString(AtSpiRoles.RoleNameOf(call.Node)),
+        ["GetLocalizedRoleName"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyString(AtSpiRoles.RoleNameOf(call.Node)),
         ["GetState"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyState(call),
         ["GetAttributes"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyStringMap(AtSpiAttributes.For(call.Node)),
         ["GetApplication"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyReference(call.Session.RootId),
@@ -34,7 +34,7 @@ public static class AtSpiAccessibleMethods
     {
         ["Name"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantString(call.Node.Name),
         ["Description"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantString(call.Node.Description),
-        ["Parent"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => AtSpiWire.WriteReferenceVariant(ref writer, call.Session, call.Node.ParentId),
+        ["Parent"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => WriteParent(call, ref writer),
         ["ChildCount"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantInt32(call.Node.Children.Length),
         ["Locale"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantString(string.Empty),
         ["AccessibleId"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantString(call.Node.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)),
@@ -57,9 +57,14 @@ public static class AtSpiAccessibleMethods
             interfaces.Add(AtSpiNames.ActionInterface);
         }
 
-        if (node.Text is not null)
+        if (AtSpiTextMethods.TextOf(node) is not null)
         {
             interfaces.Add(AtSpiNames.TextInterface);
+        }
+
+        if (node.Value is { IsRange: true })
+        {
+            interfaces.Add(AtSpiNames.ValueInterface);
         }
 
         if (node.Role == AccessibleRole.Document)
@@ -68,6 +73,23 @@ public static class AtSpiAccessibleMethods
         }
 
         return interfaces;
+    }
+
+    /// <summary>Writes an element's parent: the registry's desktop for the application, else the element above it.</summary>
+    /// <param name="call">The request.</param>
+    /// <param name="writer">The reply.</param>
+    private static void WriteParent(in AtSpiCall call, ref DBusMessageWriter writer)
+    {
+        if (call.Node.Id != call.Session.RootId || call.Session.Desktop is not { } desktop)
+        {
+            AtSpiWire.WriteReferenceVariant(ref writer, call.Session, call.Node.ParentId);
+            return;
+        }
+
+        writer.WriteSignature("(so)");
+        writer.WriteStructureStart();
+        writer.WriteString(desktop.BusName);
+        writer.WriteObjectPath(desktop.Path);
     }
 
     /// <summary>Replies with the element's state set.</summary>

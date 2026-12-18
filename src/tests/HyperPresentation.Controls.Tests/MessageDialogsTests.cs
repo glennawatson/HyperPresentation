@@ -122,7 +122,7 @@ public sealed class MessageDialogsTests
         var answers = new List<MessageResult>();
 
         using var shown = MessageDialogs.Show(ui, SaveQuestion).SubscribeSafe(answers.Add);
-        var defaults = Buttons(ui.Host.Dialog!).Where(static button => button.IsDefault).Select(static button => button.Text).ToList();
+        List<string> defaults = [.. Buttons(ui.Host.Dialog!).Where(static button => button.IsDefault).Select(static button => button.Text)];
         window.Raise(new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Escape, 0));
 
         await Assert.That(defaults).IsEquivalentTo(["Yes"]);

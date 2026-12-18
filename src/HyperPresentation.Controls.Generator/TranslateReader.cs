@@ -12,7 +12,7 @@ namespace HyperPresentation.Controls.Generator;
 /// Reads a layout's translation: the app's public static method that takes a text as the layout writes it and gives it in the
 /// app's language, again each time the language changes. The layout's <c>translate</c> member names it, or the project's
 /// <c>HyperPresentationTranslate</c> property for every layout; an empty <c>translate</c> turns it off for one layout. While the
-/// view is bound, the text written for each property marked with <c>DisplayText</c> follows the translation.
+/// view is bound, the text written for each property marked <c>Localizable(true)</c> follows the translation.
 /// </summary>
 internal static class TranslateReader
 {
@@ -73,7 +73,7 @@ internal static class TranslateReader
     /// <param name="written">The C# of the value the layout writes: a text, or an array of texts.</param>
     internal static void Read(LayoutContext context, ViewPlan plan, ElementPlan element, IPropertySymbol property, string written)
     {
-        if (context.Translate.Length == 0 || !context.HasViewModel || !context.Symbols.IsDisplayText(property) || !HasText(written))
+        if (context.Translate.Length == 0 || !context.HasViewModel || !FrameworkMetadata.IsLocalizable(property) || !HasText(written))
         {
             return;
         }
@@ -95,7 +95,7 @@ internal static class TranslateReader
     /// <summary>Gets whether the C# of a written text or list of texts holds any text to translate.</summary>
     /// <param name="written">The C#, as <see cref="ValueReader"/> writes a string or an array of strings.</param>
     /// <returns><see langword="false"/> for an empty text or an empty array.</returns>
-    private static bool HasText(string written) => written != EmptyText && !written.EndsWith(EmptyArray, System.StringComparison.Ordinal);
+    private static bool HasText(string written) => written != EmptyText && written != ValueReader.NullCode && !written.EndsWith(EmptyArray, System.StringComparison.Ordinal);
 
     /// <summary>Gets the message for a translation that is not a method of the right shape.</summary>
     /// <param name="name">What the layout or project names.</param>

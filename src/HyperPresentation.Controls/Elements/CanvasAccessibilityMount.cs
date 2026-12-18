@@ -52,11 +52,11 @@ public sealed class CanvasAccessibilityMount
     /// <summary>Gets the canvas's window-wide identifier.</summary>
     public int OwnerId { get; }
 
-    /// <summary>Gets the window-wide identifiers indexed by local identifier, guarded by the registry.</summary>
-    public Dictionary<int, int> Ids { get; } = [];
-
     /// <summary>Gets or sets the last viewport in window coordinates, guarded by the registry.</summary>
     public LayoutRect Viewport { get; set; }
+
+    /// <summary>Gets the window-wide identifiers indexed by local identifier, guarded by the registry.</summary>
+    public Dictionary<int, int> Ids { get; } = [];
 
     /// <summary>Starts following the source's changes.</summary>
     public void Start()

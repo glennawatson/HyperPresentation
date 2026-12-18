@@ -3,22 +3,20 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Text that acts when chosen, drawn in the link colour and underlined, as for "Learn more" or a web address.</summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Link {Name}: {Text}")]
-public sealed partial class Link
+public sealed partial class Link : IKeyboardElement, IGenerated
 {
     /// <summary>Signals each time the link is followed.</summary>
     private readonly Signal<RxVoid> _clicked = new();
 
     /// <summary>Gets or sets the text.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Text
     {
         get;

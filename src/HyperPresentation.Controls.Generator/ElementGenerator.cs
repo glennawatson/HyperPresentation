@@ -12,39 +12,45 @@ using Microsoft.CodeAnalysis.Text;
 namespace HyperPresentation.Controls.Generator;
 
 /// <summary>
-/// Writes the element members of every partial class marked with <c>GeneratedElementAttribute</c>: the settings every element has,
+/// Writes the element members of every partial class that lists <c>IGenerated</c>: the settings every element has,
 /// kept in an <c>ElementState</c>, and the children of a panel or the rows of a row view. The members forward to the static helpers
 /// <c>ElementChanges</c> and <c>Panels</c>, so a control holds its own state and shares behaviour without a base class.
 /// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class ElementGenerator : IIncrementalGenerator
 {
-    /// <summary>The metadata name of the marker attribute.</summary>
-    internal const string AttributeName = "HyperPresentation.Controls.Elements.GeneratedElementAttribute";
-
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
+        // Only a class that lists a base type or interface can list IGenerated, so the cheap syntax test keeps the rest out.
         var models = context.SyntaxProvider
-            .ForAttributeWithMetadataName(AttributeName, static (node, _) => node is ClassDeclarationSyntax, Model)
+            .CreateSyntaxProvider(static (node, _) => node is ClassDeclarationSyntax { BaseList: not null }, Model)
+            .Where(static model => model is not null)
+            .Select(static (model, _) => model!)
             .WithTrackingName("Elements");
 
         context.RegisterSourceOutput(models, static (output, model) => output.AddSource(HintName(model), SourceText.From(ElementWriter.Write(model), Encoding.UTF8)));
     }
 
-    /// <summary>Reads what the generator needs of a marked class.</summary>
-    /// <param name="target">The class and its attribute.</param>
+    /// <summary>Reads what the generator needs of a class that lists <c>IGenerated</c>.</summary>
+    /// <param name="target">The class.</param>
     /// <param name="token">Cancels the read.</param>
-    /// <returns>The model.</returns>
-    internal static ElementModel Model(GeneratorAttributeSyntaxContext target, CancellationToken token)
+    /// <returns>The model, or <see langword="null"/> for a class that declares no shape.</returns>
+    internal static ElementModel? Model(GeneratorSyntaxContext target, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        var symbol = target.TargetSymbol;
-        var arguments = target.Attributes[0].ConstructorArguments;
-        var shape = AttributeArguments.Number(arguments, 0, 0);
-        var orientation = AttributeArguments.Number(arguments, 1, 0);
+        var declaration = (ClassDeclarationSyntax)target.Node;
+        var symbol = target.SemanticModel.GetDeclaredSymbol(declaration, token)!;
+
+        // The part of a partial class that lists IGenerated is the one that asks for members, so another part adds none.
+        var code = GeneratedShapes.Declared(declaration, symbol, target.SemanticModel, token);
+        if (code < 0)
+        {
+            return null;
+        }
+
         var space = symbol.ContainingNamespace;
-        return new(space.IsGlobalNamespace ? string.Empty : space.ToDisplayString(), symbol.Name, shape, orientation, Uses((ClassDeclarationSyntax)target.TargetNode));
+        return new(space.IsGlobalNamespace ? string.Empty : space.ToDisplayString(), symbol.Name, GeneratedShapes.ElementShapeOf(code), GeneratedShapes.OrientationOf(code), Uses(declaration));
     }
 
     /// <summary>Finds what a class's own code declares and calls.</summary>

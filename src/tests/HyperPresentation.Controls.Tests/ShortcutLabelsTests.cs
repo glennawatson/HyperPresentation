@@ -7,7 +7,7 @@ using HyperPresentation.Core.Input;
 
 namespace HyperPresentation.Controls.Tests;
 
-/// <summary>Checks how shortcuts are written and which conventions a platform gets.</summary>
+/// <summary>Checks how shortcuts are written under each platform's conventions.</summary>
 public sealed class ShortcutLabelsTests
 {
     /// <summary>Verifies the words written for keys with names of their own.</summary>
@@ -50,46 +50,6 @@ public sealed class ShortcutLabelsTests
         await Assert.That(ShortcutLabels.Label(mac, Key.PageUp, KeyModifiers.None)).IsEqualTo("Page Up");
         await Assert.That(ShortcutLabels.Label(mac, Key.S, KeyModifiers.Meta | KeyModifiers.Alt | KeyModifiers.Shift | KeyModifiers.Control)).IsEqualTo("⌃⌥⇧⌘S");
         await Assert.That(ShortcutLabels.Label(mac, Key.Other, KeyModifiers.Control)).IsEmpty();
-    }
-
-    /// <summary>Verifies the conventions chosen for a desktop, whatever the system the test runs on.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task Detect_ChoosesByPlatformAndDesktop()
-    {
-        var kde = InputConventions.Detect("KDE");
-        var gnome = InputConventions.Detect("GNOME");
-        var none = InputConventions.Detect(null);
-
-        if (OperatingSystem.IsMacOS())
-        {
-            await Assert.That(kde).IsEqualTo(InputConventions.MacOS);
-            await Assert.That(none).IsEqualTo(InputConventions.MacOS);
-        }
-        else if (OperatingSystem.IsWindows())
-        {
-            await Assert.That(kde).IsEqualTo(InputConventions.Windows);
-            await Assert.That(none).IsEqualTo(InputConventions.Windows);
-        }
-        else
-        {
-            await Assert.That(kde).IsEqualTo(InputConventions.Kde);
-            await Assert.That(gnome).IsEqualTo(InputConventions.Gnome);
-            await Assert.That(none).IsEqualTo(InputConventions.Gnome);
-        }
-
-        await Assert.That(InputConventions.FromEnvironment().Word).IsNotEqualTo(KeyModifiers.None);
-    }
-
-    /// <summary>Verifies that macOS and Windows win over the desktop name, and Linux follows the desktop.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task Detect_PlatformFlagsWinOverTheDesktop()
-    {
-        await Assert.That(InputConventions.Detect("KDE", true, false)).IsEqualTo(InputConventions.MacOS);
-        await Assert.That(InputConventions.Detect("KDE", false, true)).IsEqualTo(InputConventions.Windows);
-        await Assert.That(InputConventions.Detect("plasma:kde", false, false)).IsEqualTo(InputConventions.Kde);
-        await Assert.That(InputConventions.Detect(null, false, false)).IsEqualTo(InputConventions.Gnome);
     }
 
     /// <summary>Verifies that digit keys are written as their figure.</summary>

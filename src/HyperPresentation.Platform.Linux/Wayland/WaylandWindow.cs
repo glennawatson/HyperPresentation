@@ -3,7 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Icons;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Rendering.Vulkan;
@@ -42,6 +44,18 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <summary>The wl_seat capability bit for a keyboard.</summary>
     private const uint KeyboardCapability = 2;
 
+    /// <summary>The wl_seat capability bit for a touchscreen.</summary>
+    private const uint TouchCapability = 4;
+
+    /// <summary>The wl_seat.get_touch request.</summary>
+    private const int SeatGetTouch = 2;
+
+    /// <summary>The wl_keyboard.leave event.</summary>
+    private const int KeyboardLeave = 2;
+
+    /// <summary>The wl_keyboard.repeat_info event.</summary>
+    private const int KeyboardRepeatInfo = 5;
+
     /// <summary>The wl_pointer button state for pressed.</summary>
     private const uint ButtonPressed = 1;
 
@@ -50,6 +64,12 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
 
     /// <summary>The wl_pointer axis number of the vertical wheel.</summary>
     private const uint VerticalAxis = 0;
+
+    /// <summary>Makes the backend that replaces a lost one.</summary>
+    private readonly BackendRecovery _recovery = new();
+
+    /// <summary>The window's icon, whose buffers live as long as the window.</summary>
+    private readonly WaylandToplevelIcon _icon = new();
 
     /// <summary>The application id compositors use to find the app's desktop file and icon.</summary>
     private readonly string _applicationId;
@@ -69,14 +89,26 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <summary>The keyboard layout and the modifier keys held.</summary>
     private readonly WaylandKeyboard _keyboard = new();
 
-    /// <summary>Whether the backend is chosen. Sizes that arrive before are given to it once it is.</summary>
-    private readonly bool _hasBackend;
-
     /// <summary>The window's side of the clipboard.</summary>
     private readonly WaylandClipboard _clipboard;
 
+    /// <summary>The window's side of the input method protocol.</summary>
+    private readonly WaylandTextInput _textInput;
+
     /// <summary>Carries the window's events to whoever follows the window.</summary>
     private readonly Signal<WindowEvent> _events = new();
+
+    /// <summary>Repeats a held key.</summary>
+    private readonly WaylandKeyRepeat _repeat = new();
+
+    /// <summary>Turns touches into pointer events.</summary>
+    private readonly WaylandTouch _touch = new();
+
+    /// <summary>Draws the pointer on a compositor that cannot be asked for one by shape.</summary>
+    private readonly WaylandThemeCursor _themeCursor;
+
+    /// <summary>Brings the window to the front.</summary>
+    private readonly WaylandActivation _activation;
 
     /// <summary>The frame memory.</summary>
     private WaylandShmPool? _pool;
@@ -117,6 +149,9 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <summary>The pointer buttons held.</summary>
     private PointerButtons _held;
 
+    /// <summary>Whether the backend is chosen. Sizes that arrive before are given to it once it is.</summary>
+    private bool _hasBackend;
+
     /// <summary>One when a frame was asked for and not yet reported.</summary>
     private int _frameWanted;
 
@@ -132,8 +167,8 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <summary>The window identifier for portal dialogs, empty on compositors without an exporter.</summary>
     private string _portalParent = string.Empty;
 
-    /// <summary>Whether the compositor last said the window is maximised.</summary>
-    private bool _maximized;
+    /// <summary>The states the compositor last said the window is in.</summary>
+    private WindowStates _states;
 
     /// <summary>Whether the compositor draws the window's title bar and frame.</summary>
     private bool _systemFrame;
@@ -143,6 +178,9 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
 
     /// <summary>The buffers of GPU frames, or <see langword="null"/> when the compositor takes no dmabufs.</summary>
     private WaylandDmabufPool? _dmabuf;
+
+    /// <summary>Hears the system, made when first asked for.</summary>
+    private LinuxSystemMonitor? _systemMonitor;
 
     /// <summary>One once the window is disposed.</summary>
     private int _disposed;
@@ -160,6 +198,9 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
         _applicationId = applicationId;
         _connection = WaylandConnection.TryConnect() ?? throw new PlatformNotSupportedException("No Wayland compositor could be reached.");
         _clipboard = new(_connection);
+        _textInput = new(_connection, _events);
+        _activation = new(_connection);
+        _themeCursor = new(_connection, XcursorTheme.FromEnvironment());
         _wake = new();
 
         // The compositor says what it can take before the backend is chosen: the GPU needs it to accept dmabufs.
@@ -176,7 +217,13 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     public double Scale => _fraction > 0 ? _fraction : _bufferScale;
 
     /// <inheritdoc/>
-    public bool IsMaximized => _maximized;
+    public bool IsMaximized => (_states & WindowStates.Maximized) != 0;
+
+    /// <inheritdoc/>
+    public bool IsFullScreen => (_states & WindowStates.FullScreen) != 0;
+
+    /// <inheritdoc/>
+    public bool IsActive => (_states & WindowStates.Active) != 0;
 
     /// <inheritdoc/>
     public bool HasSystemFrame => _systemFrame;
@@ -188,7 +235,10 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     public ScreenPoint ScreenOrigin => default;
 
     /// <inheritdoc/>
-    public IRenderBackend Backend { get; }
+    public PlatformTraits Traits { get; } = LinuxTraits.FromEnvironment();
+
+    /// <inheritdoc/>
+    public IRenderBackend Backend { get; private set; }
 
     /// <inheritdoc/>
     public IAccessibilityBridge Accessibility { get; }
@@ -197,7 +247,16 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     public IObservable<WindowEvent> Events => _events;
 
     /// <inheritdoc/>
+    public ISystemMonitor SystemMonitor => _systemMonitor ??= LinuxSystemMonitor.ForSession();
+
+    /// <inheritdoc/>
     public IObservable<string[]> FileDrops => _clipboard.Drops;
+
+    /// <inheritdoc/>
+    public IObservable<DroppedFiles> Drops => _clipboard.Dropped;
+
+    /// <inheritdoc/>
+    public IObservable<TextComposition> Compositions => _textInput.Compositions;
 
     /// <summary>Gets the GPU buffers the window shows, or <see langword="null"/> when the compositor has no zwp_linux_dmabuf_v1.</summary>
     public WaylandDmabufPool? Dmabuf => _dmabuf;
@@ -286,6 +345,10 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Raise() => _activation.Request(_objects.Surface, _objects.Seat, _serial);
+
+    /// <inheritdoc/>
     public void SetCursor(PointerCursor cursor)
     {
         if (cursor == _cursor)
@@ -301,12 +364,46 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     public void SetClipboardText(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        _clipboard.SetText(text, _serial);
+        _ = _clipboard.SetSelection(SelectionPayload.Text(text), _serial);
     }
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string? GetClipboardText() => _clipboard.GetText();
+
+    /// <inheritdoc/>
+    public bool SetClipboardFiles(string[] paths) => paths.Length > 0 && _clipboard.SetSelection(SelectionPayload.Files(paths), _serial);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public string[]? GetClipboardFiles() => _clipboard.GetFiles();
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool SetClipboardImage(ClipboardImage image, CancellationToken cancellationToken) =>
+        _clipboard.SetSelection(SelectionPayload.Picture(ClipboardPictures.ToPng(image, cancellationToken)), _serial);
+
+    /// <inheritdoc/>
+    public ClipboardImage? GetClipboardImage(CancellationToken cancellationToken) =>
+        _clipboard.Read(SelectionPayload.ImageType) is { } png ? ClipboardPictures.FromEncoded(png, cancellationToken) : null;
+
+    /// <inheritdoc/>
+    public bool StartFileDrag(string[] paths) => paths.Length > 0 && _clipboard.StartDrag(SelectionPayload.Files(paths), _objects.Surface, _serial);
+
+    /// <inheritdoc/>
+    public void SetTextInputArea(in TextInputArea area)
+    {
+        var logical = ToSurface(area, Scale);
+        _textInput.SetArea(logical.X, logical.Y, logical.Width, logical.Height);
+    }
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void StartTextInput(in TextInputState state) => _textInput.Start(state with { Caret = ToSurface(state.Caret, Scale) });
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void StopTextInput() => _textInput.Stop();
 
     /// <inheritdoc/>
     public void RequestFrame()
@@ -350,8 +447,14 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
             return;
         }
 
-        var wait = Volatile.Read(ref _frameWanted) != 0 ? 0 : timeoutMilliseconds;
+        ReplaceLostBackend();
+        var wait = Volatile.Read(ref _frameWanted) != 0 ? 0 : _repeat.Limit(timeoutMilliseconds, Environment.TickCount64);
         _ = _connection.Pump(wait, _wake, Dispatch);
+        if (_repeat.TryTake(Environment.TickCount64, out var held))
+        {
+            TypeKey(held, true);
+        }
+
         var wanted = Interlocked.Exchange(ref _frameWanted, 0);
         if (_connection.Ended)
         {
@@ -373,8 +476,12 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
 
         Backend.Dispose();
         Accessibility.Dispose();
+        _systemMonitor?.Dispose();
         _events.Dispose();
         _clipboard.Dispose();
+        _textInput.Dispose();
+        _themeCursor.Dispose();
+        _icon.Dispose();
         _dmabuf?.Release();
         _pool?.Dispose();
         _wake.Dispose();
@@ -405,6 +512,13 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
         }
     }
 
+    /// <summary>Converts a rectangle in device pixels to the surface's logical units, which the compositor takes.</summary>
+    /// <param name="area">The rectangle in device pixels.</param>
+    /// <param name="scale">Device pixels to a logical unit.</param>
+    /// <returns>The rectangle on the surface.</returns>
+    private static TextInputArea ToSurface(in TextInputArea area, double scale) =>
+        new((int)Math.Round(area.X / scale), (int)Math.Round(area.Y / scale), (int)Math.Round(area.Width / scale), (int)Math.Round(area.Height / scale));
+
     /// <summary>Handles wl_display events, where an error ends the connection.</summary>
     /// <param name="opcode">The event.</param>
     /// <param name="reader">The event arguments.</param>
@@ -419,6 +533,34 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
         var objectId = reader.ReadUInt();
         var code = reader.ReadUInt();
         throw new IOException($"The Wayland compositor reported error {code} on object {objectId}: {reader.ReadString()}");
+    }
+
+    /// <summary>Replaces a backend whose graphics device was lost, and asks the app to draw with the new one.</summary>
+    private void ReplaceLostBackend()
+    {
+        if (Backend.IsAlive)
+        {
+            return;
+        }
+
+        // Starting the GPU again handles compositor events, so until it has, what they ask of the backend is discarded.
+        _hasBackend = false;
+        using var standIn = new CpuRenderBackend(Present);
+        standIn.Resize(_size);
+        Backend = _recovery.Replace(SetAside(standIn), this, static window => window.StartVulkan(), static window => new CpuRenderBackend(window.Present));
+        Backend.Resize(_size);
+        _hasBackend = true;
+        _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+    }
+
+    /// <summary>Puts a stand-in where the backend was.</summary>
+    /// <param name="standIn">The stand-in.</param>
+    /// <returns>The backend it took the place of.</returns>
+    private IRenderBackend SetAside(IRenderBackend standIn)
+    {
+        var lost = Backend;
+        Backend = standIn;
+        return lost;
     }
 
     /// <summary>Binds the globals, makes the toplevel and waits for its first configure.</summary>
@@ -442,6 +584,14 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
             _clipboard.Attach(manager, _objects.Seat);
         }
 
+        if (_objects.Seat != 0 && _globals.TextInput.Name != 0)
+        {
+            _textInput.Attach(
+                Bind(registry, WaylandTextInput.ManagerInterface, _globals.TextInput, WaylandTextInput.Version),
+                _objects.Seat,
+                Math.Min(WaylandTextInput.Version, _globals.TextInput.Version));
+        }
+
         _objects.Surface = _connection.NewId();
         Send(_objects.Compositor, WaylandProtocol.CompositorCreateSurface, _objects.Surface);
         _objects.XdgSurface = _connection.NewId();
@@ -460,21 +610,56 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
         _connection.Writer.Begin(_objects.Toplevel, WaylandProtocol.ToplevelSetAppId);
         _connection.Writer.WriteString(_applicationId);
         _connection.Writer.End();
+        SetIcon(registry, AppIconResources.Read(Assembly.GetEntryAssembly(), AppIconResources.WindowIcon));
         AskForDecorations(registry);
         ExportForDialogs(registry);
         BindCursorShapes(registry);
+        BindActivation(registry);
         _connection.Writer.Begin(_objects.Surface, WaylandProtocol.SurfaceCommit);
         _connection.Writer.End();
         _connection.Flush();
         WaitUntil(() => _configured);
     }
 
-    /// <summary>Binds the cursor shape manager when the compositor offers it; without it the compositor's own arrow stays.</summary>
+    /// <summary>Sets the window's icon when the program has one and the compositor takes icons.</summary>
+    /// <param name="registry">The registry object.</param>
+    /// <param name="data">The icon's pixels.</param>
+    private void SetIcon(uint registry, ReadOnlySpan<byte> data)
+    {
+        if (_globals.ToplevelIcon.Name == 0 || data.IsEmpty)
+        {
+            return;
+        }
+
+        var manager = Bind(registry, WaylandToplevelIcon.ManagerInterface, _globals.ToplevelIcon, 1);
+        _icon.Set(_connection, manager, _objects.Shm, _objects.Toplevel, _applicationId, data);
+    }
+
+    /// <summary>Binds window activation when the compositor offers it, and takes the token a launcher passed, once.</summary>
+    /// <param name="registry">The registry object.</param>
+    private void BindActivation(uint registry)
+    {
+        if (_globals.Activation.Name == 0)
+        {
+            return;
+        }
+
+        _activation.Attach(Bind(registry, WaylandActivation.Interface, _globals.Activation, 1));
+        _activation.Use(Environment.GetEnvironmentVariable(WaylandActivation.TokenVariable) ?? string.Empty, _objects.Surface);
+
+        // A token is used once, so a program this one starts must not inherit it.
+        Environment.SetEnvironmentVariable(WaylandActivation.TokenVariable, null);
+    }
+
+    /// <summary>Binds the cursor shape manager when the compositor offers it; without it pointers are drawn from the cursor theme.</summary>
     /// <param name="registry">The registry object.</param>
     private void BindCursorShapes(uint registry)
     {
         if (_globals.CursorShapes.Name == 0)
         {
+            var surface = _connection.NewId();
+            Send(_objects.Compositor, WaylandProtocol.CompositorCreateSurface, surface);
+            _themeCursor.Attach(surface, _objects.Shm);
             return;
         }
 
@@ -501,8 +686,14 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <summary>Shows the asked-for pointer shape while the pointer is in the window. The compositor forgets it when the pointer leaves.</summary>
     private void ShowCursor()
     {
-        if (_objects.CursorDevice == 0 || _enterSerial == 0)
+        if (_enterSerial == 0)
         {
+            return;
+        }
+
+        if (_objects.CursorDevice == 0)
+        {
+            _themeCursor.Show(_objects.Pointer, _enterSerial, _cursor, Scale);
             return;
         }
 
@@ -694,6 +885,20 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <param name="reader">The event.</param>
     private void Dispatch(ref WaylandMessageReader reader)
     {
+        try
+        {
+            Route(ref reader);
+        }
+        catch (ArgumentOutOfRangeException) when (reader.IsShort)
+        {
+            // Another program wrote an event that does not hold its arguments. It is left out, and the window goes on.
+        }
+    }
+
+    /// <summary>Hands an event to whatever it is for.</summary>
+    /// <param name="reader">The event.</param>
+    private void Route(ref WaylandMessageReader reader)
+    {
         var (objectId, opcode, _) = reader.Header;
 
         // Object 0 is the null object, which never receives events. The window's objects that are not made yet hold 0, so an event for it
@@ -762,7 +967,8 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <param name="reader">The event arguments.</param>
     private void DispatchInput(uint objectId, int opcode, ref WaylandMessageReader reader)
     {
-        if (_clipboard.TryHandle(objectId, opcode, ref reader) || TryHandleDecoration(objectId, opcode, ref reader))
+        _clipboard.Scale = Scale;
+        if (TryHandleExtension(objectId, opcode, ref reader) || _clipboard.TryHandle(objectId, opcode, ref reader) || TryHandleDecoration(objectId, opcode, ref reader))
         {
             return;
         }
@@ -771,9 +977,9 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
         {
             HandleSeat(reader.ReadUInt());
         }
-        else if (objectId == _objects.Pointer)
+        else if (objectId == _objects.Pointer || objectId == _objects.Touch)
         {
-            HandlePointer(opcode, ref reader);
+            HandlePointing(objectId, opcode, ref reader);
         }
         else if (objectId == _objects.Keyboard)
         {
@@ -787,6 +993,30 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
         {
             HandleBuffer(objectId, opcode, ref reader);
         }
+    }
+
+    /// <summary>Handles an event of window activation or the input method.</summary>
+    /// <param name="objectId">The object the event is for.</param>
+    /// <param name="opcode">The event.</param>
+    /// <param name="reader">The event arguments.</param>
+    /// <returns><see langword="true"/> when the event was one of theirs.</returns>
+    private bool TryHandleExtension(uint objectId, int opcode, ref WaylandMessageReader reader) =>
+        _activation.TryHandle(objectId, opcode, ref reader) || _textInput.TryHandle(objectId, opcode, ref reader);
+
+    /// <summary>Handles an event of the pointer or the touchscreen.</summary>
+    /// <param name="objectId">The object the event is for.</param>
+    /// <param name="opcode">The event.</param>
+    /// <param name="reader">The event arguments.</param>
+    private void HandlePointing(uint objectId, int opcode, ref WaylandMessageReader reader)
+    {
+        if (objectId == _objects.Pointer)
+        {
+            HandlePointer(opcode, ref reader);
+            return;
+        }
+
+        var serial = _touch.Handle(opcode, ref reader, Scale, _modifiers, _events);
+        _serial = serial == 0 ? _serial : serial;
     }
 
     /// <summary>Handles an event of a frame buffer: the compositor made one, or is done with one.</summary>
@@ -812,6 +1042,16 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <param name="reader">The event arguments.</param>
     private void HandleRegistry(int opcode, ref WaylandMessageReader reader)
     {
+        if (opcode == 1)
+        {
+            if (_globals.RemoveOutput(reader.ReadUInt()))
+            {
+                _events.OnNext(new(WindowEventKind.DisplaysChanged, 0, 0, 0, 0));
+            }
+
+            return;
+        }
+
         if (opcode != 0)
         {
             return;
@@ -820,6 +1060,12 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
         var name = reader.ReadUInt();
         var interfaceName = reader.ReadString();
         _globals.Record(interfaceName, new(name, reader.ReadUInt()));
+
+        // Displays told of while the window is being set up are the ones already there.
+        if (_configured && interfaceName == WaylandProtocol.OutputInterface)
+        {
+            _events.OnNext(new(WindowEventKind.DisplaysChanged, 0, 0, 0, 0));
+        }
     }
 
     /// <summary>Handles xdg_toplevel events: a new size or a close request.</summary>
@@ -842,13 +1088,18 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
         var height = reader.ReadInt();
 
         // The states come as an array of 32 bit values: its length in bytes, then the values.
-        var maximized = false;
+        var states = WindowStates.None;
         for (var left = reader.ReadUInt() / sizeof(uint); left != 0; left--)
         {
-            maximized |= reader.ReadUInt() == WaylandProtocol.ToplevelStateMaximized;
+            states = WaylandToplevelStates.Add(states, reader.ReadUInt());
         }
 
-        _maximized = maximized;
+        if (states != _states)
+        {
+            _states = states;
+            Emit(WindowStateEvents.Changed(states));
+        }
+
         if (width <= 0 || height <= 0)
         {
             return;
@@ -885,7 +1136,9 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     {
         var scale = Scale;
         var size = new SurfaceSize((int)Math.Round(_logical.Width * scale), (int)Math.Round(_logical.Height * scale));
-        if (size == _size)
+
+        // The compositor works the size out from what other programs ask of it, so one that cannot be drawn is ignored.
+        if (size == _size || !WindowSizes.CanDraw(size.Width, size.Height))
         {
             return;
         }
@@ -908,6 +1161,12 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
             _objects.Pointer = _connection.NewId();
             Send(_objects.Seat, WaylandProtocol.SeatGetPointer, _objects.Pointer);
             AskForCursorDevice();
+        }
+
+        if ((capabilities & TouchCapability) != 0 && _objects.Touch == 0)
+        {
+            _objects.Touch = _connection.NewId();
+            Send(_objects.Seat, SeatGetTouch, _objects.Touch);
         }
 
         if ((capabilities & KeyboardCapability) == 0 || _objects.Keyboard != 0)
@@ -1015,18 +1274,44 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
             _ = reader.ReadUInt();
             var code = reader.ReadUInt();
             var pressed = reader.ReadUInt() == KeyPressed;
-            Emit(new(pressed ? WindowEventKind.KeyDown : WindowEventKind.KeyUp, _pointer.X, _pointer.Y, (uint)_keyboard.ToKey(code), _modifiers));
-            var scalar = ((KeyModifiers)_modifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0 ? _keyboard.ToScalar(code) : 0;
-            if (pressed && scalar != 0)
+            if (pressed)
             {
-                Emit(new(WindowEventKind.TextInput, _pointer.X, _pointer.Y, scalar, _modifiers));
+                _repeat.Press(code, Environment.TickCount64);
             }
+            else
+            {
+                _repeat.Release(code);
+            }
+
+            TypeKey(code, pressed);
+        }
+        else if (opcode == KeyboardLeave)
+        {
+            _repeat.Stop();
+        }
+        else if (opcode == KeyboardRepeatInfo)
+        {
+            var rate = reader.ReadInt();
+            _repeat.Configure(rate, reader.ReadInt());
         }
         else if (opcode == WaylandProtocol.KeyboardModifiers)
         {
             _ = reader.ReadUInt();
             _keyboard.SetModifiers(reader.ReadUInt(), reader.ReadUInt(), reader.ReadUInt(), reader.ReadUInt());
             _modifiers = _keyboard.Modifiers;
+        }
+    }
+
+    /// <summary>Reports a key going down or up, with the text a press types.</summary>
+    /// <param name="code">The evdev key code.</param>
+    /// <param name="pressed">Whether it went down.</param>
+    private void TypeKey(uint code, bool pressed)
+    {
+        Emit(new(pressed ? WindowEventKind.KeyDown : WindowEventKind.KeyUp, _pointer.X, _pointer.Y, (uint)_keyboard.ToKey(code), _modifiers));
+        var scalar = ((KeyModifiers)_modifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0 ? _keyboard.ToScalar(code) : 0;
+        if (pressed && scalar != 0)
+        {
+            Emit(new(WindowEventKind.TextInput, _pointer.X, _pointer.Y, scalar, _modifiers));
         }
     }
 

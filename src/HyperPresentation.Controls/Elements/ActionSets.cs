@@ -7,23 +7,29 @@ using HyperPresentation.Core.Accessibility;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>The lists of actions elements offer screen readers, made once and shared, so a reader's sync makes none.</summary>
-internal static class ActionSets
+public static class ActionSets
 {
     /// <summary>Gets the list of no actions.</summary>
-    internal static string[] None { get; } = [];
+    public static string[] None { get; } = [];
 
     /// <summary>Gets the list of a click.</summary>
-    internal static string[] Click { get; } = [AccessibleActions.Click];
+    public static string[] Click { get; } = [AccessibleActions.Click];
 
     /// <summary>Gets the list of a toggle.</summary>
-    internal static string[] Toggle { get; } = [AccessibleActions.Toggle];
+    public static string[] Toggle { get; } = [AccessibleActions.Toggle];
 
     /// <summary>Gets the list of a choice.</summary>
-    internal static string[] Select { get; } = [AccessibleActions.Select];
+    public static string[] Select { get; } = [AccessibleActions.Select];
 
     /// <summary>Gets the list of opening.</summary>
-    internal static string[] Expand { get; } = [AccessibleActions.Expand];
+    public static string[] Expand { get; } = [AccessibleActions.Expand];
 
     /// <summary>Gets the list of closing.</summary>
-    internal static string[] Collapse { get; } = [AccessibleActions.Collapse];
+    public static string[] Collapse { get; } = [AccessibleActions.Collapse];
+
+    /// <summary>Gets the actions of a closed item that can also be chosen.</summary>
+    public static string[] ExpandOrClick { get; } = [AccessibleActions.Expand, AccessibleActions.Click];
+
+    /// <summary>Gets the actions of an open item that can also be chosen.</summary>
+    public static string[] CollapseOrClick { get; } = [AccessibleActions.Collapse, AccessibleActions.Click];
 }

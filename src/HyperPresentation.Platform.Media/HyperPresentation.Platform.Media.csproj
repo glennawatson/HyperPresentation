@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>The media code the HyperPresentation platform layers share: sound output and video decoders through HyperCodecs, given by each platform layer the factories of its system (HyperCodecs.Platform.Mac on macOS, HyperCodecs.Platform for a Windows target, HyperCodecs.Platform.Linux on Linux). This project names no system's code and checks no system. The platform layers reference it, so an app need not.</Description>
+    <RootNamespace>HyperPresentation.Platform.Media</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="HyperCodecs.Managed" />
+    <ProjectReference Include="..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.Platform.Media.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Platform.Media.Linux.Tests" />
+  </ItemGroup>
+</Project>

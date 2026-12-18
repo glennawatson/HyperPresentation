@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Rendering.Direct3D12.Interop;
@@ -18,8 +19,9 @@ namespace HyperPresentation.Rendering.Direct3D12.Interop;
 /// <param name="AntialiasedLineEnable">Whether lines are smoothed.</param>
 /// <param name="ForcedSampleCount">The forced sample count.</param>
 /// <param name="ConservativeRaster">Whether conservative rasterisation is on.</param>
+[DebuggerDisplay("{ToString(),nq}")]
 [StructLayout(LayoutKind.Sequential)]
-internal readonly record struct RasterizerDescription(
+public readonly record struct RasterizerDescription(
     uint FillMode,
     uint CullMode,
     uint FrontCounterClockwise,

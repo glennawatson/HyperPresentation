@@ -15,6 +15,11 @@ namespace HyperPresentation.Controls.Elements;
 /// the keyboard in reading order and show where it is, Space presses or toggles, Enter presses the default button, the arrow keys
 /// move sliders, combo boxes and radio sets, and Escape closes an open list. A pointer press only counts as a click when it is
 /// let go over the control it started on, so a slip of the hand can be taken back.
+/// <para>
+/// A menu item's shortcut works from anywhere in the window. A function key, alone or with Shift, chooses its item before any
+/// control sees it. A Control or Alt shortcut does too, except that a text input keeps the editing keys it uses. Other keys that
+/// type nothing, such as Delete and Escape, choose their item only when no control, popup or dialog used them.
+/// </para>
 /// </summary>
 public static class ElementInput
 {
@@ -31,25 +36,7 @@ public static class ElementInput
     public static bool Handle(ElementHost host, in WindowEvent windowEvent)
     {
         ArgumentNullException.ThrowIfNull(host);
-        if (ElementCanvases.Offer(host, in windowEvent) || ElementSheets.Offer(host, in windowEvent))
-        {
-            return true;
-        }
-
-        var menus = host.IsMenuOpen ? MenuEvent(host, in windowEvent) : null;
-        return menus ?? windowEvent.Kind switch
-        {
-            WindowEventKind.PointerMoved => PointerMoved(host, windowEvent.X, windowEvent.Y),
-            WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerDown(host, windowEvent.X, windowEvent.Y, windowEvent.Held),
-            WindowEventKind.PointerDown when (windowEvent.Buttons & (PointerButtons.Middle | PointerButtons.Right)) != 0 =>
-                AlternatePress(host, windowEvent.X, windowEvent.Y, windowEvent.Buttons),
-            WindowEventKind.PointerUp when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerUp(host, windowEvent.X, windowEvent.Y),
-            WindowEventKind.PointerLeft => PointerLeft(host),
-            WindowEventKind.KeyDown => KeyDown(host, windowEvent.Key, windowEvent.Held),
-            WindowEventKind.TextInput => TextInput(host, windowEvent.Code),
-            WindowEventKind.Scrolled => TabStrip.Wheel(host, windowEvent) || ElementScrolling.Wheel(host, windowEvent.Y, windowEvent.Held),
-            _ => false,
-        };
+        return windowEvent.Kind == WindowEventKind.KeyDown ? ElementKeyBindings.Handle(host, in windowEvent) : Route(host, in windowEvent);
     }
 
     /// <summary>Gets whether an element and every panel it is in are shown and enabled.</summary>
@@ -103,6 +90,69 @@ public static class ElementInput
 
         ElementScrolling.IntoView(host, next);
         return true;
+    }
+
+    /// <summary>Routes one event after any rebound key is turned into the key the controls know.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="windowEvent">The event.</param>
+    /// <returns><see langword="true"/> when the tree used the event.</returns>
+    public static bool Route(ElementHost host, in WindowEvent windowEvent)
+    {
+        if (ElementToasts.Offer(host, in windowEvent)
+            || (windowEvent.Kind == WindowEventKind.KeyDown && FunctionShortcut(host, windowEvent.Key, windowEvent.Held))
+            || ElementCanvases.Offer(host, in windowEvent)
+            || ElementSheets.Offer(host, in windowEvent))
+        {
+            return true;
+        }
+
+        var menus = host.IsMenuOpen ? MenuEvent(host, in windowEvent) : null;
+        return menus ?? windowEvent.Kind switch
+        {
+            WindowEventKind.PointerMoved => PointerMoved(host, windowEvent.X, windowEvent.Y),
+            WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerDown(host, windowEvent.X, windowEvent.Y, windowEvent.Held),
+            WindowEventKind.PointerDown when (windowEvent.Buttons & (PointerButtons.Middle | PointerButtons.Right)) != 0 =>
+                AlternatePress(host, windowEvent.X, windowEvent.Y, windowEvent.Buttons),
+            WindowEventKind.PointerUp when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerUp(host, windowEvent.X, windowEvent.Y),
+            WindowEventKind.PointerLeft => PointerLeft(host),
+            WindowEventKind.KeyDown => KeyDown(host, windowEvent.Key, windowEvent.Held),
+            WindowEventKind.TextInput => TextInput(host, windowEvent.Code),
+            WindowEventKind.Scrolled => TabStrip.Wheel(host, windowEvent) || ElementScrolling.Wheel(host, windowEvent.Y, windowEvent.Held),
+            WindowEventKind.PointerCancelled => ElementCancellation.Cancel(host, windowEvent),
+            _ => ElementInputMethod.EditSurrounding(host, windowEvent),
+        };
+    }
+
+    /// <summary>Puts out the lit part of the control the pointer is leaving: a list's row, a tab, a segment.</summary>
+    /// <param name="host">The host.</param>
+    public static void LeaveHovered(ElementHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        switch (host.Hovered)
+        {
+            case ListView list:
+            {
+                list.HoverRow = -1;
+                break;
+            }
+
+            case TabView tabs:
+            {
+                _ = tabs.ShowHover(-1, TabHover.None);
+                break;
+            }
+
+            case { } other:
+            {
+                ElementKinds.Leave(other);
+                break;
+            }
+
+            default:
+            {
+                break;
+            }
+        }
     }
 
     /// <summary>Gives the open menus the pointer and the keyboard.</summary>
@@ -202,7 +252,9 @@ public static class ElementInput
         }
 
         var hit = HitTest(host.Look, host.InputRoot, x, y);
-        var lit = (hit is ListView list && ElementScrolling.Hover(host, list, y)) || (hit is TabView tabs && HoverTab(host, tabs, x)) || (hit is not null && ElementKinds.Hover(host, hit, x, y));
+        var lit = (hit is ListView list && ElementScrolling.Hover(host, list, y))
+            || (hit is TabView tabs && TabStrip.Hover(host.Look, tabs, x, y))
+            || (hit is not null && ElementKinds.Hover(host, hit, x, y));
         if (hit == host.Hovered)
         {
             return lit;
@@ -212,55 +264,6 @@ public static class ElementInput
         host.Hovered = hit;
         host.ToolTipShown = false;
         host.Invalidate(false);
-        return true;
-    }
-
-    /// <summary>Puts out the lit part of the control the pointer is leaving: a list's row, a tab, a segment.</summary>
-    /// <param name="host">The host.</param>
-    private static void LeaveHovered(ElementHost host)
-    {
-        switch (host.Hovered)
-        {
-            case ListView list:
-            {
-                list.HoverRow = -1;
-                break;
-            }
-
-            case TabView tabs:
-            {
-                tabs.HoverTab = -1;
-                break;
-            }
-
-            case { } other:
-            {
-                ElementKinds.Leave(other);
-                break;
-            }
-
-            default:
-            {
-                break;
-            }
-        }
-    }
-
-    /// <summary>Lights the tab under the pointer.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="tabs">The view.</param>
-    /// <param name="x">The pointer's x.</param>
-    /// <returns><see langword="true"/> when the lit tab changed.</returns>
-    private static bool HoverTab(ElementHost host, TabView tabs, double x)
-    {
-        var tab = TabStrip.TabAt(host.Look, tabs, x);
-        if (tab == tabs.HoverTab)
-        {
-            return false;
-        }
-
-        tabs.HoverTab = tab;
-        tabs.Invalidate(false);
         return true;
     }
 
@@ -277,6 +280,7 @@ public static class ElementInput
             return PickRow(host, combo, x, y);
         }
 
+        host.CloseHoverCard();
         var hit = HitTest(host.Look, host.InputRoot, x, y);
         host.Hovered = hit;
         host.ToolTipShown = false;
@@ -315,7 +319,7 @@ public static class ElementInput
             return false;
         }
 
-        host.ClosePopup();
+        host.ClosePopup(PopupDismissal.OutsidePress);
         if (host.Popup is null)
         {
             return true;
@@ -328,7 +332,7 @@ public static class ElementInput
             return false;
         }
 
-        host.CloseAllPopups();
+        host.CloseAllPopups(PopupDismissal.OutsidePress);
         return true;
     }
 
@@ -358,7 +362,7 @@ public static class ElementInput
         }
         else
         {
-            PressView(host, hit, x, y);
+            PressView(host, hit, x, y, extend);
         }
     }
 
@@ -367,7 +371,8 @@ public static class ElementInput
     /// <param name="hit">The pressed control.</param>
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
-    private static void PressView(ElementHost host, IElement hit, double x, double y)
+    /// <param name="extend">Whether Shift was held.</param>
+    private static void PressView(ElementHost host, IElement hit, double x, double y, bool extend)
     {
         switch (hit)
         {
@@ -385,7 +390,7 @@ public static class ElementInput
 
             case IRowView rows:
             {
-                ElementRows.Press(host, rows, x, y);
+                ElementRows.Press(host, rows, x, y, extend);
                 break;
             }
 
@@ -527,7 +532,7 @@ public static class ElementInput
             return true;
         }
 
-        return WindowKey(host, key);
+        return WindowKey(host, key, held);
     }
 
     /// <summary>Lets a shortcut field record the key before a menu can take it as its shortcut, then lets the menus have it.</summary>
@@ -539,7 +544,110 @@ public static class ElementInput
     private static bool FirstKey(ElementHost host, Key key, KeyModifiers held) =>
         ElementShortcuts.Record(host, key, held) || ElementRangeSliders.Tab(host, key, held) || ElementRichLabels.Tab(host, key, held) || MenuKey(host, key, held);
 
-    /// <summary>Opens the context menu for the Menu key or Shift+F10, the menu bar for F10, and chooses the menu item whose shortcut a Control or Alt key is.</summary>
+    /// <summary>
+    /// Chooses the menu item whose shortcut a function key is, alone or with Shift. An open menu or list keeps every key, a
+    /// shortcut field records it first, and Shift+F10 opens the context menu of what has the keyboard when it has one.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when a menu was opened or an item was chosen.</returns>
+    private static bool FunctionShortcut(ElementHost host, Key key, KeyModifiers held) =>
+        IsFunctionKey(key, held)
+        && !host.IsMenuOpen
+        && host.OpenList is null
+        && host.Focused is not ShortcutField { IsEnabled: true }
+        && (ElementContextMenus.OpenForKey(host, key, held) || ElementMenus.Shortcut(host, key, held));
+
+    /// <summary>Gets whether a key is a function key, alone or with Shift.</summary>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> for F1 to F12 with no modifier but Shift.</returns>
+    private static bool IsFunctionKey(Key key, KeyModifiers held) =>
+        (key is Key.F2 or (>= Key.F3 and <= Key.F10) or Key.F5 or Key.F11 or (>= Key.F1 and <= Key.F12)) && (held & ~KeyModifiers.Shift) == KeyModifiers.None;
+
+    /// <summary>
+    /// Chooses the menu item whose shortcut a key is that types nothing and that nothing else used, such as Delete or Escape,
+    /// alone or with Shift.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when an item was chosen.</returns>
+    private static bool UnusedKeyShortcut(ElementHost host, Key key, KeyModifiers held) =>
+        (held & ~KeyModifiers.Shift) == KeyModifiers.None && TypesNothing(key) && ElementMenus.Shortcut(host, key, held);
+
+    /// <summary>
+    /// Gets whether a key that is not a function key or Tab writes no character: the arrows, the page keys, Home, End, Enter,
+    /// Escape, Delete, Backspace, Menu and Insert.
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> for those keys, not for Space, the letters, digits, signs or punctuation.</returns>
+    private static bool TypesNothing(Key key) => key is (>= Key.Left and <= Key.Back) or Key.Menu or Key.Insert;
+
+    /// <summary>
+    /// Chooses the menu item whose shortcut a Control or Alt key is. A focused text input that edits with the key keeps it
+    /// instead, and the key counts as used either way.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    private static bool ChordShortcut(ElementHost host, Key key, KeyModifiers held)
+    {
+        if (ElementMenus.ShortcutItem(host, key, held) is not { } item)
+        {
+            return false;
+        }
+
+        if (!Edits(host, key, held))
+        {
+            item.Click();
+        }
+
+        return true;
+    }
+
+    /// <summary>Lets the focused text input use one of its editing keys.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when a text input used the key.</returns>
+    private static bool Edits(ElementHost host, Key key, KeyModifiers held)
+    {
+        if (host.Focused is not { } focused
+            || focused is not (TextField or NumberBox)
+            || !IsUsable(focused)
+            || !IsEditingKey(key, held, host.Conventions.Word)
+            || !FocusedKey(host, focused, key, held))
+        {
+            return false;
+        }
+
+        host.FocusVisible = true;
+        host.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>
+    /// Gets whether a chord is one text inputs edit with: Control with A, C, X or V, or Control or the word modifier with an arrow,
+    /// Home, End, Backspace or Delete.
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <param name="word">The platform's modifier for moving by word.</param>
+    /// <returns><see langword="true"/> for an editing chord.</returns>
+    private static bool IsEditingKey(Key key, KeyModifiers held, KeyModifiers word) => key switch
+    {
+        Key.A or Key.C or Key.X or Key.V => held == KeyModifiers.Control,
+        (>= Key.Left and <= Key.Down) or Key.Home or Key.End or Key.Delete or Key.Back => (held & ~(KeyModifiers.Shift | KeyModifiers.Control | word)) == KeyModifiers.None,
+        _ => false,
+    };
+
+    /// <summary>
+    /// Opens the context menu for the Menu key or Shift+F10, the menu bar for F10, and chooses the menu item whose shortcut a
+    /// Control or Alt key is.
+    /// </summary>
     /// <param name="host">The host.</param>
     /// <param name="key">The key.</param>
     /// <param name="held">The modifiers held.</param>
@@ -551,14 +659,12 @@ public static class ElementInput
             return true;
         }
 
-        if (key == Key.F10)
-        {
-            return ElementMenus.OpenFirst(host);
-        }
+        var chord = (held & (KeyModifiers.Control | KeyModifiers.Alt)) != 0;
 
         // A shortcut written on an item wins over a title's access key with the same keys.
-        var chord = (held & (KeyModifiers.Control | KeyModifiers.Alt)) != 0;
-        return chord && (ElementMenus.Shortcut(host, key, held) || (held == KeyModifiers.Alt && ElementMenus.OpenByAccessKey(host, key)));
+        return key == Key.F10 && !chord
+            ? ElementMenus.OpenFirst(host)
+            : chord && (ChordShortcut(host, key, held) || (held == KeyModifiers.Alt && ElementMenus.OpenByAccessKey(host, key)));
     }
 
     /// <summary>Moves the keyboard with Tab, or turns tab pages with Control+Tab, Control+PageDown and their reverses.</summary>
@@ -580,15 +686,25 @@ public static class ElementInput
         return moved;
     }
 
-    /// <summary>Handles the keys that act on the whole window: Escape closes a dialog, Enter presses the default button.</summary>
+    /// <summary>
+    /// Handles the keys that act on the whole window: Escape closes a popup or a dialog, Enter presses the default button, and a
+    /// key nothing else used chooses the menu item it is the shortcut of.
+    /// </summary>
     /// <param name="host">The host.</param>
     /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    private static bool WindowKey(ElementHost host, Key key)
+    private static bool WindowKey(ElementHost host, Key key, KeyModifiers held)
     {
+        if (key == Key.Escape && host.HoverCard is not null)
+        {
+            host.CloseHoverCard();
+            return true;
+        }
+
         if (key == Key.Escape && host.Popup is not null)
         {
-            host.ClosePopup();
+            host.ClosePopup(PopupDismissal.Escape);
             return true;
         }
 
@@ -598,7 +714,7 @@ public static class ElementInput
             return true;
         }
 
-        return key == Key.Enter && PressDefault(host.InputRoot);
+        return (key == Key.Enter && PressDefault(host.InputRoot)) || UnusedKeyShortcut(host, key, held);
     }
 
     /// <summary>Lets the control the keyboard is on use a key.</summary>
@@ -1074,7 +1190,7 @@ public static class ElementInput
     /// <returns>The caret position.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int IndexAt(ControlLook look, TextField field, double x) =>
-        ElementTextArea.Nearest(look, field.Shown, x - TextFieldPainter.TextArea(look, ElementTextInput.BoxOf(look, field)).X + field.Scroll);
+        field.Composed.TextIndexOf(ElementTextArea.Nearest(look, field.Composed.Text, x - TextFieldPainter.TextArea(look, ElementTextInput.BoxOf(look, field)).X + field.Scroll));
 
     /// <summary>Gets the character nearest a point in a text field, down the lines of a multi-line field or across a single line.</summary>
     /// <param name="look">The look.</param>

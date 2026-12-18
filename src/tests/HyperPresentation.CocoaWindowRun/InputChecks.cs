@@ -2,10 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using AppKit;
-using CoreGraphics;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.MacOS.Cocoa;
+using HyperPresentation.Testing.Cocoa;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.CocoaWindowRun;
@@ -27,9 +26,6 @@ internal static class InputChecks
 
     /// <summary>The wheel's sideways scroll, in lines.</summary>
     private const int WheelHorizontal = 1;
-
-    /// <summary>The button number of the back button.</summary>
-    private const CGMouseButton BackButton = (CGMouseButton)3;
 
     /// <summary>The key code of the A key.</summary>
     private const ushort LetterA = 0;
@@ -81,7 +77,7 @@ internal static class InputChecks
     /// <param name="posted">The event.</param>
     private static void Post(CocoaWindow window, NSEvent posted)
     {
-        NSApplication.SharedApplication.PostEvent(posted, false);
+        NSApplication.SharedApplication.PostEvent(posted);
         window.PumpEvents(PumpMilliseconds);
     }
 
@@ -92,7 +88,8 @@ internal static class InputChecks
     {
         using (core)
         {
-            Post(window, NSEvent.Create(core)!);
+            using var made = NSEvent.Create(core);
+            Post(window, made);
         }
     }
 
@@ -100,7 +97,7 @@ internal static class InputChecks
     /// <param name="window">The window.</param>
     /// <param name="type">The event type.</param>
     private static void Mouse(CocoaWindow window, NSEventType type) =>
-        Post(window, NSEvent.MouseEvent(type, new(PointerX, PointerY), 0, 0, (nint)window.NativeHandle, null, 0, 1, 1F));
+        Post(window, NSEvent.MouseEvent(type, new(PointerX, PointerY), (nint)window.NativeHandle));
 
     /// <summary>Posts a key event.</summary>
     /// <param name="window">The window.</param>
@@ -109,7 +106,7 @@ internal static class InputChecks
     /// <param name="flags">The modifier flags.</param>
     /// <param name="typed">The characters the key types.</param>
     private static void PostKey(CocoaWindow window, NSEventType type, ushort code, NSEventModifierMask flags, string typed) =>
-        Post(window, NSEvent.KeyEvent(type, CGPoint.Empty, flags, 0, (nint)window.NativeHandle, null, typed, typed, false, code));
+        Post(window, NSEvent.KeyEvent(type, CGPoint.Empty, flags, (nint)window.NativeHandle, typed, code));
 
     /// <summary>Posts a scroll in pixels, as a trackpad sends, or in lines, as a wheel sends.</summary>
     /// <param name="window">The window.</param>
@@ -117,7 +114,7 @@ internal static class InputChecks
     /// <param name="vertical">The vertical amount.</param>
     /// <param name="horizontal">The sideways amount.</param>
     private static void ScrollBy(CocoaWindow window, CGScrollEventUnit units, int vertical, int horizontal) =>
-        Post(window, new CGEvent(null, units, vertical, horizontal));
+        Post(window, CGEvent.Scroll(units, vertical, horizontal));
 
     /// <summary>Checks that the buttons and moves become pointer events at the right place.</summary>
     /// <param name="state">The window and its events.</param>
@@ -147,7 +144,7 @@ internal static class InputChecks
     {
         state.Log.Events.Clear();
         OtherButton(state.Window, CGMouseButton.Center);
-        OtherButton(state.Window, BackButton);
+        OtherButton(state.Window, CGMouseButton.Back);
         return state.Log.Count(WindowEventKind.PointerDown) == 1
             && state.Log.Count(WindowEventKind.PointerUp) == 1
             && state.Log.First(WindowEventKind.PointerDown).Code == (uint)PointerButtons.Middle;
@@ -158,8 +155,8 @@ internal static class InputChecks
     /// <param name="button">The button.</param>
     private static void OtherButton(CocoaWindow window, CGMouseButton button)
     {
-        Post(window, new CGEvent(null, CGEventType.OtherMouseDown, new(PointerX, PointerY), button));
-        Post(window, new CGEvent(null, CGEventType.OtherMouseUp, new(PointerX, PointerY), button));
+        Post(window, CGEvent.Mouse(CGEventType.OtherMouseDown, new(PointerX, PointerY), button));
+        Post(window, CGEvent.Mouse(CGEventType.OtherMouseUp, new(PointerX, PointerY), button));
     }
 
     /// <summary>Checks that a trackpad scroll and a wheel scroll are reported.</summary>
@@ -178,7 +175,7 @@ internal static class InputChecks
     /// <returns><see langword="true"/> when the window read it without failing.</returns>
     private static bool Exit(InputState state)
     {
-        Post(state.Window, NSEvent.EnterExitEvent(NSEventType.MouseExited, new(PointerX, PointerY), 0, 0, (nint)state.Window.NativeHandle, null, 0, 1, 0));
+        Post(state.Window, NSEvent.EnterExitEvent(NSEventType.MouseExited, new(PointerX, PointerY), (nint)state.Window.NativeHandle));
         return true;
     }
 
@@ -188,7 +185,7 @@ internal static class InputChecks
     private static bool Unused(InputState state)
     {
         state.Log.Events.Clear();
-        Post(state.Window, NSEvent.OtherEvent(SystemDefined, CGPoint.Empty, 0, 0, (nint)state.Window.NativeHandle, null, 0, 0, 0));
+        Post(state.Window, NSEvent.OtherEvent(SystemDefined, (nint)state.Window.NativeHandle));
         return state.Log.Events.Count == 0;
     }
 
@@ -199,13 +196,13 @@ internal static class InputChecks
     {
         var (window, log) = state;
         log.Events.Clear();
-        PostKey(window, NSEventType.KeyDown, LetterA, 0, "a");
-        PostKey(window, NSEventType.KeyUp, LetterA, 0, "a");
+        PostKey(window, NSEventType.KeyDown, LetterA, NSEventModifierMask.None, "a");
+        PostKey(window, NSEventType.KeyUp, LetterA, NSEventModifierMask.None, "a");
         var typed = log.Count(WindowEventKind.TextInput) == 1 && log.First(WindowEventKind.TextInput).Code == 'a';
         var keys = log.First(WindowEventKind.KeyDown).Code == (uint)Key.A && log.Count(WindowEventKind.KeyUp) == 1;
 
         // An arrow key reports a private character, which is not text, and a shortcut types nothing.
-        PostKey(window, NSEventType.KeyDown, LeftArrow, 0, "");
+        PostKey(window, NSEventType.KeyDown, LeftArrow, NSEventModifierMask.None, "");
         PostKey(window, NSEventType.KeyDown, LetterC, NSEventModifierMask.CommandKeyMask, "c");
         var untyped = log.Count(WindowEventKind.TextInput) == 1 && log.Count(WindowEventKind.KeyDown) == 3;
 

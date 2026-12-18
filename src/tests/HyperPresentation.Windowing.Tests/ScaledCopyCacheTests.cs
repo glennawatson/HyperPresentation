@@ -252,6 +252,6 @@ public sealed class ScaledCopyCacheTests
             pass.DrawSurface(picture, new(DrawnAt, DrawnAt, DrawnWidth, DrawnHeight), true);
         }
 
-        return backend.FramePixels.ToArray();
+        return [.. backend.FramePixels];
     }
 }

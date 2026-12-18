@@ -46,7 +46,7 @@ public sealed class DisabledPaintFuzzTests
                 _ = Interlocked.Increment(ref checkedCases);
                 using var window = new FakeWindow(Side, Tall);
                 using var column = new Column();
-                var names = Enumerable.Repeat("Item", items).ToArray();
+                string[] names = [.. Enumerable.Repeat("Item", items)];
                 var list = new ListView { Items = names, SelectedIndex = 0, IsEnabled = enabled, Height = LargestSheet + LargestSheet };
                 var carousel = new Carousel { IsEnabled = enabled, Height = LargestSheet + LargestSheet };
 

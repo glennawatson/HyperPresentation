@@ -4,6 +4,7 @@
 
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Icons;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Windowing.Rendering;
@@ -103,7 +104,8 @@ public static class ToolButtonPainter
     {
         var bounds = tool.Bounds;
         var label = tool.VisibleText;
-        if (tool.Icon is not { } icon)
+        var named = tool.Icon is null ? IconPainter.Find(look, tool.IconName) : null;
+        if (tool.Icon is null && named is null)
         {
             Draw(pass, look, bounds, tool.Glyph, label, state);
             return;
@@ -115,7 +117,8 @@ public static class ToolButtonPainter
         var size = Math.Min(metrics.IconSize, Math.Min(bounds.Width, bounds.Height));
         var inset = label.Length == 0 ? (bounds.Width - size) * Ink.Half : Math.Min(metrics.Padding, bounds.Width - size);
         var box = new LayoutRect(Math.Round(bounds.X + inset), Math.Round(bounds.Y + ((bounds.Height - size) * Ink.Half)), size, size);
-        icon.Paint(pass, box, colors.Text);
+        tool.Icon?.Paint(pass, box, colors.Text);
+        _ = IconPainter.Draw(pass, look, named, box, colors.Text);
         var left = box.Right + metrics.Spacing;
         Labels.Leading(pass, look, new(left, bounds.Y, Math.Max(0, bounds.Right - left), bounds.Height), label, colors.Text, look.Body);
     }

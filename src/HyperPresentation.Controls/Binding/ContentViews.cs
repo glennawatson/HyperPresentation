@@ -20,7 +20,7 @@ public static class ContentViews
     /// <param name="create">Builds and binds the view of one view model, or gives <see langword="null"/> when it has none.</param>
     /// <param name="onError">Takes a failure of the source or of building a view.</param>
     /// <returns>The shown view; dispose it to empty the panel and end its bindings.</returns>
-    public static ContentViewSlot<T> Bind<T>(IPanel panel, IObservable<T> sources, Func<T, BoundView?> create, Action<Exception> onError)
+    public static ContentViewSlot<T> Bind<T>(IPanel panel, IObservable<T?> sources, Func<T, BoundView?> create, Action<Exception> onError)
     {
         ArgumentNullException.ThrowIfNull(panel);
         ArgumentNullException.ThrowIfNull(sources);

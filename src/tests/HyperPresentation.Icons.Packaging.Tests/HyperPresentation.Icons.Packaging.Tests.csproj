@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="HyperCodecs.Managed" />
+    <ProjectReference Include="..\..\HyperPresentation.Icons\HyperPresentation.Icons.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\IconSamples.cs" Link="Shared\IconSamples.cs" />  </ItemGroup>
+</Project>

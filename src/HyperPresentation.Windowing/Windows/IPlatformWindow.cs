@@ -24,11 +24,17 @@ public interface IPlatformWindow : IDisposable
     /// <summary>Gets the device pixels per logical pixel, so 2.0 on a doubled display.</summary>
     double Scale { get; }
 
+    /// <summary>Gets what the window's platform tells the controls about itself.</summary>
+    PlatformTraits Traits { get; }
+
     /// <summary>Gets the backend drawing into this window.</summary>
     IRenderBackend Backend { get; }
 
     /// <summary>Gets the bridge that exposes this window to screen readers and magnifiers.</summary>
     IAccessibilityBridge Accessibility { get; }
+
+    /// <summary>Gets what the system tells the app, or <see langword="null"/> when this window has nothing that hears it. The window owns it.</summary>
+    ISystemMonitor? SystemMonitor => null;
 
     /// <summary>
     /// Gets the window's events: the pointer, the keyboard, typed text, a new size, a frame to draw and the wish to close. They are
@@ -42,8 +48,34 @@ public interface IPlatformWindow : IDisposable
     /// </summary>
     IObservable<string[]> FileDrops => Signal.Never<string[]>();
 
+    /// <summary>
+    /// Gets the files the user dropped on the window with the place they let go, one value for each drop, published on the thread that calls
+    /// <see cref="PumpEvents"/>. Each drop is also published on <see cref="FileDrops"/>. A window whose system does not tell it about drops
+    /// publishes none.
+    /// </summary>
+    IObservable<DroppedFiles> Drops => Signal.Never<DroppedFiles>();
+
+    /// <summary>Gets the text an input method is building, for text input in languages that need a composition step. A window whose system has no input method publishes none.</summary>
+    /// <remarks>
+    /// Planned sources: Wayland <c>zwp_text_input_v3</c> (preedit_string, commit_string and done events), X11 XIM and XIC with <c>XFilterEvent</c>,
+    /// Windows <c>WM_IME_COMPOSITION</c> and macOS <c>NSTextInputClient</c>. No platform layer publishes it yet.
+    /// </remarks>
+    IObservable<TextComposition> Compositions => Signal.Never<TextComposition>();
+
     /// <summary>Gets a value indicating whether the window is maximised: made as big as the screen allows while keeping its frame.</summary>
     bool IsMaximized => false;
+
+    /// <summary>
+    /// Gets a value indicating whether the window fills the screen with nothing round it. A change is reported on <see cref="Events"/> as
+    /// <see cref="WindowEventKind.StateChanged"/>.
+    /// </summary>
+    bool IsFullScreen => false;
+
+    /// <summary>
+    /// Gets a value indicating whether the window is the one the user is working in, which gets the keyboard. A change is reported on
+    /// <see cref="Events"/> as <see cref="WindowEventKind.StateChanged"/>.
+    /// </summary>
+    bool IsActive => false;
 
     /// <summary>
     /// Gets a value indicating whether the system draws the window's title bar and frame. Where it does not, as on a Wayland
@@ -137,6 +169,51 @@ public interface IPlatformWindow : IDisposable
     /// <summary>Reads the text on the system clipboard, to paste it into a text box.</summary>
     /// <returns>The text, or <see langword="null"/> when the clipboard holds no text or does not answer in time.</returns>
     string? GetClipboardText();
+
+    /// <summary>Tells the input method where the text cursor is, so its candidate window appears beside it. The default does nothing.</summary>
+    /// <param name="area">The text cursor's rectangle in the drawing area, in device pixels.</param>
+    void SetTextInputArea(in TextInputArea area)
+    {
+        // A window with no input method has no candidate window to place.
+    }
+
+    /// <summary>
+    /// Tells the input method that a control that takes text has the focus, or that what it was told about it has changed. Call it again
+    /// for each change; call <see cref="StopTextInput"/> before naming another control. The default only places the candidate window.
+    /// </summary>
+    /// <param name="state">The control's caret, purpose and hints.</param>
+    void StartTextInput(in TextInputState state) => SetTextInputArea(state.Caret);
+
+    /// <summary>Tells the input method that no control takes text any more. The default does nothing.</summary>
+    void StopTextInput()
+    {
+        // A window whose input method is always on has nothing to switch off.
+    }
+
+    /// <summary>Puts files on the system clipboard, in place of what was there, so they can be pasted into a file manager. The default does nothing.</summary>
+    /// <param name="paths">The paths of the files.</param>
+    /// <returns><see langword="true"/> when the window put the files on the clipboard.</returns>
+    bool SetClipboardFiles(string[] paths) => false;
+
+    /// <summary>Reads the files on the system clipboard. The default finds none.</summary>
+    /// <returns>The paths, or <see langword="null"/> when the clipboard holds no files or the window cannot read them.</returns>
+    string[]? GetClipboardFiles() => null;
+
+    /// <summary>Puts a picture on the system clipboard, in place of what was there. The default does nothing.</summary>
+    /// <param name="image">The picture.</param>
+    /// <param name="cancellationToken">Cancels encoding the picture.</param>
+    /// <returns><see langword="true"/> when the window put the picture on the clipboard.</returns>
+    bool SetClipboardImage(ClipboardImage image, CancellationToken cancellationToken) => false;
+
+    /// <summary>Reads the picture on the system clipboard. The default finds none.</summary>
+    /// <param name="cancellationToken">Cancels decoding the picture.</param>
+    /// <returns>The picture, or <see langword="null"/> when the clipboard holds none or the window cannot read it.</returns>
+    ClipboardImage? GetClipboardImage(CancellationToken cancellationToken) => null;
+
+    /// <summary>Starts dragging files out of the window, to drop them on another application; call it while the pointer's left button is held. The default does nothing.</summary>
+    /// <param name="paths">The paths of the files.</param>
+    /// <returns><see langword="true"/> when the drag started.</returns>
+    bool StartFileDrag(string[] paths) => false;
 
     /// <summary>Asks for the canvas to be drawn on the next frame. Safe to call from any thread, as tiles finishing on render threads do.</summary>
     void RequestFrame();

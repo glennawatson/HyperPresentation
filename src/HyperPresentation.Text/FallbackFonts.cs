@@ -96,21 +96,36 @@ public sealed class FallbackFonts
         _folders = folders;
     }
 
-    /// <summary>Lists the folders a system keeps fonts in.</summary>
-    /// <param name="isWindows">Whether the system is Windows.</param>
-    /// <param name="isMacOS">Whether the system is macOS.</param>
+    /// <summary>Lists the folders that systems keep fonts in. Every system's are listed, and the search skips those that are not there.</summary>
     /// <param name="places">The user's folders the font folders are found from.</param>
-    /// <returns>The folders, which may not all exist; any other system is searched as Linux is.</returns>
-    public static string[] FontFolders(bool isWindows, bool isMacOS, FontPlaces places)
+    /// <returns>
+    /// The folders, each once, which may not all exist. A path that is not fully qualified on the running system is left out, so Windows
+    /// never searches a folder such as <c>/usr/share/fonts</c> at the root of the current drive, which any user could make.
+    /// </returns>
+    public static string[] FontFolders(FontPlaces places)
     {
-        if (isWindows)
+        ReadOnlySpan<string> candidates =
+        [
+            places.SystemFonts,
+            Path.Combine(places.LocalData, "Microsoft", "Windows", "Fonts"),
+            "/System/Library/Fonts",
+            "/Library/Fonts",
+            Path.Combine(places.Home, "Library", "Fonts"),
+            "/usr/share/fonts",
+            "/usr/local/share/fonts",
+            Path.Combine(places.Home, ".local", "share", "fonts"),
+            Path.Combine(places.Home, ".fonts"),
+        ];
+        var folders = new List<string>(candidates.Length);
+        foreach (var folder in candidates)
         {
-            return [places.SystemFonts, Path.Combine(places.LocalData, "Microsoft", "Windows", "Fonts")];
+            if (Path.IsPathFullyQualified(folder) && !folders.Contains(folder))
+            {
+                folders.Add(folder);
+            }
         }
 
-        return isMacOS
-            ? ["/System/Library/Fonts", "/Library/Fonts", Path.Combine(places.Home, "Library", "Fonts")]
-            : ["/usr/share/fonts", "/usr/local/share/fonts", Path.Combine(places.Home, ".local", "share", "fonts"), Path.Combine(places.Home, ".fonts")];
+        return [.. folders];
     }
 
     /// <summary>Finds a system font that has a character.</summary>
@@ -171,13 +186,10 @@ public sealed class FallbackFonts
     /// <returns>The folders, which may not all exist.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string[] FontFolders() =>
-        FontFolders(
-            OperatingSystem.IsWindows(),
-            OperatingSystem.IsMacOS(),
-            new(
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                Environment.GetFolderPath(Environment.SpecialFolder.Fonts),
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
+        FontFolders(new(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            Environment.GetFolderPath(Environment.SpecialFolder.Fonts),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
 
     /// <summary>Lists the font files in some folders, likeliest first.</summary>
     /// <param name="folders">The folders, which may not all exist.</param>
@@ -204,7 +216,7 @@ public sealed class FallbackFonts
             }
         }
 
-        var sorted = files.ToArray();
+        string[] sorted = [.. files];
         var scores = Array.ConvertAll(sorted, Score);
         Array.Sort(scores, sorted);
         return sorted;

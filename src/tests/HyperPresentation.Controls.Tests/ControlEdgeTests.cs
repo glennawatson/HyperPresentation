@@ -47,7 +47,7 @@ public sealed class ControlEdgeTests
         pad.IsEnabled = true;
         pad.Begin(Inside, Inside);
         pad.Extend(Inside, Inside);
-        var still = pad.Drawing.ToArray();
+        Vector2[] still = [.. pad.Drawing];
 
         using (Assert.Multiple())
         {

@@ -21,6 +21,29 @@ public sealed class MemberReaderTests
         await Assert.That(outcome.Ids).Contains(Diagnostics.UnknownProperty.Id);
     }
 
+    /// <summary>Verifies that a property an element hides with its own of the same name is offered once when an unknown member is reported.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Offered_ListsAHiddenPropertyOnce()
+    {
+        const string source = """
+            namespace Sample;
+
+            public class Labelled { public string Label { get; set; } = ""; }
+
+            public sealed partial class Relabelled : Labelled, HyperPresentation.Controls.Elements.IGenerated, HyperPresentation.Controls.Elements.IPanel
+            {
+                public new string Label { get; set; } = "";
+            }
+            """;
+
+        var outcome = await GeneratorRun.Run(WideModel.Layout("""{ "type": "Sample.Relabelled", "missing": "x" }"""), WideModel.Source, source);
+        var message = outcome.Problems.Single(static problem => problem.Id == Diagnostics.UnknownProperty.Id).GetMessage(System.Globalization.CultureInfo.InvariantCulture);
+
+        await Assert.That(message).Contains("label");
+        await Assert.That(message).DoesNotContain("label, label");
+    }
+
     /// <summary>Verifies that a two-way binding on a property whose attribute does not name a usable signal is refused.</summary>
     /// <param name="member">The property.</param>
     /// <returns>A task representing the asynchronous test.</returns>

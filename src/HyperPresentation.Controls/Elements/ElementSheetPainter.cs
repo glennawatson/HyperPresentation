@@ -203,9 +203,9 @@ public static class ElementSheetPainter
     /// <param name="pass">The frame.</param>
     /// <param name="marks">Every mark of the view.</param>
     /// <param name="place">Where the sheet is.</param>
-    private static void DrawMarks(ControlLook look, IFramePass pass, SheetMark[] marks, in SheetPlace place)
+    private static void DrawMarks(ControlLook look, IFramePass pass, IReadOnlyList<SheetMark> marks, in SheetPlace place)
     {
-        if (marks.Length == 0)
+        if (marks.Count == 0)
         {
             return;
         }
@@ -214,9 +214,11 @@ public static class ElementSheetPainter
         var edge = look.Palette.Window.FocusDecoration;
         var line = look.Metrics.FocusLine;
         var scale = place.Scale;
-        foreach (ref readonly var mark in marks.AsSpan())
+        for (var at = 0; at < marks.Count; at++)
         {
-            if (mark.Sheet != place.Sheet || !(mark.Width > 0) || !(mark.Height > 0))
+            var mark = marks[at];
+            var wide = mark.Kind == SheetMarkKind.Caret || mark.Width > 0;
+            if (mark.Sheet != place.Sheet || !wide || !(mark.Height > 0))
             {
                 continue;
             }
@@ -224,6 +226,12 @@ public static class ElementSheetPainter
             var area = new LayoutRect(place.Bounds.X + (mark.X * scale), place.Bounds.Y + (mark.Y * scale), mark.Width * scale, mark.Height * scale);
             switch (mark.Kind)
             {
+                case SheetMarkKind.Caret:
+                {
+                    pass.FillRect(new(Math.Round(area.X), area.Y, Math.Max(1D, Math.Round((double)line)), area.Height), edge);
+                    break;
+                }
+
                 case SheetMarkKind.Found:
                 {
                     pass.FillRect(area, Translucent(selection, FoundAlpha));

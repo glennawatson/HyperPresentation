@@ -2,8 +2,11 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
+using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Painting;
+using HyperPresentation.Core.Accessibility;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -12,9 +15,8 @@ namespace HyperPresentation.Controls.Elements;
 /// A list of text rows of which one can be chosen. Only the rows in view are measured and drawn, so a list of a hundred
 /// thousand items costs a frame no more than a list of ten.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ListView {Name}: {Items.Count} items")]
-public sealed partial class ListView : ITextRows
+public sealed partial class ListView : IActivatableRows, IAccessibleParts, IGenerated
 {
     /// <summary>The rows a list shows when no height is asked for.</summary>
     private const int DefaultRows = 8;
@@ -35,21 +37,24 @@ public sealed partial class ListView : ITextRows
     private int _selectedIndex = -1;
 
     /// <summary>Gets or sets the items.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public IReadOnlyList<string> Items
     {
         get => _items;
         set
         {
-            if (SetLayout(ref _items, value ?? []))
+            if (!SetLayout(ref _items, value ?? []))
             {
-                _selectedIndex = Math.Min(_selectedIndex, _items.Count - 1);
+                return;
             }
+
+            _selectedIndex = Math.Min(_selectedIndex, _items.Count - 1);
+            ForgetCheckedBeyondItems();
         }
     }
 
     /// <summary>Gets or sets the chosen row, or -1 for none. Setting it from code signals nothing and scrolls nothing.</summary>
-    [UserChanges(nameof(SelectionChanged))]
+    [Range(-1, int.MaxValue)]
     public int SelectedIndex
     {
         get => _selectedIndex;
@@ -57,6 +62,7 @@ public sealed partial class ListView : ITextRows
     }
 
     /// <summary>Gets or sets the rows shown when the list is measured.</summary>
+    [Range(1, int.MaxValue)]
     public int VisibleRows
     {
         get;
@@ -74,7 +80,6 @@ public sealed partial class ListView : ITextRows
     }
 
     /// <summary>Gets or sets the checked rows, in order. Setting them from code signals nothing.</summary>
-    [UserChanges(nameof(CheckedChanged))]
     public IReadOnlyList<int> CheckedIndices
     {
         get
@@ -97,23 +102,46 @@ public sealed partial class ListView : ITextRows
         }
     }
 
+    /// <summary>Gets or sets when the scroll bar shows: when the rows overflow, always, or never.</summary>
+    public ScrollBarVisibility BarVisibility
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
+    /// <summary>Gets or sets how far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows.</summary>
+    [Range(0.0, double.PositiveInfinity)]
+    public double ScrollStep
+    {
+        get;
+        set => field = double.IsFinite(value) ? Math.Max(0, value) : 0;
+    }
+
+    /// <summary>Gets or sets the shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size.</summary>
+    [Range(0.0, double.PositiveInfinity)]
+    public double ThumbSize
+    {
+        get;
+        set => SetPaint(ref field, double.IsFinite(value) ? Math.Max(0, value) : 0);
+    }
+
     /// <summary>Gets the choices the user makes, with the chosen row.</summary>
-    public IObservable<int> SelectionChanged => _selectionChanged;
+    public IObservable<int> SelectedIndexChanged => _selectionChanged;
 
     /// <summary>Gets the checked rows each time the user checks or clears one.</summary>
-    public IObservable<IReadOnlyList<int>> CheckedChanged => _checkedChanged;
+    public IObservable<IReadOnlyList<int>> CheckedIndicesChanged => _checkedChanged;
 
     /// <summary>Gets the rows the user opens with Enter.</summary>
     public IObservable<int> Activated => _activated;
-
-    /// <summary>Gets the checked rows.</summary>
-    public HashSet<int> CheckedRows { get; } = [];
 
     /// <summary>Gets how far the rows are scrolled up, in device pixels.</summary>
     public double Scroll { get; internal set; }
 
     /// <summary>Gets the row under the pointer, or -1.</summary>
     public int HoverRow { get; internal set; } = -1;
+
+    /// <summary>Gets the checked rows.</summary>
+    public HashSet<int> CheckedRows { get; } = [];
 
     /// <summary>Chooses a row as the user would, signalling the choice.</summary>
     /// <param name="index">The row.</param>
@@ -150,6 +178,48 @@ public sealed partial class ListView : ITextRows
         }
 
         _activated.OnNext(_selectedIndex);
+    }
+
+    /// <summary>Drops the checks of rows that a shorter list no longer has.</summary>
+    private void ForgetCheckedBeyondItems()
+    {
+        foreach (var row in CheckedIndices)
+        {
+            _ = row >= _items.Count && CheckedRows.Remove(row);
+        }
+    }
+
+    /// <inheritdoc/>
+    int IAccessibleParts.PartCount => _items.Count;
+
+    /// <inheritdoc/>
+    AccessibleRole IAccessibleParts.PartRole => AccessibleRole.ListItem;
+
+    /// <inheritdoc/>
+    int IAccessibleParts.FocusedPart => _selectedIndex;
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    AccessiblePart IAccessibleParts.DescribePart(ControlLook look, int index) => RowParts.Describe(look, this, index);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    int IAccessibleParts.PartAt(ControlLook look, double x, double y) => RowParts.At(look, this, x, y);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    bool IAccessibleParts.ChoosePart(ElementHost host, int index) => RowParts.Choose(host, this, index);
+
+    /// <inheritdoc/>
+    bool IAccessibleParts.FocusPart(int index)
+    {
+        if (index < 0 || index >= _items.Count)
+        {
+            return false;
+        }
+
+        Choose(index);
+        return true;
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>

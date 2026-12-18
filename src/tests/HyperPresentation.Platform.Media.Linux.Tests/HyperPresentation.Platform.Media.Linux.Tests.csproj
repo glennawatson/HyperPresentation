@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The media platform tests, run against the Linux media platform. -->
+  <ItemGroup>
+    <PackageReference Include="CsCheck" />
+    <PackageReference Include="HyperCodecs.Managed" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
+    <Compile Include="..\HyperPresentation.Platform.Media.Tests\SystemMediaPlatformTests.cs" Link="SystemMediaPlatformTests.cs" />
+    <Compile Include="..\HyperPresentation.Platform.Media.Tests\SystemMediaPlatformFuzzTests.cs" Link="SystemMediaPlatformFuzzTests.cs" />
+    <Using Include="HyperPresentation.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperPresentation.Platform.Linux\HyperPresentation.Platform.Linux.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Platform.Media\HyperPresentation.Platform.Media.csproj" />
+  </ItemGroup>
+</Project>

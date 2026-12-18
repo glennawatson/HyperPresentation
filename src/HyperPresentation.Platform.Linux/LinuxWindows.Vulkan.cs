@@ -19,5 +19,5 @@ public static partial class LinuxWindows
     private static VulkanContext? X11Gpu(RenderBackendPreference preference) =>
         preference == RenderBackendPreference.Cpu || !HasX11Display()
             ? null
-            : Disposal.KeepIf(VulkanContext.TryCreate(forWindow: true), static made => made.CanPresent);
+            : Disposal.KeepIf(VulkanContext.TryCreate(VulkanSurfaceKind.Xlib), static made => made.CanPresent);
 }

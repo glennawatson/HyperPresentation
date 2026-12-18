@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Threading;
 using HyperPresentation.Controls.Generator.Pooling;
@@ -51,6 +52,13 @@ public sealed class LayoutAnalyzer : DiagnosticAnalyzer
         Diagnostics.NotInteraction,
         Diagnostics.NotViewHolder,
         Diagnostics.MemberOrder,
+        Diagnostics.OutOfRange,
+        Diagnostics.PatternUnchecked,
+        Diagnostics.WrittenTwice,
+        Diagnostics.Contradiction,
+        Diagnostics.RequiredMissing,
+        Diagnostics.InvalidControl,
+        Diagnostics.ControlCycle,
     ];
 
     /// <inheritdoc/>
@@ -66,9 +74,18 @@ public sealed class LayoutAnalyzer : DiagnosticAnalyzer
                 return;
             }
 
-            var symbols = KnownSymbols.From(start.Compilation);
+            var controls = Controls(start.Options.AdditionalFiles, start.CancellationToken);
+            var compilation = ControlCompilation.With(start.Compilation, controls, start.CancellationToken);
+            var symbols = KnownSymbols.From(compilation);
             var translate = TranslateReader.ProjectMethod(start.Options.AnalyzerConfigOptionsProvider);
-            start.RegisterAdditionalFileAction(file => Check(in file, symbols, catalog, translate));
+            start.RegisterAdditionalFileAction(file =>
+            {
+                Check(in file, symbols, catalog, translate);
+                if (symbols is not null && IsLayout(file.AdditionalFile))
+                {
+                    ControlAnalysis.Check(Open(file.AdditionalFile, file.CancellationToken), compilation, controls, file.ReportDiagnostic);
+                }
+            });
         });
     }
 
@@ -97,6 +114,24 @@ public sealed class LayoutAnalyzer : DiagnosticAnalyzer
         return layouts == 0 ? null : views.ToArray();
     }
 
+    /// <summary>Reads the controls the layouts declare.</summary>
+    /// <param name="files">The additional files.</param>
+    /// <param name="token">Cancels the read.</param>
+    /// <returns>The controls.</returns>
+    private static List<ControlDeclaration> Controls(ImmutableArray<AdditionalText> files, CancellationToken token)
+    {
+        var controls = new List<ControlDeclaration>();
+        foreach (var file in files)
+        {
+            if (IsLayout(file) && ControlReader.Read(Open(file, token), null) is { } control)
+            {
+                controls.Add(control);
+            }
+        }
+
+        return controls;
+    }
+
     /// <summary>Checks one additional file when it is a layout.</summary>
     /// <param name="context">The file and where its problems go.</param>
     /// <param name="symbols">The known types, or <see langword="null"/> when HyperPresentation.Controls is not referenced.</param>
@@ -109,14 +144,14 @@ public sealed class LayoutAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        _ = LayoutReader.Read(Open(context.AdditionalFile, context.CancellationToken), symbols, catalog, translate, context.ReportDiagnostic);
+        _ = LayoutReader.Read(Open(context.AdditionalFile, context.CancellationToken), symbols, catalog, translate, context.ReportDiagnostic, context.CancellationToken);
     }
 
     /// <summary>Gets whether an additional file is a layout.</summary>
     /// <param name="file">The file.</param>
     /// <returns><see langword="true"/> for a <c>*.ui.json</c> file.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private static bool IsLayout(AdditionalText file) => file.Path.EndsWith(LayoutGenerator.LayoutSuffix, StringComparison.OrdinalIgnoreCase);
+    private static bool IsLayout(AdditionalText file) => LayoutGenerator.IsLayout(file.Path);
 
     /// <summary>Reads a layout file's text.</summary>
     /// <param name="file">The file.</param>

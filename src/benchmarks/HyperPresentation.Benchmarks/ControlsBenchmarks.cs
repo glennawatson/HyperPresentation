@@ -107,7 +107,7 @@ public class ControlsBenchmarks
         _form = Form();
         _host = ElementHost.Attach(_form, _look);
         _host.Resize(new(0, 0, FrameWidth, FrameHeight));
-        _scheme = Scheme.ToArray();
+        _scheme = [.. Scheme];
 
         // The CPU pass keeps the commands of this frame and the last in two lists that trade places, so two frames grow both.
         var items = new string[ListItems];

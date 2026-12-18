@@ -54,8 +54,9 @@ public static class TileGrid
 
     /// <summary>Gets the scale a sheet's preview, the low-resolution image shown until its tiles arrive, is drawn at.</summary>
     /// <param name="size">The sheet's size in its units.</param>
-    /// <returns>Device pixels per unit.</returns>
-    public static float GetPreviewScale(SheetSize size) => size.Width <= 0 ? 1F : PreviewWidth / size.Width;
+    /// <returns>Device pixels per unit, never above <see cref="MaxScale"/>; one when the width is not a positive finite number.</returns>
+    public static float GetPreviewScale(SheetSize size) =>
+        float.IsFinite(size.Width) && size.Width > 0 ? MathF.Min(PreviewWidth / size.Width, MaxScale) : 1F;
 
     /// <summary>Gets the number of tile columns and rows for a page image.</summary>
     /// <param name="pixelWidth">The page width in pixels.</param>

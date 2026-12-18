@@ -248,5 +248,1065 @@
     "type": "System.String",
     "frame": "HyperPresentation.Controls.Theming.KdeColorScheme.Read",
     "reason": "The scheme's display name, decoded from the file's UTF-8 bytes into the palette that is the result. A scheme is read once when the app starts or the scheme changes."
+  },
+  {
+    "type": "HyperPresentation.Controls.Icons.BakedLevel[]",
+    "frame": "HyperPresentation.Controls.Icons.IconImage.Open",
+    "reason": "The table of sizes of one baked icon, read from the embedded bytes when a screen opens so every draw finds a size without parsing. It lives as long as the icon is open and is dropped when the last screen that uses it goes. Opening a screen is not the frame path."
+  },
+  {
+    "type": "HyperPresentation.Controls.Icons.IconImage",
+    "frame": "HyperPresentation.Controls.Icons.IconImage.Open",
+    "reason": "The loaded icon, one per icon a screen opens that no open screen already holds. It holds the table and a view of the embedded bytes, and the set drops it when the last screen that uses it goes."
+  },
+  {
+    "type": "HyperPresentation.Controls.Icons.IconLease",
+    "frame": "HyperPresentation.Controls.Icons.IconSet.Open",
+    "reason": "The lease a screen holds on its icons, one per screen shown. Disposing it is what releases the screen's icons."
+  },
+  {
+    "type": "System.String[]",
+    "frame": "HyperPresentation.Controls.Icons.IconSet.Open",
+    "reason": "The names the lease took, copied once so that what it lets go of is what it took however the screen's array is used afterwards. One per screen shown."
+  },
+  {
+    "type": "System.String",
+    "frame": "HyperPresentation.Controls.Elements.MediaBar.ShowTime",
+    "reason": "The text of the time, such as \"1:24 of 4:56\", which the bar's label keeps as a string. It is written once when the position moves to a new whole second and never while the position moves inside one second or while the bar is drawn. The characters are formatted into a stack buffer, so the string is the only allocation."
+  },
+  {
+    "type": "System.Object",
+    "frame": "HyperPresentation.Controls.Elements.MediaBar.Announce",
+    "reason": "The token a screen reader compares to know the user played, paused or sought. Each one is a new object so the reader sees it differ, and it is made only for a play, a pause or a seek the user makes, never while the playing clock moves the position or while the bar is drawn."
+  },
+  {
+    "type": "System.String",
+    "frame": "HyperPresentation.Controls.Elements.ElementTextInput.Place",
+    "reason": "A taken edit makes the field's new text, which is an immutable string held by the field. A refused edit and every rule check allocate nothing, and the same string is made with no rules set."
+  },
+  {
+    "type": "System.Byte[]",
+    "frame": "HyperPresentation.Icons.IconBaker.Allocate",
+    "reason": "The baked icon, which is the result."
+  },
+  {
+    "type": "ZLibStreamHandle",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Int32[]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "HyperPresentation.Icons.BakeResult",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "The result of the bake."
+  },
+  {
+    "type": "System.IO.Compression.ZLibDecoder",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.IO.Compression.DeflateDecoder",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "NodeData",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Xml.XmlTextReaderImpl",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Numerics.Vector2[]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Char[]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "NodeData[]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "NamespaceDeclaration[]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "XmlContext",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgTextBlocks",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Xml.XmlReaderSettings",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgXmlCursor",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "LaterInitParam",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.String",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Xml.XmlNamespaceManager",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.IO.ReadOnlyMemoryStream",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Text.DecoderNLS",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Text.StringBuilder",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgRenderReads",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgContour[]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[System.Numerics.Vector2]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Xml.SafeAsciiDecoder",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[HyperCodecs.Images.Svg.SvgContour]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgNameTable",
+    "frame": "HyperPresentation.Benchmarks.IconBakeFormatBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "Entry[System.String,HyperPresentation.Controls.Icons.IconImage][]",
+    "frame": "HyperPresentation.Controls.Icons.IconSet.Publish",
+    "reason": "The loaded icon's entry and the new table published for lock-free reads when a screen opens or leaves. Never in a frame."
+  },
+  {
+    "type": "System.Collections.Generic.Dictionary`2[System.String,HyperPresentation.Controls.Icons.IconImage]",
+    "frame": "HyperPresentation.Controls.Icons.IconSet.Publish",
+    "reason": "The loaded icon's entry and the new table published for lock-free reads when a screen opens or leaves. Never in a frame."
+  },
+  {
+    "type": "System.Int32[]",
+    "frame": "HyperPresentation.Controls.Icons.IconSet.Publish",
+    "reason": "The loaded icon's entry and the new table published for lock-free reads when a screen opens or leaves. Never in a frame."
+  },
+  {
+    "type": "Held",
+    "frame": "HyperPresentation.Controls.Icons.IconSet.Take",
+    "reason": "The loaded icon's entry and the new table published for lock-free reads when a screen opens or leaves. Never in a frame."
+  },
+  {
+    "type": "System.String",
+    "frame": "HyperPresentation.Controls.Icons.BakedResources.Source",
+    "reason": "Opening a screen's icon resources: the stream that gives each address, and the addresses, lengths and reader the screen keeps. Once a screen, never in a frame."
+  },
+  {
+    "type": "ManifestResourceStream",
+    "frame": "HyperPresentation.Controls.Icons.BakedResources.Source",
+    "reason": "Opening a screen's icon resources: the stream that gives each address, and the addresses, lengths and reader the screen keeps. Once a screen, never in a frame."
+  },
+  {
+    "type": "HyperPresentation.Controls.Icons.BakedSource",
+    "frame": "HyperPresentation.Controls.Icons.BakedResources.Source",
+    "reason": "Opening a screen's icon resources: the stream that gives each address, and the addresses, lengths and reader the screen keeps. Once a screen, never in a frame."
+  },
+  {
+    "type": "<>c__DisplayClass3_0",
+    "frame": "HyperPresentation.Controls.Icons.BakedResources.Source",
+    "reason": "Opening a screen's icon resources: the stream that gives each address, and the addresses, lengths and reader the screen keeps. Once a screen, never in a frame."
+  },
+  {
+    "type": "System.IntPtr[]",
+    "frame": "HyperPresentation.Controls.Icons.BakedResources.Source",
+    "reason": "Opening a screen's icon resources: the stream that gives each address, and the addresses, lengths and reader the screen keeps. Once a screen, never in a frame."
+  },
+  {
+    "type": "System.Int32[]",
+    "frame": "HyperPresentation.Controls.Icons.BakedResources.Source",
+    "reason": "Opening a screen's icon resources: the stream that gives each address, and the addresses, lengths and reader the screen keeps. Once a screen, never in a frame."
+  },
+  {
+    "type": "ZLibStreamHandle",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "HyperPresentation.Icons.BakeResult",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "The result of the bake."
+  },
+  {
+    "type": "System.IO.Compression.ZLibDecoder",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.IO.Compression.DeflateDecoder",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Int32[]",
+    "frame": "HyperPresentation.Icons.IconBaker.Parse",
+    "reason": "The sizes a declaration lists, which the bake keeps."
+  },
+  {
+    "type": "System.Byte[]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "NodeData",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Xml.XmlTextReaderImpl",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Numerics.Vector2[]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Char[]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Byte[]",
+    "frame": "HyperPresentation.Icons.SvgText.BlackenCurrentColor",
+    "reason": "The copy of the document with its colour made black, which the SVG renderer reads; the source is never changed."
+  },
+  {
+    "type": "NodeData[]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "NamespaceDeclaration[]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgXmlCursor",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Xml.XmlReaderSettings",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgTextBlocks",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "XmlContext",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "LaterInitParam",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.String",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Xml.XmlNamespaceManager",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Text.DecoderNLS",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.IO.ReadOnlyMemoryStream",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Text.StringBuilder",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgRenderReads",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgContour[]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Xml.SafeAsciiDecoder",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[HyperCodecs.Images.Svg.SvgContour]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[System.Numerics.Vector2]",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgNameTable",
+    "frame": "HyperPresentation.Benchmarks.IconBakeSizeBenchmarks.Bake",
+    "reason": "HyperCodecs reads, inflates and draws the source inside the package while an icon is baked, at build time or when an app loads its own icons. Never in a frame."
+  },
+  {
+    "type": "HyperPresentation.Rendering.Cpu.CpuPixelSurface",
+    "frame": "HyperPresentation.Benchmarks.IconFirstDrawBenchmarks.FirstDraw",
+    "reason": "The surface made the first time an icon is shown and its cache entry. Later frames reuse them and allocate nothing."
+  },
+  {
+    "type": "Node[HyperPresentation.Controls.Icons.IconKey,HyperPresentation.Controls.Shapes.SurfaceTable`1+Held[HyperPresentation.Controls.Icons.IconKey]]",
+    "frame": "HyperPresentation.Benchmarks.IconFirstDrawBenchmarks.FirstDraw",
+    "reason": "The surface made the first time an icon is shown and its cache entry. Later frames reuse them and allocate nothing."
+  },
+  {
+    "type": "Held[HyperPresentation.Controls.Icons.IconKey]",
+    "frame": "HyperPresentation.Benchmarks.IconFirstDrawBenchmarks.FirstDraw",
+    "reason": "The surface made the first time an icon is shown and its cache entry. Later frames reuse them and allocate nothing."
+  },
+  {
+    "type": "HyperPresentation.Rendering.Vulkan.VulkanImage",
+    "frame": "HyperPresentation.Rendering.Vulkan.VulkanFrameRecorder.CreateTileResources",
+    "reason": "The surface made the first time an icon is shown and its cache entry. Later frames reuse them and allocate nothing."
+  },
+  {
+    "type": "HyperPresentation.Rendering.Vulkan.VulkanTileSurface",
+    "frame": "HyperPresentation.Benchmarks.IconFirstDrawBenchmarks.FirstDraw",
+    "reason": "The surface made the first time an icon is shown and its cache entry. Later frames reuse them and allocate nothing."
+  },
+  {
+    "type": "TileResources",
+    "frame": "HyperPresentation.Rendering.Vulkan.VulkanFrameRecorder.CreateTileResources",
+    "reason": "The surface made the first time an icon is shown and its cache entry. Later frames reuse them and allocate nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Benchmarks.TextPatternBenchmarks.Compile",
+    "reason": "Compiling builds the pattern and its state table once, when a layout is built or an app first needs it; matching it allocates nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Core.Patterns.PatternCompiler.",
+    "reason": "Compiling builds the pattern, its character sets and its state table once, when a layout is built or an app first needs it; matching allocates nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Core.Patterns.PatternFollows.",
+    "reason": "Compiling builds the pattern, its character sets and its state table once, when a layout is built or an app first needs it; matching allocates nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Core.Patterns.PatternAnalysis.",
+    "reason": "Compiling builds the pattern, its character sets and its state table once, when a layout is built or an app first needs it; matching allocates nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Core.Patterns.PatternAssembly.",
+    "reason": "Compiling builds the pattern, its character sets and its state table once, when a layout is built or an app first needs it; matching allocates nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Core.Patterns.PatternEscapes.",
+    "reason": "Compiling builds the pattern, its character sets and its state table once, when a layout is built or an app first needs it; matching allocates nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Core.Patterns.PatternWords.",
+    "reason": "Compiling keeps the text every match starts and ends with, once for each pattern; matching allocates nothing."
+  },
+  {
+    "type": "Entry[System.Int32,System.Byte[]][]",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgContour[]",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgContour[]",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgContour[]",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgContour[]",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgNameTable",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgNameTable",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgNameTable",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgNameTable",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgRenderReads",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgRenderReads",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgRenderReads",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgRenderReads",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgTextBlocks",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgTextBlocks",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgTextBlocks",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgTextBlocks",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgXmlCursor",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgXmlCursor",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgXmlCursor",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "HyperCodecs.Images.Svg.SvgXmlCursor",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "HyperPresentation.Controls.Icons.WindowIconImage[]",
+    "frame": "HyperPresentation.Benchmarks.AppIconLoadBenchmarks.Images",
+    "reason": "The list of a window icon's images, made once when a window opens. Never in a frame."
+  },
+  {
+    "type": "HyperPresentation.Controls.Icons.WindowIconImage[]",
+    "frame": "HyperPresentation.Benchmarks.AppIconLoadBenchmarks.Premultiply",
+    "reason": "The list of a window icon's images, made once when a window opens. Never in a frame."
+  },
+  {
+    "type": "HyperPresentation.Icons.IconThemeFile[]",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "The paths and records of the theme's files, which are the result of the build's bake. Never in a running app."
+  },
+  {
+    "type": "HyperPresentation.Icons.IconThemeFile",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "The paths and records of the theme's files, which are the result of the build's bake. Never in a running app."
+  },
+  {
+    "type": "LaterInitParam",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "LaterInitParam",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "LaterInitParam",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "LaterInitParam",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "NamespaceDeclaration[]",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "NamespaceDeclaration[]",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "NamespaceDeclaration[]",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "NamespaceDeclaration[]",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "NodeData[]",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "NodeData[]",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "NodeData[]",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "NodeData[]",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "NodeData",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "NodeData",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "NodeData",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "NodeData",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Buffers.ArrayBufferWriter`1[System.Byte]",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Buffers.ArrayBufferWriter`1[System.Byte]",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "System.Buffers.ArrayBufferWriter`1[System.Byte]",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Byte[][]",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "The icon file's images and the file itself, which are the result of the build's bake. Never in a running app."
+  },
+  {
+    "type": "System.Byte[]",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "The icon file's images and the file itself, which are the result of the build's bake. Never in a running app."
+  },
+  {
+    "type": "System.Byte[]",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The icon file's images and the file itself, which are the result of the build's bake. Never in a running app."
+  },
+  {
+    "type": "System.Byte[]",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "The icon file's images and the file itself, which are the result of the build's bake. Never in a running app."
+  },
+  {
+    "type": "System.Byte[]",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "The icon file's images and the file itself, which are the result of the build's bake. Never in a running app."
+  },
+  {
+    "type": "System.Char[]",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Char[]",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "System.Char[]",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Char[]",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Collections.Generic.Dictionary`2[System.Int32,System.Byte[]]",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[HyperCodecs.Images.Svg.SvgContour]",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[HyperCodecs.Images.Svg.SvgContour]",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[HyperCodecs.Images.Svg.SvgContour]",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[HyperCodecs.Images.Svg.SvgContour]",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[HyperPresentation.Controls.Icons.WindowIconImage]",
+    "frame": "HyperPresentation.Benchmarks.AppIconLoadBenchmarks.Images",
+    "reason": "The list of a window icon's images, made once when a window opens. Never in a frame."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[HyperPresentation.Controls.Icons.WindowIconImage]",
+    "frame": "HyperPresentation.Benchmarks.AppIconLoadBenchmarks.Premultiply",
+    "reason": "The list of a window icon's images, made once when a window opens. Never in a frame."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[HyperPresentation.Icons.IconThemeFile]",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "The paths and records of the theme's files, which are the result of the build's bake. Never in a running app."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[System.Numerics.Vector2]",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[System.Numerics.Vector2]",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[System.Numerics.Vector2]",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Collections.Generic.List`1[System.Numerics.Vector2]",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.IO.Compression.DeflateEncoder",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "The runtime's compressor that HyperCodecs makes for each PNG the build writes. Never in a running app."
+  },
+  {
+    "type": "System.IO.Compression.DeflateEncoder",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The runtime's compressor that HyperCodecs makes for each PNG the build writes. Never in a running app."
+  },
+  {
+    "type": "System.IO.Compression.DeflateEncoder",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "The runtime's compressor that HyperCodecs makes for each PNG the build writes. Never in a running app."
+  },
+  {
+    "type": "System.IO.Compression.ZLibEncoder",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "The runtime's compressor that HyperCodecs makes for each PNG the build writes. Never in a running app."
+  },
+  {
+    "type": "System.IO.Compression.ZLibEncoder",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The runtime's compressor that HyperCodecs makes for each PNG the build writes. Never in a running app."
+  },
+  {
+    "type": "System.IO.Compression.ZLibEncoder",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "The runtime's compressor that HyperCodecs makes for each PNG the build writes. Never in a running app."
+  },
+  {
+    "type": "System.IO.ReadOnlyMemoryStream",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.IO.ReadOnlyMemoryStream",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "System.IO.ReadOnlyMemoryStream",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.IO.ReadOnlyMemoryStream",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Int32[]",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "System.Numerics.Vector2[]",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Numerics.Vector2[]",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "System.Numerics.Vector2[]",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Numerics.Vector2[]",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.String",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "The paths and records of the theme's files, which are the result of the build's bake. Never in a running app."
+  },
+  {
+    "type": "System.String",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "The paths and records of the theme's files, which are the result of the build's bake. Never in a running app."
+  },
+  {
+    "type": "System.String",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "The paths and records of the theme's files, which are the result of the build's bake. Never in a running app."
+  },
+  {
+    "type": "System.Text.DecoderNLS",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Text.DecoderNLS",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "System.Text.DecoderNLS",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Text.DecoderNLS",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Text.StringBuilder",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Text.StringBuilder",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "System.Text.StringBuilder",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Text.StringBuilder",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Xml.SafeAsciiDecoder",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Xml.SafeAsciiDecoder",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "System.Xml.SafeAsciiDecoder",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Xml.SafeAsciiDecoder",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Xml.XmlNamespaceManager",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Xml.XmlNamespaceManager",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "System.Xml.XmlNamespaceManager",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Xml.XmlNamespaceManager",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Xml.XmlReaderSettings",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Xml.XmlReaderSettings",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "System.Xml.XmlReaderSettings",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Xml.XmlReaderSettings",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Xml.XmlTextReaderImpl",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Xml.XmlTextReaderImpl",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "System.Xml.XmlTextReaderImpl",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "System.Xml.XmlTextReaderImpl",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "XmlContext",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "XmlContext",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The build's bake keeps each PNG of the icon file by size, to draw a size once, and writes it. Never in a running app."
+  },
+  {
+    "type": "XmlContext",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "XmlContext",
+    "frame": "HyperPresentation.Icons.WindowIconFile.Write",
+    "reason": "HyperCodecs reads and draws the source, or writes a PNG, inside the package while the build bakes the app icon. Never in a running app."
+  },
+  {
+    "type": "ZLibStreamHandle",
+    "frame": "HyperPresentation.Benchmarks.AppIconBakeBenchmarks.Hicolor",
+    "reason": "The runtime's compressor that HyperCodecs makes for each PNG the build writes. Never in a running app."
+  },
+  {
+    "type": "ZLibStreamHandle",
+    "frame": "HyperPresentation.Icons.IcnsFile.Write",
+    "reason": "The runtime's compressor that HyperCodecs makes for each PNG the build writes. Never in a running app."
+  },
+  {
+    "type": "ZLibStreamHandle",
+    "frame": "HyperPresentation.Icons.IcoFile.Write",
+    "reason": "The runtime's compressor that HyperCodecs makes for each PNG the build writes. Never in a running app."
+  },
+  {
+    "type": "System.Byte[]",
+    "frame": "HyperPresentation.Core.Patterns.PatternThreadRun.",
+    "reason": "Where each place of a pattern leads is worked out once, when a value first reaches it, and kept; matching over kept lists allocates nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Core.Patterns.PatternTable.",
+    "reason": "A pattern's table grows once for each state or run its values first reach, up to a fixed size; a match over states it holds allocates nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Core.Patterns.PatternStates.",
+    "reason": "A pattern's table grows once for each state its values first reach, up to a fixed size; a match over states it holds allocates nothing."
+  },
+  {
+    "type": "",
+    "frame": "HyperPresentation.Core.Patterns.PatternKinds.",
+    "reason": "A pattern's table sorts each character into a kind when first met, in room made once; matching allocates nothing after."
+  },
+  {
+    "type": "HyperPresentation.Windowing.Windows.SystemNotice",
+    "frame": "HyperPresentation.Windowing.Windows.SystemNotices.Raise",
+    "reason": "The notice is what subscribers are given. Each has its own answer and refusal, so it cannot be shared or reused. The system sends one only for a change, sleep, waking or the end of a session."
+  },
+  {
+    "type": "HyperPresentation.Windowing.Windows.SystemNotice",
+    "frame": "HyperPresentation.Benchmarks.WindowSignalBenchmarks.ChangedPreferences",
+    "reason": "The notice is what subscribers are given. Each has its own answer and refusal, so it cannot be shared or reused. The system sends one only for a change, sleep, waking or the end of a session."
+  },
+  {
+    "type": "HyperPresentation.Windowing.Windows.SystemNotice",
+    "frame": "HyperPresentation.Benchmarks.WindowSignalBenchmarks.NoticeFromAnotherThread",
+    "reason": "The notice is what subscribers are given. Each has its own answer and refusal, so it cannot be shared or reused. The system sends one only for a change, sleep, waking or the end of a session."
+  },
+  {
+    "type": "HyperPresentation.Windowing.Windows.SystemNotice",
+    "frame": "HyperPresentation.Benchmarks.SystemSignalBenchmarks.ChangedTheme",
+    "reason": "The notice is what subscribers are given. Each has its own answer and refusal, so it cannot be shared or reused. The system sends one only for a change, sleep, waking or the end of a session."
+  },
+  {
+    "type": "HyperPresentation.Windowing.Windows.SystemPreferences",
+    "frame": "HyperPresentation.Benchmarks.WindowSignalBenchmarks.ChangedPreferences",
+    "reason": "The preferences are a new immutable snapshot, made only when a preference has changed; subscribers may keep it."
+  },
+  {
+    "type": "HyperPresentation.Windowing.Windows.SystemPreferences",
+    "frame": "HyperPresentation.Benchmarks.SystemSignalBenchmarks.ChangedTheme",
+    "reason": "The preferences are a new immutable snapshot, made only when a preference has changed; subscribers may keep it."
+  },
+  {
+    "type": "HyperPresentation.Platform.Linux.LinuxSettings",
+    "frame": "HyperPresentation.Benchmarks.SystemSignalBenchmarks.ChangedTheme",
+    "reason": "The settings read from the desktop are an immutable snapshot, made only when a signal changes one of them."
   }
 ]

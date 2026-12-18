@@ -55,6 +55,9 @@ public sealed class BindingFeatureTests
     /// <summary>A root that holds nothing.</summary>
     private const string EmptyColumn = """{ "type": "Column" }""";
 
+    /// <summary>The name of a layout's root member, before which a test writes other members.</summary>
+    private const string RootMember = "\"root\"";
+
     /// <summary>Interactions of every kind.</summary>
     private const string EveryInteraction = """
         [
@@ -137,17 +140,17 @@ public sealed class BindingFeatureTests
 
         // A dialog view model built from the input answers, once accepted, with its result or itself.
         await Assert.That(generated).Contains("var dialogModel = new global::Sample.Choice(context.Input);");
-        await Assert.That(generated).Contains("accepted ? dialogModel.Result : default!");
-        await Assert.That(generated).Contains("accepted ? dialogModel : default!");
+        await Assert.That(generated).Contains("accepted ? dialogModel.Result : default)");
+        await Assert.That(generated).Contains("accepted ? dialogModel : default)");
         await Assert.That(generated).Contains("ClipboardViews.Copy(Content, context.Input), copied => { context.SetOutput(copied);");
-        await Assert.That(generated).Contains("ClipboardViews.Copy(Content, context.Input), copied => { context.SetOutput(default!);");
+        await Assert.That(generated).Contains("ClipboardViews.Copy(Content, context.Input), copied => { context.SetOutput(default);");
         await Assert.That(generated).Contains("ClipboardViews.Paste(Content)");
 
         // A static method answers with what it returns when that fits, true for a bool output, and the default otherwise.
         await Assert.That(generated).Contains("{ var answered = global::Sample.Shows.Filled(context.Input); context.SetOutput(answered);");
-        await Assert.That(generated).Contains("{ var answered = global::Sample.Shows.Filled(context.Input); context.SetOutput(default!);");
+        await Assert.That(generated).Contains("{ var answered = global::Sample.Shows.Filled(context.Input); context.SetOutput(default);");
         await Assert.That(generated).Contains("{ global::Sample.Shows.Seen(context.Input); context.SetOutput(true);");
-        await Assert.That(generated).Contains("{ global::Sample.Shows.Seen(context.Input); context.SetOutput(default!);");
+        await Assert.That(generated).Contains("{ global::Sample.Shows.Seen(context.Input); context.SetOutput(default);");
 
         // An interaction reached through a path keeps its handler on the latest interaction the path gives.
         await Assert.That(generated).Contains("InteractionPaths.Follow<global::Sample.Ask<global::Sample.Item, bool>>(");
@@ -221,6 +224,22 @@ public sealed class BindingFeatureTests
         await Assert.That(outcome.Ids).Contains(rule);
         await Assert.That(outcome.GeneratorProblems).IsEmpty();
         await Assert.That(outcome.Errors).IsEmpty();
+    }
+
+    /// <summary>Verifies that an answer that can have no value, such as a cancelled dialog, is refused when the output cannot be null.</summary>
+    /// <param name="interactions">The interactions.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("""[ { "bind": "Strict", "viewModel": "Sample.Choice" } ]""")]
+    [Arguments("""[ { "bind": "Strict", "method": "Sample.Shows.Seen" } ]""")]
+    [Arguments("""[ { "bind": "Strict", "view": "Sample.ItemView" } ]""")]
+    [Arguments("""[ { "bind": "Saved", "clipboard": "copy" } ]""")]
+    public async Task NonNullableOutput_WithNoAnswer_IsReported(string interactions)
+    {
+        var outcome = await BindingSamples.Run(BindingSamples.Hub(EmptyColumn, interactions));
+
+        await Assert.That(outcome.Ids).Contains("HUI025");
+        await Assert.That(outcome.GeneratorProblems).IsEmpty();
     }
 
     /// <summary>Verifies that a method answer that names no public static method taking the input is reported, and the generator reports nothing.</summary>
@@ -331,7 +350,7 @@ public sealed class BindingFeatureTests
     [Test]
     public async Task Title_Compiles()
     {
-        var hub = BindingSamples.Hub(EmptyColumn, "[]").Replace("\"root\"", "\"title\": { \"bind\": \"Current.Name\" }, \"root\"", StringComparison.Ordinal);
+        var hub = WithMember("\"title\": { \"bind\": \"Current.Name\" }");
 
         var outcome = await BindingSamples.Run(hub);
 
@@ -353,7 +372,40 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "bind": "Index" }""", "HUI010")]
     public async Task TitleMistake_IsReported(string title, string rule)
     {
-        var hub = BindingSamples.Hub(EmptyColumn, "[]").Replace("\"root\"", $"\"title\": {title}, \"root\"", StringComparison.Ordinal);
+        var hub = WithMember($"\"title\": {title}");
+
+        var outcome = await BindingSamples.Run(hub);
+
+        await Assert.That(outcome.Ids).Contains(rule);
+    }
+
+    /// <summary>Verifies that a full screen binding to a bool compiles beside a title and follows the path.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FullScreen_Compiles()
+    {
+        var hub = WithMember("\"title\": { \"bind\": \"Plain\" }, \"fullScreen\": { \"bind\": \"Presenting\" }");
+
+        var outcome = await BindingSamples.Run(hub);
+
+        await Assert.That(outcome.Ids).IsEmpty();
+        await Assert.That(outcome.Errors).IsEmpty();
+        await Assert.That(outcome.Generated).Contains("WindowTitles.Follow(Content, ");
+        await Assert.That(outcome.Generated).Contains("WindowFullScreen.Follow(Content, ");
+    }
+
+    /// <summary>Verifies that a full screen member that is not a binding to a bool is reported by its rule.</summary>
+    /// <param name="fullScreen">The member's value.</param>
+    /// <param name="rule">The rule expected.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("true", "HUI005")]
+    [Arguments("""{ "bind": "a..b" }""", "HUI005")]
+    [Arguments("""{ "bind": "Missing" }""", "HUI009")]
+    [Arguments("""{ "bind": "Index" }""", "HUI010")]
+    public async Task FullScreenMistake_IsReported(string fullScreen, string rule)
+    {
+        var hub = WithMember($"\"fullScreen\": {fullScreen}");
 
         var outcome = await BindingSamples.Run(hub);
 
@@ -369,6 +421,7 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "class": "Sample.Bare", "root": { "type": "Button", "clicked": { "command": "Go" } } }""")]
     [Arguments("""{ "class": "Sample.Bare", "interactions": [], "root": { "type": "Column" } }""")]
     [Arguments("""{ "class": "Sample.Bare", "title": { "bind": "Name" }, "root": { "type": "Column" } }""")]
+    [Arguments("""{ "class": "Sample.Bare", "fullScreen": { "bind": "Ready" }, "root": { "type": "Column" } }""")]
     public async Task WithoutViewModel_IsReported(string layout)
     {
         var outcome = await GeneratorRun.Run(layout, BindingSamples.Models);
@@ -425,4 +478,10 @@ public sealed class BindingFeatureTests
         await Assert.That(outcome.Problems[0].Location.GetLineSpan().Path).IsEqualTo("/project/B.ui.json");
         await Assert.That(outcome.Generated).Contains("partial class ItemView");
     }
+
+    /// <summary>Makes the hub layout with members written before its root.</summary>
+    /// <param name="members">The members' JSON, without a trailing comma.</param>
+    /// <returns>The layout.</returns>
+    private static string WithMember(string members) =>
+        BindingSamples.Hub(EmptyColumn, "[]").Replace(RootMember, $"{members}, {RootMember}", StringComparison.Ordinal);
 }

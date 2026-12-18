@@ -3,17 +3,15 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A small rounded mark with a count or a word, such as "3" unread or "New", in the colour of its kind.</summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Badge {Name}: {Text}")]
-public sealed partial class Badge
+public sealed partial class Badge : IGenerated
 {
     /// <summary>Gets or sets the count or word.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Text
     {
         get;

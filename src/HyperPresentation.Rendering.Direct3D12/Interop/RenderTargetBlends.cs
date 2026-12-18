@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Rendering.Direct3D12.Interop;
@@ -15,8 +16,9 @@ namespace HyperPresentation.Rendering.Direct3D12.Interop;
 /// <param name="Target5">The blend state of target 5.</param>
 /// <param name="Target6">The blend state of target 6.</param>
 /// <param name="Target7">The blend state of target 7.</param>
+[DebuggerDisplay("{ToString(),nq}")]
 [StructLayout(LayoutKind.Sequential)]
-internal readonly record struct RenderTargetBlends(
+public readonly record struct RenderTargetBlends(
     RenderTargetBlend Target0,
     RenderTargetBlend Target1,
     RenderTargetBlend Target2,

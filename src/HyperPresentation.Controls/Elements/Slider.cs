@@ -4,15 +4,13 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A level chosen along a groove, between a least and a most value, in steps.</summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Slider {Name}: {Value}")]
-public sealed partial class Slider
+public sealed partial class Slider : IGenerated
 {
     /// <summary>The steps a page of the slider moves by.</summary>
     private const double StepsPerPage = 10;
@@ -56,7 +54,6 @@ public sealed partial class Slider
     public double Step { get; set; } = 1;
 
     /// <summary>Gets or sets the value, kept between the least and the most. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(ValueChanged))]
     public double Value
     {
         get => _value;

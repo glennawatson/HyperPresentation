@@ -2,37 +2,41 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
+using System.Runtime.Versioning;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Constants and small helpers for Win32 windows: cursors, struct offsets, modifier keys and the frame bitmap header.</summary>
-public static unsafe class Win32Cursors
+[SupportedOSPlatform("windows")]
+public static class Win32Cursors
 {
     /// <summary>The first window width in pixels.</summary>
-    internal const int InitialWidth = 1024;
+    public static readonly int InitialWidth = 1024;
 
     /// <summary>The first window height in pixels.</summary>
-    internal const int InitialHeight = 768;
+    public static readonly int InitialHeight = 768;
 
     /// <summary>The system arrow cursor id.</summary>
-    internal const nint Arrow = 32_512;
+    public static readonly nint Arrow = 32_512;
 
     /// <summary>The offset of the window procedure in a WNDCLASSEXW.</summary>
-    internal const int ProcedureOffset = 8;
+    public static readonly int ProcedureOffset = 8;
 
     /// <summary>The offset of the module handle in a WNDCLASSEXW.</summary>
-    internal const int InstanceOffset = 24;
+    public static readonly int InstanceOffset = 24;
 
     /// <summary>The offset of the class name in a WNDCLASSEXW.</summary>
-    internal const int ClassNameOffset = 64;
+    public static readonly int ClassNameOffset = 64;
 
     /// <summary>The mask of the hit test code in the lParam of WM_SETCURSOR.</summary>
-    internal const nint HitTestMask = 0xFFFF;
+    public static readonly nint HitTestMask = 0xFFFF;
 
     /// <summary>The hit test code of the client area, HTCLIENT.</summary>
-    internal const nint ClientHit = 1;
+    public static readonly nint ClientHit = 1;
 
     /// <summary>The system I-beam cursor id.</summary>
     private const nint IBeam = 32_513;
@@ -85,6 +89,9 @@ public static unsafe class Win32Cursors
     /// <summary>The offset of the bit count in a BITMAPINFOHEADER.</summary>
     private const int BitCountOffset = 14;
 
+    /// <summary>The bytes per pixel of the frame.</summary>
+    private const int BytesPerPixel = 4;
+
     /// <summary>The bits per pixel of the frame.</summary>
     private const short BitsPerPixel = 32;
 
@@ -119,17 +126,34 @@ public static unsafe class Win32Cursors
     /// <summary>Writes a top down 32 bit BITMAPINFOHEADER.</summary>
     /// <param name="header">Receives the header, 40 bytes.</param>
     /// <param name="size">The frame size.</param>
-    public static void WriteBitmapHeader(byte* header, SurfaceSize size)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void WriteBitmapHeader(Span<byte> header, SurfaceSize size) => WriteBitmapHeader(header, size, size.Width * BytesPerPixel);
+
+    /// <summary>Writes a top down 32 bit BITMAPINFOHEADER for a frame whose rows are padded to a stride.</summary>
+    /// <param name="header">Receives the header, 40 bytes.</param>
+    /// <param name="size">The frame size.</param>
+    /// <param name="stride">The bytes from the start of one row to the start of the next, a multiple of four.</param>
+    public static void WriteBitmapHeader(Span<byte> header, SurfaceSize size, int stride)
     {
-        new Span<byte>(header, HeaderSize).Clear();
-        *(int*)header = HeaderSize;
-        *(int*)(header + WidthOffset) = size.Width;
+        header[..HeaderSize].Clear();
+        BinaryPrimitives.WriteInt32LittleEndian(header, HeaderSize);
+
+        // GDI finds the next row from the bitmap's width, so the width is the stride and the copy is limited to the frame's width.
+        BinaryPrimitives.WriteInt32LittleEndian(header[WidthOffset..], stride / BytesPerPixel);
 
         // A negative height tells GDI the first line in memory is the top line.
-        *(int*)(header + HeightOffset) = -size.Height;
-        *(short*)(header + PlanesOffset) = 1;
-        *(short*)(header + BitCountOffset) = BitsPerPixel;
+        BinaryPrimitives.WriteInt32LittleEndian(header[HeightOffset..], -size.Height);
+        BinaryPrimitives.WriteInt16LittleEndian(header[PlanesOffset..], 1);
+        BinaryPrimitives.WriteInt16LittleEndian(header[BitCountOffset..], BitsPerPixel);
     }
+
+    /// <summary>Tells whether a buffer holds a whole frame whose rows are a number of bytes apart, as GDI reads it.</summary>
+    /// <param name="length">The bytes in the buffer.</param>
+    /// <param name="size">The frame size.</param>
+    /// <param name="stride">The bytes from the start of one row to the start of the next.</param>
+    /// <returns><see langword="true"/> when a row holds the frame's width, a bitmap row can be that long, and every row is in the buffer.</returns>
+    public static bool HoldsFrame(int length, SurfaceSize size, int stride) =>
+        stride >= size.Width * BytesPerPixel && stride % BytesPerPixel == 0 && length >= (long)stride * size.Height;
 
     /// <summary>Tells whether a virtual key is down.</summary>
     /// <param name="key">The virtual key code.</param>

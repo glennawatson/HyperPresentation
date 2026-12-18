@@ -2,10 +2,15 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Buffers.Binary;
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+
 namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Makes a window fill the screen it is on with nothing round it, and puts it back as it was.</summary>
-public static unsafe class Win32FullScreen
+[SupportedOSPlatform("windows")]
+public static class Win32FullScreen
 {
     /// <summary>The index of the window style in the window's long values.</summary>
     private const int StyleIndex = -16;
@@ -40,14 +45,15 @@ public static unsafe class Win32FullScreen
     public static Win32Placement Enter(nint window)
     {
         var style = NativeMethods.GetWindowLongPtr(window, StyleIndex);
-        int* rect = stackalloc int[RectInts];
+        Span<int> rect = stackalloc int[RectInts];
         _ = NativeMethods.GetWindowRect(window, rect);
         var before = new Win32Placement((long)style, rect[0], rect[1], rect[RightIndex] - rect[0], rect[BottomIndex] - rect[1]);
-        byte* info = stackalloc byte[MonitorInfoSize];
-        new Span<byte>(info, MonitorInfoSize).Clear();
-        *(int*)info = MonitorInfoSize;
+        Span<byte> info = stackalloc byte[MonitorInfoSize];
+        info.Clear();
+        BinaryPrimitives.WriteInt32LittleEndian(info, MonitorInfoSize);
         var monitor = NativeMethods.MonitorFromWindow(window, NearestMonitor);
-        _ = FillScreen(window, style, NativeMethods.GetMonitorInfo(monitor, info), (int*)(info + MonitorRectOffset));
+        var read = NativeMethods.GetMonitorInfo(monitor, info);
+        _ = FillScreen(window, style, read, MemoryMarshal.Cast<byte, int>(info.Slice(MonitorRectOffset, RectInts * sizeof(int))));
         return before;
     }
 
@@ -55,9 +61,9 @@ public static unsafe class Win32FullScreen
     /// <param name="window">The window.</param>
     /// <param name="style">The window's style before.</param>
     /// <param name="read">What GetMonitorInfo returned: 0 when it could not read the screen.</param>
-    /// <param name="screen">The screen's left, top, right and bottom, read only when <paramref name="read"/> is not 0.</param>
+    /// <param name="screen">The screen's left, top, right and bottom, read only when <paramref name="read"/> is not 0, so it may be empty then.</param>
     /// <returns><see langword="true"/> when the window now fills its screen.</returns>
-    public static bool FillScreen(nint window, nint style, int read, int* screen)
+    public static bool FillScreen(nint window, nint style, int read, ReadOnlySpan<int> screen)
     {
         if (read == 0)
         {

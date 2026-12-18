@@ -2,8 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Buffers;
 using CsCheck;
-using HyperCodecs;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Rendering;
 using HyperPresentation.Rendering.Cpu;
@@ -32,9 +32,6 @@ public sealed class VideoFuzzTests
 
     /// <summary>The kinds of step.</summary>
     private const int Kinds = 6;
-
-    /// <summary>The most tracks of a video.</summary>
-    private const int MostTracks = 3;
 
     /// <summary>Gets one step: what happens and two numbers it uses.</summary>
     private static Gen<Step> Steps { get; } = Gen.Select(Gen.Int[0, Kinds - 1], Gen.Int[-1, MostSide], Gen.Int[-1, MostSide], static (kind, width, height) => new Step(kind, width, height));
@@ -74,45 +71,15 @@ public sealed class VideoFuzzTests
     public async Task AnyRunOfPictures_IsShownOrIgnored(CancellationToken cancellationToken)
     {
         var checkedCases = 0;
-        var jpeg = MediaFiles.Jpeg(byte.MaxValue, cancellationToken).ToArray();
         await Steps.Array[1, MostSteps].SampleAsync(
             async steps =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 using var presentation = new VideoPresentation(static () => { });
-                return await Show(presentation, steps, jpeg, cancellationToken);
+                return await Show(presentation, steps, cancellationToken);
             },
             iter: FuzzCounts.Iterations,
             threads: 1);
-
-        await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-    }
-
-    /// <summary>Verifies the decoder chosen is for the first video track that has one, over any tracks.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Category("Fuzz")]
-    public async Task AnyTracks_GiveTheFirstDecodableVideo()
-    {
-        var checkedCases = 0;
-        var track = Gen.Select(Gen.Bool, Gen.Int[0, MostTracks], static (video, index) => video ? MediaFiles.MotionJpegTrack(index) : MediaFiles.AudioTrack(index));
-        Gen.Select(track.Array[0, MostTracks], Gen.Enum<MediaCodec>(), Gen.Int).Sample(
-            (tracks, codec, height) =>
-            {
-                _ = Interlocked.Increment(ref checkedCases);
-                var first = Array.FindIndex(tracks, static one => one.Kind == MediaTrackKind.Video);
-                var full = VideoPresentation.MatrixFor(codec, height) == VideoPresentation.MatrixFor(codec, height);
-                try
-                {
-                    using var decoder = VideoPlayback.CreateDecoder(tracks, out var chosen);
-                    return full && chosen == first;
-                }
-                catch (NotSupportedException)
-                {
-                    return full && first < 0;
-                }
-            },
-            iter: FuzzCounts.Iterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
@@ -164,16 +131,12 @@ public sealed class VideoFuzzTests
     /// <summary>Takes steps against a presentation.</summary>
     /// <param name="presentation">The presentation.</param>
     /// <param name="steps">The steps.</param>
-    /// <param name="jpeg">A coded picture.</param>
     /// <param name="cancellationToken">The token.</param>
     /// <returns><see langword="true"/> when every step was answered as documented.</returns>
-    private static async Task<bool> Show(VideoPresentation presentation, Step[] steps, byte[] jpeg, CancellationToken cancellationToken)
+    private static Task<bool> Show(VideoPresentation presentation, Step[] steps, CancellationToken cancellationToken)
     {
         using var cpu = new CpuRenderBackend(static (_, _, _) => { });
         var fake = new FakeSurfaceFactory(static (_, _) => new FakeSurface(1));
-        using var decoder = VideoPlayback.CreateDecoder([MediaFiles.MotionJpegTrack(0)], out var track);
-        var session = new VideoSession(decoder, track, presentation, new(MediaCodec.MotionJpeg));
-        var packet = new MediaPacket();
         var answered = true;
         var gone = false;
         foreach (var step in steps)
@@ -195,14 +158,13 @@ public sealed class VideoFuzzTests
 
                 case 1 + 1:
                 {
-                    Fill(packet, track, step, jpeg);
-                    await VideoPlayback.DecodeAsync(session, packet, cancellationToken);
+                    answered &= Exchanges(presentation, step, gone);
                     break;
                 }
 
                 case 1 + 1 + 1:
                 {
-                    await VideoPlayback.FlushAsync(session, cancellationToken);
+                    answered &= Exchanges(presentation, step with { Width = step.Height, Height = step.Width }, gone);
                     break;
                 }
 
@@ -221,7 +183,27 @@ public sealed class VideoFuzzTests
             }
         }
 
-        return answered;
+        return Task.FromResult(answered);
+    }
+
+    /// <summary>Hands a converted picture to the presentation, and takes back what it gives.</summary>
+    /// <param name="presentation">The presentation.</param>
+    /// <param name="step">The step, whose sides are the picture's.</param>
+    /// <param name="gone">Whether the presentation is disposed.</param>
+    /// <returns><see langword="true"/> when a disposed presentation gave the picture's own buffer back and a live one took it.</returns>
+    private static bool Exchanges(VideoPresentation presentation, Step step, bool gone)
+    {
+        var width = Math.Max(step.Width, 1);
+        var height = Math.Max(step.Height, 1);
+        var pixels = ArrayPool<byte>.Shared.Rent(width * height * sizeof(uint));
+        var back = presentation.Exchange(pixels, width, height);
+        var agrees = gone ? ReferenceEquals(back, pixels) : !ReferenceEquals(back, pixels) && presentation.Size == new SurfaceSize(width, height);
+        if (back is not null)
+        {
+            ArrayPool<byte>.Shared.Return(back);
+        }
+
+        return agrees;
     }
 
     /// <summary>Shows a picture from a source.</summary>
@@ -234,14 +216,6 @@ public sealed class VideoFuzzTests
         var source = new FuzzSource(step.Width, step.Height, step.Width != step.Height);
         return presentation.Publish(source) == (!gone && step.Width > 0 && step.Height > 0 && source.Copies);
     }
-
-    /// <summary>Puts a coded picture in a packet, for the video track or another, with a time or none.</summary>
-    /// <param name="packet">The packet.</param>
-    /// <param name="track">The video track.</param>
-    /// <param name="step">The step, whose sides choose.</param>
-    /// <param name="jpeg">The coded picture.</param>
-    private static void Fill(MediaPacket packet, int track, Step step, byte[] jpeg) =>
-        MediaFiles.Fill(packet, step.Width > 0 ? track : track + 1, step.Height > 0 ? double.NaN : 0, jpeg);
 
     /// <summary>Applies an opacity to white pixels.</summary>
     /// <param name="step">The step, whose sides are the number of pixels and the opacity.</param>

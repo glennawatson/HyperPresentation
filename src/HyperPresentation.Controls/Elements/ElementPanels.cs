@@ -11,6 +11,9 @@ namespace HyperPresentation.Controls.Elements;
 /// <summary>Measures, places and drives the panels with parts of their own: expanders, grids and split views.</summary>
 public static class ElementPanels
 {
+    /// <summary>The panes of a split view, which is all it measures.</summary>
+    private const int SplitPanes = 2;
+
     /// <summary>How far an arrow key moves a divider, as a share of the room.</summary>
     private const double KeyStep = 0.05;
 
@@ -38,12 +41,13 @@ public static class ElementPanels
     {
         Expander expander => MeasureExpander(look, expander),
         DialogButtons buttons => MeasureButtons(look, buttons),
-        MenuButton button => MenuButtonPainter.Measure(look, button.Text, button.Glyph != Shapes.GlyphKind.None),
+        MenuButton button => MenuButtonPainter.Measure(look, button.Text, !ButtonFace.Of(look, button.IconName, button.Glyph).IsEmpty),
         Grid grid => MeasureGrid(look, grid),
         DockPanel dock => ElementDocking.Measure(look, dock),
         NavigationView navigation => ElementNavigation.Measure(look, navigation),
         Carousel carousel => ElementCarousels.Measure(look, carousel),
         SplitView split => MeasureSplit(look, split),
+        ColorEditor editor => ElementColorEditors.Measure(look, editor),
         _ => null,
     };
 
@@ -95,6 +99,12 @@ public static class ElementPanels
             case DialogButtons buttons:
             {
                 ArrangeButtons(look, buttons, bounds);
+                return true;
+            }
+
+            case ColorEditor editor:
+            {
+                ElementColorEditors.Arrange(look, editor, bounds);
                 return true;
             }
 
@@ -285,7 +295,7 @@ public static class ElementPanels
     /// <param name="bounds">The row's box.</param>
     private static void ArrangeButtons(ControlLook look, DialogButtons buttons, in LayoutRect bounds)
     {
-        if (buttons.Order == Conventions.DialogButtonOrder.AffirmativeLast)
+        if (buttons.Order == DialogButtonOrder.AffirmativeLast)
         {
             DefaultsLast(buttons);
         }
@@ -636,7 +646,7 @@ public static class ElementPanels
         for (var i = 0; i < children.Count; i++)
         {
             var size = ElementLayout.Measure(look, children[i]);
-            if (!children[i].IsVisible || panes == 1 + 1)
+            if (!children[i].IsVisible || panes == SplitPanes)
             {
                 continue;
             }

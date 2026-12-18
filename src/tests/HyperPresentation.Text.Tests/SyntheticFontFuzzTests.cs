@@ -90,7 +90,7 @@ public sealed class SyntheticFontFuzzTests
             var bytes = new List<byte>();
             U16(bytes, contours);
             bytes.AddRange(new byte[BoundsBytes]);
-            var chosen = ends.Take(contours).ToArray();
+            int[] chosen = [.. ends.Take(contours)];
             if (sorted)
             {
                 Array.Sort(chosen);
@@ -377,7 +377,7 @@ public sealed class SyntheticFontFuzzTests
     /// <returns>The subtable.</returns>
     private static byte[] Map(int format, (int Code, int Length, int Glyph)[] ranges)
     {
-        var sorted = ranges.Select(static range => new Range(Codes[range.Code], Codes[range.Code] + range.Length, range.Glyph)).OrderBy(static range => range.First).ToArray();
+        Range[] sorted = [.. ranges.Select(static range => new Range(Codes[range.Code], Codes[range.Code] + range.Length, range.Glyph)).OrderBy(static range => range.First)];
         var bytes = new List<byte>();
         U16(bytes, format);
         if (format is Coverage or ManyToOne)

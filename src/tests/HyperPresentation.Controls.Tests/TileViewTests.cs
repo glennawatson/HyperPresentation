@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -55,7 +56,7 @@ public sealed class TileViewTests
         view.Tiles = Make(Shorter);
         var shortened = view.SelectedIndex;
         view.Tiles = null!;
-        view.TileSize = ZeroSize;
+        view.TileSize = AtRunTime.Value(ZeroSize);
         view.SelectedIndex = Tiles;
 
         await Assert.That(shortened).IsEqualTo(Shorter - 1);
@@ -73,7 +74,7 @@ public sealed class TileViewTests
 
         view.SelectedIndex = Tiles + Tiles;
         var high = view.SelectedIndex;
-        view.SelectedIndex = -Tiles;
+        view.SelectedIndex = AtRunTime.Value(-Tiles);
 
         await Assert.That(high).IsEqualTo(Tiles - 1);
         await Assert.That(view.SelectedIndex).IsEqualTo(-1);
@@ -101,7 +102,7 @@ public sealed class TileViewTests
     {
         using var view = new TileView { Tiles = Make(Tiles) };
         var chosen = new List<int>();
-        using var watch = view.SelectionChanged.SubscribeSafe(chosen.Add);
+        using var watch = view.SelectedIndexChanged.SubscribeSafe(chosen.Add);
 
         view.Choose(1);
         view.Choose(1);

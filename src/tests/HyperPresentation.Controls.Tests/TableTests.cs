@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -25,7 +26,7 @@ public sealed class TableTests
         var chosen = new List<int>();
         var opened = new List<int>();
         var sorts = new List<TableSort>();
-        using var watchChosen = table.SelectionChanged.SubscribeSafe(chosen.Add);
+        using var watchChosen = table.SelectedIndexChanged.SubscribeSafe(chosen.Add);
         using var watchOpened = table.Activated.SubscribeSafe(opened.Add);
         using var watchSorted = table.Sorted.SubscribeSafe(sorts.Add);
 
@@ -105,7 +106,7 @@ public sealed class TableTests
         var fewer = table.SelectedIndex;
         table.Rows = null!;
         table.Columns = null!;
-        table.SortColumn = -Three;
+        table.SortColumn = AtRunTime.Value(-Three);
 
         await Assert.That(clamped).IsEqualTo(Pair);
         await Assert.That(fewer).IsEqualTo(0);

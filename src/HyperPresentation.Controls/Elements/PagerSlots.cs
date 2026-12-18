@@ -11,15 +11,19 @@ namespace HyperPresentation.Controls.Elements;
 public static class PagerSlots
 {
     /// <summary>The most slots a pager shows: two arrows and seven pages or gaps.</summary>
+    /// <remarks>Internal: a public constant is copied into callers.</remarks>
     internal const int Most = 9;
 
     /// <summary>The slot value of the previous arrow.</summary>
+    /// <remarks>Internal: a public constant is copied into callers.</remarks>
     internal const int Previous = -1;
 
     /// <summary>The slot value of the next arrow.</summary>
+    /// <remarks>Internal: a public constant is copied into callers.</remarks>
     internal const int Next = -2;
 
     /// <summary>The slot value of a gap for pages left out.</summary>
+    /// <remarks>Internal: a public constant is copied into callers.</remarks>
     internal const int Gap = 0;
 
     /// <summary>The page numbers shown when every page fits: seven.</summary>

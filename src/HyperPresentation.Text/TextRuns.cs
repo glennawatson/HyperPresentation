@@ -13,13 +13,13 @@ namespace HyperPresentation.Text;
 /// Draws runs of interface text into surfaces of a render backend and keeps them, so a label is rasterised once and then
 /// only placed: a frame that shows the same text again costs one placed picture. Text the bundled face covers is drawn
 /// straight from it; other characters take a face from the bundled script faces or the system's fonts, found once per block
-/// of characters. Widths are kept apart from pictures, so measuring for layout draws nothing. Not thread-safe: use one on the
-/// thread that draws frames.
+/// of characters. Widths are kept apart from pictures, so measuring for layout draws nothing. Call <see cref="Trim"/> after each
+/// presented frame so runs no frame uses any more are let go. Not thread-safe: use one on the thread that draws frames.
 /// </summary>
 [DebuggerDisplay("TextRuns: {_runs.Count} kept")]
 public sealed class TextRuns : IDisposable
 {
-    /// <summary>The runs kept before all are let go, enough for every label of a busy window in a few colours.</summary>
+    /// <summary>The runs kept before <see cref="Trim"/> starts letting the ones the last frame did not use go, enough for every label of a busy window in a few colours.</summary>
     private const int Capacity = 768;
 
     /// <summary>The pixels of room left around a run, so anti-aliased edges are not cut.</summary>
@@ -31,11 +31,11 @@ public sealed class TextRuns : IDisposable
     /// <summary>The run of empty text.</summary>
     private static readonly TextRun Empty = new(null, 0, 0);
 
-    /// <summary>The drawn runs.</summary>
-    private readonly Dictionary<TextRunKey, TextRun> _runs = [with(Capacity)];
+    /// <summary>The drawn runs, each with the frame it was last asked for in.</summary>
+    private readonly Dictionary<TextRunKey, Kept> _runs = [with(Capacity, TextKeyComparer.Instance)];
 
     /// <summary>The measured widths.</summary>
-    private readonly Dictionary<TextWidthKey, int> _widths = [with(Capacity)];
+    private readonly Dictionary<TextWidthKey, int> _widths = [with(Capacity, TextKeyComparer.Instance)];
 
     /// <summary>The path each run's glyph outlines are added to, kept and cleared for the next run.</summary>
     private readonly ImagePath _outlines = new();
@@ -45,6 +45,9 @@ public sealed class TextRuns : IDisposable
 
     /// <summary>Makes the surfaces runs are kept in.</summary>
     private readonly IRenderSurfaceFactory _surfaces;
+
+    /// <summary>The number of the frame being drawn.</summary>
+    private int _frame;
 
     /// <summary>Initializes a new instance of the <see cref="TextRuns"/> class with a set of bundled faces of its own.</summary>
     /// <param name="surfaces">Makes surfaces for the render backend the runs are drawn with.</param>
@@ -118,6 +121,49 @@ public sealed class TextRuns : IDisposable
         return width;
     }
 
+    /// <summary>Gets the width of text held in a buffer, kept for the next time it is asked for; text already kept is found without making a string.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="style">The style.</param>
+    /// <returns>The width in pixels.</returns>
+    public int Width(ReadOnlySpan<char> text, in TextStyle style)
+    {
+        var widths = _widths.GetAlternateLookup<TextWidthSpanKey>();
+        var key = new TextWidthSpanKey(text, style);
+        if (widths.TryGetValue(key, out var width))
+        {
+            return width;
+        }
+
+        if (_widths.Count >= Capacity)
+        {
+            _widths.Clear();
+        }
+
+        width = Measure(text, style);
+        _ = widths.TryAdd(key, width);
+        return width;
+    }
+
+    /// <summary>Gets the drawn run of text held in a buffer; a run already kept is found without making a string, and a new one is drawn.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="style">The style.</param>
+    /// <param name="color">The colour as 0xAARRGGBB.</param>
+    /// <returns>The run; one without a surface for text of no size, or too large for one surface to hold.</returns>
+    public TextRun Get(ReadOnlySpan<char> text, in TextStyle style, uint color)
+    {
+        var runs = _runs.GetAlternateLookup<TextRunSpanKey>();
+        var key = new TextRunSpanKey(text, style, color);
+        if (runs.TryGetValue(key, out var kept))
+        {
+            kept.LastFrame = _frame;
+            return kept.Run;
+        }
+
+        var run = Draw(text, style, color);
+        _ = runs.TryAdd(key, new(run, _frame));
+        return run;
+    }
+
     /// <summary>Gets the drawn run of text in a colour, drawing it the first time it is asked for.</summary>
     /// <param name="text">The text.</param>
     /// <param name="style">The style.</param>
@@ -127,19 +173,48 @@ public sealed class TextRuns : IDisposable
     {
         ArgumentNullException.ThrowIfNull(text);
         var key = new TextRunKey(text, style, color);
-        if (_runs.TryGetValue(key, out var run))
+        if (_runs.TryGetValue(key, out var kept))
         {
-            return run;
+            kept.LastFrame = _frame;
+            return kept.Run;
         }
 
-        if (_runs.Count >= Capacity)
-        {
-            Clear();
-        }
-
-        run = Draw(text, style, color);
-        _runs.Add(key, run);
+        // A run past the capacity is kept like any other: a surface the frame has placed must live until the frame is presented.
+        var run = Draw(text, style, color);
+        _runs.Add(key, new(run, _frame));
         return run;
+    }
+
+    /// <summary>
+    /// Ends the frame that was just drawn, and lets the runs that frame did not ask for go when more than the capacity are kept. Call it
+    /// after the frame is presented, never while one is being drawn: a run the frame placed is never let go, so its surface is never
+    /// disposed under a frame that still draws it.
+    /// </summary>
+    /// <returns><see langword="true"/> when runs were let go.</returns>
+    public bool Trim()
+    {
+        var ended = _frame;
+        _frame++;
+        if (_runs.Count <= Capacity)
+        {
+            return false;
+        }
+
+        var removed = false;
+        foreach (var (key, kept) in _runs)
+        {
+            if (kept.LastFrame >= ended)
+            {
+                continue;
+            }
+
+            // Removing while enumerating is allowed, and the enumeration goes on.
+            kept.Run.Surface?.Dispose();
+            _ = _runs.Remove(key);
+            removed = true;
+        }
+
+        return removed;
     }
 
     /// <inheritdoc/>
@@ -157,9 +232,9 @@ public sealed class TextRuns : IDisposable
     /// <param name="style">The style.</param>
     /// <param name="color">The colour.</param>
     /// <returns>The run.</returns>
-    private TextRun Draw(string text, in TextStyle style, uint color)
+    private TextRun Draw(ReadOnlySpan<char> text, in TextStyle style, uint color)
     {
-        if (FaceOf(style) is not { } face || text.Length == 0 || style.Size <= 0)
+        if (FaceOf(style) is not { } face || text.IsEmpty || style.Size <= 0)
         {
             return Empty;
         }
@@ -211,11 +286,23 @@ public sealed class TextRuns : IDisposable
     /// <summary>Disposes every kept run.</summary>
     private void Clear()
     {
-        foreach (var kept in _runs)
+        foreach (var kept in _runs.Values)
         {
-            kept.Value.Surface?.Dispose();
+            kept.Run.Surface?.Dispose();
         }
 
         _runs.Clear();
+    }
+
+    /// <summary>A drawn run and the frame it was last asked for in.</summary>
+    /// <param name="run">The run.</param>
+    /// <param name="lastFrame">The frame the run was last asked for in.</param>
+    private sealed class Kept(TextRun run, int lastFrame)
+    {
+        /// <summary>Gets the run.</summary>
+        internal TextRun Run { get; } = run;
+
+        /// <summary>Gets or sets the number of the frame the run was last asked for in.</summary>
+        internal int LastFrame { get; set; } = lastFrame;
     }
 }

@@ -51,18 +51,50 @@ public sealed class FontTextPainter : ITextPainter, IDisposable
     }
 
     /// <inheritdoc/>
+    public double Measure(ReadOnlySpan<char> text, in TextStyle style) => text.IsEmpty ? 0 : _runs.Width(text, style);
+
+    /// <inheritdoc/>
     public void Draw(IFramePass pass, string text, double x, double top, uint argb, in TextStyle style)
     {
         ArgumentNullException.ThrowIfNull(pass);
-        if (string.IsNullOrEmpty(text) || _runs.Get(text, style, argb) is not { Surface: { } surface } run)
+        if (!string.IsNullOrEmpty(text))
         {
-            return;
+            Place(pass, _runs.Get(text, style, argb), x, top);
         }
-
-        pass.DrawSurface(surface, new(Math.Round(x), Math.Round(top), run.Width, run.Height), false);
     }
+
+    /// <inheritdoc/>
+    public void Draw(IFramePass pass, ReadOnlySpan<char> text, double x, double top, uint argb, in TextStyle style)
+    {
+        ArgumentNullException.ThrowIfNull(pass);
+        if (!text.IsEmpty)
+        {
+            Place(pass, _runs.Get(text, style, argb), x, top);
+        }
+    }
+
+    /// <summary>
+    /// Ends the frame that was just drawn and lets go of the runs no frame uses when many are kept. Call it after each presented frame,
+    /// never while one is being drawn.
+    /// </summary>
+    /// <returns><see langword="true"/> when runs were let go.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool Trim() => _runs.Trim();
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => _runs.Dispose();
+
+    /// <summary>Places a run's picture, when it has one.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="run">The run.</param>
+    /// <param name="x">The left edge of the run.</param>
+    /// <param name="top">The top of the line.</param>
+    private static void Place(IFramePass pass, TextRun run, double x, double top)
+    {
+        if (run.Surface is { } surface)
+        {
+            pass.DrawSurface(surface, new(Math.Round(x), Math.Round(top), run.Width, run.Height), false);
+        }
+    }
 }

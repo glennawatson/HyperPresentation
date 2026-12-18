@@ -9,7 +9,7 @@ namespace HyperPresentation.Platform.Linux.DBus;
 
 /// <summary>A call sent and waiting for its reply. Cancelling the wait forgets the call, so a late reply is dropped and nothing is left unread.</summary>
 [DebuggerDisplay("DBusPendingCall: {_serial}")]
-internal sealed class DBusPendingCall
+public sealed class DBusPendingCall
 {
     /// <summary>The connection the call went out on.</summary>
     private readonly DBusConnection _connection;
@@ -29,23 +29,25 @@ internal sealed class DBusPendingCall
     /// <summary>Initializes a new instance of the <see cref="DBusPendingCall"/> class.</summary>
     /// <param name="connection">The connection the call goes out on.</param>
     /// <param name="serial">The call's serial.</param>
-    internal DBusPendingCall(DBusConnection connection, uint serial)
+    /// <exception cref="ArgumentNullException"><paramref name="connection"/> is <see langword="null"/>.</exception>
+    public DBusPendingCall(DBusConnection connection, uint serial)
     {
+        ArgumentNullException.ThrowIfNull(connection);
         _connection = connection;
         _serial = serial;
     }
 
     /// <summary>Gets the task that completes with the reply.</summary>
-    internal Task<DBusMessage> Reply => _reply.Task;
+    public Task<DBusMessage> Reply => _reply.Task;
 
     /// <summary>Cancels the call a token registration carries.</summary>
     /// <param name="state">The registration's state.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void CancelRegistered(object? state) => (state as DBusPendingCall)?.Cancel();
+    public static void CancelRegistered(object? state) => (state as DBusPendingCall)?.Cancel();
 
     /// <summary>Stops waiting when a token is cancelled.</summary>
     /// <param name="cancellationToken">The token.</param>
-    internal void StopWhen(CancellationToken cancellationToken)
+    public void StopWhen(CancellationToken cancellationToken)
     {
         _cancellationToken = cancellationToken;
         _registration = cancellationToken.UnsafeRegister(CancelRegistered, this);
@@ -53,8 +55,10 @@ internal sealed class DBusPendingCall
 
     /// <summary>Completes the call with its reply: the message on success, an exception for an error reply.</summary>
     /// <param name="reply">The reply, which the waiter now owns, or which is dropped when nobody waits.</param>
-    internal void Complete(DBusMessage reply)
+    /// <exception cref="ArgumentNullException"><paramref name="reply"/> is <see langword="null"/>.</exception>
+    public void Complete(DBusMessage reply)
     {
+        ArgumentNullException.ThrowIfNull(reply);
         _ = _registration.Unregister();
         if (reply.Type == DBusMessageType.Error)
         {
@@ -72,8 +76,10 @@ internal sealed class DBusPendingCall
 
     /// <summary>Fails the call because the connection closed.</summary>
     /// <param name="reason">Why it closed.</param>
-    internal void Fail(IOException reason)
+    /// <exception cref="ArgumentNullException"><paramref name="reason"/> is <see langword="null"/>.</exception>
+    public void Fail(IOException reason)
     {
+        ArgumentNullException.ThrowIfNull(reason);
         _ = _registration.Unregister();
         _ = _reply.TrySetException(reason);
     }

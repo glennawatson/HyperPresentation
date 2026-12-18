@@ -51,7 +51,7 @@ public sealed class MemberReachTests
         var outcome = await Run($$"""{ "type": "ListView", "itemList": { "bind": "Items", "selected": "{{selected}}" } }""");
 
         await Assert.That(outcome.Errors).IsEmpty();
-        await Assert.That(outcome.Generated.Contains(".SelectionChanged", StringComparison.Ordinal)).IsEqualTo(written);
+        await Assert.That(outcome.Generated.Contains(".SelectedIndexChanged", StringComparison.Ordinal)).IsEqualTo(written);
     }
 
     /// <summary>Verifies a binding to a member the generated code cannot reach, or one that is no value, is reported.</summary>

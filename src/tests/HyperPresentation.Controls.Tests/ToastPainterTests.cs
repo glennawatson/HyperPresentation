@@ -20,6 +20,21 @@ public sealed class ToastPainterTests
     /// <summary>The toast's text.</summary>
     private const string Text = "Saved";
 
+    /// <summary>Where the narrow toast starts across and down.</summary>
+    private const int NarrowX = 10;
+
+    /// <summary>The width of a toast too narrow for its action.</summary>
+    private const int NarrowWidth = 20;
+
+    /// <summary>The height of a toast too narrow for its action.</summary>
+    private const int NarrowHeight = 40;
+
+    /// <summary>The characters of an action label too wide for any toast here.</summary>
+    private const int WideLabel = 50;
+
+    /// <summary>The label of the toast's action.</summary>
+    private const string Action = "Undo";
+
     /// <summary>The bits that make a colour opaque.</summary>
     private const uint Opaque = 0xFF000000U;
 
@@ -54,5 +69,110 @@ public sealed class ToastPainterTests
         };
 
         await Assert.That(frame.Pixel(markX, markY)).IsEqualTo(expected | Opaque);
+    }
+
+    /// <summary>Verifies a toast with an action is wider than the same toast without one, and still fits in the window.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Bounds_WithAnAction_AreWider()
+    {
+        using var frame = new CpuFrame(FrameWidth, FrameHeight);
+        var look = TestLook.For(frame.Shapes);
+        var window = new LayoutRect(0, 0, FrameWidth, FrameHeight);
+
+        var plain = ToastPainter.Bounds(look, in window, Text);
+        var withAction = ToastPainter.Bounds(look, in window, Text, Action);
+
+        await Assert.That(withAction.Width).IsGreaterThan(plain.Width);
+        await Assert.That(withAction.Right).IsLessThanOrEqualTo(FrameWidth);
+        await Assert.That(ToastPainter.Bounds(look, in window, Text, string.Empty)).IsEqualTo(plain);
+    }
+
+    /// <summary>Verifies the action's box is at the right end of the toast, inside it and centred across its height.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ActionBounds_SitAtTheRightEndInsideTheToast()
+    {
+        using var frame = new CpuFrame(FrameWidth, FrameHeight);
+        var look = TestLook.For(frame.Shapes);
+        var bounds = ToastPainter.Bounds(look, new(0, 0, FrameWidth, FrameHeight), Text, Action);
+
+        var action = ToastPainter.ActionBounds(look, in bounds, Action);
+
+        await Assert.That(action.Right).IsEqualTo(bounds.Right - look.Metrics.Padding);
+        await Assert.That(action.X).IsGreaterThan(bounds.X);
+        await Assert.That(action.Y).IsGreaterThanOrEqualTo(bounds.Y);
+        await Assert.That(action.Bottom).IsLessThanOrEqualTo(bounds.Bottom);
+    }
+
+    /// <summary>Verifies an action wider than its toast is cut to fit inside it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ActionBounds_TooWide_AreCutToTheToast()
+    {
+        using var frame = new CpuFrame(FrameWidth, FrameHeight);
+        var look = TestLook.For(frame.Shapes);
+        LayoutRect bounds = new(NarrowX, NarrowX, NarrowWidth, NarrowHeight);
+
+        var action = ToastPainter.ActionBounds(look, in bounds, new('W', WideLabel));
+
+        await Assert.That(action.X).IsGreaterThanOrEqualTo(bounds.X);
+        await Assert.That(action.Width).IsLessThanOrEqualTo(bounds.Width);
+    }
+
+    /// <summary>Verifies the action is drawn in the palette's link colour, and in the active colour while pressed.</summary>
+    /// <param name="pressed">Whether the action is pressed.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Draw_WithAnAction_UsesTheLinkColours(bool pressed)
+    {
+        using var frame = new CpuFrame(FrameWidth, FrameHeight);
+        var look = TestLook.For(frame.Shapes);
+        var bounds = ToastPainter.Bounds(look, new(0, 0, FrameWidth, FrameHeight), Text, Action);
+        var state = pressed ? ControlState.Pressed : ControlState.None;
+        using (var pass = frame.Backend.BeginFrame())
+        {
+            ToastPainter.Draw(pass, look, in bounds, Text, (int)InfoKind.Success, Action, state);
+        }
+
+        var area = ToastPainter.ActionBounds(look, in bounds, Action);
+        var ink = pressed ? look.Palette.Window.ActiveForeground : look.Palette.Window.LinkForeground;
+        var found = false;
+        for (var y = (int)area.Y; y < (int)area.Bottom && !found; y++)
+        {
+            for (var x = (int)area.X; x < (int)area.Right && !found; x++)
+            {
+                found = frame.Pixel(x, y) == (ink | Opaque);
+            }
+        }
+
+        await Assert.That(found).IsTrue();
+    }
+
+    /// <summary>Verifies a toast with no action draws no link colour.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Draw_WithoutAnAction_DrawsNoLink()
+    {
+        using var frame = new CpuFrame(FrameWidth, FrameHeight);
+        var look = TestLook.For(frame.Shapes);
+        var bounds = ToastPainter.Bounds(look, new(0, 0, FrameWidth, FrameHeight), Text);
+        using (var pass = frame.Backend.BeginFrame())
+        {
+            ToastPainter.Draw(pass, look, in bounds, Text, (int)InfoKind.Success);
+        }
+
+        var found = false;
+        for (var y = (int)bounds.Y; y < (int)bounds.Bottom && !found; y++)
+        {
+            for (var x = (int)bounds.X; x < (int)bounds.Right && !found; x++)
+            {
+                found = frame.Pixel(x, y) == (look.Palette.Window.LinkForeground | Opaque);
+            }
+        }
+
+        await Assert.That(found).IsFalse();
     }
 }

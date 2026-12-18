@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CsCheck" />
+    <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
+    <Compile Include="..\Shared\FieldValues.cs" Link="Shared\FieldValues.cs" />
+    <Compile Include="..\Shared\GeneratedPassCalls.cs" Link="Shared\GeneratedPassCalls.cs" />
+    <Compile Include="..\Shared\LibCEnvironment.cs" Link="Shared\LibCEnvironment.cs" />
+    <Compile Include="..\Shared\DesktopSessionVariable.cs" Link="Shared\DesktopSessionVariable.cs" />
+    <Compile Include="..\Shared\DesktopSessionChange.cs" Link="Shared\DesktopSessionChange.cs" />
+    <Compile Include="..\Shared\DesktopSessionGuard.cs" Link="Shared\DesktopSessionGuard.cs" />
+    <Compile Include="..\Shared\LoggedEntry.cs" Link="Shared\LoggedEntry.cs" />
+    <Compile Include="..\Shared\RecordingLogger.cs" Link="Shared\RecordingLogger.cs" />
+    <Compile Include="..\Shared\Refusals.cs" Link="Shared\Refusals.cs" />
+    <Compile Include="..\Shared\FuzzValues.cs" Link="Shared\FuzzValues.cs" />
+    <Compile Include="..\Shared\RecordingAccessibilityBridge.cs" Link="Shared\RecordingAccessibilityBridge.cs" />
+    <Compile Include="..\Shared\GpuBackendChecks.cs" Link="Shared\GpuBackendChecks.cs" />
+    <Compile Include="..\Shared\GpuBackendUnderTest.cs" Link="Shared\GpuBackendUnderTest.cs" />
+    <Compile Include="..\Shared\PixelReader.cs" Link="Shared\PixelReader.cs" />
+    <Compile Include="..\Shared\BakedIconSources.cs" Link="Shared\BakedIconSources.cs" />
+    <Compile Include="..\Shared\BakedIconLoadChecks.cs" Link="Shared\BakedIconLoadChecks.cs" />
+    <Compile Include="..\Shared\BakedIconLoadResult.cs" Link="Shared\BakedIconLoadResult.cs" />
+    <Compile Include="..\Shared\BackendParityFrame.cs" Link="Shared\BackendParityFrame.cs" />
+    <Compile Include="..\Shared\GpuEdgeFrames.cs" Link="Shared\GpuEdgeFrames.cs" />
+    <Compile Include="..\Shared\FakeAccessibleTree.cs" Link="Shared\FakeAccessibleTree.cs" />
+    <Compile Include="..\Shared\AccessibleHits.cs" Link="Shared\AccessibleHits.cs" />
+    <Compile Include="..\Shared\Disposal.cs" Link="Shared\Disposal.cs" />
+    <Compile Include="..\Shared\DesktopSessionRestoringExecutor.cs" Link="Shared\DesktopSessionRestoringExecutor.cs" />
+    <Compile Include="..\Shared\FrameSequences.cs" Link="Shared\FrameSequences.cs" />
+    <Compile Include="..\Shared\RecordingDmabufWindow.cs" Link="Shared\RecordingDmabufWindow.cs" />
+    <Compile Include="..\Shared\DmabufStandIns.cs" Link="Shared\DmabufStandIns.cs" />
+    <Compile Include="..\HyperPresentation.Windowing.Vulkan.Tests\ScriptedDmabufWindow.cs" Link="ScriptedDmabufWindow.cs" />
+    <Compile Include="..\Shared\RefusingDmabufCalls.cs" Link="Shared\RefusingDmabufCalls.cs" />
+    <Compile Include="..\Shared\RefusedStep.cs" Link="Shared\RefusedStep.cs" />
+    <Compile Include="..\Shared\FrameBytes.cs" Link="Shared\FrameBytes.cs" />
+    <Compile Include="..\Shared\NativeMethods.cs" Link="Shared\NativeMethods.cs" />
+    <Compile Include="..\Shared\RecordingDisposable.cs" Link="Shared\RecordingDisposable.cs" />
+    <Compile Include="..\Shared\WaylandSampleKeymap.cs" Link="Shared\WaylandSampleKeymap.cs" />
+    <Compile Include="..\Shared\Accessibility\*.cs" Link="Shared\Accessibility\%(Filename)%(Extension)" />
+    <Compile Include="..\Shared\DBus\*.cs" Link="Shared\DBus\%(Filename)%(Extension)" />
+    <ProjectReference Include="..\..\HyperPresentation.Icons\HyperPresentation.Icons.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.App\HyperPresentation.App.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Vulkan\HyperPresentation.Rendering.Vulkan.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Direct3D\HyperPresentation.Rendering.Direct3D.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Direct3D12\HyperPresentation.Rendering.Direct3D12.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Platform.Linux\HyperPresentation.Platform.Linux.csproj" />
+
+  </ItemGroup>
+</Project>

@@ -20,7 +20,7 @@ public static class BindingPaths
     /// <param name="next">Observes the next step of one object; pass a <see langword="static"/> lambda.</param>
     /// <param name="fallback">The value given while the path so far gives <see langword="null"/>.</param>
     /// <returns>The next step's values, from the latest object only.</returns>
-    public static IObservable<TValue> Then<TOwner, TValue>(IObservable<TOwner> owners, Func<TOwner, IObservable<TValue>> next, TValue fallback)
+    public static IObservable<TValue> Then<TOwner, TValue>(IObservable<TOwner?> owners, Func<TOwner, IObservable<TValue>> next, TValue fallback)
     {
         ArgumentNullException.ThrowIfNull(owners);
         ArgumentNullException.ThrowIfNull(next);
@@ -37,7 +37,7 @@ public static class BindingPaths
     /// <param name="write">Writes one change to one object; pass a <see langword="static"/> lambda.</param>
     /// <param name="onError">Takes a failure of either source.</param>
     /// <returns>The subscriptions; dispose them to stop writing.</returns>
-    public static IDisposable WriteBack<TOwner, TValue>(IObservable<TOwner> owners, IObservable<TValue> changes, Action<TOwner, TValue> write, Action<Exception> onError)
+    public static IDisposable WriteBack<TOwner, TValue>(IObservable<TOwner?> owners, IObservable<TValue> changes, Action<TOwner, TValue> write, Action<Exception> onError)
     {
         ArgumentNullException.ThrowIfNull(owners);
         ArgumentNullException.ThrowIfNull(changes);

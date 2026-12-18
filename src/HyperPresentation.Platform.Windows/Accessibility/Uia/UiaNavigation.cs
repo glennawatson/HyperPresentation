@@ -2,11 +2,13 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.Versioning;
 using HyperPresentation.Core.Accessibility;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>Moves through the tree of elements for UI Automation. A window's element is a root: UI Automation links it to its parent itself.</summary>
+[SupportedOSPlatform("windows")]
 public static class UiaNavigation
 {
     /// <summary>Finds the element in a direction from another.</summary>

@@ -49,7 +49,7 @@ public static class KhmerShaper
     private const int CoengLength = 2;
 
     /// <summary>The marks the below-base, above-base and post-base forms apply to.</summary>
-    private const uint SubscriptMasks = ShapeMasks.Blwf | ShapeMasks.Abvf | ShapeMasks.Pstf;
+    private static readonly uint SubscriptMasks = ShapeMasks.Blwf | ShapeMasks.Abvf | ShapeMasks.Pstf;
 
     /// <summary>Splits a vowel sign written around the base into the sign before it and the sign itself.</summary>
     /// <param name="codePoint">The character.</param>

@@ -15,9 +15,6 @@ internal sealed class KnownSymbols
     /// <summary>The namespace element type names are looked up in when they have none of their own.</summary>
     internal const string ElementsNamespace = "HyperPresentation.Controls.Elements.";
 
-    /// <summary>The number of <c>ElementShape.Children</c>, the shape of a panel.</summary>
-    internal const int PanelShape = 1;
-
     /// <summary>Initializes a new instance of the <see cref="KnownSymbols"/> class.</summary>
     /// <param name="compilation">The compilation.</param>
     /// <param name="element">The element interface.</param>
@@ -27,11 +24,12 @@ internal sealed class KnownSymbols
         Compilation = compilation;
         Element = element;
         Panel = panel;
-        Generated = compilation.GetTypeByMetadataName($"{ElementsNamespace}GeneratedElementAttribute");
         Observable = compilation.GetTypeByMetadataName("System.IObservable`1");
         Observer = compilation.GetTypeByMetadataName("System.IObserver`1");
-        UserChanges = compilation.GetTypeByMetadataName("HyperPresentation.Controls.Declarative.UserChangesAttribute");
-        DisplayText = compilation.GetTypeByMetadataName("HyperPresentation.Controls.Declarative.DisplayTextAttribute");
+        TextRows = compilation.GetTypeByMetadataName($"{ElementsNamespace}ITextRows");
+        TreeRows = compilation.GetTypeByMetadataName($"{ElementsNamespace}ITreeRows");
+        ActivatableRows = compilation.GetTypeByMetadataName($"{ElementsNamespace}IActivatableRows");
+        ComposedControl = compilation.GetTypeByMetadataName($"{ElementsNamespace}IComposedControl");
         StringArray = compilation.CreateArrayTypeSymbol(compilation.GetSpecialType(SpecialType.System_String));
         Notifier = compilation.GetTypeByMetadataName("System.ComponentModel.INotifyPropertyChanged");
         Command = compilation.GetTypeByMetadataName("System.Windows.Input.ICommand");
@@ -47,20 +45,23 @@ internal sealed class KnownSymbols
     /// <summary>Gets the panel interface, <c>IPanel</c>.</summary>
     internal INamedTypeSymbol Panel { get; }
 
-    /// <summary>Gets the attribute that marks a control whose element members are generated.</summary>
-    internal INamedTypeSymbol? Generated { get; }
-
     /// <summary>Gets <c>IObservable&lt;T&gt;</c>.</summary>
     internal INamedTypeSymbol? Observable { get; }
 
     /// <summary>Gets <c>IObserver&lt;T&gt;</c>.</summary>
     internal INamedTypeSymbol? Observer { get; }
 
-    /// <summary>Gets the attribute that names a property's signal of user changes.</summary>
-    internal INamedTypeSymbol? UserChanges { get; }
+    /// <summary>Gets <c>ITextRows</c>, which an element implements to take <c>itemList</c>.</summary>
+    internal INamedTypeSymbol? TextRows { get; }
 
-    /// <summary>Gets the attribute that marks a property whose text people read, or <see langword="null"/> before it existed.</summary>
-    internal INamedTypeSymbol? DisplayText { get; }
+    /// <summary>Gets <c>ITreeRows</c>, which an element implements to take <c>itemTree</c>.</summary>
+    internal INamedTypeSymbol? TreeRows { get; }
+
+    /// <summary>Gets <c>IActivatableRows</c>, which an element implements to take <c>activated</c> in an <c>itemList</c>.</summary>
+    internal INamedTypeSymbol? ActivatableRows { get; }
+
+    /// <summary>Gets <c>IComposedControl</c>, a panel a layout puts nothing in.</summary>
+    internal INamedTypeSymbol? ComposedControl { get; }
 
     /// <summary>Gets <c>string[]</c>.</summary>
     internal IArrayTypeSymbol StringArray { get; }
@@ -86,9 +87,9 @@ internal sealed class KnownSymbols
 
     /// <summary>Gets whether a type implements an interface, or is that interface.</summary>
     /// <param name="type">The type.</param>
-    /// <param name="face">The interface.</param>
+    /// <param name="face">The interface, or <see langword="null"/> for one that is not referenced, which nothing implements.</param>
     /// <returns><see langword="true"/> when it is or implements it.</returns>
-    internal static bool Implements(ITypeSymbol type, ITypeSymbol face)
+    internal static bool Implements(ITypeSymbol type, ITypeSymbol? face)
     {
         if (SymbolEqualityComparer.Default.Equals(type, face))
         {
@@ -106,43 +107,38 @@ internal sealed class KnownSymbols
         return false;
     }
 
-    /// <summary>
-    /// Gets the shape a type's <c>GeneratedElementAttribute</c> names. A generator cannot see the interfaces another generator adds
-    /// in the same compilation, so a control declared there is known by its attribute.
-    /// </summary>
+    /// <summary>Gets the property of the part of a control that takes the children a layout gives it.</summary>
     /// <param name="type">The type.</param>
-    /// <param name="marker">The attribute type, or <see langword="null"/> when the compilation has none.</param>
-    /// <returns>The shape's number, or -1 when the type has no such attribute.</returns>
-    internal static int MarkedShape(ITypeSymbol type, INamedTypeSymbol? marker)
+    /// <returns>The property, or empty when the control names none.</returns>
+    internal static string ContentPartOf(ITypeSymbol type)
     {
-        if (marker is null)
-        {
-            return -1;
-        }
-
-        // The attribute is allowed once on a class, so the first one found is the only one.
         foreach (var attribute in type.GetAttributes())
         {
-            if (SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, marker))
+            if (attribute.AttributeClass!.Name == "ContentElementAttribute" && attribute.ConstructorArguments.Length == 1 && attribute.ConstructorArguments[0].Value is string property)
             {
-                return AttributeArguments.Number(attribute.ConstructorArguments, 0, -1);
+                return property;
             }
         }
 
-        return -1;
+        return string.Empty;
     }
 
-    /// <summary>Gets whether a type is an element: it implements <c>IElement</c> or is marked to have it generated.</summary>
+    /// <summary>Gets whether a type is an element: it implements <c>IElement</c> or lists <c>IGenerated</c> to have it generated.</summary>
     /// <param name="type">The type.</param>
     /// <returns><see langword="true"/> for an element.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool IsElement(ITypeSymbol type) => Implements(type, Element) || MarkedShape(type, Generated) >= 0;
+    internal bool IsElement(ITypeSymbol type) => Implements(type, Element) || GeneratedShapes.Of(type) != GeneratedShapes.None;
 
-    /// <summary>Gets whether a type is a panel: it implements <c>IPanel</c> or is marked as a panel to have it generated.</summary>
+    /// <summary>Gets whether a type is a panel: it implements <c>IPanel</c>, whether or not its members are generated.</summary>
     /// <param name="type">The type.</param>
     /// <returns><see langword="true"/> for a panel.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool IsPanel(ITypeSymbol type) => Implements(type, Panel) || MarkedShape(type, Generated) == PanelShape;
+    internal bool IsPanel(ITypeSymbol type) => Implements(type, Panel);
+
+    /// <summary>Gets whether a layout puts elements in a type: it is a panel whose children are not all parts of its own.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns><see langword="true"/> for a panel that is not an <c>IComposedControl</c>.</returns>
+    internal bool TakesChildren(ITypeSymbol type) => IsPanel(type) && !Implements(type, ComposedControl);
 
     /// <summary>Gets whether a value of one type converts to another without a cast.</summary>
     /// <param name="from">The value's type.</param>
@@ -163,28 +159,29 @@ internal sealed class KnownSymbols
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal ITypeSymbol? ObserverOf(ITypeSymbol type) => ArgumentOf(type, Observer);
 
-    /// <summary>Gets whether a property holds text people read, which a layout's translation reaches.</summary>
-    /// <param name="property">The property.</param>
-    /// <returns><see langword="true"/> when it is marked with <c>DisplayText</c>.</returns>
-    internal bool IsDisplayText(IPropertySymbol property)
-    {
-        // Against an older HyperPresentation without the attribute, DisplayText is null and no attribute matches it.
-        foreach (var attribute in property.GetAttributes())
-        {
-            if (SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, DisplayText))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /// <summary>Gets whether a type reports changes to its properties.</summary>
     /// <param name="type">The type.</param>
     /// <returns><see langword="true"/> when it implements <c>INotifyPropertyChanged</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal bool Notifies(ITypeSymbol type) => Notifier is not null && Implements(type, Notifier);
+
+    /// <summary>Gets whether a type shows rows of text a layout's <c>itemList</c> can fill.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns><see langword="true"/> when it implements <c>ITextRows</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool ShowsRows(ITypeSymbol type) => TextRows is not null && Implements(type, TextRows);
+
+    /// <summary>Gets whether a type shows a tree a layout's <c>itemTree</c> can fill.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns><see langword="true"/> when it implements <c>ITreeRows</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool ShowsTree(ITypeSymbol type) => TreeRows is not null && Implements(type, TreeRows);
+
+    /// <summary>Gets whether a type shows rows the user can open, which an <c>itemList</c> can run a command for.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns><see langword="true"/> when it implements <c>IActivatableRows</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool OpensRows(ITypeSymbol type) => ActivatableRows is not null && Implements(type, ActivatableRows);
 
     /// <summary>Gets whether a type is a command.</summary>
     /// <param name="type">The type.</param>

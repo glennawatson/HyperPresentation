@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 
 namespace HyperPresentation.Controls.Binding;
@@ -28,7 +29,7 @@ public sealed class PropertySubscription<TSource, TValue> : IDisposable
     /// <param name="propertyName">The property's name.</param>
     /// <param name="observer">The subscriber.</param>
     /// <param name="read">Reads the property.</param>
-    public PropertySubscription(TSource source, string propertyName, IObserver<TValue> observer, Func<TSource, TValue> read)
+    public PropertySubscription(TSource source, [StringLength(int.MaxValue, MinimumLength = 1)] string propertyName, IObserver<TValue> observer, Func<TSource, TValue> read)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrEmpty(propertyName);

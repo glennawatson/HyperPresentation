@@ -94,6 +94,31 @@ public sealed class ElementCanvasScrollingTests
         await Assert.That(canvas.Scroll.Y).IsEqualTo(end - canvas.Scroll.Viewport.Height);
     }
 
+    /// <summary>Verifies that an extent or position that is not a number, or is endless, is never stored.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ResizeAndMoveTo_NotFiniteNumbers_AreNotStored()
+    {
+        using var canvas = new Canvas();
+        using var driver = new ElementDriver(canvas, Side, Side);
+        _ = ElementCanvasScrolling.Resize(canvas, new(double.NaN, double.PositiveInfinity));
+        var none = canvas.Scroll.Extent;
+        _ = ElementCanvasScrolling.Resize(canvas, new(Extent, Extent));
+        _ = ElementCanvasScrolling.MoveTo(canvas, Side, Side);
+        _ = ElementCanvasScrolling.MoveTo(canvas, double.NaN, double.NaN);
+        var held = canvas.Scroll;
+        _ = ElementCanvasScrolling.MoveTo(canvas, double.PositiveInfinity, double.NegativeInfinity);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(none).IsEqualTo(default);
+            await Assert.That(held.X).IsEqualTo(Side);
+            await Assert.That(held.Y).IsEqualTo(Side);
+            await Assert.That(canvas.Scroll.X).IsEqualTo(Extent - canvas.Scroll.Viewport.Width);
+            await Assert.That(canvas.Scroll.Y).IsEqualTo(0);
+        }
+    }
+
     /// <summary>Verifies that the bars draw hovered and held, and with a press that belongs to no bar.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -103,12 +128,12 @@ public sealed class ElementCanvasScrollingTests
         using var driver = new ElementDriver(canvas, Side, Side);
         canvas.SetScrollExtent(new(Extent, Extent));
         driver.Paint();
-        var plain = driver.Frame.Backend.FramePixels.ToArray();
+        byte[] plain = [.. driver.Frame.Backend.FramePixels];
         driver.Host.Hovered = canvas;
         driver.Host.PointerAt = new(Side - 1, 1, 0, 0);
         driver.Host.Pressed = canvas;
         driver.Paint();
-        var hovered = driver.Frame.Backend.FramePixels.ToArray();
+        byte[] hovered = [.. driver.Frame.Backend.FramePixels];
         canvas.BarPress = new(Orientation.Vertical, null);
         driver.Paint();
 

@@ -1,35 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Runs on a Mac; elsewhere it only compiles (see Directory.Build.targets). -->
-  <PropertyGroup>
-    <TargetFrameworks>$(MacOSTargetFrameworks)</TargetFrameworks>
-    <ApplicationId>com.glennawatson.hyperpresentation.platform.macos.tests</ApplicationId>
-    <!-- Each macOS SDK asks for the exact Xcode it was built with, and one build selects one Xcode. These tests use no API newer than either SDK. -->
-    <ValidateXcodeVersion>false</ValidateXcodeVersion>
-    <!-- dotnet test talks to the app over its command line and a pipe, which launching through 'open' loses. -->
-    <RunWithOpen>false</RunWithOpen>
-    <!-- Hardened runtime signs with Apple's timestamp server, which fails when the runner's clock drifts. -->
-    <UseHardenedRuntime>false</UseHardenedRuntime>
-    <!-- CocoaWindowRun is referenced only so it builds first, and is started from its own app bundle, never loaded into this app,
-         so the two need not match in how they carry the runtime. -->
-    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
-    <!-- A test app is not shipped, and trimming it reports the trim warnings of TUnit and the testing platform. -->
-    <LinkMode>None</LinkMode>
-  </PropertyGroup>
-
-  <!-- AppKit only answers on the main thread, so MacTestProgram runs AppKit there and MacTestAppDelegate runs the tests on the
-       thread pool, from where MainThread hands AppKit work back. The .NET 11 macOS SDK also needs this: it runs the test app as an
-       app bundle, which the generated console entry point never connects back from. -->
+  <!-- Its tests run on a Mac and skip elsewhere (see RunOnSystem.cs). -->
+  <!-- AppKit answers only on the main thread, so MacTestProgram runs AppKit there and MacTestRunner runs the tests on the thread
+       pool, from where MainThread hands AppKit work back. -->
   <PropertyGroup>
     <GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>
     <DefineConstants>$(DefineConstants);APPKIT_TEST_HOST</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Not private: app bundles drop private package assemblies. -->
     <PackageReference Include="CsCheck" />
+    <PackageReference Include="HyperCodecs.Managed" />
+    <Using Include="HyperPresentation.Testing" />
+    <!-- The shared media platform tests, run against what a Mac gives. -->
+    <Compile Include="..\HyperPresentation.Platform.Media.Tests\SystemMediaPlatformTests.cs" Link="Media\SystemMediaPlatformTests.cs" />
+    <Compile Include="..\HyperPresentation.Platform.Media.Tests\SystemMediaPlatformFuzzTests.cs" Link="Media\SystemMediaPlatformFuzzTests.cs" />
     <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
-    <Compile Include="..\Shared\NativeApiLedgerAttribute.cs" Link="Shared\NativeApiLedgerAttribute.cs" />
-    <Compile Include="..\Shared\FuzzedElsewhereAttribute.cs" Link="Shared\FuzzedElsewhereAttribute.cs" />
+    <Compile Include="..\Shared\FuzzValues.cs" Link="Shared\FuzzValues.cs" />
     <Compile Include="..\Shared\RecordingAccessibilityBridge.cs" Link="Shared\RecordingAccessibilityBridge.cs" />
     <Compile Include="..\Shared\GpuBackendChecks.cs" Link="Shared\GpuBackendChecks.cs" />
     <Compile Include="..\Shared\GpuBackendUnderTest.cs" Link="Shared\GpuBackendUnderTest.cs" />
@@ -39,22 +25,24 @@
     <Compile Include="..\Shared\FakeAccessibleTree.cs" Link="Shared\FakeAccessibleTree.cs" />
     <Compile Include="..\Shared\AccessibleHits.cs" Link="Shared\AccessibleHits.cs" />
     <Compile Include="..\Shared\Disposal.cs" Link="Shared\Disposal.cs" />
+    <Compile Include="..\Shared\CountingObjectiveCHolds.cs" Link="Shared\CountingObjectiveCHolds.cs" />
     <!-- Needs the testing platform's generated registration, which exists only for a test run. -->
-    <Compile Remove="MacTestProgram.cs;MacTestAppDelegate.cs;MacTestRunner.cs;MacTestOutputReporter.cs" Condition="'$(IsTestProject)' != 'true'" />
+    <Compile Remove="MacTestProgram.cs;MacTestRunner.cs" Condition="'$(IsTestProject)' != 'true'" />
+    <Compile Include="..\Shared\Cocoa\*.cs" Link="Shared\Cocoa\%(Filename)%(Extension)" />
     <ProjectReference Include="..\..\HyperPresentation.Platform.MacOS\HyperPresentation.Platform.MacOS.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Icons\HyperPresentation.Icons.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Metal\HyperPresentation.Rendering.Metal.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
     <!-- Built first so the window tests can start it; its types are not used here. -->
     <ProjectReference Include="..\HyperPresentation.CocoaWindowRun\HyperPresentation.CocoaWindowRun.csproj" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="..\HyperPresentation.Testing.Generator\HyperPresentation.Testing.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
-  <!-- The window tests start the window program's app bundle, which builds beside this one's under the same framework and runtime.
+  <!-- The window tests start the program inside the window program's app bundle, built beside it under the same framework.
        Its path is written into a constant, so the tests read it without reflection. -->
   <Target Name="WriteCocoaWindowRunPath" BeforeTargets="BeforeCompile;CoreCompile">
     <PropertyGroup>
       <CocoaWindowRunPathFile>$(IntermediateOutputPath)CocoaWindowRunPath.g.cs</CocoaWindowRunPathFile>
-      <CocoaWindowRunPath>$(MSBuildThisFileDirectory)../HyperPresentation.CocoaWindowRun/bin/$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)/HyperPresentation.CocoaWindowRun.app/Contents/MacOS/HyperPresentation.CocoaWindowRun</CocoaWindowRunPath>
+      <CocoaWindowRunPath>$(MSBuildThisFileDirectory)../HyperPresentation.CocoaWindowRun/bin/$(Configuration)/$(TargetFramework)/HyperPresentation.CocoaWindowRun.app/Contents/MacOS/HyperPresentation.CocoaWindowRun</CocoaWindowRunPath>
     </PropertyGroup>
     <WriteLinesToFile
       File="$(CocoaWindowRunPathFile)"
@@ -67,10 +55,4 @@
       <FileWrites Include="$(CocoaWindowRunPathFile)" />
     </ItemGroup>
   </Target>
-
-  <ItemGroup>
-    <!-- The launcher reads the results from the app's output, so print no banner. -->
-    <RuntimeEnvironmentVariable Include="NO_COLOR" Value="1" />
-    <RuntimeEnvironmentVariable Include="TESTINGPLATFORM_TELEMETRY_OPTOUT" Value="1" />
-  </ItemGroup>
 </Project>

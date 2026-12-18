@@ -17,8 +17,7 @@ public sealed class ElementGeneratorTests
         using HyperPresentation.Controls.Elements;
         using HyperPresentation.Core.Layout;
 
-        [GeneratedElement(ElementShape.Children, Orientation.Horizontal)]
-        public sealed partial class Strip
+        public sealed partial class Strip : IGenerated, IHorizontal
         {
             private int _gap;
             private int _tone;
@@ -42,8 +41,7 @@ public sealed class ElementGeneratorTests
 
         using HyperPresentation.Controls.Elements;
 
-        [GeneratedElement(ElementShape.Rows)]
-        public partial class Rows
+        public partial class Rows : IGenerated, IRowView
         {
             public int RowCount => Twice(1);
 
@@ -61,8 +59,7 @@ public sealed class ElementGeneratorTests
     private const string Global = """
         using HyperPresentation.Controls.Elements;
 
-        [GeneratedElement(ElementShape.Plain)]
-        public sealed partial class Plain
+        public sealed partial class Plain : IGenerated
         {
             private void Release() { }
         }
@@ -92,25 +89,26 @@ public sealed class ElementGeneratorTests
     }
 
     /// <summary>
-    /// Verifies that an attribute whose arguments cannot be read, missing or naming nothing, still gives a plain element rather than
-    /// stopping the generator; the compiler reports the attribute itself.
+    /// Verifies that only the part of a partial class that lists the shape interface asks for members, so another part that lists
+    /// other bases adds none, and a class that lists no shape interface is left alone.
     /// </summary>
-    /// <param name="attribute">The attribute as written.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [Arguments("[GeneratedElement]")]
-    [Arguments("[GeneratedElement(Missing.Shape, Missing.Way)]")]
-    public async Task UnreadableArguments_GiveAPlainElement(string attribute)
+    public async Task OnlyThePartThatListsTheShape_AsksForMembers()
     {
-        var source = $$"""
+        const string Shaped = """
             using HyperPresentation.Controls.Elements;
 
-            {{attribute}}
-            public sealed partial class Odd { }
+            public sealed partial class Odd : IGenerated { }
+
+            public sealed partial class Odd : System.IDisposable { }
+
+            public sealed partial class Bare : System.IDisposable { }
             """;
 
-        var outcome = await GeneratorRun.RunFiles([], source);
+        var outcome = await GeneratorRun.RunFiles([], Shaped);
 
         await Assert.That(outcome.Elements).Contains("public partial class Odd : IElement");
+        await Assert.That(outcome.Elements).DoesNotContain("class Bare");
     }
 }

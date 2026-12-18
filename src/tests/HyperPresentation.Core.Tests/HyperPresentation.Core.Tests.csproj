@@ -13,13 +13,12 @@
     <Compile Include="..\Shared\RecordingLogger.cs" Link="Shared\RecordingLogger.cs" />
     <Compile Include="..\Shared\Refusals.cs" Link="Shared\Refusals.cs" />
     <Compile Include="..\Shared\FuzzValues.cs" Link="Shared\FuzzValues.cs" />
-    <Compile Include="..\Shared\FuzzCall.cs" Link="Shared\FuzzCall.cs" />
-    <Compile Include="..\Shared\FuzzCalls.cs" Link="Shared\FuzzCalls.cs" />
-    <Compile Include="..\Shared\Fuzz*Attribute.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Shared\EnumFuzz.cs" Link="Shared\EnumFuzz.cs" />
+    <Compile Include="..\Shared\FakeAccessibleTree.cs" Link="Shared\FakeAccessibleTree.cs" />
+    <Compile Include="..\Shared\AccessibleHits.cs" Link="Shared\AccessibleHits.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\HyperPresentation.Core\HyperPresentation.Core.csproj" />
-    <ProjectReference Include="..\HyperPresentation.Testing.Generator\HyperPresentation.Testing.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

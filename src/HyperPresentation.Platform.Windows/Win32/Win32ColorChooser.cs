@@ -2,13 +2,14 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
 namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Shows the system's colour chooser, open on its full form with the custom colours beside the basic ones.</summary>
 [SupportedOSPlatform("windows")]
-public static unsafe class Win32ColorChooser
+public static class Win32ColorChooser
 {
     /// <summary>Starts on the colour given, and opens the custom colour part at once.</summary>
     private const uint StartOpen = 0x01 | 0x02;
@@ -28,10 +29,17 @@ public static unsafe class Win32ColorChooser
     /// <returns>The colour chosen as opaque ARGB, or null on cancellation.</returns>
     public static uint? Choose(nint owner, uint initial)
     {
-        uint* custom = stackalloc uint[CustomColors];
-        var choice = new ColorChoice(owner, Swap(initial & ColorBits), (nint)custom, StartOpen);
-
-        return NativeMethods.ChooseColor(ref choice) != 0 ? Opaque | Swap(choice.Result & ColorBits) : null;
+        // The chooser keeps the address of its custom colours while it is open, so the array is pinned for the call.
+        var custom = GCHandle.Alloc(new uint[CustomColors], GCHandleType.Pinned);
+        try
+        {
+            var choice = new ColorChoice(owner, Swap(initial & ColorBits), custom.AddrOfPinnedObject(), StartOpen);
+            return NativeMethods.ChooseColor(ref choice) != 0 ? Opaque | Swap(choice.Result & ColorBits) : null;
+        }
+        finally
+        {
+            custom.Free();
+        }
     }
 
     /// <summary>Swaps red and blue, between ARGB's 0x00RRGGBB and Windows' 0x00BBGGRR.</summary>

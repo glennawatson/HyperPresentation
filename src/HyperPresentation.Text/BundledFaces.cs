@@ -78,8 +78,14 @@ public sealed class BundledFaces
     /// <returns>The face, or <see langword="null"/> when it could not be read.</returns>
     public FontFace? Get(TextFamily family, bool bold, bool italic)
     {
+        // Checked before the index is worked out, so a number far outside the families cannot wrap round to the slot of a real one.
+        if ((uint)family >= (uint)Families.Length)
+        {
+            return null;
+        }
+
         var index = ((int)family * Styles) + (bold ? BoldStyle : 0) + (italic ? ItalicStyle : 0);
-        return (uint)index < (uint)_opened.Length ? _opened[index].Value : null;
+        return _opened[index].Value;
     }
 
     /// <summary>Makes the lazy slot of every family and style.</summary>

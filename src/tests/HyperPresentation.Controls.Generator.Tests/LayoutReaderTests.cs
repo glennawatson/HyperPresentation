@@ -56,10 +56,10 @@ public sealed class LayoutReaderTests
     public async Task Layout_WithoutTheControlsIsReported()
     {
         var problems = new List<Diagnostic>();
-        var spec = LayoutReader.Read(new("/project/Views/View.ui.json", "{}"), null, [], string.Empty, problems.Add);
+        var spec = LayoutReader.Read(new("/project/Views/View.ui.json", "{}"), null, [], string.Empty, problems.Add, CancellationToken.None);
 
         await Assert.That(spec).IsNull();
         await Assert.That(problems.Select(static problem => problem.Id)).IsEquivalentTo([Diagnostics.NoControls.Id]);
-        await Assert.That(LayoutReader.Read(new("/project/Views/View.ui.json", "{}"), null, [], string.Empty)).IsNull();
+        await Assert.That(LayoutReader.Read(new("/project/Views/View.ui.json", "{}"), null, [], string.Empty, CancellationToken.None)).IsNull();
     }
 }

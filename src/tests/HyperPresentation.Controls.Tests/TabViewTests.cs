@@ -46,7 +46,7 @@ public sealed class TabViewTests
         var parts = Tabs();
         using var host = Host(frame, parts.Column);
         var opened = new List<int>();
-        using var watch = parts.Tabs.SelectionChanged.SubscribeSafe(opened.Add);
+        using var watch = parts.Tabs.SelectedIndexChanged.SubscribeSafe(opened.Add);
         var tab = TabStrip.TabBounds(host.Look, parts.Tabs, 1);
         var x = (int)(tab.X + (tab.Width / (1 + 1)));
         var y = (int)(tab.Y + (tab.Height / (1 + 1)));

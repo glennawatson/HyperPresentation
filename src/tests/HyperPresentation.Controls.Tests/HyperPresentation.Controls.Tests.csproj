@@ -4,29 +4,34 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="HyperCodecs" />
+    <PackageReference Include="HyperCodecs.Managed" />
     <PackageReference Include="CsCheck" />
+    <Compile Include="..\Shared\AtRunTime.cs" Link="Shared\AtRunTime.cs" />
     <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
+    <Compile Include="..\Shared\LibCEnvironment.cs" Link="Shared\LibCEnvironment.cs" />
+    <Compile Include="..\Shared\DesktopSessionVariable.cs" Link="Shared\DesktopSessionVariable.cs" />
+    <Compile Include="..\Shared\DesktopSessionChange.cs" Link="Shared\DesktopSessionChange.cs" />
+    <Compile Include="..\Shared\DesktopSessionGuard.cs" Link="Shared\DesktopSessionGuard.cs" />
+    <Compile Include="..\Shared\NoDesktopSessionExecutor.cs" Link="Shared\NoDesktopSessionExecutor.cs" />
     <Compile Include="..\Shared\LoggedEntry.cs" Link="Shared\LoggedEntry.cs" />
     <Compile Include="..\Shared\RecordingLogger.cs" Link="Shared\RecordingLogger.cs" />
     <Compile Include="..\Shared\Refusals.cs" Link="Shared\Refusals.cs" />
     <Compile Include="..\Shared\FuzzValues.cs" Link="Shared\FuzzValues.cs" />
-    <Compile Include="..\Shared\FuzzCall.cs" Link="Shared\FuzzCall.cs" />
-    <Compile Include="..\Shared\FuzzCalls.cs" Link="Shared\FuzzCalls.cs" />
-    <Compile Include="..\Shared\Fuzz*Attribute.cs" Link="Shared\%(Filename)%(Extension)" />
-    <Compile Include="..\Shared\EdgeValuesAttribute.cs" Link="Shared\EdgeValuesAttribute.cs" />
-    <Compile Include="..\Shared\ElementCatalogueAttribute.cs" Link="Shared\ElementCatalogueAttribute.cs" />
-    <Compile Include="..\Shared\ElementKind.cs" Link="Shared\ElementKind.cs" />
-    <Compile Include="..\Shared\ElementCall.cs" Link="Shared\ElementCall.cs" />
-    <Compile Include="..\Shared\ElementNullCheck.cs" Link="Shared\ElementNullCheck.cs" />
-    <Compile Include="..\Shared\LayoutMember.cs" Link="Shared\LayoutMember.cs" />
     <Compile Include="..\Shared\FakeWindow.cs" Link="Shared\FakeWindow.cs" />
+    <Compile Include="..\Shared\BakedBytes.cs" Link="Shared\BakedBytes.cs" />
+    <Compile Include="..\Shared\BakedIconBytes.cs" Link="Shared\BakedIconBytes.cs" />
+    <Compile Include="..\Shared\NamedIcon.cs" Link="Shared\NamedIcon.cs" />
     <Compile Include="..\Shared\RecordingAccessibilityBridge.cs" Link="Shared\RecordingAccessibilityBridge.cs" />
     <ProjectReference Include="..\..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+    <ProjectReference Include="..\HyperPresentation.SampleControls\HyperPresentation.SampleControls.csproj" />
     <!-- The layout generator runs here as it does for a package consumer. -->
     <ProjectReference Include="..\..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="..\HyperPresentation.Testing.Generator\HyperPresentation.Testing.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Stands for a baked icon the build embedded: the resource reader maps bytes and does not look inside them. -->
+    <EmbeddedResource Include="Resources\0123456789abcdef.hpic" LogicalName="HyperPresentation.Icons.0123456789abcdef.hpic" WithCulture="false" Type="Non-Resx" />
   </ItemGroup>
 
   <Import Project="..\..\HyperPresentation.Controls\buildTransitive\HyperPresentation.Controls.props" />

@@ -15,6 +15,7 @@ namespace HyperPresentation.Controls.Elements;
 public static class AccessKeys
 {
     /// <summary>The character that marks the access key.</summary>
+    /// <remarks>Internal: a public constant is copied into callers, so changing the mark later would never reach them.</remarks>
     internal const char Mark = '_';
 
     /// <summary>The key of each letter and figure.</summary>

@@ -15,11 +15,11 @@ namespace HyperPresentation.Platform.Windows.Win32;
 /// <param name="lockMemory">GlobalLock.</param>
 [SupportedOSPlatform("windows")]
 [DebuggerDisplay("Win32ClipboardMemory")]
-public sealed unsafe class Win32ClipboardMemory(delegate*<uint, nuint, nint> alloc, delegate*<nint, byte*> lockMemory)
+public sealed class Win32ClipboardMemory(Func<uint, nuint, nint> alloc, Func<nint, nint> lockMemory)
 {
     /// <summary>Gets the calls that go to Windows.</summary>
     /// <returns>The calls.</returns>
-    public static Win32ClipboardMemory Native() => new(&NativeMethods.GlobalAlloc, &NativeMethods.GlobalLock);
+    public static Win32ClipboardMemory Native() => new(NativeMethods.GlobalAlloc, NativeMethods.GlobalLock);
 
     /// <summary>Allocates global memory.</summary>
     /// <param name="flags">The allocation flags.</param>
@@ -30,7 +30,7 @@ public sealed unsafe class Win32ClipboardMemory(delegate*<uint, nuint, nint> all
 
     /// <summary>Locks global memory so it can be read or written.</summary>
     /// <param name="memory">The memory.</param>
-    /// <returns>Its address, or <see langword="null"/> when it cannot be locked.</returns>
+    /// <returns>Its address, or 0 when it cannot be locked.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public byte* Lock(nint memory) => lockMemory(memory);
+    public nint Lock(nint memory) => lockMemory(memory);
 }

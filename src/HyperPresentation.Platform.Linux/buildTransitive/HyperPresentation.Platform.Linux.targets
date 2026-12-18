@@ -1,0 +1,26 @@
+<Project>
+  <!--
+    A project that references this package is a Linux end point: its layouts' icons are baked for Vulkan by the HyperPresentation.Icons.Baking
+    package this one depends on, and this package's generator registers them. Other end points can be added with more
+    HyperPresentationBakePlatform items; none can be taken away.
+  -->
+  <ItemGroup>
+    <HyperPresentationBakePlatform Include="Linux" />
+  </ItemGroup>
+
+  <!--
+    Records the app's id in the program, where LinuxPlatform.Open reads it, so the app names itself once: in its app.ui.json, or by its
+    assembly name.
+  -->
+  <Target Name="HyperPresentationRecordAppId" BeforeTargets="GetAssemblyAttributes" Condition="'$(OutputType)' != 'Library'">
+    <PropertyGroup>
+      <_HyperPresentationAppId Condition="'$(_HyperPresentationAppId)' == ''">$(AssemblyName)</_HyperPresentationAppId>
+    </PropertyGroup>
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>HyperPresentation.AppId</_Parameter1>
+        <_Parameter2>$(_HyperPresentationAppId)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+</Project>

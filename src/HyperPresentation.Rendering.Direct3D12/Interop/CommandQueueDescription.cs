@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Rendering.Direct3D12.Interop;
@@ -11,8 +12,9 @@ namespace HyperPresentation.Rendering.Direct3D12.Interop;
 /// <param name="Priority">The priority, 0 for normal.</param>
 /// <param name="Flags">The queue flags.</param>
 /// <param name="NodeMask">The adapter node.</param>
+[DebuggerDisplay("{ToString(),nq}")]
 [StructLayout(LayoutKind.Sequential)]
-internal readonly record struct CommandQueueDescription(
+public readonly record struct CommandQueueDescription(
     uint Type,
     int Priority,
     uint Flags,

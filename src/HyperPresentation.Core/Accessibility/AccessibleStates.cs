@@ -73,4 +73,7 @@ public enum AccessibleStates
 
     /// <summary>The element cannot be changed but can be read and copied.</summary>
     ReadOnly = 1 << 20,
+
+    /// <summary>The element holds a secret, such as a password, which a screen reader does not read out.</summary>
+    Protected = 1 << 21,
 }

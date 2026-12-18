@@ -37,6 +37,13 @@ public readonly record struct MenuRow(string Text, string Shortcut, bool Checkab
     /// <summary>Gets the app-owned icon shown before the text when the row is not ticked, in place of <see cref="Glyph"/>.</summary>
     public IToolIcon? Icon { get; init; }
 
+    /// <summary>Gets the name of an icon in the window's icon sets shown before the text when the row is not ticked, or empty; <see cref="Glyph"/> shows when no set has it.</summary>
+    public string IconName
+    {
+        get => field ?? string.Empty;
+        init;
+    } = string.Empty;
+
     /// <summary>Gets a value indicating whether the row is one of a set of choices, ticked with a dot rather than a check.</summary>
     public bool IsRadio { get; init; }
 

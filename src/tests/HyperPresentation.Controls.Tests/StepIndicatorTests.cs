@@ -7,6 +7,7 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -95,6 +96,20 @@ public sealed class StepIndicatorTests
         await Assert.That(other).IsFalse();
     }
 
+    /// <summary>Checks every key there is, apart from the ones that move between steps, is left for others.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task EveryOtherKey_IsNotUsed()
+    {
+        var steps = new StepIndicator { Steps = Names, Current = 1 };
+        Key[] moving = [Key.Left, Key.Right, Key.Home, Key.End];
+
+        foreach (var key in Enum.GetValues<Key>().Except(moving))
+        {
+            await Assert.That(ElementStepIndicators.Key(steps, key)).IsFalse();
+        }
+    }
+
     /// <summary>Checks what a reader hears, and that a disabled indicator or one with no steps cannot be moved.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -119,7 +134,7 @@ public sealed class StepIndicatorTests
         await Assert.That(ElementStepIndicators.Key(new Label(), Key.Left)).IsFalse();
         await Assert.That(ElementStepIndicators.Hover(look, new Label(), 0)).IsFalse();
         await Assert.That(off.Current).IsEqualTo(1);
-        await Assert.That(new StepIndicator { Current = -1 }.Current).IsEqualTo(0);
+        await Assert.That(new StepIndicator { Current = AtRunTime.Value(-1) }.Current).IsEqualTo(0);
         await Assert.That(StepIndicatorPainter.StepAt(look, default, [], 1)).IsEqualTo(-1);
     }
 
@@ -152,7 +167,7 @@ public sealed class StepIndicatorTests
         var moves = Gen.Select(Gen.Bool, keys, Gen.Int[-1, MostSteps], static (click, key, step) => new StepMove(click, key, step));
         Gen.Select(Gen.Int[0, MostSteps], Gen.Int[0, MostSteps], Gen.Bool, moves.Array[0, MostSteps]).Sample(static (count, start, linear, plan) =>
         {
-            var names = Enumerable.Range(0, count).Select(static i => i.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            string[] names = [.. Enumerable.Range(0, count).Select(static i => i.ToString(System.Globalization.CultureInfo.InvariantCulture))];
             var steps = new StepIndicator { Steps = names, Current = start, IsLinear = linear };
             var signals = 0;
             using var watch = steps.CurrentChanged.SubscribeSafe(_ => signals++);

@@ -18,13 +18,14 @@ public static class ElementCanvasScrolling
 
     /// <summary>Updates the viewport and clamps both axes when the bounds or extent changes.</summary>
     /// <param name="canvas">The canvas.</param>
-    /// <param name="extent">The full content size.</param>
+    /// <param name="extent">The full content size; a side that is not a positive finite number counts as nothing.</param>
     /// <returns>Whether the state changed.</returns>
     public static bool Resize(Canvas canvas, ControlSize extent)
     {
         var width = Math.Max(0, canvas.Bounds.Width);
         var height = Math.Max(0, canvas.Bounds.Height);
         var bar = canvas.ScrollBarWidth;
+        extent = new(Length(extent.Width), Length(extent.Height));
         var across = extent.Width > width;
         var down = extent.Height > height - (across ? bar : 0);
         across |= extent.Width > width - (down ? bar : 0);
@@ -37,12 +38,12 @@ public static class ElementCanvasScrolling
 
     /// <summary>Moves both axes within the current extent.</summary>
     /// <param name="canvas">The canvas.</param>
-    /// <param name="x">The new horizontal offset.</param>
-    /// <param name="y">The new vertical offset.</param>
+    /// <param name="x">The new horizontal offset; not-a-number leaves it where it is.</param>
+    /// <param name="y">The new vertical offset; not-a-number leaves it where it is.</param>
     /// <returns>Whether the offset changed.</returns>
     public static bool MoveTo(Canvas canvas, double x, double y)
     {
-        if (!canvas.SetScrollState(Clamp(canvas.Scroll with { X = x, Y = y })))
+        if (!canvas.SetScrollState(Clamp(canvas.Scroll with { X = double.IsNaN(x) ? canvas.Scroll.X : x, Y = double.IsNaN(y) ? canvas.Scroll.Y : y })))
         {
             return false;
         }
@@ -107,6 +108,11 @@ public static class ElementCanvasScrolling
         DrawBar(pass, host, canvas, Orientation.Vertical);
         DrawBar(pass, host, canvas, Orientation.Horizontal);
     }
+
+    /// <summary>Makes a side of the content a length the scrolling can work with.</summary>
+    /// <param name="value">The side asked for.</param>
+    /// <returns>The side, or nothing when it is not a positive finite number.</returns>
+    private static double Length(double value) => double.IsFinite(value) && value > 0 ? value : 0;
 
     /// <summary>Clamps the origin to the available travel on each axis.</summary>
     /// <param name="state">The requested state.</param>

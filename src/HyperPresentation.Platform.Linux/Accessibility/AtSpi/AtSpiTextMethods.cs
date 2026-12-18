@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Text;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Platform.Linux.DBus;
 
@@ -69,7 +70,8 @@ public static class AtSpiTextMethods
     public static Dictionary<string, AtSpiMethod> Methods { get; } = new(StringComparer.Ordinal)
     {
         ["GetText"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyText(call, reader.ReadInt32(), reader.ReadInt32()),
-        ["SetCaretOffset"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyBool(call.Session.Tree.SetCaret(call.Node.Id, reader.ReadInt32())),
+        ["SetCaretOffset"] = static (in AtSpiCall call, ref DBusMessageReader reader) =>
+            call.ReplyBool(call.Session.Tree.SetCaret(call.Node.Id, AtSpiTextOffsets.ToIndex(ValueOf(call.Node), reader.ReadInt32()))),
         ["GetTextAtOffset"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyStretch(call, reader.ReadInt32(), FromBoundary(reader.ReadUInt32()), StretchKind.At),
         ["GetTextBeforeOffset"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyStretch(call, reader.ReadInt32(), FromBoundary(reader.ReadUInt32()), StretchKind.Before),
         ["GetTextAfterOffset"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyStretch(call, reader.ReadInt32(), FromBoundary(reader.ReadUInt32()), StretchKind.After),
@@ -93,19 +95,42 @@ public static class AtSpiTextMethods
     /// <summary>Gets the properties by name.</summary>
     public static Dictionary<string, AtSpiProperty> Properties { get; } = new(StringComparer.Ordinal)
     {
-        ["CharacterCount"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantInt32(call.Node.Text?.Value.Length ?? 0),
-        ["CaretOffset"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantInt32(call.Node.Text?.CaretOffset ?? -1),
+        ["CharacterCount"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantInt32(AtSpiTextOffsets.Count(ValueOf(call.Node))),
+        ["CaretOffset"] = static (in AtSpiCall call, ref DBusMessageWriter writer) =>
+            writer.WriteVariantInt32(AtSpiTextOffsets.ToOffset(ValueOf(call.Node), call.Node.Text?.CaretOffset ?? -1)),
     };
+
+    /// <summary>
+    /// Gets the text a reader reads through the Text interface: the element's own, else the words it is set to, which AT-SPI
+    /// has no other way to give for a drop-down list or a date.
+    /// </summary>
+    /// <param name="node">The element.</param>
+    /// <returns>The text, or <see langword="null"/>.</returns>
+    public static AccessibleText? TextOf(AccessibleNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        if (node.Text is { } text)
+        {
+            return text;
+        }
+
+        return node.Value is { IsRange: false, Text.Length: > 0 } value ? AccessibleText.Plain(value.Text) : null;
+    }
 
     /// <summary>Gets the text of the element.</summary>
     /// <param name="node">The element.</param>
     /// <returns>The text, or an empty string for an element without text.</returns>
-    public static string ValueOf(AccessibleNode node) => node.Text?.Value ?? string.Empty;
+    public static string ValueOf(AccessibleNode node) => TextOf(node)?.Value ?? string.Empty;
 
     /// <summary>Checks whether any text is selected.</summary>
     /// <param name="node">The element.</param>
     /// <returns>Whether a selection exists.</returns>
-    internal static bool HasSelection(AccessibleNode node) => node.Text is { SelectionStart: >= 0 } text && text.SelectionEnd > text.SelectionStart;
+    /// <exception cref="ArgumentNullException"><paramref name="node"/> is <see langword="null"/>.</exception>
+    public static bool HasSelection(AccessibleNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        return node.Text is { SelectionStart: >= 0 } text && text.SelectionEnd > text.SelectionStart;
+    }
 
     /// <summary>Maps an old style boundary type to a size of stretch.</summary>
     /// <param name="boundary">The boundary type.</param>
@@ -137,8 +162,9 @@ public static class AtSpiTextMethods
     private static void ReplyText(in AtSpiCall call, int start, int end)
     {
         var value = ValueOf(call.Node);
-        var from = Math.Clamp(start, 0, value.Length);
-        var to = end < 0 || end > value.Length ? value.Length : Math.Max(from, end);
+        var from = Math.Clamp(AtSpiTextOffsets.ToIndex(value, start), 0, value.Length);
+        var last = AtSpiTextOffsets.ToIndex(value, end);
+        var to = last < 0 || last > value.Length ? value.Length : Math.Max(from, last);
         call.ReplyString(value[from..to]);
     }
 
@@ -150,6 +176,7 @@ public static class AtSpiTextMethods
     private static void ReplyStretch(in AtSpiCall call, int offset, TextGranularity granularity, StretchKind kind)
     {
         var value = ValueOf(call.Node);
+        offset = AtSpiTextOffsets.ToIndex(value, offset);
         var span = kind switch
         {
             StretchKind.Before => TextBoundaries.Before(value, offset, granularity),
@@ -159,8 +186,8 @@ public static class AtSpiTextMethods
 
         using var writer = call.Request.CreateReplyWriter(StretchSignature);
         writer.WriteString(value[span.Start..span.End]);
-        writer.WriteInt32(span.Start);
-        writer.WriteInt32(span.End);
+        writer.WriteInt32(AtSpiTextOffsets.ToOffset(value, span.Start));
+        writer.WriteInt32(AtSpiTextOffsets.ToOffset(value, span.End));
         call.Request.Reply(writer.CreateMessage());
     }
 
@@ -170,7 +197,15 @@ public static class AtSpiTextMethods
     private static void ReplyCharacter(in AtSpiCall call, int offset)
     {
         var value = ValueOf(call.Node);
-        call.ReplyInt32(offset >= 0 && offset < value.Length ? value[offset] : 0);
+        var index = AtSpiTextOffsets.ToIndex(value, offset);
+        var character = 0;
+        if (index >= 0 && index < value.Length)
+        {
+            // Half a surrogate pair on its own is no character, so its code unit stands for it.
+            character = Rune.TryGetRuneAt(value, index, out var rune) ? rune.Value : value[index];
+        }
+
+        call.ReplyInt32(character);
     }
 
     /// <summary>
@@ -182,22 +217,36 @@ public static class AtSpiTextMethods
     /// <param name="offsets">How many offsets come before the coordinate type.</param>
     private static void ReplyExtentsAfterOffsets(in AtSpiCall call, ref DBusMessageReader reader, int offsets)
     {
-        for (var index = 0; index < offsets; index++)
+        var start = reader.ReadInt32();
+        var end = offsets == RangeOffsets ? reader.ReadInt32() : start + 1;
+        var coordinates = (AtSpiCoordinateType)reader.ReadUInt32();
+        var bounds = CaretExtents(call, start, end, coordinates) ?? AtSpiGeometry.Extents(call.Session.Tree, call.Node, coordinates);
+
+        // The Text interface returns the box as four numbers, not as the structure the Component interface returns.
+        using var writer = call.Request.CreateReplyWriter("iiii");
+        writer.WriteInt32(bounds.X);
+        writer.WriteInt32(bounds.Y);
+        writer.WriteInt32(bounds.Width);
+        writer.WriteInt32(bounds.Height);
+        call.Request.Reply(writer.CreateMessage());
+    }
+
+    /// <summary>Gets the caret's box when a request is for the character at the caret, which a magnifier follows.</summary>
+    /// <param name="call">The request.</param>
+    /// <param name="start">The first character asked about.</param>
+    /// <param name="end">The character after the last.</param>
+    /// <param name="coordinates">The coordinate type.</param>
+    /// <returns>The box, or <see langword="null"/> when the request is for other text.</returns>
+    private static AccessibleBounds? CaretExtents(in AtSpiCall call, int start, int end, AtSpiCoordinateType coordinates)
+    {
+        if (call.Node.Text is not { } text || start != AtSpiTextOffsets.ToOffset(text.Value, text.CaretOffset) || end - start > 1
+            || call.Session.Tree.CaretBoundsOf(call.Node.Id) is not { } caret)
         {
-            _ = reader.ReadInt32();
+            return null;
         }
 
-        var bounds = AtSpiGeometry.Extents(call.Session.Tree, call.Node, (AtSpiCoordinateType)reader.ReadUInt32());
-        var writer = call.Request.CreateReplyWriter("(iiii)");
-        try
-        {
-            AtSpiWire.WriteRectangle(ref writer, bounds.X, bounds.Y, bounds.Width, bounds.Height);
-            call.Request.Reply(writer.CreateMessage());
-        }
-        finally
-        {
-            writer.Dispose();
-        }
+        var origin = AtSpiGeometry.OriginOf(call.Session.Tree, call.Node, coordinates);
+        return new(caret.X - origin.X, caret.Y - origin.Y, caret.Width, caret.Height);
     }
 
     /// <summary>Replies with the selection.</summary>
@@ -212,8 +261,8 @@ public static class AtSpiTextMethods
         }
 
         using var writer = call.Request.CreateReplyWriter("ii");
-        writer.WriteInt32(text.SelectionStart);
-        writer.WriteInt32(text.SelectionEnd);
+        writer.WriteInt32(AtSpiTextOffsets.ToOffset(text.Value, text.SelectionStart));
+        writer.WriteInt32(AtSpiTextOffsets.ToOffset(text.Value, text.SelectionEnd));
         call.Request.Reply(writer.CreateMessage());
     }
 
@@ -227,7 +276,7 @@ public static class AtSpiTextMethods
         {
             AtSpiWire.WriteStringMap(ref writer, new Dictionary<string, string>(StringComparer.Ordinal));
             writer.WriteInt32(0);
-            writer.WriteInt32(Math.Max(ValueOf(call.Node).Length, Math.Max(offset, 0)));
+            writer.WriteInt32(Math.Max(AtSpiTextOffsets.Count(ValueOf(call.Node)), Math.Max(offset, 0)));
             call.Request.Reply(writer.CreateMessage());
         }
         finally

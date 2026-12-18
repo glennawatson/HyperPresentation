@@ -34,11 +34,32 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>The window's mounted canvas trees.</summary>
     private readonly CanvasAccessibility _canvases = new();
 
+    /// <summary>The identifiers of the parts of elements that expose them, made when a reader asks for the tree.</summary>
+    private readonly AccessibleParts _parts = new();
+
     /// <summary>Signals what changed.</summary>
     private readonly Signal<AccessibleChange> _changes = new();
 
     /// <summary>The host.</summary>
     private readonly ElementHost _host;
+
+    /// <summary>What readers have been told and what has changed since.</summary>
+    private readonly AccessibleTracker _tracker = new();
+
+    /// <summary>The words in status bars and information bars.</summary>
+    private readonly AccessibleLiveRegions _live = new();
+
+    /// <summary>The window element's number.</summary>
+    private readonly int _windowId;
+
+    /// <summary>The dialog, popup and toast last seen over the window.</summary>
+    private OverlaySet _toldOverlays;
+
+    /// <summary>The window's states when last told.</summary>
+    private AccessibleStates _toldWindowStates;
+
+    /// <summary>The window's title when last told.</summary>
+    private string _toldTitle;
 
     /// <summary>The last identifier allocated across the window and every mounted tree.</summary>
     private int _lastId;
@@ -48,6 +69,9 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
 
     /// <summary>The element the keyboard was on when last told.</summary>
     private IElement? _told;
+
+    /// <summary>The element whose tooltip the reader has been told.</summary>
+    private IElement? _toldTip;
 
     /// <summary>The focused descendant last reported for a mounted canvas.</summary>
     private int _toldCanvasFocus = -1;
@@ -63,10 +87,14 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     private ElementAccessibility(ElementHost host)
     {
         _host = host;
-        RootId = IdOf(host.Content);
+        RootId = NextId();
+        _windowId = NextId();
+        _toldTitle = host.Title;
+        _toldWindowStates = AccessibleShell.WindowStates(host) & ~AccessibleStates.Active;
+        _ = IdOf(host.Content);
     }
 
-    /// <inheritdoc/>
+    /// <summary>Gets the application element's number. Its only child is the window, whose children are the elements.</summary>
     public int RootId { get; }
 
     /// <inheritdoc/>
@@ -97,6 +125,11 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             tree.AttachBranch(popup, false);
         }
 
+        if (host.HoverCard is { } card)
+        {
+            tree.AttachBranch(card, false);
+        }
+
         return tree;
     }
 
@@ -112,8 +145,10 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         MenuItem => AccessibleRole.MenuItem,
         TabView => AccessibleRole.TabList,
         TabPage => AccessibleRole.TabItem,
-        Group => AccessibleRole.Group,
-        IPanel => AccessibleRole.Panel,
+        Group or ColorEditor or MediaPlayer => AccessibleRole.Group,
+        StatusBar => AccessibleRole.StatusBar,
+        MediaBar => AccessibleRole.ToolBar,
+        IPanel => ElementKinds.Role(element) ?? AccessibleRole.Panel,
         Label { Kind: Painting.LabelKind.Heading or Painting.LabelKind.Title } => AccessibleRole.Heading,
         Label => AccessibleRole.Label,
         Button => AccessibleRole.Button,
@@ -125,33 +160,57 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <inheritdoc/>
     public AccessibleNode? Get(int id)
     {
-        if (_canvases.TryAddress(id, out var address))
+        if (id == RootId)
         {
-            return _canvases.Get(address);
+            return AccessibleShell.Application(_host, RootId, _windowId);
         }
 
-        return ElementOf(id) is { } element ? NodeOf(element) : null;
+        if (id == _windowId)
+        {
+            return Remembered(AccessibleShell.Window(_host, _windowId, RootId, WindowChildren()));
+        }
+
+        if (_canvases.TryAddress(id, out var address))
+        {
+            return AccessibleShell.OnScreen(_host, _canvases.Get(address));
+        }
+
+        if (_parts.TryAddress(id, out var part))
+        {
+            return Remembered(AccessibleShell.OnScreen(_host, PartNode(id, part))!);
+        }
+
+        return ElementOf(id) is { } element ? Remembered(AccessibleShell.OnScreen(_host, NodeOf(element))!) : null;
     }
+
+    /// <summary>Sets the number of a slider, spin box or other element whose value is a range.</summary>
+    /// <param name="id">The element's number.</param>
+    /// <param name="value">The new number.</param>
+    /// <returns>Whether the value was set.</returns>
+    public bool SetValue(int id, double value) => _canvases.TryAddress(id, out var address)
+        ? ElementInput.IsUsable(address.Mount.Canvas) && address.Mount.Tree.SetValue(address.Id, value)
+        : ElementOf(id) is { } element && AccessibleValues.Set(element, value);
 
     /// <inheritdoc/>
     public int HitTest(int x, int y)
     {
-        var hit = _host.IsMenuOpen ? ElementMenus.Hit(_host, x, y) : TabHeaderAt(ElementInput.HitTest(_host, x, y), x);
-        if (hit is Canvas canvas && _canvases.Hit(canvas, x, y) is >= 0 and var id)
+        var origin = _host.Platform?.ScreenOrigin ?? default;
+        var hit = HitWithin(x - origin.X, y - origin.Y);
+        if (hit >= 0)
         {
-            return id;
+            return hit;
         }
 
-        return hit is null ? -1 : IdOf(hit);
+        return AccessibleShell.Covers(AccessibleShell.Window(_host, _windowId, RootId, []).Bounds, x, y) ? _windowId : -1;
     }
 
     /// <inheritdoc/>
     public bool DoAction(int id, int action) => _canvases.TryAddress(id, out var address)
         ? ElementInput.IsUsable(address.Mount.Canvas) && address.Mount.Tree.DoAction(address.Id, action)
-        : DoControlAction(ElementOf(id), action);
+        : DoOwnedAction(id, action);
 
     /// <inheritdoc/>
-    public bool Focus(int id) => _canvases.TryAddress(id, out var address) ? FocusCanvas(address) : FocusControl(ElementOf(id));
+    public bool Focus(int id) => _canvases.TryAddress(id, out var address) ? FocusCanvas(address) : FocusOwned(id);
 
     /// <inheritdoc/>
     public bool SetCaret(int id, int offset)
@@ -170,33 +229,62 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         return true;
     }
 
+    /// <inheritdoc/>
+    public AccessibleBounds? CaretBoundsOf(int id)
+    {
+        if (ElementOf(id) is not TextField field)
+        {
+            return null;
+        }
+
+        var caret = ElementInputMethod.CaretBoundsOf(_host.Look, field);
+        var origin = _host.Platform?.ScreenOrigin ?? default;
+        return new(
+            (int)Math.Round(caret.X) + origin.X,
+            (int)Math.Round(caret.Y) + origin.Y,
+            Math.Max(1, (int)Math.Round(caret.Width)),
+            (int)Math.Round(caret.Height));
+    }
+
     /// <summary>Tells screen readers what changed since the last call. The host's painter calls it after each frame.</summary>
     public void Sync()
     {
+        // The window becomes active before the keyboard's place is told: a reader ignores what a window in the background says.
+        var activated = SyncWindow();
         var focused = FocusElement;
-        var canvasFocus = focused is Canvas canvas ? _canvases.FocusOf(canvas) : -1;
-        if (focused != _told || canvasFocus != _toldCanvasFocus)
+        var inner = SubFocusOf(focused);
+        var moved = activated || focused != _told || inner != _toldCanvasFocus;
+        if (!moved)
         {
-            ReportFocus(focused, canvasFocus);
-            return;
+            TouchChangedFocus(focused, inner);
         }
 
-        if (focused is null || canvasFocus >= 0)
+        SyncOverlays();
+        foreach (var id in _tracker.TakeTouched())
         {
-            return;
+            SyncNode(id, true);
         }
 
-        var states = StatesOf(focused);
-        var value = ValueOf(focused);
-        if (states == _toldStates && Equals(value, _toldValue))
+        _live.Announce(this);
+        AnnounceToolTip();
+        if (moved)
         {
-            return;
+            ReportFocus(focused, inner);
+        }
+    }
+
+    /// <summary>Marks an element whose properties changed, to be compared at the next frame.</summary>
+    /// <param name="element">The element.</param>
+    public void Touch(IElement element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        TouchKnown(element);
+        if (element.Parent is { } parent)
+        {
+            TouchKnown(parent);
         }
 
-        var kind = states != _toldStates ? AccessibleChangeKind.States : AccessibleChangeKind.Text;
-        Remember(focused);
-        var current = NodeOf(focused);
-        _changes.OnNext(new(kind, current.Id, null, current));
+        _live.Touch(element);
     }
 
     /// <inheritdoc/>
@@ -213,6 +301,9 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         }
 
         _canvases.Dispose();
+        _parts.Clear();
+        _tracker.Clear();
+        _live.Clear();
         lock (_idGate)
         {
             _ids.Clear();
@@ -233,6 +324,8 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         {
             _canvases.Set(canvas, content, announce, this);
         }
+
+        _live.Attach(element);
 
         if (element is not IPanel panel)
         {
@@ -340,7 +433,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Has screen readers speak words that appear without the keyboard moving, such as a toast.</summary>
     /// <param name="message">The words.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public void Announce(string message) => _changes.OnNext(new(AccessibleChangeKind.Announcement, RootId, null, null) { Message = message });
+    public void Announce(string message) => _changes.OnNext(new(AccessibleChangeKind.Announcement, _windowId, null, null) { Message = message });
 
     /// <summary>Gets an element's heading level: one for a title, two for a heading, none for anything else.</summary>
     /// <param name="element">The element.</param>
@@ -374,7 +467,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         Group group => group.Title,
         Dialog dialog => dialog.Title,
         MenuItem item => item.Access.Shown,
-        TabView tabs => tabs.SelectedPage?.Header ?? tabs.Name,
+        TabView tabs => tabs.SelectedPage?.Header ?? tabs.ToolTip,
         TabPage page => page.Header,
         Label label => label.Text,
         Button button => string.IsNullOrEmpty(button.Text) ? button.ToolTip : button.Text,
@@ -382,14 +475,25 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         RadioButton radio => radio.Text,
         TextField field => FieldName(field),
         ComboBox combo => LabelBefore(combo) ?? combo.SelectedText,
-        ListView list => list.SelectedIndex >= 0 ? list.Items[list.SelectedIndex] : list.Name,
-        _ => Said(ElementKinds.NameOf(element)) ?? LabelBefore(element) ?? element.Name,
+        ListView list => LabelBefore(list) ?? list.ToolTip,
+        _ => KindNameOf(element),
     };
 
-    /// <summary>Gets the name of a text field: its hint, else the label before it, else its name.</summary>
+    /// <summary>
+    /// Gets the name of any other element. One that is set to something is named by the label before it, so its choice is not said
+    /// twice. An element with no words of its own takes its tooltip, else it has no name: the name a layout gives an element is for code.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The name.</returns>
+    private static string KindNameOf(IElement element) =>
+        AccessibleValues.Of(element) is not null && LabelBefore(element) is { } label
+            ? label
+            : Said(ElementKinds.NameOf(element)) ?? LabelBefore(element) ?? element.ToolTip;
+
+    /// <summary>Gets the name of a text field: its hint, else the label before it, else its tooltip.</summary>
     /// <param name="field">The text field.</param>
     /// <returns>The name.</returns>
-    private static string FieldName(TextField field) => field.Placeholder.Length > 0 ? field.Placeholder : LabelBefore(field) ?? field.Name;
+    private static string FieldName(TextField field) => field.Placeholder.Length > 0 ? field.Placeholder : LabelBefore(field) ?? field.ToolTip;
 
     /// <summary>
     /// Gets the text of the label just before a control in its panel, which names a control with no name of its own as a form's label
@@ -427,7 +531,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <returns>The text, level or choice, or <see langword="null"/>.</returns>
     private static object? ValueOf(IElement element) => element switch
     {
-        TextField field => field.Text,
+        TextField field => field.Composed.IsComposing ? field.Composed.Text : field.Text,
         Slider slider => slider.Value,
         ProgressBar progress => progress.Value,
         ComboBox combo => combo.SelectedIndex,
@@ -436,13 +540,22 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         _ => ElementKinds.ValueOf(element),
     };
 
+    /// <summary>Gets a text field's text for a screen reader, with any composed text in it; a password's is dots.</summary>
+    /// <param name="shown">What the field shows.</param>
+    /// <returns>The text, cursor and selection.</returns>
+    private static AccessibleText TextOf(ComposedText shown) =>
+        new(shown.Text, shown.Caret, shown.SelectionStart, shown.SelectionStart + shown.SelectionLength);
+
     /// <summary>Gets the actions an element offers.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The actions' names.</returns>
     private static string[] ActionsOf(IElement element) => element switch
     {
+        CheckBox or MenuItem { IsCheckable: true, HasSubmenu: false } => ActionSets.Toggle,
+
+        // UI Automation says a submenu is there, open or shut, only for an item that offers to expand.
+        MenuItem { HasSubmenu: true, Parent: not MenuBar } => ActionSets.ExpandOrClick,
         Button or MenuItem { IsHeading: false, IsSeparator: false } => ActionSets.Click,
-        CheckBox => ActionSets.Toggle,
         RadioButton or TabPage => ActionSets.Select,
         _ => ElementKinds.Actions(element) ?? ActionSets.None,
     };
@@ -454,6 +567,19 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     {
         action();
         return true;
+    }
+
+    /// <summary>Gets the actions a part offers.</summary>
+    /// <param name="part">The part.</param>
+    /// <returns>Opening or closing first for one that holds others, then choosing it.</returns>
+    private static string[] PartActionsOf(in AccessiblePart part)
+    {
+        if ((part.States & AccessibleStates.Expandable) != 0)
+        {
+            return (part.States & AccessibleStates.Expanded) != 0 ? ActionSets.CollapseOrClick : ActionSets.ExpandOrClick;
+        }
+
+        return part.IsCheckable ? ActionSets.Toggle : ActionSets.Click;
     }
 
     /// <summary>Gets a radio button's place among the options of its set, which readers speak as "2 of 3".</summary>
@@ -490,6 +616,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         CheckBox { IsIndeterminate: true } => AccessibleStates.Indeterminate,
         CheckBox { IsChecked: true } or RadioButton { IsChecked: true } or MenuItem { IsChecked: true } => AccessibleStates.Checked,
         TextField { Kind: TextFieldKind.MultiLine } => AccessibleStates.Editable | AccessibleStates.MultiLine,
+        TextField { Kind: TextFieldKind.Password } => AccessibleStates.Editable | AccessibleStates.Protected,
         TextField => AccessibleStates.Editable,
         Slider or ProgressBar => AccessibleStates.Horizontal,
         ComboBox => AccessibleStates.Expandable,
@@ -501,6 +628,40 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <param name="element">The element.</param>
     /// <returns>Whether a screen reader can focus it.</returns>
     private static bool IsFocusable(IElement element) => ElementInput.IsFocusable(element) || (element is TabPage { Parent: TabView } && ElementInput.IsUsable(element));
+
+    /// <summary>Runs the default action of a part of an element, or of an ordinary control.</summary>
+    /// <param name="id">The part's or control's identifier.</param>
+    /// <param name="action">The action index.</param>
+    /// <returns>Whether it took the action.</returns>
+    private bool DoOwnedAction(int id, int action) => _parts.TryAddress(id, out var part)
+        ? DoPartAction(part, action)
+        : DoControlAction(ElementOf(id), action);
+
+    /// <summary>Runs an action of a part: opening or closing it, else choosing it.</summary>
+    /// <param name="address">The element and place.</param>
+    /// <param name="action">The action index.</param>
+    /// <returns>Whether it took the action.</returns>
+    private bool DoPartAction(in PartAddress address, int action)
+    {
+        var owner = address.Owner;
+        var actions = PartActionsOf(owner.DescribePart(_host.Look, address.Index));
+        if ((uint)action >= (uint)actions.Length || !ElementInput.IsUsable(owner))
+        {
+            return false;
+        }
+
+        var expand = actions[action] == AccessibleActions.Expand;
+        return expand || actions[action] == AccessibleActions.Collapse
+            ? owner.ExpandPart(address.Index, expand)
+            : owner.ChoosePart(_host, address.Index);
+    }
+
+    /// <summary>Gives the keyboard to a part of an element, or to an ordinary control.</summary>
+    /// <param name="id">The part's or control's identifier.</param>
+    /// <returns>Whether it took focus.</returns>
+    private bool FocusOwned(int id) => _parts.TryAddress(id, out var part)
+        ? FocusControl(part.Owner) && part.Owner.FocusPart(part.Index)
+        : FocusControl(ElementOf(id));
 
     /// <summary>Runs the default action of an ordinary control.</summary>
     /// <param name="element">The control, if it still exists.</param>
@@ -515,14 +676,25 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
 
         return element switch
         {
+            Button button when ElementToasts.IsAction(_host, button) => PressToast(button),
             Button button => Act(button.Click),
             MenuItem item => ActivateMenuItem(item),
             ToolButton tool => Act(tool.Click),
             TabPage page => ChooseTab(page),
             CheckBox check => Act(check.Toggle),
             RadioButton radio => Act(radio.Choose),
+            TileView { IsMultiSelect: true } tiles => Act(tiles.ToggleCurrent),
             _ => false,
         };
+    }
+
+    /// <summary>Presses the shown toast's action, which takes the toast down.</summary>
+    /// <param name="action">The action's button.</param>
+    /// <returns><see langword="true"/>.</returns>
+    private bool PressToast(Button action)
+    {
+        ElementToasts.Press(_host, action);
+        return true;
     }
 
     /// <summary>Gives the keyboard to a control or the tab strip holding its header.</summary>
@@ -616,6 +788,40 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <returns>Whether it is showing.</returns>
     private bool IsShowing(IElement element) => element.IsVisible && (element is not TabPage { Parent: TabView } || BoundsOf(element).Width > 0);
 
+    /// <summary>Speaks a tooltip as it appears under the pointer, once for each time it is shown.</summary>
+    private void AnnounceToolTip()
+    {
+        if (!_host.ToolTipShown || _host.Hovered is not { ToolTip.Length: > 0 } tipped)
+        {
+            _toldTip = null;
+            return;
+        }
+
+        if (tipped == _toldTip)
+        {
+            return;
+        }
+
+        _toldTip = tipped;
+        Announce(tipped.ToolTip);
+    }
+
+    /// <summary>Gets whether a menu item's submenu is open.</summary>
+    /// <param name="item">The item.</param>
+    /// <returns>Whether it is open.</returns>
+    private bool IsOpenSubmenu(MenuItem item)
+    {
+        for (var i = 0; i < _host.Menus.Count; i++)
+        {
+            if (_host.Menus[i].Source == item)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Gets the expanded or selected state of the corresponding control.</summary>
     /// <param name="element">The element.</param>
     /// <returns>Any additional state.</returns>
@@ -623,6 +829,13 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     {
         ComboBox when _host.OpenList == element => AccessibleStates.Expanded,
         TabPage { Parent: TabView tabs } page when page == tabs.SelectedPage => AccessibleStates.Selected,
+        CalendarView { Range: { } span } calendar when span.Contains(calendar.Current) => AccessibleStates.Selected,
+
+        // UI Automation reads a radio button's mark from its selection.
+        RadioButton { IsChecked: true } => AccessibleStates.Selected,
+        MenuItem { HasSubmenu: true, Parent: not MenuBar } item => IsOpenSubmenu(item)
+            ? AccessibleStates.Expandable | AccessibleStates.Expanded
+            : AccessibleStates.Expandable,
         _ => AccessibleStates.None,
     };
 
@@ -649,11 +862,14 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <param name="element">The detached control.</param>
     private void ForgetId(IElement element)
     {
+        _parts.Forget(element);
+        _live.Forget(element);
         lock (_idGate)
         {
             if (_ids.Remove(element, out var id))
             {
                 _ = _elements.Remove(id);
+                _tracker.Forget(id);
             }
         }
 
@@ -667,10 +883,20 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         Remember(null);
     }
 
-    /// <summary>Gets focus within a canvas or the identifier of the focused control itself.</summary>
+    /// <summary>Gets focus within a canvas or an element with parts, or the identifier of the focused control itself.</summary>
     /// <param name="focused">The focused host element.</param>
     /// <returns>The window-wide identifier.</returns>
-    private int FocusId(IElement focused) => focused is Canvas canvas && _canvases.FocusOf(canvas) is >= 0 and var id ? id : IdOf(focused);
+    private int FocusId(IElement focused) => SubFocusOf(focused) is >= 0 and var id ? id : IdOf(focused);
+
+    /// <summary>Gets the node inside an element that has the keyboard: a canvas's mounted node or the part of an element with parts.</summary>
+    /// <param name="focused">The focused host element, if any.</param>
+    /// <returns>The window-wide identifier, or -1 when the keyboard is on the element itself.</returns>
+    private int SubFocusOf(IElement? focused) => focused switch
+    {
+        Canvas canvas => _canvases.FocusOf(canvas),
+        IAccessibleParts parts => _parts.IdOf(this, parts, parts.FocusedPart),
+        _ => -1,
+    };
 
     /// <summary>Checks membership after a popup or other branch with a placement parent has closed.</summary>
     /// <param name="element">The element to mount.</param>
@@ -678,7 +904,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     private bool IsAttached(IElement element)
     {
         var at = element;
-        while (at != _host.Content && at != _host.Dialog && at != _host.Popup)
+        while (at != _host.Content && at != _host.Dialog && at != _host.Popup && at != _host.HoverCard)
         {
             if (at.Parent is not IPanel panel || !Panels.ContainsChild(panel, at))
             {
@@ -693,18 +919,19 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
 
     /// <summary>Reports a focus change to an ordinary control or a mounted node.</summary>
     /// <param name="focused">The host element with focus.</param>
-    /// <param name="canvasFocus">The mounted node with focus, or -1.</param>
-    private void ReportFocus(IElement? focused, int canvasFocus)
+    /// <param name="innerFocus">The mounted node or part with focus, or -1.</param>
+    private void ReportFocus(IElement? focused, int innerFocus)
     {
         _told = focused;
-        _toldCanvasFocus = canvasFocus;
+        _toldCanvasFocus = innerFocus;
         Remember(focused);
         if (focused is null)
         {
             return;
         }
 
-        var node = Get(canvasFocus) ?? NodeOf(focused);
+        // Asked for as a reader would, so that later frames are compared with what it was told here.
+        var node = Get(innerFocus) ?? Get(IdOf(focused))!;
         _changes.OnNext(new(AccessibleChangeKind.Focus, node.Id, null, node));
     }
 
@@ -715,12 +942,15 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     {
         var bounds = BoundsOf(element);
         var set = SetOf(element);
+        var name = NameOf(element);
+        var description = ElementMediaBars.DescriptionOf(element) ?? ElementMediaPlayers.DescriptionOf(element)
+            ?? (element is TextField { Error.Length: > 0 } invalid ? invalid.Error : element.ToolTip);
         return new(
             IdOf(element),
-            element.Parent is { } parent ? IdOf(parent) : -1,
+            ParentIdOf(element),
             RoleOf(element),
-            NameOf(element),
-            element is TextField { Error.Length: > 0 } invalid ? invalid.Error : element.ToolTip,
+            name,
+            string.Equals(name, description, StringComparison.Ordinal) ? string.Empty : description,
             StatesOf(element),
             new((int)Math.Round(bounds.X), (int)Math.Round(bounds.Y), (int)Math.Round(bounds.Width), (int)Math.Round(bounds.Height)),
             ChildrenOf(element),
@@ -729,8 +959,8 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             set.Size,
             string.Empty,
             ActionsOf(element),
-            element is TextField field ? new(field.Shown, field.Caret, field.SelectionStart, field.SelectionStart + field.SelectionLength) : null,
-            0);
+            element is TextField field ? TextOf(field.Composed) : null,
+            0) { Value = AccessibleValues.Of(element) };
     }
 
     /// <summary>Gets an element's visible box, using header bounds for tab pages.</summary>
@@ -752,8 +982,42 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         Canvas canvas => _canvases.RootOf(canvas) is >= 0 and var root ? [root] : [],
         DatePicker picker => _host.Popup == picker.Picker ? [IdOf(picker.Picker)] : [],
         TextField { Suggestions.Count: > 0 } field => _host.Popup == field.SuggestionList ? [IdOf(field.SuggestionList)] : [],
+        IAccessibleParts parts => _parts.IdsOf(this, parts),
         _ => null,
     };
+
+    /// <summary>Describes a part of an element for a reader.</summary>
+    /// <param name="id">The part's identifier.</param>
+    /// <param name="address">The element and place.</param>
+    /// <returns>The node.</returns>
+    private AccessibleNode PartNode(int id, in PartAddress address)
+    {
+        var owner = address.Owner;
+        var part = owner.DescribePart(_host.Look, address.Index);
+        var usable = ElementInput.IsUsable(owner) && !part.IsDisabled;
+        var states = usable ? AccessibleStates.Enabled | AccessibleStates.Focusable | AccessibleStates.Selectable : AccessibleStates.None;
+        states |= owner.IsVisible ? AccessibleStates.Showing : AccessibleStates.None;
+        states |= part.IsSelected ? AccessibleStates.Selected : AccessibleStates.None;
+        states |= part.States;
+        states |= FocusElement == owner && owner.FocusedPart == address.Index ? AccessibleStates.Focused : AccessibleStates.None;
+        var bounds = part.Bounds;
+        return new(
+            id,
+            IdOf(owner),
+            owner.PartRole,
+            part.Name,
+            part.Description,
+            states,
+            new((int)Math.Round(bounds.X), (int)Math.Round(bounds.Y), (int)Math.Round(bounds.Width), (int)Math.Round(bounds.Height)),
+            [],
+            0,
+            address.Index + 1,
+            owner.PartCount,
+            string.Empty,
+            usable ? PartActionsOf(part) : ActionSets.None,
+            null,
+            0);
+    }
 
     /// <summary>Gets the ids of a panel's shown children.</summary>
     /// <param name="element">The element.</param>
@@ -784,11 +1048,6 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             }
         }
 
-        if (element == _host.Content && _host.Dialog is { } dialog)
-        {
-            ids.Add(IdOf(dialog));
-        }
-
         return [.. ids];
     }
 
@@ -796,4 +1055,194 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <param name="panel">The panel.</param>
     /// <returns>The Back row, or null.</returns>
     private MenuItem? BackFor(IPanel panel) => _host.IsMenuOpen && _host.Menus[^1].Source == panel ? _host.Menus[^1].Back : null;
+
+    /// <summary>Gets the element at a point of the window's own coordinates.</summary>
+    /// <param name="x">The horizontal place.</param>
+    /// <param name="y">The vertical place.</param>
+    /// <returns>The element's number, or -1.</returns>
+    private int HitWithin(int x, int y)
+    {
+        var hit = _host.IsMenuOpen ? ElementMenus.Hit(_host, x, y) : TabHeaderAt(ElementInput.HitTest(_host, x, y), x);
+        if (hit is Canvas canvas && _canvases.Hit(canvas, x, y) is >= 0 and var id)
+        {
+            return id;
+        }
+
+        if (hit is IAccessibleParts parts && parts.PartAt(_host.Look, x, y) is >= 0 and var part)
+        {
+            return _parts.IdOf(this, parts, part);
+        }
+
+        return hit is null ? -1 : IdOf(hit);
+    }
+
+    /// <summary>Tells readers that the window gained or lost the keyboard, or was renamed.</summary>
+    /// <returns><see langword="true"/> when the window has just become the active one.</returns>
+    private bool SyncWindow()
+    {
+        var states = AccessibleShell.WindowStates(_host);
+        var title = _host.Title;
+        var renamed = !string.Equals(title, _toldTitle, StringComparison.Ordinal);
+        if (states == _toldWindowStates && !renamed)
+        {
+            return false;
+        }
+
+        var after = AccessibleShell.Window(_host, _windowId, RootId, []);
+        var before = after with { States = _toldWindowStates, Name = _toldTitle };
+        var activated = (states & ~_toldWindowStates & AccessibleStates.Active) != 0;
+        _toldWindowStates = states;
+        _toldTitle = title;
+        if (renamed)
+        {
+            _changes.OnNext(new(AccessibleChangeKind.Name, _windowId, before, after));
+        }
+
+        if (before.States != states)
+        {
+            _changes.OnNext(new(AccessibleChangeKind.States, _windowId, before, after));
+        }
+
+        return activated;
+    }
+
+    /// <summary>Gets the numbers of the window's children: its contents and then what lies over them.</summary>
+    /// <returns>The numbers.</returns>
+    private int[] WindowChildren()
+    {
+        var elements = new List<IElement> { _host.Content };
+        AccessibleOverlays.AddTo(_host, elements);
+        var ids = new int[elements.Count];
+        for (var i = 0; i < ids.Length; i++)
+        {
+            ids[i] = IdOf(elements[i]);
+        }
+
+        return ids;
+    }
+
+    /// <summary>Gets the number of an element's parent: its panel, or the window for the contents and for overlays.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The number.</returns>
+    private int ParentIdOf(IElement element) =>
+        element.Parent is { } parent && element != _host.Content && !AccessibleOverlays.IsOverlay(_host, element) ? IdOf(parent) : _windowId;
+
+    /// <summary>Records a node a reader is being given, so a later frame can tell how it differs.</summary>
+    /// <param name="node">The node.</param>
+    /// <returns>The same node.</returns>
+    private AccessibleNode Remembered(AccessibleNode node)
+    {
+        _tracker.Record(node);
+        return node;
+    }
+
+    /// <summary>
+    /// Marks the element the keyboard is on when its state or value differs without it having said so, as when the host opens
+    /// its drop-down list.
+    /// </summary>
+    /// <param name="focused">The element.</param>
+    /// <param name="inner">The focused descendant of a mounted canvas, which tells its own changes.</param>
+    private void TouchChangedFocus(IElement? focused, int inner)
+    {
+        if (focused is null || (focused is Canvas && inner >= 0) || (StatesOf(focused) == _toldStates && Equals(ValueOf(focused), _toldValue)))
+        {
+            return;
+        }
+
+        Remember(focused);
+        _tracker.Touch(IdOf(focused));
+    }
+
+    /// <summary>Marks an element to be compared, when it has a number.</summary>
+    /// <param name="element">The element.</param>
+    private void TouchKnown(IElement element)
+    {
+        int id;
+        lock (_idGate)
+        {
+            if (!_ids.TryGetValue(element, out id))
+            {
+                return;
+            }
+        }
+
+        _tracker.Touch(id);
+    }
+
+    /// <summary>Marks the window when something opened or closed over it, which changes its children.</summary>
+    private void SyncOverlays()
+    {
+        var overlays = new OverlaySet(_host.Dialog, _host.Popup, _host.HoverCard, _host.Toast, _host.Menus.Count);
+        if (overlays == _toldOverlays)
+        {
+            return;
+        }
+
+        _toldOverlays = overlays;
+        _tracker.Touch(_windowId);
+    }
+
+    /// <summary>Tells readers how a node differs from what they were told, and which children came and went.</summary>
+    /// <param name="id">The node's number.</param>
+    /// <param name="withChildren">Whether the node's parts are compared too.</param>
+    private void SyncNode(int id, bool withChildren)
+    {
+        if (_tracker.Told(id) is not { } before || Get(id) is not { } after)
+        {
+            return;
+        }
+
+        var differed = AccessibleDifferences.Compare(before, after, _changes);
+        var children = before.Children.AsSpan().SequenceEqual(after.Children);
+        if (!children)
+        {
+            SyncChildren(before, after);
+        }
+
+        if (!withChildren || (!differed && children))
+        {
+            return;
+        }
+
+        // A choice moving within a list changes its rows, which are not elements and so are never marked themselves.
+        foreach (var child in after.Children)
+        {
+            SyncNode(child, false);
+        }
+    }
+
+    /// <summary>Tells readers which children left a node and which joined it.</summary>
+    /// <param name="before">What they were told.</param>
+    /// <param name="after">What is so now.</param>
+    private void SyncChildren(AccessibleNode before, AccessibleNode after)
+    {
+        foreach (var child in before.Children)
+        {
+            if (Array.IndexOf(after.Children, child) >= 0)
+            {
+                continue;
+            }
+
+            var gone = _tracker.Told(child) ?? (before with { Id = child, ParentId = before.Id });
+            _changes.OnNext(new(AccessibleChangeKind.Removed, child, gone, null));
+        }
+
+        foreach (var child in after.Children)
+        {
+            if (Array.IndexOf(before.Children, child) >= 0 || Get(child) is not { } joined)
+            {
+                continue;
+            }
+
+            _changes.OnNext(new(AccessibleChangeKind.Added, child, null, joined));
+        }
+    }
+
+    /// <summary>What lies over the window.</summary>
+    /// <param name="Dialog">The open dialog.</param>
+    /// <param name="Popup">The open popup.</param>
+    /// <param name="HoverCard">The card that takes no input.</param>
+    /// <param name="Toast">The toast.</param>
+    /// <param name="Menus">How many menus are open.</param>
+    private readonly record struct OverlaySet(Dialog? Dialog, IElement? Popup, Popover? HoverCard, object? Toast, int Menus);
 }

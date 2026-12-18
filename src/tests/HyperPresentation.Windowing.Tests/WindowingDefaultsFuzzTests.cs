@@ -67,6 +67,15 @@ public sealed class WindowingDefaultsFuzzTests
 
         /// <summary>Asking to close.</summary>
         Close = 9,
+
+        /// <summary>Placing the input method's window.</summary>
+        TextArea = 10,
+
+        /// <summary>Files and pictures on the clipboard.</summary>
+        Clipboard = 11,
+
+        /// <summary>Dragging files out.</summary>
+        Drag = 12,
     }
 
     /// <summary>A member of a frame pass that a pass may not support.</summary>
@@ -313,13 +322,20 @@ public sealed class WindowingDefaultsFuzzTests
 
             case WindowMember.Frame:
             {
-                return !window.IsMaximized && window.HasSystemFrame;
+                return !window.IsMaximized && !window.IsFullScreen && !window.IsActive && window.HasSystemFrame && window.SystemMonitor is null;
             }
 
             case WindowMember.Drops:
             {
-                using var drops = window.FileDrops.SubscribeSafe(static _ => { }, static _ => { });
-                return drops is not null;
+                using var files = window.FileDrops.SubscribeSafe(static _ => { }, static _ => { });
+                using var drops = window.Drops.SubscribeSafe(static _ => { }, static _ => { });
+                using var compositions = window.Compositions.SubscribeSafe(static _ => { }, static _ => { });
+                return files is not null && drops is not null && compositions is not null;
+            }
+
+            case >= WindowMember.TextArea:
+            {
+                return CannotExchange(window, member);
             }
 
             case WindowMember.Raise:
@@ -362,6 +378,33 @@ public sealed class WindowingDefaultsFuzzTests
             {
                 window.AskToClose();
                 return true;
+            }
+        }
+    }
+
+    /// <summary>Calls one member that exchanges data with a window that exchanges none.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="member">Which member.</param>
+    /// <returns><see langword="true"/> when the answer was that it cannot.</returns>
+    private static bool CannotExchange(IPlatformWindow window, WindowMember member)
+    {
+        switch (member)
+        {
+            case WindowMember.TextArea:
+            {
+                window.SetTextInputArea(new(1, 1, 1, 1));
+                return true;
+            }
+
+            case WindowMember.Clipboard:
+            {
+                return !window.SetClipboardFiles([]) && window.GetClipboardFiles() is null
+                    && !window.SetClipboardImage(new(1, 1, new byte[sizeof(uint)]), CancellationToken.None) && window.GetClipboardImage(CancellationToken.None) is null;
+            }
+
+            default:
+            {
+                return !window.StartFileDrag([]);
             }
         }
     }
@@ -517,6 +560,9 @@ public sealed class WindowingDefaultsFuzzTests
 
         /// <inheritdoc/>
         public double Scale => 1;
+
+        /// <inheritdoc/>
+        public PlatformTraits Traits { get; } = new(InputConventions.Gnome, RenderBackendKind.Cpu);
 
         /// <inheritdoc/>
         public IRenderBackend Backend { get; } = new ChoiceBackend(true);

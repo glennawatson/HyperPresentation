@@ -70,13 +70,13 @@ public sealed class LayoutCachingTests
         LayoutView[] catalog = [LayoutCatalog.Read(file)!];
         var broken = new LayoutFile("/project/Views/Broken.ui.json", """{ "class": "Sample.Broken", "root": { "type": "Nowhere" } }""");
 
-        var first = LayoutReader.Read(file, symbols, catalog, string.Empty);
-        var second = LayoutReader.Read(file, symbols, catalog, string.Empty);
-        var failed = LayoutReader.Read(broken, symbols, catalog, string.Empty);
+        var first = LayoutReader.Read(file, symbols, catalog, string.Empty, CancellationToken.None);
+        var second = LayoutReader.Read(file, symbols, catalog, string.Empty, CancellationToken.None);
+        var failed = LayoutReader.Read(broken, symbols, catalog, string.Empty, CancellationToken.None);
 
         await Assert.That(first).IsEqualTo(second);
         await Assert.That(first!.GetHashCode()).IsEqualTo(second!.GetHashCode());
-        await Assert.That(failed).IsEqualTo(LayoutReader.Read(broken, symbols, catalog, string.Empty));
+        await Assert.That(failed).IsEqualTo(LayoutReader.Read(broken, symbols, catalog, string.Empty, CancellationToken.None));
         await Assert.That(failed).IsNotEqualTo(first);
         await Assert.That(first).IsNotNull();
         await Assert.That(failed).IsNull();
@@ -85,6 +85,25 @@ public sealed class LayoutCachingTests
         await Assert.That(LayoutCatalog.Read(new(Unreadable, "[]"))).IsNull();
         await Assert.That(LayoutCatalog.Read(new(Unreadable, "{ \"class\": "))).IsNull();
         await Assert.That(LayoutCatalog.Read(new(Unreadable, "{ }"))).IsNull();
+    }
+
+    /// <summary>Verifies that a layout with a theme reads to equal results twice, and a different theme makes a different result.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ThemeLayout_ReadTwice_GivesEqualResults()
+    {
+        var symbols = KnownSymbols.From(GeneratorRun.Compile(BindingSamples.Models));
+        var dark = new LayoutFile("/project/Views/Dark.ui.json", """{ "class": "Sample.DarkView", "theme": "dark", "root": { "type": "Column" } }""");
+        var light = new LayoutFile("/project/Views/Dark.ui.json", """{ "class": "Sample.DarkView", "theme": "light", "root": { "type": "Column" } }""");
+
+        var first = LayoutReader.Read(dark, symbols, [], string.Empty, CancellationToken.None);
+        var second = LayoutReader.Read(dark, symbols, [], string.Empty, CancellationToken.None);
+        var other = LayoutReader.Read(light, symbols, [], string.Empty, CancellationToken.None);
+
+        await Assert.That(first).IsNotNull();
+        await Assert.That(first).IsEqualTo(second);
+        await Assert.That(first!.GetHashCode()).IsEqualTo(second!.GetHashCode());
+        await Assert.That(other).IsNotEqualTo(first);
     }
 
     /// <summary>Makes the hub and item layouts.</summary>

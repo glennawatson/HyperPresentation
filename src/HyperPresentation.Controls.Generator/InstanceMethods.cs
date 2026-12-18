@@ -21,7 +21,8 @@ internal static class InstanceMethods
         {
             foreach (var member in current.GetMembers(name))
             {
-                if (member is IMethodSymbol { IsStatic: false, DeclaredAccessibility: Accessibility.Public } found
+                if (member is IMethodSymbol { IsStatic: false } found
+                    && IsReachable(context, found)
                     && TakesByValue(found)
                     && context.Symbols.Converts(input, found.Parameters[0].Type))
                 {
@@ -38,4 +39,12 @@ internal static class InstanceMethods
     /// <returns><see langword="true"/> when it can.</returns>
     internal static bool TakesByValue(IMethodSymbol method) =>
         !method.IsGenericMethod && method.Parameters.Length == 1 && method.Parameters[0].RefKind is not (RefKind.Ref or RefKind.Out);
+
+    /// <summary>Gets whether a method is public, or reached from the control's own class.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="method">The method.</param>
+    /// <returns><see langword="true"/> when it is.</returns>
+    private static bool IsReachable(LayoutContext context, IMethodSymbol method) =>
+        method.DeclaredAccessibility == Accessibility.Public
+        || (context.Within is INamedTypeSymbol && context.Symbols.Compilation.IsSymbolAccessibleWithin(method, context.Within));
 }

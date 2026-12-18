@@ -12,6 +12,12 @@ namespace HyperPresentation.Controls.Elements;
 /// </summary>
 public static class RichMarkup
 {
+    /// <summary>The characters an escape takes: the backslash and the character it shows as it is.</summary>
+    private const int EscapedLength = 2;
+
+    /// <summary>The marker that opens and closes strong text.</summary>
+    private const string StrongMark = "**";
+
     /// <summary>The character that shows the next one as it is.</summary>
     private const char Escape = '\\';
 
@@ -52,7 +58,7 @@ public static class RichMarkup
 
             var escaped = text[i] == Escape && i + 1 < text.Length;
             _ = plain.Append(text[escaped ? i + 1 : i]);
-            i += escaped ? 1 + 1 : 1;
+            i += escaped ? EscapedLength : 1;
         }
 
         Flush(runs, plain);
@@ -86,8 +92,9 @@ public static class RichMarkup
             return -1;
         }
 
-        var end = text.IndexOf("**", at + 1 + 1, StringComparison.Ordinal);
-        return Add(text, at + 1 + 1, end, RichRunKind.Strong, runs, plain) ? end + 1 + 1 : -1;
+        var start = at + StrongMark.Length;
+        var end = text.IndexOf(StrongMark, start, StringComparison.Ordinal);
+        return Add(text, start, end, RichRunKind.Strong, runs, plain) ? end + StrongMark.Length : -1;
     }
 
     /// <summary>Reads code starting at a place, if it is there.</summary>

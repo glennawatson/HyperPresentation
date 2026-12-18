@@ -5,8 +5,6 @@
 using BenchmarkDotNet.Attributes;
 using HyperPresentation.Core.Rendering;
 using HyperPresentation.Rendering.Cpu;
-using HyperPresentation.Rendering.Direct3D;
-using HyperPresentation.Rendering.Direct3D12;
 using HyperPresentation.Rendering.Vulkan;
 using HyperPresentation.Windowing.Rendering;
 
@@ -15,47 +13,11 @@ namespace HyperPresentation.Benchmarks;
 /// <summary>Measures one whole frame of the app's canvas on the CPU and Vulkan render backends: a clear, a grid of cached tiles and a translucent selection fill.</summary>
 public class RenderBackendFrameBenchmarks
 {
-    /// <summary>The frame width in pixels.</summary>
-    private const int FrameWidth = 1920;
-
-    /// <summary>The frame height in pixels.</summary>
-    private const int FrameHeight = 1080;
-
-    /// <summary>The tile edge in pixels, matching the canvas tile grid.</summary>
-    private const int TileEdge = 512;
-
-    /// <summary>The tile columns that cover the frame.</summary>
-    private const int Columns = 4;
-
-    /// <summary>The tile rows that cover the frame.</summary>
-    private const int Rows = 3;
-
     /// <summary>The zoom of one wheel notch, for stretched tiles.</summary>
     private const double WheelStep = 1.1;
 
-    /// <summary>The opaque canvas colour behind the pages.</summary>
-    private const uint Canvas = 0xFF303030;
-
-    /// <summary>The translucent selection colour.</summary>
-    private const uint Selection = 0x663388FF;
-
-    /// <summary>The byte written into every channel of the tiles: opaque white paper, the common page tile.</summary>
-    private const byte Paper = 0xFF;
-
     /// <summary>How much the faded layer counts.</summary>
     private const double HalfOpacity = 0.5;
-
-    /// <summary>The left edge of the selection.</summary>
-    private const double SelectionLeft = 200;
-
-    /// <summary>The top edge of the selection.</summary>
-    private const double SelectionTop = 300;
-
-    /// <summary>The width of the selection.</summary>
-    private const double SelectionWidth = 900;
-
-    /// <summary>The height of the selection.</summary>
-    private const double SelectionHeight = 24;
 
     /// <summary>The width of the side panel the pages fade beside, in pixels.</summary>
     private const int PanelWidth = 280;
@@ -138,63 +100,34 @@ public class RenderBackendFrameBenchmarks
     /// <summary>The Vulkan tiles.</summary>
     private IRenderSurface[] _gpuTiles = [];
 
-    /// <summary>The Direct3D backend, or <see langword="null"/> off Windows.</summary>
-    private IRenderBackend? _direct3D;
-
-    /// <summary>The Direct3D tiles.</summary>
-    private IRenderSurface[] _direct3DTiles = [];
-
-    /// <summary>The Direct3D 12 backend, or <see langword="null"/> off Windows.</summary>
-    private IRenderBackend? _direct3D12;
-
-    /// <summary>The Direct3D 12 tiles.</summary>
-    private IRenderSurface[] _direct3D12Tiles = [];
-
     /// <summary>Creates both backends and their filled tiles, and draws one frame so tiles are uploaded.</summary>
     [GlobalSetup]
     public void Setup()
     {
         _cpu = new(static (_, _, _) => { });
-        _cpu.Resize(new(FrameWidth, FrameHeight));
-        _cpuTiles = CreateTiles(_cpu);
+        _cpu.Resize(new(CanvasFrame.FrameWidth, CanvasFrame.FrameHeight));
+        _cpuTiles = CanvasFrame.CreateTiles(_cpu);
         _cpuTextTiles = CreateTextTiles(_cpu);
-        if (VulkanContext.TryCreate() is { } context)
-        {
-            _gpu = new(context);
-            _gpu.Resize(new(FrameWidth, FrameHeight));
-            _gpuTiles = CreateTiles(_gpu);
-            DrawFrame(_gpu, _gpuTiles, 1, smooth: false);
-        }
-
-        if (!OperatingSystem.IsWindows())
+        if (VulkanContext.TryCreate() is not { } context)
         {
             return;
         }
 
-        _direct3D = new Direct3DRenderBackend();
-        _direct3D.Resize(new(FrameWidth, FrameHeight));
-        _direct3DTiles = CreateTiles(_direct3D);
-        DrawFrame(_direct3D, _direct3DTiles, 1, smooth: false);
-
-        _direct3D12 = new Direct3D12RenderBackend();
-        _direct3D12.Resize(new(FrameWidth, FrameHeight));
-        _direct3D12Tiles = CreateTiles(_direct3D12);
-        DrawFrame(_direct3D12, _direct3D12Tiles, 1, smooth: false);
+        _gpu = new(context);
+        _gpu.Resize(new(CanvasFrame.FrameWidth, CanvasFrame.FrameHeight));
+        _gpuTiles = CanvasFrame.CreateTiles(_gpu);
+        DrawFrame(_gpu, _gpuTiles, 1, smooth: false);
     }
 
     /// <summary>Releases the tiles and the backends.</summary>
     [GlobalCleanup]
     public void Cleanup()
     {
-        DisposeTiles(_cpuTiles);
-        DisposeTiles(_cpuTextTiles);
-        DisposeTiles(_gpuTiles);
-        DisposeTiles(_direct3DTiles);
-        DisposeTiles(_direct3D12Tiles);
+        CanvasFrame.DisposeTiles(_cpuTiles);
+        CanvasFrame.DisposeTiles(_cpuTextTiles);
+        CanvasFrame.DisposeTiles(_gpuTiles);
         _cpu.Dispose();
         _gpu?.Dispose();
-        _direct3D?.Dispose();
-        _direct3D12?.Dispose();
     }
 
     /// <summary>Draws a frame of unscaled tiles on the CPU, as on every scroll step.</summary>
@@ -230,8 +163,8 @@ public class RenderBackendFrameBenchmarks
         pass.SetOpacity(HalfOpacity);
         for (var i = 0; i < _cpuTiles.Length; i++)
         {
-            var row = Math.DivRem(i, Columns, out var column);
-            pass.DrawSurface(_cpuTiles[i], new(PanelWidth + (column * TileEdge), BarHeight + (row * TileEdge), TileEdge, TileEdge), smooth: false);
+            var row = Math.DivRem(i, CanvasFrame.Columns, out var column);
+            pass.DrawSurface(_cpuTiles[i], new(PanelWidth + (column * CanvasFrame.TileEdge), BarHeight + (row * CanvasFrame.TileEdge), CanvasFrame.TileEdge, CanvasFrame.TileEdge), smooth: false);
         }
 
         pass.SetOpacity(1);
@@ -245,14 +178,14 @@ public class RenderBackendFrameBenchmarks
     public void CpuFrameDialogFieldChanged()
     {
         using var pass = _cpu.BeginFrame();
-        pass.Clear(Canvas);
+        pass.Clear(CanvasFrame.Canvas);
         for (var i = 0; i < _cpuTextTiles.Length; i++)
         {
-            var row = Math.DivRem(i, Columns, out var column);
-            pass.DrawSurface(_cpuTextTiles[i], new(column * TileEdge, row * TileEdge, TileEdge, TileEdge), smooth: false);
+            var row = Math.DivRem(i, CanvasFrame.Columns, out var column);
+            pass.DrawSurface(_cpuTextTiles[i], new(column * CanvasFrame.TileEdge, row * CanvasFrame.TileEdge, CanvasFrame.TileEdge, CanvasFrame.TileEdge), smooth: false);
         }
 
-        pass.FillRect(new(0, 0, FrameWidth, FrameHeight), Shade);
+        pass.FillRect(new(0, 0, CanvasFrame.FrameWidth, CanvasFrame.FrameHeight), Shade);
         pass.FillRect(new(DialogLeft, DialogTop, DialogWidth, DialogHeight), Dialog);
         _frames++;
         pass.FillRect(new(FieldLeft, FieldTop, FieldWidth, FieldHeight), Field ^ (_frames & 1));
@@ -274,7 +207,7 @@ public class RenderBackendFrameBenchmarks
     {
         if (_gpu is { } gpu)
         {
-            DrawFrame(gpu, _gpuTiles, 1, smooth: false, Canvas);
+            CanvasFrame.Draw(gpu, _gpuTiles, 1, smooth: false, CanvasFrame.Canvas);
         }
     }
 
@@ -298,77 +231,18 @@ public class RenderBackendFrameBenchmarks
         }
     }
 
-    /// <summary>Records a frame of unscaled cached tiles and hands it to Direct3D. The GPU draws it after the call returns, so this is the cost to the window thread.</summary>
-    [Benchmark]
-    public void Direct3DFrame()
-    {
-        if (_direct3D is { } gpu)
-        {
-            DrawFrame(gpu, _direct3DTiles, 1, smooth: false);
-        }
-    }
-
-    /// <summary>Records a frame of smoothly stretched cached tiles and hands it to Direct3D.</summary>
-    [Benchmark]
-    public void Direct3DFrameStretchedSmooth()
-    {
-        if (_direct3D is { } gpu)
-        {
-            DrawFrame(gpu, _direct3DTiles, WheelStep, smooth: true);
-        }
-    }
-
-    /// <summary>Draws a frame of unscaled cached tiles with Direct3D 12 and waits for the GPU, which Direct3D 12 frames do at their end.</summary>
-    [Benchmark]
-    public void Direct3D12Frame()
-    {
-        if (_direct3D12 is { } gpu)
-        {
-            DrawFrame(gpu, _direct3D12Tiles, 1, smooth: false);
-        }
-    }
-
-    /// <summary>Draws a frame of smoothly stretched cached tiles with Direct3D 12 and waits for the GPU.</summary>
-    [Benchmark]
-    public void Direct3D12FrameStretchedSmooth()
-    {
-        if (_direct3D12 is { } gpu)
-        {
-            DrawFrame(gpu, _direct3D12Tiles, WheelStep, smooth: true);
-        }
-    }
-
-    /// <summary>Creates the tile grid of a backend and fills every tile with opaque white.</summary>
-    /// <param name="backend">The backend.</param>
-    /// <returns>The tiles, row by row.</returns>
-    private static IRenderSurface[] CreateTiles(IRenderBackend backend)
-    {
-        var tiles = new IRenderSurface[Columns * Rows];
-        for (var i = 0; i < tiles.Length; i++)
-        {
-            tiles[i] = backend.Surfaces.Create(TileEdge, TileEdge);
-            _ = tiles[i].Write(0, static (target, in _) =>
-            {
-                target.Pixels.Fill(Paper);
-                return true;
-            });
-        }
-
-        return tiles;
-    }
-
     /// <summary>Creates the tile grid of a backend and fills every tile with lines of text on paper.</summary>
     /// <param name="backend">The backend.</param>
     /// <returns>The tiles, row by row.</returns>
     private static IRenderSurface[] CreateTextTiles(CpuRenderBackend backend)
     {
-        var tiles = new IRenderSurface[Columns * Rows];
+        var tiles = new IRenderSurface[CanvasFrame.Columns * CanvasFrame.Rows];
         for (var i = 0; i < tiles.Length; i++)
         {
-            tiles[i] = backend.Surfaces.Create(TileEdge, TileEdge);
+            tiles[i] = backend.Surfaces.Create(CanvasFrame.TileEdge, CanvasFrame.TileEdge);
             _ = tiles[i].Write(0, static (target, in _) =>
             {
-                target.Pixels.Fill(Paper);
+                target.Pixels.Fill(CanvasFrame.Paper);
                 DrawLines(target.Pixels);
                 return true;
             });
@@ -381,51 +255,21 @@ public class RenderBackendFrameBenchmarks
     /// <param name="pixels">The pixels of one tile.</param>
     private static void DrawLines(Span<byte> pixels)
     {
-        for (var y = 0; y < TileEdge; y++)
+        for (var y = 0; y < CanvasFrame.TileEdge; y++)
         {
             if (y % LinePitch >= LineHeight)
             {
                 continue;
             }
 
-            for (var x = TextMargin; x < TileEdge - TextMargin; x++)
+            for (var x = TextMargin; x < CanvasFrame.TileEdge - TextMargin; x++)
             {
                 if ((x / InkRun) % InkEvery == 0)
                 {
-                    pixels.Slice(((y * TileEdge) + x) * BytesPerPixel, ColourBytes).Fill(Ink);
+                    pixels.Slice(((y * CanvasFrame.TileEdge) + x) * BytesPerPixel, ColourBytes).Fill(Ink);
                 }
             }
         }
-    }
-
-    /// <summary>Disposes every tile.</summary>
-    /// <param name="tiles">The tiles.</param>
-    private static void DisposeTiles(IRenderSurface[] tiles)
-    {
-        foreach (var tile in tiles)
-        {
-            tile.Dispose();
-        }
-    }
-
-    /// <summary>Draws one frame: a canvas colour, the tile grid and a selection.</summary>
-    /// <param name="backend">The backend.</param>
-    /// <param name="tiles">The tiles, row by row.</param>
-    /// <param name="scale">How much the tiles are stretched.</param>
-    /// <param name="smooth">Whether stretched tiles are sampled smoothly.</param>
-    /// <param name="canvas">The colour the frame is cleared to.</param>
-    private static void DrawFrame(IRenderBackend backend, IRenderSurface[] tiles, double scale, bool smooth, uint canvas)
-    {
-        using var pass = backend.BeginFrame();
-        pass.Clear(canvas);
-        var edge = TileEdge * scale;
-        for (var i = 0; i < tiles.Length; i++)
-        {
-            var row = Math.DivRem(i, Columns, out var column);
-            pass.DrawSurface(tiles[i], new(column * edge, row * edge, edge, edge), smooth);
-        }
-
-        pass.FillRect(new(SelectionLeft, SelectionTop, SelectionWidth, SelectionHeight), Selection);
     }
 
     /// <summary>Draws one frame: the canvas colour, the tile grid and a selection.</summary>
@@ -433,7 +277,7 @@ public class RenderBackendFrameBenchmarks
     /// <param name="tiles">The tiles, row by row.</param>
     /// <param name="scale">How much the tiles are stretched.</param>
     /// <param name="smooth">Whether stretched tiles are sampled smoothly.</param>
-    private void DrawFrame(IRenderBackend backend, IRenderSurface[] tiles, double scale, bool smooth) => DrawFrame(backend, tiles, scale, smooth, NextCanvas());
+    private void DrawFrame(IRenderBackend backend, IRenderSurface[] tiles, double scale, bool smooth) => CanvasFrame.Draw(backend, tiles, scale, smooth, NextCanvas());
 
     /// <summary>Draws one frame whose tiles are a half opaque layer over the canvas colour.</summary>
     /// <param name="backend">The backend.</param>
@@ -445,8 +289,8 @@ public class RenderBackendFrameBenchmarks
         pass.SetOpacity(HalfOpacity);
         for (var i = 0; i < tiles.Length; i++)
         {
-            var row = Math.DivRem(i, Columns, out var column);
-            pass.DrawSurface(tiles[i], new(column * TileEdge, row * TileEdge, TileEdge, TileEdge), smooth: false);
+            var row = Math.DivRem(i, CanvasFrame.Columns, out var column);
+            pass.DrawSurface(tiles[i], new(column * CanvasFrame.TileEdge, row * CanvasFrame.TileEdge, CanvasFrame.TileEdge, CanvasFrame.TileEdge), smooth: false);
         }
 
         pass.SetOpacity(1);
@@ -460,6 +304,6 @@ public class RenderBackendFrameBenchmarks
     private uint NextCanvas()
     {
         _frames++;
-        return Canvas ^ (_frames & 1);
+        return CanvasFrame.Canvas ^ (_frames & 1);
     }
 }

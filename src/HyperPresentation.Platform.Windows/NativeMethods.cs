@@ -4,11 +4,13 @@
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
+using System.Runtime.Versioning;
 
 namespace HyperPresentation.Platform.Windows;
 
 /// <summary>Source generated entry points of the COM, Shell and UI Automation APIs the Windows platform layer uses, all part of Windows itself.</summary>
-internal static unsafe partial class NativeMethods
+[SupportedOSPlatform("windows")]
+internal static partial class NativeMethods
 {
     /// <summary>Native <c>CoInitializeEx</c>.</summary>
     /// <param name="reserved">Must be null.</param>
@@ -23,13 +25,13 @@ internal static unsafe partial class NativeMethods
 
     /// <summary>Native <c>CoCreateInstance</c>.</summary>
     /// <param name="classId">The class.</param>
-    /// <param name="outer">The aggregating object, or null.</param>
+    /// <param name="outer">The aggregating object, or 0.</param>
     /// <param name="context">Where the object runs.</param>
     /// <param name="interfaceId">The interface wanted.</param>
     /// <param name="instance">Receives the interface.</param>
     /// <returns>An HRESULT.</returns>
     [LibraryImport("ole32.dll", EntryPoint = "CoCreateInstance")]
-    internal static partial int CoCreateInstance(Guid* classId, void* outer, uint context, Guid* interfaceId, void** instance);
+    internal static partial int CoCreateInstance(in Guid classId, nint outer, uint context, in Guid interfaceId, out nint instance);
 
     /// <summary>Creates a Shell item for a starting directory.</summary>
     /// <param name="path">The directory path.</param>
@@ -37,8 +39,8 @@ internal static unsafe partial class NativeMethods
     /// <param name="interfaceId">The requested interface.</param>
     /// <param name="item">Receives the Shell item.</param>
     /// <returns>An HRESULT.</returns>
-    [LibraryImport("shell32.dll", EntryPoint = "SHCreateItemFromParsingName", StringMarshalling = StringMarshalling.Utf16)]
-    internal static partial int CreateShellItem(string path, nint context, Guid* interfaceId, nint* item);
+    [LibraryImport(Shell32, EntryPoint = "SHCreateItemFromParsingName", StringMarshalling = StringMarshalling.Utf16)]
+    internal static partial int CreateShellItem(string path, nint context, in Guid interfaceId, out nint item);
 
     /// <summary>Native <c>SystemParametersInfoW</c> for a setting that is a Boolean.</summary>
     /// <param name="action">The setting, such as <c>SPI_GETSCREENREADER</c>.</param>
@@ -46,17 +48,23 @@ internal static unsafe partial class NativeMethods
     /// <param name="value">Receives the setting's value.</param>
     /// <param name="flags">Whether to save a change; 0 when only reading.</param>
     /// <returns>Nonzero on success.</returns>
-    [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
+    [LibraryImport(User32, EntryPoint = "SystemParametersInfoW")]
     internal static partial int SystemParametersInfo(uint action, uint parameter, out int value, uint flags);
 
     /// <summary>Gets a COM pointer to an object's interface, for the native functions that take one. The caller must release the pointer.</summary>
     /// <typeparam name="T">The COM interface.</typeparam>
     /// <param name="provider">The object.</param>
     /// <returns>The pointer, counted for the caller.</returns>
-    internal static nint ComPointerOf<T>(T provider)
+    /// <remarks>
+    /// This method is unsafe because the generated COM marshaller hands the interface back as a raw pointer, which only this native layer
+    /// may hold. It already uses the generated COM interop, <see cref="ComInterfaceMarshaller{T}"/>, but its <c>ConvertToUnmanaged</c>
+    /// returns <c>void*</c>, so the cast to <c>nint</c> needs unsafe code. <c>StrategyBasedComWrappers</c> returns only the object's
+    /// IUnknown, and picking one interface from it needs the interface's IID, which no generated-interop API exposes without <c>Type.GUID</c>.
+    /// </remarks>
+    internal static unsafe nint ComPointerOf<T>(T provider)
         where T : class
     {
-        var pointer = ComInterfaceMarshaller<T>.ConvertToUnmanaged(provider);
+        var pointer = (byte*)ComInterfaceMarshaller<T>.ConvertToUnmanaged(provider);
         return (nint)pointer;
     }
 
@@ -67,7 +75,7 @@ internal static unsafe partial class NativeMethods
     /// <param name="referenceData">A value passed back to the procedure.</param>
     /// <returns>Nonzero on success.</returns>
     [LibraryImport("comctl32.dll", EntryPoint = "SetWindowSubclass")]
-    internal static partial int SetWindowSubclass(nint window, delegate* unmanaged<nint, uint, nuint, nint, nuint, nuint, nint> procedure, nuint subclassId, nuint referenceData);
+    internal static partial int SetWindowSubclass(nint window, nint procedure, nuint subclassId, nuint referenceData);
 
     /// <summary>Native <c>RemoveWindowSubclass</c>.</summary>
     /// <param name="window">The window.</param>
@@ -75,7 +83,7 @@ internal static unsafe partial class NativeMethods
     /// <param name="subclassId">The number it was added with.</param>
     /// <returns>Nonzero on success.</returns>
     [LibraryImport("comctl32.dll", EntryPoint = "RemoveWindowSubclass")]
-    internal static partial int RemoveWindowSubclass(nint window, delegate* unmanaged<nint, uint, nuint, nint, nuint, nuint, nint> procedure, nuint subclassId);
+    internal static partial int RemoveWindowSubclass(nint window, nint procedure, nuint subclassId);
 
     /// <summary>Native <c>DefSubclassProc</c>, which passes a message on to the next procedure.</summary>
     /// <param name="window">The window.</param>
@@ -156,24 +164,27 @@ internal static unsafe partial class NativeMethods
     [LibraryImport("oleaut32.dll", EntryPoint = "SafeArrayCreateVector")]
     internal static partial nint SafeArrayCreateVector(ushort type, int lowerBound, uint count);
 
-    /// <summary>Native <c>SafeArrayAccessData</c>.</summary>
-    /// <param name="array">The array.</param>
-    /// <param name="data">Receives a pointer to the elements.</param>
-    /// <returns>An HRESULT.</returns>
-    [LibraryImport("oleaut32.dll", EntryPoint = "SafeArrayAccessData")]
-    internal static partial int SafeArrayAccessData(nint array, out void* data);
-
-    /// <summary>Native <c>SafeArrayUnaccessData</c>.</summary>
-    /// <param name="array">The array.</param>
-    /// <returns>An HRESULT.</returns>
-    [LibraryImport("oleaut32.dll", EntryPoint = "SafeArrayUnaccessData")]
-    internal static partial int SafeArrayUnaccessData(nint array);
-
-    /// <summary>Native <c>SafeArrayPutElement</c>.</summary>
+    /// <summary>Native <c>SafeArrayPutElement</c> for an array of 32 bit integers.</summary>
     /// <param name="array">The array.</param>
     /// <param name="index">The index of the element.</param>
-    /// <param name="element">The element, which for an object array is the object's pointer.</param>
+    /// <param name="element">The element.</param>
     /// <returns>An HRESULT.</returns>
     [LibraryImport("oleaut32.dll", EntryPoint = "SafeArrayPutElement")]
-    internal static partial int SafeArrayPutElement(nint array, int* index, void* element);
+    internal static partial int SafeArrayPutElement(nint array, in int index, in int element);
+
+    /// <summary>Native <c>SafeArrayPutElement</c> for an array of 64 bit floats.</summary>
+    /// <param name="array">The array.</param>
+    /// <param name="index">The index of the element.</param>
+    /// <param name="element">The element.</param>
+    /// <returns>An HRESULT.</returns>
+    [LibraryImport("oleaut32.dll", EntryPoint = "SafeArrayPutElement")]
+    internal static partial int SafeArrayPutElement(nint array, in int index, in double element);
+
+    /// <summary>Native <c>SafeArrayPutElement</c> for an array of objects.</summary>
+    /// <param name="array">The array.</param>
+    /// <param name="index">The index of the element.</param>
+    /// <param name="element">The object's pointer, which the array counts.</param>
+    /// <returns>An HRESULT.</returns>
+    [LibraryImport("oleaut32.dll", EntryPoint = "SafeArrayPutElement")]
+    internal static partial int SafeArrayPutUnknown(nint array, in int index, nint element);
 }

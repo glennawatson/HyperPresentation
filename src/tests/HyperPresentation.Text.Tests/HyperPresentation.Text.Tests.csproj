@@ -17,15 +17,10 @@
     <Compile Include="..\Shared\RecordingLogger.cs" Link="Shared\RecordingLogger.cs" />
     <Compile Include="..\Shared\Refusals.cs" Link="Shared\Refusals.cs" />
     <Compile Include="..\Shared\FuzzValues.cs" Link="Shared\FuzzValues.cs" />
-    <Compile Include="..\Shared\FuzzCall.cs" Link="Shared\FuzzCall.cs" />
-    <Compile Include="..\Shared\FuzzCalls.cs" Link="Shared\FuzzCalls.cs" />
-    <Compile Include="..\Shared\ImagePathValues.cs" Link="Shared\ImagePathValues.cs" />
-    <Compile Include="..\Shared\Fuzz*Attribute.cs" Link="Shared\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\HyperPresentation.Text\HyperPresentation.Text.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
-    <ProjectReference Include="..\HyperPresentation.Testing.Generator\HyperPresentation.Testing.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

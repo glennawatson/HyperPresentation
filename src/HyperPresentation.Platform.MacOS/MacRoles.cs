@@ -2,11 +2,13 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.Versioning;
 using HyperPresentation.Core.Accessibility;
 
 namespace HyperPresentation.Platform.MacOS;
 
 /// <summary>Names each accessible role as AppKit's accessibility does, so VoiceOver speaks a control as the platform's own.</summary>
+[SupportedOSPlatform("macos26.0")]
 public static class MacRoles
 {
     /// <summary>The role of an element VoiceOver should read as plain text.</summary>

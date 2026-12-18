@@ -47,6 +47,9 @@ public sealed class WaylandObjects
     /// <summary>Gets or sets the wp_cursor_shape_device_v1 id of the pointer, 0 until there is a pointer and a manager.</summary>
     public uint CursorDevice { get; set; }
 
+    /// <summary>Gets or sets the wl_touch id, 0 until the seat has a touchscreen.</summary>
+    public uint Touch { get; set; }
+
     /// <summary>Gets or sets the wl_keyboard id.</summary>
     public uint Keyboard { get; set; }
 

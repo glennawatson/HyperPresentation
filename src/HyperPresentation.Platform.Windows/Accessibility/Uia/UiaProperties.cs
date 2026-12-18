@@ -4,11 +4,13 @@
 
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Runtime.Versioning;
 using HyperPresentation.Core.Accessibility;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>Reads the properties of an element that UI Automation asks for, from the element's node.</summary>
+[SupportedOSPlatform("windows")]
 public static class UiaProperties
 {
     /// <summary>The name of the class UI Automation reports for every element.</summary>
@@ -50,7 +52,7 @@ public static class UiaProperties
         [(int)UiaPropertyId.IsOffscreen] = static node => ComVariant.FromBoolean(!Has(node, AccessibleStates.Showing)),
         [(int)UiaPropertyId.IsControlElement] = static _ => ComVariant.FromBoolean(true),
         [(int)UiaPropertyId.IsContentElement] = static _ => ComVariant.FromBoolean(true),
-        [(int)UiaPropertyId.IsPassword] = static _ => ComVariant.FromBoolean(false),
+        [(int)UiaPropertyId.IsPassword] = static node => State(node, AccessibleStates.Protected),
         [(int)UiaPropertyId.IsDialog] = static node => ComVariant.FromBoolean(node.Role == AccessibleRole.Dialog),
         [(int)UiaPropertyId.Orientation] = Orientation,
         [(int)UiaPropertyId.HeadingLevel] = HeadingLevel,
@@ -61,14 +63,45 @@ public static class UiaProperties
         [(int)UiaPropertyId.ToggleState] = static node => ComVariant.FromInt32((int)ToggleOf(node)),
         [(int)UiaPropertyId.ExpandCollapseState] = static node => ComVariant.FromInt32((int)ExpandOf(node)),
         [(int)UiaPropertyId.SelectionItemIsSelected] = static node => State(node, AccessibleStates.Selected),
-        [(int)UiaPropertyId.ValueValue] = static node => node.Text is { } text ? ComVariant.FromString(text.Value) : default,
-        [(int)UiaPropertyId.ValueIsReadOnly] = static node => ComVariant.FromBoolean(!Has(node, AccessibleStates.Editable)),
+        [(int)UiaPropertyId.ValueValue] = static node => node.Text is not null || node.Value?.Text.Length > 0 ? ComVariant.FromString(WordsOf(node)) : default,
+        [(int)UiaPropertyId.RangeValueValue] = static node => node.Value is { IsRange: true } value ? ComVariant.FromDouble(value.Current) : default,
+        [(int)UiaPropertyId.ValueIsReadOnly] = static node => ComVariant.FromBoolean(IsReadOnly(node)),
+        [(int)UiaPropertyId.IsDataValidForForm] = static node => ComVariant.FromBoolean(!Has(node, AccessibleStates.Invalid)),
     };
 
     /// <summary>A function that reads one property of an element.</summary>
     /// <param name="node">The element.</param>
     /// <returns>The value, or an empty variant when the element has none.</returns>
     private delegate ComVariant PropertyReader(AccessibleNode node);
+
+    /// <summary>Gets the words of an element's value: its own text, else what it is set to.</summary>
+    /// <param name="node">The element.</param>
+    /// <returns>The words.</returns>
+    public static string WordsOf(AccessibleNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        return node.Role == AccessibleRole.Edit && node.Text is { } typed
+            ? typed.Value
+            : node.Value?.Text ?? node.Text?.Value ?? string.Empty;
+    }
+
+    /// <summary>Gets whether the user cannot change an element's text.</summary>
+    /// <param name="node">The element.</param>
+    /// <returns><see langword="true"/> when it is not editable or is read only.</returns>
+    public static bool IsReadOnly(AccessibleNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        return !Has(node, AccessibleStates.Editable) || Has(node, AccessibleStates.ReadOnly);
+    }
+
+    /// <summary>Gets whether a reader can set the number of an element's range.</summary>
+    /// <param name="node">The element.</param>
+    /// <returns><see langword="true"/> when it cannot: it only shows a level, is read only or is disabled.</returns>
+    public static bool IsRangeReadOnly(AccessibleNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        return node.Role == AccessibleRole.ProgressBar || Has(node, AccessibleStates.ReadOnly) || !Has(node, AccessibleStates.Enabled);
+    }
 
     /// <summary>Gets the toggle state an element's flags stand for.</summary>
     /// <param name="node">The element.</param>
@@ -100,6 +133,7 @@ public static class UiaProperties
     /// <param name="propertyId">The property, a <see cref="UiaPropertyId"/>.</param>
     /// <param name="node">The element.</param>
     /// <returns>The value, or an empty variant when the provider has none.</returns>
+    /// <remarks>Internal: it returns the internal VARIANT mirror type.</remarks>
     internal static ComVariant Read(int propertyId, AccessibleNode node) => Readers.TryGetValue(propertyId, out var reader) ? reader(node) : default;
 
     /// <summary>Checks whether an element has a state.</summary>

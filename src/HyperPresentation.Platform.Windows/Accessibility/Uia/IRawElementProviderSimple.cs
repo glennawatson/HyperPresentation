@@ -4,12 +4,15 @@
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
+using System.Runtime.Versioning;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The <c>IRawElementProviderSimple</c> interface, which gives UI Automation an element's properties and patterns.</summary>
+/// <remarks>Internal: it mirrors a Windows COM interface that only the UI Automation provider uses, so exposing it would fix the interop layout.</remarks>
 [GeneratedComInterface]
 [Guid("d6dd68d1-86fd-4332-8666-9abedea2d24c")]
+[SupportedOSPlatform("windows")]
 internal partial interface IRawElementProviderSimple
 {
     /// <summary>Gets how UI Automation treats the provider.</summary>

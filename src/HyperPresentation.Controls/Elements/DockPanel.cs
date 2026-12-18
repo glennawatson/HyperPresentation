@@ -11,6 +11,5 @@ namespace HyperPresentation.Controls.Elements;
 /// <see cref="IElement.Dock"/> side takes its own height or width along that edge of the room left, and the children with no side
 /// share what remains from top to bottom.
 /// </summary>
-[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("DockPanel {Name}: {Children.Count} children")]
-public sealed partial class DockPanel : IPanel;
+public sealed partial class DockPanel : IGenerated, IPanel;

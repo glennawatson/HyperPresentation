@@ -15,6 +15,9 @@ namespace HyperPresentation.Controls.Painting;
 /// </summary>
 public static class BusyPainter
 {
+    /// <summary>The fewest pixels across a dot, so a small ring still shows its dots.</summary>
+    public static readonly int LeastDot = 2;
+
     /// <summary>The dots of the ring, which is also the number of shades.</summary>
     private const int Dots = 8;
 
@@ -49,7 +52,7 @@ public static class BusyPainter
     {
         ArgumentNullException.ThrowIfNull(look);
         var side = Math.Ceiling(look.Metrics.IconSize * RingIcons);
-        var dot = Math.Max(1 + 1, Math.Round(side / DotParts));
+        var dot = Math.Max(LeastDot, Math.Round(side / DotParts));
         var centreX = bounds.X + (side * Ink.Half);
         var centreY = bounds.Y + (bounds.Height * Ink.Half);
         var radius = (side - dot) * Ink.Half;

@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
 using ReactiveUI.Primitives.Signals;
@@ -15,9 +14,8 @@ namespace HyperPresentation.Controls.Elements;
 /// <see cref="ICanvasContent"/> draws straight into the frame and is offered the canvas's input first: a press it takes holds the
 /// pointer until release, for drags. The canvas takes the keyboard in Tab order and shows the focus ring around itself.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Canvas {Name}: {Label}")]
-public sealed partial class Canvas
+public sealed partial class Canvas : IGenerated
 {
     /// <summary>Reports changes to the scroll state.</summary>
     private readonly Signal<CanvasScrollState> _scrollChanged = new();
@@ -54,7 +52,7 @@ public sealed partial class Canvas
     }
 
     /// <summary>Gets or sets what screen readers call the canvas, such as the open document's title.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Label
     {
         get;

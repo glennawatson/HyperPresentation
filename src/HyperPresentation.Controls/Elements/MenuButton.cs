@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Controls.Shapes;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
@@ -14,15 +13,14 @@ namespace HyperPresentation.Controls.Elements;
 /// A button that opens a menu of its children, the menu items and separators, under itself. As a split button it does its own action
 /// from its main part and opens the menu from the arrow at its end, as a Save button with Save As under it does.
 /// </summary>
-[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("MenuButton {Name}: {Text}")]
-public sealed partial class MenuButton
+public sealed partial class MenuButton : IKeyboardElement, IGenerated, IPanel
 {
     /// <summary>Signals each press of a split button's main part.</summary>
     private readonly Signal<RxVoid> _clicked = new();
 
     /// <summary>Gets or sets the label.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Text
     {
         get;
@@ -35,6 +33,13 @@ public sealed partial class MenuButton
         get;
         set => SetLayout(ref field, value);
     } = GlyphKind.None;
+
+    /// <summary>Gets or sets the name of an icon in the window's icon sets shown in place of <see cref="Glyph"/>, which shows when no set has the icon.</summary>
+    public string IconName
+    {
+        get;
+        set => SetLayout(ref field, value ?? string.Empty);
+    } = string.Empty;
 
     /// <summary>Gets or sets a value indicating whether the button is a split button, with an action of its own beside the menu's arrow.</summary>
     public bool IsSplit

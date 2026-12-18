@@ -28,7 +28,7 @@ public sealed class ElementAccessibilityTests
         using var host = Host(frame, parts.Form);
         using var tree = ElementAccessibility.Attach(host);
 
-        var root = tree.Get(tree.RootId)!;
+        var root = WindowContents.Content(tree);
         var heading = tree.Get(root.Children[0])!;
         var save = tree.Get(tree.HitTest(Middle(parts.Save.Bounds.X, parts.Save.Bounds.Width), Middle(parts.Save.Bounds.Y, parts.Save.Bounds.Height)))!;
         var second = tree.Get(root.Children[1 + 1 + 1])!;
@@ -54,7 +54,7 @@ public sealed class ElementAccessibilityTests
         using var tree = ElementAccessibility.Attach(host);
         var clicks = 0;
         using var watch = parts.Save.Clicked.SubscribeSafe(_ => clicks++);
-        var root = tree.Get(tree.RootId)!;
+        var root = WindowContents.Content(tree);
         var fieldId = root.Children[1];
         var saveId = root.Children[^1];
 
@@ -90,7 +90,7 @@ public sealed class ElementAccessibilityTests
         _ = ElementInput.Handle(host, new(WindowEventKind.KeyDown, 0, 0, (uint)Key.Tab, 0));
         Paint(frame, host);
 
-        await Assert.That(told).IsEquivalentTo([AccessibleChangeKind.Focus, AccessibleChangeKind.Text, AccessibleChangeKind.Focus]);
+        await Assert.That(told).IsEquivalentTo([AccessibleChangeKind.Focus, AccessibleChangeKind.Text, AccessibleChangeKind.Caret, AccessibleChangeKind.Focus]);
     }
 
     /// <summary>Builds a small form.</summary>

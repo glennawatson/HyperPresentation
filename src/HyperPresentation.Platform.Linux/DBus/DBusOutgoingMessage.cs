@@ -5,7 +5,6 @@
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 
 namespace HyperPresentation.Platform.Linux.DBus;
 
@@ -19,8 +18,13 @@ public sealed class DBusOutgoingMessage : IDisposable
     /// <summary>Initializes a new instance of the <see cref="DBusOutgoingMessage"/> class.</summary>
     /// <param name="buffer">The rented buffer, which the message now owns.</param>
     /// <param name="length">The bytes of the message.</param>
-    internal DBusOutgoingMessage(byte[] buffer, int length)
+    /// <exception cref="ArgumentNullException"><paramref name="buffer"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="length"/> is negative or longer than the buffer.</exception>
+    public DBusOutgoingMessage(byte[] buffer, int length)
     {
+        ArgumentNullException.ThrowIfNull(buffer);
+        ArgumentOutOfRangeException.ThrowIfNegative(length);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, buffer.Length);
         _buffer = buffer;
         Length = length;
     }
@@ -45,6 +49,14 @@ public sealed class DBusOutgoingMessage : IDisposable
 
     /// <summary>Fills in the serial, which the connection gives each message as it is sent.</summary>
     /// <param name="serial">The serial.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void SetSerial(uint serial) => BinaryPrimitives.WriteUInt32LittleEndian(_buffer.AsSpan(DBusProtocol.SerialOffset), serial);
+    /// <exception cref="InvalidOperationException">The message is too short to hold a serial, or has been disposed.</exception>
+    public void SetSerial(uint serial)
+    {
+        if (_buffer.Length < DBusProtocol.SerialOffset + sizeof(uint) || Length < DBusProtocol.SerialOffset + sizeof(uint))
+        {
+            throw new InvalidOperationException("The message is too short to hold a serial.");
+        }
+
+        BinaryPrimitives.WriteUInt32LittleEndian(_buffer.AsSpan(DBusProtocol.SerialOffset), serial);
+    }
 }

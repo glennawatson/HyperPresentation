@@ -19,6 +19,7 @@ public static class WaylandCursorShapes
     public static readonly int DeviceSetShape = 1;
 
     /// <summary>The interface name of the global that sets pointer shapes by name; constant for the registry's <see langword="case"/> labels.</summary>
+    /// <remarks>Internal: a case label needs a constant.</remarks>
     internal const string ManagerInterface = "wp_cursor_shape_manager_v1";
 
     /// <summary>The shape the compositor shows when the app asks for none: the default arrow.</summary>

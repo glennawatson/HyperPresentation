@@ -36,13 +36,10 @@ public sealed class GeneratorHelpersFuzzTests
             public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged = null!;
         }
 
-        [GeneratedElement(ElementShape.Rows)]
-        partial class Marked { }
+        partial class Marked : IGenerated, IRowView { }
 
-        [GeneratedElement]
         partial class Bare { }
 
-        [System.Obsolete]
         class Plain : System.Collections.Generic.List<string> { }
         """;
 
@@ -90,8 +87,7 @@ public sealed class GeneratorHelpersFuzzTests
                 }
 
                 var type = compilation.GetTypeByMetadataName(Names[name])!;
-                var marker = compilation.GetTypeByMetadataName(ElementGenerator.AttributeName);
-                var shape = KnownSymbols.MarkedShape(type, marker);
+                var shape = GeneratedShapes.Of(type);
                 return (whole || declaresBoth)
                     && symbols.Notifies(type) == (whole && Names[name] == "Notifying")
                     && symbols.IsCommand(type) == (whole && Names[name] == "Command")
@@ -137,8 +133,8 @@ public sealed class GeneratorHelpersFuzzTests
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 var problems = new List<Diagnostic>();
-                var refused = LayoutReader.Read(new(ViewPath, text), null, [], string.Empty, problems.Add) is null
-                    && LayoutReader.Read(new(ViewPath, text), null, [], string.Empty) is null;
+                var refused = LayoutReader.Read(new(ViewPath, text), null, [], string.Empty, problems.Add, CancellationToken.None) is null
+                    && LayoutReader.Read(new(ViewPath, text), null, [], string.Empty, CancellationToken.None) is null;
 
                 // A stream closed twice gives its buffer back once.
                 var stream = new LayoutStream(text);
@@ -165,7 +161,7 @@ public sealed class GeneratorHelpersFuzzTests
                 _ = Interlocked.Increment(ref checkedCases);
                 var layout = GeneratorRun.Layout($$"""{ "type": "Button", "text": "{{text}}", "nope": 1 }""");
                 var problems = new List<Diagnostic>();
-                _ = LayoutReader.Read(new(ViewPath, layout), symbols, [], string.Empty, problems.Add);
+                _ = LayoutReader.Read(new(ViewPath, layout), symbols, [], string.Empty, problems.Add, CancellationToken.None);
                 if (problems is not [{ } problem] || problem.Location.GetLineSpan().StartLinePosition.Character != layout.IndexOf("\"nope\"", StringComparison.Ordinal))
                 {
                     return false;
@@ -174,7 +170,7 @@ public sealed class GeneratorHelpersFuzzTests
                 // A syntax error is placed by the reader's count of bytes, which is turned back into characters.
                 var broken = GeneratorRun.Layout($$"""{ "type": "Button", "text": "{{text}}" ] }""");
                 problems.Clear();
-                _ = LayoutReader.Read(new("/project/Views/View.ui.json", broken), symbols, [], string.Empty, problems.Add);
+                _ = LayoutReader.Read(new("/project/Views/View.ui.json", broken), symbols, [], string.Empty, problems.Add, CancellationToken.None);
                 return problems is [{ } invalid] && invalid.Location.GetLineSpan().StartLinePosition.Character == broken.IndexOf(']', StringComparison.Ordinal);
             },
             iter: FuzzCounts.CostlyIterations);

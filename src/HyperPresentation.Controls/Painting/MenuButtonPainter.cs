@@ -42,7 +42,19 @@ public static class MenuButtonPainter
     /// <param name="text">The label.</param>
     /// <param name="split">Whether it is a split button.</param>
     /// <param name="state">The state; checked while its menu is open.</param>
-    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, string text, bool split, ControlState state)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, string text, bool split, ControlState state) =>
+        Draw(pass, look, bounds, new ButtonFace(glyph, null), text, split, state);
+
+    /// <summary>Draws a menu button with an icon or a glyph.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The button.</param>
+    /// <param name="face">The icon or glyph.</param>
+    /// <param name="text">The label.</param>
+    /// <param name="split">Whether it is a split button.</param>
+    /// <param name="state">The state; checked while its menu is open.</param>
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, ButtonFace face, string text, bool split, ControlState state)
     {
         ArgumentNullException.ThrowIfNull(pass);
         var arrow = ArrowBounds(look, bounds);
@@ -51,9 +63,9 @@ public static class MenuButtonPainter
         Frames.Draw(pass, look, bounds, colors);
         var main = bounds with { Width = Math.Max(0, arrow.X - bounds.X) };
         var left = main.X + metrics.Padding;
-        if (glyph != GlyphKind.None)
+        if (!face.IsEmpty)
         {
-            ButtonPainter.GlyphIn(pass, look, new(left, main.Y, metrics.IconSize, main.Height), glyph, colors.Text);
+            ButtonPainter.GlyphIn(pass, look, new(left, main.Y, metrics.IconSize, main.Height), face, colors.Text);
             left += metrics.IconSize + metrics.Spacing;
         }
 

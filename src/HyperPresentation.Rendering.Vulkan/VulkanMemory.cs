@@ -9,7 +9,7 @@ using HyperPresentation.Rendering.Vulkan.Interop;
 namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>Finds a memory type and allocates device memory for buffers and images.</summary>
-public static unsafe class VulkanMemory
+public static class VulkanMemory
 {
     /// <summary>The most memory types a GPU lists.</summary>
     private const int MaxMemoryTypes = 32;
@@ -24,27 +24,26 @@ public static unsafe class VulkanMemory
     /// <returns>The memory handle.</returns>
     /// <exception cref="InvalidOperationException">No memory type fits, or the allocation failed.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static ulong Allocate(VulkanContext context, byte* requirements, uint properties) => Allocate(context, requirements, properties, null);
+    public static ulong Allocate(VulkanContext context, ReadOnlySpan<byte> requirements, uint properties) => Allocate(context, requirements, properties, 0);
 
     /// <summary>Allocates memory that suits a resource and has the wanted properties, with a structure that extends the request.</summary>
     /// <param name="context">The Vulkan context.</param>
     /// <param name="requirements">The VkMemoryRequirements of the resource, 24 bytes.</param>
     /// <param name="properties">The memory property bits the memory must have.</param>
-    /// <param name="next">The structure chained to the request, such as the one that makes the memory exportable, or null.</param>
+    /// <param name="next">The address of the structure chained to the request, such as the one that makes the memory exportable, or 0. It must stay valid until the call returns.</param>
     /// <returns>The memory handle.</returns>
     /// <exception cref="InvalidOperationException">No memory type fits, or the allocation failed.</exception>
-    public static ulong Allocate(VulkanContext context, byte* requirements, uint properties, byte* next)
+    public static ulong Allocate(VulkanContext context, ReadOnlySpan<byte> requirements, uint properties, nint next)
     {
-        var size = *(ulong*)requirements;
-        var typeIndex = FindType(context, *(uint*)(requirements + VkEnums.MemoryTypeBitsOffset), properties);
-        byte* info = stackalloc byte[AllocateInfoSize];
-        var writer = new VkWriter(new(info, AllocateInfoSize));
+        var size = MemoryMarshal.Read<ulong>(requirements);
+        var typeIndex = FindType(context.MemoryProperties, MemoryMarshal.Read<uint>(requirements[VkEnums.MemoryTypeBitsOffset..]), properties);
+        Span<byte> info = stackalloc byte[AllocateInfoSize];
+        var writer = new VkWriter(info);
         writer.U32(VkEnums.MemoryAllocateInfoType);
-        writer.U64((ulong)next);
+        writer.Pointer(next);
         writer.U64(size);
         writer.U32((uint)typeIndex);
-        ulong memory;
-        return VkResults.Made(NativeMethods.AllocateMemory(context.Device, info, null, &memory), memory, "The GPU could not allocate memory.");
+        return VkResults.Made(NativeMethods.AllocateMemory(context.Device, info, out var memory), memory, "The GPU could not allocate memory.");
     }
 
     /// <summary>Finds a memory type that a resource may use and that has the wanted properties.</summary>
@@ -66,18 +65,5 @@ public static unsafe class VulkanMemory
         }
 
         throw new InvalidOperationException("The GPU has no memory type that fits.");
-    }
-
-    /// <summary>Finds a memory type that a resource may use and that has the wanted properties.</summary>
-    /// <param name="context">The Vulkan context.</param>
-    /// <param name="typeBits">The memory types the resource may use, one bit each.</param>
-    /// <param name="properties">The property bits the type must have.</param>
-    /// <returns>The memory type index.</returns>
-    /// <exception cref="InvalidOperationException">No memory type fits.</exception>
-    private static int FindType(VulkanContext context, uint typeBits, uint properties)
-    {
-        byte* memory = stackalloc byte[VkEnums.MemoryPropertiesSize];
-        NativeMethods.GetPhysicalDeviceMemoryProperties(context.PhysicalDevice, memory);
-        return FindType(new ReadOnlySpan<byte>(memory, VkEnums.MemoryPropertiesSize), typeBits, properties);
     }
 }

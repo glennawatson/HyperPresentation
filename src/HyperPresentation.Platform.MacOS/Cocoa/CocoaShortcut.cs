@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.Versioning;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
@@ -10,6 +11,7 @@ namespace HyperPresentation.Platform.MacOS.Cocoa;
 /// <param name="Key">The key's character, or empty when the item shows no shortcut.</param>
 /// <param name="Modifiers">The <c>NSEventModifierFlags</c> of the keys held with it.</param>
 [DebuggerDisplay("CocoaShortcut {Key} {Modifiers}")]
+[SupportedOSPlatform("macos26.0")]
 public readonly record struct CocoaShortcut(string Key, ulong Modifiers)
 {
     /// <summary>The Command key; the app reads Command as Control, so a Control shortcut is shown with Command.</summary>

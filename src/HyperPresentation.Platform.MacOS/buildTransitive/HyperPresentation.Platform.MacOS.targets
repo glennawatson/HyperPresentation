@@ -1,0 +1,10 @@
+<Project>
+  <!--
+    A project that references this package is a macOS end point: its layouts' icons are baked for Metal by the HyperPresentation.Icons.Baking
+    package this one depends on, and this package's generator registers them. Other end points can be added with more
+    HyperPresentationBakePlatform items; none can be taken away.
+  -->
+  <ItemGroup>
+    <HyperPresentationBakePlatform Include="MacOS" />
+  </ItemGroup>
+</Project>

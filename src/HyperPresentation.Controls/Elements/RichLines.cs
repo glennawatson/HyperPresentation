@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Blocks;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -18,6 +19,12 @@ public sealed class RichLines
 
     /// <summary>Gets or sets the width the words were placed in; -1 before they are placed.</summary>
     public double Width { get; set; } = -1;
+
+    /// <summary>Gets or sets how the text was set when the words were placed.</summary>
+    public TextTypography Typography { get; set; }
+
+    /// <summary>Gets or sets the window's body text size when the words were placed.</summary>
+    public int TextSize { get; set; }
 
     /// <summary>Gets or sets the lines.</summary>
     public int Count { get; set; }

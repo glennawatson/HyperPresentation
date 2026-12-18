@@ -3,8 +3,8 @@
 #:package Microsoft.Diagnostics.Tracing.TraceEvent
 #:property IsAotCompatible=false
 #:property PublishAot=false
-#:include SourceLines.cs
-#:include TracePaths.cs
+#:include Shared/SourceLines.cs
+#:include Shared/TracePaths.cs
 
 // Copyright (c) Glenn Watson and Contributors. All rights reserved.
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
@@ -30,8 +30,8 @@ namespace HyperPresentation.Scripts
 {
     /// <summary>
     /// Attributes the allocations in EventPipe traces to HyperPresentation methods, per operation of the measured
-    /// workload. Only allocations made while BenchmarkDotNet runs its actual workload iterations count; set-up, warm-up
-    /// and the harness are left out, and the operations those iterations ran turn the totals into bytes per operation.
+    /// workload. Only allocations made while BenchmarkDotNet runs its actual workload iterations count; set-up and
+    /// warm-up are left out, and the operations those iterations ran turn the totals into bytes per operation.
     /// </summary>
     internal static partial class AllocationAudit
     {
@@ -244,8 +244,7 @@ namespace HyperPresentation.Scripts
 
         /// <summary>
         /// Reads a trace and groups the library allocations of each benchmark's measured iterations by type and method. A
-        /// BenchmarkDotNet trace holds one benchmark; the allocation harness traces many in one process, each starting at
-        /// its own benchmark marker.
+        /// BenchmarkDotNet trace usually holds one benchmark; any that holds more starts each at its own benchmark marker.
         /// </summary>
         /// <param name="tracePath">The .nettrace file.</param>
         /// <param name="explained">The expected allocations.</param>
@@ -378,7 +377,7 @@ namespace HyperPresentation.Scripts
         /// allocates under its name, so leaving it out would hide that code's allocations.
         /// </summary>
         /// <param name="stack">The call stack, innermost first.</param>
-        /// <returns>The method, or <see langword="null"/> when only the harness and the runtime are on the stack.</returns>
+        /// <returns>The method, or <see langword="null"/> when only BenchmarkDotNet and the runtime are on the stack.</returns>
         private static TraceCodeAddress? LibraryFrame(TraceCallStack? stack)
         {
             for (var frame = stack; frame is not null; frame = frame.Caller)
@@ -404,8 +403,8 @@ namespace HyperPresentation.Scripts
         internal sealed partial class AuditJsonContext : JsonSerializerContext;
 
         /// <summary>
-        /// Follows a trace in order: the benchmark's name, the measured windows its markers delimit (BenchmarkDotNet's
-        /// engine events, or the allocation harness's), type names, and the allocations sampled inside those windows.
+        /// Follows a trace in order: the benchmark's name, the measured iterations BenchmarkDotNet's engine events delimit,
+        /// type names, and the allocations sampled inside those iterations.
         /// </summary>
         [DebuggerDisplay("TraceReader: {Name}, {Operations} operations")]
         internal sealed class TraceReader
@@ -413,23 +412,14 @@ namespace HyperPresentation.Scripts
             /// <summary>BenchmarkDotNet's engine event source.</summary>
             private const string EngineSource = "BenchmarkDotNet.EngineEventSource";
 
-            /// <summary>The allocation harness's event source (src/benchmarks/HyperPresentation.Benchmarks/AllocationHarness).</summary>
-            private const string HarnessSource = "HyperPresentation.AllocationHarness";
-
             /// <summary>BenchmarkDotNet's event starting a measured iteration.</summary>
             private const string ActualStart = "WorkloadActual/Start";
 
             /// <summary>BenchmarkDotNet's event ending a measured iteration.</summary>
             private const string ActualStop = "WorkloadActual/Stop";
 
-            /// <summary>The event naming the benchmark; BenchmarkDotNet and the harness use the same name.</summary>
+            /// <summary>BenchmarkDotNet's event naming the benchmark.</summary>
             private const string BenchmarkStart = "Benchmark/Start";
-
-            /// <summary>The harness's event starting a measured window.</summary>
-            private const string WindowStart = "Window/Start";
-
-            /// <summary>The harness's event ending a measured window.</summary>
-            private const string WindowStop = "Window/Stop";
 
             /// <summary>The type names by id, shared by every benchmark of a trace.</summary>
             private readonly Dictionary<ulong, string> _typeNames;
@@ -460,7 +450,7 @@ namespace HyperPresentation.Scripts
             /// <param name="data">The event.</param>
             /// <returns><see langword="true"/> for the first event of a benchmark.</returns>
             internal static bool StartsBenchmark(TraceEvent data) =>
-                data.ProviderName is EngineSource or HarnessSource && data.EventName == BenchmarkStart;
+                data.ProviderName == EngineSource && data.EventName == BenchmarkStart;
 
             /// <summary>Reads one event.</summary>
             /// <param name="data">The event.</param>
@@ -486,14 +476,14 @@ namespace HyperPresentation.Scripts
                     }
                 }
 
-                if (data.ProviderName is EngineSource or HarnessSource)
+                if (data.ProviderName == EngineSource)
                 {
                     ReadEngine(data);
                 }
             }
 
-            /// <summary>Follows the iteration or window events.</summary>
-            /// <param name="data">The engine or harness event.</param>
+            /// <summary>Follows the iteration events.</summary>
+            /// <param name="data">The engine event.</param>
             private void ReadEngine(TraceEvent data)
             {
                 switch (data.EventName)
@@ -511,22 +501,9 @@ namespace HyperPresentation.Scripts
                         break;
                     }
 
-                    case WindowStart:
-                    {
-                        _measuring = true;
-                        break;
-                    }
-
                     case ActualStop:
                     {
                         _measuring = false;
-                        break;
-                    }
-
-                    case WindowStop:
-                    {
-                        _measuring = false;
-                        Operations += Convert.ToInt64(data.PayloadByName("totalOperations"), CultureInfo.InvariantCulture);
                         break;
                     }
                 }

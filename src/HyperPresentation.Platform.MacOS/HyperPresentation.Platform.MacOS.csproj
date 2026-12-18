@@ -1,14 +1,26 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>$(MacOSTargetFrameworks)</TargetFrameworks>
-    <Description>HyperPresentation platform layer for macOS: a native Cocoa window drawn through the Metal or CPU render backend, with an NSAccessibility bridge and no UI toolkit.</Description>
+    <Description>HyperPresentation platform layer for macOS: a native Cocoa window drawn through the Metal or CPU render backend, with an NSAccessibility bridge and no UI toolkit. Needs macOS 26 or later on Apple silicon; no macOS workload.</Description>
     <RootNamespace>HyperPresentation.Platform.MacOS</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Audio Toolbox sound, VideoToolbox decoding and Image I/O, from plain .NET: no macOS workload. -->
+    <PackageReference Include="HyperCodecs.Platform.Mac" />
+    <ProjectReference Include="..\HyperPresentation.Platform.Media\HyperPresentation.Platform.Media.csproj" />
     <ProjectReference Include="..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
     <ProjectReference Include="..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
     <ProjectReference Include="..\HyperPresentation.Rendering.Metal\HyperPresentation.Rendering.Metal.csproj" />
+  </ItemGroup>
+
+  <!-- The end point's icon generator ships in this package, and the package needs the bake that feeds it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\HyperPresentation.Platform.MacOS.Generator\HyperPresentation.Platform.MacOS.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
+    <!-- Only the build task's targets reach what references this project: its assembly is a build tool and must not be linked into an app. -->
+    <ProjectReference Include="..\HyperPresentation.Icons.Baking\HyperPresentation.Icons.Baking.csproj" ExcludeAssets="compile;runtime;native" PrivateAssets="contentfiles" />
+    <None Include="..\HyperPresentation.Platform.MacOS.Generator\bin\$(Configuration)\netstandard2.0\HyperPresentation.Platform.MacOS.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="buildTransitive\HyperPresentation.Platform.MacOS.targets" Pack="true" PackagePath="build;buildTransitive" />
   </ItemGroup>
 
   <ItemGroup>

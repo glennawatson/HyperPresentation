@@ -2,10 +2,11 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using CoreAnimation;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Rendering.Metal;
+using HyperPresentation.Rendering.Metal.ObjectiveC;
 using HyperPresentation.Testing;
+using HyperPresentation.Testing.Cocoa;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Platform.MacOS.Tests;
@@ -45,6 +46,24 @@ public sealed class MetalRenderBackendTests
 
     /// <summary>How many small fills make a frame with more vertices than the first vertex buffer holds.</summary>
     private const int ManyFills = 3000;
+
+    /// <summary>How many frames follow each other without a wait.</summary>
+    private const int InFlightFrames = 12;
+
+    /// <summary>The value of every byte of the tile in the first of those frames.</summary>
+    private const byte FirstShade = 20;
+
+    /// <summary>How much the value grows frame to frame.</summary>
+    private const byte ShadeStep = 10;
+
+    /// <summary>The most a channel may differ from the tile's value after blending.</summary>
+    private const int Rounding = 2;
+
+    /// <summary>Every other frame is a large one.</summary>
+    private const int Alternate = 2;
+
+    /// <summary>The byte of the pixel in the middle of the frame.</summary>
+    private const int MiddlePixel = ((Side / Alternate * Side) + (Side / Alternate)) * BytesPerPixel;
 
     /// <summary>The offset of the red byte in BGRA.</summary>
     private const int RedOffset = 2;
@@ -96,6 +115,12 @@ public sealed class MetalRenderBackendTests
 
         /// <summary>A clip limits drawing.</summary>
         Clip = 6,
+
+        /// <summary>Many frames follow each other with a tile rewritten between them and no wait.</summary>
+        FramesInFlight = 7,
+
+        /// <summary>A tile disposed after it was drawn into a frame and before the frame is presented draws nothing.</summary>
+        TileDisposedBeforePresent = 8,
     }
 
     /// <summary>A tile drawn unscaled, a tile scaled up two times and a solid fill land on the same pixels in both backends.</summary>
@@ -163,6 +188,20 @@ public sealed class MetalRenderBackendTests
     [Test]
     public Task ClipLimitsDrawing() => Check(Scenario.Clip);
 
+    /// <summary>
+    /// Frames drawn one after another with a tile rewritten and the vertex count changing between them show the last frame whole: the
+    /// CPU does not overwrite a vertex buffer or a texture the GPU still reads. The GPU's timing decides whether a failure shows, so a
+    /// pass proves little on its own and a failure is real.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public Task FramesInFlightShowTheLastFrame() => Check(Scenario.FramesInFlight);
+
+    /// <summary>A tile disposed after it was drawn into a frame and before the frame is presented is skipped, not drawn as a white box.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public Task TileDisposedBeforePresentDrawsNothing() => Check(Scenario.TileDisposedBeforePresent);
+
     /// <summary>A backend that draws into a layer presents each frame, takes a new size, and cannot be read back.</summary>
     /// <returns>A task.</returns>
     [Test]
@@ -214,6 +253,8 @@ public sealed class MetalRenderBackendTests
                 Scenario.FramePass => FramePass(gpu),
                 Scenario.ClearAfterDrawing => ClearAfterDrawing(gpu),
                 Scenario.LargeFrame => LargeFrame(gpu),
+                Scenario.FramesInFlight => FramesInFlight(gpu),
+                Scenario.TileDisposedBeforePresent => TileDisposedBeforePresent(gpu),
                 _ => Clip(gpu),
             };
         }
@@ -230,7 +271,7 @@ public sealed class MetalRenderBackendTests
     {
         try
         {
-            return new(layer);
+            return new(layer is null ? ObjectiveCObject.None : layer.Object);
         }
         catch (InvalidOperationException)
         {
@@ -367,6 +408,66 @@ public sealed class MetalRenderBackendTests
         var pixels = new byte[Side * Side * BytesPerPixel];
         gpu.ReadPixels(pixels);
         return pixels[GreenOffset] == Full ? string.Empty : "The frame after the large one was not cleared.";
+    }
+
+    /// <summary>Draws many frames back to back, rewriting a tile and changing the vertex count each time, and checks the last frame.</summary>
+    /// <param name="gpu">The backend.</param>
+    /// <returns>An empty string, or what failed.</returns>
+    private static string FramesInFlight(MetalRenderBackend gpu)
+    {
+        gpu.Resize(new(Side, Side));
+        using var tile = gpu.Surfaces.Create(TileSide, TileSide);
+        var shade = FirstShade;
+        for (var frame = 0; frame < InFlightFrames; frame++)
+        {
+            shade = (byte)(FirstShade + (frame * ShadeStep));
+            _ = tile.Write(shade, static (target, in value) =>
+            {
+                target.Pixels.Fill(value);
+                return true;
+            });
+            using var pass = gpu.BeginFrame();
+            pass.Clear(0);
+
+            // Every other frame has more vertices than the first buffer holds, so each slot grows while earlier frames may still run.
+            var fills = frame % Alternate == 0 ? 1 : ManyFills;
+            for (var fill = 0; fill < fills; fill++)
+            {
+                pass.FillRect(new(fill % Side, 0, 1, 1), Red);
+            }
+
+            pass.DrawSurface(tile, new(0, 0, Side, Side), smooth: false);
+        }
+
+        var pixels = new byte[Side * Side * BytesPerPixel];
+        gpu.ReadPixels(pixels);
+        return Math.Abs(pixels[MiddlePixel] - shade) <= Rounding && Math.Abs(pixels[MiddlePixel + RedOffset] - shade) <= Rounding
+            ? string.Empty
+            : "The last frame did not show the last tile.";
+    }
+
+    /// <summary>Draws a tile into a frame, disposes the tile, and presents the frame.</summary>
+    /// <param name="gpu">The backend.</param>
+    /// <returns>An empty string, or what failed.</returns>
+    private static string TileDisposedBeforePresent(MetalRenderBackend gpu)
+    {
+        gpu.Resize(new(Side, Side));
+        var tile = gpu.Surfaces.Create(TileSide, TileSide);
+        _ = tile.Write(0, static (target, in _) =>
+        {
+            target.Pixels.Fill(Full);
+            return true;
+        });
+        using (var pass = gpu.BeginFrame())
+        {
+            pass.Clear(Green);
+            pass.DrawSurface(tile, new(0, 0, Side, Side), smooth: false);
+            tile.Dispose();
+        }
+
+        var pixels = new byte[Side * Side * BytesPerPixel];
+        gpu.ReadPixels(pixels);
+        return pixels[GreenOffset] == Full && pixels[RedOffset] == 0 ? string.Empty : "A disposed tile was drawn.";
     }
 
     /// <summary>Checks that a clip limits drawing and that a faded fill is drawn.</summary>

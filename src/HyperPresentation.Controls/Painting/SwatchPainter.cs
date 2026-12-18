@@ -90,19 +90,10 @@ public static class SwatchPainter
     public static void Draw(IFramePass pass, ControlLook look, in LayoutRect cell, uint argb, ControlState state)
     {
         ArgumentNullException.ThrowIfNull(look);
-        var metrics = look.Metrics;
-        var ring = metrics.FocusLine + metrics.Line;
-        var swatch = cell.Inflate(-ring - metrics.Line, -ring - metrics.Line);
-        var palette = look.Palette;
-        ShapePainter.Box(pass, look.Shapes, swatch, (int)swatch.Height >> 1, argb, Shades.Separator(palette.Window), metrics.Line);
+        var swatch = Inner(look, cell);
+        ShapePainter.Box(pass, look.Shapes, swatch, (int)swatch.Height >> 1, argb, Shades.Separator(look.Palette.Window), look.Metrics.Line);
         var chosen = Shades.Has(state, ControlState.Checked);
-        if (chosen || Shades.Has(state, ControlState.Hovered) || Shades.Has(state, ControlState.Focused))
-        {
-            var outer = cell.Inflate(-metrics.Line, -metrics.Line);
-            var color = chosen || Shades.Has(state, ControlState.Focused) ? palette.Window.FocusDecoration : ColorMath.WithAlpha(palette.Accent, Shades.RowHighlightAlpha + Shades.RowHighlightAlpha);
-            ShapePainter.Box(pass, look.Shapes, outer, (int)outer.Height >> 1, 0, color, metrics.FocusLine);
-        }
-
+        Ring(pass, look, cell, state);
         if (!chosen)
         {
             return;
@@ -110,5 +101,50 @@ public static class SwatchPainter
 
         var tick = ColorMath.Readable(0xFFFFFFFF, argb, TickContrast);
         ButtonPainter.GlyphIn(pass, look, swatch, GlyphKind.Check, tick);
+    }
+
+    /// <summary>Draws the swatch that opens a colour editor: an empty circle with a plus, ringed like the others while hovered or focused.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="cell">The swatch's cell.</param>
+    /// <param name="state">The swatch's state: hovered under the pointer, focused when the keyboard is on it.</param>
+    public static void DrawCustom(IFramePass pass, ControlLook look, in LayoutRect cell, ControlState state)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        var swatch = Inner(look, cell);
+        ShapePainter.Box(pass, look.Shapes, swatch, (int)swatch.Height >> 1, 0, Shades.Separator(look.Palette.Window), look.Metrics.Line);
+        Ring(pass, look, cell, state);
+        ButtonPainter.GlyphIn(pass, look, swatch, GlyphKind.Plus, look.Palette.Window.Foreground);
+    }
+
+    /// <summary>Gets the coloured disc of a swatch, inside its ring.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="cell">The swatch's cell.</param>
+    /// <returns>The disc's box.</returns>
+    private static LayoutRect Inner(ControlLook look, in LayoutRect cell)
+    {
+        var metrics = look.Metrics;
+        var ring = metrics.FocusLine + metrics.Line;
+        return cell.Inflate(-ring - metrics.Line, -ring - metrics.Line);
+    }
+
+    /// <summary>Draws the ring around a swatch that is chosen, hovered or focused.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="cell">The swatch's cell.</param>
+    /// <param name="state">The swatch's state.</param>
+    private static void Ring(IFramePass pass, ControlLook look, in LayoutRect cell, ControlState state)
+    {
+        var chosen = Shades.Has(state, ControlState.Checked);
+        if (!chosen && !Shades.Has(state, ControlState.Hovered) && !Shades.Has(state, ControlState.Focused))
+        {
+            return;
+        }
+
+        var metrics = look.Metrics;
+        var palette = look.Palette;
+        var outer = cell.Inflate(-metrics.Line, -metrics.Line);
+        var color = chosen || Shades.Has(state, ControlState.Focused) ? palette.Window.FocusDecoration : ColorMath.WithAlpha(palette.Accent, Shades.RowHighlightAlpha + Shades.RowHighlightAlpha);
+        ShapePainter.Box(pass, look.Shapes, outer, (int)outer.Height >> 1, 0, color, metrics.FocusLine);
     }
 }

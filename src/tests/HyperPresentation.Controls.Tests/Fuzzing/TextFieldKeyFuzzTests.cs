@@ -4,7 +4,6 @@
 
 using System.Text;
 using CsCheck;
-using HyperPresentation.Controls.Conventions;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;

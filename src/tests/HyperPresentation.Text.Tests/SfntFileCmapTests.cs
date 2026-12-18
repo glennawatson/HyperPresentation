@@ -57,7 +57,7 @@ public sealed class SfntFileCmapTests
         var damaged = SfntBuilder.Build([.. TestFonts.CharacterTables(Wanted).Select(static table => table.Tag == CmapTag ? SfntTable.From(CmapTag, "0 1 3 10 i:4096") : table)]);
         var font = TestFonts.WithCharacter(Wanted);
 
-        await Assert.That(FaceIn("not a font at all"u8.ToArray(), Wanted, Faces)).IsEqualTo(-1);
+        await Assert.That(FaceIn([.. "not a font at all"u8], Wanted, Faces)).IsEqualTo(-1);
         await Assert.That(FaceIn([], Wanted, Faces)).IsEqualTo(-1);
         await Assert.That(FaceIn(withoutCmap, Wanted, Faces)).IsEqualTo(-1);
         await Assert.That(FaceIn(damaged, Wanted, Faces)).IsEqualTo(-1);

@@ -44,7 +44,7 @@ public sealed class RenderTargetShapesFuzzTests
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 var stride = (target.Width * PixelBytes) + target.Padding;
-                var pixels = Enumerable.Repeat(Before, stride * target.Height).ToArray();
+                byte[] pixels = [.. Enumerable.Repeat(Before, stride * target.Height)];
                 var surface = new RenderTarget(pixels, target.Width, target.Height, stride);
                 var layout = RenderTargetShapes.LayoutOf(surface);
                 RenderTargetShapes.Clear(surface);
@@ -72,7 +72,7 @@ public sealed class RenderTargetShapesFuzzTests
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 var stride = (target.Width * PixelBytes) + target.Padding;
-                var pixels = Enumerable.Repeat(Before, stride * target.Height).ToArray();
+                byte[] pixels = [.. Enumerable.Repeat(Before, stride * target.Height)];
                 var surface = new RenderTarget(pixels, target.Width, target.Height, stride);
                 RenderTargetShapes.Clear(surface);
                 var (left, top, width, height) = area;

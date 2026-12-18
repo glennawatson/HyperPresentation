@@ -2,8 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using CoreAnimation;
 using HyperPresentation.Platform.MacOS.Cocoa;
+using HyperPresentation.Rendering.Metal.ObjectiveC;
+using HyperPresentation.Testing.Cocoa;
 
 namespace HyperPresentation.Platform.MacOS.Tests;
 
@@ -25,6 +26,8 @@ public sealed partial class CocoaWindowTests
     {
         using var layer = hasLayer ? new CALayer() : null;
 
-        await Assert.That(CocoaWindow.CanPresent(disposed, new(width, width), layer)).IsEqualTo(expected);
+        var shown = layer is null ? ObjectiveCObject.None : layer.Object;
+
+        await Assert.That(CocoaWindow.CanPresent(disposed, new(width, width), shown)).IsEqualTo(expected);
     }
 }

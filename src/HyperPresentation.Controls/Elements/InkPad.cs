@@ -2,11 +2,11 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using HyperCodecs.Imaging;
-using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Core.Rendering;
 using ReactiveUI.Primitives.Signals;
 
@@ -17,9 +17,8 @@ namespace HyperPresentation.Controls.Elements;
 /// its release is kept and signalled. The strokes are only drawn, never read, so a layout should offer another way to give the
 /// same answer, such as typing a name.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("InkPad {Name}: {Strokes.Count} strokes")]
-public sealed partial class InkPad
+public sealed partial class InkPad : IGenerated
 {
     /// <summary>The thinnest ink, in device pixels.</summary>
     private const double ThinnestInk = 1;
@@ -50,7 +49,7 @@ public sealed partial class InkPad
     } = [];
 
     /// <summary>Gets or sets what the pad is for, for screen readers, such as "Draw your signature".</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Text
     {
         get;
@@ -58,6 +57,7 @@ public sealed partial class InkPad
     } = string.Empty;
 
     /// <summary>Gets or sets the width of the ink in device pixels, from 1 to 32.</summary>
+    [Range(ThinnestInk, ThickestInk)]
     public double InkWidth
     {
         get;

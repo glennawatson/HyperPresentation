@@ -23,26 +23,26 @@ public static class ShapeMasks
     public static readonly uint Cfar = 1 << 11;
 
     /// <summary>Set on every glyph; the features that apply everywhere use it.</summary>
-    internal const uint Global = 1;
+    public static readonly uint Global = 1;
 
     /// <summary>Isolated Arabic form (isol).</summary>
-    internal const uint Isolated = 1 << 1;
+    public static readonly uint Isolated = 1 << 1;
 
     /// <summary>Terminal Arabic form (fina).</summary>
-    internal const uint Final = 1 << 2;
+    public static readonly uint Final = 1 << 2;
 
     /// <summary>Medial Arabic form (medi).</summary>
-    internal const uint Medial = 1 << 3;
+    public static readonly uint Medial = 1 << 3;
 
     /// <summary>Initial Arabic form (init).</summary>
-    internal const uint Initial = 1 << 4;
+    public static readonly uint Initial = 1 << 4;
 
     /// <summary>Marks the glyphs of a Khmer syllable that take below-base forms (feature blwf).</summary>
-    internal const uint Blwf = 1 << 8;
+    public static readonly uint Blwf = 1 << 8;
 
     /// <summary>Marks the glyphs of a Khmer syllable that take above-base forms (feature abvf).</summary>
-    internal const uint Abvf = 1 << 9;
+    public static readonly uint Abvf = 1 << 9;
 
     /// <summary>Marks the glyphs of a Khmer syllable that take post-base forms (feature pstf).</summary>
-    internal const uint Pstf = 1 << 10;
+    public static readonly uint Pstf = 1 << 10;
 }

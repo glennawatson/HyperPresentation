@@ -2,8 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -12,9 +12,8 @@ namespace HyperPresentation.Controls.Elements;
 /// Two panes, its first two shown children, with a divider between them the user drags or moves with the arrow keys.
 /// The panes sit side by side, or one above the other when <see cref="IsStacked"/> is set.
 /// </summary>
-[GeneratedElement(ElementShape.Children, Orientation.Horizontal)]
 [DebuggerDisplay("SplitView {Name}: {Position}")]
-public sealed partial class SplitView
+public sealed partial class SplitView : IKeyboardElement, IGenerated, IHorizontal
 {
     /// <summary>Where the divider starts: halfway.</summary>
     private const double Halfway = 0.5;
@@ -30,7 +29,7 @@ public sealed partial class SplitView
     }
 
     /// <summary>Gets or sets where the divider is, as the share of the room the first pane takes, from 0 to 1. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(PositionChanged))]
+    [Range(0.0, 1.0)]
     public double Position
     {
         get;
@@ -40,8 +39,9 @@ public sealed partial class SplitView
     /// <summary>Gets the moves the user makes, with the new position.</summary>
     public IObservable<double> PositionChanged => _positionChanged;
 
-    /// <summary>Gets the divider's grab area, placed by layout.</summary>
-    public Core.Layout.LayoutRect Divider { get; internal set; }
+    /// <summary>Gets or sets the divider's grab area, placed by layout.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public Core.Layout.LayoutRect Divider { get; set; }
 
     /// <summary>Moves the divider as the user would, and signals when that moves it.</summary>
     /// <param name="position">The new position, from 0 to 1.</param>

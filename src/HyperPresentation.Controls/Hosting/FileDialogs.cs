@@ -162,9 +162,9 @@ public static class FileDialogs
             var subscriptions = new MultipleDisposable
             {
                 upButton.Clicked.SubscribeSafe(_ => GoUp(state), onError),
-                list.SelectionChanged.SubscribeSafe(index => OnRowSelected(state, index), onError),
+                list.SelectedIndexChanged.SubscribeSafe(index => OnRowSelected(state, index), onError),
                 list.Activated.SubscribeSafe(index => OnRowActivated(state, observer, index), onError),
-                filterBox.SelectionChanged.SubscribeSafe(_ => ShowFolder(state, state.Folder), onError),
+                filterBox.SelectedIndexChanged.SubscribeSafe(_ => ShowFolder(state, state.Folder), onError),
                 accept.Clicked.SubscribeSafe(_ => Accept(state, observer), onError),
                 cancel.Clicked.SubscribeSafe(_ => Finish(state, observer, []), onError),
                 dialog.Closed.SubscribeSafe(_ => Finish(state, observer, []), onError),

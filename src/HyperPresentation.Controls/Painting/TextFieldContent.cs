@@ -33,4 +33,17 @@ public readonly record struct TextFieldContent(string Text, string Placeholder, 
 
     /// <summary>Gets the room kept clear at the field's end for a button, such as a search field's clear button, in device pixels.</summary>
     public double EndRoom { get; init; }
+
+    /// <summary>Gets where the text an input method is composing starts, in characters.</summary>
+    public int ComposedStart { get; init; }
+
+    /// <summary>Gets how many characters are being composed, which are underlined; 0 for none.</summary>
+    public int ComposedLength { get; init; }
+
+    /// <summary>Gets the runs of text drawn underlined in the error colour, as a spell checker marks words; a default value has none.</summary>
+    public IReadOnlyList<Elements.TextUnderline> Underlines
+    {
+        get => field ?? [];
+        init;
+    }
 }

@@ -15,6 +15,7 @@ namespace HyperPresentation.Controls.Painting;
 public static class StepIndicatorPainter
 {
     /// <summary>The most steps drawn.</summary>
+    /// <remarks>Internal: it must stay a constant, because another file builds a constant from it, and a public constant is rejected by the analyzer.</remarks>
     internal const int MostSteps = 20;
 
     /// <summary>Measures a step indicator.</summary>

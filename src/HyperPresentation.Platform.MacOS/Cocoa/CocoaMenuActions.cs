@@ -3,7 +3,8 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using AppKit;
+using System.Runtime.Versioning;
+using HyperPresentation.Rendering.Metal.ObjectiveC;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
@@ -11,5 +12,7 @@ namespace HyperPresentation.Platform.MacOS.Cocoa;
 /// <param name="Fill">Fills a menu just before it opens.</param>
 /// <param name="Choose">Runs the item with a tag.</param>
 /// <param name="Quit">Asks the window to close.</param>
+/// <param name="Fail">Keeps an exception one of the others threw, to throw it later from managed code, as it cannot leave a call AppKit made.</param>
 [DebuggerDisplay("CocoaMenuActions")]
-public sealed record CocoaMenuActions(Action<NSMenu> Fill, Action<nint> Choose, Action Quit);
+[SupportedOSPlatform("macos26.0")]
+public sealed record CocoaMenuActions(Action<ObjectiveCObject> Fill, Action<nint> Choose, Action Quit, Action<Exception> Fail);

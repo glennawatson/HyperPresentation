@@ -32,7 +32,7 @@ tables only draw what shows, and drawn text and shapes are cached on the GPU or 
 | Tree | `NSOutlineView` | `TreeView` | `QTreeView` / `GtkTreeView` | `TreeView` |
 | Table | `NSTableView` | `DataGrid` / `ListView` (details) | `QTableView` / `GtkColumnView` | `Table` |
 | Date | `NSDatePicker` | `CalendarDatePicker` / `DATETIMEPICK` | `QDateEdit` / `GtkCalendar` | `DatePicker`, or `CalendarView` inline |
-| Colour | `NSColorWell` | `ColorPicker`: a set of named swatches, not a free picker | `QColorDialog` / `GtkColorButton` | `ColorPicker` |
+| Colour | `NSColorWell` | `ColorPicker`: named swatches, with a custom swatch that opens a free `ColorEditor` (HSV, HSL, RGB, square or wheel) | `QColorDialog` / `GtkColorButton` | `ColorPicker`, `ColorEditor` |
 | Image | `NSImageView` | `Image` | `QLabel` pixmap / `GtkPicture` | `ImageView` |
 | Breadcrumb | `NSPathControl` | `BreadcrumbBar` | `KUrlNavigator` / path bar | `Breadcrumb` |
 | Card | (custom `NSBox`) | `Expander`-less card styles | `QFrame` / `AdwPreferencesGroup` | `Card` |
@@ -84,5 +84,6 @@ tables only draw what shows, and drawn text and shapes are cached on the GPU or 
 | Tool tips | after a rest | after a rest | after a rest | after 700 ms of rest |
 | Switch vs check box | switches for settings | toggle switches for settings | check boxes (KDE), switches (GNOME) | both; switches for settings that apply at once |
 
-The conventions are read once from the operating system and, on Linux, `XDG_CURRENT_DESKTOP`, into `InputConventions.Current`;
-`ElementHost.Conventions` can be set to another platform's, which is how the tests check each one on a single machine.
+Each platform package gives its windows their conventions (`IPlatformWindow.Traits`), the Linux one by reading `XDG_CURRENT_DESKTOP`.
+A window sets `ElementHost.Conventions` from them; set it to another platform's to check that platform's behaviour on one machine.
+A host with no window uses GNOME's.

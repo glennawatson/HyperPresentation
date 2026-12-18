@@ -26,9 +26,10 @@ public static class Panels
         panel.PanelState.Children.Add(child);
         ElementChanges.Owner(panel)?.Reader?.AttachBranch(child, true);
         ElementChanges.Invalidate(panel, true);
+        ScreenIcons.OpenAdded(panel, child);
     }
 
-    /// <summary>Takes a child out of a panel.</summary>
+    /// <summary>Takes a child out of a panel without disposing it. The icons of the screens in the child are let go, and loaded again if it is added again.</summary>
     /// <param name="panel">The panel.</param>
     /// <param name="child">The child.</param>
     /// <returns><see langword="true"/> when it was a child of the panel.</returns>
@@ -40,6 +41,7 @@ public static class Panels
         }
 
         child.ElementState.Parent = null;
+        ScreenIcons.Release(child);
         ElementChanges.Owner(panel)?.ForgetBranch(child);
         ElementChanges.Invalidate(panel, true);
         return true;

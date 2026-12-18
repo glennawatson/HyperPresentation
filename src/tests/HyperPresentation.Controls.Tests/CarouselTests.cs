@@ -37,7 +37,7 @@ public sealed class CarouselTests
         using var carousel = Children(Three);
         using var driver = new ElementDriver(carousel, Width, Height);
         var moves = new List<int>();
-        using var watch = carousel.SelectionChanged.SubscribeSafe(moves.Add);
+        using var watch = carousel.SelectedIndexChanged.SubscribeSafe(moves.Add);
         driver.Layout();
         var look = driver.Host.Look;
         var strip = ElementCarousels.StripOf(look, carousel);
@@ -170,7 +170,7 @@ public sealed class CarouselTests
             using var carousel = Children(count);
             carousel.IsLooping = looping;
             var signals = 0;
-            using var watch = carousel.SelectionChanged.SubscribeSafe(_ => signals++);
+            using var watch = carousel.SelectedIndexChanged.SubscribeSafe(_ => signals++);
             var moved = 0;
             foreach (var move in plan)
             {

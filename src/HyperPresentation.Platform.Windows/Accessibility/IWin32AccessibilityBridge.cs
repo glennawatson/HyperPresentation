@@ -2,11 +2,13 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.Versioning;
 using HyperPresentation.Windowing.Accessibility;
 
 namespace HyperPresentation.Platform.Windows.Accessibility;
 
 /// <summary>An accessibility bridge that also answers the window messages UI Automation sends, which only a Win32 window receives.</summary>
+[SupportedOSPlatform("windows")]
 public interface IWin32AccessibilityBridge : IAccessibilityBridge
 {
     /// <summary>Tells the bridge which window it serves. Called once, right after the window is created.</summary>

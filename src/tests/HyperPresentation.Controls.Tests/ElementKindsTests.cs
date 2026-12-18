@@ -40,6 +40,32 @@ public sealed class ElementKindsTests
     /// <summary>The year of the chosen date.</summary>
     private const int Year = 2026;
 
+    /// <summary>Gets a maker of each element that marks itself as taking the keyboard.</summary>
+    /// <returns>The makers.</returns>
+    public static IEnumerable<Func<IElement>> KeyboardElements()
+    {
+        yield return static () => new Breadcrumb();
+        yield return static () => new CalendarView();
+        yield return static () => new Carousel();
+        yield return static () => new Chart();
+        yield return static () => new ColorPicker();
+        yield return static () => new DatePicker();
+        yield return static () => new Expander();
+        yield return static () => new Link();
+        yield return static () => new MenuButton();
+        yield return static () => new NumberBox();
+        yield return static () => new RangeSlider();
+        yield return static () => new SegmentedControl();
+        yield return static () => new ShortcutField();
+        yield return static () => new SplitView();
+        yield return static () => new Switch();
+        yield return static () => new Table();
+        yield return static () => new TileView();
+        yield return static () => new TimePicker();
+        yield return static () => new ToolButton();
+        yield return static () => new TreeView();
+    }
+
     /// <summary>Verifies the role a reader takes each kind to have.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -96,17 +122,17 @@ public sealed class ElementKindsTests
         await Assert.That(ElementKinds.NameOf(new InfoBar { Message = "Done" })).IsEqualTo("Done");
         await Assert.That(ElementKinds.NameOf(new BusyIndicator { Text = "Loading" })).IsEqualTo("Loading");
         await Assert.That(ElementKinds.NameOf(new SegmentedControl { Items = ["Day", "Week"], SelectedIndex = 1 })).IsEqualTo("Week");
-        await Assert.That(ElementKinds.NameOf(new SegmentedControl { Name = "Range" })).IsEqualTo("Range");
+        await Assert.That(ElementKinds.NameOf(new SegmentedControl { Name = "Range" })).IsNull();
         await Assert.That(ElementKinds.NameOf(new ToolButton { Text = "Bold" })).IsEqualTo("Bold");
         await Assert.That(ElementKinds.NameOf(new ToolButton { ToolTip = "Italic" })).IsEqualTo("Italic");
         await Assert.That(ElementKinds.NameOf(new Expander { Header = "More" })).IsEqualTo("More");
         await Assert.That(ElementKinds.NameOf(new MenuButton { Text = "File" })).IsEqualTo("File");
         await Assert.That(ElementKinds.NameOf(new MenuButton { ToolTip = "Open" })).IsEqualTo("Open");
-        await Assert.That(ElementKinds.NameOf(tree)).IsEqualTo(tree.Name);
+        await Assert.That(ElementKinds.NameOf(tree)).IsNull();
         tree.SelectedNode = tree.Roots[0];
         await Assert.That(ElementKinds.NameOf(tree)).IsEqualTo("Root");
         await Assert.That(ElementKinds.NameOf(tiles)).IsEqualTo("Second");
-        await Assert.That(ElementKinds.NameOf(table)).IsEqualTo("p, q");
+        await Assert.That(ElementKinds.NameOf(table)).IsEqualTo("A p, B q");
         await Assert.That(ElementKinds.NameOf(picker)).IsEqualTo("Pick a day");
         await Assert.That(ElementKinds.NameOf(named)).IsEqualTo(named.Shown);
         await Assert.That(ElementKinds.NameOf(new CalendarView())).IsNotNull();
@@ -258,7 +284,7 @@ public sealed class ElementKindsTests
         var noRow = ElementKinds.NameOf(table);
         table.SelectedIndex = 0;
 
-        await Assert.That(unchosen).IsEqualTo("Contents");
+        await Assert.That(unchosen).IsNull();
         await Assert.That(ElementKinds.NameOf(tree)).IsEqualTo("Leaf");
         await Assert.That(noTile).IsNull();
         await Assert.That(ElementKinds.NameOf(tiles)).IsEqualTo("Cover");
@@ -377,6 +403,30 @@ public sealed class ElementKindsTests
         await Assert.That(ElementKinds.Stretches(new Label())).IsFalse();
     }
 
+    /// <summary>Verifies that every element that marks itself as taking the keyboard is told so, whatever it is.</summary>
+    /// <param name="element">The element, made fresh for the test.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [MethodDataSource(nameof(KeyboardElements))]
+    public async Task TakesKeyboard_ElementsThatMarkThemselves_AreTold(IElement element)
+    {
+        await Assert.That(element).IsAssignableTo<IKeyboardElement>();
+        await Assert.That(ElementKinds.TakesKeyboard(element)).IsTrue();
+    }
+
+    /// <summary>Verifies that an element that does not mark itself takes the keyboard only for another reason.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TakesKeyboard_AnElementThatIsNotMarked_IsNotTold()
+    {
+        IElement[] plain = [new Label(), new Column(), new Separator(), new Canvas { IsFocusable = false }];
+
+        foreach (var element in plain)
+        {
+            await Assert.That(ElementKinds.TakesKeyboard(element)).IsFalse();
+        }
+    }
+
     /// <summary>Verifies that every kind is measured and drawn without trouble.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -406,6 +456,37 @@ public sealed class ElementKindsTests
         await Assert.That(ElementKinds.Measure(driver.Host.Look, new Spacer())).IsNotNull();
         await Assert.That(ElementKinds.Measure(driver.Host.Look, new Button())).IsNull();
         await Assert.That(ElementKinds.MeasureInputs(driver.Host.Look, new Button())).IsNull();
+    }
+
+    /// <summary>Verifies that a stopped busy indicator draws nothing and does not ask for animation frames.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Paint_AStoppedBusyIndicator_DoesNotAnimate()
+    {
+        using var column = new Column();
+        column.Add(new BusyIndicator { IsActive = false });
+        using var driver = new ElementDriver(column, Wide, Tall);
+
+        driver.Paint();
+
+        await Assert.That(driver.Host.IsAnimating).IsFalse();
+    }
+
+    /// <summary>Verifies that a canvas inside a media player that is not the player's picture is measured as any canvas is.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MeasureInputs_ACanvasInAMediaPlayerThatIsNotItsPicture_IsMeasuredAsACanvas()
+    {
+        using var column = new Column();
+        using var player = new MediaPlayer();
+        var extra = new Canvas();
+        player.Add(extra);
+        column.Add(player);
+        using var driver = new ElementDriver(column, Wide, Tall);
+
+        var measured = ElementKinds.MeasureInputs(driver.Host.Look, extra);
+
+        await Assert.That(measured).IsEqualTo(ElementCanvases.Measure(driver.Host.Look));
     }
 
     /// <summary>Gets the row of the middle of an element.</summary>

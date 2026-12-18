@@ -2,8 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -11,11 +11,11 @@ namespace HyperPresentation.Controls.Elements;
 /// Still grey shapes where content will be while it loads: lines of text, a block or a circle. It does not shimmer or pulse, so it
 /// draws no attention, and a screen reader hears that the content is loading.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Skeleton {Name}: {Shape} {Lines}")]
-public sealed partial class Skeleton
+public sealed partial class Skeleton : IGenerated
 {
     /// <summary>The most lines a text skeleton shows.</summary>
+    /// <remarks>Internal: a public constant is copied into callers.</remarks>
     internal const int MostLines = 20;
 
     /// <summary>The lines a text skeleton shows unless told otherwise.</summary>
@@ -29,6 +29,7 @@ public sealed partial class Skeleton
     }
 
     /// <summary>Gets or sets the lines of a text skeleton, from 1 to 20.</summary>
+    [Range(1, MostLines)]
     public int Lines
     {
         get;
@@ -36,7 +37,7 @@ public sealed partial class Skeleton
     } = DefaultLines;
 
     /// <summary>Gets or sets what is loading, for screen readers, such as "Loading comments".</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Text
     {
         get;

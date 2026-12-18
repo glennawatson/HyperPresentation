@@ -9,7 +9,7 @@ using ReactiveUI.Primitives;
 namespace HyperPresentation.Controls.Tests;
 
 /// <summary>Checks a date picker's date, text and signals.</summary>
-public sealed class DatePickerTests
+public sealed partial class DatePickerTests
 {
     /// <summary>The date the tests choose.</summary>
     private static readonly DateOnly Chosen = new(2026, 3, 15);

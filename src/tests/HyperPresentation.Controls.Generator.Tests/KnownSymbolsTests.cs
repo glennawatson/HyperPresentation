@@ -36,7 +36,6 @@ public sealed class KnownSymbolsTests
         await Assert.That(symbols.Panel.Name).IsEqualTo("IPanel");
         await Assert.That(symbols.Observable).IsNotNull();
         await Assert.That(symbols.Observer).IsNotNull();
-        await Assert.That(symbols.UserChanges).IsNotNull();
     }
 
     /// <summary>Verifies that where the observable types are missing, no type is observed or observing.</summary>
@@ -76,36 +75,61 @@ public sealed class KnownSymbolsTests
         await Assert.That(symbols.ObservedBy(plain)).IsNull();
     }
 
-    /// <summary>Verifies that a type has no marked shape in a project without the marker attribute, and the shape its attribute names otherwise.</summary>
+    /// <summary>Verifies that a type's shape is read from the shape interface it lists, and a type that lists none has no shape.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task MarkedShape_ReadsTheAttributeWhenTheProjectHasIt()
+    public async Task Shape_IsReadFromTheInterfaceTheTypeLists()
     {
         var compilation = GeneratorRun.Compile("""
             using HyperPresentation.Controls.Elements;
 
-            [GeneratedElement(ElementShape.Rows)]
-            partial class Marked { }
+            partial class Rows : IGenerated, IRowView { }
 
-            [GeneratedElement]
-            partial class Bare { }
+            partial class Across : IGenerated, IHorizontal { }
 
-            [GeneratedElement(Missing.Shape, Missing.Way)]
-            partial class Broken { }
+            partial class Down : IGenerated, IPanel { }
 
-            [System.Obsolete]
-            class Plain { }
+            partial class Lone : IGenerated { }
+
+            class Plain : System.IDisposable { public void Dispose() { } }
             """);
-        var marker = compilation.GetTypeByMetadataName(ElementGenerator.AttributeName);
-        var marked = compilation.GetTypeByMetadataName("Marked")!;
-        var bare = compilation.GetTypeByMetadataName("Bare")!;
+        var symbols = KnownSymbols.From(compilation)!;
+        var rows = compilation.GetTypeByMetadataName("Rows")!;
+        var across = compilation.GetTypeByMetadataName("Across")!;
+        var down = compilation.GetTypeByMetadataName("Down")!;
+        var single = compilation.GetTypeByMetadataName("Lone")!;
         var plain = compilation.GetTypeByMetadataName("Plain")!;
 
-        await Assert.That(KnownSymbols.MarkedShape(marked, null)).IsEqualTo(-1);
-        await Assert.That(KnownSymbols.MarkedShape(marked, marker)).IsEqualTo((int)Elements.ElementShape.Rows);
-        await Assert.That(KnownSymbols.MarkedShape(bare, marker)).IsEqualTo(-1);
-        await Assert.That(KnownSymbols.MarkedShape(compilation.GetTypeByMetadataName("Broken")!, marker)).IsEqualTo(-1);
-        await Assert.That(KnownSymbols.MarkedShape(plain, marker)).IsEqualTo(-1);
+        using (Assert.Multiple())
+        {
+            await Assert.That(GeneratedShapes.Of(rows)).IsEqualTo(GeneratedShapes.RowView);
+            await Assert.That(GeneratedShapes.Of(across)).IsEqualTo(GeneratedShapes.Row);
+            await Assert.That(GeneratedShapes.Of(down)).IsEqualTo(GeneratedShapes.Column);
+            await Assert.That(GeneratedShapes.Of(single)).IsEqualTo(GeneratedShapes.Plain);
+            await Assert.That(GeneratedShapes.Of(plain)).IsEqualTo(GeneratedShapes.None);
+            await Assert.That(symbols.IsElement(single)).IsTrue();
+            await Assert.That(symbols.IsPanel(across)).IsTrue();
+            await Assert.That(symbols.IsPanel(down)).IsTrue();
+            await Assert.That(symbols.IsPanel(rows)).IsFalse();
+            await Assert.That(symbols.IsElement(plain)).IsFalse();
+            await Assert.That(GeneratedShapes.OrientationOf(GeneratedShapes.Row)).IsEqualTo(1);
+            await Assert.That(GeneratedShapes.OrientationOf(GeneratedShapes.Column)).IsEqualTo(0);
+        }
+    }
+
+    /// <summary>Verifies that where the row interfaces are missing, no type shows rows, a tree or rows that open.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RowShapes_WithoutTheRowInterfacesAreNotShown()
+    {
+        var symbols = KnownSymbols.From(GeneratorRun.CompileWithoutLibraries(Stubs))!;
+
+        await Assert.That(symbols.TextRows).IsNull();
+        await Assert.That(symbols.TreeRows).IsNull();
+        await Assert.That(symbols.ActivatableRows).IsNull();
+        await Assert.That(symbols.ShowsRows(symbols.Element)).IsFalse();
+        await Assert.That(symbols.ShowsTree(symbols.Panel)).IsFalse();
+        await Assert.That(symbols.OpensRows(symbols.Element)).IsFalse();
     }
 
     /// <summary>Verifies that a type that is not a named type, such as an array, is neither observed nor observing.</summary>

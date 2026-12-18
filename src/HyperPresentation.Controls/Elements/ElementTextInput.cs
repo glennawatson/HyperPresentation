@@ -2,9 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Runtime.CompilerServices;
 using System.Text;
-using HyperPresentation.Controls.Conventions;
 using HyperPresentation.Core.Input;
 
 namespace HyperPresentation.Controls.Elements;
@@ -16,6 +16,9 @@ namespace HyperPresentation.Controls.Elements;
 /// </summary>
 public static class ElementTextInput
 {
+    /// <summary>The characters of a surrogate pair, which the caret steps over as one letter.</summary>
+    private const int SurrogatePairLength = 2;
+
     /// <summary>Inserts a character at the caret, in place of any selection, as typing does.</summary>
     /// <param name="field">The field.</param>
     /// <param name="character">The character.</param>
@@ -107,7 +110,7 @@ public static class ElementTextInput
         ArgumentNullException.ThrowIfNull(field);
         var side = look.Metrics.ControlHeight;
         var bounds = BoxOf(look, field);
-        return new(bounds.Right - side, bounds.Y + ((bounds.Height - side) / (1 + 1)), side, side);
+        return new(bounds.Right - side, bounds.Y + ((bounds.Height - side) / Divisors.Half), side, side);
     }
 
     /// <summary>Lets a field use an editing key without a clipboard.</summary>
@@ -127,7 +130,7 @@ public static class ElementTextInput
     public static bool Key(TextField field, Key key, KeyModifiers held, ITextClipboard? clipboard)
     {
         ArgumentNullException.ThrowIfNull(field);
-        return Key(field, key, held, clipboard, ElementChanges.Owner(field)?.Conventions ?? InputConventions.FromEnvironment());
+        return Key(field, key, held, clipboard, ElementChanges.Owner(field)?.Conventions ?? InputConventions.Gnome);
     }
 
     /// <summary>Lets a field use an editing key.</summary>
@@ -165,12 +168,30 @@ public static class ElementTextInput
     /// <param name="caret">The caret, from the start of the text to its end.</param>
     /// <returns>The characters.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The caret is outside the text.</exception>
-    public static int StepForward(string text, int caret)
+    public static int StepForward(string text, [Range(0, int.MaxValue)] int caret)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentOutOfRangeException.ThrowIfNegative(caret);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(caret, text.Length);
-        return caret + 1 < text.Length && char.IsHighSurrogate(text[caret]) && char.IsLowSurrogate(text[caret + 1]) ? 1 + 1 : 1;
+        return caret + 1 < text.Length && char.IsHighSurrogate(text[caret]) && char.IsLowSurrogate(text[caret + 1]) ? SurrogatePairLength : 1;
+    }
+
+    /// <summary>Gets what a single line of a field draws, with any text being composed in it.</summary>
+    /// <param name="field">The field.</param>
+    /// <param name="placeholder">The hint shown while it is empty.</param>
+    /// <param name="scroll">How far it is scrolled.</param>
+    /// <param name="endRoom">The room kept at its end.</param>
+    /// <returns>The content.</returns>
+    internal static Painting.TextFieldContent ContentOf(TextField field, string placeholder, double scroll, double endRoom)
+    {
+        var shown = field.Composed;
+        return new(shown.Text, placeholder, shown.Caret, shown.SelectionStart, shown.SelectionLength, scroll)
+        {
+            EndRoom = endRoom,
+            ComposedStart = shown.Start,
+            ComposedLength = shown.Length,
+            Underlines = field.Underlines,
+        };
     }
 
     /// <summary>Handles the Control shortcuts: select all, copy, cut and paste.</summary>
@@ -294,11 +315,11 @@ public static class ElementTextInput
         if (key == Core.Input.Key.Back && caret > 0)
         {
             var back = StepBack(text, caret);
-            field.Edit(string.Concat(text.AsSpan(0, caret - back), text.AsSpan(caret)), caret - back);
+            field.Commit(string.Concat(text.AsSpan(0, caret - back), text.AsSpan(caret)), caret - back);
         }
         else if (key == Core.Input.Key.Delete && caret < text.Length)
         {
-            field.Edit(string.Concat(text.AsSpan(0, caret), text.AsSpan(caret + StepForward(text, caret))), caret);
+            field.Commit(string.Concat(text.AsSpan(0, caret), text.AsSpan(caret + StepForward(text, caret))), caret);
         }
 
         return true;
@@ -309,6 +330,35 @@ public static class ElementTextInput
     /// <param name="insert">The text.</param>
     private static void Replace(TextField field, ReadOnlySpan<char> insert)
     {
+        if (!field.Rules.IsActive)
+        {
+            Place(field, insert);
+            return;
+        }
+
+        // The rules shape what goes in, so the caret lands after what was kept, and a character the rules refuse leaves the selection alone.
+        Span<char> stack = stackalloc char[ShapedInsert.StackLength];
+        var end = field.SelectionStart + field.SelectionLength;
+        var room = TextInputRules.Room(field.Rules, field.Text, field.SelectionStart, end, insert.Length);
+        using var shaped = ShapedInsert.Of(field.Rules, insert, field.Kind == TextFieldKind.MultiLine, room, stack);
+        if (shaped.Text.IsEmpty && shaped.Refusal != TextRefusal.None)
+        {
+            field.Refuse(shaped.Refusal);
+            return;
+        }
+
+        Place(field, shaped.Text);
+        if (shaped.Refusal != TextRefusal.None)
+        {
+            field.Refuse(shaped.Refusal);
+        }
+    }
+
+    /// <summary>Puts text, already shaped by the rules, in place of the selection, or at the caret.</summary>
+    /// <param name="field">The field.</param>
+    /// <param name="insert">The text.</param>
+    private static void Place(TextField field, ReadOnlySpan<char> insert)
+    {
         if (field.MaskSlots.Length > 0)
         {
             TextMasks.Replace(field, insert);
@@ -318,7 +368,7 @@ public static class ElementTextInput
         var text = field.Text;
         var start = field.SelectionStart;
         var end = start + field.SelectionLength;
-        field.Edit(string.Concat(text.AsSpan(0, start), insert, text.AsSpan(end)), start + insert.Length);
+        field.Commit(string.Concat(text.AsSpan(0, start), insert, text.AsSpan(end)), start + insert.Length);
     }
 
     /// <summary>Gets the start of the word before the caret, past any spaces.</summary>
@@ -366,5 +416,5 @@ public static class ElementTextInput
     /// <param name="caret">The caret.</param>
     /// <returns>The characters.</returns>
     private static int StepBack(string text, int caret) =>
-        caret > 1 && char.IsLowSurrogate(text[caret - 1]) && char.IsHighSurrogate(text[caret - 1 - 1]) ? 1 + 1 : 1;
+        caret > 1 && char.IsLowSurrogate(text[caret - 1]) && char.IsHighSurrogate(text[caret - SurrogatePairLength]) ? SurrogatePairLength : 1;
 }

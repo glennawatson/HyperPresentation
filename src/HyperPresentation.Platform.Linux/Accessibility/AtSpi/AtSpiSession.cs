@@ -15,6 +15,19 @@ namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 [DebuggerDisplay("AtSpiSession: {BusName}")]
 public sealed record AtSpiSession(IAccessibleTree Tree, string BusName, ILogger Logger)
 {
+    /// <summary>The desktop the registry named, once it has accepted the application.</summary>
+    private AtSpiReference? _desktop;
+
     /// <summary>Gets the number of the application element.</summary>
     public int RootId => Tree.RootId;
+
+    /// <summary>
+    /// Gets the registry's desktop object, which the registry names when it accepts the application. It is the
+    /// application's parent: a screen reader treats an application without it as unknown and speaks none of its events.
+    /// </summary>
+    public AtSpiReference? Desktop => _desktop;
+
+    /// <summary>Takes the desktop the registry named.</summary>
+    /// <param name="desktop">The desktop, or <see langword="null"/> when the registry named none.</param>
+    public void SitOn(AtSpiReference? desktop) => _desktop = desktop;
 }

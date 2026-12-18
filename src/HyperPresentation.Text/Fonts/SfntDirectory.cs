@@ -49,7 +49,7 @@ public readonly record struct SfntDirectory(int Offset, int TableCount)
     public static readonly int RecordSize = 16;
 
     /// <summary>The size of the directory header; constant for the offsets built from it.</summary>
-    internal const int HeaderSize = 12;
+    public static readonly int HeaderSize = 12;
 
     /// <summary>The TrueType version 1.0 sfnt tag.</summary>
     private const uint VersionOne = 0x00010000;

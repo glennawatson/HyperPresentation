@@ -58,9 +58,6 @@ public static class X11Input
     /// <summary>The key symbol of the space bar.</summary>
     private const uint SpaceSymbol = 0x20;
 
-    /// <summary>The key symbol of F2.</summary>
-    private const uint F2Symbol = 0xFFBF;
-
     /// <summary>The key symbol of the plus sign.</summary>
     private const uint PlusSymbol = 0x2B;
 
@@ -76,29 +73,29 @@ public static class X11Input
     /// <summary>The key symbol of minus on the number pad.</summary>
     private const uint PadSubtractSymbol = 0xFFAD;
 
-    /// <summary>The key symbol of the letter a.</summary>
-    private const uint LetterA = 0x61;
+    /// <summary>The key symbol of the letter a, the first of the letters in order.</summary>
+    private const uint FirstLetterSymbol = 0x61;
 
-    /// <summary>The key symbol of the letter c.</summary>
-    private const uint LetterC = 0x63;
+    /// <summary>The key symbol of the digit 0, the first of the digits in order.</summary>
+    private const uint FirstDigitSymbol = 0x30;
 
-    /// <summary>The key symbol of the letter f.</summary>
-    private const uint LetterF = 0x66;
+    /// <summary>The key symbol of F1, the first of the function keys in order.</summary>
+    private const uint FirstFunctionKeySymbol = 0xFFBE;
 
-    /// <summary>The key symbol of the letter o.</summary>
-    private const uint LetterO = 0x6F;
+    /// <summary>The key symbol of the comma.</summary>
+    private const uint CommaSymbol = 0x2C;
 
-    /// <summary>The key symbol of the letter s.</summary>
-    private const uint LetterS = 0x73;
+    /// <summary>The key symbol of the full stop.</summary>
+    private const uint PeriodSymbol = 0x2E;
 
-    /// <summary>The key symbol of the letter w.</summary>
-    private const uint LetterW = 0x77;
+    /// <summary>The key symbol of the menu key.</summary>
+    private const uint MenuSymbol = 0xFF67;
 
-    /// <summary>The key symbol of the letter v.</summary>
-    private const uint LetterV = 0x76;
+    /// <summary>The key symbol of Insert.</summary>
+    private const uint InsertSymbol = 0xFF63;
 
-    /// <summary>The key symbol of the letter x.</summary>
-    private const uint LetterX = 0x78;
+    /// <summary>The key symbol of Insert on the number pad.</summary>
+    private const uint PadInsertSymbol = 0xFF9E;
 
     /// <summary>The first key symbol that is a printing Latin-1 character and its own Unicode value.</summary>
     private const uint FirstPrinting = 0x20;
@@ -176,83 +173,7 @@ public static class X11Input
     private const uint WheelRight = 7;
 
     /// <summary>The app key of each code the app has a use for: navigation and editing keys, the letters and digits the shortcuts use, the function keys and the menu key.</summary>
-    private static readonly Dictionary<uint, Key> AppKeys = new()
-    {
-        [LeftSymbol] = Key.Left,
-        [RightSymbol] = Key.Right,
-        [UpSymbol] = Key.Up,
-        [DownSymbol] = Key.Down,
-        [PageUpSymbol] = Key.PageUp,
-        [PageDownSymbol] = Key.PageDown,
-        [HomeSymbol] = Key.Home,
-        [EndSymbol] = Key.End,
-        [ReturnSymbol] = Key.Enter,
-        [PadEnterSymbol] = Key.Enter,
-        [EscapeSymbol] = Key.Escape,
-        [DeleteSymbol] = Key.Delete,
-        [BackspaceSymbol] = Key.Back,
-        [TabSymbol] = Key.Tab,
-        [BackTabSymbol] = Key.Tab,
-        [SpaceSymbol] = Key.Space,
-        [F2Symbol] = Key.F2,
-        [PlusSymbol] = Key.Plus,
-        [EqualsSymbol] = Key.Plus,
-        [PadAddSymbol] = Key.Plus,
-        [MinusSymbol] = Key.Minus,
-        [PadSubtractSymbol] = Key.Minus,
-        [LetterA] = Key.A,
-        [LetterC] = Key.C,
-        [LetterF] = Key.F,
-        [LetterO] = Key.O,
-        [LetterS] = Key.S,
-        [LetterW] = Key.W,
-        [LetterV] = Key.V,
-        [LetterX] = Key.X,
-        [0x62] = Key.B,
-        [0x64] = Key.D,
-        [0x65] = Key.E,
-        [0x67] = Key.G,
-        [0x68] = Key.H,
-        [0x6D] = Key.M,
-        [0xFFC2] = Key.F5,
-        [0xFFC8] = Key.F11,
-        [0x69] = Key.I,
-        [0x6E] = Key.N,
-        [0x70] = Key.P,
-        [0x74] = Key.T,
-        [0x79] = Key.Y,
-        [0x7A] = Key.Z,
-        [0x2C] = Key.Comma,
-        [0x2E] = Key.Period,
-        [0x30] = Key.Digit0,
-        [0x31] = Key.Digit1,
-        [0x32] = Key.Digit2,
-        [0x34] = Key.Digit4,
-        [0xFFC0] = Key.F3,
-        [0xFFC1] = Key.F4,
-        [0xFFC3] = Key.F6,
-        [0xFFC4] = Key.F7,
-        [0xFFC6] = Key.F9,
-        [0xFFC7] = Key.F10,
-        [0xFF67] = Key.Menu,
-        [0x6A] = Key.J,
-        [0x6B] = Key.K,
-        [0x6C] = Key.L,
-        [0x71] = Key.Q,
-        [0x72] = Key.R,
-        [0x75] = Key.U,
-        [0x33] = Key.Digit3,
-        [0x35] = Key.Digit5,
-        [0x36] = Key.Digit6,
-        [0x37] = Key.Digit7,
-        [0x38] = Key.Digit8,
-        [0x39] = Key.Digit9,
-        [0xFFBE] = Key.F1,
-        [0xFFC5] = Key.F8,
-        [0xFFC9] = Key.F12,
-        [0xFF63] = Key.Insert,
-        [0xFF9E] = Key.Insert,
-    };
+    private static readonly Dictionary<uint, Key> AppKeys = BuildAppKeys();
 
     /// <summary>Finds the app key of a key symbol.</summary>
     /// <param name="symbol">The key symbol.</param>
@@ -316,8 +237,73 @@ public static class X11Input
     /// <returns>The Unicode scalar value, or 0 when the symbol types nothing.</returns>
     private static uint ToScriptScalar(uint symbol)
     {
-        // The older symbols of Greek, Cyrillic, Hebrew, Arabic, Thai and the wider Latin sets are looked up in libX11's own table.
-        var scalar = NativeMethods.KeySymToUcs4(symbol);
+        // The older symbols of Greek, Cyrillic, Hebrew, Arabic, Thai and the wider Latin sets are looked up in the table.
+        var scalar = KeysymTables.Character(symbol);
         return scalar >= FirstPrinting ? scalar : 0;
+    }
+
+    /// <summary>Builds the table of app keys.</summary>
+    /// <returns>The app key of each key symbol the app has a use for.</returns>
+    private static Dictionary<uint, Key> BuildAppKeys()
+    {
+        var keys = new Dictionary<uint, Key>
+        {
+            [LeftSymbol] = Key.Left,
+            [RightSymbol] = Key.Right,
+            [UpSymbol] = Key.Up,
+            [DownSymbol] = Key.Down,
+            [PageUpSymbol] = Key.PageUp,
+            [PageDownSymbol] = Key.PageDown,
+            [HomeSymbol] = Key.Home,
+            [EndSymbol] = Key.End,
+            [ReturnSymbol] = Key.Enter,
+            [PadEnterSymbol] = Key.Enter,
+            [EscapeSymbol] = Key.Escape,
+            [DeleteSymbol] = Key.Delete,
+            [BackspaceSymbol] = Key.Back,
+            [TabSymbol] = Key.Tab,
+            [BackTabSymbol] = Key.Tab,
+            [SpaceSymbol] = Key.Space,
+            [PlusSymbol] = Key.Plus,
+            [EqualsSymbol] = Key.Plus,
+            [PadAddSymbol] = Key.Plus,
+            [MinusSymbol] = Key.Minus,
+            [PadSubtractSymbol] = Key.Minus,
+            [CommaSymbol] = Key.Comma,
+            [PeriodSymbol] = Key.Period,
+            [MenuSymbol] = Key.Menu,
+            [InsertSymbol] = Key.Insert,
+            [PadInsertSymbol] = Key.Insert,
+        };
+
+        // Each of these runs of key symbols is unbroken, so only the keys are listed, in the order of the symbols.
+        AddRun(
+            keys,
+            FirstLetterSymbol,
+            [
+                Key.A, Key.B, Key.C, Key.D, Key.E, Key.F, Key.G, Key.H, Key.I, Key.J, Key.K, Key.L, Key.M,
+                Key.N, Key.O, Key.P, Key.Q, Key.R, Key.S, Key.T, Key.U, Key.V, Key.W, Key.X, Key.Y, Key.Z,
+            ]);
+        AddRun(
+            keys,
+            FirstDigitSymbol,
+            [Key.Digit0, Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9]);
+        AddRun(
+            keys,
+            FirstFunctionKeySymbol,
+            [Key.F1, Key.F2, Key.F3, Key.F4, Key.F5, Key.F6, Key.F7, Key.F8, Key.F9, Key.F10, Key.F11, Key.F12]);
+        return keys;
+    }
+
+    /// <summary>Adds keys whose symbols follow one another.</summary>
+    /// <param name="keys">The table.</param>
+    /// <param name="first">The symbol of the first key.</param>
+    /// <param name="run">The keys, in the order of their symbols.</param>
+    private static void AddRun(Dictionary<uint, Key> keys, uint first, ReadOnlySpan<Key> run)
+    {
+        for (var i = 0; i < run.Length; i++)
+        {
+            keys.Add(first + (uint)i, run[i]);
+        }
     }
 }

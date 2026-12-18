@@ -41,7 +41,7 @@ public static class ElementShortcuts
     }
 
     /// <summary>
-    /// Records the key going down as the shortcut of the field the keyboard is on. Tab, Escape and Enter alone keep their meaning,
+    /// Records the key going down as the shortcut of the field the keyboard is on. Tab, Escape and Enter alone, and Shift+Tab, keep their meaning,
     /// Backspace or Delete alone clears the shortcut, and a key with no name records nothing.
     /// </summary>
     /// <param name="host">The host.</param>
@@ -50,15 +50,16 @@ public static class ElementShortcuts
     /// <returns><see langword="true"/> when the field used the key.</returns>
     public static bool Record(ElementHost host, Key key, KeyModifiers held)
     {
-        if (host.Focused is not ShortcutField { IsEnabled: true } field || key == Core.Input.Key.Other)
+        if (RecordingField(host, key) is not { } field)
         {
             return false;
         }
 
         var modifiers = held & Chord;
-        if (modifiers == KeyModifiers.None && key is Core.Input.Key.Tab or Core.Input.Key.Escape or Core.Input.Key.Enter)
+        if (KeepsItsMeaning(key, modifiers))
         {
-            return false;
+            // Escape cancels the recording only for a field that asks for it; every other field leaves it to the window.
+            return key == Core.Input.Key.Escape && field.Cancel();
         }
 
         var clears = modifiers == KeyModifiers.None && key is Core.Input.Key.Back or Core.Input.Key.Delete;
@@ -103,10 +104,25 @@ public static class ElementShortcuts
     /// <param name="element">The element.</param>
     /// <returns>The written shortcut, or <see langword="null"/> for another kind.</returns>
     public static object? ValueOf(IElement element) =>
-        element is ShortcutField field ? WrittenOf(ElementChanges.Owner(field)?.Conventions ?? InputConventions.FromEnvironment(), field) : null;
+        element is ShortcutField field ? WrittenOf(ElementChanges.Owner(field)?.Conventions ?? InputConventions.Gnome, field) : null;
 
     /// <summary>Gets the states a reader hears: a shortcut field is edited from the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The states.</returns>
     public static AccessibleStates StatesOf(IElement element) => element is ShortcutField ? AccessibleStates.Editable : AccessibleStates.None;
+
+    /// <summary>Gets whether a key is one the keyboard moves with and so is not recorded: Tab, Escape and Enter alone, and Shift+Tab, which must always leave the field.</summary>
+    /// <param name="key">The key.</param>
+    /// <param name="modifiers">The chord modifiers held.</param>
+    /// <returns><see langword="true"/> when the key keeps its meaning.</returns>
+    private static bool KeepsItsMeaning(Key key, KeyModifiers modifiers) =>
+        (modifiers == KeyModifiers.None && key is Core.Input.Key.Tab or Core.Input.Key.Escape or Core.Input.Key.Enter)
+        || (modifiers == KeyModifiers.Shift && key == Core.Input.Key.Tab);
+
+    /// <summary>Gets the shortcut field that records a key, which is the enabled one the keyboard is on.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <returns>The field, or <see langword="null"/> when none records this key.</returns>
+    private static ShortcutField? RecordingField(ElementHost host, Key key) =>
+        host.Focused is ShortcutField { IsEnabled: true } field && key != Core.Input.Key.Other ? field : null;
 }

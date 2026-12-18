@@ -4,7 +4,9 @@
 
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using HyperPresentation.Core.Diagnostics;
+using HyperPresentation.Rendering.Direct3D;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -15,7 +17,8 @@ namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 /// Any failure passes the request on to the window's own procedure, so a screen reader still gets the UI framework's elements.
 /// </summary>
 [DebuggerDisplay("UiaWindowHook: {_window}")]
-public sealed unsafe class UiaWindowHook : IDisposable
+[SupportedOSPlatform("windows")]
+public sealed class UiaWindowHook : IDisposable
 {
     /// <summary>The message a window gets when something asks for its accessible object.</summary>
     private const uint GetObjectMessage = 0x003D;
@@ -62,9 +65,15 @@ public sealed unsafe class UiaWindowHook : IDisposable
     /// <returns>The hook, or <see langword="null"/> when Windows refused it.</returns>
     public static UiaWindowHook? Install(long window, UiaElements elements, Action<long> gone)
     {
+        // Some SetWindowSubclass implementations report success for a handle that names no window, which would leave a hook that never lets go.
+        if (!Win32WindowHandle.Exists((nint)window))
+        {
+            return null;
+        }
+
         var hook = new UiaWindowHook(window, elements, gone);
         hook._self = GCHandle.Alloc(hook);
-        if (NativeMethods.SetWindowSubclass((nint)window, &SubclassProcedure, SubclassId, (nuint)GCHandle.ToIntPtr(hook._self)) == 0)
+        if (NativeMethods.SetWindowSubclass((nint)window, UiaSubclassCallbacks.ProcedureAddress(), SubclassId, (nuint)GCHandle.ToIntPtr(hook._self)) == 0)
         {
             hook._self.Free();
             return null;
@@ -87,7 +96,7 @@ public sealed unsafe class UiaWindowHook : IDisposable
 
         // Removing the subclass only works from the window's own thread. On any other it stays, with its handle, until the window is
         // destroyed and the hook lets go of itself.
-        if (NativeMethods.RemoveWindowSubclass((nint)_window, &SubclassProcedure, SubclassId) != 0)
+        if (NativeMethods.RemoveWindowSubclass((nint)_window, UiaSubclassCallbacks.ProcedureAddress(), SubclassId) != 0)
         {
             Release();
         }
@@ -96,6 +105,7 @@ public sealed unsafe class UiaWindowHook : IDisposable
     /// <summary>Gets the logger of the hook a subclass call carries, or one that writes nothing when the hook is gone.</summary>
     /// <param name="referenceData">The hook's handle.</param>
     /// <returns>The logger.</returns>
+    /// <remarks>Internal: it trusts a raw native handle value that only the hook's own subclass callback holds.</remarks>
     internal static ILogger LoggerOf(nuint referenceData) =>
         referenceData != 0 && GCHandle.FromIntPtr((nint)referenceData).Target is UiaWindowHook hook ? hook._elements.Logger : NullLogger.Instance;
 
@@ -105,6 +115,7 @@ public sealed unsafe class UiaWindowHook : IDisposable
     /// <param name="longParameter">The second parameter.</param>
     /// <param name="referenceData">The hook's handle.</param>
     /// <returns>The result when the hook answered, or 0 to leave the message to the window's own procedure.</returns>
+    /// <remarks>Internal: it trusts a raw native handle value that only the hook's own subclass callback holds.</remarks>
     internal static nint Handle(uint message, nuint wordParameter, nint longParameter, nuint referenceData)
     {
         if (GCHandle.FromIntPtr((nint)referenceData).Target is not UiaWindowHook hook)
@@ -126,11 +137,10 @@ public sealed unsafe class UiaWindowHook : IDisposable
     /// <param name="message">The message.</param>
     /// <param name="wordParameter">The first parameter.</param>
     /// <param name="longParameter">The second parameter.</param>
-    /// <param name="subclassId">The number the subclass was added with.</param>
     /// <param name="referenceData">The hook's handle.</param>
     /// <returns>The result of the message.</returns>
-    [UnmanagedCallersOnly]
-    private static nint SubclassProcedure(nint window, uint message, nuint wordParameter, nint longParameter, nuint subclassId, nuint referenceData)
+    /// <remarks>Internal so the native layer in <see cref="UiaSubclassCallbacks"/>, which Windows calls with the raw message, can reach it.</remarks>
+    internal static nint SubclassProcedure(nint window, uint message, nuint wordParameter, nint longParameter, nuint referenceData)
     {
         try
         {
@@ -174,7 +184,7 @@ public sealed unsafe class UiaWindowHook : IDisposable
     /// <summary>Takes the hook off a window that is being destroyed.</summary>
     private void Forget()
     {
-        _ = NativeMethods.RemoveWindowSubclass((nint)_window, &SubclassProcedure, SubclassId);
+        _ = NativeMethods.RemoveWindowSubclass((nint)_window, UiaSubclassCallbacks.ProcedureAddress(), SubclassId);
         _gone(_window);
         Release();
     }

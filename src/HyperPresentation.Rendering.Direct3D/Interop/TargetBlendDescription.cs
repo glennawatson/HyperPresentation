@@ -15,6 +15,7 @@ namespace HyperPresentation.Rendering.Direct3D.Interop;
 /// <param name="DestinationBlendAlpha">The destination alpha factor.</param>
 /// <param name="BlendOperationAlpha">The alpha operation.</param>
 /// <param name="WriteMask">The channels written, in the low byte.</param>
+/// <remarks>Internal: it mirrors a native operating system structure, so its layout is fixed by the platform.</remarks>
 [StructLayout(LayoutKind.Sequential)]
 internal readonly record struct TargetBlendDescription(
     int BlendEnable,

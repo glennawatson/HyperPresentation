@@ -2,7 +2,7 @@
 #:property TargetFramework=net11.0
 #:property AllowUnsafeBlocks=true
 #:property PublishAot=false
-#:include NativeMethods.cs
+#:include Shared/NativeMethods.cs
 
 // Copyright (c) Glenn Watson and Contributors. All rights reserved.
 // Glenn Watson and Contributors licenses this file to you under the MIT license.

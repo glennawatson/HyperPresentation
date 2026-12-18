@@ -73,7 +73,7 @@ public sealed class WaylandKeyboard
 
     /// <summary>Tells whether an error means the key map could not be read or named, so keys fall back to their positions.</summary>
     /// <param name="error">The error.</param>
-    /// <returns><see langword="true"/> for a file that cannot be read or a missing libX11.</returns>
+    /// <returns><see langword="true"/> for a file that cannot be read.</returns>
     /// <remarks>.NET 10 reports a file that cannot be read at a position, such as a pipe, as not supported rather than as an I/O error.</remarks>
     public static bool IsMapFailure(Exception error) =>
         error is IOException or UnauthorizedAccessException or NotSupportedException or DllNotFoundException or EntryPointNotFoundException;
@@ -105,7 +105,7 @@ public sealed class WaylandKeyboard
         }
         catch (Exception error) when (IsMapFailure(error))
         {
-            // Without the map, or without libX11 to name its symbols, keys are mapped by position.
+            // Without the map, keys are mapped by position.
             _keymap = null;
         }
         finally

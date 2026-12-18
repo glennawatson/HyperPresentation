@@ -94,7 +94,7 @@ public sealed class FontSeedFuzzTests
                 _ = Interlocked.Increment(ref checkedCases);
                 var seed = seeds[font];
                 var text = Edit(seed.Texts.IsEmpty ? string.Empty : seed.Texts[pick % seed.Texts.Length], pick, inserted);
-                var data = seed.Data.ToArray();
+                byte[] data = [.. seed.Data];
 
                 // Most runs keep the font as it is, so the text reaches the shapers through working tables.
                 if (pick % MostChanges == 0)

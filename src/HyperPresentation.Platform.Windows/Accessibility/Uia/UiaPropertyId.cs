@@ -2,9 +2,12 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.Versioning;
+
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The UI Automation properties the bridge answers or reports a change of, with the numbers from <c>UIAutomationClient.h</c>.</summary>
+[SupportedOSPlatform("windows")]
 public enum UiaPropertyId
 {
     /// <summary>No property. UI Automation gives no property the value zero.</summary>
@@ -76,6 +79,9 @@ public enum UiaPropertyId
     /// <summary>Whether the value cannot be changed.</summary>
     ValueIsReadOnly = 30_046,
 
+    /// <summary>The number of a range.</summary>
+    RangeValueValue = 30_047,
+
     /// <summary>The state of an expandable element.</summary>
     ExpandCollapseState = 30_070,
 
@@ -90,6 +96,9 @@ public enum UiaPropertyId
 
     /// <summary>The state of a toggle.</summary>
     ToggleState = 30_086,
+
+    /// <summary>Whether the element's text passes the form's check.</summary>
+    IsDataValidForForm = 30_103,
 
     /// <summary>The place of an item among its siblings, from 1.</summary>
     PositionInSet = 30_152,

@@ -2,8 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using AppKit;
 using HyperPresentation.Platform.MacOS.Cocoa;
+using HyperPresentation.Testing.Cocoa;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.CocoaWindowRun;
@@ -22,8 +22,14 @@ internal static class LifecycleChecks
     internal static bool Hidden(TextWriter report, CocoaWindow window, WindowEventLog log) =>
         CheckReport.Step(report, "user close", new HiddenState(window, log), Hide);
 
+    /// <summary>Kills the window's backend and checks the next pump replaces it.</summary>
+    /// <param name="report">Receives the step line.</param>
+    /// <param name="window">The window.</param>
+    /// <returns><see langword="true"/> when a live backend of the same kind took its place.</returns>
+    internal static bool Replaced(TextWriter report, CocoaWindow window) => CheckReport.Step(report, "lost backend replaced", window, ReplaceDeadBackend);
+
     /// <summary>Disposes the window and calls its members, which must do nothing.</summary>
-    /// <param name="report">Receives the step's line.</param>
+    /// <param name="report">Receives the step line.</param>
     /// <param name="window">The window.</param>
     /// <returns><see langword="true"/> when every member answered as a disposed window does.</returns>
     internal static bool Disposed(TextWriter report, CocoaWindow window) => CheckReport.Step(report, "after dispose", window, AfterDispose);
@@ -34,10 +40,22 @@ internal static class LifecycleChecks
     private static bool Hide(HiddenState state)
     {
         state.Log.Events.Clear();
-        NSApplication.SharedApplication.WindowWithWindowNumber((nint)state.Window.NativeHandle)!.OrderOut(null);
+        NSApplication.SharedApplication.WindowWithWindowNumber((nint)state.Window.NativeHandle)!.OrderOut();
         state.Window.PumpEvents(PumpMilliseconds);
         state.Window.PumpEvents(PumpMilliseconds);
         return state.Log.Count(WindowEventKind.CloseRequested) == 1;
+    }
+
+    /// <summary>Disposes the window\x27s backend and pumps once.</summary>
+    /// <param name="window">The window.</param>
+    /// <returns><see langword="true"/> when a live backend of the same kind took its place.</returns>
+    private static bool ReplaceDeadBackend(CocoaWindow window)
+    {
+        // A disposed backend is as dead as one whose device was removed, which a Mac cannot be made to do.
+        var first = window.Backend;
+        first.Dispose();
+        window.PumpEvents(PumpMilliseconds);
+        return window.Backend != first && window.Backend.Kind == first.Kind && window.Backend.IsAlive;
     }
 
     /// <summary>Disposes the window twice and calls the members that check for disposal.</summary>

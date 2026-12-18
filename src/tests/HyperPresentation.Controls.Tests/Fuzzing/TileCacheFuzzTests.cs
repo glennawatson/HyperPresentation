@@ -96,8 +96,8 @@ public sealed class TileCacheFuzzTests
     {
         using var cache = new TileCache(1);
 
-        await Assert.That(static () => new TileCache(0)).Throws<ArgumentOutOfRangeException>();
-        await Assert.That(() => cache.BudgetBytes = -1).Throws<ArgumentOutOfRangeException>();
+        await Assert.That(static () => new TileCache(AtRunTime.Value(0))).Throws<ArgumentOutOfRangeException>();
+        await Assert.That(() => cache.BudgetBytes = AtRunTime.Value(-1)).Throws<ArgumentOutOfRangeException>();
         await Assert.That(() => cache.Add(default, null!)).Throws<ArgumentNullException>();
     }
 
@@ -231,7 +231,7 @@ public sealed class TileCacheFuzzTests
     /// <returns><see langword="true"/> when they agree.</returns>
     private static bool Consistent(TileCache cache, Dictionary<TileKey, FakeSurface> latest, List<FakeSurface> every)
     {
-        var held = latest.Where(static entry => !entry.Value.IsDisposed).ToArray();
+        KeyValuePair<TileKey, FakeSurface>[] held = [.. latest.Where(static entry => !entry.Value.IsDisposed)];
         var bytes = held.Sum(static entry => entry.Value.ByteSize);
         var previewBytes = held.Where(static entry => entry.Key.IsPreview).Sum(static entry => entry.Value.ByteSize);
         var replaced = every.Except(latest.Values);

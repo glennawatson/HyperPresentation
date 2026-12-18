@@ -7,7 +7,8 @@ using System.Runtime.InteropServices;
 namespace HyperPresentation.Rendering.Direct3D12.Interop;
 
 /// <summary>Source generated entry points of d3d12.dll, dxgi.dll and kernel32.dll. Everything else in Direct3D 12 is reached through COM interface pointers.</summary>
-internal static unsafe partial class NativeMethods
+/// <remarks>Internal: the native interop declarations of this library, whose raw pointers a caller could misuse to corrupt native memory.</remarks>
+internal static partial class NativeMethods
 {
     /// <summary>The Direct3D 12 library.</summary>
     private const string Direct3D12 = "d3d12";
@@ -25,7 +26,7 @@ internal static unsafe partial class NativeMethods
     /// <param name="device">Receives the ID3D12Device.</param>
     /// <returns>An HRESULT.</returns>
     [LibraryImport(Direct3D12, EntryPoint = "D3D12CreateDevice")]
-    internal static partial int CreateDevice(void* adapter, uint minimumFeatureLevel, Guid* interfaceId, void** device);
+    internal static partial int CreateDevice(nint adapter, uint minimumFeatureLevel, in Guid interfaceId, out nint device);
 
     /// <summary>Native <c>D3D12SerializeRootSignature</c>.</summary>
     /// <param name="description">The root signature description.</param>
@@ -34,7 +35,7 @@ internal static unsafe partial class NativeMethods
     /// <param name="error">Receives the ID3DBlob with the error text, or null.</param>
     /// <returns>An HRESULT.</returns>
     [LibraryImport(Direct3D12, EntryPoint = "D3D12SerializeRootSignature")]
-    internal static partial int SerializeRootSignature(RootSignatureDescription* description, uint version, void** blob, void** error);
+    internal static partial int SerializeRootSignature(in RootSignatureDescription description, uint version, out nint blob, out nint error);
 
     /// <summary>Native <c>CreateDXGIFactory2</c>.</summary>
     /// <param name="flags">The creation flags.</param>
@@ -42,7 +43,7 @@ internal static unsafe partial class NativeMethods
     /// <param name="factory">Receives the factory.</param>
     /// <returns>An HRESULT.</returns>
     [LibraryImport(Dxgi, EntryPoint = "CreateDXGIFactory2")]
-    internal static partial int CreateFactory(uint flags, Guid* interfaceId, void** factory);
+    internal static partial int CreateFactory(uint flags, in Guid interfaceId, out nint factory);
 
     /// <summary>Native <c>CreateEventW</c> for an unnamed event that resets itself.</summary>
     /// <param name="attributes">The security attributes, or 0.</param>

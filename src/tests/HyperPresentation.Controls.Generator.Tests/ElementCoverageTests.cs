@@ -46,6 +46,7 @@ public sealed class ElementCoverageTests
             { "type": "NumberBox", "value": 12, "minimum": 8, "maximum": 28, "step": 2, "decimals": 0 },
             { "type": "RichLabel", "text": "See the **guide** or run `hyper` and [read more](help)." },
             { "type": "RangeSlider", "minimum": 1, "maximum": 40, "lower": 3, "upper": 12, "showTicks": true, "isUpperActive": false },
+            { "type": "MediaBar", "position": "00:01:23", "duration": "01:04:56", "isPlaying": true, "stepSeconds": 10, "playText": "Play", "pauseText": "Pause", "seekText": "Seek", "ofText": "of" },
             { "type": "SegmentedControl", "items": [ "Day", "Week" ], "selectedIndex": 1 },
             {
               "type": "Expander", "header": "More", "isExpanded": true,
@@ -58,8 +59,11 @@ public sealed class ElementCoverageTests
                 { "type": "Table", "columns": [ "Name", "Pages" ], "rows": [ [ "Guide", "12" ], [ "Notes", "3" ] ], "sortColumn": 0, "sortDescending": true }
               ]
             },
-            { "type": "CalendarView", "selectedDate": "2026-03-15", "month": "2026-03-01" },
-            { "type": "DatePicker", "date": "2026-03-15", "placeholder": "Pick a day" },
+            {
+              "type": "CalendarView", "selectedDate": "2026-03-15", "month": "2026-03-01", "isRange": true, "rangeEnd": "2026-03-20",
+              "markedDates": [ "2026-03-02", "2026-03-09" ], "blockedDates": [ "2026-03-10" ]
+            },
+            { "type": "DatePicker", "date": "2026-03-15", "placeholder": "Pick a day", "isRange": true, "endDate": "2026-03-20", "markedDates": [ "2026-03-02" ], "blockedDates": [ "2026-03-10" ] },
             { "type": "ColorPicker", "colors": [ "#3D6FB6", "#FF2F8C8C", 4278190080, "#a0b1c9" ], "colorNames": [ "Blue", "Teal", "Black", "Mist" ], "selectedColor": "#3D6FB6", "columns": 3 },
             { "type": "ImageView", "description": "A logo" },
             { "type": "Spacer" },
@@ -88,6 +92,10 @@ public sealed class ElementCoverageTests
             public System.IObservable<System.Collections.Generic.IReadOnlyList<PropertyItem>> Settings { get; } = null!;
             public void Apply(PropertyEdit edit) { }
             public System.IObservable<string> Help { get; } = null!;
+            public ReactiveUI.Primitives.Signals.Signal<System.TimeSpan> Place { get; } = new();
+            public System.IObservable<System.TimeSpan> Length { get; } = null!;
+            public ReactiveUI.Primitives.Signals.Signal<bool> Playing { get; } = new();
+            public void Seek(System.TimeSpan position) { }
             public void Follow(string target) { }
             public void Read(TreeNode node) { }
             public void Order(TableSort sort) { }
@@ -131,7 +139,11 @@ public sealed class ElementCoverageTests
                 { "type": "ImageView", "image": { "bind": "Cover" } },
                 { "type": "PropertyGrid", "properties": { "bind": "Settings" }, "edited": "Apply" },
                 { "type": "RangeSlider", "lower": { "bind": "From", "mode": "twoWay" }, "upper": { "bind": "To", "mode": "twoWay" } },
-                { "type": "RichLabel", "text": { "bind": "Help" }, "linkActivated": "Follow" }
+                { "type": "RichLabel", "text": { "bind": "Help" }, "linkActivated": "Follow" },
+                {
+                  "type": "MediaBar", "position": { "bind": "Place", "mode": "twoWay" }, "duration": { "bind": "Length" },
+                  "isPlaying": { "bind": "Playing", "mode": "twoWay" }, "positionChanged": "Seek"
+                }
               ]
             }
             """;

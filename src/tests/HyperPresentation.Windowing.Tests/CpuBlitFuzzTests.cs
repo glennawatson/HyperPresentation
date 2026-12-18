@@ -114,7 +114,7 @@ public sealed class CpuBlitFuzzTests
             {
                 _ = Interlocked.Increment(ref checkedDraws);
                 var opaque = colour | OpaqueAlpha;
-                var frame = Draw(draw, Enumerable.Repeat(opaque, draw.SourceWidth * draw.SourceHeight).ToArray(), smooth: true);
+                var frame = Draw(draw, [.. Enumerable.Repeat(opaque, draw.SourceWidth * draw.SourceHeight)], smooth: true);
                 for (var y = 0; y < draw.TargetHeight; y++)
                 {
                     for (var x = 0; x < FrameWidth; x++)
@@ -213,7 +213,7 @@ public sealed class CpuBlitFuzzTests
     /// <returns>The frame's pixels.</returns>
     private static uint[] Draw(DrawRequestCase draw, uint[] pixels, bool smooth, PixelClip? clip = null)
     {
-        var frame = Enumerable.Repeat(Untouched, FrameWidth * draw.TargetHeight).ToArray();
+        uint[] frame = [.. Enumerable.Repeat(Untouched, FrameWidth * draw.TargetHeight)];
         CpuBlit.Draw(
             MemoryMarshal.AsBytes(frame.AsSpan()),
             new(FrameWidth, draw.TargetHeight, FrameWidth * PixelBytes),

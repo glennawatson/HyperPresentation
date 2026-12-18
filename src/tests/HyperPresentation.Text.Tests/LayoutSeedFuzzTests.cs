@@ -65,7 +65,7 @@ public sealed class LayoutSeedFuzzTests
                 (lookups, changes, definition, definitionChanges, glyphs, options) =>
                 {
                     _ = Interlocked.Increment(ref checkedCases);
-                    var parts = lookups.SelectMany(index => seeds.Lookups[index].Split(';', StringSplitOptions.TrimEntries)).ToArray();
+                    string[] parts = [.. lookups.SelectMany(index => seeds.Lookups[index].Split(';', StringSplitOptions.TrimEntries))];
                     var changed = Apply(parts[0], changes);
                     parts[0] = changed;
                     return Shape(parts, Apply(seeds.Definitions[definition], definitionChanges), glyphs, options);

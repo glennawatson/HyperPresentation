@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using System.Runtime.Versioning;
 using HyperPresentation.Core.Input;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
@@ -11,92 +12,9 @@ namespace HyperPresentation.Platform.MacOS.Cocoa;
 /// Turns macOS virtual key codes and modifier flags into the app's own input types. The key codes name key positions, so the
 /// letter and sign keys are found where a US layout has them; the navigation keys are the same on every layout.
 /// </summary>
+[SupportedOSPlatform("macos26.0")]
 public static class CocoaInput
 {
-    /// <summary>The key code of the A key.</summary>
-    private const ushort LetterA = 0;
-
-    /// <summary>The key code of the C key.</summary>
-    private const ushort LetterC = 8;
-
-    /// <summary>The key code of the F key.</summary>
-    private const ushort LetterF = 3;
-
-    /// <summary>The key code of the O key.</summary>
-    private const ushort LetterO = 31;
-
-    /// <summary>The key code of the S key.</summary>
-    private const ushort LetterS = 1;
-
-    /// <summary>The key code of the W key.</summary>
-    private const ushort LetterW = 13;
-
-    /// <summary>The key code of the V key.</summary>
-    private const ushort LetterV = 9;
-
-    /// <summary>The key code of the X key.</summary>
-    private const ushort LetterX = 7;
-
-    /// <summary>The key code of the equals key, which is plus with Shift.</summary>
-    private const ushort EqualsKey = 24;
-
-    /// <summary>The key code of the minus key.</summary>
-    private const ushort MinusKey = 27;
-
-    /// <summary>The key code of Return.</summary>
-    private const ushort ReturnKey = 36;
-
-    /// <summary>The key code of Tab.</summary>
-    private const ushort TabKey = 48;
-
-    /// <summary>The key code of the space bar.</summary>
-    private const ushort SpaceKey = 49;
-
-    /// <summary>The key code of Delete, which removes the character before the caret.</summary>
-    private const ushort BackspaceKey = 51;
-
-    /// <summary>The key code of Escape.</summary>
-    private const ushort EscapeKey = 53;
-
-    /// <summary>The key code of plus on the number pad.</summary>
-    private const ushort PadPlusKey = 69;
-
-    /// <summary>The key code of Enter on the number pad.</summary>
-    private const ushort PadEnterKey = 76;
-
-    /// <summary>The key code of minus on the number pad.</summary>
-    private const ushort PadMinusKey = 78;
-
-    /// <summary>The key code of Home.</summary>
-    private const ushort HomeKey = 115;
-
-    /// <summary>The key code of Page Up.</summary>
-    private const ushort PageUpKey = 116;
-
-    /// <summary>The key code of Forward Delete.</summary>
-    private const ushort ForwardDeleteKey = 117;
-
-    /// <summary>The key code of End.</summary>
-    private const ushort EndKey = 119;
-
-    /// <summary>The key code of F2.</summary>
-    private const ushort F2Key = 120;
-
-    /// <summary>The key code of Page Down.</summary>
-    private const ushort PageDownKey = 121;
-
-    /// <summary>The key code of the left arrow.</summary>
-    private const ushort LeftKey = 123;
-
-    /// <summary>The key code of the right arrow.</summary>
-    private const ushort RightKey = 124;
-
-    /// <summary>The key code of the down arrow.</summary>
-    private const ushort DownKey = 125;
-
-    /// <summary>The key code of the up arrow.</summary>
-    private const ushort UpKey = 126;
-
     /// <summary>The modifier flag of Shift.</summary>
     private const ulong ShiftFlag = 1 << 17;
 
@@ -110,85 +28,48 @@ public static class CocoaInput
     private const ulong CommandFlag = 1 << 20;
 
     /// <summary>The app key of each code the app has a use for: navigation and editing keys, the letters and digits the shortcuts use, the function keys and the menu key.</summary>
-    private static readonly Dictionary<ushort, Key> AppKeys = new()
-    {
-        [LeftKey] = Key.Left,
-        [RightKey] = Key.Right,
-        [UpKey] = Key.Up,
-        [DownKey] = Key.Down,
-        [PageUpKey] = Key.PageUp,
-        [PageDownKey] = Key.PageDown,
-        [HomeKey] = Key.Home,
-        [EndKey] = Key.End,
-        [ReturnKey] = Key.Enter,
-        [PadEnterKey] = Key.Enter,
-        [EscapeKey] = Key.Escape,
-        [ForwardDeleteKey] = Key.Delete,
-        [BackspaceKey] = Key.Back,
-        [TabKey] = Key.Tab,
-        [SpaceKey] = Key.Space,
-        [F2Key] = Key.F2,
-        [EqualsKey] = Key.Plus,
-        [PadPlusKey] = Key.Plus,
-        [MinusKey] = Key.Minus,
-        [PadMinusKey] = Key.Minus,
-        [LetterA] = Key.A,
-        [LetterC] = Key.C,
-        [LetterF] = Key.F,
-        [LetterO] = Key.O,
-        [LetterS] = Key.S,
-        [LetterW] = Key.W,
-        [LetterV] = Key.V,
-        [LetterX] = Key.X,
-        [0x0B] = Key.B,
-        [0x02] = Key.D,
-        [0x0E] = Key.E,
-        [0x05] = Key.G,
-        [0x04] = Key.H,
-        [0x2E] = Key.M,
-        [0x60] = Key.F5,
-        [0x67] = Key.F11,
-        [0x22] = Key.I,
-        [0x2D] = Key.N,
-        [0x23] = Key.P,
-        [0x11] = Key.T,
-        [0x10] = Key.Y,
-        [0x06] = Key.Z,
-        [0x2B] = Key.Comma,
-        [0x2F] = Key.Period,
-        [0x1D] = Key.Digit0,
-        [0x12] = Key.Digit1,
-        [0x13] = Key.Digit2,
-        [0x15] = Key.Digit4,
-        [0x63] = Key.F3,
-        [0x76] = Key.F4,
-        [0x61] = Key.F6,
-        [0x62] = Key.F7,
-        [0x65] = Key.F9,
-        [0x6D] = Key.F10,
-        [0x26] = Key.J,
-        [0x28] = Key.K,
-        [0x25] = Key.L,
-        [0x0C] = Key.Q,
-        [0x0F] = Key.R,
-        [0x20] = Key.U,
-        [0x14] = Key.Digit3,
-        [0x17] = Key.Digit5,
-        [0x16] = Key.Digit6,
-        [0x1A] = Key.Digit7,
-        [0x1C] = Key.Digit8,
-        [0x19] = Key.Digit9,
-        [0x7A] = Key.F1,
-        [0x64] = Key.F8,
-        [0x6F] = Key.F12,
-        [0x72] = Key.Insert,
-    };
+    private static readonly Dictionary<uint, Key> AppKeys = KeyCodes.Read(
+        """
+        Left=7B Right=7C Up=7E Down=7D PageUp=74 PageDown=79 Home=73 End=77
+        Enter=24 Enter=4C Escape=35 Delete=75 Back=33 Tab=30 Space=31 F2=78
+        Plus=18 Plus=45 Minus=1B Minus=4E A=00 C=08 F=03 O=1F
+        S=01 W=0D V=09 X=07 B=0B D=02 E=0E G=05
+        H=04 M=2E F5=60 F11=67 I=22 N=2D P=23 T=11
+        Y=10 Z=06 Comma=2B Period=2F Digit0=1D Digit1=12 Digit2=13 Digit4=15
+        F3=63 F4=76 F6=61 F7=62 F9=65 F10=6D J=26 K=28
+        L=25 Q=0C R=0F U=20 Digit3=14 Digit5=17 Digit6=16 Digit7=1A
+        Digit8=1C Digit9=19 F1=7A F8=64 F12=6F Insert=72
+        """);
+
+    /// <summary>The app key of each ASCII letter and digit a key gives on the layout in use, by the character's code.</summary>
+    private static readonly Dictionary<uint, Key> CharacterKeys = KeyCodes.Read(
+        """
+        A=61 B=62 C=63 D=64 E=65 F=66 G=67 H=68 I=69 J=6A K=6B L=6C M=6D
+        N=6E O=6F P=70 Q=71 R=72 S=73 T=74 U=75 V=76 W=77 X=78 Y=79 Z=7A
+        Digit0=30 Digit1=31 Digit2=32 Digit3=33 Digit4=34 Digit5=35 Digit6=36 Digit7=37 Digit8=38 Digit9=39
+        """);
+
+    /// <summary>
+    /// Finds the app key of a key from the character it makes on the layout in use when it is a letter or a digit, so Command and A
+    /// is the key marked A on an AZERTY keyboard, where a key code would name another key. Any other key is found by its code.
+    /// </summary>
+    /// <param name="keyCode">The key code.</param>
+    /// <param name="charactersIgnoringModifiers">What <c>charactersIgnoringModifiers</c> gave for the event.</param>
+    /// <returns>The key, or <see cref="Key.Other"/> for a key the app has no use for.</returns>
+    public static Key ToKey(ushort keyCode, string? charactersIgnoringModifiers) =>
+        charactersIgnoringModifiers is { Length: 1 } text && CharacterKeys.TryGetValue(char.ToLowerInvariant(text[0]), out var key) ? key : ToKey(keyCode);
 
     /// <summary>Finds the app key of a key code.</summary>
     /// <param name="keyCode">The key code.</param>
     /// <returns>The key, or <see cref="Key.Other"/> for a key the app has no use for.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Key ToKey(ushort keyCode) => AppKeys.GetValueOrDefault(keyCode);
+
+    /// <summary>Tells whether the Command key is held, which makes a key press a key equivalent the menu bar may take.</summary>
+    /// <param name="flags">The modifier flags of an event.</param>
+    /// <returns><see langword="true"/> when Command is held.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsCommandChord(ulong flags) => (flags & CommandFlag) != 0;
 
     /// <summary>
     /// Turns modifier flags into the modifier keys held. Command does on a Mac what Control does elsewhere, such as copying and

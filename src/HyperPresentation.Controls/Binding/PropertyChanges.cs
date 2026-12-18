@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 
 namespace HyperPresentation.Controls.Binding;
 
@@ -19,7 +20,7 @@ public static class PropertyChanges
     /// <param name="propertyName">The property's name, as <see cref="PropertyChangedEventArgs.PropertyName"/> reports it.</param>
     /// <param name="read">Reads the property; pass a <see langword="static"/> lambda.</param>
     /// <returns>The values: the current one on subscribing, then one for each change the object reports.</returns>
-    public static IObservable<TValue> Observe<TSource, TValue>(TSource source, string propertyName, Func<TSource, TValue> read)
+    public static IObservable<TValue> Observe<TSource, TValue>(TSource source, [StringLength(int.MaxValue, MinimumLength = 1)] string propertyName, Func<TSource, TValue> read)
         where TSource : class
     {
         ArgumentNullException.ThrowIfNull(source);

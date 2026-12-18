@@ -10,8 +10,8 @@ namespace HyperPresentation.Controls.Elements;
 /// <summary>Makes a <see cref="PropertyGrid"/>'s child: one grid of names and editors, so every editor lines up, with a heading row for each category.</summary>
 public static class PropertyEditors
 {
-    /// <summary>The most decimal places a number property shows.</summary>
-    private const int MostDecimals = 6;
+    /// <summary>The columns of the grid: the name of a property and its editor.</summary>
+    private const int GridColumns = 2;
 
     /// <summary>The base of the decimal places a number steps by.</summary>
     private const double Ten = 10;
@@ -36,7 +36,7 @@ public static class PropertyEditors
         }
 
         var properties = grid.Properties;
-        var rows = new Grid { Columns = 1 + 1 };
+        var rows = new Grid { Columns = GridColumns };
         var done = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0; i < properties.Count; i++)
         {
@@ -70,7 +70,7 @@ public static class PropertyEditors
     {
         ArgumentNullException.ThrowIfNull(value);
         var point = value.IndexOf('.', StringComparison.Ordinal);
-        return point < 0 ? 0 : Math.Min(value.Length - point - 1, MostDecimals);
+        return point < 0 ? 0 : Math.Min(value.Length - point - 1, NumberBox.MostDecimals);
     }
 
     /// <summary>Adds a category's heading row, unless it has none, and a row for each of its properties.</summary>
@@ -143,7 +143,7 @@ public static class PropertyEditors
     private static Switch ToggleEditor(PropertyGrid grid, PropertyItem item)
     {
         var toggle = new Switch { IsOn = string.Equals(item.Value, On, StringComparison.OrdinalIgnoreCase), IsEnabled = !item.IsReadOnly };
-        grid.EditorWatches.Add(toggle.Toggled.SubscribeSafe(on => grid.Report(new(item.Name, on ? On : Off))));
+        grid.EditorWatches.Add(toggle.IsOnChanged.SubscribeSafe(on => grid.Report(new(item.Name, on ? On : Off))));
         return toggle;
     }
 
@@ -161,7 +161,7 @@ public static class PropertyEditors
         }
 
         var combo = new ComboBox { Items = choices, SelectedIndex = chosen, IsEnabled = !item.IsReadOnly };
-        grid.EditorWatches.Add(combo.SelectionChanged.SubscribeSafe(index => grid.Report(new(item.Name, choices[index]))));
+        grid.EditorWatches.Add(combo.SelectedIndexChanged.SubscribeSafe(index => grid.Report(new(item.Name, choices[index]))));
         return combo;
     }
 }

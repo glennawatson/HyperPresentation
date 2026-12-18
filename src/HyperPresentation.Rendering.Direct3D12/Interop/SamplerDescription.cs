@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Rendering.Direct3D12.Interop;
@@ -20,8 +21,9 @@ namespace HyperPresentation.Rendering.Direct3D12.Interop;
 /// <param name="BorderAlpha">The border colour alpha.</param>
 /// <param name="MinLod">The smallest mip level.</param>
 /// <param name="MaxLod">The largest mip level.</param>
+[DebuggerDisplay("{ToString(),nq}")]
 [StructLayout(LayoutKind.Sequential)]
-internal readonly record struct SamplerDescription(
+public readonly record struct SamplerDescription(
     uint Filter,
     uint AddressU,
     uint AddressV,

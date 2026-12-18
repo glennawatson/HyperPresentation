@@ -75,7 +75,7 @@ public sealed class QuadBatcherClipTests
         batcher.ClearClip();
         batcher.AddQuad(null, smooth: false, new(0, 0, Size, Size), White);
 
-        var runs = batcher.Batches.ToArray();
+        QuadBatch<string>[] runs = [.. batcher.Batches];
 
         await Assert.That(runs.Length).IsEqualTo(ThreeRuns);
         await Assert.That(runs[0].Clip).IsNull();

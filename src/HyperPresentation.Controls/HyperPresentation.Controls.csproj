@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Toolkit-free controls for HyperPresentation in the KDE Breeze style: colour schemes read from KDE, anti-aliased shapes cached per render backend, control painters, an element tree with observable bindings, and a source generator that turns JSON layouts into C#.</Description>
+    <Description>Toolkit-free controls for HyperPresentation in the KDE Breeze style: colour schemes read from KDE, anti-aliased shapes cached per render backend, control painters, built-in themes (light, dark, high contrast and the desktop's own), an element tree with observable bindings, and a source generator that turns JSON layouts into C#, taking every element's properties, signals and children from the control types.</Description>
     <RootNamespace>HyperPresentation.Controls</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="HyperCodecs" />
+    <PackageReference Include="HyperCodecs.Managed" />
     <ProjectReference Include="..\HyperPresentation.Text\HyperPresentation.Text.csproj" />
     <!-- Built first so the package can carry it; nothing here references its types. -->
     <ProjectReference Include="..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
@@ -21,5 +21,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="HyperPresentation.Controls.Tests" />
     <InternalsVisibleTo Include="HyperPresentation.Benchmarks" />
+    <InternalsVisibleTo Include="HyperPresentation.Linux.Benchmarks" />
+    <InternalsVisibleTo Include="HyperPresentation.Windows.Benchmarks" />
   </ItemGroup>
 </Project>

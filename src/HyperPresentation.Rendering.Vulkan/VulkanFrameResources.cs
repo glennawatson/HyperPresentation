@@ -33,6 +33,9 @@ public sealed class VulkanFrameResources : IDisposable
     /// <summary>Gets the command buffer.</summary>
     public VulkanFrameCommands Commands { get; }
 
+    /// <summary>Gets the GPU objects of tiles that were disposed and wait for the next frame to free them.</summary>
+    public ConcurrentQueue<VulkanRetired> Retired { get; } = new();
+
     /// <summary>Gets the image being drawn into, or <see langword="null"/> before the first resize.</summary>
     public VulkanFrameTarget? TargetOrNull { get; private set; }
 
@@ -46,11 +49,6 @@ public sealed class VulkanFrameResources : IDisposable
     /// <summary>Gets the layer a fade draws into, or <see langword="null"/> until a frame of this size fades.</summary>
     public VulkanLayer? LayerOrNull { get; private set; }
 
-    /// <summary>Gets the layer a fade draws into, making it for the current size on first use.</summary>
-    /// <returns>The layer.</returns>
-    /// <exception cref="InvalidOperationException">The backend has not been resized yet, or the GPU could not create the layer.</exception>
-    public VulkanLayer EnsureLayer() => LayerOrNull ??= new(Context, Pipelines, Target.Width, Target.Height);
-
     /// <inheritdoc/>
     public void Dispose()
     {
@@ -61,6 +59,11 @@ public sealed class VulkanFrameResources : IDisposable
         Commands.Dispose();
         Pipelines.Dispose();
     }
+
+    /// <summary>Gets the layer a fade draws into, making it for the current size on first use.</summary>
+    /// <returns>The layer.</returns>
+    /// <exception cref="InvalidOperationException">The backend has not been resized yet, or the GPU could not create the layer.</exception>
+    public VulkanLayer EnsureLayer() => LayerOrNull ??= new(Context, Pipelines, Target.Width, Target.Height);
 
     /// <summary>Replaces the frame image with one of a new size.</summary>
     /// <param name="width">The width in pixels.</param>
@@ -78,26 +81,34 @@ public sealed class VulkanFrameResources : IDisposable
         }
 
         var target = new VulkanFrameTarget(Context, Pipelines.RenderPass, width, height);
-        Commands.Begin();
-        VulkanCommands.Barrier(
-            Commands.Buffer,
-            target.Image.Handle,
-            new(VkEnums.LayoutUndefined, VkEnums.LayoutColorAttachment, 0, VkEnums.AccessColorAttachmentWrite, VkEnums.StageTopOfPipe, VkEnums.StageColorAttachmentOutput));
-        Commands.SubmitAndWait();
+
+        // A lost device cannot take the first barrier, and every frame on it is dropped anyway.
+        if (Commands.Begin())
+        {
+            VulkanCommands.Barrier(
+                Commands.Buffer,
+                target.Image.Handle,
+                new(VkEnums.LayoutUndefined, VkEnums.LayoutColorAttachment, 0, VkEnums.AccessColorAttachmentWrite, VkEnums.StageTopOfPipe, VkEnums.StageColorAttachmentOutput));
+            _ = Commands.SubmitAndWait();
+        }
+
         TargetOrNull = target;
     }
 
     /// <summary>Makes sure the staging buffer holds at least a number of bytes.</summary>
     /// <param name="bytes">The bytes needed.</param>
-    public void EnsureStaging(int bytes)
+    /// <returns>The staging buffer.</returns>
+    public VulkanBuffer EnsureStaging(int bytes)
     {
-        if (bytes == 0 || (Staging is not null && Staging.Size >= bytes))
+        if (Staging is { } staging && staging.Size >= bytes)
         {
-            return;
+            return staging;
         }
 
         Staging?.Dispose();
-        Staging = new(Context, Math.Max(bytes, MinimumStaging), VkEnums.BufferUsageTransferSource | VkEnums.BufferUsageTransferDestination);
+        var made = new VulkanBuffer(Context, Math.Max(bytes, MinimumStaging), VkEnums.BufferUsageTransferSource | VkEnums.BufferUsageTransferDestination);
+        Staging = made;
+        return made;
     }
 
     /// <summary>Frees the GPU objects of tiles that were disposed, which is safe because the last frame has finished.</summary>

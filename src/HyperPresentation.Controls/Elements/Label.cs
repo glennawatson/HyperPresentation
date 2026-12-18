@@ -3,19 +3,27 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Controls.Painting;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>Plain text.</summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Label {Name}: {Text}")]
-public sealed partial class Label
+public sealed partial class Label : IGenerated
 {
     /// <summary>Gets or sets the text.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Text
+    {
+        get;
+        set => SetLayout(ref field, value ?? string.Empty);
+    } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the longest text the label will show, to keep its width from changing as the text does, such as the widest time of a
+    /// clock. The label is as wide as this text with every digit as wide as the widest digit of the font, or as its own text when that is wider.
+    /// </summary>
+    public string WidthTemplate
     {
         get;
         set => SetLayout(ref field, value ?? string.Empty);

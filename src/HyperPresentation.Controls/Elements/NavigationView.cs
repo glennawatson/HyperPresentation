@@ -2,8 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -14,9 +14,8 @@ namespace HyperPresentation.Controls.Elements;
 /// <see cref="TabPage.Header"/>, and the page chosen fills the room beside it. The list takes the keyboard and is read to screen readers
 /// as a list; the pages not chosen are neither drawn nor reached.
 /// </summary>
-[GeneratedElement(ElementShape.Children, Orientation.Horizontal)]
 [DebuggerDisplay("NavigationView {Name}: page {SelectedIndex}")]
-public sealed partial class NavigationView : IPanel
+public sealed partial class NavigationView : IGenerated, IHorizontal
 {
     /// <summary>Signals each page the user chooses.</summary>
     private readonly Signal<int> _selectionChanged = new();
@@ -32,14 +31,14 @@ public sealed partial class NavigationView : IPanel
     {
         Pane = new();
         Add(Pane);
-        _paneChoices = Pane.SelectionChanged.SubscribeSafe(Choose);
+        _paneChoices = Pane.SelectedIndexChanged.SubscribeSafe(Choose);
     }
 
     /// <summary>
     /// Gets or sets the page shown, from 0 and kept within the pages; one set before the pages are added is kept within them once they
     /// are laid out. Setting it from code signals nothing.
     /// </summary>
-    [UserChanges(nameof(SelectionChanged))]
+    [Range(-1, int.MaxValue)]
     public int SelectedIndex
     {
         get;
@@ -63,7 +62,7 @@ public sealed partial class NavigationView : IPanel
     }
 
     /// <summary>Gets the pages the user chooses.</summary>
-    public IObservable<int> SelectionChanged => _selectionChanged;
+    public IObservable<int> SelectedIndexChanged => _selectionChanged;
 
     /// <summary>Gets the page shown, or <see langword="null"/> when there is none at <see cref="SelectedIndex"/>.</summary>
     public IElement? SelectedPage => PageAt(SelectedIndex);

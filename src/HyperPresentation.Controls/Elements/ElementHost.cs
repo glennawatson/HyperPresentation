@@ -2,9 +2,12 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.KeyBindings;
 using HyperPresentation.Controls.Painting;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -30,11 +33,20 @@ public sealed class ElementHost : IDisposable
     /// <summary>The milliseconds a toast stays longer for each character.</summary>
     private const int ToastPerCharacter = 60;
 
+    /// <summary>The least a toast with an action stays, in milliseconds.</summary>
+    private const int ActionToastShortest = 8000;
+
     /// <summary>Signals that the tree needs a new frame.</summary>
     private readonly Signal<RxVoid> _invalidated = new();
 
     /// <summary>Signals each new title.</summary>
     private readonly Signal<string> _titleChanged = new();
+
+    /// <summary>Signals each new full screen state.</summary>
+    private readonly Signal<bool> _fullScreenChanged = new();
+
+    /// <summary>Signals each new theme.</summary>
+    private readonly Signal<Theming.ThemeKind> _themeChanged = new();
 
     /// <summary>What the tree is drawn with.</summary>
     private ControlLook _look;
@@ -47,6 +59,9 @@ public sealed class ElementHost : IDisposable
 
     /// <summary>The Back row shared by replacement submenus.</summary>
     private MenuItem? _menuBack;
+
+    /// <summary>Whether the toast was held up by the pointer or keyboard when last checked.</summary>
+    private bool _toastHeld;
 
     /// <summary>1 while a frame has been asked for and not drawn yet, else 0.</summary>
     private int _pending;
@@ -105,7 +120,20 @@ public sealed class ElementHost : IDisposable
     public IElement? Pressed { get; internal set; }
 
     /// <summary>Gets the element the keyboard is on.</summary>
-    public IElement? Focused { get; internal set; }
+    public IElement? Focused
+    {
+        get;
+        internal set
+        {
+            if (!ReferenceEquals(field, value))
+            {
+                // Text composed in the field the keyboard leaves was never typed into it.
+                ElementInputMethod.EndComposition(field);
+            }
+
+            field = value;
+        }
+    }
 
     /// <summary>Gets a value indicating whether the keyboard's place is shown, which it is once the keyboard has moved it.</summary>
     public bool FocusVisible { get; internal set; }
@@ -118,6 +146,12 @@ public sealed class ElementHost : IDisposable
     /// as the desktop's file chooser; <see langword="null"/> when the tree is not in a platform window.
     /// </summary>
     public Windowing.Windows.IPlatformWindow? Platform { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the system gives a media player, such as hardware video decoders and sound output, or <see langword="null"/>
+    /// for the managed decoders of HyperCodecs and no sound.
+    /// </summary>
+    public IMediaPlatform? Media { get; set; }
 
     /// <summary>Gets or sets what opens a view in a window of its own, or <see langword="null"/> when the tree's window opens no others.</summary>
     public IWindowOpener? Windows { get; set; }
@@ -142,11 +176,61 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets the signal of each new <see cref="Title"/>, which the window shows.</summary>
     public IObservable<string> TitleChanged => _titleChanged;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the window the tree runs in covers its screen, such as a layout's <c>fullScreen</c>
+    /// binding asks for a presentation.
+    /// </summary>
+    public bool IsFullScreen
+    {
+        get;
+        set
+        {
+            if (value == field)
+            {
+                return;
+            }
+
+            field = value;
+            _fullScreenChanged.OnNext(value);
+        }
+    }
+
+    /// <summary>Gets the signal of each new <see cref="IsFullScreen"/>, which the window follows.</summary>
+    public IObservable<bool> FullScreenChanged => _fullScreenChanged;
+
+    /// <summary>
+    /// Gets or sets the theme the tree asks the window to be drawn in, such as a layout's <c>theme</c> asks for, or <see langword="null"/>
+    /// while none has been asked for and the window keeps the colours it was opened with.
+    /// </summary>
+    public Theming.ThemeKind? Theme
+    {
+        get;
+        set
+        {
+            if (value == field)
+            {
+                return;
+            }
+
+            field = value;
+            if (value is { } theme)
+            {
+                _themeChanged.OnNext(theme);
+            }
+        }
+    }
+
+    /// <summary>Gets the signal of each new <see cref="Theme"/>, which the window restyles itself with.</summary>
+    public IObservable<Theming.ThemeKind> ThemeChanged => _themeChanged;
+
     /// <summary>Gets the dialog shown over the window, or <see langword="null"/>.</summary>
     public Dialog? Dialog { get; private set; }
 
     /// <summary>Gets the element open over the window under the control that opened it, such as a date picker's calendar, or <see langword="null"/>.</summary>
     public IElement? Popup { get; private set; }
+
+    /// <summary>Gets the shown popover that <see cref="Popover.LeavesPointer"/>, which takes no input, or <see langword="null"/>.</summary>
+    public Popover? HoverCard { get; private set; }
 
     /// <summary>Gets the element input goes to: the open popup, else the open dialog, else the whole tree.</summary>
     public IElement InputRoot => Popup ?? Dialog ?? Content;
@@ -199,7 +283,21 @@ public sealed class ElementHost : IDisposable
     public IObservable<RxVoid> Invalidated => _invalidated;
 
     /// <summary>Gets or sets the platform habits the controls follow: the word modifier, Command with the arrows, dialog button order and shortcut labels.</summary>
-    public Conventions.InputConventions Conventions { get; set; } = Controls.Conventions.InputConventions.FromEnvironment();
+    public InputConventions Conventions { get; set; } = InputConventions.Gnome;
+
+    /// <summary>
+    /// Gets or sets the table that says which key does what, for the controls' own commands and the app's actions. Until the app changes
+    /// something in it, every control keeps the keys it has always had. Give every window the same registry to share one set of keys.
+    /// </summary>
+    public KeyBindingRegistry KeyBindings
+    {
+        get;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+        }
+    } = new();
 
     /// <summary>Gets or sets where the tree reads today's date from, such as a calendar's ring on today.</summary>
     public TimeProvider Time { get; set; } = TimeProvider.System;
@@ -216,15 +314,6 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets or sets where the pointer last was, which the wheel scrolls under when no control is there.</summary>
     public LayoutRect PointerAt { get; set; }
 
-    /// <summary>Gets the menus open on the screen, the first opened first; a submenu follows the menu it opened from.</summary>
-    public List<OpenMenu> Menus { get; } = [];
-
-    /// <summary>Gets the dialogs suspended beneath <see cref="Dialog"/>, the first opened first.</summary>
-    public List<StackedLayer> StackedDialogs { get; } = [];
-
-    /// <summary>Gets the popups suspended beneath <see cref="Popup"/>, the first opened first.</summary>
-    public List<StackedLayer> StackedPopups { get; } = [];
-
     /// <summary>Gets the shared Back row used by replacement submenus in this host.</summary>
     public MenuItem MenuBack => _menuBack ??= new() { Text = "Back", Glyph = Shapes.GlyphKind.ChevronLeft };
 
@@ -236,6 +325,21 @@ public sealed class ElementHost : IDisposable
 
     /// <summary>Gets the walk focus moves reuse.</summary>
     public FocusWalk Walk { get; } = new();
+
+    /// <summary>Gets the menus open on the screen, the first opened first; a submenu follows the menu it opened from.</summary>
+    public List<OpenMenu> Menus { get; } = [];
+
+    /// <summary>Gets the dialogs suspended beneath <see cref="Dialog"/>, the first opened first.</summary>
+    public List<StackedLayer> StackedDialogs { get; } = [];
+
+    /// <summary>Gets the popups suspended beneath <see cref="Popup"/>, the first opened first.</summary>
+    public List<StackedLayer> StackedPopups { get; } = [];
+
+    /// <summary>Gets or sets whether the pointer is over the toast's box.</summary>
+    public bool ToastHovered { get; set; }
+
+    /// <summary>Gets or sets the control the keyboard was on before it moved to the toast's action.</summary>
+    public IElement? ToastReturn { get; set; }
 
     /// <summary>Makes a host for a tree of elements.</summary>
     /// <param name="content">The top element, which must not be in a panel or another host.</param>
@@ -253,10 +357,29 @@ public sealed class ElementHost : IDisposable
 
         var host = new ElementHost(content, look);
         content.ElementState.Host = host;
+
+        // The icons of the screen, and of the views already in it, are loaded now as they go on show, and each is let go when its top element is disposed.
+        if (look.Icons is { } icons)
+        {
+            ScreenIcons.Open(content, icons);
+        }
+
         if (content.ElementState.WaitingTitle is { } title)
         {
             content.ElementState.WaitingTitle = null;
             host.Title = title;
+        }
+
+        if (content.ElementState.WaitingFullScreen is { } fullScreen)
+        {
+            content.ElementState.WaitingFullScreen = null;
+            host.IsFullScreen = fullScreen;
+        }
+
+        if (content.ElementState.WaitingTheme is { } theme)
+        {
+            content.ElementState.WaitingTheme = null;
+            host.Theme = theme;
         }
 
         return host;
@@ -281,11 +404,7 @@ public sealed class ElementHost : IDisposable
     public void ShowDialog(Dialog dialog)
     {
         RequireStandaloneDialog(dialog);
-        while (Dialog is { } open)
-        {
-            open.Close();
-        }
-
+        CloseOpenDialogs();
         CloseAllPopups();
         _returnFocus = Focused;
         AttachDialog(dialog);
@@ -369,31 +488,61 @@ public sealed class ElementHost : IDisposable
             return;
         }
 
+        if (Toast is { } shown)
+        {
+            ElementToasts.Close(this, shown);
+        }
+
+        CloseOpenDialogs();
         Reader?.Dispose();
         Content.ElementState.Host = null;
+        ScreenIcons.Release(Content);
         _menuBack?.Dispose();
         _invalidated.OnCompleted();
         _invalidated.Dispose();
         _titleChanged.OnCompleted();
         _titleChanged.Dispose();
+        _fullScreenChanged.OnCompleted();
+        _fullScreenChanged.Dispose();
+        _themeChanged.OnCompleted();
+        _themeChanged.Dispose();
     }
 
     /// <summary>Shows a short notice over the bottom of the window for as long as it takes to read, and has screen readers speak it. A toast already shown is replaced.</summary>
     /// <param name="text">What it says, such as "Saved".</param>
     /// <param name="kind">Its kind.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public void ShowToast(string text, InfoKind kind) => ShowToast(text, kind, ReadingTime(text));
+    public void ShowToast([StringLength(int.MaxValue, MinimumLength = 1)] string text, InfoKind kind) => ShowToast(text, kind, ReadingTime(text));
 
     /// <summary>Shows a short notice over the bottom of the window for a while, and has screen readers speak it. A toast already shown is replaced.</summary>
     /// <param name="text">What it says.</param>
     /// <param name="kind">Its kind.</param>
     /// <param name="duration">How long it stays.</param>
-    public void ShowToast(string text, InfoKind kind, TimeSpan duration)
+    public void ShowToast([StringLength(int.MaxValue, MinimumLength = 1)] string text, InfoKind kind, TimeSpan duration)
     {
         ArgumentException.ThrowIfNullOrEmpty(text);
-        Toast = new(text, kind, Time.GetTimestamp(), duration);
-        Reader?.Announce(text);
-        Invalidate(false);
+        Replace(ElementToasts.Make(this, text, kind, duration, null));
+    }
+
+    /// <summary>
+    /// Shows a notice with an action, such as "Undo" after a delete, and has screen readers speak it. It stays at least eight seconds
+    /// and for as long as the pointer is over it or the keyboard is on its action. F6 moves the keyboard to the action and back, and
+    /// Enter or Space presses it. A toast already shown is replaced.
+    /// </summary>
+    /// <param name="text">What it says.</param>
+    /// <param name="kind">Its kind.</param>
+    /// <param name="actionText">The label of the action.</param>
+    /// <returns>Signals each time the action is pressed, and completes when the toast goes.</returns>
+    public IObservable<RxVoid> ShowToast(
+        [StringLength(int.MaxValue, MinimumLength = 1)] string text,
+        InfoKind kind,
+        [StringLength(int.MaxValue, MinimumLength = 1)] string actionText)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(text);
+        ArgumentException.ThrowIfNullOrEmpty(actionText);
+        var action = new Button { Text = actionText };
+        Replace(ElementToasts.Make(this, text, kind, TimeSpan.FromMilliseconds(Math.Max(ActionToastShortest, ReadingTime(text).TotalMilliseconds)), action));
+        return action.Clicked;
     }
 
     /// <summary>Opens a popover under an element, or above it when there is no room below, and gives it the keyboard. A popup already open closes first.</summary>
@@ -420,26 +569,61 @@ public sealed class ElementHost : IDisposable
     }
 
     /// <summary>Closes the popover or other popups that are open.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void ClosePopover() => CloseAllPopups();
-
-    /// <summary>Takes the toast down before its time.</summary>
-    public void DismissToast()
+    public void ClosePopover()
     {
-        if (Toast is null)
+        CloseHoverCard();
+        CloseAllPopups();
+    }
+
+    /// <summary>Closes the popover that leaves the pointer to what is beneath it.</summary>
+    public void CloseHoverCard()
+    {
+        if (HoverCard is not { } card)
         {
             return;
         }
 
+        HoverCard = null;
+        Reader?.DetachBranch(card);
+        Invalidate(true);
+        card.SignalClosed();
+    }
+
+    /// <summary>Takes the toast down before its time.</summary>
+    public void DismissToast()
+    {
+        if (Toast is not { } toast)
+        {
+            return;
+        }
+
+        ElementToasts.Close(this, toast);
+        _toastHeld = false;
         Toast = null;
         Invalidate(false);
     }
 
-    /// <summary>Takes the toast down once its time is up, asking for the frame that clears it.</summary>
+    /// <summary>
+    /// Takes the toast down once its time is up, asking for the frame that clears it. A toast the pointer is over or the keyboard is
+    /// on stays, and its time starts again once it is let go.
+    /// </summary>
     /// <returns><see langword="true"/> when it was taken down.</returns>
     public bool ExpireToast()
     {
-        if (Toast is not { } toast || Time.GetElapsedTime(toast.Shown) < toast.Duration)
+        if (Toast is not { } toast)
+        {
+            return false;
+        }
+
+        var held = ElementToasts.IsHeld(this, toast);
+        if (held || _toastHeld)
+        {
+            _toastHeld = held;
+            Toast = held ? toast : toast with { Shown = Time.GetTimestamp() };
+            return false;
+        }
+
+        if (Time.GetElapsedTime(toast.Shown) < toast.Duration)
         {
             return false;
         }
@@ -458,7 +642,12 @@ public sealed class ElementHost : IDisposable
             return;
         }
 
-        NeedsLayout |= layout;
+        // A group of blocks can arrive on a worker thread and ask for a frame; it must not write back a layout the UI thread asked for meanwhile.
+        if (layout)
+        {
+            NeedsLayout = true;
+        }
+
         if (Interlocked.Exchange(ref _pending, 1) == 0)
         {
             _invalidated.OnNext(RxVoid.Default);
@@ -476,6 +665,12 @@ public sealed class ElementHost : IDisposable
     public void OpenPopup(IElement popup, bool takeKeyboard)
     {
         ArgumentNullException.ThrowIfNull(popup);
+        if (popup is Popover { LeavesPointer: true } card)
+        {
+            ShowCard(card);
+            return;
+        }
+
         if (Popup == popup)
         {
             return;
@@ -500,7 +695,12 @@ public sealed class ElementHost : IDisposable
     }
 
     /// <summary>Closes the topmost popup and gives the keyboard back to the popup or control that opened it.</summary>
-    public void ClosePopup()
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public void ClosePopup() => ClosePopup(PopupDismissal.Closed);
+
+    /// <summary>Closes the topmost popup and gives the keyboard back to the popup or control that opened it.</summary>
+    /// <param name="reason">Why it closes, which a popover's <see cref="Popover.Dismissed"/> signal carries.</param>
+    public void ClosePopup(PopupDismissal reason)
     {
         if (Popup is not { } closed)
         {
@@ -525,15 +725,20 @@ public sealed class ElementHost : IDisposable
         }
 
         Invalidate(true);
-        (closed as Popover)?.SignalClosed();
+        (closed as Popover)?.SignalClosed(reason);
     }
 
     /// <summary>Closes every open popup from top to bottom.</summary>
-    public void CloseAllPopups()
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public void CloseAllPopups() => CloseAllPopups(PopupDismissal.Closed);
+
+    /// <summary>Closes every open popup from top to bottom.</summary>
+    /// <param name="reason">Why they close.</param>
+    public void CloseAllPopups(PopupDismissal reason)
     {
         while (Popup is not null)
         {
-            ClosePopup();
+            ClosePopup(reason);
         }
     }
 
@@ -552,26 +757,7 @@ public sealed class ElementHost : IDisposable
     public bool CloseDialog(Dialog dialog)
     {
         ArgumentNullException.ThrowIfNull(dialog);
-        if (Dialog == dialog)
-        {
-            CloseTopDialog(dialog);
-            return true;
-        }
-
-        for (var i = StackedDialogs.Count - 1; i >= 0; i--)
-        {
-            if (StackedDialogs[i].Root != dialog)
-            {
-                continue;
-            }
-
-            StackedDialogs.RemoveAt(i);
-            dialog.ElementState.Host = null;
-            Invalidate(true);
-            return true;
-        }
-
-        return false;
+        return CloseDialog(dialog, false);
     }
 
     /// <summary>Releases focus, capture, and accessibility state for an element taken out of the tree.</summary>
@@ -600,6 +786,21 @@ public sealed class ElementHost : IDisposable
     /// <summary>Records that a frame was drawn, so the next change signals again.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Painted() => Volatile.Write(ref _pending, 0);
+
+    /// <summary>Takes a shown or stacked dialog down and tells its subscribers it closed.</summary>
+    /// <param name="dialog">The dialog to close.</param>
+    /// <param name="accepted">Whether it was accepted.</param>
+    /// <returns><see langword="true"/> when the dialog was open in this host.</returns>
+    internal bool CloseDialog(Dialog dialog, bool accepted)
+    {
+        if (!TakeDown(dialog))
+        {
+            return false;
+        }
+
+        dialog.SignalClosed(accepted);
+        return true;
+    }
 
     /// <summary>Clears any remembered focus in a suspended stack that pointed into a detached branch.</summary>
     /// <param name="stack">The suspended layers.</param>
@@ -638,6 +839,57 @@ public sealed class ElementHost : IDisposable
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static TimeSpan ReadingTime(string text) =>
         TimeSpan.FromMilliseconds(Math.Min(ToastLongest, ToastShortest + (text.Length * ToastPerCharacter)));
+
+    /// <summary>Closes the shown dialog and every one under it, so whoever opened each is answered.</summary>
+    private void CloseOpenDialogs()
+    {
+        while (Dialog is { } open)
+        {
+            open.Close();
+        }
+    }
+
+    /// <summary>Removes a shown or stacked dialog.</summary>
+    /// <param name="dialog">The dialog to remove.</param>
+    /// <returns><see langword="true"/> when the dialog was open in this host.</returns>
+    private bool TakeDown(Dialog dialog)
+    {
+        if (Dialog == dialog)
+        {
+            CloseTopDialog(dialog);
+            return true;
+        }
+
+        for (var i = StackedDialogs.Count - 1; i >= 0; i--)
+        {
+            if (StackedDialogs[i].Root != dialog)
+            {
+                continue;
+            }
+
+            StackedDialogs.RemoveAt(i);
+            dialog.ElementState.Host = null;
+            Invalidate(true);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Shows a toast in place of the one shown, and has screen readers speak it.</summary>
+    /// <param name="note">The toast.</param>
+    private void Replace(ToastNote note)
+    {
+        if (Toast is { } old)
+        {
+            ElementToasts.Close(this, old);
+        }
+
+        _toastHeld = false;
+        Toast = note;
+        Reader?.Announce(note.Text);
+        Invalidate(false);
+    }
 
     /// <summary>Checks that a dialog is not in a panel, in another host, or suspended beneath another dialog.</summary>
     /// <param name="dialog">The dialog.</param>
@@ -722,5 +974,21 @@ public sealed class ElementHost : IDisposable
 
         Focused = null;
         _ = ElementInput.MoveFocus(this, false);
+    }
+
+    /// <summary>Shows a popover over the window without giving it any input, in place of the card shown before.</summary>
+    /// <param name="card">The popover.</param>
+    private void ShowCard(Popover card)
+    {
+        if (HoverCard != card)
+        {
+            CloseHoverCard();
+            HoverCard = card;
+            Reader?.AttachBranch(card, true);
+            ToolTipShown = false;
+        }
+
+        // Shown again, as when its anchor moved.
+        Invalidate(true);
     }
 }

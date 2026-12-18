@@ -14,17 +14,22 @@ namespace HyperPresentation.Controls.Painting;
 /// </summary>
 public static class CarouselPainter
 {
+    /// <summary>No part of the strip.</summary>
+    public static readonly int None = int.MinValue;
+
+    /// <summary>The most children shown as dots; more are shown as numbers.</summary>
+    public static readonly int MostDots = 20;
+
     /// <summary>The part of the strip that is the previous arrow.</summary>
+    /// <remarks>Internal: it must stay a constant, because a switch in another file matches on it, and a public constant is rejected by the analyzer.</remarks>
     internal const int Previous = -1;
 
     /// <summary>The part of the strip that is the next arrow.</summary>
+    /// <remarks>Internal: it must stay a constant, because a switch in another file matches on it, and a public constant is rejected by the analyzer.</remarks>
     internal const int Next = -2;
 
-    /// <summary>No part of the strip.</summary>
-    internal const int None = int.MinValue;
-
-    /// <summary>The most children shown as dots; more are shown as numbers.</summary>
-    internal const int MostDots = 20;
+    /// <summary>The spacings a dot takes across: the dot and room either side to click it.</summary>
+    private const int SpacingsPerDot = 3;
 
     /// <summary>The mark between the position and the count.</summary>
     private const string Of = "/";
@@ -203,5 +208,5 @@ public static class CarouselPainter
     /// <param name="look">The look.</param>
     /// <returns>The width.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private static double DotPitch(ControlLook look) => look.Metrics.Spacing * (1 + 1 + 1);
+    private static double DotPitch(ControlLook look) => look.Metrics.Spacing * SpacingsPerDot;
 }

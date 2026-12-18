@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Rendering.Direct3D.Interop;
@@ -18,8 +19,9 @@ namespace HyperPresentation.Rendering.Direct3D.Interop;
 /// <param name="BindFlags">How the texture is bound to the pipeline.</param>
 /// <param name="CpuAccessFlags">How the CPU may access the texture.</param>
 /// <param name="MiscFlags">Other flags.</param>
+[DebuggerDisplay("{ToString(),nq}")]
 [StructLayout(LayoutKind.Sequential)]
-internal readonly record struct Texture2DDescription(
+public readonly record struct Texture2DDescription(
     uint Width,
     uint Height,
     uint MipLevels,

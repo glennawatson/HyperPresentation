@@ -46,7 +46,7 @@ internal static class Diagnostics
     internal static DiagnosticDescriptor UnknownProperty { get; } = new(
         "HUI004",
         "Unknown or read-only property",
-        "'{0}' is not a settable property or a signal of {1}",
+        "'{0}' is not a settable property or a signal of {1}; it has: {2}",
         Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -120,7 +120,8 @@ internal static class Diagnostics
         Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A two-way binding needs an element property marked [UserChanges], and a view model member that is both IObservable<T> and IObserver<T>, or settable.");
+        description: "A two-way binding needs an element property that has a signal of the user's changes named after it, such as IsCheckedChanged for IsChecked,"
+            + "and a view model member that is both IObservable<T> and IObserver<T>, or settable.");
 
     /// <summary>Gets HUI012: signal cannot reach the member.</summary>
     internal static DiagnosticDescriptor BadEventTarget { get; } = new(
@@ -293,6 +294,116 @@ internal static class Diagnostics
         isEnabledByDefault: true,
         description: "A layout is read once, from start to end: its \"class\", \"viewModel\" and \"translate\" come before \"root\", "
             + "an element's \"type\" is its first member, and \"itemViews\" comes before the element's signals.");
+
+    /// <summary>Gets HUI029: a value is outside the property's limits.</summary>
+    internal static DiagnosticDescriptor OutOfRange { get; } = new(
+        "HUI029",
+        "Value is outside the property's limits",
+        "'{0}' cannot be kept by {1}, which takes {2}",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A property marked Range or StringLength changes or refuses a value outside it, so the element would not show what the layout says.");
+
+    /// <summary>Gets HUI033: a value could not be checked against its pattern.</summary>
+    internal static DiagnosticDescriptor PatternUnchecked { get; } = new(
+        "HUI033",
+        "Value was not checked against its pattern",
+        "'{0}' was not checked against the pattern of {1}: {2}",
+        Category,
+        DiagnosticSeverity.Info,
+        isEnabledByDefault: true,
+        description: "The build checks a RegularExpression pattern with its own bounded matcher; this one is outside what it supports or its limits.");
+
+    /// <summary>Gets HUI030: a member is written twice.</summary>
+    internal static DiagnosticDescriptor WrittenTwice { get; } = new(
+        "HUI030",
+        "Member is written twice",
+        "\"{0}\" is written twice; write it once",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "An object's members are each written once; a second one would silently replace the first.");
+
+    /// <summary>Gets HUI031: values contradict each other.</summary>
+    internal static DiagnosticDescriptor Contradiction { get; } = new(
+        "HUI031",
+        "Values contradict each other",
+        "These values cannot both hold: {0}",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "One of the values is changed or ignored when the view is built.");
+
+    /// <summary>Gets HUI032: a property marked required is not written.</summary>
+    internal static DiagnosticDescriptor RequiredMissing { get; } = new(
+        "HUI032",
+        "Required member is not written",
+        "\"{0}\" is required on {1}; set it or bind it",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A property marked Required asks to be given a value.");
+
+    /// <summary>Gets HUI101: a constant is outside the limits of what takes it.</summary>
+    internal static DiagnosticDescriptor ArgumentOutOfLimits { get; } = new(
+        "HUI101",
+        "Value is outside the allowed limits",
+        "'{0}' cannot be kept by {1}, which takes {2}",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A property or parameter marked Range or StringLength changes or refuses a value outside it at run time.");
+
+    /// <summary>Gets HUI102: an element is added to a second place in a tree.</summary>
+    internal static DiagnosticDescriptor AddedTwice { get; } = new(
+        "HUI102",
+        "Element is added twice",
+        "'{0}' is already in a tree here, so this Add throws; remove it first or make a second element",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "An element has one place in a tree, and no panel takes itself.");
+
+    /// <summary>Gets HUI103: a constant could not be checked against its pattern.</summary>
+    internal static DiagnosticDescriptor ArgumentUnchecked { get; } = new(
+        "HUI103",
+        "Value was not checked against its pattern",
+        "'{0}' was not checked against the pattern of {1}: {2}",
+        Category,
+        DiagnosticSeverity.Info,
+        isEnabledByDefault: true,
+        description: "The build checks a RegularExpression pattern with its own bounded matcher; this one is outside what it supports or its limits.");
+
+    /// <summary>Gets HUI104: a pattern to be compiled ahead is not supported.</summary>
+    internal static DiagnosticDescriptor PatternUnsupported { get; } = new(
+        "HUI104",
+        "Pattern is not supported",
+        "{0} never judges a value: the pattern {1}",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "The matcher does not support this pattern, so every match of it says the value was not checked.");
+
+    /// <summary>Gets HUI105: a control's declaration is wrong.</summary>
+    internal static DiagnosticDescriptor InvalidControl { get; } = new(
+        "HUI105",
+        "Control declaration is wrong",
+        "{0}",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "The control member of a layout declares a reusable control's properties, services, signals and content part.");
+
+    /// <summary>Gets HUI106: a control holds itself.</summary>
+    internal static DiagnosticDescriptor ControlCycle { get; } = new(
+        "HUI106",
+        "Control holds itself",
+        "A control cannot hold itself, which would build without end: {0}",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "A control's layout uses the control, directly or through other controls.");
 
     /// <summary>Gets HUI100: bindings are never disposed.</summary>
     internal static DiagnosticDescriptor BindDiscarded { get; } = new(

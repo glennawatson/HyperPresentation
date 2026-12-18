@@ -63,6 +63,37 @@ internal static class GpuBackendChecks
         await Assert.That(gpu.Backend.IsAlive).IsTrue();
     }
 
+    /// <summary>
+    /// Checks that a tile disposed after it was drawn into a frame and before the frame ends is left out of the frame, whether or not it
+    /// had been uploaded, and that the backend goes on drawing live tiles after it.
+    /// </summary>
+    /// <param name="gpu">A new backend.</param>
+    /// <returns>A task representing the asynchronous check.</returns>
+    internal static async Task SkipsTilesDisposedBeforeTheFrameEnds(GpuBackendUnderTest gpu)
+    {
+        const int green = 1;
+        var pixels = new byte[GpuEdgeFrames.FrameSide * GpuEdgeFrames.FrameSide * sizeof(uint)];
+        gpu.Backend.Resize(new(GpuEdgeFrames.FrameSide, GpuEdgeFrames.FrameSide));
+
+        GpuEdgeFrames.DrawTileDisposedBeforeTheFrameEnds(gpu.Backend, uploadedBefore: false);
+        gpu.ReadPixels(pixels);
+        var neverUploaded = pixels[green];
+        GpuEdgeFrames.DrawTileDisposedBeforeTheFrameEnds(gpu.Backend, uploadedBefore: true);
+        gpu.ReadPixels(pixels);
+        var uploaded = pixels[green];
+        GpuEdgeFrames.DrawLiveRedTile(gpu.Backend);
+        gpu.ReadPixels(pixels);
+
+        // The frame is white where nothing is drawn, so a green of 255 means the tile was left out, and the red tile has none.
+        using (Assert.Multiple())
+        {
+            await Assert.That(neverUploaded).IsEqualTo(byte.MaxValue);
+            await Assert.That(uploaded).IsEqualTo(byte.MaxValue);
+            await Assert.That(pixels[green]).IsEqualTo((byte)0);
+            await Assert.That(gpu.Backend.IsAlive).IsTrue();
+        }
+    }
+
     /// <summary>Checks that a backend resized to nothing draws nothing, a bigger one draws again, and an unchanged size does nothing.</summary>
     /// <param name="gpu">A new backend.</param>
     /// <returns>A task representing the asynchronous check.</returns>

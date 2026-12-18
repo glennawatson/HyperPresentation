@@ -261,7 +261,7 @@ public sealed class RenderFuzzTests
 
             case 1:
             {
-                var batch = Enumerable.Range(0, step.Second % TileSide).Select(index => Ask(source, client, step with { Second = step.Second + index }, cancellationToken)).ToArray();
+                RenderRequest[] batch = [.. Enumerable.Range(0, step.Second % TileSide).Select(index => Ask(source, client, step with { Second = step.Second + index }, cancellationToken))];
                 Refusals.Allow(() => scheduler.RequestBatch(batch));
                 break;
             }

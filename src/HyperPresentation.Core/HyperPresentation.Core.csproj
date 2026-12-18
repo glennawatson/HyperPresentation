@@ -12,5 +12,9 @@
   <ItemGroup>
     <InternalsVisibleTo Include="HyperPresentation.Core.Tests" />
     <InternalsVisibleTo Include="HyperPresentation.Windowing.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Windows.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Linux.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Vulkan.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Vulkan.Linux.Tests" />
   </ItemGroup>
 </Project>

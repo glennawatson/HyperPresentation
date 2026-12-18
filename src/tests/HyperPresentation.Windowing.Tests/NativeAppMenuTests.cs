@@ -27,6 +27,12 @@ public sealed class NativeAppMenuTests
             menu with { HideOthers = "HO" },
             menu with { ShowAll = "SA" },
             menu with { Quit = "Q" },
+            menu with { About = "A" },
+            menu with { Services = "S" },
+            menu with { Window = "W" },
+            menu with { Minimize = "M" },
+            menu with { Zoom = "Z" },
+            menu with { BringAllToFront = "B" },
         ];
 
         await Assert.That(menu == (menu with { })).IsTrue();
@@ -34,6 +40,24 @@ public sealed class NativeAppMenuTests
         await Assert.That(menu.GetHashCode()).IsEqualTo((menu with { }).GetHashCode());
         await Assert.That(Array.TrueForAll(changed, other => other != menu && !other.Equals(menu))).IsTrue();
         await Assert.That(menu.Equals(new object())).IsFalse();
+    }
+
+    /// <summary>Verifies the words a menu has when the app gives none for the standard entries.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task StandardEntries_HaveWordsByDefault()
+    {
+        var menu = new NativeAppMenu("Hide", HideOthersName, ShowAllName, "Quit");
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(menu.About).IsEqualTo("About");
+            await Assert.That(menu.Services).IsEqualTo("Services");
+            await Assert.That(menu.Window).IsEqualTo("Window");
+            await Assert.That(menu.Minimize).IsEqualTo("Minimize");
+            await Assert.That(menu.Zoom).IsEqualTo("Zoom");
+            await Assert.That(menu.BringAllToFront).IsEqualTo("Bring All to Front");
+        }
     }
 
     /// <summary>Verifies the text and the parts of the names.</summary>

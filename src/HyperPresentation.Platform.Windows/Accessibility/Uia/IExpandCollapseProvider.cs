@@ -4,12 +4,15 @@
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
+using System.Runtime.Versioning;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The <c>IExpandCollapseProvider</c> interface, which opens and closes an element.</summary>
+/// <remarks>Internal: it mirrors a Windows COM interface that only the UI Automation provider uses, so exposing it would fix the interop layout.</remarks>
 [GeneratedComInterface]
 [Guid("d847d3a5-cab0-4a98-8c32-ecb45c59ad24")]
+[SupportedOSPlatform("windows")]
 internal partial interface IExpandCollapseProvider
 {
     /// <summary>Opens the element.</summary>

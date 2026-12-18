@@ -26,6 +26,7 @@ public static class AtSpiInterfaces
         [AtSpiNames.AccessibleInterface] = AtSpiAccessibleMethods.Properties,
         [AtSpiNames.ActionInterface] = AtSpiActionMethods.Properties,
         [AtSpiNames.TextInterface] = AtSpiTextMethods.Properties,
+        [AtSpiNames.ValueInterface] = AtSpiValueMethods.Properties,
         [AtSpiNames.ApplicationInterface] = AtSpiApplicationMethods.Properties,
     };
 

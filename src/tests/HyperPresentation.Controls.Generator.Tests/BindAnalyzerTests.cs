@@ -49,6 +49,8 @@ public sealed class BindAnalyzerTests
     [Arguments("marked.Bind(model);")]
     [Arguments("var kept = view.Bind(model);")]
     [Arguments("other.Rebind(model);")]
+    [Arguments("new Disposing().Bind(model);")]
+    [Arguments("new Disposing().Bind(model);")]
     public async Task OtherCalls_AreNotReported(string statement)
     {
         var use = $$"""
@@ -64,6 +66,12 @@ public sealed class BindAnalyzerTests
             internal sealed class Marked
             {
                 public System.IDisposable Bind(Model model) => null!;
+            }
+
+            internal sealed class Disposing : System.IDisposable
+            {
+                public System.IDisposable Bind(Model model) => this;
+                public void Dispose() { }
             }
 
             internal static class Use

@@ -53,28 +53,26 @@ internal static class WideModel
             public void Anything<T>() { }
         }
 
-        [HyperPresentation.Controls.Elements.GeneratedElement(HyperPresentation.Controls.Elements.ElementShape.Children)]
-        public sealed partial class NeedsOrientation
+        public sealed partial class NeedsOrientation : HyperPresentation.Controls.Elements.IGenerated, HyperPresentation.Controls.Elements.IPanel
         {
             public NeedsOrientation(int unused) { }
         }
 
-        [HyperPresentation.Controls.Elements.GeneratedElement(HyperPresentation.Controls.Elements.ElementShape.Children)]
-        public sealed partial class Sticky
+        public sealed partial class Sticky : HyperPresentation.Controls.Elements.IGenerated, HyperPresentation.Controls.Elements.IPanel
         {
             public static string Shared { get; set; } = "";
             internal string Hidden { get; set; } = "";
             public string this[int index] { get => ""; set { } }
             [System.Obsolete] public string Tagged { get; set; } = "";
-            [HyperPresentation.Controls.Declarative.UserChanges("Missing")] public string Gone { get; set; } = "";
-            [HyperPresentation.Controls.Declarative.UserChanges("Plain")] public string Odd { get; set; } = "";
+            public string Gone { get; set; } = "";
+            public string Odd { get; set; } = "";
+            public string OddChanged { get; set; } = "";
             public string Plain { get; set; } = "";
-            [HyperPresentation.Controls.Declarative.UserChanges("Edited")] public string Note { get; set; } = "";
-            public System.IObservable<string> Edited { get; } = null!;
+            public string Note { get; set; } = "";
+            public System.IObservable<string> NoteChanged { get; } = null!;
         }
 
-        [HyperPresentation.Controls.Elements.GeneratedElement(HyperPresentation.Controls.Elements.ElementShape.Children)]
-        public sealed partial class PrivateConstructor
+        public sealed partial class PrivateConstructor : HyperPresentation.Controls.Elements.IGenerated, HyperPresentation.Controls.Elements.IPanel
         {
             private PrivateConstructor() { }
         }

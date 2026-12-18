@@ -4,6 +4,8 @@
 
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Core.Rendering;
 using HyperPresentation.Rendering.Direct3D;
@@ -19,10 +21,13 @@ namespace HyperPresentation.Rendering.Direct3D12;
 /// Every method must run on one thread.
 /// </summary>
 [DebuggerDisplay("Direct3D12RenderBackend: {Size}")]
-public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
+public sealed class Direct3D12RenderBackend : IRenderBackend, IQuadFrameTarget<Direct3D12TileSurface>
 {
     /// <summary>The slot of the white texture in the view heap.</summary>
     private const int WhiteSlot = 0;
+
+    /// <summary>The floats of a clear colour: red, green, blue and alpha.</summary>
+    private const int ClearChannels = 4;
 
     /// <summary>The GPU textures of tiles that were disposed and wait for the next frame to release them.</summary>
     private readonly ConcurrentQueue<Direct3D12Retired> _retired = new();
@@ -40,7 +45,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
     private readonly Direct3D12UploadBuffer _uploads;
 
     /// <summary>The pass handed out for every frame, so a frame allocates nothing. It is made on the first frame.</summary>
-    private Direct3D12FramePass? _pass;
+    private QuadFramePass<Direct3D12TileSurface>? _pass;
 
     /// <summary>One once the backend is disposed.</summary>
     private int _disposed;
@@ -71,7 +76,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
     public IRenderSurfaceFactory Surfaces { get; }
 
     /// <inheritdoc/>
-    public bool IsAlive => Volatile.Read(ref _disposed) == 0;
+    public bool IsAlive => Volatile.Read(ref _disposed) == 0 && !_device.IsLost;
 
     /// <summary>Gets the current frame size in pixels.</summary>
     public SurfaceSize Size { get; private set; }
@@ -79,23 +84,32 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
     /// <summary>Gets the quads of the frame being drawn.</summary>
     public QuadBatcher<Direct3D12TileSurface> Quads => _quads;
 
+    /// <summary>Gets the device, which the tests report a lost device to.</summary>
+    public Direct3D12Device Device => _device;
+
     /// <inheritdoc/>
     public void Resize(in SurfaceSize size)
     {
-        ObjectDisposedException.ThrowIf(!IsAlive, this);
-        if (size == Size)
+        ThrowIfDisposed();
+        if (!BackendRequests.Resizes(size, Size, out var taken))
         {
             return;
         }
 
-        Size = size.IsEmpty ? default : size;
-        _device.Resize(Size.Width, Size.Height);
+        Size = taken;
+
+        // Every call on a lost device fails, and the window keeps resizing while the owner makes a new backend.
+        if (!_device.IsLost)
+        {
+            _device.Resize(Size.Width, Size.Height);
+        }
     }
 
     /// <inheritdoc/>
     public IFramePass BeginFrame()
     {
-        ObjectDisposedException.ThrowIf(!IsAlive, this);
+        // A lost device still hands out a pass, whose frames are dropped, so the render loop does not have to handle the loss.
+        ThrowIfDisposed();
         _quads.Reset();
         return _pass ??= new(this);
     }
@@ -104,8 +118,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
     /// <param name="destination">Receives the pixels. It must hold at least width * height * 4 bytes.</param>
     public void ReadPixels(Span<byte> destination)
     {
-        ObjectDisposedException.ThrowIf(!IsAlive, this);
-        ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, (long)Size.Width * Size.Height * sizeof(uint));
+        BackendRequests.CheckRead(destination.Length, Size, IsAlive, this);
         _device.ReadPixels(destination);
     }
 
@@ -159,7 +172,8 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
                 _device.EnsureLayer();
             }
 
-            if (batch.Tile is not { } tile)
+            // A disposed tile has nothing to upload and its run is skipped when the runs are drawn.
+            if (batch.Tile is not { IsDisposed: false } tile)
             {
                 continue;
             }
@@ -174,7 +188,9 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
             // Taking the flag here, not at the copy, means pixels written after this point wait for the next frame, so the copy never
             // needs more room than was sized.
             var dirty = tile.TakeDirty();
-            if (tile.Texture != 0 && !dirty)
+
+            // A texture another backend made cannot be copied into, so this one needs room to fill its own.
+            if (tile.IsUploadedBy(_retired) && !dirty)
             {
                 continue;
             }
@@ -194,7 +210,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
         if (_pipeline.WhitePending)
         {
             var white = uint.MaxValue;
-            Direct3D12Textures.Copy(_device, _uploads, cursor, new(_pipeline.White, 1, 1, sizeof(uint), IsNew: true), new(&white, sizeof(uint)));
+            Direct3D12Textures.Copy(_device, _uploads, cursor, new(_pipeline.White, 1, 1, sizeof(uint), IsNew: true), MemoryMarshal.AsBytes(new ReadOnlySpan<uint>(in white)));
             cursor += Direct3D12Textures.UploadSize(1, 1);
             _pipeline.WhiteWritten();
         }
@@ -214,10 +230,41 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
     /// <returns>The next free offset after the tile.</returns>
     private int UploadTile(Direct3D12TileSurface tile, int cursor)
     {
-        var isNew = tile.Texture == 0;
-        if (isNew)
+        // A tile disposed since the room was sized is not uploaded, and its room stays unused.
+        if (!tile.TryLease(out var pixels))
         {
-            tile.Texture = (ulong)_device.CreateTexture(tile.Width, tile.Height, 0, Direct3D12Device.StateCopyDestination);
+            tile.UploadPending = false;
+            return cursor;
+        }
+
+        try
+        {
+            return Upload(tile, pixels, cursor);
+        }
+        finally
+        {
+            tile.EndLease();
+        }
+    }
+
+    /// <summary>Makes the texture of a tile that has none and records the copy of the pixels into it when the tile changed.</summary>
+    /// <param name="tile">The tile.</param>
+    /// <param name="pixels">The tile's pixels, held by a lease.</param>
+    /// <param name="cursor">The next free offset in the upload buffer.</param>
+    /// <returns>The next free offset after the tile.</returns>
+    private int Upload(Direct3D12TileSurface tile, ReadOnlySpan<byte> pixels, int cursor)
+    {
+        // A texture another backend made belongs to its device, so this one makes its own and fills it.
+        var texture = tile.IsUploadedBy(_retired) ? tile.Texture : null;
+        var isNew = texture is null;
+        if (texture is null)
+        {
+            var made = _device.CreateTexture(tile.Width, tile.Height, 0, Direct3D12Device.StateCopyDestination);
+
+            // A tile disposed while its texture was made keeps nothing. The texture is then queued for release, and stays usable until
+            // the next frame, so this one still copies into it.
+            _ = tile.TryAttach(made, _retired);
+            texture = made;
         }
 
         // Clearing the flag means a tile drawn twice in one frame is uploaded only the first time.
@@ -228,7 +275,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
 
         tile.UploadPending = false;
         var size = Direct3D12Textures.UploadSize(tile.Width, tile.Height);
-        Direct3D12Textures.Copy(_device, _uploads, cursor, new(tile.Texture, tile.Width, tile.Height, tile.Stride, isNew), tile.Pixels);
+        Direct3D12Textures.Copy(_device, _uploads, cursor, new(texture, tile.Width, tile.Height, tile.Stride, isNew), pixels);
         return cursor + size;
     }
 
@@ -259,7 +306,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
             {
                 _device.CloseLayer();
                 target = _device.Target;
-                CommandListCalls.SetRenderTarget(list, target);
+                list.OMSetRenderTargets(1, in target, 1, 0);
             }
 
             // The scissor of the whole frame is set as the frame starts, so a run is only limited when its clip differs from the last.
@@ -269,22 +316,36 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
                 boundClip = batch.Clip;
             }
 
-            var slot = WriteRunView(batch, ref nextSlot);
-            if (slot != boundSlot)
-            {
-                _pipeline.BindView(slot);
-                boundSlot = slot;
-            }
-
-            var smooth = batch.Smooth ? 1 : 0;
-            if (smooth != boundSmooth)
-            {
-                _pipeline.BindSampler(batch.Smooth);
-                boundSmooth = smooth;
-            }
-
-            CommandListCalls.Draw(list, (uint)batch.Count, (uint)batch.First);
+            DrawRun(batch, ref nextSlot, ref boundSlot, ref boundSmooth);
         }
+    }
+
+    /// <summary>Draws one run, binding its texture view and sampler first when they differ from the ones bound.</summary>
+    /// <param name="batch">The run.</param>
+    /// <param name="nextSlot">The next free slot of the view heap.</param>
+    /// <param name="boundSlot">The slot bound now, which the run's slot replaces.</param>
+    /// <param name="boundSmooth">The sampler bound now, 1 for the smooth one and 0 for the nearest, which the run's sampler replaces.</param>
+    private void DrawRun(in QuadBatch<Direct3D12TileSurface> batch, ref int nextSlot, ref int boundSlot, ref int boundSmooth)
+    {
+        if (!TryWriteRunView(batch, ref nextSlot, out var slot))
+        {
+            return;
+        }
+
+        if (slot != boundSlot)
+        {
+            _pipeline.BindView(slot);
+            boundSlot = slot;
+        }
+
+        var smooth = batch.Smooth ? 1 : 0;
+        if (smooth != boundSmooth)
+        {
+            _pipeline.BindSampler(batch.Smooth);
+            boundSmooth = smooth;
+        }
+
+        _device.List.DrawInstanced((uint)batch.Count, 1, (uint)batch.First, 0);
     }
 
     /// <summary>Limits drawing to a rectangle of the frame, or lets it reach the whole frame.</summary>
@@ -293,7 +354,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
     {
         var pixels = clip is { } area ? PixelClip.Of(area, _device.Width, _device.Height) : new PixelClip(0, 0, _device.Width, _device.Height);
         var scissor = new ScissorRect(pixels.Left, pixels.Top, pixels.Right, pixels.Bottom);
-        CommandListCalls.SetScissor(_device.List, &scissor);
+        _device.List.RSSetScissorRects(1, in scissor);
     }
 
     /// <summary>Clears the frame or the layer to a colour.</summary>
@@ -301,9 +362,9 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
     /// <param name="argb">The colour as 0xAARRGGBB.</param>
     private void Clear(nuint target, uint argb)
     {
-        var color = stackalloc float[ClearColor.Channels];
-        ClearColor.Fill(argb, new(color, ClearColor.Channels));
-        CommandListCalls.ClearRenderTarget(_device.List, target, color);
+        Span<float> color = stackalloc float[ClearChannels];
+        ClearColor.Fill(argb, color);
+        _device.List.ClearRenderTargetView(target, in MemoryMarshal.GetReference(color), 0, 0);
     }
 
     /// <summary>Starts drawing into the layer, which begins transparent.</summary>
@@ -312,7 +373,7 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
     {
         var target = _device.LayerTarget;
         _device.OpenLayer();
-        CommandListCalls.SetRenderTarget(_device.List, target);
+        _device.List.OMSetRenderTargets(1, in target, 1, 0);
         Clear(target, 0);
         return target;
     }
@@ -323,26 +384,42 @@ public sealed unsafe class Direct3D12RenderBackend : IRenderBackend
     /// </summary>
     /// <param name="batch">The run.</param>
     /// <param name="nextSlot">The next free slot.</param>
-    /// <returns>The slot the run binds.</returns>
-    private int WriteRunView(in QuadBatch<Direct3D12TileSurface> batch, ref int nextSlot)
+    /// <param name="slot">Receives the slot the run binds.</param>
+    /// <returns><see langword="true"/> when the run has something to draw; <see langword="false"/> for the run of a tile that was disposed.</returns>
+    private bool TryWriteRunView(in QuadBatch<Direct3D12TileSurface> batch, ref int nextSlot, out int slot)
     {
-        var texture = batch.Layer == QuadLayer.End ? _device.Layer : batch.Tile?.Texture ?? 0;
-        if (texture == 0)
+        // The views were sized for the tiles that were not disposed then, and a tile stays disposed, so a disposed tile never takes a slot.
+        if (batch.Tile is { IsDisposed: true })
         {
-            return WhiteSlot;
+            slot = WhiteSlot;
+            return false;
         }
 
-        var slot = nextSlot++;
+        var texture = batch.Layer == QuadLayer.End ? _device.Layer : batch.Tile?.Texture;
+        if (texture is null || texture.IsInvalid)
+        {
+            // A fill has no texture of its own and samples the white one.
+            slot = WhiteSlot;
+            return true;
+        }
+
+        slot = nextSlot;
+        nextSlot++;
         _pipeline.WriteView(slot, texture);
-        return slot;
+        return true;
     }
+
+    /// <summary>Throws when the backend is disposed. A lost device does not count: it is only reported through <see cref="IsAlive"/>.</summary>
+    /// <exception cref="ObjectDisposedException">The backend is disposed.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
 
     /// <summary>Releases the GPU textures of tiles that were disposed since the last frame.</summary>
     private void ReleaseRetired()
     {
         while (_retired.TryDequeue(out var retired))
         {
-            Direct3D12Calls.Release((void*)retired.Texture);
+            retired.Texture.Dispose();
         }
     }
 }

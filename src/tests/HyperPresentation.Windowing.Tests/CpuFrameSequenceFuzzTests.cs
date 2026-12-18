@@ -454,7 +454,7 @@ public sealed class CpuFrameSequenceFuzzTests
         /// <param name="side">The frame's side.</param>
         public Screen(int side)
         {
-            _backend = new((pixels, _, _) => Presented = pixels.ToArray());
+            _backend = new((pixels, _, _) => Presented = [.. pixels]);
             _backend.Resize(new(side, side));
             for (var i = 0; i < Pictures; i++)
             {

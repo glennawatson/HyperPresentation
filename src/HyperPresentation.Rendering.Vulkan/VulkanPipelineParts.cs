@@ -8,7 +8,7 @@ using HyperPresentation.Rendering.Vulkan.Interop;
 namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>Builds the individual objects of <see cref="VulkanPipelines"/>.</summary>
-public static unsafe class VulkanPipelineParts
+public static class VulkanPipelineParts
 {
     /// <summary>A size that holds any structure built here.</summary>
     private const int InfoSize = 160;
@@ -58,14 +58,18 @@ public static unsafe class VulkanPipelineParts
     public static void Destroy(VulkanContext context, VulkanPipelines pipelines)
     {
         var device = context.Device;
-        NativeMethods.DestroyPipeline(device, pipelines.TilePipeline, null);
-        NativeMethods.DestroyPipeline(device, pipelines.SolidPipeline, null);
-        NativeMethods.DestroySampler(device, pipelines.NearestSampler, null);
-        NativeMethods.DestroySampler(device, pipelines.LinearSampler, null);
-        NativeMethods.DestroyDescriptorPool(device, pipelines.DescriptorPool, null);
-        NativeMethods.DestroyPipelineLayout(device, pipelines.PipelineLayout, null);
-        NativeMethods.DestroyDescriptorSetLayout(device, pipelines.SetLayout, null);
-        NativeMethods.DestroyRenderPass(device, pipelines.RenderPass, null);
+        NativeMethods.DestroyPipeline(device, pipelines.TilePipeline);
+        NativeMethods.DestroyPipeline(device, pipelines.SolidPipeline);
+        NativeMethods.DestroySampler(device, pipelines.NearestSampler);
+        NativeMethods.DestroySampler(device, pipelines.LinearSampler);
+        foreach (var pool in pipelines.DescriptorPools)
+        {
+            NativeMethods.DestroyDescriptorPool(device, pool);
+        }
+
+        NativeMethods.DestroyPipelineLayout(device, pipelines.PipelineLayout);
+        NativeMethods.DestroyDescriptorSetLayout(device, pipelines.SetLayout);
+        NativeMethods.DestroyRenderPass(device, pipelines.RenderPass);
     }
 
     /// <summary>Destroys the shader modules once the pipelines that use them exist.</summary>
@@ -75,9 +79,9 @@ public static unsafe class VulkanPipelineParts
     /// <param name="solidFragment">The solid fragment shader module.</param>
     public static void DestroyShaderModules(VulkanContext context, ulong vertex, ulong tileFragment, ulong solidFragment)
     {
-        NativeMethods.DestroyShaderModule(context.Device, vertex, null);
-        NativeMethods.DestroyShaderModule(context.Device, tileFragment, null);
-        NativeMethods.DestroyShaderModule(context.Device, solidFragment, null);
+        NativeMethods.DestroyShaderModule(context.Device, vertex);
+        NativeMethods.DestroyShaderModule(context.Device, tileFragment);
+        NativeMethods.DestroyShaderModule(context.Device, solidFragment);
     }
 
     /// <summary>Creates the render pass that draws onto the frame image and keeps what it held.</summary>
@@ -86,8 +90,8 @@ public static unsafe class VulkanPipelineParts
     /// <exception cref="InvalidOperationException">The GPU rejected the render pass.</exception>
     public static ulong CreateRenderPass(VulkanContext context)
     {
-        byte* attachment = stackalloc byte[PartSize];
-        var description = new VkWriter(new(attachment, PartSize));
+        Span<byte> attachment = stackalloc byte[PartSize];
+        var description = new VkWriter(attachment);
         description.U32(0);
         description.U32(VkEnums.FormatB8G8R8A8Unorm);
         description.U32(1);
@@ -98,37 +102,36 @@ public static unsafe class VulkanPipelineParts
         description.U32(VkEnums.LayoutColorAttachment);
         description.U32(VkEnums.LayoutColorAttachment);
 
-        byte* reference = stackalloc byte[PartSize];
-        var attachmentReference = new VkWriter(new(reference, PartSize));
+        Span<byte> reference = stackalloc byte[PartSize];
+        var attachmentReference = new VkWriter(reference);
         attachmentReference.U32(0);
         attachmentReference.U32(VkEnums.LayoutColorAttachment);
 
-        byte* subpass = stackalloc byte[PartSize];
-        var subpassWriter = new VkWriter(new(subpass, PartSize));
+        Span<byte> subpass = stackalloc byte[PartSize];
+        var subpassWriter = new VkWriter(subpass);
         subpassWriter.U32(0);
         subpassWriter.U32(GraphicsBindPoint);
         subpassWriter.U32(0);
-        subpassWriter.U64(0);
+        subpassWriter.Pointer(0);
         subpassWriter.U32(1);
-        subpassWriter.U64((ulong)reference);
-        subpassWriter.U64(0);
-        subpassWriter.U64(0);
+        subpassWriter.Pointer(VkWriter.AddressOf(reference));
+        subpassWriter.Pointer(0);
+        subpassWriter.Pointer(0);
         subpassWriter.U32(0);
-        subpassWriter.U64(0);
+        subpassWriter.Pointer(0);
 
-        byte* info = stackalloc byte[InfoSize];
-        var create = new VkWriter(new(info, InfoSize));
+        Span<byte> info = stackalloc byte[InfoSize];
+        var create = new VkWriter(info);
         create.U32(VkEnums.RenderPassCreateInfoType);
-        create.U64(0);
+        create.Pointer(0);
         create.U32(0);
         create.U32(1);
-        create.U64((ulong)attachment);
+        create.Pointer(VkWriter.AddressOf(attachment));
         create.U32(1);
-        create.U64((ulong)subpass);
+        create.Pointer(VkWriter.AddressOf(subpass));
         create.U32(0);
-        create.U64(0);
-        ulong renderPass;
-        return VkResults.Made(NativeMethods.CreateRenderPass(context.Device, info, null, &renderPass), renderPass, "The GPU rejected the render pass.");
+        create.Pointer(0);
+        return VkResults.Made(NativeMethods.CreateRenderPass(context.Device, info, out var renderPass), renderPass, "The GPU rejected the render pass.");
     }
 
     /// <summary>Creates the layout of a descriptor set holding one sampled tile.</summary>
@@ -137,23 +140,22 @@ public static unsafe class VulkanPipelineParts
     /// <exception cref="InvalidOperationException">The GPU rejected the layout.</exception>
     public static ulong CreateSetLayout(VulkanContext context)
     {
-        byte* binding = stackalloc byte[PartSize];
-        var bindingWriter = new VkWriter(new(binding, PartSize));
+        Span<byte> binding = stackalloc byte[PartSize];
+        var bindingWriter = new VkWriter(binding);
         bindingWriter.U32(0);
         bindingWriter.U32(VkEnums.DescriptorCombinedImageSampler);
         bindingWriter.U32(1);
         bindingWriter.U32(VkEnums.ShaderStageFragment);
-        bindingWriter.U64(0);
+        bindingWriter.Pointer(0);
 
-        byte* info = stackalloc byte[InfoSize];
-        var create = new VkWriter(new(info, InfoSize));
+        Span<byte> info = stackalloc byte[InfoSize];
+        var create = new VkWriter(info);
         create.U32(VkEnums.DescriptorSetLayoutCreateInfoType);
-        create.U64(0);
+        create.Pointer(0);
         create.U32(0);
         create.U32(1);
-        create.U64((ulong)binding);
-        ulong layout;
-        return VkResults.Made(NativeMethods.CreateDescriptorSetLayout(context.Device, info, null, &layout), layout, "The GPU rejected the descriptor set layout.");
+        create.Pointer(VkWriter.AddressOf(binding));
+        return VkResults.Made(NativeMethods.CreateDescriptorSetLayout(context.Device, info, out var layout), layout, "The GPU rejected the descriptor set layout.");
     }
 
     /// <summary>Creates the pipeline layout: one tile descriptor set and the push constants.</summary>
@@ -163,46 +165,44 @@ public static unsafe class VulkanPipelineParts
     /// <exception cref="InvalidOperationException">The GPU rejected the layout.</exception>
     public static ulong CreatePipelineLayout(VulkanContext context, ulong setLayout)
     {
-        byte* range = stackalloc byte[PartSize];
-        var rangeWriter = new VkWriter(new(range, PartSize));
+        Span<byte> range = stackalloc byte[PartSize];
+        var rangeWriter = new VkWriter(range);
         rangeWriter.U32(VkEnums.PushConstantStages);
         rangeWriter.U32(0);
         rangeWriter.U32(VkEnums.PushConstantSize);
 
-        byte* info = stackalloc byte[InfoSize];
-        var create = new VkWriter(new(info, InfoSize));
+        Span<byte> info = stackalloc byte[InfoSize];
+        var create = new VkWriter(info);
         create.U32(VkEnums.PipelineLayoutCreateInfoType);
-        create.U64(0);
+        create.Pointer(0);
         create.U32(0);
         create.U32(1);
-        create.U64((ulong)&setLayout);
+        create.Pointer(VkWriter.AddressOf(new ReadOnlySpan<ulong>(in setLayout)));
         create.U32(1);
-        create.U64((ulong)range);
-        ulong layout;
-        return VkResults.Made(NativeMethods.CreatePipelineLayout(context.Device, info, null, &layout), layout, "The GPU rejected the pipeline layout.");
+        create.Pointer(VkWriter.AddressOf(range));
+        return VkResults.Made(NativeMethods.CreatePipelineLayout(context.Device, info, out var layout), layout, "The GPU rejected the pipeline layout.");
     }
 
-    /// <summary>Creates the pool the tile descriptor sets come from.</summary>
+    /// <summary>Creates a pool the tile descriptor sets come from.</summary>
     /// <param name="context">The Vulkan context.</param>
     /// <returns>The pool.</returns>
     /// <exception cref="InvalidOperationException">The GPU rejected the pool.</exception>
     public static ulong CreateDescriptorPool(VulkanContext context)
     {
-        byte* size = stackalloc byte[PartSize];
-        var sizeWriter = new VkWriter(new(size, PartSize));
+        Span<byte> size = stackalloc byte[PartSize];
+        var sizeWriter = new VkWriter(size);
         sizeWriter.U32(VkEnums.DescriptorCombinedImageSampler);
         sizeWriter.U32(VulkanPipelines.MaxTiles);
 
-        byte* info = stackalloc byte[InfoSize];
-        var create = new VkWriter(new(info, InfoSize));
+        Span<byte> info = stackalloc byte[InfoSize];
+        var create = new VkWriter(info);
         create.U32(VkEnums.DescriptorPoolCreateInfoType);
-        create.U64(0);
+        create.Pointer(0);
         create.U32(VkEnums.DescriptorPoolFreeable);
         create.U32(VulkanPipelines.MaxTiles);
         create.U32(1);
-        create.U64((ulong)size);
-        ulong pool;
-        return VkResults.Made(NativeMethods.CreateDescriptorPool(context.Device, info, null, &pool), pool, "The GPU rejected the descriptor pool.");
+        create.Pointer(VkWriter.AddressOf(size));
+        return VkResults.Made(NativeMethods.CreateDescriptorPool(context.Device, info, out var pool), pool, "The GPU rejected the descriptor pool.");
     }
 
     /// <summary>Creates a sampler that clamps at the edges.</summary>
@@ -212,10 +212,10 @@ public static unsafe class VulkanPipelineParts
     /// <exception cref="InvalidOperationException">The GPU rejected the sampler.</exception>
     public static ulong CreateSampler(VulkanContext context, uint filter)
     {
-        byte* info = stackalloc byte[InfoSize];
-        var create = new VkWriter(new(info, InfoSize));
+        Span<byte> info = stackalloc byte[InfoSize];
+        var create = new VkWriter(info);
         create.U32(VkEnums.SamplerCreateInfoType);
-        create.U64(0);
+        create.Pointer(0);
         create.U32(0);
         create.U32(filter);
         create.U32(filter);
@@ -232,8 +232,7 @@ public static unsafe class VulkanPipelineParts
         create.F32(0);
         create.U32(0);
         create.U32(0);
-        ulong sampler;
-        return VkResults.Made(NativeMethods.CreateSampler(context.Device, info, null, &sampler), sampler, "The GPU rejected the sampler.");
+        return VkResults.Made(NativeMethods.CreateSampler(context.Device, info, out var sampler), sampler, "The GPU rejected the sampler.");
     }
 
     /// <summary>Creates a shader module from SPIR-V.</summary>
@@ -246,17 +245,23 @@ public static unsafe class VulkanPipelineParts
         // SPIR-V is read as 32 bit words, so the bytes are copied to memory that is aligned for them.
         var words = new uint[code.Length / WordSize];
         code.CopyTo(MemoryMarshal.AsBytes(words.AsSpan()));
-        fixed (uint* pointer = words.AsSpan())
+
+        // The create info holds the address of the words, so they are pinned until the call returns.
+        var pinned = GCHandle.Alloc(words, GCHandleType.Pinned);
+        try
         {
-            byte* info = stackalloc byte[InfoSize];
-            var create = new VkWriter(new(info, InfoSize));
+            Span<byte> info = stackalloc byte[InfoSize];
+            var create = new VkWriter(info);
             create.U32(VkEnums.ShaderModuleCreateInfoType);
-            create.U64(0);
+            create.Pointer(0);
             create.U32(0);
             create.U64((ulong)code.Length);
-            create.U64((ulong)pointer);
-            ulong module;
-            return VkResults.Made(NativeMethods.CreateShaderModule(context.Device, info, null, &module), module, "The GPU rejected a shader.");
+            create.Pointer(pinned.AddrOfPinnedObject());
+            return VkResults.Made(NativeMethods.CreateShaderModule(context.Device, info, out var module), module, "The GPU rejected a shader.");
+        }
+        finally
+        {
+            pinned.Free();
         }
     }
 
@@ -270,21 +275,21 @@ public static unsafe class VulkanPipelineParts
     /// <exception cref="InvalidOperationException">The GPU rejected the pipeline.</exception>
     public static ulong CreatePipeline(VulkanContext context, ulong vertex, ulong fragment, ulong layout, ulong renderPass)
     {
-        fixed (byte* entry = "main\0"u8)
-        {
-            // The driver reads the stages as an array of VkPipelineShaderStageCreateInfo, so they sit one stage size apart.
-            byte* stages = stackalloc byte[VulkanPipelineState.StageSize * (int)StageCount];
-            VulkanPipelineState.Stage(stages, VkEnums.ShaderStageVertex, vertex, entry);
-            VulkanPipelineState.Stage(stages + VulkanPipelineState.StageSize, VkEnums.ShaderStageFragment, fragment, entry);
-            byte* states = stackalloc byte[PartSize * SlotCount];
-            VulkanPipelineState.VertexInput(states + (PartSize * VertexInputSlot));
-            VulkanPipelineState.InputAssembly(states + (PartSize * AssemblySlot));
-            VulkanPipelineState.Viewport(states + (PartSize * ViewportSlot));
-            VulkanPipelineState.Rasterization(states + (PartSize * RasterizationSlot));
-            VulkanPipelineState.Multisample(states + (PartSize * MultisampleSlot));
-            VulkanPipelineState.ColorBlend(states + (PartSize * BlendAttachmentSlot), states + (PartSize * BlendSlot));
-            return CreateWithState(context, stages, states, layout, renderPass);
-        }
+        // The name is a literal in the assembly's image, so its address never changes.
+        var entry = VkWriter.AddressOf("main\0"u8);
+
+        // The driver reads the stages as an array of VkPipelineShaderStageCreateInfo, so they sit one stage size apart.
+        Span<byte> stages = stackalloc byte[VulkanPipelineState.StageSize * (int)StageCount];
+        VulkanPipelineState.Stage(stages, VkEnums.ShaderStageVertex, vertex, entry);
+        VulkanPipelineState.Stage(stages[VulkanPipelineState.StageSize..], VkEnums.ShaderStageFragment, fragment, entry);
+        Span<byte> states = stackalloc byte[PartSize * SlotCount];
+        VulkanPipelineState.VertexInput(states[(PartSize * VertexInputSlot)..]);
+        VulkanPipelineState.InputAssembly(states[(PartSize * AssemblySlot)..]);
+        VulkanPipelineState.Viewport(states[(PartSize * ViewportSlot)..]);
+        VulkanPipelineState.Rasterization(states[(PartSize * RasterizationSlot)..]);
+        VulkanPipelineState.Multisample(states[(PartSize * MultisampleSlot)..]);
+        VulkanPipelineState.ColorBlend(states[(PartSize * BlendAttachmentSlot)..], states[(PartSize * BlendSlot)..]);
+        return CreateWithState(context, stages, states, layout, renderPass);
     }
 
     /// <summary>Creates the pipeline from prepared stage and state structures.</summary>
@@ -295,34 +300,33 @@ public static unsafe class VulkanPipelineParts
     /// <param name="renderPass">The render pass.</param>
     /// <returns>The pipeline.</returns>
     /// <exception cref="InvalidOperationException">The GPU rejected the pipeline.</exception>
-    private static ulong CreateWithState(VulkanContext context, byte* stages, byte* states, ulong layout, ulong renderPass)
+    private static ulong CreateWithState(VulkanContext context, Span<byte> stages, Span<byte> states, ulong layout, ulong renderPass)
     {
-        uint* dynamicStates = stackalloc uint[] { VkEnums.DynamicViewport, VkEnums.DynamicScissor };
-        byte* dynamic = stackalloc byte[PartSize];
+        ReadOnlySpan<uint> dynamicStates = [VkEnums.DynamicViewport, VkEnums.DynamicScissor];
+        Span<byte> dynamic = stackalloc byte[PartSize];
         VulkanPipelineState.Dynamic(dynamicStates, dynamic);
-        byte* info = stackalloc byte[InfoSize];
-        var create = new VkWriter(new(info, InfoSize));
+        Span<byte> info = stackalloc byte[InfoSize];
+        var create = new VkWriter(info);
         create.U32(VkEnums.GraphicsPipelineCreateInfoType);
-        create.U64(0);
+        create.Pointer(0);
         create.U32(0);
         create.U32(StageCount);
-        create.U64((ulong)stages);
-        create.U64((ulong)(states + (PartSize * VertexInputSlot)));
-        create.U64((ulong)(states + (PartSize * AssemblySlot)));
-        create.U64(0);
-        create.U64((ulong)(states + (PartSize * ViewportSlot)));
-        create.U64((ulong)(states + (PartSize * RasterizationSlot)));
-        create.U64((ulong)(states + (PartSize * MultisampleSlot)));
-        create.U64(0);
-        create.U64((ulong)(states + (PartSize * BlendSlot)));
-        create.U64((ulong)dynamic);
+        create.Pointer(VkWriter.AddressOf(stages));
+        create.Pointer(VkWriter.AddressOf(states[(PartSize * VertexInputSlot)..]));
+        create.Pointer(VkWriter.AddressOf(states[(PartSize * AssemblySlot)..]));
+        create.Pointer(0);
+        create.Pointer(VkWriter.AddressOf(states[(PartSize * ViewportSlot)..]));
+        create.Pointer(VkWriter.AddressOf(states[(PartSize * RasterizationSlot)..]));
+        create.Pointer(VkWriter.AddressOf(states[(PartSize * MultisampleSlot)..]));
+        create.Pointer(0);
+        create.Pointer(VkWriter.AddressOf(states[(PartSize * BlendSlot)..]));
+        create.Pointer(VkWriter.AddressOf(dynamic));
         create.U64(layout);
         create.U64(renderPass);
         create.U32(0);
         create.U64(0);
         create.I32(NoBasePipeline);
-        ulong pipeline;
-        var result = NativeMethods.CreateGraphicsPipelines(context.Device, 0, 1, info, null, &pipeline);
-        return VkResults.Made(result, pipeline, $"The GPU rejected a pipeline (VkResult {result}).");
+        var result = NativeMethods.CreateGraphicsPipeline(context.Device, info, out var pipeline);
+        return VkResults.Made(result, pipeline, "The GPU rejected a pipeline.");
     }
 }

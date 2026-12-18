@@ -59,7 +59,7 @@ public sealed class RenderSchedulerTests
     public async Task Constructor_ChecksItsArguments()
     {
         await Assert.That(static () => new RenderScheduler(null!)).Throws<ArgumentNullException>();
-        await Assert.That(static () => new RenderScheduler(new CpuSurfaceFactory(), 0)).Throws<ArgumentOutOfRangeException>();
+        await Assert.That(static () => new RenderScheduler(new CpuSurfaceFactory(), AtRunTime.Value(0))).Throws<ArgumentOutOfRangeException>();
         await Assert.That(RenderScheduler.DefaultWorkers).IsBetween(1, ColumnFour);
     }
 
@@ -81,6 +81,9 @@ public sealed class RenderSchedulerTests
         var wasBusy = scheduler.HasVisibleWork;
         var tiles = await TakeAsync(scheduler, 1);
 
+        // The render thread queues the tile first and announces it a moment later, so the announcement can still be on its way.
+        var announced = await Condition.MetAsync(() => Volatile.Read(ref completions[0]) > 0);
+
         await Assert.That(queued).IsTrue();
         await Assert.That(wasBusy).IsTrue();
         await Assert.That(tiles.Length).IsEqualTo(1);
@@ -89,7 +92,7 @@ public sealed class RenderSchedulerTests
         await Assert.That(scheduler.IsPending(request.Key)).IsFalse();
         await Assert.That(scheduler.IsIdle).IsTrue();
         await Assert.That(scheduler.HasVisibleWork).IsFalse();
-        await Assert.That(completions[0]).IsGreaterThan(0);
+        await Assert.That(announced).IsTrue();
         await Assert.That(visibles[0]).IsEqualTo(1);
         await Assert.That(scheduler.ShutdownToken.IsCancellationRequested).IsFalse();
     }
@@ -282,6 +285,21 @@ public sealed class RenderSchedulerTests
         await Assert.That(background).IsEqualTo(1);
         await Assert.That(visibleAnnouncements).IsEqualTo(ColumnTwo);
         await Assert.That(tiles.Length).IsEqualTo(ColumnFour + 1);
+    }
+
+    /// <summary>Verifies that a batch whose visible-work announcement disposes the scheduler wakes no render thread and reports no new jobs.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RequestBatch_DisposedWhileAnnouncingVisibleWork_ReportsNoJobs()
+    {
+        using var source = new ScriptedSource(Sheets);
+        var scheduler = new RenderScheduler(new CpuSurfaceFactory());
+        var client = new RenderClient();
+        using var seen = scheduler.VisibleWorkRequested.SubscribeSafe(_ => scheduler.Dispose());
+
+        var queued = scheduler.RequestBatch([Ask(source, client, 0, RenderPriority.Visible)]);
+
+        await Assert.That(queued).IsEqualTo(0);
     }
 
     /// <summary>Verifies that queued work renders by priority, then by arrival.</summary>
@@ -536,7 +554,7 @@ public sealed class RenderSchedulerTests
         _ = scheduler.Request(Ask(source, client, 0, RenderPriority.Visible));
         _ = scheduler.Request(Ask(source, client, 1, RenderPriority.Visible));
         var drained = await DrainUntilIdle(scheduler);
-        var made = factory.Made.Cast<PreparingSurface>().ToArray();
+        PreparingSurface[] made = [.. factory.Made.Cast<PreparingSurface>()];
 
         await Assert.That(drained).IsEqualTo(1);
         await Assert.That(made.Length).IsEqualTo(ColumnTwo);

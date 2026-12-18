@@ -2,8 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using AppKit;
 using HyperPresentation.Platform.MacOS.Cocoa;
+using HyperPresentation.Testing.Cocoa;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Platform.MacOS.Tests;
@@ -39,11 +39,11 @@ public sealed class CocoaAlertTests
     /// <param name="style">The alert style.</param>
     /// <returns>A task.</returns>
     [Test]
-    [Arguments(MessageKind.Information, NSAlertStyle.Informational)]
-    [Arguments(MessageKind.Question, NSAlertStyle.Informational)]
-    [Arguments(MessageKind.Warning, NSAlertStyle.Warning)]
-    [Arguments(MessageKind.Error, NSAlertStyle.Critical)]
-    public async Task KindsHaveStyles(MessageKind kind, NSAlertStyle style) => await Assert.That(CocoaAlert.StyleOf(kind)).IsEqualTo(style);
+    [Arguments(MessageKind.Information, (long)NSAlertStyle.Informational)]
+    [Arguments(MessageKind.Question, (long)NSAlertStyle.Informational)]
+    [Arguments(MessageKind.Warning, (long)NSAlertStyle.Warning)]
+    [Arguments(MessageKind.Error, (long)NSAlertStyle.Critical)]
+    public async Task KindsHaveStyles(MessageKind kind, long style) => await Assert.That((long)CocoaAlert.StyleOf(kind)).IsEqualTo(style);
 
     /// <summary>A response on a button is that button's answer, and any other response is the dismissal (here No).</summary>
     /// <param name="response">What <c>runModal</c> returned; the first button is 1000.</param>

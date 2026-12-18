@@ -13,7 +13,7 @@ using static HyperPresentation.Controls.Tests.WindowInput;
 namespace HyperPresentation.Controls.Tests;
 
 /// <summary>Checks calendars and date pickers.</summary>
-public sealed class DateElementsTests
+public sealed partial class DateElementsTests
 {
     /// <summary>The viewport's width.</summary>
     private const int Width = 640;
@@ -49,7 +49,7 @@ public sealed class DateElementsTests
         calendar.MoveTo(Start);
         using var ui = Open(window, calendar);
         var chosen = new List<DateOnly>();
-        using var watch = calendar.DateChanged.SubscribeSafe(chosen.Add);
+        using var watch = calendar.SelectedDateChanged.SubscribeSafe(chosen.Add);
         ui.Host.Focus(calendar);
 
         Press(window, Key.Right, KeyModifiers.None);

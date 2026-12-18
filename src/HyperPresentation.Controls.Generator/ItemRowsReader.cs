@@ -44,11 +44,10 @@ internal static class ItemRowsReader
     /// <param name="json">The stream, on the member's value; left on its last token.</param>
     internal static void Read(LayoutContext context, ViewPlan plan, ElementPlan element, INamedTypeSymbol type, MemberName member, LayoutStream json)
     {
-        var shape = RowsShape.Of(member.Name, type.ToDisplayString());
         var start = json.Span;
-        if (type.ToDisplayString() != shape.Element)
+        if (RowsShape.Of(context.Symbols, member.Name, type) is not { } shape)
         {
-            context.Report(Diagnostics.UnknownProperty, member.Span, member.Name, type.ToDisplayString());
+            MemberReader.ReportUnknown(context, type, member);
             json.Skip();
             return;
         }
@@ -179,7 +178,7 @@ internal static class ItemRowsReader
             return;
         }
 
-        var chosen = $"{Select}({element.Field}!.SelectionChanged, row => {rows}.{shape.ItemOf}(row)!)";
+        var chosen = $"{Select}({element.Field}!.{shape.Chosen}, row => {rows}.{shape.ItemOf}(row)!)";
         var writeBack = $"global::HyperPresentation.Controls.Binding.BindingPaths.WriteBack<{path.OwnerType}, {Names.Type(item)}>";
         var write = path.IsSingle
             ? $"{chosen}.SubscribeSafe(value => {ViewModelMembers.Access(path.Last, "viewModel")} = value, {BindingReader.ErrorHandler})"
@@ -335,13 +334,13 @@ internal static class ItemRowsReader
     /// <param name="Known">Whether every member is one the reader knows.</param>
     private sealed record RowsOptions(WrittenValue? Bind, WrittenValue? Text, WrittenValue? Extra, WrittenValue? Selected, bool Known);
 
-    /// <summary>A kind of rows: the element that shows them, the helper that fills it and what else its binding takes.</summary>
-    /// <param name="Element">The element type's full name.</param>
+    /// <summary>A kind of rows: the helper that fills an element that shows them and what else its binding takes.</summary>
     /// <param name="Helper">The helper that fills the element.</param>
     /// <param name="Extra">The binding member only this kind takes.</param>
     /// <param name="ItemOf">The method of the rows that gives the item of a selection signal's value.</param>
+    /// <param name="Chosen">The signal of the rows the user chooses, named after the property it follows.</param>
     /// <param name="Shown">The binding's shape, for problems.</param>
-    private sealed record RowsShape(string Element, string Helper, string? Extra, string ItemOf, string Shown)
+    private sealed record RowsShape(string Helper, string? Extra, string ItemOf, string Chosen, string Shown)
     {
         /// <summary>The binding member that names an item's children.</summary>
         private const string ChildrenKey = "children";
@@ -349,45 +348,51 @@ internal static class ItemRowsReader
         /// <summary>The binding member that names the command run with an opened row's item.</summary>
         private const string ActivatedKey = "activated";
 
-        /// <summary>Gets the rows of a tree view.</summary>
+        /// <summary>Gets the rows of an element that shows a tree.</summary>
         internal static RowsShape Tree { get; } = new(
-            "HyperPresentation.Controls.Elements.TreeView",
             "global::HyperPresentation.Controls.Binding.ItemTrees.Bind",
             ChildrenKey,
             "ItemOf",
+            "SelectedNodeChanged",
             "\"itemTree\" is { \"bind\": \"Path\", \"text\": \"Member\", \"children\": \"Member\", \"selected\": \"Path\" }");
 
-        /// <summary>Gets the rows of a list view.</summary>
+        /// <summary>Gets the rows of an element that shows rows of text the user can open.</summary>
         internal static RowsShape List { get; } = new(
-            "HyperPresentation.Controls.Elements.ListView",
             "global::HyperPresentation.Controls.Binding.ItemLists.Bind",
             ActivatedKey,
             "ItemAt",
+            "SelectedIndexChanged",
             "\"itemList\" is { \"bind\": \"Path\", \"text\": \"Member\", \"selected\": \"Path\", \"activated\": \"CommandPath\" }");
 
-        /// <summary>Gets the rows of a combo box, which are chosen but never opened.</summary>
+        /// <summary>Gets the rows of an element that shows rows of text that are chosen but never opened, such as a combo box.</summary>
         internal static RowsShape Choice { get; } = new(
-            "HyperPresentation.Controls.Elements.ComboBox",
             "global::HyperPresentation.Controls.Binding.ItemLists.Bind",
             null,
             "ItemAt",
-            "\"itemList\" on a combo box is { \"bind\": \"Path\", \"text\": \"Member\", \"selected\": \"Path\" }");
+            "SelectedIndexChanged",
+            "\"itemList\" on rows that are not opened is { \"bind\": \"Path\", \"text\": \"Member\", \"selected\": \"Path\" }");
 
         /// <summary>Gets the members the binding takes.</summary>
         internal string[] Keys { get; } = Extra is null ? [MemberReader.BindKey, TextKey, SelectedKey] : [MemberReader.BindKey, TextKey, SelectedKey, Extra];
 
-        /// <summary>Gets the kind of rows a member fills on an element.</summary>
+        /// <summary>Gets the kind of rows a member fills on an element, from the interfaces the element's type implements.</summary>
+        /// <param name="symbols">The known types.</param>
         /// <param name="member">The member's name.</param>
-        /// <param name="element">The element type's full name.</param>
-        /// <returns>The rows of a tree, of a combo box, or of a list view for any other element, which is then refused.</returns>
-        internal static RowsShape Of(string member, string element)
+        /// <param name="element">The element's type.</param>
+        /// <returns>The rows of a tree, of openable rows or of rows only chosen; or <see langword="null"/> for an element with none.</returns>
+        internal static RowsShape? Of(KnownSymbols symbols, string member, ITypeSymbol element)
         {
             if (member == TreeKey)
             {
-                return Tree;
+                return symbols.ShowsTree(element) ? Tree : null;
             }
 
-            return element == Choice.Element ? Choice : List;
+            if (!symbols.ShowsRows(element))
+            {
+                return null;
+            }
+
+            return symbols.OpensRows(element) ? List : Choice;
         }
     }
 }

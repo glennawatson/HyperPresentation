@@ -11,5 +11,6 @@ namespace HyperPresentation.Rendering.Metal.Interop;
 /// <param name="Y">The top edge in pixels.</param>
 /// <param name="Width">The width in pixels.</param>
 /// <param name="Height">The height in pixels.</param>
+/// <remarks>Internal: it mirrors a native operating system structure, so its layout is fixed by the platform.</remarks>
 [StructLayout(LayoutKind.Sequential)]
 internal readonly record struct MetalScissor(ulong X, ulong Y, ulong Width, ulong Height);

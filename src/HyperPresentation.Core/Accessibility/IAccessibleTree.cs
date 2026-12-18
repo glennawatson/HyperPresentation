@@ -46,4 +46,15 @@ public interface IAccessibleTree
     /// <param name="offset">The new offset.</param>
     /// <returns>Whether the caret was asked to move.</returns>
     bool SetCaret(int id, int offset);
+
+    /// <summary>Sets the number of an element whose value is a range.</summary>
+    /// <param name="id">The element's number.</param>
+    /// <param name="value">The new number, which the element keeps within its range.</param>
+    /// <returns>Whether the value was set.</returns>
+    bool SetValue(int id, double value) => false;
+
+    /// <summary>Gets the box of an element's text caret, which a magnifier follows.</summary>
+    /// <param name="id">The element's number.</param>
+    /// <returns>The box on the screen, or <see langword="null"/> when the element has no caret to place.</returns>
+    AccessibleBounds? CaretBoundsOf(int id) => null;
 }

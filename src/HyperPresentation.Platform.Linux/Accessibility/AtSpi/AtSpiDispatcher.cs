@@ -23,6 +23,9 @@ public static class AtSpiDispatcher
     /// <summary>The properties method that reads all the properties of an interface.</summary>
     private const string GetAllMember = "GetAll";
 
+    /// <summary>The member that writes a property.</summary>
+    private const string SetMember = "Set";
+
     /// <summary>Answers a request.</summary>
     /// <param name="session">The server.</param>
     /// <param name="request">The request.</param>
@@ -79,10 +82,29 @@ public static class AtSpiDispatcher
         {
             ReplyAllProperties(call, interfaceName);
         }
+        else if (member == SetMember && interfaceName == AtSpiNames.ValueInterface && reader.ReadString() == AtSpiValueMethods.CurrentValueProperty)
+        {
+            SetCurrentValue(call, reader.ReadVariantDouble());
+        }
         else
         {
             call.ReplyUnknownMethod();
         }
+    }
+
+    /// <summary>Sets an element's number, which is the one property a reader may write.</summary>
+    /// <param name="call">The call.</param>
+    /// <param name="value">The number.</param>
+    private static void SetCurrentValue(in AtSpiCall call, double value)
+    {
+        if (!call.Session.Tree.SetValue(call.Node.Id, value))
+        {
+            call.Request.ReplyError(InvalidArgsError, "The value cannot be set.");
+            return;
+        }
+
+        using var writer = call.Request.CreateReplyWriter(string.Empty);
+        call.Request.Reply(writer.CreateMessage());
     }
 
     /// <summary>Replies with one property.</summary>

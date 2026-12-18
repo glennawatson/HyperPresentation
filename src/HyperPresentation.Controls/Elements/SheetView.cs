@@ -2,8 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Diagnostics;
 using ReactiveUI.Primitives;
@@ -18,9 +18,8 @@ namespace HyperPresentation.Controls.Elements;
 /// until they arrive. The app only renders sheet regions through its <see cref="ISheetSource"/>, and draws over sheets through an
 /// <see cref="ISheetOverlay"/>.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("SheetView {Name}: sheet {CurrentSheet} at {Zoom}")]
-public sealed partial class SheetView
+public sealed partial class SheetView : IGenerated
 {
     /// <summary>The least zoom.</summary>
     private const double LeastZoom = 0.1;
@@ -105,7 +104,7 @@ public sealed partial class SheetView
     }
 
     /// <summary>Gets or sets the areas drawn over the sheets, such as the matches of a search, in any order.</summary>
-    public SheetMark[] Marks
+    public IReadOnlyList<SheetMark> Marks
     {
         get;
         set => SetPaint(ref field, value ?? []);
@@ -144,9 +143,6 @@ public sealed partial class SheetView
         }
     }
 
-    /// <summary>Gets the area the next settle fills the view with, or <see langword="null"/>.</summary>
-    public SheetArea? PendingArea { get; internal set; }
-
     /// <summary>Gets or sets what a drag with the main button does: move the sheets, or choose a span over them.</summary>
     public SheetPointerMode PointerMode
     {
@@ -175,7 +171,7 @@ public sealed partial class SheetView
     }
 
     /// <summary>Gets or sets the zoom, where 1 shows sheet units at 96 to the inch, between a tenth and sixteen times. Setting it from code holds the middle of the view and signals nothing.</summary>
-    [UserChanges(nameof(ZoomChanged))]
+    [Range(LeastZoom, MostZoom)]
     public double Zoom
     {
         get => _zoom;
@@ -183,7 +179,7 @@ public sealed partial class SheetView
     }
 
     /// <summary>Gets or sets the sheet in the middle of the view. Setting it from code scrolls to the sheet and signals nothing.</summary>
-    [UserChanges(nameof(CurrentSheetChanged))]
+    [Range(0, int.MaxValue)]
     public int CurrentSheet
     {
         get => _sheet;
@@ -201,7 +197,7 @@ public sealed partial class SheetView
     }
 
     /// <summary>Gets or sets what screen readers call the view, such as the document's title.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Label
     {
         get;
@@ -229,74 +225,99 @@ public sealed partial class SheetView
     /// </summary>
     public IObservable<SheetSpan> SpanChosen => _spanChosen;
 
-    /// <summary>Gets the point a drag that chooses started on.</summary>
-    public SheetPoint ChooseStart { get; internal set; }
-
     /// <summary>Gets the layout of the sheets, made again in place as the zoom, the arrangement or the width changes.</summary>
     public SheetLayout Layout { get; } = new();
 
     /// <summary>Gets the generation the view's render requests carry, so requests for a view no longer shown are dropped.</summary>
     public RenderClient Client { get; } = new();
 
-    /// <summary>Gets how far the layout is scrolled across, in device pixels.</summary>
-    public double ScrollX { get; internal set; }
+    /// <summary>Gets or sets how far the layout is scrolled across, in device pixels.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public double ScrollX { get; set; }
 
-    /// <summary>Gets how far the layout is scrolled down, in device pixels.</summary>
-    public double ScrollY { get; internal set; }
+    /// <summary>Gets or sets how far the layout is scrolled down, in device pixels.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public double ScrollY { get; set; }
 
-    /// <summary>Gets the point across the view held still when the layout changes, or NaN for the middle.</summary>
-    public double AnchorX { get; internal set; } = double.NaN;
+    /// <summary>Gets or sets the point across the view held still when the layout changes, or NaN for the middle.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public double AnchorX { get; set; } = double.NaN;
 
-    /// <summary>Gets the point down the view held still when the layout changes, or NaN for the middle.</summary>
-    public double AnchorY { get; internal set; } = double.NaN;
+    /// <summary>Gets or sets the point down the view held still when the layout changes, or NaN for the middle.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public double AnchorY { get; set; } = double.NaN;
 
-    /// <summary>Gets the sheet code asked to scroll to, or -1.</summary>
-    public int PendingSheet { get; internal set; } = -1;
+    /// <summary>Gets or sets the sheet code asked to scroll to, or -1.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public int PendingSheet { get; set; } = -1;
 
-    /// <summary>Gets the zoom easing now, or the last one.</summary>
-    public SheetZoomEase Ease { get; internal set; }
+    /// <summary>Gets or sets the zoom easing now, or the last one.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public SheetZoomEase Ease { get; set; }
 
-    /// <summary>Gets what the last frame's render requests were made for.</summary>
-    public SheetViewStamp Requested { get; internal set; }
+    /// <summary>Gets or sets what the last frame's render requests were made for.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public SheetViewStamp Requested { get; set; }
 
-    /// <summary>Gets what the last frame's look-ahead depended on.</summary>
-    public SheetFrameStamp LastLookAhead { get; internal set; }
+    /// <summary>Gets or sets what the last frame's look-ahead depended on.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public SheetFrameStamp LastLookAhead { get; set; }
 
-    /// <summary>Gets a value indicating whether the last frame asked for nothing ahead.</summary>
-    public bool LookAheadSettled { get; internal set; }
+    /// <summary>Gets or sets a value indicating whether the last frame asked for nothing ahead.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public bool LookAheadSettled { get; set; }
 
-    /// <summary>Gets a value indicating whether this frame skips the look-ahead.</summary>
-    public bool SkipLookAhead { get; internal set; }
+    /// <summary>Gets or sets a value indicating whether this frame skips the look-ahead.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public bool SkipLookAhead { get; set; }
 
-    /// <summary>Gets the render requests made in the frame.</summary>
-    public int Requests { get; internal set; }
+    /// <summary>Gets or sets the render requests made in the frame.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public int Requests { get; set; }
 
-    /// <summary>Gets the scale of the last frame whose sheets in view were all sharp, drawn while newer tiles render.</summary>
-    public float FallbackScale { get; internal set; }
+    /// <summary>Gets or sets the scale of the last frame whose sheets in view were all sharp, drawn while newer tiles render.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public float FallbackScale { get; set; }
 
-    /// <summary>Gets a value indicating whether every sheet in view had its sharp tiles in the frame being drawn.</summary>
-    public bool FrameComplete { get; internal set; }
+    /// <summary>Gets or sets a value indicating whether every sheet in view had its sharp tiles in the frame being drawn.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public bool FrameComplete { get; set; }
 
-    /// <summary>Gets the top of the view at the last frame, to tell which way the reader scrolls.</summary>
-    public double LastTop { get; internal set; }
+    /// <summary>Gets or sets the top of the view at the last frame, to tell which way the reader scrolls.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public double LastTop { get; set; }
 
-    /// <summary>Gets a value indicating whether the reader last scrolled towards the end.</summary>
-    public bool ScrollingDown { get; internal set; } = true;
+    /// <summary>Gets or sets a value indicating whether the reader last scrolled towards the end.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public bool ScrollingDown { get; set; } = true;
 
-    /// <summary>Gets what a drag on the view moves.</summary>
-    public SheetDrag Dragging { get; internal set; }
+    /// <summary>Gets or sets what a drag on the view moves.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public SheetDrag Dragging { get; set; }
 
-    /// <summary>Gets where the drag started, across.</summary>
-    public double DragX { get; internal set; }
+    /// <summary>Gets or sets where the drag started, across.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public double DragX { get; set; }
 
-    /// <summary>Gets where the drag started, down.</summary>
-    public double DragY { get; internal set; }
+    /// <summary>Gets or sets where the drag started, down.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public double DragY { get; set; }
 
-    /// <summary>Gets the scroll across when the drag started.</summary>
-    public double DragScrollX { get; internal set; }
+    /// <summary>Gets or sets the scroll across when the drag started.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public double DragScrollX { get; set; }
 
-    /// <summary>Gets the scroll down when the drag started.</summary>
-    public double DragScrollY { get; internal set; }
+    /// <summary>Gets or sets the scroll down when the drag started.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public double DragScrollY { get; set; }
+
+    /// <summary>Gets or sets the area the next settle fills the view with, or <see langword="null"/>.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public SheetArea? PendingArea { get; set; }
+
+    /// <summary>Gets or sets the point a drag that chooses started on.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public SheetPoint ChooseStart { get; set; }
 
     /// <summary>Zooms as the user would, holding the middle of the view still, lets go of a fit, and signals.</summary>
     /// <param name="zoom">The new zoom.</param>

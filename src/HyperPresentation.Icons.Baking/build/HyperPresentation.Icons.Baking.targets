@@ -1,0 +1,183 @@
+<Project>
+  <!--
+    Bakes the icons of the project's layouts for each of its end points before the compiler runs, so no program converts a picture while it runs.
+    Nothing here needs a setting: an end point package adds its own end point to HyperPresentationBakePlatform for the project that references it,
+    the layouts are picked up as additional files by the layout generator's targets, and the end point's generator reads what this writes.
+    A library that several end points share references this package and no end point's, and is baked for all of them with nothing set.
+    A project that needs icons for more than the packages it references adds them:
+    <HyperPresentationBakePlatform Include="Windows" />. An item names an end point (Linux, Windows or MacOS) or a graphics framework
+    (Vulkan, Cpu, Direct3D11, Direct3D12 or Metal). Back ends that read the same format give the same bake, so Linux's one bake serves
+    both of its back ends, Vulkan and the managed CPU one. A layout's icon can change its file, kind, tint or sizes for one end point or framework in
+    its "platforms" member, or with a folder named for it beside the file.
+    The one setting that stops it is the opt out, HyperPresentationBakeIcons set to false, for a project that loads its icons itself with
+    HyperPresentation.Icons.RuntimeIcons. Setting it to true or 1 says the default out loud, and any other value, or none, bakes too.
+  -->
+  <PropertyGroup>
+    <HyperPresentationIconTaskDirectory Condition="'$(HyperPresentationIconTaskDirectory)' == ''">$(MSBuildThisFileDirectory)..\build\tasks\net$(BundledNETCoreAppTargetFrameworkVersion)\</HyperPresentationIconTaskDirectory>
+    <HyperPresentationIconOutput Condition="'$(HyperPresentationIconOutput)' == ''">$(IntermediateOutputPath)hyperpresentation-icons\</HyperPresentationIconOutput>
+  </PropertyGroup>
+
+  <!-- app.ui.json says who the app is. It is the one at the project's root unless HyperPresentationAppDescription names another. -->
+  <PropertyGroup>
+    <HyperPresentationAppDescription Condition="'$(HyperPresentationAppDescription)' == '' and Exists('$(MSBuildProjectDirectory)\app.ui.json')">$(MSBuildProjectDirectory)\app.ui.json</HyperPresentationAppDescription>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="HyperPresentationBakeIcons" />
+  </ItemGroup>
+
+  <UsingTask TaskName="HyperPresentation.Icons.BakeAppIconTask" AssemblyFile="$(HyperPresentationIconTaskDirectory)HyperPresentation.Icons.Baking.dll" />
+  <UsingTask TaskName="HyperPresentation.Icons.BakeIconsTask" AssemblyFile="$(HyperPresentationIconTaskDirectory)HyperPresentation.Icons.Baking.dll" />
+  <UsingTask TaskName="HyperPresentation.Icons.WriteAppBundleTask" AssemblyFile="$(HyperPresentationIconTaskDirectory)HyperPresentation.Icons.Baking.dll" />
+  <UsingTask TaskName="HyperPresentation.Icons.WriteAppDescriptionTask" AssemblyFile="$(HyperPresentationIconTaskDirectory)HyperPresentation.Icons.Baking.dll" />
+
+  <!--
+    Names the targets that give the build its version, so the description is read after them. A versioning tool other than MinVer or
+    Nerdbank.GitVersioning is added to HyperPresentationVersionTargets. They are found as the build runs, once every package is read.
+  -->
+  <Target Name="_HyperPresentationFindVersionTargets">
+    <PropertyGroup>
+      <HyperPresentationVersionTargets Condition="'$(MinVerTargetFramework)' != ''">$(HyperPresentationVersionTargets);MinVer</HyperPresentationVersionTargets>
+      <HyperPresentationVersionTargets Condition="'$(NerdbankGitVersioningTasksPath)' != ''">$(HyperPresentationVersionTargets);GetBuildVersion</HyperPresentationVersionTargets>
+    </PropertyGroup>
+  </Target>
+  <Target Name="_HyperPresentationRunVersionTargets" DependsOnTargets="$(HyperPresentationVersionTargets)" />
+
+  <!--
+    Takes the app's names and version from its description, so the version resource, the bundle and the desktop's files all say the
+    same, and writes what each end point's system reads of it.
+  -->
+  <Target Name="HyperPresentationDescribeApp" DependsOnTargets="_HyperPresentationFindVersionTargets;_HyperPresentationRunVersionTargets" BeforeTargets="HyperPresentationRecordAppId;HyperPresentationBakeAppIcon;GetAssemblyVersion;GetAssemblyAttributes;_SetEmbeddedWin32ManifestProperties;AssignTargetPaths;CoreCompile" Condition="'$(HyperPresentationAppDescription)' != '' and '$(OutputType)' != 'Library'">
+    <ItemGroup>
+      <_HyperPresentationDescribedPlatform Include="@(HyperPresentationBakePlatform->Distinct())" />
+    </ItemGroup>
+
+    <WriteAppDescriptionTask DescriptionFile="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(HyperPresentationAppDescription)'))" Platforms="@(_HyperPresentationDescribedPlatform)" OutputDirectory="$(HyperPresentationIconOutput)description" AssemblyName="$(AssemblyName)" BuildVersion="$(Version)">
+      <Output TaskParameter="Id" PropertyName="_HyperPresentationAppId" />
+      <Output TaskParameter="Name" PropertyName="Product" />
+      <Output TaskParameter="Name" PropertyName="AssemblyTitle" />
+      <Output TaskParameter="Version" PropertyName="_HyperPresentationSystemVersion" />
+      <Output TaskParameter="DescribedVersion" PropertyName="_HyperPresentationDescribedVersion" />
+      <Output TaskParameter="Publisher" PropertyName="_HyperPresentationPublisher" />
+      <Output TaskParameter="Summary" PropertyName="_HyperPresentationSummary" />
+      <Output TaskParameter="Copyright" PropertyName="_HyperPresentationCopyright" />
+      <Output TaskParameter="Icon" PropertyName="_HyperPresentationAppIcon" />
+      <Output TaskParameter="Program" PropertyName="_HyperPresentationAppProgram" />
+      <Output TaskParameter="MacName" PropertyName="_HyperPresentationMacName" />
+      <Output TaskParameter="BundleIdentifier" PropertyName="_HyperPresentationBundleIdentifier" />
+      <Output TaskParameter="Manifest" PropertyName="_HyperPresentationManifest" />
+      <Output TaskParameter="Registration" PropertyName="_HyperPresentationRegistration" />
+      <Output TaskParameter="PropertyList" PropertyName="_HyperPresentationPropertyList" />
+      <Output TaskParameter="InstallDirectory" PropertyName="_HyperPresentationDescriptionInstall" />
+    </WriteAppDescriptionTask>
+
+    <PropertyGroup>
+      <Company Condition="'$(_HyperPresentationPublisher)' != ''">$(_HyperPresentationPublisher)</Company>
+      <Authors Condition="'$(_HyperPresentationPublisher)' != ''">$(_HyperPresentationPublisher)</Authors>
+      <Description Condition="'$(_HyperPresentationSummary)' != ''">$(_HyperPresentationSummary)</Description>
+      <Copyright Condition="'$(_HyperPresentationCopyright)' != ''">$(_HyperPresentationCopyright)</Copyright>
+      <!-- The compiler puts the manifest in the executable; a project's own manifest is kept. -->
+      <ApplicationManifest Condition="'$(ApplicationManifest)' == ''">$(_HyperPresentationManifest)</ApplicationManifest>
+    </PropertyGroup>
+
+    <!-- A version the description names is the program's too; without one the build's own stays. -->
+    <PropertyGroup Condition="'$(_HyperPresentationDescribedVersion)' != ''">
+      <Version>$(_HyperPresentationDescribedVersion)</Version>
+      <FileVersion>$(_HyperPresentationDescribedVersion)</FileVersion>
+      <AssemblyVersion>$(_HyperPresentationDescribedVersion)</AssemblyVersion>
+      <InformationalVersion>$(_HyperPresentationDescribedVersion)</InformationalVersion>
+    </PropertyGroup>
+    <ItemGroup>
+      <_HyperPresentationDescribed Include="$(_HyperPresentationDescriptionInstall)\**\*" Condition="'$(_HyperPresentationDescriptionInstall)' != ''" />
+      <_HyperPresentationDescribed Include="$(_HyperPresentationRegistration)" Condition="'$(_HyperPresentationRegistration)' != ''" />
+      <None Include="@(_HyperPresentationDescribed)" Link="%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+      <FileWrites Include="@(_HyperPresentationDescribed);$(_HyperPresentationManifest);$(_HyperPresentationPropertyList)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    The opt out is compared as text. MSBuild's own != reads on, off, yes and no as booleans, so '$(HyperPresentationBakeIcons)' != 'false'
+    would opt out for the value off, which the generator, comparing the text, does not.
+  -->
+  <Target Name="HyperPresentationBakeIcons" BeforeTargets="AssignTargetPaths;CoreCompile;GenerateMSBuildEditorConfigFile" Condition="!$([System.String]::Equals('$(HyperPresentationBakeIcons.Trim())', 'false', System.StringComparison.OrdinalIgnoreCase))">
+    <ItemGroup>
+      <!-- A library that references no end point's package is one the end points share. -->
+      <HyperPresentationBakePlatform Include="Linux;Windows;MacOS" Condition="'@(HyperPresentationBakePlatform)' == '' and '$(OutputType)' == 'Library'" />
+      <HyperPresentationLayoutFile Include="@(AdditionalFiles)" Condition="'%(Extension)' == '.json' and $([System.String]::new('%(Filename)').EndsWith('.ui')) and '%(Filename)' != 'app.ui'" />
+      <_HyperPresentationPlatform Include="@(HyperPresentationBakePlatform->Distinct())" />
+    </ItemGroup>
+
+    <BakeIconsTask Layouts="@(HyperPresentationLayoutFile)" EndPoint="%(_HyperPresentationPlatform.Identity)" OutputDirectory="$(HyperPresentationIconOutput)" Condition="'@(HyperPresentationLayoutFile)' != '' and '@(_HyperPresentationPlatform)' != ''">
+      <Output TaskParameter="Manifests" ItemName="HyperPresentationIconManifest" />
+      <Output TaskParameter="Blobs" ItemName="HyperPresentationIconBlob" />
+    </BakeIconsTask>
+
+    <!-- Each baked icon is a manifest resource named by its identity, which the end point's loader reads in place from the assembly's image. -->
+    <ItemGroup>
+      <AdditionalFiles Include="@(HyperPresentationIconManifest->Distinct())" />
+      <EmbeddedResource Include="@(HyperPresentationIconBlob->Distinct())" LogicalName="HyperPresentation.Icons.%(Filename).hpic" WithCulture="false" Type="Non-Resx" />
+      <FileWrites Include="@(HyperPresentationIconManifest->Distinct());@(HyperPresentationIconBlob->Distinct())" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Writes the icon files the system asks of an app from the one source its description's "icon" names, for each end point the project is
+    built as. A library has no executable or window of its own, so it gets none.
+  -->
+  <Target Name="HyperPresentationBakeAppIcon" DependsOnTargets="HyperPresentationDescribeApp" BeforeTargets="AssignTargetPaths;CoreCompile;GenerateMSBuildEditorConfigFile" Condition="'$(HyperPresentationAppDescription)' != '' and '$(OutputType)' != 'Library' and '@(HyperPresentationBakePlatform)' != ''">
+    <ItemGroup>
+      <_HyperPresentationIconPlatform Include="@(HyperPresentationBakePlatform->Distinct())" />
+    </ItemGroup>
+
+    <BakeAppIconTask Source="$(_HyperPresentationAppIcon)" EndPoint="%(_HyperPresentationIconPlatform.Identity)" OutputDirectory="$(HyperPresentationIconOutput)app" ApplicationId="$(_HyperPresentationAppId)" ApplicationName="$(Product)" Program="$(_HyperPresentationAppProgram)" WithoutEntry="true" Condition="'$(_HyperPresentationAppIcon)' != ''">
+      <Output TaskParameter="Resources" ItemName="_HyperPresentationIconResource" />
+      <Output TaskParameter="InstallDirectory" ItemName="_HyperPresentationInstallDirectory" />
+      <Output TaskParameter="ApplicationIcon" ItemName="_HyperPresentationApplicationIcon" />
+    </BakeAppIconTask>
+
+    <!-- The compiler puts the icon in the executable's resources, where Windows looks for the program's and its windows' icon. -->
+    <PropertyGroup Condition="'$(ApplicationIcon)' == ''">
+      <ApplicationIcon>@(_HyperPresentationApplicationIcon)</ApplicationIcon>
+    </PropertyGroup>
+    <ItemGroup>
+      <_HyperPresentationInstalled Include="%(_HyperPresentationInstallDirectory.Identity)\**\*" Condition="'@(_HyperPresentationInstallDirectory)' != ''" />
+      <EmbeddedResource Include="@(_HyperPresentationIconResource)" WithCulture="false" Type="Non-Resx" />
+      <None Include="@(_HyperPresentationInstalled)" Link="%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+      <FileWrites Include="@(_HyperPresentationApplicationIcon);@(_HyperPresentationIconResource);@(_HyperPresentationInstalled)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- A Mac is Apple silicon, so a build for an Intel Mac runtime identifier is stopped. -->
+  <Target Name="HyperPresentationRefuseIntelMac" BeforeTargets="PrepareForBuild" Condition="'$(OutputType)' != 'Library' and '$(RuntimeIdentifier)' == 'osx-x64'">
+    <Error Code="HPMAC001" Text="HyperPresentation does not support Intel Macs: '$(RuntimeIdentifier)' cannot be built. Use osx-arm64; macOS 26 or later on Apple silicon is the minimum." />
+  </Target>
+
+  <!--
+    A macOS app is a bundle. One is written around the built program, and again around the published one, for an osx runtime
+    identifier on any system and for a build on a Mac that names none. The .NET SDK signs the program itself ad hoc on every system,
+    which is what Apple silicon needs to start it. Signing the bundle for release is left to the release pipeline.
+  -->
+  <Target Name="HyperPresentationBundleIcon" DependsOnTargets="HyperPresentationBakeAppIcon" AfterTargets="HyperPresentationBakeAppIcon" BeforeTargets="AssignTargetPaths;CoreCompile">
+    <ItemGroup>
+      <_HyperPresentationBundleIcon Include="@(_HyperPresentationIconResource)" Condition="'%(LogicalName)' == 'HyperPresentation.AppIcon.icns'" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_HyperPresentationChooseBundle">
+    <PropertyGroup>
+      <_HyperPresentationWritesBundle Condition="'$(_HyperPresentationPropertyList)' != '' and ($(RuntimeIdentifier.StartsWith('osx')) or ('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('OSX'))))">true</_HyperPresentationWritesBundle>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="HyperPresentationAppBundle" AfterTargets="Build" DependsOnTargets="_HyperPresentationChooseBundle" Condition="'$(OutputType)' != 'Library'">
+    <WriteAppBundleTask IconFile="@(_HyperPresentationBundleIcon->'%(FullPath)')" PropertyListFile="$(_HyperPresentationPropertyList)" ApplicationId="$(_HyperPresentationAppId)" ApplicationName="$(_HyperPresentationMacName)" Executable="$(AssemblyName)" Version="$(Version)" ProgramDirectory="$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(OutDir)'))" Condition="'$(_HyperPresentationWritesBundle)' == 'true'">
+      <Output TaskParameter="Bundle" PropertyName="_HyperPresentationBuiltBundle" />
+    </WriteAppBundleTask>
+  </Target>
+
+  <Target Name="HyperPresentationPublishedAppBundle" AfterTargets="Publish" DependsOnTargets="_HyperPresentationChooseBundle" Condition="'$(OutputType)' != 'Library'">
+    <WriteAppBundleTask IconFile="@(_HyperPresentationBundleIcon->'%(FullPath)')" PropertyListFile="$(_HyperPresentationPropertyList)" ApplicationId="$(_HyperPresentationAppId)" ApplicationName="$(_HyperPresentationMacName)" Executable="$(AssemblyName)" Version="$(Version)" ProgramDirectory="$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)'))" Condition="'$(_HyperPresentationWritesBundle)' == 'true'">
+      <Output TaskParameter="Bundle" PropertyName="_HyperPresentationPublishedBundle" />
+    </WriteAppBundleTask>
+  </Target>
+</Project>

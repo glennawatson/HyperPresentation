@@ -4,7 +4,12 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using HyperPresentation.Rendering.Direct3D;
+using HyperPresentation.Rendering.Direct3D.Interop;
 using HyperPresentation.Rendering.Direct3D12.Interop;
+using HyperPresentation.Windowing;
+using HResult = HyperPresentation.Rendering.Direct3D12.Interop.HResult;
 
 namespace HyperPresentation.Rendering.Direct3D12;
 
@@ -14,22 +19,27 @@ namespace HyperPresentation.Rendering.Direct3D12;
 /// machine. A frame ends by waiting for the GPU, so everything a frame used is free again when the next one starts.
 /// </summary>
 [DebuggerDisplay("Direct3D12Device: {Width} x {Height}, window {HasWindow}")]
-public sealed unsafe class Direct3D12Device : IDisposable
+public sealed class Direct3D12Device : IDisposable
 {
     /// <summary>The state of a texture a pixel shader reads.</summary>
+    /// <remarks>Internal: a native resource state value that, as a public const, would be copied into callers.</remarks>
     internal const uint StatePixelResource = 0x80;
 
     /// <summary>The state of a resource that is copied to.</summary>
+    /// <remarks>Internal: a native resource state value that, as a public const, would be copied into callers.</remarks>
     internal const uint StateCopyDestination = 0x400;
 
     /// <summary>What a failed Close reports.</summary>
     private const string CloseAction = "close the command list";
 
+    /// <summary>What a failed Reset of the command allocator reports.</summary>
+    private const string ResetAllocatorAction = "reset the command allocator";
+
+    /// <summary>What a failed Reset of the command list reports.</summary>
+    private const string ResetListAction = "reset the command list";
+
     /// <summary>The lowest feature level a device must have, 11.0.</summary>
     private const uint MinimumFeatureLevel = 0xB000;
-
-    /// <summary>The DXGI format of 8 bit BGRA.</summary>
-    private const uint FormatBgra = 87;
 
     /// <summary>The number of buffers of the flip model swap chain.</summary>
     private const int BufferCount = 2;
@@ -97,41 +107,61 @@ public sealed unsafe class Direct3D12Device : IDisposable
     /// <summary>How long to wait for the GPU, in milliseconds, before the device counts as hung.</summary>
     private const uint WaitMilliseconds = 10_000;
 
+    /// <summary>
+    /// A DXGI factory that is never released, so that the graphics drivers stay loaded however often devices are made and dropped.
+    /// Some drivers take a process-wide resource each time they are loaded and never give it back. It holds no device, so a removed
+    /// device can still be made again.
+    /// </summary>
+    private static readonly Lazy<nint> DriverPin = new(static () =>
+    {
+        var factoryId = Guids.Factory;
+
+        // A failed call leaves no factory, and then there is nothing to hold.
+        _ = NativeMethods.CreateFactory(0, in factoryId, out var factory);
+        return factory;
+    });
+
     /// <summary>The GPU resources behind the two back buffers, or the frame texture in the first entry.</summary>
-    private readonly ulong[] _targets = new ulong[BufferCount];
+    private readonly Direct3DObjectHandle[] _targets = [Direct3DObjectHandle.None, Direct3DObjectHandle.None];
+
+    /// <summary>The lowest feature level an adapter must have.</summary>
+    private readonly uint _featureLevel;
+
+    /// <summary>The window frames go to, or 0, as the constructor was given it.</summary>
+    private readonly nint _window;
 
     /// <summary>Why the last adapter was rejected.</summary>
     private string _failure = string.Empty;
 
     /// <summary>The IDXGIFactory4.</summary>
-    private ulong _factory;
+    private Direct3DInterface<IDXGIFactory4>? _factory;
 
     /// <summary>The ID3D12Device.</summary>
-    private ulong _device;
+    private Direct3DInterface<ID3D12Device>? _device;
 
     /// <summary>The ID3D12CommandQueue.</summary>
-    private ulong _queue;
+    private Direct3DInterface<ID3D12CommandQueue>? _queue;
 
     /// <summary>The ID3D12CommandAllocator.</summary>
-    private ulong _allocator;
+    private Direct3DInterface<ID3D12CommandAllocator>? _allocator;
 
     /// <summary>The ID3D12GraphicsCommandList.</summary>
-    private ulong _list;
+    private Direct3DInterface<ID3D12GraphicsCommandList>? _list;
 
     /// <summary>The ID3D12Fence.</summary>
-    private ulong _fence;
+    private Direct3DInterface<ID3D12Fence>? _fence;
 
     /// <summary>The ID3D12DescriptorHeap of render target views.</summary>
-    private ulong _targetHeap;
+    private Direct3DInterface<ID3D12DescriptorHeap>? _targetHeap;
 
-    /// <summary>The IDXGISwapChain3, or 0 when frames go to a texture.</summary>
-    private ulong _swapChain;
+    /// <summary>The IDXGISwapChain3, or <see langword="null"/> when frames go to a texture.</summary>
+    private Direct3DInterface<IDXGISwapChain3>? _swapChain;
 
-    /// <summary>The buffer the CPU reads a frame back from.</summary>
-    private ulong _readBack;
+    /// <summary>The ID3D12Resource buffer the CPU reads a frame back from.</summary>
+    private Direct3DInterface<ID3D12Resource>? _readBack;
 
-    /// <summary>The texture a fading layer is drawn into, made the first time a frame of this size fades.</summary>
-    private ulong _layer;
+    /// <summary>The ID3D12Resource texture a fading layer is drawn into, made the first time a frame of this size fades.</summary>
+    private Direct3DObjectHandle _layer = Direct3DObjectHandle.None;
 
     /// <summary>The event that is set when the fence reaches a value.</summary>
     private nint _fenceEvent;
@@ -148,31 +178,65 @@ public sealed unsafe class Direct3D12Device : IDisposable
     /// <summary>The bytes per row of the read back buffer.</summary>
     private int _readPitch;
 
+    /// <summary>One once DXGI reported that the device was removed or reset, after which nothing can be drawn with it.</summary>
+    private int _lost;
+
     /// <summary>The back buffer the frame being drawn goes to.</summary>
     private int _index;
 
     /// <summary>Initializes a new instance of the <see cref="Direct3D12Device"/> class.</summary>
     /// <param name="window">The window handle, or 0 to draw into a texture.</param>
     /// <exception cref="InvalidOperationException">No Direct3D 12 device could be made.</exception>
+    /// <exception cref="PlatformNotSupportedException">The process is not a 64 bit process.</exception>
     public Direct3D12Device(nint window)
+        : this(window, MinimumFeatureLevel)
     {
-        if (!TryCreate(window, software: false) && !TryCreate(window, software: true))
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="Direct3D12Device"/> class on an adapter with a feature level.</summary>
+    /// <param name="window">The window handle, or 0 to draw into a texture.</param>
+    /// <param name="featureLevel">The lowest D3D_FEATURE_LEVEL an adapter must have.</param>
+    /// <exception cref="InvalidOperationException">No Direct3D 12 device could be made.</exception>
+    /// <exception cref="PlatformNotSupportedException">The process is not a 64 bit process.</exception>
+    /// <remarks>Internal so the tests can ask for a feature level that no adapter has.</remarks>
+    internal Direct3D12Device(nint window, uint featureLevel)
+    {
+        _featureLevel = featureLevel;
+        _window = window;
+
+        // The interop structures hold pointers as 64 bit numbers.
+        SixtyFourBitProcess.Require();
+        _ = DriverPin.Value;
+
+        // Checked once here, before any adapter is tried, so no device is made and thrown away for a window that is gone. DXVK and
+        // vkd3d-proton make a swap chain for a handle that is no window, which Windows refuses.
+        if (window != 0 && !Win32WindowHandle.Exists(window))
+        {
+            throw new InvalidOperationException("No Direct3D 12 device could be made: the window does not exist.");
+        }
+
+        if (!TryEitherAdapter())
         {
             throw new InvalidOperationException($"No Direct3D 12 device could be made: {_failure}");
         }
     }
 
-    /// <summary>Gets the ID3D12Device.</summary>
-    public void* Device => (void*)_device;
+    /// <summary>Gets the device.</summary>
+    /// <exception cref="ObjectDisposedException">The device is disposed.</exception>
+    public ID3D12Device Device => _device?.Value ?? throw new ObjectDisposedException(nameof(Direct3D12Device));
 
     /// <summary>Gets the command list of the frame being recorded.</summary>
-    public void* List => (void*)_list;
+    /// <exception cref="ObjectDisposedException">The device is disposed.</exception>
+    public ID3D12GraphicsCommandList List => _list?.Value ?? throw new ObjectDisposedException(nameof(Direct3D12Device));
 
     /// <summary>Gets a value indicating whether frames have a target, which is false while the frame has no size.</summary>
-    public bool HasTarget => _targets[0] != 0;
+    public bool HasTarget => !_targets[0].IsInvalid;
 
     /// <summary>Gets a value indicating whether frames go to a window.</summary>
-    public bool HasWindow => _swapChain != 0;
+    public bool HasWindow => _swapChain is not null;
+
+    /// <summary>Gets a value indicating whether the device was removed or reset, so every later call on it fails and the backend has to be made again.</summary>
+    public bool IsLost => Volatile.Read(ref _lost) != 0;
 
     /// <summary>Gets the frame width in pixels.</summary>
     public int Width { get; private set; }
@@ -180,8 +244,8 @@ public sealed unsafe class Direct3D12Device : IDisposable
     /// <summary>Gets the frame height in pixels.</summary>
     public int Height { get; private set; }
 
-    /// <summary>Gets the texture a fading layer is drawn into, which shaders read between layers, or 0 before <see cref="EnsureLayer"/>.</summary>
-    public ulong Layer => _layer;
+    /// <summary>Gets the texture a fading layer is drawn into, which shaders read between layers, or an invalid handle before <see cref="EnsureLayer"/>.</summary>
+    public Direct3DObjectHandle Layer => _layer;
 
     /// <summary>Gets the CPU descriptor of the render target of the frame being recorded. It stays internal as it is a raw native address.</summary>
     internal nuint Target => _targetStart + (nuint)(_index * (int)_targetStride);
@@ -191,6 +255,9 @@ public sealed unsafe class Direct3D12Device : IDisposable
     /// it is a raw native address.
     /// </summary>
     internal nuint LayerTarget => _targetStart + (nuint)(BufferCount * (int)_targetStride);
+
+    /// <summary>Gets the ID3D12Device. It stays internal as it is a raw native address, which the tests use to force a removal.</summary>
+    internal nint DevicePointer => _device!.ToPointer();
 
     /// <summary>Rounds a size up to a multiple of a power of two.</summary>
     /// <param name="value">The size.</param>
@@ -239,7 +306,7 @@ public sealed unsafe class Direct3D12Device : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_queue != 0 && _fence != 0)
+        if (_queue is not null && _fence is not null)
         {
             // The GPU may still run the last frame, and releasing what it uses would crash the driver.
             TryWaitIdle();
@@ -258,45 +325,85 @@ public sealed unsafe class Direct3D12Device : IDisposable
         ReleaseTargets();
         Width = width;
         Height = height;
-        if (width <= 0 || height <= 0)
+        if (width <= 0 || height <= 0 || IsLost)
         {
             return;
         }
 
-        if (_swapChain != 0)
+        if (_swapChain is { } swapChain)
         {
-            HResult.Check(Direct3D12Calls.ResizeBuffers((void*)_swapChain, (uint)width, (uint)height), "resize the window buffers");
-            for (var i = 0; i < BufferCount; i++)
-            {
-                void* buffer;
-                HResult.Check(Direct3D12Calls.GetBackBuffer((void*)_swapChain, (uint)i, &buffer), "get a window buffer");
-                _targets[i] = (ulong)buffer;
-            }
-        }
-        else
-        {
-            _targets[0] = (ulong)CreateTexture(width, height, AllowRenderTarget, StateRenderTarget);
-            _readPitch = AlignUp(width * BytesPerPixel, PitchAlignment);
-            _readBack = (ulong)CreateBuffer(HeapReadback, (ulong)_readPitch * (ulong)height, StateCopyDestination);
+            BindWindowBuffers(swapChain.Value.ResizeBuffers(0, (uint)width, (uint)height, 0, 0));
+            return;
         }
 
-        for (var i = 0; i < BufferCount && _targets[i] != 0; i++)
+        _targets[0] = CreateTexture(width, height, AllowRenderTarget, StateRenderTarget);
+        _readPitch = AlignUp(width * BytesPerPixel, PitchAlignment);
+        _readBack = new(CreateBuffer(HeapReadback, (ulong)_readPitch * (ulong)height, StateCopyDestination));
+        CreateTargetViews();
+    }
+
+    /// <summary>Makes the window's buffers the frame targets after a resize, or records that the device was removed.</summary>
+    /// <param name="resized">What resizing the window's buffers returned.</param>
+    /// <exception cref="InvalidOperationException">Direct3D 12 could not make a target.</exception>
+    /// <remarks>Resizes come from the window procedure, so a removed device is recorded rather than thrown out of it.</remarks>
+    public void BindWindowBuffers(int resized)
+    {
+        if (!KeptDevice(resized, "resize the window buffers") || _swapChain is not { } swapChain)
         {
-            Direct3D12Calls.CreateRenderTargetView((void*)_device, (void*)_targets[i], _targetStart + (nuint)(i * (int)_targetStride));
+            return;
         }
+
+        var resourceId = Guids.Resource;
+        for (var i = 0; i < BufferCount; i++)
+        {
+            HResult.Check(swapChain.Value.GetBuffer((uint)i, in resourceId, out var buffer), "get a window buffer");
+            _targets[i] = new(buffer, ownsHandle: true);
+        }
+
+        CreateTargetViews();
+    }
+
+    /// <summary>Waits until the fence reaches a value, or records that the device was removed.</summary>
+    /// <param name="signalled">What asking the queue to signal the value returned.</param>
+    /// <param name="value">The value the queue was asked to signal.</param>
+    /// <exception cref="InvalidOperationException">The GPU did not finish in time.</exception>
+    public void WaitForFence(int signalled, ulong value)
+    {
+        var fence = _fence!;
+
+        // A lost device never reaches the value, so there is nothing to wait for.
+        if (!KeptDevice(signalled, "signal the fence") || fence.Value.CompletedValue() >= value)
+        {
+            return;
+        }
+
+        AwaitFenceEvent(fence.Value.SetEventOnCompletion(value, _fenceEvent));
+    }
+
+    /// <summary>Waits for the event the fence was asked to set, or records that the device was removed.</summary>
+    /// <param name="asked">What asking the fence to set the event returned.</param>
+    /// <exception cref="InvalidOperationException">The GPU did not finish in time.</exception>
+    public void AwaitFenceEvent(int asked)
+    {
+        if (!KeptDevice(asked, "wait for the GPU"))
+        {
+            return;
+        }
+
+        Waited(NativeMethods.WaitForSingleObject(_fenceEvent, WaitMilliseconds));
     }
 
     /// <summary>Makes the texture a fading layer is drawn into, the size of the frame, unless this size already has one.</summary>
     /// <exception cref="InvalidOperationException">Direct3D 12 could not make the layer.</exception>
     public void EnsureLayer()
     {
-        if (_layer != 0)
+        if (!_layer.IsInvalid)
         {
             return;
         }
 
-        _layer = (ulong)CreateTexture(Width, Height, AllowRenderTarget, StatePixelResource);
-        Direct3D12Calls.CreateRenderTargetView((void*)_device, (void*)_layer, LayerTarget);
+        _layer = CreateTexture(Width, Height, AllowRenderTarget, StatePixelResource);
+        Device.CreateRenderTargetView(_layer.ToPointer(), 0, LayerTarget);
     }
 
     /// <summary>Records that the layer is drawn into from here on.</summary>
@@ -311,10 +418,10 @@ public sealed unsafe class Direct3D12Device : IDisposable
     /// <exception cref="InvalidOperationException">Direct3D 12 could not start the list.</exception>
     public void BeginFrame()
     {
-        _index = _swapChain != 0 ? (int)Direct3D12Calls.CurrentBackBuffer((void*)_swapChain) : 0;
-        HResult.Check(Direct3D12Calls.Reset((void*)_allocator), "reset the command allocator");
-        HResult.Check(CommandListCalls.Reset((void*)_list, (void*)_allocator), "reset the command list");
-        if (_swapChain != 0)
+        _index = _swapChain is { } swapChain ? (int)swapChain.Value.CurrentBackBufferIndex() : 0;
+        HResult.Check(_allocator!.Value.Reset(), ResetAllocatorAction);
+        HResult.Check(List.Reset(_allocator.ToPointer(), 0), ResetListAction);
+        if (_swapChain is not null)
         {
             Transition(_targets[_index], StatePresent, StateRenderTarget);
         }
@@ -324,100 +431,150 @@ public sealed unsafe class Direct3D12Device : IDisposable
     /// <exception cref="InvalidOperationException">Direct3D 12 could not run the frame.</exception>
     public void EndFrame()
     {
-        if (_swapChain != 0)
+        if (_swapChain is not null)
         {
             Transition(_targets[_index], StateRenderTarget, StatePresent);
         }
 
-        HResult.Check(CommandListCalls.Close((void*)_list), CloseAction);
-        Direct3D12Calls.Execute((void*)_queue, (void*)_list);
-        if (_swapChain != 0)
+        HResult.Check(List.Close(), CloseAction);
+        Execute();
+        if (_swapChain is { } swapChain)
         {
-            // A lost or removed device fails here, and the wait below then ends at once.
-            _ = Direct3D12Calls.Present((void*)_swapChain, 1);
+            Shown(swapChain.Value.Present(1, 0));
         }
 
-        WaitIdle();
+        // A lost device never signals its fence, so there is nothing to wait for and nothing more to do with it.
+        if (!IsLost)
+        {
+            WaitIdle();
+        }
     }
 
     /// <summary>Reads the frame texture as BGRA with the top line first. Only frames drawn without a window can be read.</summary>
     /// <param name="destination">Receives width * height * 4 bytes.</param>
-    /// <exception cref="InvalidOperationException">The frame goes to a window, or Direct3D 12 could not read it.</exception>
+    /// <exception cref="InvalidOperationException">The frame goes to a window, Direct3D 12 could not read it, or Direct3D 12 gave no address for it.</exception>
     public void ReadPixels(Span<byte> destination)
     {
-        if (_swapChain != 0 || _targets[0] == 0 || _readBack == 0)
+        if (_swapChain is not null || !HasTarget || _readBack is not { } readBack)
         {
             throw new InvalidOperationException("Only a frame drawn without a window can be read back.");
         }
 
-        HResult.Check(Direct3D12Calls.Reset((void*)_allocator), "reset the command allocator");
-        HResult.Check(CommandListCalls.Reset((void*)_list, (void*)_allocator), "reset the command list");
+        HResult.Check(_allocator!.Value.Reset(), ResetAllocatorAction);
+        HResult.Check(List.Reset(_allocator.ToPointer(), 0), ResetListAction);
         Transition(_targets[0], StateRenderTarget, StateCopySource);
-        var source = new TextureCopyLocation(_targets[0], CopySubresource, 0, 0, 0, 0, 0, 0);
-        var target = new TextureCopyLocation(_readBack, CopyFootprint, 0, FormatBgra, (uint)Width, (uint)Height, 1, (uint)_readPitch);
-        CommandListCalls.CopyTexture((void*)_list, &target, &source);
+        var source = new TextureCopyLocation((ulong)_targets[0].ToPointer(), CopySubresource, 0, 0, 0, 0, 0, 0);
+        var target = new TextureCopyLocation((ulong)readBack.ToPointer(), CopyFootprint, 0, DxgiFormats.Bgra, (uint)Width, (uint)Height, 1, (uint)_readPitch);
+        List.CopyTextureRegion(in target, 0, 0, 0, in source, 0);
         Transition(_targets[0], StateCopySource, StateRenderTarget);
-        HResult.Check(CommandListCalls.Close((void*)_list), CloseAction);
-        Direct3D12Calls.Execute((void*)_queue, (void*)_list);
+        HResult.Check(List.Close(), CloseAction);
+        Execute();
         WaitIdle();
 
-        void* mapped;
-        HResult.Check(Direct3D12Calls.Map((void*)_readBack, &mapped), "read the frame");
-        var rowBytes = Width * BytesPerPixel;
-        for (var row = 0; row < Height; row++)
+        // The CPU reads the whole buffer, and writes nothing to it.
+        var readRange = new MemoryRange(0, (ulong)_readPitch * (ulong)Height);
+        HResult.Check(readBack.Value.Map(0, in readRange, out var mapped), "read the frame");
+        try
         {
-            new ReadOnlySpan<byte>((byte*)mapped + (row * _readPitch), rowBytes).CopyTo(destination.Slice(row * rowBytes, rowBytes));
+            var rowBytes = Width * BytesPerPixel;
+            var rows = MappedMemory.AsSpan((ulong)mapped, ((Height - 1) * _readPitch) + rowBytes, "read the frame");
+            for (var row = 0; row < Height; row++)
+            {
+                rows.Slice(row * _readPitch, rowBytes).CopyTo(destination.Slice(row * rowBytes, rowBytes));
+            }
         }
-
-        Direct3D12Calls.Unmap((void*)_readBack);
+        finally
+        {
+            var nothingWritten = new MemoryRange(0, 0);
+            readBack.Value.Unmap(0, in nothingWritten);
+        }
     }
 
     /// <summary>Records a transition barrier for a resource into the command list.</summary>
-    /// <param name="resource">The resource.</param>
+    /// <param name="resource">The ID3D12Resource.</param>
     /// <param name="before">The state it is in.</param>
     /// <param name="after">The state it goes to.</param>
-    public void Transition(ulong resource, uint before, uint after)
+    public void Transition(Direct3DObjectHandle resource, uint before, uint after)
     {
-        var barrier = new ResourceBarrier(0, 0, resource, AllSubresources, before, after);
-        CommandListCalls.Barrier((void*)_list, &barrier);
+        var barrier = new ResourceBarrier(0, 0, (ulong)resource.ToPointer(), AllSubresources, before, after);
+        List.ResourceBarrier(1, in barrier);
     }
 
     /// <summary>Makes a buffer.</summary>
     /// <param name="heapType">Upload, readback or default memory.</param>
     /// <param name="size">The size in bytes.</param>
     /// <param name="state">The state the buffer starts in.</param>
-    /// <returns>The ID3D12Resource.</returns>
+    /// <returns>The ID3D12Resource, which the caller disposes.</returns>
     /// <exception cref="InvalidOperationException">Direct3D 12 could not make the buffer.</exception>
-    public void* CreateBuffer(uint heapType, ulong size, uint state)
+    public Direct3DObjectHandle CreateBuffer(uint heapType, ulong size, uint state)
     {
         var heap = new HeapProperties(heapType, 0, 0, 1, 1);
         var description = new ResourceDescription(DimensionBuffer, 0, size, 1, 1, 1, 0, 1, 0, LayoutRowMajor, 0);
-        void* buffer;
-        HResult.Check(Direct3D12Calls.CreateCommittedResource((void*)_device, &heap, &description, state, &buffer), "make a buffer");
-        return buffer;
+        return CreateResource(in heap, in description, state, "make a buffer");
     }
 
     /// <summary>Makes an upload buffer, which the CPU writes and the GPU reads.</summary>
     /// <param name="size">The size in bytes.</param>
-    /// <returns>The ID3D12Resource.</returns>
+    /// <returns>The ID3D12Resource, which the caller disposes.</returns>
     /// <exception cref="InvalidOperationException">Direct3D 12 could not make the buffer.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void* CreateUploadBuffer(ulong size) => CreateBuffer(HeapUpload, size, StateGenericRead);
+    public Direct3DObjectHandle CreateUploadBuffer(ulong size) => CreateBuffer(HeapUpload, size, StateGenericRead);
 
     /// <summary>Makes a BGRA texture in memory only the GPU uses.</summary>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
     /// <param name="flags">The resource flags.</param>
     /// <param name="state">The state the texture starts in.</param>
-    /// <returns>The ID3D12Resource.</returns>
+    /// <returns>The ID3D12Resource, which the caller disposes.</returns>
     /// <exception cref="InvalidOperationException">Direct3D 12 could not make the texture.</exception>
-    public void* CreateTexture(int width, int height, uint flags, uint state)
+    public Direct3DObjectHandle CreateTexture(int width, int height, uint flags, uint state)
     {
         var heap = new HeapProperties(HeapDefault, 0, 0, 1, 1);
-        var description = new ResourceDescription(DimensionTexture2D, 0, (ulong)width, (uint)height, 1, 1, FormatBgra, 1, 0, 0, flags);
-        void* texture;
-        HResult.Check(Direct3D12Calls.CreateCommittedResource((void*)_device, &heap, &description, state, &texture), "make a texture");
-        return texture;
+        var description = new ResourceDescription(DimensionTexture2D, 0, (ulong)width, (uint)height, 1, 1, DxgiFormats.Bgra, 1, 0, 0, flags);
+        return CreateResource(in heap, in description, state, "make a texture");
+    }
+
+    /// <summary>Takes the HRESULT of showing a frame: a lost device is recorded, any other failure is an exception.</summary>
+    /// <param name="result">What IDXGISwapChain::Present returned. Success codes such as DXGI_STATUS_OCCLUDED, which says the window is hidden, are not failures.</param>
+    /// <exception cref="InvalidOperationException">DXGI could not show the frame and the device is not lost.</exception>
+    public void Shown(int result) => _ = KeptDevice(result, "show the frame");
+
+    /// <summary>Takes the HRESULT of a call that finds out the device is gone: a lost device is recorded, any other failure is an exception.</summary>
+    /// <param name="result">What the call returned.</param>
+    /// <param name="action">What was being done, for the message.</param>
+    /// <returns><see langword="true"/> when the call worked, and <see langword="false"/> when the device is lost.</returns>
+    /// <exception cref="InvalidOperationException">The call failed and the device is not lost.</exception>
+    public bool KeptDevice(int result, string action)
+    {
+        if (HResult.IsDeviceLost(result))
+        {
+            // Every call on a removed device fails, so the work is dropped and the owner learns of it through IsLost.
+            Volatile.Write(ref _lost, 1);
+            return false;
+        }
+
+        HResult.Check(result, action);
+        return true;
+    }
+
+    /// <summary>Makes a committed resource.</summary>
+    /// <param name="heap">The heap properties.</param>
+    /// <param name="description">The resource description.</param>
+    /// <param name="state">The state the resource starts in.</param>
+    /// <param name="action">What was being done, for the message.</param>
+    /// <returns>The ID3D12Resource.</returns>
+    private Direct3DObjectHandle CreateResource(in HeapProperties heap, in ResourceDescription description, uint state, string action)
+    {
+        var resourceId = Guids.Resource;
+        HResult.Check(Device.CreateCommittedResource(in heap, 0, in description, state, 0, in resourceId, out var resource), action);
+        return new(resource, ownsHandle: true);
+    }
+
+    /// <summary>Runs the closed command list on the queue.</summary>
+    private void Execute()
+    {
+        var list = _list!.ToPointer();
+        _queue!.Value.ExecuteCommandLists(1, in list);
     }
 
     /// <summary>Makes the device for one kind of adapter, with a swap chain when there is a window.</summary>
@@ -432,12 +589,13 @@ public sealed unsafe class Direct3D12Device : IDisposable
             CreateQueueAndList();
 
             // A driver can make a device and still be unable to allocate, so one small texture proves the adapter works before the caller relies on it.
-            Direct3D12Calls.Release(CreateTexture(1, 1, AllowRenderTarget, StateRenderTarget));
+            CreateTexture(1, 1, AllowRenderTarget, StateRenderTarget).Dispose();
             if (window != 0)
             {
                 CreateSwapChain(window);
             }
 
+            Direct3D12KeptDevices.Keep(software, _device!.ToPointer());
             return true;
         }
         catch (InvalidOperationException ex)
@@ -449,28 +607,32 @@ public sealed unsafe class Direct3D12Device : IDisposable
         }
     }
 
+    /// <summary>Makes everything on the GPU, or on Windows' software rasteriser when the GPU cannot.</summary>
+    /// <returns><see langword="true"/> when either adapter worked.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private bool TryEitherAdapter() => AdapterFallback.TryEither(this, static (device, software) => device.TryCreate(device._window, software));
+
     /// <summary>Makes the factory and the device.</summary>
     /// <param name="software">True to use Windows' software rasteriser.</param>
     /// <exception cref="InvalidOperationException">No device could be made.</exception>
     private void CreateDevice(bool software)
     {
         var factoryId = Guids.Factory;
-        void* factory;
-        HResult.Check(NativeMethods.CreateFactory(0, &factoryId, &factory), "make the DXGI factory");
-        _factory = (ulong)factory;
+        HResult.Check(NativeMethods.CreateFactory(0, in factoryId, out var factory), "make the DXGI factory");
+        _factory = new(new(factory, ownsHandle: true));
 
-        void* adapter = null;
+        nint adapterPointer = 0;
         if (software)
         {
-            HResult.Check(Direct3D12Calls.EnumWarpAdapter(factory, &adapter), "find the software adapter");
+            var adapterId = Guids.Adapter;
+            HResult.Check(_factory.Value.EnumWarpAdapter(in adapterId, out adapterPointer), "find the software adapter");
         }
 
+        using var adapterOwner = new Direct3DObjectHandle(adapterPointer, ownsHandle: true);
+        Direct3D12KeptDevices.DropRemoved(software);
         var deviceId = Guids.Device;
-        void* device;
-        var made = NativeMethods.CreateDevice(adapter, MinimumFeatureLevel, &deviceId, &device);
-        Direct3D12Calls.Release(adapter);
-        HResult.Check(made, "make the device");
-        _device = (ulong)device;
+        HResult.Check(NativeMethods.CreateDevice(adapterOwner.ToPointer(), _featureLevel, in deviceId, out var device), "make the device");
+        _device = new(new(device, ownsHandle: true));
     }
 
     /// <summary>Makes the queue, the allocator, the list, the fence and the render target view heap.</summary>
@@ -478,33 +640,33 @@ public sealed unsafe class Direct3D12Device : IDisposable
     private void CreateQueueAndList()
     {
         var queueDescription = new CommandQueueDescription(0, 0, 0, 0);
-        void* queue;
-        HResult.Check(Direct3D12Calls.CreateCommandQueue((void*)_device, &queueDescription, &queue), "make the command queue");
-        _queue = (ulong)queue;
+        var queueId = Guids.CommandQueue;
+        HResult.Check(Device.CreateCommandQueue(in queueDescription, in queueId, out var queue), "make the command queue");
+        _queue = new(new(queue, ownsHandle: true));
 
-        void* allocator;
-        HResult.Check(Direct3D12Calls.CreateCommandAllocator((void*)_device, &allocator), "make the command allocator");
-        _allocator = (ulong)allocator;
+        var allocatorId = Guids.CommandAllocator;
+        HResult.Check(Device.CreateCommandAllocator(0, in allocatorId, out var allocator), "make the command allocator");
+        _allocator = new(new(allocator, ownsHandle: true));
 
-        void* list;
-        HResult.Check(Direct3D12Calls.CreateCommandList((void*)_device, allocator, &list), "make the command list");
-        _list = (ulong)list;
+        var listId = Guids.GraphicsCommandList;
+        HResult.Check(Device.CreateCommandList(0, 0, allocator, 0, in listId, out var list), "make the command list");
+        _list = new(new(list, ownsHandle: true));
 
         // A new list is open, and a frame starts by resetting it.
-        HResult.Check(CommandListCalls.Close(list), CloseAction);
+        HResult.Check(_list.Value.Close(), CloseAction);
 
-        void* fence;
-        HResult.Check(Direct3D12Calls.CreateFence((void*)_device, &fence), "make the fence");
-        _fence = (ulong)fence;
+        var fenceId = Guids.Fence;
+        HResult.Check(Device.CreateFence(0, 0, in fenceId, out var fence), "make the fence");
+        _fence = new(new(fence, ownsHandle: true));
         _fenceEvent = FenceEvent(NativeMethods.CreateEvent(0, 0, 0, 0));
 
         // One view for each frame buffer, and one for the layer.
         var heapDescription = new DescriptorHeapDescription(RenderTargetHeapType, BufferCount + 1, 0, 0);
-        void* heap;
-        HResult.Check(Direct3D12Calls.CreateDescriptorHeap((void*)_device, &heapDescription, &heap), "make the target heap");
-        _targetHeap = (ulong)heap;
-        _targetStart = Direct3D12Calls.CpuHeapStart(heap);
-        _targetStride = Direct3D12Calls.DescriptorIncrement((void*)_device, RenderTargetHeapType);
+        var heapId = Guids.DescriptorHeap;
+        HResult.Check(Device.CreateDescriptorHeap(in heapDescription, in heapId, out var heap), "make the target heap");
+        _targetHeap = new(new(heap, ownsHandle: true));
+        _ = _targetHeap.Value.GetCPUDescriptorHandleForHeapStart(out _targetStart);
+        _targetStride = Device.GetDescriptorHandleIncrementSize(RenderTargetHeapType);
     }
 
     /// <summary>Makes the flip model swap chain of the window.</summary>
@@ -512,16 +674,13 @@ public sealed unsafe class Direct3D12Device : IDisposable
     /// <exception cref="InvalidOperationException">The swap chain could not be made.</exception>
     private void CreateSwapChain(nint window)
     {
-        var description = new SwapChainDescription1(0, 0, FormatBgra, 0, 1, 0, RenderTargetOutput, BufferCount, 0, FlipDiscard, 0, 0);
-        void* first;
-        HResult.Check(Direct3D12Calls.CreateSwapChainForWindow((void*)_factory, (void*)_queue, window, &description, &first), "make the swap chain");
+        var description = new SwapChainDescription1(0, 0, DxgiFormats.Bgra, 0, 1, 0, RenderTargetOutput, BufferCount, 0, FlipDiscard, 0, 0);
+        HResult.Check(_factory!.Value.CreateSwapChainForHwnd(_queue!.ToPointer(), window, in description, 0, 0, out var first), "make the swap chain");
+        using var firstOwner = new Direct3DObjectHandle(first, ownsHandle: true);
         var id = Guids.SwapChain;
-        void* swapChain;
-        var asked = Direct3D12Calls.QueryInterface(first, &id, &swapChain);
-        Direct3D12Calls.Release(first);
-        HResult.Check(asked, "use the swap chain");
-        _swapChain = (ulong)swapChain;
-        _ = Direct3D12Calls.MakeWindowAssociation((void*)_factory, window, NoAltEnter);
+        HResult.Check(Marshal.QueryInterface(first, in id, out var swapChain), "use the swap chain");
+        _swapChain = new(new(swapChain, ownsHandle: true));
+        _ = _factory.Value.MakeWindowAssociation(window, NoAltEnter);
     }
 
     /// <summary>Waits until the GPU has finished everything queued so far.</summary>
@@ -529,14 +688,16 @@ public sealed unsafe class Direct3D12Device : IDisposable
     private void WaitIdle()
     {
         var value = ++_fenceValue;
-        HResult.Check(Direct3D12Calls.Signal((void*)_queue, (void*)_fence, value), "signal the fence");
-        if (Direct3D12Calls.CompletedValue((void*)_fence) >= value)
-        {
-            return;
-        }
+        WaitForFence(_queue!.Value.Signal(_fence!.ToPointer(), value), value);
+    }
 
-        HResult.Check(Direct3D12Calls.SetEventOnCompletion((void*)_fence, value, _fenceEvent), "wait for the GPU");
-        Waited(NativeMethods.WaitForSingleObject(_fenceEvent, WaitMilliseconds));
+    /// <summary>Makes a render target view for each frame target there is.</summary>
+    private void CreateTargetViews()
+    {
+        for (var i = 0; i < BufferCount && !_targets[i].IsInvalid; i++)
+        {
+            Device.CreateRenderTargetView(_targets[i].ToPointer(), 0, _targetStart + (nuint)(i * (int)_targetStride));
+        }
     }
 
     /// <summary>Waits for the GPU while the device is being disposed, where a failure has nothing left to protect.</summary>
@@ -548,41 +709,41 @@ public sealed unsafe class Direct3D12Device : IDisposable
     {
         for (var i = 0; i < _targets.Length; i++)
         {
-            Direct3D12Calls.Release((void*)_targets[i]);
-            _targets[i] = 0;
+            _targets[i].Dispose();
+            _targets[i] = Direct3DObjectHandle.None;
         }
 
-        Direct3D12Calls.Release((void*)_readBack);
-        _readBack = 0;
-        Direct3D12Calls.Release((void*)_layer);
-        _layer = 0;
+        _readBack?.Dispose();
+        _readBack = null;
+        _layer.Dispose();
+        _layer = Direct3DObjectHandle.None;
     }
 
     /// <summary>Releases every Direct3D object the device holds.</summary>
     private void ReleaseObjects()
     {
         ReleaseTargets();
-        Direct3D12Calls.Release((void*)_swapChain);
-        Direct3D12Calls.Release((void*)_targetHeap);
-        Direct3D12Calls.Release((void*)_fence);
-        Direct3D12Calls.Release((void*)_list);
-        Direct3D12Calls.Release((void*)_allocator);
-        Direct3D12Calls.Release((void*)_queue);
-        Direct3D12Calls.Release((void*)_device);
-        Direct3D12Calls.Release((void*)_factory);
+        _swapChain?.Dispose();
+        _targetHeap?.Dispose();
+        _fence?.Dispose();
+        _list?.Dispose();
+        _allocator?.Dispose();
+        _queue?.Dispose();
+        _device?.Dispose();
+        _factory?.Dispose();
         if (_fenceEvent != 0)
         {
             _ = NativeMethods.CloseHandle(_fenceEvent);
         }
 
-        _swapChain = 0;
-        _targetHeap = 0;
-        _fence = 0;
-        _list = 0;
-        _allocator = 0;
-        _queue = 0;
-        _device = 0;
-        _factory = 0;
+        _swapChain = null;
+        _targetHeap = null;
+        _fence = null;
+        _list = null;
+        _allocator = null;
+        _queue = null;
+        _device = null;
+        _factory = null;
         _fenceEvent = 0;
         _fenceValue = 0;
     }

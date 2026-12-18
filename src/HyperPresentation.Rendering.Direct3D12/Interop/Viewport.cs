@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Rendering.Direct3D12.Interop;
@@ -13,8 +14,9 @@ namespace HyperPresentation.Rendering.Direct3D12.Interop;
 /// <param name="Height">The height.</param>
 /// <param name="MinDepth">The nearest depth.</param>
 /// <param name="MaxDepth">The farthest depth.</param>
+[DebuggerDisplay("{ToString(),nq}")]
 [StructLayout(LayoutKind.Sequential)]
-internal readonly record struct Viewport(
+public readonly record struct Viewport(
     float X,
     float Y,
     float Width,

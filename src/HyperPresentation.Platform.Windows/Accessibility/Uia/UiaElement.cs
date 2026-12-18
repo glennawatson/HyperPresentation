@@ -6,18 +6,20 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
+using System.Runtime.Versioning;
 using HyperPresentation.Core.Accessibility;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>
-/// One element of the app as UI Automation sees it. It holds only the element's number and reads the element's current node from
-/// the tree on every call, so it never goes out of date; when the element has gone, calls fail with the error that makes UI
-/// Automation drop it. Every element offers every pattern interface, but <see cref="IRawElementProviderSimple.GetPatternProvider"/>
-/// only hands out the ones the element's node supports, and UI Automation asks there.
+/// One element of the app as UI Automation sees it. It holds only the element's number and reads the element's current node from the tree on every call, so it never goes out of
+/// date; when the element has gone, calls fail with the error that makes UI Automation drop it. Every element offers every pattern interface, but <see
+/// cref="IRawElementProviderSimple.GetPatternProvider"/> only hands out the ones the element's node supports, and UI Automation asks there.
 /// </summary>
+/// <remarks>Internal: it implements the internal COM provider interfaces, so it cannot be more visible than they are.</remarks>
 [GeneratedComClass]
 [DebuggerDisplay("UiaElement: {_id}")]
+[SupportedOSPlatform("windows")]
 internal sealed partial class UiaElement :
     IRawElementProviderSimple,
     IRawElementProviderFragment,
@@ -27,6 +29,7 @@ internal sealed partial class UiaElement :
     IExpandCollapseProvider,
     ISelectionItemProvider,
     IValueProvider,
+    IRangeValueProvider,
     ITextProvider
 {
     /// <summary>The first value of a runtime identifier that asks UI Automation to add the identifier of the window.</summary>
@@ -55,6 +58,9 @@ internal sealed partial class UiaElement :
 
     /// <summary>Gets the element's text; fails with an error UI Automation understands when the element has gone or has no text.</summary>
     internal AccessibleText Text => Node.Text ?? throw UiaErrors.Unsupported();
+
+    /// <summary>Gets the element's range; fails with an error UI Automation understands when the element has none.</summary>
+    internal AccessibleValue Range => Node.Value is { IsRange: true } value ? value : throw UiaErrors.Unsupported();
 
     /// <summary>Gets the tree the element belongs to.</summary>
     internal IAccessibleTree Tree => _owner.Tree;
@@ -185,11 +191,48 @@ internal sealed partial class UiaElement :
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public string GetValue() => Text.Value;
+    public string GetValue()
+    {
+        var node = Node;
+        return node.Text is not null || node.Value is not null ? UiaProperties.WordsOf(node) : throw UiaErrors.Unsupported();
+    }
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool GetIsReadOnly() => (Node.States & AccessibleStates.Editable) == 0;
+    public bool GetIsReadOnly() => UiaProperties.IsReadOnly(Node);
+
+    /// <inheritdoc/>
+    void IRangeValueProvider.SetValue(double value)
+    {
+        if (!_owner.Tree.SetValue(_id, value))
+        {
+            throw UiaErrors.Unsupported();
+        }
+    }
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    double IRangeValueProvider.GetValue() => Range.Current;
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    bool IRangeValueProvider.GetIsReadOnly() => UiaProperties.IsRangeReadOnly(Node);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    double IRangeValueProvider.GetMaximum() => Range.Maximum;
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    double IRangeValueProvider.GetMinimum() => Range.Minimum;
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    double IRangeValueProvider.GetLargeChange() => Range.Step;
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    double IRangeValueProvider.GetSmallChange() => Range.Step;
 
     /// <inheritdoc/>
     public nint GetSelection()
@@ -214,7 +257,7 @@ internal sealed partial class UiaElement :
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public ITextRangeProvider RangeFromPoint(double x, double y) => new UiaTextRange(this, 0, 0);
+    public ITextRangeProvider RangeFromPoint(UiaPoint point) =>new UiaTextRange(this, 0, 0);
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -235,6 +278,7 @@ internal sealed partial class UiaElement :
         UiaPatternId.ExpandCollapse => NativeMethods.ComPointerOf<IExpandCollapseProvider>(this),
         UiaPatternId.SelectionItem => NativeMethods.ComPointerOf<ISelectionItemProvider>(this),
         UiaPatternId.Value => NativeMethods.ComPointerOf<IValueProvider>(this),
+        UiaPatternId.RangeValue => NativeMethods.ComPointerOf<IRangeValueProvider>(this),
         UiaPatternId.Text => NativeMethods.ComPointerOf<ITextProvider>(this),
         _ => 0,
     };

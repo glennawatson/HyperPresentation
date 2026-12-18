@@ -2,9 +2,12 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.Versioning;
+
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The states of an element that opens and closes.</summary>
+[SupportedOSPlatform("windows")]
 public enum ExpandCollapseState
 {
     /// <summary>The element is closed.</summary>

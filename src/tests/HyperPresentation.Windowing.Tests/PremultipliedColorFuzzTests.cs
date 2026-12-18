@@ -24,7 +24,7 @@ public sealed class PremultipliedColorFuzzTests
     [Test]
     public async Task DivideBy255_EveryProduct_RoundsToNearest()
     {
-        var wrong = Enumerable.Range(0, (ChannelMax * ChannelMax) + 1).Where(static product => PremultipliedColor.DivideBy255(product) != Rounded(product)).ToArray();
+        int[] wrong = [.. Enumerable.Range(0, (ChannelMax * ChannelMax) + 1).Where(static product => PremultipliedColor.DivideBy255(product) != Rounded(product))];
 
         await Assert.That(wrong).IsEmpty();
     }

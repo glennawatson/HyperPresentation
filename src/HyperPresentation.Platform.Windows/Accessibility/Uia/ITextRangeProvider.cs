@@ -4,13 +4,16 @@
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
+using System.Runtime.Versioning;
 using HyperPresentation.Core.Accessibility;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The <c>ITextRangeProvider</c> interface, a stretch of text that a screen reader moves and reads.</summary>
+/// <remarks>Internal: it mirrors a Windows COM interface that only the UI Automation provider uses, so exposing it would fix the interop layout.</remarks>
 [GeneratedComInterface]
 [Guid("5347ad7b-c355-46f8-aff5-909033582f63")]
+[SupportedOSPlatform("windows")]
 internal partial interface ITextRangeProvider
 {
     /// <summary>Makes a copy of the range.</summary>

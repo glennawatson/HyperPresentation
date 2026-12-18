@@ -33,4 +33,11 @@ public readonly record struct ColorSet(
     uint NeutralForeground,
     uint PositiveForeground,
     uint FocusDecoration,
-    uint HoverDecoration);
+    uint HoverDecoration)
+{
+    /// <summary>
+    /// Gets a value indicating whether the set is of a high contrast scheme. Frames, outlines and grooves are then drawn in the full text
+    /// colour instead of a soft mix of it, so every one of them keeps at least 3:1 against the background.
+    /// </summary>
+    public bool IsHighContrast { get; init; }
+}

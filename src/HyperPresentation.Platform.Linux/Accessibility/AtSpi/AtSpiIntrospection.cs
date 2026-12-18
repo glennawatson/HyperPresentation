@@ -64,6 +64,14 @@ public static class AtSpiIntrospection
             Method("ScrollTo", "u", "b"),
             Method("ScrollToPoint", "uii", "b"),
         ],
+        [AtSpiNames.ValueInterface] =
+        [
+            Property("MinimumValue", "d"),
+            Property("MaximumValue", "d"),
+            Property("MinimumIncrement", "d"),
+            Property("CurrentValue", "d"),
+            Property("Text", "s"),
+        ],
         [AtSpiNames.ActionInterface] =
         [
             Property("NActions", "i"),
@@ -85,8 +93,8 @@ public static class AtSpiIntrospection
             Method("GetTextAfterOffset", "iu", Stretch),
             Method("GetStringAtOffset", "iu", Stretch),
             Method("GetCharacterAtOffset", "i", "i"),
-            Method("GetCharacterExtents", "iu", Box),
-            Method("GetRangeExtents", "iiu", Box),
+            Method("GetCharacterExtents", "iu", "iiii"),
+            Method("GetRangeExtents", "iiu", "iiii"),
             Method("GetOffsetAtPoint", "iiu", "i"),
             Method("GetNSelections", string.Empty, "i"),
             Method("GetSelection", "i", "ii"),

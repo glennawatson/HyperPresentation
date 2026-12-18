@@ -1,0 +1,6 @@
+{
+  "name": "HyperPresentation LinuxTests",
+  "id": "org.hyperpresentation.LinuxTests",
+  "version": "1.0.0",
+  "icon": "../HyperPresentation.Icons.Tests/Resources/loading-picture.svg"
+}

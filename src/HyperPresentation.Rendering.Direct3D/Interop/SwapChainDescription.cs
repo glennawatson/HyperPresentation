@@ -22,6 +22,7 @@ namespace HyperPresentation.Rendering.Direct3D.Interop;
 /// <param name="Windowed">Nonzero for a windowed swap chain.</param>
 /// <param name="SwapEffect">How buffers are swapped.</param>
 /// <param name="Flags">The swap chain flags.</param>
+/// <remarks>Internal: it mirrors a native operating system structure, so its layout is fixed by the platform.</remarks>
 [StructLayout(LayoutKind.Sequential)]
 internal readonly record struct SwapChainDescription(
     uint Width,

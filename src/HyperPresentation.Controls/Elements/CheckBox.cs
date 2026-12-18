@@ -3,21 +3,19 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>An option that is on or off.</summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("CheckBox {Name}: {Text} {IsChecked}")]
-public sealed partial class CheckBox
+public sealed partial class CheckBox : IGenerated
 {
     /// <summary>Signals each change the user makes.</summary>
     private readonly Signal<bool> _checkedChanged = new();
 
     /// <summary>Gets or sets the label.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Text
     {
         get;
@@ -25,7 +23,6 @@ public sealed partial class CheckBox
     } = string.Empty;
 
     /// <summary>Gets or sets a value indicating whether the option is on. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(CheckedChanged))]
     public bool IsChecked
     {
         get;
@@ -43,7 +40,7 @@ public sealed partial class CheckBox
     }
 
     /// <summary>Gets the changes the user makes, with the new value. Changes made from code are not signalled, so a binding never echoes.</summary>
-    public IObservable<bool> CheckedChanged => _checkedChanged;
+    public IObservable<bool> IsCheckedChanged => _checkedChanged;
 
     /// <summary>Turns the option over, as the user would, and signals the change.</summary>
     public void Toggle()

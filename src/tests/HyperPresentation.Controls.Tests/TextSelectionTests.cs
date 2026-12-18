@@ -113,7 +113,7 @@ public sealed class TextSelectionTests
         var ui = UiWindow.Attach(window, column, new("Text", 0, 0));
 
         // These tests move by word with Control, as Windows and Linux do; the conventions tests cover Option and Command on macOS.
-        ui.Host.Conventions = Conventions.InputConventions.Windows;
+        ui.Host.Conventions = InputConventions.Windows;
         window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
         ui.Host.Focus(field);
         return ui;

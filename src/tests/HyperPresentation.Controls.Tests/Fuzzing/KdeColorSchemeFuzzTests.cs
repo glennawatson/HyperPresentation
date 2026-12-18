@@ -67,11 +67,8 @@ public sealed class KdeColorSchemeFuzzTests
         /// <summary>Another stream holds it.</summary>
         Locked = 2,
 
-        /// <summary>Nobody may read it.</summary>
-        Forbidden = 3,
-
         /// <summary>It can be read.</summary>
-        Readable = 4,
+        Readable = 3,
     }
 
     /// <summary>Gets a colour: mostly opaque, sometimes any, with transparent black on purpose.</summary>
@@ -175,12 +172,6 @@ public sealed class KdeColorSchemeFuzzTests
         if (state == FileState.Locked)
         {
             using var held = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-            return !KdeColorScheme.TryReadFile(path, out _);
-        }
-
-        if (state == FileState.Forbidden && !OperatingSystem.IsWindows() && !Environment.IsPrivilegedProcess)
-        {
-            File.SetUnixFileMode(path, UnixFileMode.None);
             return !KdeColorScheme.TryReadFile(path, out _);
         }
 

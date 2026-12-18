@@ -35,7 +35,7 @@ public sealed class ElementPickersTests
         using var driver = new ElementDriver(column);
         var host = driver.Host;
         var chosen = new List<uint>();
-        using var watch = picker.ColorChanged.SubscribeSafe(chosen.Add);
+        using var watch = picker.SelectedColorChanged.SubscribeSafe(chosen.Add);
         var first = SwatchPainter.Bounds(host.Look, picker.Bounds, 0, picker.Columns);
 
         _ = ElementColors.Key(picker, Key.End);

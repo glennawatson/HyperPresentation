@@ -90,6 +90,13 @@ public static class ElementTilePainter
 
         var caption = new LayoutRect(cell.X + inset, square.Bottom, Math.Max(0, cell.Width - inset - inset), metrics.RowHeight);
         Labels.Centered(pass, look, caption, tile.Caption, ink, look.Body);
+        if (!tiles.IsMultiSelect)
+        {
+            return;
+        }
+
+        var mark = tiles.IsChecked(index) ? ControlState.Checked : ControlState.None;
+        CheckPainter.CheckBox(pass, look, ElementRows.CheckBoxBounds(look, cell), string.Empty, tiles.IsEnabled ? mark : mark | ControlState.Disabled);
     }
 
     /// <summary>Gets a picture's surface, making it when the picture is new to the view or the backend changed.</summary>

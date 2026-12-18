@@ -300,7 +300,7 @@ public sealed class ImagePixelsFuzzTests
     {
         var encoded = new ArrayBufferWriter<byte>();
         ImageEncoders.Encode(ImageFileFormat.Png, image.Rgba, new(image.Width, image.Height), encoded, CancellationToken.None);
-        var bytes = encoded.WrittenSpan[..Math.Min(cut, encoded.WrittenCount)].ToArray();
+        byte[] bytes = [.. encoded.WrittenSpan[..Math.Min(cut, encoded.WrittenCount)]];
         foreach (var (place, value) in flips)
         {
             if (place < bytes.Length)

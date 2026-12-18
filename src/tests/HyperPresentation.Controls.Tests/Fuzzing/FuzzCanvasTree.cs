@@ -46,7 +46,7 @@ internal sealed class FuzzCanvasTree(int[] parents) : IAccessibleTree
         }
 
         var parent = id == 0 ? -1 : parents[id - 1] % id;
-        var children = Enumerable.Range(id + 1, parents.Length - id).Where(child => parents[child - 1] % child == id).ToArray();
+        int[] children = [.. Enumerable.Range(id + 1, parents.Length - id).Where(child => parents[child - 1] % child == id)];
         return new(
             id,
             parent,

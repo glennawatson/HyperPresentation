@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 
 namespace HyperPresentation.Controls.Binding;
@@ -20,7 +21,7 @@ public sealed class PropertyObservable<TSource, TValue> : IObservable<TValue>
     /// <param name="source">The object.</param>
     /// <param name="propertyName">The property's name.</param>
     /// <param name="read">Reads the property.</param>
-    public PropertyObservable(TSource source, string propertyName, Func<TSource, TValue> read)
+    public PropertyObservable(TSource source, [StringLength(int.MaxValue, MinimumLength = 1)] string propertyName, Func<TSource, TValue> read)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrEmpty(propertyName);

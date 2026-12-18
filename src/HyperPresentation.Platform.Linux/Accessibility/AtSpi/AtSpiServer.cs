@@ -101,6 +101,33 @@ public sealed class AtSpiServer : IDisposable
             .TakeWhile(static accepted => !accepted)
             .SubscribeSafe(static _ => { }, error => LogMessages.Failed(logger, error, "Attaching to the AT-SPI registry"));
 
+    /// <summary>Makes an attempt to attach to the registry, then a wait, for as long as the sequence is read.</summary>
+    /// <param name="bus">The connection to the accessibility bus.</param>
+    /// <param name="logger">The logger a refused attempt is reported to.</param>
+    /// <returns>Signals giving whether the registry accepted the application; the waits give <see langword="false"/>.</returns>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    public static IEnumerable<IObservable<bool>> Attempts(DBusConnection bus, ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(bus);
+        ArgumentNullException.ThrowIfNull(logger);
+        return AttemptsForever(bus, null, logger);
+    }
+
+    /// <summary>
+    /// Makes an attempt to attach to the registry, then a wait, for as long as the sequence is read, and keeps the desktop the
+    /// registry names as the application's parent.
+    /// </summary>
+    /// <param name="bus">The connection to the accessibility bus.</param>
+    /// <param name="session">The server's state, which takes the desktop.</param>
+    /// <returns>Signals giving whether the registry accepted the application; the waits give <see langword="false"/>.</returns>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    public static IEnumerable<IObservable<bool>> AttemptsFor(DBusConnection bus, AtSpiSession session)
+    {
+        ArgumentNullException.ThrowIfNull(bus);
+        ArgumentNullException.ThrowIfNull(session);
+        return AttemptsForever(bus, session, session.Logger);
+    }
+
     /// <inheritdoc/>
     public void Dispose()
     {
@@ -114,15 +141,16 @@ public sealed class AtSpiServer : IDisposable
         _bus.Dispose();
     }
 
-    /// <summary>Makes an attempt to attach to the registry, then a wait, for as long as the sequence is read.</summary>
+    /// <summary>Makes an attempt, then a wait, for as long as the sequence is read.</summary>
     /// <param name="bus">The connection to the accessibility bus.</param>
+    /// <param name="session">The server's state, which takes the desktop, or <see langword="null"/> to drop it.</param>
     /// <param name="logger">The logger a refused attempt is reported to.</param>
-    /// <returns>Signals giving whether the registry accepted the application; the waits give <see langword="false"/>.</returns>
-    internal static IEnumerable<IObservable<bool>> Attempts(DBusConnection bus, ILogger logger)
+    /// <returns>The attempts and the waits between them.</returns>
+    private static IEnumerable<IObservable<bool>> AttemptsForever(DBusConnection bus, AtSpiSession? session, ILogger logger)
     {
         while (true)
         {
-            yield return TryEmbed(bus, logger);
+            yield return TryEmbed(bus, session, logger);
             yield return Signal.Timer(EmbedRetryPeriod, TaskPoolSequencer.Default).Select(static _ => false);
         }
     }
@@ -216,26 +244,40 @@ public sealed class AtSpiServer : IDisposable
         var server = new AtSpiServer(bus, session);
 
         // Disposing the server ends the attempts.
-        server._embedding.Add(Attach(Attempts(bus, logger), logger));
+        server._embedding.Add(Attach(AttemptsFor(bus, session), logger));
         return server;
     }
 
     /// <summary>Makes one attempt to attach to the registry, which is what makes screen readers see the application.</summary>
     /// <param name="bus">The connection to the accessibility bus.</param>
+    /// <param name="session">The server's state, which takes the desktop, or <see langword="null"/> to drop it.</param>
     /// <param name="logger">The logger a refused attempt is reported to.</param>
     /// <returns>A cold signal giving once whether the registry accepted the application.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<bool> TryEmbed(DBusConnection bus, ILogger logger) =>
+    private static IObservable<bool> TryEmbed(DBusConnection bus, AtSpiSession? session, ILogger logger) =>
         CarryOnRefused(
             Signal.FromAsync(async token =>
             {
                 // Unsubscribing, as the timeout does, cancels the token, which forgets the call so a late answer is dropped.
                 ArgumentNullException.ThrowIfNull(bus.UniqueName);
                 using var reply = await bus.CallAsync(EmbedCall(bus.UniqueName), token).ConfigureAwait(false);
+                session?.SitOn(ReadDesktop(reply));
                 return true;
             })
             .Timeout(EmbedTimeout),
             logger);
+
+    /// <summary>Reads the desktop object the registry answers an attach with.</summary>
+    /// <param name="reply">The registry's answer.</param>
+    /// <returns>The desktop, or <see langword="null"/> when the answer names none.</returns>
+    private static AtSpiReference? ReadDesktop(DBusMessage reply)
+    {
+        var reader = reply.GetBodyReader();
+        reader.AlignStruct();
+        var name = reader.ReadString();
+        var path = reader.ReadObjectPath();
+        return name.Length > 0 ? new(name, path) : null;
+    }
 
     /// <summary>Records that the registry did not accept the application yet.</summary>
     /// <param name="exception">The failure.</param>

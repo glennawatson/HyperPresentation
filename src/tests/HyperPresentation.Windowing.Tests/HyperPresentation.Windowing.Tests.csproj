@@ -6,15 +6,16 @@
   <ItemGroup>
     <PackageReference Include="CsCheck" />
     <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
+    <Compile Include="..\Shared\FieldValues.cs" Link="Shared\FieldValues.cs" />
+    <Compile Include="..\Shared\LibCEnvironment.cs" Link="Shared\LibCEnvironment.cs" />
+    <Compile Include="..\Shared\DesktopSessionVariable.cs" Link="Shared\DesktopSessionVariable.cs" />
+    <Compile Include="..\Shared\DesktopSessionChange.cs" Link="Shared\DesktopSessionChange.cs" />
+    <Compile Include="..\Shared\DesktopSessionGuard.cs" Link="Shared\DesktopSessionGuard.cs" />
+    <Compile Include="..\Shared\NoDesktopSessionExecutor.cs" Link="Shared\NoDesktopSessionExecutor.cs" />
     <Compile Include="..\Shared\LoggedEntry.cs" Link="Shared\LoggedEntry.cs" />
     <Compile Include="..\Shared\RecordingLogger.cs" Link="Shared\RecordingLogger.cs" />
     <Compile Include="..\Shared\Refusals.cs" Link="Shared\Refusals.cs" />
     <Compile Include="..\Shared\FuzzValues.cs" Link="Shared\FuzzValues.cs" />
-    <Compile Include="..\Shared\FuzzCall.cs" Link="Shared\FuzzCall.cs" />
-    <Compile Include="..\Shared\FuzzCalls.cs" Link="Shared\FuzzCalls.cs" />
-    <Compile Include="..\Shared\ImagePathValues.cs" Link="Shared\ImagePathValues.cs" />
-    <Compile Include="..\Shared\Fuzz*Attribute.cs" Link="Shared\%(Filename)%(Extension)" />
-    <Compile Include="..\Shared\NativeApiLedgerAttribute.cs" Link="Shared\NativeApiLedgerAttribute.cs" />
     <Compile Include="..\Shared\RecordingAccessibilityBridge.cs" Link="Shared\RecordingAccessibilityBridge.cs" />
     <Compile Include="..\Shared\GpuBackendChecks.cs" Link="Shared\GpuBackendChecks.cs" />
     <Compile Include="..\Shared\GpuBackendUnderTest.cs" Link="Shared\GpuBackendUnderTest.cs" />
@@ -24,14 +25,18 @@
     <Compile Include="..\Shared\FakeAccessibleTree.cs" Link="Shared\FakeAccessibleTree.cs" />
     <Compile Include="..\Shared\AccessibleHits.cs" Link="Shared\AccessibleHits.cs" />
     <Compile Include="..\Shared\Disposal.cs" Link="Shared\Disposal.cs" />
+
+    <Compile Include="..\Shared\RefusedStep.cs" Link="Shared\RefusedStep.cs" />
+    <Compile Include="..\Shared\FrameBytes.cs" Link="Shared\FrameBytes.cs" />
+    <Compile Include="..\Shared\NativeMethods.cs" Link="Shared\NativeMethods.cs" />
+    <Compile Include="..\Shared\RecordingDisposable.cs" Link="Shared\RecordingDisposable.cs" />
+    <Compile Include="..\Shared\Accessibility\FakeAccessibleTree.cs" Link="Shared\Accessibility\FakeAccessibleTree.cs" />
+    <Compile Include="..\Shared\Accessibility\ScriptedAccessibleTree.cs" Link="Shared\Accessibility\ScriptedAccessibleTree.cs" />
+
     <ProjectReference Include="..\..\HyperPresentation.App\HyperPresentation.App.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
     <ProjectReference Include="..\..\HyperPresentation.Rendering.Vulkan\HyperPresentation.Rendering.Vulkan.csproj" />
-    <ProjectReference Include="..\..\HyperPresentation.Rendering.Direct3D\HyperPresentation.Rendering.Direct3D.csproj" />
-    <ProjectReference Include="..\..\HyperPresentation.Rendering.Direct3D12\HyperPresentation.Rendering.Direct3D12.csproj" />
-    <ProjectReference Include="..\..\HyperPresentation.Platform.Linux\HyperPresentation.Platform.Linux.csproj" />
-    <ProjectReference Include="..\..\HyperPresentation.Platform.Windows\HyperPresentation.Platform.Windows.csproj" />
-    <ProjectReference Include="..\HyperPresentation.Testing.Generator\HyperPresentation.Testing.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+
   </ItemGroup>
 </Project>

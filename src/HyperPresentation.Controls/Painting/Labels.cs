@@ -41,6 +41,25 @@ public static class Labels
         look.Text.Draw(pass, text, Math.Round(bounds.X + ((bounds.Width - width) * Ink.Half)), TopOf(look, bounds, style), argb, style);
     }
 
+    /// <summary>Draws text held in a buffer centred in an area, without making a string of it.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The area.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="argb">The colour.</param>
+    /// <param name="style">The style.</param>
+    public static void Centered(IFramePass pass, ControlLook look, in LayoutRect bounds, ReadOnlySpan<char> text, uint argb, in TextStyle style)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        if (text.IsEmpty)
+        {
+            return;
+        }
+
+        var width = look.Text.Measure(text, style);
+        look.Text.Draw(pass, text, Math.Round(bounds.X + ((bounds.Width - width) * Ink.Half)), TopOf(look, bounds, style), argb, style);
+    }
+
     /// <summary>Draws text from the start of an area, centred down it.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>

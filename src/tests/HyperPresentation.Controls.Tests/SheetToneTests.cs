@@ -58,7 +58,7 @@ public sealed class SheetToneTests
     public async Task None_IsIdentityAndLeavesPixelsAlone()
     {
         var pixels = MixedPixels(MostPixels);
-        var before = pixels.ToArray();
+        byte[] before = [.. pixels];
         SheetTone.None.Apply(pixels);
         var strided = Strided(SheetTone.None, out var untouched);
 
@@ -120,14 +120,14 @@ public sealed class SheetToneTests
             var expected = new byte[source.Length];
             for (var at = 0; at < source.Length; at += PixelBytes)
             {
-                var one = source.AsSpan(at, PixelBytes).ToArray();
+                byte[] one = [.. source.AsSpan(at, PixelBytes)];
                 tone.Apply(one);
                 one.CopyTo(expected, at);
             }
 
             for (var count = 1; count <= MostPixels; count++)
             {
-                var bulk = source.AsSpan(0, count * PixelBytes).ToArray();
+                byte[] bulk = [.. source.AsSpan(0, count * PixelBytes)];
                 tone.Apply(bulk);
                 if (!bulk.AsSpan().SequenceEqual(expected.AsSpan(0, count * PixelBytes)))
                 {
@@ -159,7 +159,7 @@ public sealed class SheetToneTests
         var white = new byte[MostPixels * PixelBytes];
         Array.Fill(white, Full);
         var mixed = MixedPixels(MostPixels);
-        var leading = mixed.ToArray();
+        byte[] leading = [.. mixed];
         Array.Fill(leading, Full, 0, LeadingWhite * PixelBytes);
         return [white, mixed, leading];
     }

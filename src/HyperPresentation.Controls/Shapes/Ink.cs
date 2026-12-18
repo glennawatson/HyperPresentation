@@ -5,8 +5,8 @@
 namespace HyperPresentation.Controls.Shapes;
 
 /// <summary>Measures shared by the code that places shapes.</summary>
-internal static class Ink
+public static class Ink
 {
     /// <summary>Half, for centring a shape in the space around it.</summary>
-    internal const double Half = 0.5;
+    public static readonly double Half = 0.5;
 }

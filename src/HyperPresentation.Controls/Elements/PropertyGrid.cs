@@ -14,9 +14,8 @@ namespace HyperPresentation.Controls.Elements;
 /// <see cref="Properties"/>; each editor keeps its own keyboard and is read with the property's name. Edits come out as
 /// <see cref="Edited"/>; the grid does not change <see cref="Properties"/> itself.
 /// </summary>
-[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("PropertyGrid {Name}: {Properties.Count} properties")]
-public sealed partial class PropertyGrid : IPanel
+public sealed partial class PropertyGrid : IGenerated, IComposedControl
 {
     /// <summary>Signals each edit the user makes.</summary>
     private readonly Signal<PropertyEdit> _edited = new();

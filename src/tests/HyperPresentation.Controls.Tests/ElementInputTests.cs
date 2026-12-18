@@ -86,7 +86,7 @@ public sealed class ElementInputTests
         column.Add(check);
         using var host = Host(frame, column);
         var changes = new List<bool>();
-        using var subscription = check.CheckedChanged.SubscribeSafe(changes.Add);
+        using var subscription = check.IsCheckedChanged.SubscribeSafe(changes.Add);
 
         check.IsChecked = true;
         host.Focus(check);
@@ -176,7 +176,7 @@ public sealed class ElementInputTests
         column.Add(combo);
         using var host = Host(frame, column);
         var chosen = new List<int>();
-        using var subscription = combo.SelectionChanged.SubscribeSafe(chosen.Add);
+        using var subscription = combo.SelectedIndexChanged.SubscribeSafe(chosen.Add);
 
         Click(host, combo.Bounds);
         var open = host.OpenList;

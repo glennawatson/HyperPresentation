@@ -2,9 +2,12 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.Versioning;
+
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The directions UI Automation moves through the tree of elements.</summary>
+[SupportedOSPlatform("windows")]
 public enum NavigateDirection
 {
     /// <summary>To the parent.</summary>

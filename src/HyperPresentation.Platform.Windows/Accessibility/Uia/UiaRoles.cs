@@ -3,11 +3,13 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using System.Runtime.Versioning;
 using HyperPresentation.Core.Accessibility;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>Maps the app's roles and landmark kinds to what UI Automation calls them.</summary>
+[SupportedOSPlatform("windows")]
 public static class UiaRoles
 {
     /// <summary>The landmark number of a landmark with no standard kind.</summary>

@@ -4,12 +4,14 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Windows.Accessibility;
 using HyperPresentation.Platform.Windows.Shell;
 using HyperPresentation.Rendering.Cpu;
+using HyperPresentation.Windowing;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
@@ -20,10 +22,13 @@ namespace HyperPresentation.Platform.Windows.Win32;
 /// <summary>A native Win32 window that draws the app's canvas through a render backend and reports its input as <see cref="WindowEvent"/> values.</summary>
 [SupportedOSPlatform("windows")]
 [DebuggerDisplay("Win32Window: {ClientSize}")]
-public sealed unsafe class Win32Window : IPlatformWindow
+public sealed class Win32Window : IPlatformWindow
 {
     /// <summary>The window class name.</summary>
     private const string ClassName = "HyperPresentationWindow";
+
+    /// <summary>The registered clipboard format name of a PNG picture.</summary>
+    private const string PngFormat = "PNG";
 
     /// <summary>The command that shows a minimised window as it was.</summary>
     private const int RestoreCommand = 9;
@@ -46,8 +51,17 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <summary>The slot of the user data in the window, GWLP_USERDATA.</summary>
     private const int UserDataSlot = -21;
 
+    /// <summary>The WM_SIZE message, which follows a window being minimized or restored.</summary>
+    private const uint SizeMessage = 0x0005;
+
     /// <summary>The WM_NCCREATE message, which carries the creation parameter.</summary>
     private const uint NonClientCreate = 0x0081;
+
+    /// <summary>The WM_ACTIVATE message, which says the window became the active one or stopped being it.</summary>
+    private const uint ActivateMessage = 0x0006;
+
+    /// <summary>The mask of the low word of a message parameter, which holds the activation state (WA_INACTIVE is 0).</summary>
+    private const nuint LowWordMask = 0xFFFF;
 
     /// <summary>The WM_GETOBJECT message, which assistive technologies use to ask for the window's accessible object.</summary>
     private const uint GetObjectMessage = 0x003D;
@@ -60,6 +74,12 @@ public sealed unsafe class Win32Window : IPlatformWindow
 
     /// <summary>The size of a WNDCLASSEXW in bytes on 64-bit Windows.</summary>
     private const int WindowClassSize = 80;
+
+    /// <summary>The offset of the large icon in a WNDCLASSEXW.</summary>
+    private const int IconOffset = 32;
+
+    /// <summary>The offset of the small icon in a WNDCLASSEXW.</summary>
+    private const int SmallIconOffset = 72;
 
     /// <summary>The size of a MSG in bytes on 64-bit Windows.</summary>
     private const int MessageSize = 48;
@@ -75,6 +95,12 @@ public sealed unsafe class Win32Window : IPlatformWindow
 
     /// <summary>The QS_ALLINPUT wake mask.</summary>
     private const uint AllInput = 0x04FF;
+
+    /// <summary>
+    /// MWMO_INPUTAVAILABLE: the wait also ends for input that is already in the queue. Without it, input that a PeekMessage already
+    /// saw does not wake the wait.
+    /// </summary>
+    private const uint InputAvailable = 0x0004;
 
     /// <summary>The WM_DPICHANGED message.</summary>
     private const uint DpiChanged = 0x02E0;
@@ -94,6 +120,15 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <summary>The index of the bottom edge in a RECT.</summary>
     private const int BottomIndex = 3;
 
+    /// <summary>The numbers in a rectangle.</summary>
+    private const int RectangleValues = 4;
+
+    /// <summary>What the settings ask the window to draw with.</summary>
+    private readonly RenderBackendPreference _preference;
+
+    /// <summary>Makes the backend that replaces a lost one.</summary>
+    private readonly BackendRecovery _recovery = new();
+
     /// <summary>The window handle.</summary>
     private readonly long _window;
 
@@ -103,14 +138,20 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <summary>Carries the files dropped on the window, on the thread that pumps it.</summary>
     private readonly Signal<string[]> _drops = new();
 
-    /// <summary>The render backend, made once the window exists. It is still <see langword="null"/> while Windows sends the messages of window creation.</summary>
-    private readonly IRenderBackend? _backend;
+    /// <summary>Carries the files dropped on the window with the place they were dropped, on the thread that pumps it.</summary>
+    private readonly Signal<DroppedFiles> _droppedFiles = new();
 
-    /// <summary>What the settings ask the window to draw with.</summary>
-    private readonly RenderBackendPreference _preference;
+    /// <summary>Follows the input method's messages.</summary>
+    private readonly Win32InputMethod _inputMethod;
+
+    /// <summary>The render backend, made once the window exists. It is still <see langword="null"/> while Windows sends the messages of window creation.</summary>
+    private IRenderBackend? _backend;
 
     /// <summary>The GCHandle that lets the window procedure find this instance.</summary>
     private GCHandle _self;
+
+    /// <summary>Tells the system's news, made when first asked for.</summary>
+    private SystemNotices? _system;
 
     /// <summary>The cursor shown over the client area.</summary>
     private long _cursor;
@@ -130,17 +171,33 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <summary>Whether Windows has a leave notification armed for this window.</summary>
     private bool _trackingLeave;
 
+    /// <summary>The states the window was last reported to be in.</summary>
+    private WindowStates _states;
+
+    /// <summary>Whether Windows last said the window is the active one.</summary>
+    private bool _active;
+
     /// <summary>Whether a close was asked for while nothing followed the events, so it is still to be reported.</summary>
     private bool _closeKept;
+
+    /// <summary>
+    /// The first exception the window procedure caught, kept to be thrown from <see cref="PumpEvents"/>: an exception cannot leave the
+    /// window procedure, because Windows' native frames are on the stack below it.
+    /// </summary>
+    private ExceptionDispatchInfo? _failure;
 
     /// <summary>Initializes a new instance of the <see cref="Win32Window"/> class.</summary>
     /// <param name="preference">What the settings ask for.</param>
     /// <param name="accessibility">The bridge that publishes this window to UI Automation.</param>
-    /// <exception cref="PlatformNotSupportedException">The window could not be created.</exception>
+    /// <exception cref="PlatformNotSupportedException">The process is not a 64 bit process, or the window could not be created.</exception>
     public Win32Window(RenderBackendPreference preference, IAccessibilityBridge accessibility)
     {
         ArgumentNullException.ThrowIfNull(accessibility);
+
+        // The window class and message buffers below have the sizes of the 64 bit structures.
+        SixtyFourBitProcess.Require();
         _preference = preference;
+        _inputMethod = Win32InputMethod.ForWindows(_events);
         Accessibility = accessibility;
         _self = GCHandle.Alloc(this);
         _cursor = NativeMethods.LoadCursor(0, Win32Cursors.Arrow);
@@ -192,7 +249,16 @@ public sealed unsafe class Win32Window : IPlatformWindow
     public bool IsMaximized => NativeMethods.IsZoomed((nint)_window) != 0;
 
     /// <inheritdoc/>
+    public bool IsFullScreen => _windowed is not null;
+
+    /// <inheritdoc/>
+    public bool IsActive => _active;
+
+    /// <inheritdoc/>
     public long NativeHandle => _window;
+
+    /// <inheritdoc/>
+    public ISystemMonitor SystemMonitor => _system ??= new(Win32Preferences.Read());
 
     /// <inheritdoc/>
     public ScreenPoint ScreenOrigin
@@ -200,10 +266,13 @@ public sealed unsafe class Win32Window : IPlatformWindow
         get
         {
             // The point starts as the corner of the client area, and Windows turns it into screen pixels in place.
-            int* point = stackalloc int[PointSize];
+            Span<int> point = stackalloc int[PointSize];
             return Volatile.Read(ref _disposed) == 0 && NativeMethods.ClientToScreen((nint)_window, point) != 0 ? new(point[0], point[1]) : default;
         }
     }
+
+    /// <inheritdoc/>
+    public PlatformTraits Traits { get; } = new(InputConventions.Windows, RenderBackendKind.Direct3D12);
 
     /// <inheritdoc/>
     public IRenderBackend Backend => Opened(_backend);
@@ -216,6 +285,12 @@ public sealed unsafe class Win32Window : IPlatformWindow
 
     /// <inheritdoc/>
     public IObservable<string[]> FileDrops => _drops;
+
+    /// <inheritdoc/>
+    public IObservable<DroppedFiles> Drops => _droppedFiles;
+
+    /// <inheritdoc/>
+    public IObservable<TextComposition> Compositions => _inputMethod.Compositions;
 
     /// <summary>Gets the native window handle (HWND), for code that talks to the shell or UI Automation about this window.</summary>
     public long WindowHandle => _window;
@@ -348,12 +423,73 @@ public sealed unsafe class Win32Window : IPlatformWindow
     public string? GetClipboardText() => Win32Clipboard.GetText((nint)_window);
 
     /// <inheritdoc/>
+    public bool SetClipboardFiles(string[] paths)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        return paths.Length > 0 && Win32Clipboard.SetData((nint)_window, [new(Win32DropFiles.Format, Win32DropFiles.Build(paths))]);
+    }
+
+    /// <inheritdoc/>
+    public string[]? GetClipboardFiles()
+    {
+        if (Win32Clipboard.GetData((nint)_window, Win32DropFiles.Format) is not { } data)
+        {
+            return null;
+        }
+
+        var paths = Win32DropFiles.Read(data);
+        return paths.Length == 0 ? null : paths;
+    }
+
+    /// <inheritdoc/>
+    public bool SetClipboardImage(ClipboardImage image, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        var png = ClipboardPictures.ToPng(image, cancellationToken);
+        return Win32Clipboard.SetData(
+            (nint)_window,
+            [new(Win32Clipboard.Registered(PngFormat), png), new(Win32Dib.Format, Win32Dib.FromImage(image))]);
+    }
+
+    /// <inheritdoc/>
+    public ClipboardImage? GetClipboardImage(CancellationToken cancellationToken)
+    {
+        if (Win32Clipboard.GetData((nint)_window, Win32Clipboard.Registered(PngFormat)) is { } png)
+        {
+            return ClipboardPictures.FromEncoded(png, cancellationToken);
+        }
+
+        return Win32Clipboard.GetData((nint)_window, Win32Dib.Format) is { } dib && Win32Dib.ToBmp(dib) is { } file
+            ? ClipboardPictures.FromEncoded(file, cancellationToken)
+            : null;
+    }
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool StartFileDrag(string[] paths) => Win32FileDrag.Start(paths);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void SetTextInputArea(in TextInputArea area) => Win32InputMethod.SetArea((nint)_window, in area);
+
+    /// <inheritdoc/>
+    public void StartTextInput(in TextInputState state)
+    {
+        _inputMethod.Surround(state);
+        SetTextInputArea(state.Caret);
+    }
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void StopTextInput() => _inputMethod.Surround(default);
+
+    /// <inheritdoc/>
     public void RequestFrame()
     {
         if (Volatile.Read(ref _disposed) == 0)
         {
             // Windows answers with one paint message however many requests arrive before it, which is the frame.
-            _ = NativeMethods.InvalidateRect((nint)_window, null, 0);
+            _ = NativeMethods.InvalidateRect((nint)_window, 0, 0);
         }
     }
 
@@ -377,6 +513,10 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <inheritdoc/>
     public void PumpEvents(int timeoutMilliseconds)
     {
+        // A failure of a message that was sent to the window outside the pump is thrown on the pump's thread, where the app can see it.
+        ThrowKeptFailure();
+        ReplaceLostBackend();
+
         // A close that arrived before anything could follow the window is reported now.
         if (_closeKept && _events.HasObservers)
         {
@@ -388,14 +528,17 @@ public sealed unsafe class Win32Window : IPlatformWindow
         // A negative time waits without limit, which is what the same bits mean to Windows.
         if (timeoutMilliseconds != 0)
         {
-            _ = NativeMethods.WaitForMessage(0, null, (uint)timeoutMilliseconds, AllInput, 0);
+            _ = NativeMethods.WaitForMessage(0, 0, (uint)timeoutMilliseconds, AllInput, InputAvailable);
         }
 
-        byte* message = stackalloc byte[MessageSize];
+        Span<byte> message = stackalloc byte[MessageSize];
         while (NativeMethods.PeekMessage(message, 0, 0, 0, RemoveMessage) != 0)
         {
             _ = NativeMethods.TranslateMessage(message);
             _ = NativeMethods.DispatchMessage(message);
+
+            // The rest of the queue stays for the next pump, so the app is not run again before it has seen the failure.
+            ThrowKeptFailure();
         }
     }
 
@@ -409,11 +552,34 @@ public sealed unsafe class Win32Window : IPlatformWindow
 
         Release(_backend);
         Accessibility.Dispose();
+        _system?.Dispose();
         _events.Dispose();
         _drops.Dispose();
+        _droppedFiles.Dispose();
+        _inputMethod.Dispose();
         _ = NativeMethods.SetWindowLongPtr((nint)_window, UserDataSlot, 0);
         _ = NativeMethods.DestroyWindow((nint)_window);
         _self.Free();
+    }
+
+    /// <summary>Copies a finished frame to the window. A frame that does not hold its rows, or whose rows are not whole pixels apart, is not shown.</summary>
+    /// <param name="pixels">The premultiplied BGRA frame.</param>
+    /// <param name="size">The frame size.</param>
+    /// <param name="stride">The bytes from the start of one line to the start of the next.</param>
+    public void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride)
+    {
+        if (Volatile.Read(ref _disposed) != 0 || size.IsEmpty || !Win32Cursors.HoldsFrame(pixels.Length, size, stride))
+        {
+            return;
+        }
+
+        // The rows are stride bytes apart, so the bitmap is as wide as a row and only the first size.Width pixels of each row are copied.
+        Span<byte> info = stackalloc byte[BitmapHeaderSize];
+        Win32Cursors.WriteBitmapHeader(info, size, stride);
+        var deviceContext = NativeMethods.GetDeviceContext((nint)_window);
+        _ = NativeMethods.SetDIBitsToDevice(deviceContext, 0, 0, (uint)size.Width, (uint)size.Height, 0, 0, 0, (uint)size.Height, pixels, info, 0);
+
+        _ = NativeMethods.ReleaseDeviceContext((nint)_window, deviceContext);
     }
 
     /// <summary>The window procedure shared by every window of the class.</summary>
@@ -422,33 +588,72 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <param name="primary">The first parameter.</param>
     /// <param name="secondary">The second parameter.</param>
     /// <returns>The result for the message.</returns>
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
-    private static nint WindowProcedure(nint window, uint message, nuint primary, nint secondary)
+    /// <remarks>Internal so the native layer in <see cref="Win32WindowCallbacks"/>, which Windows calls with the raw message, can reach it.</remarks>
+    internal static nint WindowProcedure(nint window, uint message, nuint primary, nint secondary)
     {
-        if (message == NonClientCreate)
+        // Only the creation of the window carries its owner. Any program may send this message again with an address of its own.
+        if (message == NonClientCreate && NativeMethods.GetWindowLongPtr(window, UserDataSlot) == 0)
         {
-            _ = NativeMethods.SetWindowLongPtr(window, UserDataSlot, *(nint*)secondary);
+            _ = NativeMethods.SetWindowLongPtr(window, UserDataSlot, Marshal.ReadIntPtr(secondary));
         }
 
         var target = NativeMethods.GetWindowLongPtr(window, UserDataSlot);
         return target == 0
             ? NativeMethods.DefWindowProc(window, message, primary, secondary)
-            : GCHandle<Win32Window>.FromIntPtr(target).Target.Handle(window, message, primary, secondary);
+            : GCHandle<Win32Window>.FromIntPtr(target).Target.Dispatch(window, message, primary, secondary);
     }
+
+    /// <summary>
+    /// Handles a message for this window without letting an exception out. The app's code runs below Windows' native frames, which an
+    /// exception cannot cross, so a failure is kept for <see cref="PumpEvents"/> to throw and Windows' own handling answers the message.
+    /// </summary>
+    /// <param name="window">The window.</param>
+    /// <param name="message">The message.</param>
+    /// <param name="primary">The first parameter.</param>
+    /// <param name="secondary">The second parameter.</param>
+    /// <returns>The result.</returns>
+    /// <remarks>Internal: only the native window procedure calls it, and exposing it would let callers feed forged native messages.</remarks>
+    internal nint Dispatch(nint window, uint message, nuint primary, nint secondary)
+    {
+        try
+        {
+            return Handle(window, message, primary, secondary);
+        }
+        catch (Exception ex)
+        {
+            // Only the first failure is kept: the ones after it are most likely its consequences.
+            _ = Interlocked.CompareExchange(ref _failure, ExceptionDispatchInfo.Capture(ex), null);
+            return NativeMethods.DefWindowProc(window, message, primary, secondary);
+        }
+    }
+
+    /// <summary>Throws the failure the window procedure kept, once, with its original stack trace.</summary>
+    /// <remarks>Internal: it is the other half of <c>Dispatch</c>, which is internal, and <see cref="PumpEvents"/> calls it.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void ThrowKeptFailure() => Interlocked.Exchange(ref _failure, null)?.Throw();
 
     /// <summary>Registers the window class. A class that already exists from an earlier window is reused.</summary>
     /// <param name="instance">The module handle.</param>
     private static void RegisterClass(nint instance)
     {
-        byte* windowClass = stackalloc byte[WindowClassSize];
-        new Span<byte>(windowClass, WindowClassSize).Clear();
-        fixed (char* name = ClassName)
+        Span<byte> windowClass = stackalloc byte[WindowClassSize];
+        windowClass.Clear();
+
+        // Windows copies the class name when it registers the class, so the native copy of it lives only for the call.
+        var name = Marshal.StringToCoTaskMemUni(ClassName);
+        try
         {
-            *(uint*)windowClass = WindowClassSize;
-            *(delegate* unmanaged[Stdcall]<nint, uint, nuint, nint, nint>*)(windowClass + Win32Cursors.ProcedureOffset) = &WindowProcedure;
-            *(nint*)(windowClass + Win32Cursors.InstanceOffset) = instance;
-            *(char**)(windowClass + Win32Cursors.ClassNameOffset) = name;
+            MemoryMarshal.Write(windowClass, (uint)WindowClassSize);
+            MemoryMarshal.Write(windowClass[Win32Cursors.ProcedureOffset..], Win32WindowCallbacks.ProcedureAddress());
+            MemoryMarshal.Write(windowClass[Win32Cursors.InstanceOffset..], instance);
+            MemoryMarshal.Write(windowClass[Win32Cursors.ClassNameOffset..], name);
+            MemoryMarshal.Write(windowClass[IconOffset..], Win32AppIcon.Load(instance, Win32AppIcon.Large));
+            MemoryMarshal.Write(windowClass[SmallIconOffset..], Win32AppIcon.Load(instance, Win32AppIcon.Small));
             _ = NativeMethods.RegisterClass(windowClass);
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(name);
         }
     }
 
@@ -460,12 +665,15 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <returns>The result.</returns>
     private nint Handle(nint window, uint message, nuint primary, nint secondary)
     {
+        // Windows' own procedure still answers an activation message, because the message reader makes no event of it.
+        FollowActivation(message, primary);
+        FollowSize(message);
         if (message == EraseBackground)
         {
             return 1;
         }
 
-        if (message == GetObjectMessage && Accessibility is IWin32AccessibilityBridge bridge && bridge.TryAnswerGetObject(window, primary, secondary, out var answer))
+        if (TryAnswer(window, message, primary, ref secondary, out var answer))
         {
             return answer;
         }
@@ -478,7 +686,7 @@ public sealed unsafe class Win32Window : IPlatformWindow
 
         if (message == DropFiles)
         {
-            _drops.OnNext(Win32Drops.Read((nint)primary));
+            TakeDrop((nint)primary);
             return 0;
         }
 
@@ -494,11 +702,164 @@ public sealed unsafe class Win32Window : IPlatformWindow
             return NativeMethods.DefWindowProc(window, message, primary, secondary);
         }
 
+        // Any program may send a size message, so a size no window can have is ignored.
+        if (windowEvent.Kind == WindowEventKind.Resized && !Win32WindowSizes.CanDraw(windowEvent.X, windowEvent.Y))
+        {
+            return 0;
+        }
+
         Apply(window, windowEvent);
         Report(windowEvent);
 
         // A close request is for the app to answer, so the window is not destroyed here.
         return 0;
+    }
+
+    /// <summary>Replaces a backend whose graphics device was lost, and asks the app to draw with the new one.</summary>
+    private void ReplaceLostBackend()
+    {
+        if (_backend is not { IsAlive: false } lost || Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        var restart = new Win32BackendRestart(_window, Win32GpuBackends.PreferenceFor(lost.Kind, _preference), this);
+        _backend = _recovery.Replace(
+            lost,
+            restart,
+            static made => Win32GpuBackends.Start(made.Preference, (nint)made.Window),
+            static made => new CpuRenderBackend(made.Owner.Present));
+        _backend.Resize(_size);
+        _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+    }
+
+    /// <summary>Reports the files of a drop.</summary>
+    /// <param name="drop">The handle from the drop message.</param>
+    private void TakeDrop(nint drop)
+    {
+        // Any program may send a drop message with a number that is no handle.
+        if (!Win32Drops.IsDrop(drop))
+        {
+            return;
+        }
+
+        var position = Win32Drops.ReadPosition(drop);
+        var paths = Win32Drops.Read(drop);
+        _drops.OnNext(paths);
+        _droppedFiles.OnNext(new(paths, position));
+    }
+
+    /// <summary>Lets the input method and the accessibility bridge answer the messages that are theirs.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="message">The message.</param>
+    /// <param name="primary">The first parameter.</param>
+    /// <param name="secondary">The second parameter, which the input method may change before the window's own procedure sees it.</param>
+    /// <param name="result">Receives the answer.</param>
+    /// <returns><see langword="true"/> when the message was answered.</returns>
+    private bool TryAnswer(nint window, uint message, nuint primary, ref nint secondary, out nint result)
+    {
+        result = 0;
+        if (_inputMethod.TryHandle(window, message, secondary, out secondary))
+        {
+            return true;
+        }
+
+        // The request carries a pointer, which only this thread\x27s input method can give a good one.
+        if (message == Win32InputMethod.Request && NativeMethods.InSendMessage() == 0 && _inputMethod.TryAnswer(primary, secondary, out result))
+        {
+            return true;
+        }
+
+        return (message == GetObjectMessage && Accessibility is IWin32AccessibilityBridge bridge && bridge.TryAnswerGetObject(window, primary, secondary, out result))
+            || TryFollowSystem(message, primary, out result);
+    }
+
+    /// <summary>Follows a change of activation, and ignores any other message.</summary>
+    /// <param name="message">The message.</param>
+    /// <param name="primary">The first parameter.</param>
+    /// <remarks>Source: WM_ACTIVATE. The low word of wParam is WA_INACTIVE (0), WA_ACTIVE (1) or WA_CLICKACTIVE (2).</remarks>
+    private void FollowActivation(uint message, nuint primary)
+    {
+        if (message != ActivateMessage)
+        {
+            return;
+        }
+
+        _active = (primary & LowWordMask) != 0;
+        ReportStates();
+    }
+
+    /// <summary>Follows the window being minimized or restored, which sends a size no window can draw at.</summary>
+    /// <param name="message">The message.</param>
+    private void FollowSize(uint message)
+    {
+        if (message != SizeMessage)
+        {
+            return;
+        }
+
+        ReportStates();
+    }
+
+    /// <summary>Takes the system's news from a message.</summary>
+    /// <param name="message">The message.</param>
+    /// <param name="primary">The first parameter.</param>
+    /// <param name="reply">Receives the answer of a message that is answered here.</param>
+    /// <returns><see langword="true"/> when the message is answered; other messages go on to their usual handling.</returns>
+    private bool TryFollowSystem(uint message, nuint primary, out nint reply)
+    {
+        reply = 1;
+        switch (Win32SystemMessages.Read(message, primary))
+        {
+            case Win32SystemMessage.Preferences:
+            {
+                _system?.Update(Win32Preferences.Read(_system.Preferences));
+                return false;
+            }
+
+            case Win32SystemMessage.Displays:
+            {
+                _events.OnNext(new(WindowEventKind.DisplaysChanged, 0, 0, 0, 0));
+                return false;
+            }
+
+            case Win32SystemMessage.Suspending:
+            {
+                _ = _system?.Raise(SystemNoticeKind.Suspending, null);
+                return true;
+            }
+
+            case Win32SystemMessage.Resumed:
+            {
+                _ = _system?.Raise(SystemNoticeKind.Resumed, null);
+                return true;
+            }
+
+            case Win32SystemMessage.SessionEnding:
+            {
+                // Answering zero asks Windows not to end the session.
+                reply = _system?.Raise(SystemNoticeKind.SessionEnding, null) is { Cancel: true } ? 0 : 1;
+                return true;
+            }
+
+            default:
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>Reports the window's states when they differ from the ones last reported.</summary>
+    private void ReportStates()
+    {
+        var states = WindowStateEvents.Of(IsMaximized, IsFullScreen, _active, NativeMethods.IsIconic((nint)_window) != 0);
+        if (states == _states)
+        {
+            return;
+        }
+
+        _states = states;
+        _events.OnNext(WindowStateEvents.Changed(states));
     }
 
     /// <summary>Reports a message's event, keeping a request to close that nothing follows yet.</summary>
@@ -508,6 +869,11 @@ public sealed unsafe class Win32Window : IPlatformWindow
         // Windows can send a close while the window is still opening, and a lost one leaves the window open for good.
         _closeKept |= windowEvent.Kind == WindowEventKind.CloseRequested && !_events.HasObservers;
         _events.OnNext(windowEvent);
+        if (windowEvent.Kind == WindowEventKind.Resized)
+        {
+            // Maximising and filling the screen both arrive as a new size.
+            ReportStates();
+        }
     }
 
     /// <summary>Follows a change of display scale: the window moved to a display with another scale, or the user changed the setting.</summary>
@@ -517,11 +883,14 @@ public sealed unsafe class Win32Window : IPlatformWindow
     private void ApplyDpi(nint window, nuint primary, nint secondary)
     {
         _scale = DisplayScale.FromDpi(primary & DpiMask);
-        var suggested = (int*)secondary;
-        if (suggested is not null)
+
+        // Any program may send this message, so the address is read in a way that fails instead of faulting when nothing is there.
+        Span<int> suggested = stackalloc int[RectangleValues];
+        if (NativeMethods.ReadProcessMemory(NativeMethods.CurrentProcess, secondary, MemoryMarshal.AsBytes(suggested), RectangleValues * sizeof(int), out _) != 0)
         {
             // Taking the suggested rectangle keeps the window the same physical size, and its size message resizes the backend.
-            _ = NativeMethods.SetWindowPos(window, 0, suggested[0], suggested[1], suggested[RightIndex] - suggested[0], suggested[BottomIndex] - suggested[1], KeepOrderAndFocus);
+            var (left, top) = (suggested[0], suggested[1]);
+            _ = NativeMethods.SetWindowPos(window, 0, left, top, suggested[RightIndex] - left, suggested[BottomIndex] - top, KeepOrderAndFocus);
         }
 
         // The controls are laid out for the scale, so they are laid out again even when the size in pixels stayed the same.
@@ -548,7 +917,7 @@ public sealed unsafe class Win32Window : IPlatformWindow
         else if (windowEvent.Kind == WindowEventKind.PointerMoved && !_trackingLeave)
         {
             var request = new TrackMouseRequest(window);
-            _trackingLeave = NativeMethods.TrackMouseEvent(&request) != 0;
+            _trackingLeave = NativeMethods.TrackMouseEvent(ref request) != 0;
         }
         else if (windowEvent.Kind == WindowEventKind.PointerLeft)
         {
@@ -560,31 +929,8 @@ public sealed unsafe class Win32Window : IPlatformWindow
     /// <returns>The size.</returns>
     private SurfaceSize ReadClientSize()
     {
-        int* rect = stackalloc int[4];
+        Span<int> rect = stackalloc int[4];
         _ = NativeMethods.GetClientRect((nint)_window, rect);
         return new(rect[2] - rect[0], rect[3] - rect[1]);
-    }
-
-    /// <summary>Copies a finished frame to the window.</summary>
-    /// <param name="pixels">The premultiplied BGRA frame.</param>
-    /// <param name="size">The frame size.</param>
-    /// <param name="stride">The bytes per line.</param>
-    private void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride)
-    {
-        if (Volatile.Read(ref _disposed) != 0 || size.IsEmpty)
-        {
-            return;
-        }
-
-        byte* info = stackalloc byte[BitmapHeaderSize];
-        Win32Cursors.WriteBitmapHeader(info, size);
-        var deviceContext = NativeMethods.GetDeviceContext((nint)_window);
-        fixed (byte* bits = pixels)
-        {
-            _ = NativeMethods.SetDIBitsToDevice(deviceContext, 0, 0, (uint)size.Width, (uint)size.Height, 0, 0, 0, (uint)size.Height, bits, info, 0);
-        }
-
-        _ = NativeMethods.ReleaseDeviceContext((nint)_window, deviceContext);
-        _ = stride;
     }
 }

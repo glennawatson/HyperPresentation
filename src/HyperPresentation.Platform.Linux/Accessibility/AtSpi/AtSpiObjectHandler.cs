@@ -15,16 +15,16 @@ public sealed class AtSpiObjectHandler
 {
     /// <summary>The start of an introspection document, with the interface that describes the object.</summary>
     private static readonly byte[] IntrospectionStart =
-        """
+        [.. """
         <!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
         "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
         <node>
         <interface name="org.freedesktop.DBus.Introspectable"><method name="Introspect"><arg type="s" name="xml_data" direction="out"/></method></interface>
 
-        """u8.ToArray();
+        """u8];
 
     /// <summary>The end of an introspection document.</summary>
-    private static readonly byte[] IntrospectionEnd = "</node>\n"u8.ToArray();
+    private static readonly byte[] IntrospectionEnd = [.. "</node>\n"u8];
 
     /// <summary>The server the requests are for.</summary>
     private readonly AtSpiSession _session;

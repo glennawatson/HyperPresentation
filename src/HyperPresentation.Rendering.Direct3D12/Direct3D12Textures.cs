@@ -8,11 +8,8 @@ using HyperPresentation.Rendering.Direct3D12.Interop;
 namespace HyperPresentation.Rendering.Direct3D12;
 
 /// <summary>Records the copy of a tile's pixels from the upload buffer into its texture.</summary>
-public static unsafe class Direct3D12Textures
+public static class Direct3D12Textures
 {
-    /// <summary>The DXGI format of 8 bit BGRA.</summary>
-    private const uint FormatBgra = 87;
-
     /// <summary>The bytes per pixel.</summary>
     private const int BytesPerPixel = 4;
 
@@ -45,9 +42,10 @@ public static unsafe class Direct3D12Textures
     {
         var pitch = RowPitch(target.Width);
         var rowBytes = target.Width * BytesPerPixel;
+        var mapped = upload.Mapped;
         for (var row = 0; row < target.Height; row++)
         {
-            pixels.Slice(row * target.Stride, rowBytes).CopyTo(new(upload.Mapped + offset + (row * pitch), rowBytes));
+            pixels.Slice(row * target.Stride, rowBytes).CopyTo(mapped.Slice(offset + (row * pitch), rowBytes));
         }
 
         if (!target.IsNew)
@@ -55,9 +53,9 @@ public static unsafe class Direct3D12Textures
             device.Transition(target.Texture, Direct3D12Device.StatePixelResource, Direct3D12Device.StateCopyDestination);
         }
 
-        var destination = new TextureCopyLocation(target.Texture, CopySubresource, 0, 0, 0, 0, 0, 0);
-        var source = new TextureCopyLocation((ulong)upload.Resource, CopyFootprint, (ulong)offset, FormatBgra, (uint)target.Width, (uint)target.Height, 1, (uint)pitch);
-        CommandListCalls.CopyTexture(device.List, &destination, &source);
+        var destination = new TextureCopyLocation((ulong)target.Texture.ToPointer(), CopySubresource, 0, 0, 0, 0, 0, 0);
+        var source = new TextureCopyLocation((ulong)upload.Resource.ToPointer(), CopyFootprint, (ulong)offset, DxgiFormats.Bgra, (uint)target.Width, (uint)target.Height, 1, (uint)pitch);
+        device.List.CopyTextureRegion(in destination, 0, 0, 0, in source, 0);
         device.Transition(target.Texture, Direct3D12Device.StateCopyDestination, Direct3D12Device.StatePixelResource);
     }
 

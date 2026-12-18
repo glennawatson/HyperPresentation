@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Rendering.Direct3D.Interop;
@@ -11,5 +12,6 @@ namespace HyperPresentation.Rendering.Direct3D.Interop;
 /// <param name="Top">The first row.</param>
 /// <param name="Right">One past the last column.</param>
 /// <param name="Bottom">One past the last row.</param>
+[DebuggerDisplay("{ToString(),nq}")]
 [StructLayout(LayoutKind.Sequential)]
-internal readonly record struct ScissorRect(int Left, int Top, int Right, int Bottom);
+public readonly record struct ScissorRect(int Left, int Top, int Right, int Bottom);

@@ -4,13 +4,14 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using HyperPresentation.Platform.Linux.Wayland;
 
 namespace HyperPresentation.Platform.Linux;
 
 /// <summary>Lets a window wait for its display connection without spinning, and lets any thread end that wait early.</summary>
 [DebuggerDisplay("EventWake")]
-public sealed unsafe class EventWake : IDisposable
+public sealed class EventWake : IDisposable
 {
     /// <summary>The eventfd flag that closes the descriptor in child processes.</summary>
     private const int CloseOnExec = 0x80000;
@@ -67,8 +68,8 @@ public sealed unsafe class EventWake : IDisposable
             return;
         }
 
-        ulong one = 1;
-        _ = NativeMethods.Write(_descriptor, (byte*)&one, CounterSize);
+        ReadOnlySpan<byte> one = [1, 0, 0, 0, 0, 0, 0, 0];
+        _ = NativeMethods.Write(_descriptor, one, CounterSize);
     }
 
     /// <summary>Waits until the display connection has data, a wake-up arrives or the time runs out.</summary>
@@ -86,27 +87,26 @@ public sealed unsafe class EventWake : IDisposable
     public bool Wait(int connection, int timeoutMilliseconds, out bool hungUp)
     {
         hungUp = false;
-        byte* entries = stackalloc byte[PollEntrySize * PollEntries];
-        *(int*)entries = connection;
-        *(short*)(entries + EventsOffset) = Readable;
-        *(short*)(entries + ReturnedOffset) = 0;
-        var wake = entries + PollEntrySize;
-        *(int*)wake = _descriptor;
-        *(short*)(wake + EventsOffset) = Readable;
-        *(short*)(wake + ReturnedOffset) = 0;
+        Span<byte> entries = stackalloc byte[PollEntrySize * PollEntries];
+        entries.Clear();
+        var wake = entries[PollEntrySize..];
+        MemoryMarshal.Write(entries, connection);
+        MemoryMarshal.Write(entries[EventsOffset..], Readable);
+        MemoryMarshal.Write(wake, _descriptor);
+        MemoryMarshal.Write(wake[EventsOffset..], Readable);
         if (NativeMethods.Poll(entries, PollEntries, timeoutMilliseconds) <= 0)
         {
             return false;
         }
 
-        if ((*(short*)(wake + ReturnedOffset) & Readable) != 0)
+        if ((MemoryMarshal.Read<short>(wake[ReturnedOffset..]) & Readable) != 0)
         {
             // Reading resets the counter, so one read answers every wake-up sent so far.
-            ulong counter;
-            _ = NativeMethods.Read(_descriptor, (byte*)&counter, CounterSize);
+            Span<byte> counter = stackalloc byte[CounterSize];
+            _ = NativeMethods.Read(_descriptor, counter, CounterSize);
         }
 
-        var status = *(short*)(entries + ReturnedOffset);
+        var status = MemoryMarshal.Read<short>(entries[ReturnedOffset..]);
         hungUp = (status & HungUp) != 0;
         return status != 0;
     }

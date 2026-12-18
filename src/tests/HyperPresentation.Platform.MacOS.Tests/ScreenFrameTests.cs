@@ -2,8 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using CoreGraphics;
 using HyperPresentation.Platform.MacOS.Cocoa;
+using HyperPresentation.Rendering.Metal.ObjectiveC;
 
 namespace HyperPresentation.Platform.MacOS.Tests;
 
@@ -22,7 +22,7 @@ public sealed class ScreenFrameTests
     public async Task BoundsFlipAndScale(double scale, double screenHeight, int[] bounds, double[] expected)
     {
         ScreenFrame frame = new(scale, screenHeight);
-        CGRect want = new(expected[0], expected[1], expected[2], expected[3]);
+        CoreGraphicsRect want = new(expected[0], expected[1], expected[2], expected[3]);
 
         var rect = frame.ToCocoa(new(bounds[0], bounds[1], bounds[2], bounds[3]));
 
@@ -36,6 +36,17 @@ public sealed class ScreenFrameTests
     {
         const double givenHeight = 640;
 
-        await Assert.That(ScreenFrame.HeightOf(null, givenHeight)).IsEqualTo(givenHeight);
+        await Assert.That(ScreenFrame.HeightOf(ObjectiveCObject.None, givenHeight)).IsEqualTo(givenHeight);
+    }
+
+    /// <summary>The primary display has a height, which is the one every screen coordinate is flipped by.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task PrimaryDisplay_HasAHeight()
+    {
+        CocoaFrameworks.Load();
+        var height = await MainThread.RunAsync(static () => ScreenFrame.PrimaryHeight(-1));
+
+        await Assert.That(height).IsGreaterThan(0);
     }
 }

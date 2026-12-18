@@ -1,0 +1,23 @@
+{
+  "class": "HyperPresentation.Controls.Tests.Layouts.BlockListView",
+  "viewModel": "HyperPresentation.Controls.Tests.Layouts.BlockListViewModel",
+  "root": {
+    "type": "BlockList",
+    "name": "text",
+    "grow": 1,
+    "label": "Chapter one",
+    "fontFamily": "serif",
+    "fontSize": 16,
+    "lineSpacing": 1.6,
+    "paragraphSpacing": 0.8,
+    "maxLineChars": 66,
+    "paper": "#FFF8F0E0",
+    "ink": "#FF2B2118",
+    "dimming": 0.6,
+    "source": { "bind": "Text" },
+    "highlights": { "bind": "Matches" },
+    "current": { "bind": "Selected", "mode": "twoWay" },
+    "firstVisible": { "bind": "Position", "mode": "twoWay" },
+    "chosen": "Open"
+  }
+}

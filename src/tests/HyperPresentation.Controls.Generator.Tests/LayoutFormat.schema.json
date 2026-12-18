@@ -1,0 +1,547 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/glennawatson/HyperPresentation/blob/main/src/HyperPresentation.Controls/Declarative/hyperpresentation-layout.schema.json",
+  "title": "HyperPresentation layout",
+  "description": "A layout the HyperPresentation source generator turns into a partial C# class. The generator checks every member against the element and view model types at build time; this schema gives editors completion and checks for the built-in elements. It is written from the element types by a test, so it never falls behind them.",
+  "type": "object",
+  "required": [
+    "class",
+    "root"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "class": {
+      "type": "string",
+      "description": "The namespace-qualified partial class the generator writes, such as MyApp.Views.SettingsView."
+    },
+    "viewModel": {
+      "type": "string",
+      "description": "The full metadata name of the view model the layout binds to."
+    },
+    "control": {
+      "type": "object",
+      "description": "Makes the layout a reusable control: the class is a panel holding the root, which binds to the control itself. It comes before the root, and takes no viewModel.",
+      "additionalProperties": false,
+      "properties": {
+        "properties": {
+          "type": "object",
+          "description": "Each value a layout sets or binds: its type, or an object with its type and more.",
+          "additionalProperties": {
+            "oneOf": [
+              { "type": "string" },
+              {
+                "type": "object",
+                "required": [ "type" ],
+                "additionalProperties": false,
+                "properties": {
+                  "type": { "type": "string" },
+                  "default": { "type": [ "string", "number", "boolean" ] },
+                  "required": { "type": "boolean" },
+                  "localizable": { "type": "boolean" }
+                }
+              }
+            ]
+          }
+        },
+        "services": {
+          "type": "object",
+          "description": "Each dependency the control is given: its type.",
+          "additionalProperties": { "type": "string" }
+        },
+        "signals": {
+          "type": "object",
+          "description": "Each signal the control raises: the type it carries, or an empty object for none.",
+          "additionalProperties": { "type": [ "string", "object" ] }
+        },
+        "content": {
+          "type": "string",
+          "description": "The name of the root's element that takes the children a layout gives the control."
+        }
+      }
+    },
+    "root": {
+      "$ref": "#/$defs/element"
+    },
+    "title": {
+      "$ref": "#/$defs/binding",
+      "description": "Binds the title of the window the layout runs in to a view model path."
+    },
+    "fullScreen": {
+      "$ref": "#/$defs/binding",
+      "description": "Binds whether the window the layout runs in covers its screen to a view model path."
+    },
+    "theme": {
+      "anyOf": [
+        {
+          "enum": [
+            "light",
+            "dark",
+            "highContrast",
+            "highContrastDark",
+            "system"
+          ]
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ],
+      "description": "The built-in theme the window is drawn in: a theme's name, or a binding to a view model path that gives one."
+    },
+    "icons": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/icon"
+      },
+      "description": "Named icons the layout's controls show by their iconName, each from a file, an embedded resource of the app, or bytes a view model supplies. A control whose icon is missing or cannot be read shows its glyph."
+    },
+    "interactions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/interaction"
+      },
+      "description": "The view model's interactions the view answers while bound, with a dialog or the file chooser."
+    },
+    "translate": {
+      "type": "string",
+      "description": "A public static method, as Namespace.Type.Method, that takes a text and gives IObservable<string> of it in the app's language; the layout's text people read follows it while bound. Empty turns off the project's HyperPresentationTranslate."
+    }
+  },
+  "$defs": {
+    "binding": {
+      "type": "object",
+      "required": [
+        "bind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bind": {
+          "type": "string",
+          "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+        },
+        "mode": {
+          "enum": [
+            "oneWay",
+            "twoWay",
+            "oneTime"
+          ],
+          "description": "twoWay writes the user's changes back to an IObserver<T> or settable member."
+        },
+        "invert": {
+          "type": "boolean",
+          "description": "Turns a bool over on the way."
+        },
+        "convert": {
+          "type": "string",
+          "description": "The full name of a static method that turns each value into the one the element takes, such as MyApp.Views.Pictures.ToImage; one way only."
+        }
+      }
+    },
+    "signal": {
+      "description": "The view model method, IObserver<T> member or ICommand the element's signal reaches.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/binding"
+        },
+        {
+          "type": "object",
+          "required": [
+            "command"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "command": {
+              "type": "string",
+              "description": "A path to an ICommand. The element is enabled while the command can run."
+            },
+            "parameter": {
+              "description": "What each run takes: a literal, or a binding to a path's latest value. Without one, the signal's value when the command takes it.",
+              "oneOf": [
+                {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/binding"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "interaction": {
+      "type": "object",
+      "required": [
+        "bind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bind": {
+          "type": "string",
+          "description": "The view model member with a RegisterHandler, such as a ReactiveUI Interaction."
+        },
+        "view": {
+          "type": "string",
+          "description": "The class of the layout that shows the input as a dialog."
+        },
+        "viewModel": {
+          "type": "string",
+          "description": "A class built from the input to show in its place; accepted, the dialog answers with it or its Result."
+        },
+        "window": {
+          "type": "boolean",
+          "description": "True opens the view in a window of its own beside the window that asks, which runs in a UiWindowGroup, rather than as a dialog."
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Answers with the file chooser: the chosen paths, or the first of them.",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "multiple": {
+              "type": "boolean"
+            },
+            "folders": {
+              "type": "boolean"
+            },
+            "save": {
+              "type": "boolean"
+            },
+            "filters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "patterns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "clipboard": {
+          "type": "string",
+          "enum": [
+            "copy",
+            "paste"
+          ],
+          "description": "Answers with the window's clipboard: copy puts the string input there, paste answers with the text there."
+        },
+        "method": {
+          "type": "string",
+          "description": "A public static method, as Namespace.Type.Method, called with the input; it answers with what the method returns when that fits."
+        }
+      }
+    },
+    "icon": {
+      "description": "One icon, from a file that the build bakes for each end point and embeds in the assembly. A missing, empty or undecodable file fails the build.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The source file, from the layout's folder. An SVG, a PNG or any picture the image codecs decode. A folder named for an end point beside it, such as Windows/mark.svg, gives that end point its own file."
+        },
+        "kind": {
+          "enum": [
+            "auto",
+            "svg",
+            "bitmap"
+          ],
+          "description": "What the bytes are; auto finds out from them."
+        },
+        "tint": {
+          "type": "boolean",
+          "description": "true bakes the icon as a mask drawn in the control's text colour; false bakes it as it is, with currentColor in an SVG taking the text colour. Without it an SVG is a mask and a picture is drawn as it is."
+        },
+        "sizes": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 4
+          },
+          "description": "The sides to bake the icon at. Without it the icon is baked at the exact sizes the controls draw at, for the common display scales."
+        },
+        "platforms": {
+          "type": "object",
+          "description": "Gives one end point (Linux, Windows or MacOS) or back end (Vulkan, Cpu, Direct3D11, Direct3D12 or Metal) its own file, kind, tint or sizes. What it does not give is the icon's own.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "auto",
+                  "svg",
+                  "bitmap"
+                ]
+              },
+              "tint": {
+                "type": "boolean"
+              },
+              "sizes": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 4
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "text": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "flag": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "number": {
+      "oneOf": [
+        {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "NaN",
+                "Infinity",
+                "-Infinity"
+              ]
+            }
+          ]
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "integer": {
+      "oneOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "color": {
+      "oneOf": [
+        {
+          "description": "A colour as #RRGGBB, #AARRGGBB or a whole ARGB number.",
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ]
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "date": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "date",
+          "description": "An ISO date, such as 2026-03-15."
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "time": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "A time of day on a 24 hour clock, such as 14:30."
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "object": {
+      "oneOf": [
+        {
+          "description": "An object whose members are the parameters of the type's fullest public constructor, or the settable properties of a type made with no arguments, or text for a type that reads itself from text.",
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "objectList": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "description": "An object whose members are the parameters of the type's fullest public constructor, or the settable properties of a type made with no arguments, or text for a type that reads itself from text.",
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "textList": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "dateList": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "date",
+            "description": "An ISO date, such as 2026-03-15."
+          }
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "colorList": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "description": "A colour as #RRGGBB, #AARRGGBB or a whole ARGB number.",
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              }
+            ]
+          }
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "integerList": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "numberList": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "textListList": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    }
+  }
+}

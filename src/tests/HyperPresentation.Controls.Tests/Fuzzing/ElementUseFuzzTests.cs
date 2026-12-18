@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using CsCheck;
-using HyperPresentation.Controls.Conventions;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Core.Input;
@@ -202,7 +201,7 @@ public sealed class ElementUseFuzzTests
     /// <returns>The element.</returns>
     private static IElement Make(int kind, int items, bool first, bool second)
     {
-        var names = Enumerable.Repeat("Item", items).ToArray();
+        string[] names = [.. Enumerable.Repeat("Item", items)];
         return kind switch
         {
             0 => new Tag { Text = "Tag", IsCheckable = first, IsRemovable = second },

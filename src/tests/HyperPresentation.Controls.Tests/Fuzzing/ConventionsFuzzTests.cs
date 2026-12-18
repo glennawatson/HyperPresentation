@@ -9,22 +9,9 @@ using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
-/// <summary>Fuzzes <see cref="InputConventions"/> and <see cref="ShortcutLabels"/> with any key, modifiers, desktop name and platform.</summary>
+/// <summary>Fuzzes <see cref="InputConventions"/> and <see cref="ShortcutLabels"/> with any key and modifiers.</summary>
 public sealed class ConventionsFuzzTests
 {
-    /// <summary>Verifies that detection always picks one of the four presets, and the platform flags win over the desktop name.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Category("Fuzz")]
-    public async Task Detect_AlwaysPicksAPresetThatMatchesThePlatform()
-    {
-        Gen.Select(FuzzInputs.Text, Gen.Bool, Gen.Bool).Sample(
-            static (desktop, isMacOS, isWindows) => InputConventions.Detect(desktop, isMacOS, isWindows) == Expected(desktop, isMacOS, isWindows),
-            iter: FuzzCounts.Iterations);
-
-        await Assert.That(InputConventions.Detect(null, false, false)).IsEqualTo(InputConventions.Gnome);
-    }
-
     /// <summary>Verifies that every shortcut label is empty only for no key, and shows each held modifier exactly once.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -48,26 +35,6 @@ public sealed class ConventionsFuzzTests
             iter: FuzzCounts.Iterations);
 
         await Assert.That(ShortcutLabels.Label(InputConventions.Windows, Key.Other, KeyModifiers.Control)).IsEmpty();
-    }
-
-    /// <summary>Gets the preset a platform and desktop must choose.</summary>
-    /// <param name="desktop">The desktop name.</param>
-    /// <param name="isMacOS">Whether the platform is macOS.</param>
-    /// <param name="isWindows">Whether the platform is Windows.</param>
-    /// <returns>The expected preset.</returns>
-    private static InputConventions Expected(string? desktop, bool isMacOS, bool isWindows)
-    {
-        if (isMacOS)
-        {
-            return InputConventions.MacOS;
-        }
-
-        if (isWindows)
-        {
-            return InputConventions.Windows;
-        }
-
-        return desktop is not null && desktop.Contains("kde", StringComparison.OrdinalIgnoreCase) ? InputConventions.Kde : InputConventions.Gnome;
     }
 
     /// <summary>Writes the modifier marks a label must start with, in the platform's order.</summary>

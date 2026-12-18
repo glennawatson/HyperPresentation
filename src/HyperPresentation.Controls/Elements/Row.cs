@@ -7,6 +7,5 @@ using System.Diagnostics;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A panel that lays its children out start to end.</summary>
-[GeneratedElement(ElementShape.Children, Orientation.Horizontal)]
 [DebuggerDisplay("Row {Name}: {Children.Count} children")]
-public sealed partial class Row : IPanel;
+public sealed partial class Row : IGenerated, IHorizontal;

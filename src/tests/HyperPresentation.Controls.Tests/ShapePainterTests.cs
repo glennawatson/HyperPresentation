@@ -40,6 +40,9 @@ public sealed class ShapePainterTests
     /// <summary>The shadow's reach.</summary>
     private const int Reach = 12;
 
+    /// <summary>One more tile than a cache keeps without trimming.</summary>
+    private const int PastTheLimit = 1025;
+
     /// <summary>Gets the box the tests draw.</summary>
     private static LayoutRect Bounds => new(Edge, Edge, BoxWidth, BoxHeight);
 
@@ -150,24 +153,86 @@ public sealed class ShapePainterTests
         await Assert.That(piece.Height).IsEqualTo(corner.Height);
     }
 
-    /// <summary>Verifies that trimming keeps a steady set of tiles and lets every tile go once there are more than any set of looks needs.</summary>
+    /// <summary>Verifies that trimming never lets go of a tile the frame it ends placed, however many tiles that frame made.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Trim_LetsGoOnlyPastTheLimit()
+    public async Task Trim_KeepsEveryTileTheEndedFrameUsed()
     {
-        const int pastLimit = 1025;
         using var frame = new CpuFrame(FrameSide, FrameSide);
         var shapes = frame.Shapes;
-        _ = shapes.Glyph(new(GlyphKind.Dot, 1, 1, White));
-        var kept = shapes.Trim();
-        for (var color = 0U; color < pastLimit; color++)
+        for (var color = 0U; color < PastTheLimit; color++)
         {
             _ = shapes.Glyph(new(GlyphKind.Dot, 1, 1, color));
         }
 
         var trimmed = shapes.Trim();
 
-        await Assert.That(kept).IsFalse();
+        await Assert.That(trimmed).IsFalse();
+        await Assert.That(shapes.Count).IsEqualTo(PastTheLimit);
+    }
+
+    /// <summary>Verifies that once there are more tiles than any set of looks needs, a trim lets go of the ones the last frame did not use.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Trim_PastTheLimit_LetsGoTilesTheLastFrameDidNotUse()
+    {
+        using var frame = new CpuFrame(FrameSide, FrameSide);
+        var shapes = frame.Shapes;
+        for (var color = 0U; color < PastTheLimit; color++)
+        {
+            _ = shapes.Glyph(new(GlyphKind.Dot, 1, 1, color));
+        }
+
+        _ = shapes.Trim();
+        var tile = shapes.Glyph(new(GlyphKind.Dot, 1, 1, 0));
+        var trimmed = shapes.Trim();
+
+        await Assert.That(trimmed).IsTrue();
+        await Assert.That(shapes.Count).IsEqualTo(1);
+        await Assert.That(shapes.Glyph(new(GlyphKind.Dot, 1, 1, 0))).IsSameReferenceAs(tile);
+    }
+
+    /// <summary>Verifies that tiles no frame asked for in a long while go first, so a look used lately stays even when the last frame did not place it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Trim_PastTheLimit_LetsGoTheLongUnusedTilesFirst()
+    {
+        const int longAgo = 1000;
+        const int lately = 20;
+        const int now = 10;
+        const int framesBetween = 100;
+        const int framesLater = 30;
+        using var frame = new CpuFrame(FrameSide, FrameSide);
+        var shapes = frame.Shapes;
+        MakeTiles(shapes, 0, longAgo);
+        Advance(shapes, framesBetween);
+        MakeTiles(shapes, longAgo, lately);
+        Advance(shapes, framesLater);
+        MakeTiles(shapes, longAgo + lately, now);
+
+        var trimmed = shapes.Trim();
+
+        await Assert.That(trimmed).IsTrue();
+        await Assert.That(shapes.Count).IsEqualTo(lately + now);
+    }
+
+    /// <summary>Verifies that trimming lets go of corners and shadow pieces as well as glyphs.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Trim_PastTheLimit_LetsGoCornersAndShadowsToo()
+    {
+        using var frame = new CpuFrame(FrameSide, FrameSide);
+        var shapes = frame.Shapes;
+        _ = shapes.Corner(new(Radius, 0, White, 0, Corner.TopLeft));
+        _ = shapes.Shadow(new(Reach, Radius, Shade, ShadowPart.BottomRight));
+        for (var color = 0U; color < PastTheLimit; color++)
+        {
+            _ = shapes.Glyph(new(GlyphKind.Dot, 1, 1, color));
+        }
+
+        _ = shapes.Trim();
+        var trimmed = shapes.Trim();
+
         await Assert.That(trimmed).IsTrue();
         await Assert.That(shapes.Count).IsEqualTo(0);
     }
@@ -247,6 +312,29 @@ public sealed class ShapePainterTests
 
         await Assert.That(frame.Pixel(MiddleX, Edge)).IsEqualTo(Red);
         await Assert.That(frame.Pixel(MiddleX, MiddleY)).IsEqualTo(White);
+    }
+
+    /// <summary>Makes glyph tiles of distinct colours in the current frame.</summary>
+    /// <param name="shapes">The cache.</param>
+    /// <param name="first">The first colour.</param>
+    /// <param name="count">How many tiles.</param>
+    private static void MakeTiles(ShapeCache shapes, int first, int count)
+    {
+        for (var color = first; color < first + count; color++)
+        {
+            _ = shapes.Glyph(new(GlyphKind.Dot, 1, 1, (uint)color));
+        }
+    }
+
+    /// <summary>Ends frames that place nothing.</summary>
+    /// <param name="shapes">The cache.</param>
+    /// <param name="frames">How many frames.</param>
+    private static void Advance(ShapeCache shapes, int frames)
+    {
+        for (var i = 0; i < frames; i++)
+        {
+            _ = shapes.Trim();
+        }
     }
 
     /// <summary>Draws one frame.</summary>

@@ -184,7 +184,7 @@ public sealed class CpuRenderBackendFuzzTests
         using var backend = new CpuRenderBackend((pixels, size, stride) =>
         {
             wrongSize |= stride != size.Width * PixelBytes || pixels.Length != stride * size.Height;
-            last = pixels.ToArray();
+            last = [.. pixels];
         });
         using var surface = backend.Surfaces.Create(Math.Max(1, width >> 1), Math.Max(1, height >> 1));
         _ = surface.Write(content, static (target, in bytes) =>

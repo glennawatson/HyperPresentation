@@ -44,12 +44,12 @@ public sealed class ContentViewSlot<T> : IDisposable
     /// <summary>Gets the top element of the view shown, or <see langword="null"/>.</summary>
     public IElement? Root => _view?.Root;
 
-    /// <summary>Gets the subscription to the binding that gives the view models, ended with the slot.</summary>
-    public IDisposable? Source { get; internal set; }
+    /// <summary>Gets or sets the subscription to the binding that gives the view models, ended with the slot.</summary>
+    public IDisposable? Source { get; set; }
 
     /// <summary>Shows the view of a view model, unless it is already shown.</summary>
     /// <param name="viewModel">The view model, or <see langword="null"/> for none.</param>
-    public void Show(T viewModel)
+    public void Show(T? viewModel)
     {
         if (_view is not null && EqualityComparer<T>.Default.Equals(viewModel, Current))
         {
@@ -73,10 +73,12 @@ public sealed class ContentViewSlot<T> : IDisposable
             return;
         }
 
-        if (_view is not null)
+        if (_view is null)
         {
-            _panel.Add(_view.Root);
+            return;
         }
+
+        _panel.Add(_view.Root);
     }
 
     /// <inheritdoc/>

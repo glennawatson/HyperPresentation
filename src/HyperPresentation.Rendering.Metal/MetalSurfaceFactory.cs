@@ -5,13 +5,13 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Rendering;
-using Metal;
+using HyperPresentation.Rendering.Metal.ObjectiveC;
 
 namespace HyperPresentation.Rendering.Metal;
 
 /// <summary>Makes the tiles of the Metal backend.</summary>
 /// <param name="retired">The queue disposed tiles leave their textures on.</param>
-public sealed class MetalSurfaceFactory(ConcurrentQueue<IMTLTexture> retired) : IRenderSurfaceFactory
+public sealed class MetalSurfaceFactory(ConcurrentQueue<ObjectiveCReference> retired) : IRenderSurfaceFactory
 {
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

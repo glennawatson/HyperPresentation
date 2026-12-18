@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -21,7 +22,7 @@ public sealed class TextFieldTests
     [Test]
     public async Task Properties_CleanTheirValues()
     {
-        var field = new TextField { Text = null!, Placeholder = null!, Error = null!, Suggestions = null!, Columns = 0, Rows = 0 };
+        var field = new TextField { Text = null!, Placeholder = null!, Error = null!, Suggestions = null!, Columns = AtRunTime.Value(0), Rows = AtRunTime.Value(0) };
         var edits = new List<string>();
         using var watch = field.TextChanged.SubscribeSafe(edits.Add);
 

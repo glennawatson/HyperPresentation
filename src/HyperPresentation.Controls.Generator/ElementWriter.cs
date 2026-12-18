@@ -2,7 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
 using HyperPresentation.Controls.Generator.Pooling;
+using HyperPresentation.Icons;
 
 namespace HyperPresentation.Controls.Generator;
 
@@ -52,10 +54,11 @@ internal static class ElementWriter
             public bool IsVisible
             {
                 get => _elementState.IsVisible;
-                set => _elementState.IsVisible = ElementChanges.Layout(this, _elementState.IsVisible, value);
+                set => _elementState.IsVisible = ElementChanges.Visibility(this, _elementState.IsVisible, value);
             }
 
             /// <inheritdoc/>
+            [global::System.ComponentModel.DataAnnotations.Range(0.0, double.PositiveInfinity)]
             public double Width
             {
                 get => _elementState.Width;
@@ -63,6 +66,7 @@ internal static class ElementWriter
             }
 
             /// <inheritdoc/>
+            [global::System.ComponentModel.DataAnnotations.Range(0.0, double.PositiveInfinity)]
             public double Height
             {
                 get => _elementState.Height;
@@ -70,10 +74,11 @@ internal static class ElementWriter
             }
 
             /// <inheritdoc/>
+            [global::System.ComponentModel.DataAnnotations.Range(0.0, double.PositiveInfinity)]
             public double Grow
             {
                 get => _elementState.Grow;
-                set => _elementState.Grow = ElementChanges.Layout(this, _elementState.Grow, Math.Max(0, value));
+                set => _elementState.Grow = ElementChanges.Layout(this, _elementState.Grow, double.IsFinite(value) ? Math.Max(0, value) : 0);
             }
 
             /// <inheritdoc/>
@@ -84,7 +89,7 @@ internal static class ElementWriter
             }
 
             /// <inheritdoc/>
-            [global::HyperPresentation.Controls.Declarative.DisplayText]
+            [global::System.ComponentModel.Localizable(true)]
             public string ToolTip
             {
                 get => _elementState.ToolTip;
@@ -118,6 +123,7 @@ internal static class ElementWriter
             public IReadOnlyList<IElement> Children => _panelState.Children;
 
             /// <inheritdoc/>
+            [global::System.ComponentModel.DataAnnotations.Range(0.0, double.PositiveInfinity)]
             public double Spacing
             {
                 get => _panelState.Spacing;
@@ -125,6 +131,7 @@ internal static class ElementWriter
             }
 
             /// <inheritdoc/>
+            [global::System.ComponentModel.DataAnnotations.Range(0.0, double.PositiveInfinity)]
             public double Padding
             {
                 get => _panelState.Padding;
@@ -143,6 +150,27 @@ internal static class ElementWriter
             {
                 get => _rowViewState.VisibleRows;
                 set => _rowViewState.VisibleRows = ElementChanges.Layout(this, _rowViewState.VisibleRows, Math.Max(1, value));
+            }
+
+            /// <inheritdoc/>
+            public ScrollBarVisibility BarVisibility
+            {
+                get => _rowViewState.BarVisibility;
+                set => _rowViewState.BarVisibility = ElementChanges.Layout(this, _rowViewState.BarVisibility, value);
+            }
+
+            /// <inheritdoc/>
+            public double ScrollStep
+            {
+                get => _rowViewState.ScrollStep;
+                set => _rowViewState.ScrollStep = double.IsFinite(value) ? Math.Max(0, value) : 0;
+            }
+
+            /// <inheritdoc/>
+            public double ThumbSize
+            {
+                get => _rowViewState.ThumbSize;
+                set => _rowViewState.ThumbSize = ElementChanges.Layout(this, _rowViewState.ThumbSize, double.IsFinite(value) ? Math.Max(0, value) : 0);
             }
 
         """;
@@ -182,13 +210,45 @@ internal static class ElementWriter
 
         """;
 
+    /// <summary>
+    /// Writes the generated-code attribute, and the exclusion from code coverage, before each member in a block of members. The class is
+    /// partial and has hand-written parts, so the attributes go on each generated member and never on the class, which would hide the
+    /// hand-written code from coverage. A field takes only the generated-code attribute, as the exclusion does not apply to a field.
+    /// </summary>
+    /// <param name="block">Members, each after its documentation, indented four spaces.</param>
+    /// <returns>The block with the attributes before each member.</returns>
+    internal static string Mark(string block)
+    {
+        var lines = block.Split('\n');
+        using var marked = new PooledStringBuilder(PooledStringBuilder.SourceCapacity);
+        var documented = false;
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var line = lines[i];
+            var isDocumentation = line.StartsWith("    ///", StringComparison.Ordinal);
+            if (documented && !isDocumentation)
+            {
+                _ = marked.Append(line.StartsWith("    private readonly ", StringComparison.Ordinal) ? GeneratedMarks.FieldLines("    ") : GeneratedMarks.MemberLines("    "));
+            }
+
+            documented = isDocumentation;
+            _ = marked.Append(line);
+            if (i < lines.Length - 1)
+            {
+                _ = marked.Append('\n');
+            }
+        }
+
+        return marked.ToString();
+    }
+
     /// <summary>Writes the members of one element.</summary>
     /// <param name="model">The element.</param>
     /// <returns>The source.</returns>
     internal static string Write(ElementModel model)
     {
         using var text = new PooledStringBuilder(PooledStringBuilder.SourceCapacity);
-        _ = text.Append(Header)
+        _ = text.Append("// <auto-generated/>\n").Append(Header)
             .AppendLine("#nullable enable")
             .AppendLine()
             .AppendLine("using System;")
@@ -205,10 +265,10 @@ internal static class ElementWriter
             .Append("public partial class ").Append(model.Name).Append(" : ").AppendLine(Interface(model.Shape))
             .AppendLine("{");
         AppendFields(text, model);
-        _ = text.Append(Common).AppendLine().Append(model.Shape switch
+        _ = text.Append(Mark(Common)).AppendLine().Append(model.Shape switch
         {
-            ChildrenShape => Children,
-            RowsShape => Rows,
+            ChildrenShape => Mark(Children),
+            RowsShape => Mark(Rows),
             _ => string.Empty,
         });
         if (model.Shape is ChildrenShape or RowsShape)
@@ -238,12 +298,14 @@ internal static class ElementWriter
         if (model.Shape == ChildrenShape)
         {
             _ = text.AppendLine("    /// <summary>The panel's direction, children and spacing.</summary>")
+                .Append(GeneratedMarks.FieldLines("    "))
                 .Append("    private readonly PanelState _panelState = new(Orientation.").Append(model.Orientation == 1 ? "Horizontal" : "Vertical").AppendLine(");")
                 .AppendLine();
         }
         else if (model.Shape == RowsShape)
         {
             _ = text.AppendLine("    /// <summary>The view's rows, scroll and pointer.</summary>")
+                .Append(GeneratedMarks.FieldLines("    "))
                 .AppendLine("    private readonly RowViewState _rowViewState = new();")
                 .AppendLine();
         }
@@ -255,9 +317,11 @@ internal static class ElementWriter
     private static void AppendMethods(PooledStringBuilder text, ElementModel model)
     {
         _ = text.AppendLine("    /// <inheritdoc/>")
+            .Append(GeneratedMarks.MemberLines("    "))
             .AppendLine("    public void Invalidate(bool layout) => ElementChanges.Invalidate(this, layout);")
             .AppendLine()
             .AppendLine("    /// <inheritdoc/>")
+            .Append(GeneratedMarks.MemberLines("    "))
             .AppendLine("    public void Dispose()")
             .AppendLine("    {");
         var panel = model.Shape == ChildrenShape;
@@ -271,8 +335,8 @@ internal static class ElementWriter
         // A sealed class has no finalizer to skip, and the analyzers flag the call there.
         _ = text.Append(model.Uses.Sealed ? string.Empty : "\n        GC.SuppressFinalize(this);\n")
             .AppendLine("    }")
-            .Append(panel ? ChildMethods : string.Empty)
-            .Append(model.Uses.SetPaint ? SetPaint : string.Empty)
-            .Append(model.Uses.SetLayout ? SetLayout : string.Empty);
+            .Append(panel ? Mark(ChildMethods) : string.Empty)
+            .Append(model.Uses.SetPaint ? Mark(SetPaint) : string.Empty)
+            .Append(model.Uses.SetLayout ? Mark(SetLayout) : string.Empty);
     }
 }

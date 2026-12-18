@@ -27,7 +27,7 @@ public sealed class ComboBoxTests
     {
         var combo = new ComboBox { Items = ["a", "b"] };
         var chosen = new List<int>();
-        using var watch = combo.SelectionChanged.SubscribeSafe(chosen.Add);
+        using var watch = combo.SelectedIndexChanged.SubscribeSafe(chosen.Add);
 
         combo.Choose(1);
         combo.Choose(1);
@@ -78,7 +78,7 @@ public sealed class ComboBoxTests
         combo.Items = ["a"];
         var kept = combo.SelectedIndex;
         combo.Items = null!;
-        combo.SelectedIndex = -Three;
+        combo.SelectedIndex = AtRunTime.Value(-Three);
 
         await Assert.That(clamped).IsEqualTo(Three - 1);
         await Assert.That(kept).IsEqualTo(0);

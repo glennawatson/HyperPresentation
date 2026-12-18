@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using CsCheck;
-using HyperPresentation.Controls.Conventions;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
@@ -207,7 +206,7 @@ public sealed class ElementTextAreaTests
 
         // One pixel of text room: narrower than any character, but not empty.
         area.ElementState.Bounds = area.Bounds with { Width = (look.Metrics.Padding << 1) + 1 };
-        var lines = ElementTextArea.Lines(look, area).Texts.ToArray();
+        string[] lines = [.. ElementTextArea.Lines(look, area).Texts];
         area.Text = plain;
         var plainLines = ElementTextArea.Lines(look, area);
 

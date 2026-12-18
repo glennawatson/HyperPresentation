@@ -12,6 +12,9 @@ public sealed class FontPrimitivesTests
     /// <summary>The message of an exception.</summary>
     private const string Message = "message";
 
+    /// <summary>The length the test directory gives its table.</summary>
+    private const int TableLength = 4;
+
     /// <summary>The big-endian bytes 00 01 02 03.</summary>
     private static readonly byte[] Counting = [0, 1, 2, 3];
 
@@ -138,5 +141,19 @@ public sealed class FontPrimitivesTests
         await Assert.That(() => SfntDirectory.TryRead(collection, 0, out _)).Throws<FontFormatException>();
         await Assert.That(SfntDirectory.TryRead(unknown, 0, out _)).IsFalse();
         await Assert.That(SfntDirectory.TryRead(unknown, 1, out _)).IsFalse();
+    }
+
+    /// <summary>Verifies that a table is not found when the data is shorter than the directory's offset and header, and is found when it is not.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Find_DataShorterThanTheDirectory_FindsNothing()
+    {
+        var data = TableAssembler.Assemble("hex:00010000 1 0 0 0 hex:68656164 i:0 i:28 i:4 i:1234");
+        var found = new SfntDirectory(0, 1).Find(data, SfntDirectory.Head);
+        var inShortData = new SfntDirectory(0, 1).Find(data.AsSpan(0, SfntDirectory.HeaderSize - 1), SfntDirectory.Head);
+
+        await Assert.That(found.Length).IsEqualTo(TableLength);
+        await Assert.That(inShortData).IsEqualTo(default(TableRange));
+        await Assert.That(new SfntDirectory(data.Length, 1).Find(data, SfntDirectory.Head)).IsEqualTo(default(TableRange));
     }
 }

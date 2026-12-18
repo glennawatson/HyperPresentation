@@ -21,6 +21,7 @@ public static class SegmentPainter
     /// <returns>The size.</returns>
     public static ControlSize Measure(ControlLook look, IReadOnlyList<string> items)
     {
+        ArgumentNullException.ThrowIfNull(look);
         ArgumentNullException.ThrowIfNull(items);
         return new(SegmentWidth(look, items) * Math.Max(1, items.Count), look.Metrics.ControlHeight);
     }
@@ -47,6 +48,7 @@ public static class SegmentPainter
     public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, IReadOnlyList<string> items, int selected, int hovered, ControlState state)
     {
         ArgumentNullException.ThrowIfNull(pass);
+        ArgumentNullException.ThrowIfNull(look);
         ArgumentNullException.ThrowIfNull(items);
         var colors = Shades.Button(look, state & (ControlState.Disabled | ControlState.Focused));
         var radius = look.Metrics.Radius;

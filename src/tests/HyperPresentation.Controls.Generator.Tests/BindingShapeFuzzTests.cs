@@ -179,19 +179,19 @@ public sealed class BindingShapeFuzzTests
                 public System.Collections.Generic.List<Row> Kids { get; } = new();
             }
 
-            [HyperPresentation.Controls.Elements.GeneratedElement(HyperPresentation.Controls.Elements.ElementShape.Children)]
-            public sealed partial class Sticky
+            public sealed partial class Sticky : HyperPresentation.Controls.Elements.IGenerated, HyperPresentation.Controls.Elements.IPanel
             {
                 public static string Shared { get; set; } = "";
                 internal string Hidden { get; set; } = "";
                 public string this[int index] { get => ""; set { } }
                 [System.Obsolete] public string Tagged { get; set; } = "";
-                [HyperPresentation.Controls.Declarative.UserChanges("Missing")] public string Gone { get; set; } = "";
-                [HyperPresentation.Controls.Declarative.UserChanges("Plain")] public string Odd { get; set; } = "";
+                public string Gone { get; set; } = "";
+                public string Odd { get; set; } = "";
+                public string OddChanged { get; set; } = "";
                 public string Plain { get; set; } = "";
                 public decimal Amount { get; set; }
-                [HyperPresentation.Controls.Declarative.UserChanges("Edited")] public string Note { get; set; } = "";
-                public System.IObservable<string> Edited { get; } = null!;
+                public string Note { get; set; } = "";
+                public System.IObservable<string> NoteChanged { get; } = null!;
             }
 
             public sealed class Both<TOut, TIn> : System.IObservable<TOut>, System.IObserver<TIn>

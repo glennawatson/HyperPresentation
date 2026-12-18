@@ -19,9 +19,6 @@ public sealed class GalleryFuzzTests
     /// <summary>The most elements in a tree.</summary>
     private const int MostElements = 10;
 
-    /// <summary>The most calls on one element.</summary>
-    private const int MostCalls = 6;
-
     /// <summary>The most steps taken against a tree.</summary>
     private const int MostSteps = 16;
 
@@ -37,12 +34,63 @@ public sealed class GalleryFuzzTests
     /// <summary>The tallest window.</summary>
     private const int Tallest = 600;
 
-    /// <summary>The kinds which hold other elements.</summary>
-    private static readonly ElementKind[] Holders = Array.FindAll(ElementKindCatalogue.All, static kind => kind.Is<IPanel>());
+    /// <summary>The elements which hold other elements.</summary>
+    private static readonly Func<IElement>[] Holders =
+    [
+        static () => new Accordion(),
+        static () => new Card(),
+        static () => new Carousel(),
+        static () => new Column(),
+        static () => new Dialog(),
+        static () => new DockPanel(),
+        static () => new Expander(),
+        static () => new Grid(),
+        static () => new Group(),
+        static () => new Menu(),
+        static () => new MenuBar(),
+        static () => new NavigationView(),
+        static () => new Popover(),
+        static () => new RadioGroup(),
+        static () => new Row(),
+        static () => new ScrollView(),
+        static () => new SplitView(),
+        static () => new StatusBar(),
+        static () => new TabPage(),
+        static () => new TabView(),
+        static () => new ToolBar(),
+        static () => new WrapPanel(),
+    ];
 
-    /// <summary>Gets one element: a holder more often than not, so trees nest.</summary>
-    private static Gen<Planned> Elements { get; } = Gen.Frequency((FuzzCounts.Rare, Gen.OneOf(Holders)), (FuzzCounts.Rare + FuzzCounts.Rare, Gen.OneOf(ElementKindCatalogue.All))).SelectMany(
-        static kind => Gen.Select(Gen.Int[0, MostElements], kind.Calls.Array[0, MostCalls], (parent, calls) => new Planned(kind, parent, calls)));
+    /// <summary>The elements which hold nothing, each with something to show.</summary>
+    private static readonly Func<IElement>[] Leaves =
+    [
+        static () => new Badge { Text = "3" },
+        static () => new Button { Text = "Save" },
+        static () => new CalendarView(),
+        static () => new CheckBox { Text = "Wrap lines" },
+        static () => new ColorPicker(),
+        static () => new ComboBox { Items = ["Day", "Week"] },
+        static () => new DatePicker(),
+        static () => new Label { Text = "Name" },
+        static () => new Link { Text = "More" },
+        static () => new ListView { Items = ["Reading", "Comfort"] },
+        static () => new MenuButton { Text = "Open" },
+        static () => new MenuItem { Text = "Copy" },
+        static () => new NumberBox(),
+        static () => new RadioButton { Text = "Large" },
+        static () => new Slider(),
+        static () => new Switch { Text = "Sounds" },
+        static () => new Table { Columns = ["Name"], Rows = [["Guide"]] },
+        static () => new TextField { Text = "notes" },
+        static () => new TimePicker(),
+        static () => new TreeView { Roots = [new("Chapter", [new("Notes")])] },
+    ];
+
+    /// <summary>Gets one element: a holder now and then, so trees nest.</summary>
+    private static Gen<Planned> Elements { get; } = Gen.Select(
+        Gen.Frequency((FuzzCounts.Rare, Gen.OneOf(Holders)), (FuzzCounts.Rare + FuzzCounts.Rare, Gen.OneOf(Leaves))),
+        Gen.Int[0, MostElements],
+        static (make, parent) => new Planned(make, parent));
 
     /// <summary>Gets one step.</summary>
     private static Gen<Step> Steps { get; } = Gen.Select(Gen.Int[0, Kinds - 1], Gen.Int[0, Choices], Gen.Int[0, Choices], static (kind, first, second) => new Step(kind, first, second));
@@ -102,12 +150,7 @@ public sealed class GalleryFuzzTests
         var panels = new List<IPanel> { root };
         foreach (var plan in planned)
         {
-            var element = plan.Kind.Make();
-            foreach (var call in plan.Calls)
-            {
-                Refusals.Allow(() => call.Run(element));
-            }
-
+            var element = plan.Make();
             var parent = panels[plan.Parent % panels.Count];
             Refusals.Allow(() => parent.Add(element));
             if (element.Parent is null && !ReferenceEquals(parent, root))
@@ -252,10 +295,9 @@ public sealed class GalleryFuzzTests
     }
 
     /// <summary>One element of a tree.</summary>
-    /// <param name="Kind">Its kind.</param>
+    /// <param name="Make">Makes it.</param>
     /// <param name="Parent">Chooses what holds it.</param>
-    /// <param name="Calls">What is done to it.</param>
-    private sealed record Planned(ElementKind Kind, int Parent, ElementCall[] Calls);
+    private sealed record Planned(Func<IElement> Make, int Parent);
 
     /// <summary>One step.</summary>
     /// <param name="Kind">What happens.</param>

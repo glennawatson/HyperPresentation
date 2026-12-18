@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Bakes the icons a HyperPresentation layout declares into the format of its end point at build time, so no program converts a picture while it runs. An MSBuild task.</Description>
+    <RootNamespace>HyperPresentation.Icons</RootNamespace>
+    <!-- The task's own dependencies are copied beside it, where MSBuild looks for them. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <!-- Build time only: the package has no lib folder and no dependencies, so nothing of it, or of MSBuild, reaches an app that references it. -->
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
+    <PackageReference Include="HyperCodecs.Managed" />
+    <!-- Built first so the package can carry it; nothing here references its types. The framework is named because a target that walks the
+         references, such as the one a Mac app build asks each for its publish items, does not exist in the build over all frameworks. -->
+    <ProjectReference Include="..\HyperPresentation.Icons.Baking.Generator\HyperPresentation.Icons.Baking.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" Private="false" SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=netstandard2.0" />
+    <PackageReference Include="Microsoft.Build.Utilities.Core" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <!-- The layout reading, the manifest and the names are the same source the end points' generators are built from. -->
+  <ItemGroup>
+    <Compile Include="..\HyperPresentation.Icons.Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- The baking itself is the source of HyperPresentation.Icons, which an app that opts out of baking references to load its icons. -->
+  <ItemGroup>
+    <Compile Include="..\HyperPresentation.Icons\*.cs" Link="Icons\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- app.ui.json is read by the same source the layout analyzer checks it with. -->
+  <ItemGroup>
+    <Compile Include="..\HyperPresentation.App.Shared\*.cs" Link="AppDescription\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.Icons.Baking.Tests" />
+  </ItemGroup>
+
+  <!-- The package carries the task with everything it loads, for each .NET an SDK runs MSBuild on, and the targets that run it. -->
+  <ItemGroup>
+    <None Include="..\HyperPresentation.Icons.Baking.Generator\bin\$(Configuration)\netstandard2.0\HyperPresentation.Icons.Baking.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="build\HyperPresentation.Icons.Baking.targets" Pack="true" PackagePath="build;buildTransitive" />
+  </ItemGroup>
+
+  <Target Name="IncludeTaskInPackage" BeforeTargets="_GetPackageFiles">
+    <ItemGroup>
+      <None Include="$(MSBuildProjectDirectory)\bin\$(Configuration)\net10.0\*.dll" Pack="true" PackagePath="build\tasks\net10.0" />
+      <None Include="$(MSBuildProjectDirectory)\bin\$(Configuration)\net11.0\*.dll" Pack="true" PackagePath="build\tasks\net11.0" />
+    </ItemGroup>
+  </Target>
+</Project>

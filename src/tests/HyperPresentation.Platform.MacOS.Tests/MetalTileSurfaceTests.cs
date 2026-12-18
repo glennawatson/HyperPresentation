@@ -4,8 +4,8 @@
 
 using System.Collections.Concurrent;
 using HyperPresentation.Rendering.Metal;
+using HyperPresentation.Rendering.Metal.ObjectiveC;
 using HyperPresentation.Testing;
-using Metal;
 
 namespace HyperPresentation.Platform.MacOS.Tests;
 
@@ -24,15 +24,18 @@ public sealed class MetalTileSurfaceTests
     /// <summary>The value the writer puts in every byte.</summary>
     private const byte Written = 0x42;
 
-    /// <summary>The reason a test skips on a Mac with no GPU Metal can use.</summary>
-    private const string NoGpu = "This Mac has no GPU Metal can use.";
+    /// <summary>The serial of the last frame a test says drew the tile.</summary>
+    private const long LastSerial = 7;
+
+    /// <summary>An address that stands for a texture; the tile only hands it on, so no GPU is needed.</summary>
+    private const nint StandInTexture = 0x3000;
 
     /// <summary>A new tile has its size, its bytes and pixels to upload, and writing marks it changed.</summary>
     /// <returns>A task.</returns>
     [Test]
     public async Task TileHoldsPixelsAndTracksChanges()
     {
-        ConcurrentQueue<IMTLTexture> retired = [];
+        ConcurrentQueue<ObjectiveCReference> retired = [];
         using var tile = new MetalTileSurface(TileWidth, TileHeight, retired);
 
         await Assert.That(tile.Width).IsEqualTo(TileWidth);
@@ -60,31 +63,71 @@ public sealed class MetalTileSurfaceTests
     [Test]
     public async Task DisposeRetiresTheTexture()
     {
-        if (MTLDevice.SystemDefault is not { } device)
+        ConcurrentQueue<ObjectiveCReference> retired = [];
+        var bare = new MetalTileSurface(TileWidth, TileHeight, retired);
+        bare.Dispose();
+        var noneRetired = retired.IsEmpty;
+
+        var holds = new CountingObjectiveCHolds();
+        using var texture = ObjectiveCReference.Adopt(holds, StandInTexture)!;
+        var uploaded = new MetalTileSurface(TileWidth, TileHeight, retired);
+        var attached = uploaded.TryAttach(texture);
+        Disposal.Twice(uploaded);
+
+        using (Assert.Multiple())
         {
-            Skip.Test(NoGpu);
-            return;
+            await Assert.That(attached).IsTrue();
+            await Assert.That(noneRetired).IsTrue();
+            await Assert.That(retired.Count).IsEqualTo(1);
+            await Assert.That(retired.TryPeek(out var first) && ReferenceEquals(first, texture)).IsTrue();
+            await Assert.That(uploaded.Texture).IsNull();
+            await Assert.That(uploaded.IsDisposed).IsTrue();
+
+            // The tile hands the texture on rather than giving its hold back, as the GPU may still be reading it.
+            await Assert.That(holds.Releases).IsEqualTo(0);
         }
+    }
 
-        using (device)
+    /// <summary>A texture the render thread made for a tile that was disposed meanwhile is retired at once, and the tile keeps none and gives no pixels.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task TextureAttachedToADisposedTileIsRetired()
+    {
+        ConcurrentQueue<ObjectiveCReference> retired = [];
+        using var texture = ObjectiveCReference.Adopt(new CountingObjectiveCHolds(), StandInTexture)!;
+        var tile = new MetalTileSurface(TileWidth, TileHeight, retired);
+        tile.Dispose();
+
+        var attached = tile.TryAttach(texture);
+        var leased = tile.TryLease(out _);
+
+        using (Assert.Multiple())
         {
-            ConcurrentQueue<IMTLTexture> retired = [];
-            var bare = new MetalTileSurface(TileWidth, TileHeight, retired);
-            bare.Dispose();
-            var noneRetired = retired.IsEmpty;
+            await Assert.That(attached).IsFalse();
+            await Assert.That(leased).IsFalse();
+            await Assert.That(tile.Texture).IsNull();
+            await Assert.That(retired.Count).IsEqualTo(1);
+        }
+    }
 
-            using var descriptor = MTLTextureDescriptor.CreateTexture2DDescriptor(MTLPixelFormat.BGRA8Unorm, TileWidth, TileHeight, false);
-            using var texture = device.CreateTexture(descriptor)!;
-            var uploaded = new MetalTileSurface(TileWidth, TileHeight, retired) { Texture = texture };
-            Disposal.Twice(uploaded);
+    /// <summary>A lease keeps the pixels readable while the tile is disposed, and the tile remembers which frame last drew it.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task LeaseOutlivesDisposeAndTileRemembersItsLastFrame()
+    {
+        ConcurrentQueue<ObjectiveCReference> retired = [];
+        var tile = new MetalTileSurface(TileWidth, TileHeight, retired) { LastUsedSerial = LastSerial };
+        var leased = tile.TryLease(out var pixels);
+        var length = pixels.Length;
+        tile.Dispose();
+        var stillReadable = pixels.Length == length;
+        tile.EndLease();
 
-            using (Assert.Multiple())
-            {
-                await Assert.That(noneRetired).IsTrue();
-                await Assert.That(retired.Count).IsEqualTo(1);
-                await Assert.That(retired.TryPeek(out var first) && ReferenceEquals(first, texture)).IsTrue();
-                await Assert.That(uploaded.Texture).IsNull();
-            }
+        using (Assert.Multiple())
+        {
+            await Assert.That(leased).IsTrue();
+            await Assert.That(stillReadable).IsTrue();
+            await Assert.That(tile.LastUsedSerial).IsEqualTo(LastSerial);
         }
     }
 
@@ -93,7 +136,7 @@ public sealed class MetalTileSurfaceTests
     [Test]
     public async Task FactoryMakesTiles()
     {
-        ConcurrentQueue<IMTLTexture> retired = [];
+        ConcurrentQueue<ObjectiveCReference> retired = [];
         var factory = new MetalSurfaceFactory(retired);
 
         using var tile = factory.Create(TileWidth, TileHeight);

@@ -11,9 +11,8 @@ namespace HyperPresentation.Controls.Elements;
 /// A menu of items and separators shown where it is asked for, such as under the pointer for a right click, with
 /// <see cref="ElementHost.ShowMenu"/>, or as an element's <see cref="IElement.ContextMenu"/>.
 /// </summary>
-[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("Menu {Name}: {Children.Count} items")]
-public sealed partial class Menu : IPanel
+public sealed partial class Menu : IGenerated, IPanel
 {
     /// <summary>Signals each time the menu opens as a context menu.</summary>
     private readonly Signal<IElement> _opened = new();

@@ -3,17 +3,15 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A framed group of controls under a heading, laid out top to bottom, as a KDE group box.</summary>
-[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("Group {Name}: {Title}")]
-public sealed partial class Group
+public sealed partial class Group : IGenerated, IPanel
 {
     /// <summary>Gets or sets the heading over the frame; empty for none.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Title
     {
         get;

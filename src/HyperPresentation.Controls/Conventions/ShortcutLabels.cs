@@ -40,6 +40,21 @@ public static class ShortcutLabels
         return label.Append(NameOf(key)).ToString();
     }
 
+    /// <summary>Names a key in words.</summary>
+    /// <param name="key">The key.</param>
+    /// <returns>The name.</returns>
+    public static string NameOf(Key key) => key switch
+    {
+        Key.PageUp => "Page Up",
+        Key.PageDown => "Page Down",
+        Key.Escape => "Esc",
+        Key.Delete => "Del",
+        Key.Back => "Backspace",
+        Key.Plus => "+",
+        Key.Minus => "-",
+        _ => Shared(key),
+    };
+
     /// <summary>Adds a modifier's mark when it is held.</summary>
     /// <param name="label">The label so far.</param>
     /// <param name="modifiers">The modifiers held.</param>
@@ -53,21 +68,6 @@ public static class ShortcutLabels
             _ = label.Append(mark).Append(joiner);
         }
     }
-
-    /// <summary>Names a key in words.</summary>
-    /// <param name="key">The key.</param>
-    /// <returns>The name.</returns>
-    private static string NameOf(Key key) => key switch
-    {
-        Key.PageUp => "Page Up",
-        Key.PageDown => "Page Down",
-        Key.Escape => "Esc",
-        Key.Delete => "Del",
-        Key.Back => "Backspace",
-        Key.Plus => "+",
-        Key.Minus => "-",
-        _ => Shared(key),
-    };
 
     /// <summary>Names a key with the symbol macOS shows.</summary>
     /// <param name="key">The key.</param>

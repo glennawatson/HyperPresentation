@@ -27,6 +27,9 @@ public class MediaPresentationBenchmarks
     /// <summary>The video decoder's output plane buffers.</summary>
     private VideoFrame _picture = null!;
 
+    /// <summary>The slot a decoded picture is converted into.</summary>
+    private MediaPictureSlot _slot = null!;
+
     /// <summary>The video buffer handoff and surface.</summary>
     private VideoPresentation _video = null!;
 
@@ -51,6 +54,7 @@ public class MediaPresentationBenchmarks
         _image = encoded.WrittenMemory;
 
         _picture = new(Width, Height, 0);
+        _slot = new();
         _video = new(static () => { });
         _backend = new(static (_, _, _) => { });
         _frames = new(static () => { });
@@ -63,6 +67,7 @@ public class MediaPresentationBenchmarks
     [GlobalCleanup]
     public void Cleanup()
     {
+        _slot.Release();
         _video.Dispose();
         _frames.Dispose();
         _backend.Dispose();
@@ -78,7 +83,8 @@ public class MediaPresentationBenchmarks
     [Benchmark]
     public IRenderSurface? PresentVideoPicture()
     {
-        _video.Publish(_picture, MediaCodec.H264, CancellationToken.None);
+        _slot.Fill(_picture, MediaCodec.H264, 0, CancellationToken.None);
+        _slot.Show(_video);
         return _video.GetSurface(_backend.Surfaces);
     }
 

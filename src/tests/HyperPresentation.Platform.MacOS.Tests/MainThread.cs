@@ -2,7 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using AppKit;
+using HyperPresentation.Testing.Cocoa;
 
 namespace HyperPresentation.Platform.MacOS.Tests;
 
@@ -16,7 +16,7 @@ internal static class MainThread
     internal static Task<T> RunAsync<T>(Func<T> work)
     {
         var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        NSApplication.SharedApplication.BeginInvokeOnMainThread(() =>
+        MainQueue.Post(() =>
         {
             try
             {

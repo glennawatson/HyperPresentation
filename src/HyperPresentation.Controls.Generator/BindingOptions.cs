@@ -2,6 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.CodeAnalysis.Text;
@@ -27,8 +29,8 @@ internal sealed record BindingOptions(string Member, TextSpan Span, BindingMode 
     /// <summary>The binding member that turns a bool over.</summary>
     private const string InvertKey = "invert";
 
-    /// <summary>The members a binding object takes.</summary>
-    private static readonly string[] Keys = [MemberReader.BindKey, ModeKey, InvertKey, ConvertKey];
+    /// <summary>Gets the members a binding object takes.</summary>
+    internal static string[] Keys { get; } = [MemberReader.BindKey, ModeKey, InvertKey, ConvertKey];
 
     /// <summary>Reads a binding object as it streams.</summary>
     /// <param name="context">The reading.</param>
@@ -37,7 +39,7 @@ internal sealed record BindingOptions(string Member, TextSpan Span, BindingMode 
     internal static BindingOptions? Read(LayoutContext context, LayoutStream json)
     {
         var start = json.Span;
-        var written = new WrittenBinding(null, null, null, false);
+        var written = new WrittenBinding(null, null, null, false, [with(StringComparer.Ordinal)]);
         while (json.NextMember())
         {
             written = Apply(context, json, written);
@@ -65,6 +67,12 @@ internal sealed record BindingOptions(string Member, TextSpan Span, BindingMode 
         var unknown = key is null ? json.Text() : string.Empty;
         _ = json.Read();
         var value = json.Value();
+        if (key is not null && !written.Seen.Add(key))
+        {
+            context.Report(Diagnostics.WrittenTwice, nameSpan, key);
+            return written;
+        }
+
         switch (key)
         {
             case MemberReader.BindKey:
@@ -79,6 +87,11 @@ internal sealed record BindingOptions(string Member, TextSpan Span, BindingMode 
 
             case InvertKey:
             {
+                if (value.Kind is not (JsonTokenType.True or JsonTokenType.False))
+                {
+                    context.Report(Diagnostics.WrongValue, value.Span, "\"invert\" is true or false");
+                }
+
                 return written with { Invert = value.Kind == JsonTokenType.True };
             }
 
@@ -131,5 +144,6 @@ internal sealed record BindingOptions(string Member, TextSpan Span, BindingMode 
     /// <param name="Mode">The <c>mode</c>, or <see langword="null"/> when none is written.</param>
     /// <param name="Convert">The <c>convert</c> method, or <see langword="null"/>.</param>
     /// <param name="Invert">Whether <c>invert</c> is <c>true</c>.</param>
-    private sealed record WrittenBinding(WrittenValue? Bind, WrittenValue? Mode, WrittenValue? Convert, bool Invert);
+    /// <param name="Seen">The members read.</param>
+    private sealed record WrittenBinding(WrittenValue? Bind, WrittenValue? Mode, WrittenValue? Convert, bool Invert, HashSet<string> Seen);
 }

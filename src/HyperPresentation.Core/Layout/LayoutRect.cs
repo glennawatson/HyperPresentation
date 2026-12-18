@@ -32,7 +32,8 @@ public readonly record struct LayoutRect(double X, double Y, double Width, doubl
     /// <summary>Determines whether the rectangle shares any area with another.</summary>
     /// <param name="other">The other rectangle.</param>
     /// <returns><see langword="true"/> when they overlap.</returns>
-    public bool Intersects(in LayoutRect other) => other.X < Right && X < other.Right && other.Y < Bottom && Y < other.Bottom;
+    public bool Intersects(in LayoutRect other) =>
+        Math.Max(X, other.X) < Math.Min(Right, other.Right) && Math.Max(Y, other.Y) < Math.Min(Bottom, other.Bottom);
 
     /// <summary>Gets the area the rectangle shares with another.</summary>
     /// <param name="other">The other rectangle.</param>

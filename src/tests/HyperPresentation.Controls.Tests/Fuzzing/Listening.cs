@@ -55,7 +55,7 @@ internal static class Listening
             case ToolButton tool:
             {
                 Follow(tool.Clicked, heard, listening);
-                Follow(tool.CheckedChanged, heard, listening);
+                Follow(tool.IsCheckedChanged, heard, listening);
                 break;
             }
 
@@ -73,7 +73,7 @@ internal static class Listening
 
             case Tag tag:
             {
-                Follow(tag.CheckedChanged, heard, listening);
+                Follow(tag.IsCheckedChanged, heard, listening);
                 Follow(tag.Removed, heard, listening);
                 break;
             }
@@ -102,44 +102,44 @@ internal static class Listening
         {
             case CheckBox box:
             {
-                Follow(box.CheckedChanged, heard, listening);
+                Follow(box.IsCheckedChanged, heard, listening);
                 break;
             }
 
             case RadioButton radio:
             {
-                Follow(radio.CheckedChanged, heard, listening);
+                Follow(radio.IsCheckedChanged, heard, listening);
                 break;
             }
 
             case RadioGroup group:
             {
-                Follow(group.SelectionChanged, heard, listening);
+                Follow(group.SelectedIndexChanged, heard, listening);
                 break;
             }
 
             case SegmentedControl segments:
             {
-                Follow(segments.SelectionChanged, heard, listening);
+                Follow(segments.SelectedIndexChanged, heard, listening);
                 break;
             }
 
             case NavigationView navigation:
             {
-                Follow(navigation.SelectionChanged, heard, listening);
+                Follow(navigation.SelectedIndexChanged, heard, listening);
                 break;
             }
 
             case MenuItem item:
             {
                 Follow(item.ItemClicked, heard, listening);
-                Follow(item.CheckedChanged, heard, listening);
+                Follow(item.IsCheckedChanged, heard, listening);
                 break;
             }
 
             case Expander expander:
             {
-                Follow(expander.ExpandedChanged, heard, listening);
+                Follow(expander.IsExpandedChanged, heard, listening);
                 break;
             }
 
@@ -161,7 +161,7 @@ internal static class Listening
         {
             case CalendarView calendar:
             {
-                Follow(calendar.DateChanged, heard, listening);
+                Follow(calendar.SelectedDateChanged, heard, listening);
                 break;
             }
 
@@ -173,7 +173,13 @@ internal static class Listening
 
             case ColorPicker color:
             {
-                Follow(color.ColorChanged, heard, listening);
+                Follow(color.SelectedColorChanged, heard, listening);
+                break;
+            }
+
+            case ColorEditor editor:
+            {
+                Follow(editor.ColorChanged, heard, listening);
                 break;
             }
 
@@ -220,21 +226,21 @@ internal static class Listening
         {
             case TreeView tree:
             {
-                Follow(tree.SelectionChanged, heard, listening);
+                Follow(tree.SelectedNodeChanged, heard, listening);
                 Follow(tree.Activated, heard, listening);
                 break;
             }
 
             case TabView tabs:
             {
-                Follow(tabs.SelectionChanged, heard, listening);
+                Follow(tabs.SelectedIndexChanged, heard, listening);
                 Follow(tabs.ContextRequested, heard, listening);
                 break;
             }
 
             case Table table:
             {
-                Follow(table.SelectionChanged, heard, listening);
+                Follow(table.SelectedIndexChanged, heard, listening);
                 Follow(table.Activated, heard, listening);
                 Follow(table.Sorted, heard, listening);
                 break;

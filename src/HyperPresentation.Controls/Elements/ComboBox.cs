@@ -2,16 +2,15 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A choice of one item from a list that opens below the box.</summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ComboBox {Name}: {SelectedText}")]
-public sealed partial class ComboBox : ITextRows
+public sealed partial class ComboBox : ITextRows, IGenerated
 {
     /// <summary>Signals each choice the user makes.</summary>
     private readonly Signal<int> _selectionChanged = new();
@@ -23,7 +22,7 @@ public sealed partial class ComboBox : ITextRows
     private int _selectedIndex = -1;
 
     /// <summary>Gets or sets the items.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public IReadOnlyList<string> Items
     {
         get => _items;
@@ -37,7 +36,7 @@ public sealed partial class ComboBox : ITextRows
     }
 
     /// <summary>Gets or sets the chosen item, or -1 for none. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(SelectionChanged))]
+    [Range(-1, int.MaxValue)]
     public int SelectedIndex
     {
         get => _selectedIndex;
@@ -48,7 +47,7 @@ public sealed partial class ComboBox : ITextRows
     public string SelectedText => _selectedIndex >= 0 && _selectedIndex < _items.Count ? _items[_selectedIndex] : string.Empty;
 
     /// <summary>Gets the choices the user makes, with the chosen item.</summary>
-    public IObservable<int> SelectionChanged => _selectionChanged;
+    public IObservable<int> SelectedIndexChanged => _selectionChanged;
 
     /// <summary>Chooses an item as the user would and signals the choice.</summary>
     /// <param name="index">The item.</param>

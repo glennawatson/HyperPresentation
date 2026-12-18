@@ -259,7 +259,7 @@ public sealed class LayoutEngine
 
     /// <summary>Takes one lookup record of a matched rule from the run's budget.</summary>
     /// <returns><see langword="false"/> once a font has asked for more records than any real one needs.</returns>
-    internal bool TakeRecord()
+    public bool TakeRecord()
     {
         // Rules that call each other, or that claim tens of thousands of records, would take practically forever.
         if (_records >= Math.Max(_startGlyphs * (long)RecordsPerGlyph, LeastRecords))
@@ -274,7 +274,7 @@ public sealed class LayoutEngine
     /// <summary>Gets whether the run may grow by a number of glyphs.</summary>
     /// <param name="added">The glyphs to add.</param>
     /// <returns><see langword="false"/> when a font keeps making glyphs, as no real one does.</returns>
-    internal bool CanGrow(int added) => Buffer.Count + added <= Math.Max(_startGlyphs * (long)GlyphRoomPerGlyph, LeastGlyphRoom);
+    public bool CanGrow(int added) => Buffer.Count + (long)added <= Math.Max(_startGlyphs * (long)GlyphRoomPerGlyph, LeastGlyphRoom);
 
     /// <summary>Determines whether a mark glyph set or mark attachment class excludes a mark.</summary>
     /// <param name="glyph">The mark glyph.</param>

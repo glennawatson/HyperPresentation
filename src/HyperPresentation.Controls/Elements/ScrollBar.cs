@@ -2,8 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -12,9 +12,8 @@ namespace HyperPresentation.Controls.Elements;
 /// A scroll bar on its own, for content the app moves itself, such as a long list drawn in a canvas. <see cref="Value"/> is where
 /// the view starts and <see cref="ViewportSize"/> how much it shows, in the same units as <see cref="Maximum"/>.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ScrollBar {Name}: {Value} of {Maximum}")]
-public sealed partial class ScrollBar
+public sealed partial class ScrollBar : IGenerated
 {
     /// <summary>The steps a page moves unless the viewport says otherwise.</summary>
     private const double StepsPerPage = 10;
@@ -29,6 +28,7 @@ public sealed partial class ScrollBar
     private double _value;
 
     /// <summary>Gets or sets the size of the whole, at least 0.</summary>
+    [Range(0.0, double.PositiveInfinity)]
     public double Maximum
     {
         get;
@@ -42,6 +42,7 @@ public sealed partial class ScrollBar
     } = DefaultMaximum;
 
     /// <summary>Gets or sets how much of the whole the view shows, at least 0.</summary>
+    [Range(0.0, double.PositiveInfinity)]
     public double ViewportSize
     {
         get;
@@ -55,6 +56,7 @@ public sealed partial class ScrollBar
     }
 
     /// <summary>Gets or sets how far an arrow key moves the view.</summary>
+    [Range(0.0, double.PositiveInfinity)]
     public double Step
     {
         get;
@@ -62,7 +64,7 @@ public sealed partial class ScrollBar
     } = 1;
 
     /// <summary>Gets or sets where the view starts, kept from 0 to <see cref="Maximum"/> less <see cref="ViewportSize"/>. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(ValueChanged))]
+    [Range(0.0, double.PositiveInfinity)]
     public double Value
     {
         get => _value;
@@ -91,8 +93,9 @@ public sealed partial class ScrollBar
     /// <summary>Gets how much of the whole the view shows, as a share, with nothing shown counted as a thumb of no size.</summary>
     public double LengthShare => Maximum > 0 ? Math.Min(1, ViewportSize / Maximum) : 1;
 
-    /// <summary>Gets where on the thumb the pointer took it, as a distance from the thumb's start, while it is dragged.</summary>
-    public double Grip { get; internal set; } = double.NaN;
+    /// <summary>Gets or sets where on the thumb the pointer took it, as a distance from the thumb's start, while it is dragged.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public double Grip { get; set; } = double.NaN;
 
     /// <summary>Moves the view as the user would, and signals when it moved.</summary>
     /// <param name="value">Where the view starts, kept within the bar.</param>

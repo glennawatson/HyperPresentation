@@ -12,6 +12,9 @@ namespace HyperPresentation.Platform.Linux.X11;
 [System.Diagnostics.DebuggerDisplay("X11PropertyValue: format {Format}, {Data.Length} bytes")]
 public readonly record struct X11PropertyValue(int Format, byte[] Data)
 {
+    /// <summary>Gets the atom of the value's type.</summary>
+    public long Type { get; init; }
+
     /// <summary>Gets the value as C longs, for a format 32 property.</summary>
     public ReadOnlySpan<nint> Longs => MemoryMarshal.Cast<byte, nint>(Data);
 }

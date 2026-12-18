@@ -22,9 +22,6 @@ public sealed class SessionFuzzTests
     /// <summary>The most elements in one window.</summary>
     private const int MostElements = 4;
 
-    /// <summary>The most calls made to the elements before the session.</summary>
-    private const int MostCalls = 24;
-
     /// <summary>The most steps in one session.</summary>
     private const int MostSteps = 60;
 
@@ -74,6 +71,45 @@ public sealed class SessionFuzzTests
         Key.Home, Key.End, Key.PageUp, Key.PageDown, Key.Back, Key.Delete, Key.Menu, Key.F2,
     ];
 
+    /// <summary>The elements a session's window holds: ones with rows, menus and pickers that open over it, and panels that take the next element.</summary>
+    private static readonly Func<IElement>[] Makers =
+    [
+        static () => new Button { Text = "Save" },
+        static () => new CalendarView(),
+        static () => new Carousel(),
+        static () => new CheckBox { Text = "Wrap lines" },
+        static () => new ColorEditor(),
+        static () => new ColorPicker(),
+        static () => new Column(),
+        static () => new ComboBox { Items = ["Day", "Week", "Month"] },
+        static () => new DatePicker { IsRange = true },
+        static () => new Expander { Header = "More" },
+        static () => new ItemSpinner { Items = ["Small", "Large"] },
+        static () => new KeyBindingEditor(),
+        static () => new ListView { Items = ["Reading", "Comfort", "Sounds"], IsMultiSelect = true },
+        static () => new MediaBar(),
+        static () => new MenuButton { Text = "Open" },
+        static () => new NavigationView(),
+        static () => new NumberBox(),
+        static () => new Pager { PageCount = 1 + 1 + 1 },
+        static () => new PropertyGrid(),
+        static () => new RangeSlider(),
+        static () => new Rating(),
+        static () => new RichLabel { Text = "Read the [guide](https://example.com) first." },
+        static () => new ScrollView(),
+        static () => new SegmentedControl { Items = ["Day", "Week"] },
+        static () => new ShortcutField(),
+        static () => new SplitView(),
+        static () => new TabView(),
+        static () => new Table { Columns = ["Name", "Pages"], Rows = [["Guide", "24"], ["Notes", "3"]] },
+        static () => new Tag { Text = "Draft", IsRemovable = true },
+        static () => new TextField { Text = "notes", Suggestions = ["note", "notes"] },
+        static () => new TileView(),
+        static () => new TimePicker(),
+        static () => new ToolBar(),
+        static () => new TreeView { Roots = [new("Chapter", [new("Notes"), new("Figures")]), new("Index")] },
+    ];
+
     /// <summary>The kinds of step, as often as they are drawn.</summary>
     private static readonly Gen<Act> Acts = Gen.Frequency(
         (10, Gen.OneOf(Act.Click)),
@@ -83,7 +119,6 @@ public sealed class SessionFuzzTests
         (12, Gen.OneOf(Act.Key)),
         (3, Gen.OneOf(Act.Text)),
         (4, Gen.OneOf(Act.Reader)),
-        (2, Gen.OneOf(Act.Call)),
         (1, Gen.OneOf(Act.Restyle)),
         (1, Gen.OneOf(Act.Window)),
         (1, Gen.OneOf(Act.Dialog)),
@@ -132,18 +167,14 @@ public sealed class SessionFuzzTests
         });
 
     /// <summary>Gets one random session.</summary>
-    private static Gen<Session> Cases { get; } = Gen.OneOf(ElementKindCatalogue.All)
-        .SelectMany(static kind => kind.Calls.Array[0, MostCalls / MostElements].Select(calls => new Part(kind, calls)))
-        .Array[1, MostElements]
-        .SelectMany(static parts => Gen.Select(
-            Looks,
-            Steps.Array[0, MostSteps],
-            Gen.OneOf(parts.Select(static part => part.Kind.Calls).ToArray()).Array[0, MostElements],
-            Offered,
-            MenuGen.Bar,
-            MenuGen.Targets,
-            static (look, steps, late, offers, bar, targets) => new Menued(look, steps, late, offers, bar, targets))
-            .Select(chosen => new Session(parts, chosen.Look, chosen.Steps, chosen.Late, chosen.Offers, chosen.Bar, chosen.Targets)));
+    private static Gen<Session> Cases { get; } = Gen.Select(
+        Gen.OneOf(Makers).Array[1, MostElements],
+        Looks,
+        Steps.Array[0, MostSteps],
+        Offered,
+        MenuGen.Bar,
+        MenuGen.Targets,
+        static (parts, look, steps, offers, bar, targets) => new Session(parts, look, steps, offers, bar, targets));
 
     /// <summary>Verifies that a window of any elements handles any session without failing.</summary>
     /// <param name="cancellationToken">The token.</param>
@@ -189,16 +220,11 @@ public sealed class SessionFuzzTests
         var elements = new IElement[session.Parts.Length];
         for (var index = 0; index < elements.Length; index++)
         {
-            var element = session.Parts[index].Kind.Make();
+            var element = session.Parts[index]();
             elements[index] = element;
             if (session.Targets.Length > 0 && (session.Targets[0].Choice & (1 << index)) != 0)
             {
                 element.ContextMenu = MenuGen.BuildMenu(session.Targets);
-            }
-
-            foreach (var call in session.Parts[index].Calls)
-            {
-                Refusals.Allow(() => call.Run(element));
             }
 
             // A panel takes the element before it as a child; every other element sits in the column.
@@ -358,12 +384,6 @@ public sealed class SessionFuzzTests
     {
         switch (step.Act)
         {
-            case Act.Call:
-            {
-                CallLate(session, stage.Elements, step.Pick);
-                break;
-            }
-
             case Act.Restyle:
             {
                 ui.Restyle(session.Look with { Palette = SoftPalettes.For(step.Odd), TextPoints = 1 + (step.Other % MostPoints), ReduceMotion = step.Way > 1 });
@@ -394,23 +414,6 @@ public sealed class SessionFuzzTests
                 break;
             }
         }
-    }
-
-    /// <summary>Makes one of the calls the app keeps for later on the element it was made for.</summary>
-    /// <param name="session">The session.</param>
-    /// <param name="elements">The elements.</param>
-    /// <param name="pick">Chooses the call.</param>
-    private static void CallLate(Session session, IElement[] elements, int pick)
-    {
-        if (session.Late.Length == 0)
-        {
-            return;
-        }
-
-        // A call made for another kind of element is refused by its cast.
-        var call = session.Late[pick % session.Late.Length];
-        var element = Array.Find(elements, element => call.Member.StartsWith($"{element.GetType().Name}.", StringComparison.Ordinal)) ?? elements[0];
-        Refusals.Allow(() => call.Run(element));
     }
 
     /// <summary>Reports a change from the window system.</summary>
@@ -525,28 +528,17 @@ public sealed class SessionFuzzTests
     /// <param name="Y">The y.</param>
     private readonly record struct Point(int X, int Y);
 
-    /// <summary>One element and the calls made to it before the session.</summary>
-    /// <param name="Kind">The kind.</param>
-    /// <param name="Calls">The calls.</param>
-    private sealed record Part(ElementKind Kind, ElementCall[] Calls)
-    {
-        /// <inheritdoc/>
-        public override string ToString() => $"{Kind.Name} [{string.Join("; ", Calls.Select(static call => call.ToString()))}]";
-    }
-
     /// <summary>One session.</summary>
-    /// <param name="Parts">The elements.</param>
+    /// <param name="Parts">Make the elements.</param>
     /// <param name="Look">The window's look.</param>
     /// <param name="Steps">The steps.</param>
-    /// <param name="Late">The calls the app makes during the session.</param>
     /// <param name="Offers">What the window system offers.</param>
     /// <param name="Bar">The menus of a menu bar, if any.</param>
     /// <param name="Targets">The menus opened on the elements, if any.</param>
-    private sealed record Session(Part[] Parts, UiWindowOptions Look, SessionStep[] Steps, ElementCall[] Late, Offers Offers, MenuSpec[] Bar, MenuSpec[] Targets)
+    private sealed record Session(Func<IElement>[] Parts, UiWindowOptions Look, SessionStep[] Steps, Offers Offers, MenuSpec[] Bar, MenuSpec[] Targets)
     {
         /// <inheritdoc/>
         public override string ToString() =>
-            $"{Offers} look {Look} parts [{string.Join(", ", Parts.Select(static part => part.ToString()))}] late [{string.Join("; ", Late.Select(static call => call.ToString()))}] "
-            + $"steps [{string.Join(", ", Steps.Select(static step => step.ToString()))}]";
+            $"{Offers} look {Look} parts {Parts.Length} steps [{string.Join(", ", Steps.Select(static step => step.ToString()))}]";
     }
 }

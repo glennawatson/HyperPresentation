@@ -2,11 +2,12 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Rendering.Direct3D12.Interop;
 
-/// <summary>The native D3D12_GRAPHICS_PIPELINE_STATE_DESC structure, in the field order and layout of the C structure.</summary>
+/// <summary>The native D3D12_GRAPHICS_PIPELINE_STATE_DESC, in the layout of the C structure.</summary>
 /// <param name="RootSignature">The ID3D12RootSignature.</param>
 /// <param name="Vertex">The vertex shader.</param>
 /// <param name="Pixel">The pixel shader.</param>
@@ -28,8 +29,9 @@ namespace HyperPresentation.Rendering.Direct3D12.Interop;
 /// <param name="NodeMask">The adapter node.</param>
 /// <param name="Cached">The cached state, none.</param>
 /// <param name="Flags">The pipeline flags.</param>
+[DebuggerDisplay("{ToString(),nq}")]
 [StructLayout(LayoutKind.Sequential)]
-internal readonly record struct GraphicsPipelineDescription(
+public readonly record struct GraphicsPipelineDescription(
     ulong RootSignature,
     ShaderBytecode Vertex,
     ShaderBytecode Pixel,

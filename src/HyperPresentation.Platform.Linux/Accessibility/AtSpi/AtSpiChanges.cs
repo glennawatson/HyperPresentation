@@ -21,6 +21,7 @@ public static class AtSpiChanges
         new(AccessibleStates.Enabled, "enabled"),
         new(AccessibleStates.Showing, "showing"),
         new(AccessibleStates.Invalid, "invalid-entry"),
+        new(AccessibleStates.Active, "active"),
     ];
 
     /// <summary>Sends the events for one change.</summary>
@@ -69,7 +70,13 @@ public static class AtSpiChanges
 
             case AccessibleChangeKind.Caret:
             {
-                emitter.CaretMoved(change.NodeId, change.Current?.Text?.CaretOffset ?? 0);
+                AnnounceCaret(change, emitter);
+                break;
+            }
+
+            case AccessibleChangeKind.Value:
+            {
+                AnnounceValue(change, emitter);
                 break;
             }
 
@@ -153,14 +160,97 @@ public static class AtSpiChanges
     {
         var old = change.Previous?.Text?.Value ?? string.Empty;
         var current = change.Current?.Text?.Value ?? string.Empty;
-        if (old.Length > 0)
+        EmitTextDifference(change.NodeId, old, current, emitter);
+    }
+
+    /// <summary>
+    /// Tells the bus only the stretch that was taken out and the stretch that was put in, so a reader speaks what was typed
+    /// rather than the whole field.
+    /// </summary>
+    /// <param name="id">The element.</param>
+    /// <param name="old">The text before.</param>
+    /// <param name="current">The text now.</param>
+    /// <param name="emitter">The emitter.</param>
+    private static void EmitTextDifference(int id, string old, string current, AtSpiEmitter emitter)
+    {
+        var start = old.AsSpan().CommonPrefixLength(current);
+        var end = 0;
+        while (end < old.Length - start && end < current.Length - start && old[^(end + 1)] == current[^(end + 1)])
         {
-            emitter.TextChanged(change.NodeId, false, 0, old);
+            end++;
         }
 
-        if (current.Length > 0)
+        // Neither end of the stretch may fall between the two halves of one character.
+        if (SplitsPair(old, start) || SplitsPair(current, start))
         {
-            emitter.TextChanged(change.NodeId, true, 0, current);
+            start--;
+        }
+
+        if (SplitsPair(old, old.Length - end) || SplitsPair(current, current.Length - end))
+        {
+            end--;
+        }
+
+        var offset = AtSpiTextOffsets.ToOffset(old, start);
+        if (old.Length - end > start)
+        {
+            emitter.TextChanged(id, false, offset, old[start..^end]);
+        }
+
+        if (current.Length - end > start)
+        {
+            emitter.TextChanged(id, true, offset, current[start..^end]);
+        }
+    }
+
+    /// <summary>Gets whether an index falls between the two halves of one character.</summary>
+    /// <param name="value">The text.</param>
+    /// <param name="index">The index.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private static bool SplitsPair(string value, int index) =>
+        index > 0 && index < value.Length && char.IsSurrogatePair(value[index - 1], value[index]);
+
+    /// <summary>Tells the bus where the caret went, and that the selection changed when it did.</summary>
+    /// <param name="change">The change.</param>
+    /// <param name="emitter">The emitter.</param>
+    private static void AnnounceCaret(AccessibleChange change, AtSpiEmitter emitter)
+    {
+        if (change.Current?.Text is not { } now)
+        {
+            emitter.CaretMoved(change.NodeId, 0);
+            return;
+        }
+
+        emitter.CaretMoved(change.NodeId, AtSpiTextOffsets.ToOffset(now.Value, now.CaretOffset));
+        var before = change.Previous?.Text;
+        var selected = now.SelectionEnd > now.SelectionStart;
+        var wasSelected = before is not null && before.SelectionEnd > before.SelectionStart;
+        if ((selected || wasSelected) && (before?.SelectionStart != now.SelectionStart || before.SelectionEnd != now.SelectionEnd))
+        {
+            emitter.TextSelectionChanged(change.NodeId);
+        }
+    }
+
+    /// <summary>Tells the bus that an element is set to something else.</summary>
+    /// <param name="change">The change.</param>
+    /// <param name="emitter">The emitter.</param>
+    private static void AnnounceValue(AccessibleChange change, AtSpiEmitter emitter)
+    {
+        if (change.Current?.Value is not { } value)
+        {
+            return;
+        }
+
+        if (value.IsRange)
+        {
+            emitter.ValueChanged(change.NodeId, value.Current);
+            return;
+        }
+
+        // Words are read through the Text interface, unless the element has text of its own that tells its changes itself.
+        if (change.Current.Text is null)
+        {
+            EmitTextDifference(change.NodeId, change.Previous?.Value?.Text ?? string.Empty, value.Text, emitter);
         }
     }
 

@@ -2,8 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -12,15 +12,14 @@ namespace HyperPresentation.Controls.Elements;
 /// A column of radio buttons that is one choice: its <see cref="SelectedIndex"/> is the chosen button's place, so a layout binds the
 /// whole set to one number rather than each button to its own flag.
 /// </summary>
-[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("RadioGroup {Name}: {SelectedIndex}")]
-public sealed partial class RadioGroup
+public sealed partial class RadioGroup : IGenerated, IPanel
 {
     /// <summary>Signals each choice the user makes.</summary>
     private readonly Signal<int> _selectionChanged = new();
 
     /// <summary>Gets or sets the place of the chosen radio button among the group's radio buttons, or -1. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(SelectionChanged))]
+    [Range(-1, int.MaxValue)]
     public int SelectedIndex
     {
         get => PlaceOf(null);
@@ -41,7 +40,7 @@ public sealed partial class RadioGroup
     }
 
     /// <summary>Gets the choices the user makes.</summary>
-    public IObservable<int> SelectionChanged => _selectionChanged;
+    public IObservable<int> SelectedIndexChanged => _selectionChanged;
 
     /// <summary>Signals that the user chose one of the group's buttons.</summary>
     /// <param name="radio">The button, one of the group's.</param>

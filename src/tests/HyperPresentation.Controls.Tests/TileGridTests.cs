@@ -116,6 +116,20 @@ public sealed class TileGridTests
         await Assert.That(TileGrid.GetPreviewScale(new(0, 1))).IsEqualTo(1F);
     }
 
+    /// <summary>Verifies that a sheet of a tiny, endless or missing width has a finite preview scale.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task GetPreviewScale_OfAnOddWidth_IsFinite()
+    {
+        using (Assert.Multiple())
+        {
+            await Assert.That(TileGrid.GetPreviewScale(new(float.Epsilon, 1))).IsEqualTo(TileGrid.MaxScale);
+            await Assert.That(TileGrid.GetPreviewScale(new(float.NaN, 1))).IsEqualTo(1F);
+            await Assert.That(TileGrid.GetPreviewScale(new(float.PositiveInfinity, 1))).IsEqualTo(1F);
+            await Assert.That(TileGrid.GetPreviewScale(new(-1, 1))).IsEqualTo(1F);
+        }
+    }
+
     /// <summary>Verifies the tile counts and the smaller tiles at the right and bottom edges.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

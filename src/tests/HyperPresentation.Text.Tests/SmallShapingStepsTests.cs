@@ -60,7 +60,7 @@ public sealed class SmallShapingStepsTests
     [Arguments("1200 1161", true, "False 0 0")]
     public async Task TryCompose_BuildsSyllables(string codePoints, bool fontHas, string expected)
     {
-        var points = codePoints.Split(' ').Select(static hex => int.Parse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToArray();
+        int[] points = [.. codePoints.Split(' ').Select(static hex => int.Parse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture))];
         var program = TestFonts.Open(SfntBuilder.Build(TestFonts.CharacterTables(fontHas ? Ha : Letter, fontHas ? Han : Letter)));
 
         await Assert.That(Compose(new(program), points)).IsEqualTo(expected);

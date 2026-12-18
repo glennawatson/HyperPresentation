@@ -1,7 +1,9 @@
 <Solution>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/HyperPresentation.Benchmarks/HyperPresentation.Benchmarks.csproj" />
-    <Project Path="benchmarks/HyperPresentation.Benchmarks.Generator/HyperPresentation.Benchmarks.Generator.csproj" />
+    <Project Path="benchmarks/HyperPresentation.Linux.Benchmarks/HyperPresentation.Linux.Benchmarks.csproj" />
+    <Project Path="benchmarks/HyperPresentation.MacOS.Benchmarks/HyperPresentation.MacOS.Benchmarks.csproj" />
+    <Project Path="benchmarks/HyperPresentation.Windows.Benchmarks/HyperPresentation.Windows.Benchmarks.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="HyperPresentation.Core/HyperPresentation.Core.csproj" />
@@ -9,6 +11,12 @@
     <Project Path="HyperPresentation.Text/HyperPresentation.Text.csproj" />
     <Project Path="HyperPresentation.Controls/HyperPresentation.Controls.csproj" />
     <Project Path="HyperPresentation.Controls.Generator/HyperPresentation.Controls.Generator.csproj" />
+    <Project Path="HyperPresentation.Icons.Baking.Generator/HyperPresentation.Icons.Baking.Generator.csproj" />
+    <Project Path="HyperPresentation.Icons.Baking/HyperPresentation.Icons.Baking.csproj" />
+    <Project Path="HyperPresentation.Icons/HyperPresentation.Icons.csproj" />
+    <Project Path="HyperPresentation.Platform.Linux.Generator/HyperPresentation.Platform.Linux.Generator.csproj" />
+    <Project Path="HyperPresentation.Platform.Windows.Generator/HyperPresentation.Platform.Windows.Generator.csproj" />
+    <Project Path="HyperPresentation.Platform.MacOS.Generator/HyperPresentation.Platform.MacOS.Generator.csproj" />
     <Project Path="HyperPresentation.App/HyperPresentation.App.csproj" />
     <Project Path="HyperPresentation.Rendering.Cpu/HyperPresentation.Rendering.Cpu.csproj" />
     <Project Path="HyperPresentation.Rendering.Vulkan/HyperPresentation.Rendering.Vulkan.csproj" />
@@ -18,19 +26,45 @@
     <Project Path="HyperPresentation.Platform.Linux/HyperPresentation.Platform.Linux.csproj" />
     <Project Path="HyperPresentation.Platform.Windows/HyperPresentation.Platform.Windows.csproj" />
     <Project Path="HyperPresentation.Platform.MacOS/HyperPresentation.Platform.MacOS.csproj" />
+    <Project Path="HyperPresentation.Platform.Media/HyperPresentation.Platform.Media.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/HyperPresentation.Core.Tests/HyperPresentation.Core.Tests.csproj" />
     <Project Path="tests/HyperPresentation.Windowing.Tests/HyperPresentation.Windowing.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Windowing.Windows.Tests/HyperPresentation.Windowing.Windows.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Windowing.InputMethod.Linux.Tests/HyperPresentation.Windowing.InputMethod.Linux.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Windowing.Linux.Tests/HyperPresentation.Windowing.Linux.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Windowing.MacOS.Tests/HyperPresentation.Windowing.MacOS.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Windowing.Vulkan.Tests/HyperPresentation.Windowing.Vulkan.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Windowing.Vulkan.Linux.Tests/HyperPresentation.Windowing.Vulkan.Linux.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.DesktopSession.Tests/HyperPresentation.DesktopSession.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.DesktopSession.Linux.Tests/HyperPresentation.DesktopSession.Linux.Tests.csproj" />
     <Project Path="tests/HyperPresentation.Text.Tests/HyperPresentation.Text.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Text.Linux.Tests/HyperPresentation.Text.Linux.Tests.csproj" />
     <Project Path="tests/HyperPresentation.Controls.Tests/HyperPresentation.Controls.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Controls.Linux.Tests/HyperPresentation.Controls.Linux.Tests.csproj" />
     <Project Path="tests/HyperPresentation.Controls.Generator.Tests/HyperPresentation.Controls.Generator.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.SampleControls/HyperPresentation.SampleControls.csproj" />
+    <Project Path="tests/HyperPresentation.Icons.Tests/HyperPresentation.Icons.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Icons.Linux.Tests/HyperPresentation.Icons.Linux.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Icons.MacOS.Tests/HyperPresentation.Icons.MacOS.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Icons.Packaging.Tests/HyperPresentation.Icons.Packaging.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Icons.Baking.Tests/HyperPresentation.Icons.Baking.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Platform.Linux.Generator.Tests/HyperPresentation.Platform.Linux.Generator.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Platform.Windows.Generator.Tests/HyperPresentation.Platform.Windows.Generator.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Platform.MacOS.Generator.Tests/HyperPresentation.Platform.MacOS.Generator.Tests.csproj" />
     <Project Path="tests/HyperPresentation.App.Tests/HyperPresentation.App.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.App.Linux.Tests/HyperPresentation.App.Linux.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.App.Windows.Tests/HyperPresentation.App.Windows.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.App.MacOS.Tests/HyperPresentation.App.MacOS.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Platform.Media.Tests/HyperPresentation.Platform.Media.Tests.csproj" />
+    <Project Path="tests/HyperPresentation.Platform.Media.Linux.Tests/HyperPresentation.Platform.Media.Linux.Tests.csproj" />
     <Project Path="tests/HyperPresentation.CocoaWindowRun/HyperPresentation.CocoaWindowRun.csproj" />
     <Project Path="tests/HyperPresentation.Platform.MacOS.Tests/HyperPresentation.Platform.MacOS.Tests.csproj" />
-    <Project Path="tests/HyperPresentation.Testing.Generator/HyperPresentation.Testing.Generator.csproj" />
   </Folder>
   <Folder Name="/examples/">
-    <Project Path="examples/HyperPresentation.Example/HyperPresentation.Example.csproj" />
+    <Project Path="examples/HyperPresentation.Example.Linux/HyperPresentation.Example.Linux.csproj" />
+    <Project Path="examples/HyperPresentation.Example.Windows/HyperPresentation.Example.Windows.csproj" />
+    <Project Path="examples/HyperPresentation.Example.MacOS/HyperPresentation.Example.MacOS.csproj" />
   </Folder>
 </Solution>

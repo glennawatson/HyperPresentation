@@ -2,9 +2,11 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Controls.Declarative;
+using HyperPresentation.Controls.Painting;
+using HyperPresentation.Core.Accessibility;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -14,9 +16,8 @@ namespace HyperPresentation.Controls.Elements;
 /// room left. Clicking a heading asks for that order through <see cref="Sorted"/>; the app sorts its rows and gives them back,
 /// so the table never holds a second copy of the data.
 /// </summary>
-[GeneratedElement(ElementShape.Rows)]
 [DebuggerDisplay("Table {Name}: {Columns.Count} columns, {Rows.Count} rows")]
-public sealed partial class Table
+public sealed partial class Table : IKeyboardElement, IGenerated, IRowView, IAccessibleParts
 {
     /// <summary>Signals each row the user makes current.</summary>
     private readonly Signal<int> _selectionChanged = new();
@@ -31,7 +32,7 @@ public sealed partial class Table
     private int _selectedIndex = -1;
 
     /// <summary>Gets or sets the column headings.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public IReadOnlyList<string> Columns
     {
         get;
@@ -52,7 +53,7 @@ public sealed partial class Table
     } = [];
 
     /// <summary>Gets or sets the current row, or -1. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(SelectionChanged))]
+    [Range(-1, int.MaxValue)]
     public int SelectedIndex
     {
         get => _selectedIndex;
@@ -60,6 +61,7 @@ public sealed partial class Table
     }
 
     /// <summary>Gets or sets the column the rows are ordered by, shown with an arrow on its heading, or -1.</summary>
+    [Range(-1, int.MaxValue)]
     public int SortColumn
     {
         get;
@@ -74,7 +76,7 @@ public sealed partial class Table
     }
 
     /// <summary>Gets the rows the user makes current.</summary>
-    public IObservable<int> SelectionChanged => _selectionChanged;
+    public IObservable<int> SelectedIndexChanged => _selectionChanged;
 
     /// <summary>Gets the rows the user opens with Enter.</summary>
     public IObservable<int> Activated => _activated;
@@ -94,35 +96,45 @@ public sealed partial class Table
     /// <summary>Gets each column's width as its text needs.</summary>
     public List<double> Natural { get; } = [];
 
-    /// <summary>Gets the headings the natural widths were found for.</summary>
-    public IReadOnlyList<string>? NaturalColumns { get; internal set; }
+    /// <summary>Gets or sets the headings the natural widths were found for.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public IReadOnlyList<string>? NaturalColumns { get; set; }
 
-    /// <summary>Gets the rows the natural widths were found for.</summary>
-    public IReadOnlyList<IReadOnlyList<string>>? NaturalRows { get; internal set; }
+    /// <summary>Gets or sets the rows the natural widths were found for.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public IReadOnlyList<IReadOnlyList<string>>? NaturalRows { get; set; }
 
-    /// <summary>Gets the width the column widths were fitted to, or -1.</summary>
-    public double FittedTo { get; internal set; } = -1;
+    /// <summary>Gets or sets the width the column widths were fitted to, or -1.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public double FittedTo { get; set; } = -1;
 
-    /// <summary>Gets the heading under the pointer, or -1.</summary>
-    public int HoverColumn { get; internal set; } = -1;
+    /// <summary>Gets or sets the heading under the pointer, or -1.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public int HoverColumn { get; set; } = -1;
 
-    /// <summary>Gets the column whose right edge is under the pointer, which a drag resizes, or -1.</summary>
-    public int HoverEdge { get; internal set; } = -1;
+    /// <summary>Gets or sets the column whose right edge is under the pointer, which a drag resizes, or -1.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public int HoverEdge { get; set; } = -1;
 
-    /// <summary>Gets the column being resized, or -1.</summary>
-    public int Resizing { get; internal set; } = -1;
+    /// <summary>Gets or sets the column being resized, or -1.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public int Resizing { get; set; } = -1;
 
-    /// <summary>Gets where the resize started.</summary>
-    public double ResizeFrom { get; internal set; }
+    /// <summary>Gets or sets where the resize started.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public double ResizeFrom { get; set; }
 
-    /// <summary>Gets the width of the column being resized when the drag started.</summary>
-    public double ResizeLeft { get; internal set; }
+    /// <summary>Gets or sets the width of the column being resized when the drag started.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public double ResizeLeft { get; set; }
 
-    /// <summary>Gets the width of the column after it when the drag started.</summary>
-    public double ResizeRight { get; internal set; }
+    /// <summary>Gets or sets the width of the column after it when the drag started.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public double ResizeRight { get; set; }
 
-    /// <summary>Gets a value indicating whether the user has sized the columns, so a new width scales their sizes rather than fitting the text again.</summary>
-    public bool UserSized { get; internal set; }
+    /// <summary>Gets or sets a value indicating whether the user has sized the columns, so a new width scales their sizes rather than fitting the text again.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public bool UserSized { get; set; }
 
     /// <summary>Makes a row current as the user would, and signals.</summary>
     /// <param name="index">The row.</param>
@@ -168,6 +180,39 @@ public sealed partial class Table
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void ActivateRow() => Activate();
+
+    /// <inheritdoc/>
+    int IAccessibleParts.PartCount => Rows.Count;
+
+    /// <inheritdoc/>
+    AccessibleRole IAccessibleParts.PartRole => AccessibleRole.TableRow;
+
+    /// <inheritdoc/>
+    int IAccessibleParts.FocusedPart => _selectedIndex;
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    AccessiblePart IAccessibleParts.DescribePart(ControlLook look, int index) => RowParts.Describe(look, this, index);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    int IAccessibleParts.PartAt(ControlLook look, double x, double y) => RowParts.At(look, this, x, y);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    bool IAccessibleParts.ChoosePart(ElementHost host, int index) => RowParts.Choose(host, this, index);
+
+    /// <inheritdoc/>
+    bool IAccessibleParts.FocusPart(int index)
+    {
+        if (index < 0 || index >= Rows.Count)
+        {
+            return false;
+        }
+
+        Choose(index);
+        return true;
+    }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()

@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Rendering.Direct3D12.Interop;
@@ -15,8 +16,9 @@ namespace HyperPresentation.Rendering.Direct3D12.Interop;
 /// <param name="Target5">The DXGI format of target 5, or 0 for none.</param>
 /// <param name="Target6">The DXGI format of target 6, or 0 for none.</param>
 /// <param name="Target7">The DXGI format of target 7, or 0 for none.</param>
+[DebuggerDisplay("{ToString(),nq}")]
 [StructLayout(LayoutKind.Sequential)]
-internal readonly record struct RenderTargetFormats(
+public readonly record struct RenderTargetFormats(
     uint Target0,
     uint Target1,
     uint Target2,

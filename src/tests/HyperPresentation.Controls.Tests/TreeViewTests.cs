@@ -56,7 +56,7 @@ public sealed class TreeViewTests
         var tree = new TreeView { Roots = [branch] };
         var chosen = new List<TreeNode>();
         var opened = new List<TreeNode>();
-        using var watch = tree.SelectionChanged.SubscribeSafe(chosen.Add);
+        using var watch = tree.SelectedNodeChanged.SubscribeSafe(chosen.Add);
         using var watchOpened = tree.Activated.SubscribeSafe(opened.Add);
 
         tree.Activate();

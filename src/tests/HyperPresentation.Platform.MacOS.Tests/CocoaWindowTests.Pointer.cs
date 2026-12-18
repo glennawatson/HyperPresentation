@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using AppKit;
 using CsCheck;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.MacOS.Cocoa;
@@ -63,7 +62,7 @@ public sealed partial class CocoaWindowTests
                 _ = Interlocked.Increment(ref checkedCases);
                 var reads = 0;
                 var change = CocoaWindow.PointerChangeOf(
-                    (NSEventType)type,
+                    (CocoaEventType)type,
                     0,
                     _ =>
                     {

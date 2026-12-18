@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+    <EndPointName>Linux</EndPointName>
+  </PropertyGroup>
+
+  <Import Project="..\EndPointGeneratorTests.props" />
+</Project>

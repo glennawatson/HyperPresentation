@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -43,9 +44,9 @@ public sealed class TimePickerTests
         var cleared = picker.Shown;
         picker.IsEnabled = false;
         picker.Choose(new(Hour, 0));
-        picker.MinuteStep = int.MaxValue;
+        picker.MinuteStep = AtRunTime.Value(int.MaxValue);
         var step = picker.MinuteStep;
-        picker.MinuteStep = 0;
+        picker.MinuteStep = AtRunTime.Value(0);
 
         await Assert.That(times.Count).IsEqualTo(1);
         await Assert.That(none).IsEqualTo("--:--");

@@ -20,6 +20,9 @@ public static class Win32MessageBox
     /// <summary>The No button chosen.</summary>
     private const int ChoseNo = 7;
 
+    /// <summary>Keeps the two low bits of a button set or a kind, the only bits the flag tables are indexed by.</summary>
+    private const int ChoiceMask = 0x03;
+
     /// <summary>Gets the button flags, by <see cref="MessageButtons"/> value: OK, OK and Cancel, Yes and No, Yes, No and Cancel.</summary>
     private static ReadOnlySpan<uint> ButtonFlags => [0x00, 0x01, 0x04, 0x03];
 
@@ -32,14 +35,23 @@ public static class Win32MessageBox
     /// <returns>The button chosen.</returns>
     public static MessageResult Show(nint owner, MessageRequest request)
     {
-        var type = ButtonFlags[(int)request.Buttons & 0x03] | IconFlags[(int)request.Kind & 0x03];
-        var chosen = NativeMethods.MessageBox(owner, request.Message, request.Title, type);
+        var type = ButtonFlags[(int)request.Buttons & ChoiceMask] | IconFlags[(int)request.Kind & ChoiceMask];
+        return ResultOf(NativeMethods.MessageBox(owner, request.Message, request.Title, type), request);
+    }
+
+    /// <summary>Turns what the system's message box returned into an answer.</summary>
+    /// <param name="chosen">The button the box returned; OK, Yes and No are answers, and anything else means the box was dismissed.</param>
+    /// <param name="request">The message that was shown.</param>
+    /// <returns>The answer. A dismissed box answers for the buttons it showed, which for a value outside <see cref="MessageButtons"/> are those of its low two bits.</returns>
+    public static MessageResult ResultOf(int chosen, MessageRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
         return chosen switch
         {
             ChoseOk => MessageResult.Ok,
             ChoseYes => MessageResult.Yes,
             ChoseNo => MessageResult.No,
-            _ => request.Dismissed,
+            _ => (request with { Buttons = (MessageButtons)((int)request.Buttons & ChoiceMask) }).Dismissed,
         };
     }
 }

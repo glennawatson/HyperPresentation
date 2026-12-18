@@ -81,14 +81,14 @@ public sealed class IndicShaperTests
     [Arguments("kr", 1)]
     public async Task FindBase_SkipsSubjoinedRa(string layout, int expected)
     {
-        var items = layout.Select(static letter => letter switch
+        GlyphRecord[] items = [.. layout.Select(static letter => letter switch
         {
             'k' => Glyph(Ka, GlyphFlags.Consonant),
             'h' => Glyph(Virama, GlyphFlags.Halant),
             'j' => Glyph(Joiner, GlyphFlags.Joiner),
             'm' => Glyph(SignAa, GlyphFlags.None),
             _ => Glyph(Ra, GlyphFlags.Consonant),
-        }).ToArray();
+        })];
 
         await Assert.That(IndicSyllables.FindBase(items, 0, items.Length)).IsEqualTo(expected);
     }
@@ -104,13 +104,13 @@ public sealed class IndicShaperTests
     [Arguments("rh", false)]
     public async Task IsRephCandidate_NeedsRaAndAVirama(string layout, bool expected)
     {
-        var items = layout.Select(static letter => letter switch
+        GlyphRecord[] items = [.. layout.Select(static letter => letter switch
         {
             'k' => Glyph(Ka, GlyphFlags.Consonant),
             'h' => Glyph(Virama, GlyphFlags.Halant),
             'j' => Glyph(Joiner, GlyphFlags.Joiner),
             _ => Glyph(Ra, GlyphFlags.Consonant),
-        }).ToArray();
+        })];
 
         await Assert.That(IndicSyllables.IsRephCandidate(items, 0, items.Length)).IsEqualTo(expected);
     }

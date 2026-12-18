@@ -41,7 +41,7 @@ public static class ElementPainter
         _ = host.ExpireToast();
         if (host.Toast is { } toast)
         {
-            ToastPainter.Draw(pass, host.Look, ToastPainter.Bounds(host.Look, host.Viewport, toast.Text), toast.Text, (int)toast.Kind);
+            ElementToasts.Draw(pass, host, toast);
         }
 
         if (host.ToolTipShown && host.Hovered is { ToolTip.Length: > 0 } tipped)
@@ -206,7 +206,7 @@ public static class ElementPainter
         if (panel is MenuButton button)
         {
             var open = host.IsMenuOpen && host.Menus[0].Source == button;
-            MenuButtonPainter.Draw(pass, host.Look, button.Bounds, button.Glyph, button.Text, button.IsSplit, open ? state | ControlState.Checked : state);
+            MenuButtonPainter.Draw(pass, host.Look, button.Bounds, ButtonFace.Of(host.Look, button.IconName, button.Glyph), button.Text, button.IsSplit, open ? state | ControlState.Checked : state);
             return;
         }
 
@@ -276,20 +276,18 @@ public static class ElementPainter
         var bounds = scroll.Bounds;
         var view = ElementLayout.ScrolledArea(host.Look, scroll, bounds);
         var width = host.Look.Metrics.ScrollBarWidth;
-        if (scroll.Extent > view.Height && scroll.Extent > 0)
-        {
-            var down = new LayoutRect(bounds.Right - width, bounds.Y, width, view.Height);
-            ScrollPainter.Draw(pass, host.Look, down, scroll.Scroll / scroll.Extent, view.Height / scroll.Extent, ControlState.None);
-        }
-
-        if (scroll.ExtentAcross <= view.Width || scroll.ExtentAcross <= 0)
-        {
-            return;
-        }
-
+        var options = new ScrollBarOptions(scroll.BarVisibility, scroll.ThumbSize);
+        var down = new LayoutRect(bounds.Right - width, bounds.Y, width, view.Height);
+        ScrollPainter.Draw(pass, host.Look, down, new(Share(scroll.Scroll, scroll.Extent), Share(view.Height, scroll.Extent), true), ControlState.None, options);
         var across = new LayoutRect(bounds.X, bounds.Bottom - width, view.Width, width);
-        ScrollPainter.Draw(pass, host.Look, across, scroll.ScrollAcross / scroll.ExtentAcross, view.Width / scroll.ExtentAcross, ControlState.None);
+        ScrollPainter.Draw(pass, host.Look, across, new(Share(scroll.ScrollAcross, scroll.ExtentAcross), Share(view.Width, scroll.ExtentAcross), false), ControlState.None, options);
     }
+
+    /// <summary>Gets a part of a whole as a share, where a whole that is not there is all shown.</summary>
+    /// <param name="part">The part.</param>
+    /// <param name="whole">The whole.</param>
+    /// <returns>The share; 1 for a whole of nothing.</returns>
+    private static double Share(double part, double whole) => whole > 0 ? part / whole : 1;
 
     /// <summary>Draws a group's heading and frame.</summary>
     /// <param name="pass">The frame.</param>
@@ -326,7 +324,7 @@ public static class ElementPainter
 
             case Button button:
             {
-                ButtonPainter.Draw(pass, look, bounds, button.Glyph, button.Text, button.IsDefault ? state | ControlState.Default : state);
+                ButtonPainter.Draw(pass, look, bounds, ButtonFace.Of(look, button.IconName, button.Glyph), button.Text, button.IsDefault ? state | ControlState.Default : state);
                 break;
             }
 
@@ -401,7 +399,12 @@ public static class ElementPainter
             case ListView list:
             {
                 list.Scroll = Math.Clamp(list.Scroll, 0, ListPainter.MostScroll(look, bounds, list.Items.Count));
-                ListPainter.Draw(pass, look, bounds, new(list.Items, list.SelectedIndex, list.HoverRow, list.Scroll) { Checked = list.IsMultiSelect ? list.CheckedRows : null }, state, host.Clip);
+                var content = new ListContent(list.Items, list.SelectedIndex, list.HoverRow, list.Scroll)
+                {
+                    Checked = list.IsMultiSelect ? list.CheckedRows : null,
+                    Bars = new(list.BarVisibility, list.ThumbSize),
+                };
+                ListPainter.Draw(pass, look, bounds, content, state, host.Clip);
                 break;
             }
 
@@ -429,7 +432,7 @@ public static class ElementPainter
         {
             KeepCaretInView(look, field);
             var room = ElementTextInput.EndRoom(look, field);
-            var content = new TextFieldContent(field.Shown, field.Placeholder, field.Caret, field.SelectionStart, field.SelectionLength, field.Scroll) { EndRoom = room };
+            var content = ElementTextInput.ContentOf(field, field.Placeholder, field.Scroll, room);
             TextFieldPainter.Draw(pass, look, ElementTextInput.BoxOf(look, field), content, state, host.Clip);
             if (room > 0)
             {
@@ -453,7 +456,7 @@ public static class ElementPainter
     private static void KeepCaretInView(ControlLook look, TextField field)
     {
         var width = TextFieldPainter.TextArea(look, ElementTextInput.BoxOf(look, field), ElementTextInput.EndRoom(look, field)).Width;
-        var caret = look.Text.Measure(field.Shown, field.Caret, look.Body);
+        var caret = look.Text.Measure(field.Composed.Text, field.Composed.Caret, look.Body);
         var least = Math.Max(0, caret - width + look.Metrics.FocusLine);
 
         // The least scroll wins when a field is narrower than the caret line, which would otherwise ask for a scroll past the caret.
@@ -525,12 +528,18 @@ public static class ElementPainter
             Draw(pass, host, lower);
         }
 
-        if (host.Popup is not { } popup)
+        if (host.Popup is { } popup)
+        {
+            MenuPainter.Popup(pass, host.Look, popup.Bounds);
+            Draw(pass, host, popup);
+        }
+
+        if (host.HoverCard is not { } card)
         {
             return;
         }
 
-        MenuPainter.Popup(pass, host.Look, popup.Bounds);
-        Draw(pass, host, popup);
+        MenuPainter.Popup(pass, host.Look, card.Bounds);
+        Draw(pass, host, card);
     }
 }

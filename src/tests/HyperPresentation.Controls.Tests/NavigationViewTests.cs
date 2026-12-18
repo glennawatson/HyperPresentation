@@ -36,7 +36,7 @@ public sealed class NavigationViewTests
         using var navigation = parts.View;
         using var driver = new ElementDriver(navigation, Width, Height);
         var chosen = new List<int>();
-        using var watch = navigation.SelectionChanged.SubscribeSafe(chosen.Add);
+        using var watch = navigation.SelectedIndexChanged.SubscribeSafe(chosen.Add);
         driver.Layout();
         var firstShown = Shown(navigation);
 

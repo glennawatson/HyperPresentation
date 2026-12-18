@@ -35,7 +35,7 @@ public sealed class NavigationTests
         menu.Add(single);
         menu.Add(spread);
         var changes = new List<bool>();
-        using var watch = single.CheckedChanged.SubscribeSafe(changes.Add);
+        using var watch = single.IsCheckedChanged.SubscribeSafe(changes.Add);
 
         host.ShowMenu(menu, 1, 1);
         _ = Press(host, Key.Down);

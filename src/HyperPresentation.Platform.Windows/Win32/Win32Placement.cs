@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.Versioning;
 
 namespace HyperPresentation.Platform.Windows.Win32;
 
@@ -13,4 +14,5 @@ namespace HyperPresentation.Platform.Windows.Win32;
 /// <param name="Width">The width of the window.</param>
 /// <param name="Height">The height of the window.</param>
 [DebuggerDisplay("Win32Placement: {Width} x {Height} at {X}, {Y}")]
+[SupportedOSPlatform("windows")]
 public readonly record struct Win32Placement(long Style, int X, int Y, int Width, int Height);

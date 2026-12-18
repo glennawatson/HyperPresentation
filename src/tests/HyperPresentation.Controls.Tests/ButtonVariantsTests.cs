@@ -59,7 +59,7 @@ public sealed class ButtonVariantsTests
         using var readers = ElementAccessibility.Attach(ui.Host);
         var mixed = (Find(readers, readers.RootId, AccessibleRole.CheckBox)!.States & AccessibleStates.Indeterminate) != 0;
         var changes = new List<bool>();
-        using var watch = all.CheckedChanged.SubscribeSafe(changes.Add);
+        using var watch = all.IsCheckedChanged.SubscribeSafe(changes.Add);
 
         Click(window, all.Bounds);
 
@@ -147,7 +147,7 @@ public sealed class ButtonVariantsTests
         group.SelectedIndex = 0;
         using var ui = Open(window, group);
         var choices = new List<int>();
-        using var watch = group.SelectionChanged.SubscribeSafe(choices.Add);
+        using var watch = group.SelectedIndexChanged.SubscribeSafe(choices.Add);
 
         Click(window, large.Bounds);
 

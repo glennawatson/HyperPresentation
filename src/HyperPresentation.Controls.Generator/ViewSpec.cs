@@ -18,7 +18,9 @@ namespace HyperPresentation.Controls.Generator;
 /// <param name="BuiltHook">The access modifier of the class's <c>OnBuilt</c> hook, or empty.</param>
 /// <param name="BoundHook">The access modifier of the class's <c>OnBound</c> hook, or empty.</param>
 /// <param name="Elements">The elements in build order; the first is the root.</param>
+/// <param name="Icons">The names of the icons the layout declares, which its end point's generator registers.</param>
 /// <param name="Bindings">The statements of the bind method, as C#.</param>
+/// <param name="Setup">The statements that set the top element up once built, as C# after its variable and a dot.</param>
 [DebuggerDisplay("ViewSpec: {Namespace}.{ClassName}")]
 internal sealed record ViewSpec(
     string Layout,
@@ -28,8 +30,13 @@ internal sealed record ViewSpec(
     string BuiltHook,
     string BoundHook,
     ElementSpec[] Elements,
-    string[] Bindings)
+    string[] Icons,
+    string[] Bindings,
+    string[] Setup)
 {
+    /// <summary>Gets a value indicating whether the class is a control the layout declares.</summary>
+    internal bool IsControl { get; init; }
+
     /// <summary>Gets the class's full name.</summary>
     internal string FullName => Namespace.Length == 0 ? ClassName : $"{Namespace}.{ClassName}";
 
@@ -42,16 +49,19 @@ internal sealed record ViewSpec(
         && Namespace == other.Namespace
         && ClassName == other.ClassName
         && ViewModel == other.ViewModel
+        && IsControl == other.IsControl
         && BuiltHook == other.BuiltHook
         && BoundHook == other.BoundHook
         && ArrayEquality.Equal(Elements, other.Elements)
-        && ArrayEquality.Equal(Bindings, other.Bindings);
+        && SameStatements(other);
 
     /// <inheritdoc/>
     public override int GetHashCode()
     {
         var hash = ArrayEquality.Combine(Namespace.GetHashCode(), ClassName.GetHashCode());
         hash = ArrayEquality.Combine(hash, ArrayEquality.Hash(Elements));
+        hash = ArrayEquality.Combine(hash, ArrayEquality.Hash(Icons));
+        hash = ArrayEquality.Combine(hash, ArrayEquality.Hash(Setup));
         return ArrayEquality.Combine(hash, ArrayEquality.Hash(Bindings));
     }
 
@@ -74,6 +84,14 @@ internal sealed record ViewSpec(
             plan.BuiltHook,
             plan.BoundHook,
             elements,
-            plan.Bindings.ToArray());
+            plan.Icons.ToArray(),
+            plan.Bindings.ToArray(),
+            plan.Setup.ToArray()) { IsControl = plan.IsControl };
     }
+
+    /// <summary>Gets whether another spec has the same icons, setup and bindings.</summary>
+    /// <param name="other">The other spec.</param>
+    /// <returns><see langword="true"/> when they match.</returns>
+    private bool SameStatements(ViewSpec other) =>
+        ArrayEquality.Equal(Icons, other.Icons) && ArrayEquality.Equal(Setup, other.Setup) && ArrayEquality.Equal(Bindings, other.Bindings);
 }

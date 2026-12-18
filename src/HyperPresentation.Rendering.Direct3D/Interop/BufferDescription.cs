@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Rendering.Direct3D.Interop;
@@ -13,5 +14,7 @@ namespace HyperPresentation.Rendering.Direct3D.Interop;
 /// <param name="CpuAccessFlags">How the CPU may access the buffer.</param>
 /// <param name="MiscFlags">Other flags.</param>
 /// <param name="StructureByteStride">The element size of a structured buffer, or 0.</param>
+/// <remarks>Internal: it mirrors a native operating system structure, so its layout is fixed by the platform.</remarks>
+[DebuggerDisplay("{ToString(),nq}")]
 [StructLayout(LayoutKind.Sequential)]
-internal readonly record struct BufferDescription(uint ByteWidth, uint Usage, uint BindFlags, uint CpuAccessFlags, uint MiscFlags, uint StructureByteStride);
+public readonly record struct BufferDescription(uint ByteWidth, uint Usage, uint BindFlags, uint CpuAccessFlags, uint MiscFlags, uint StructureByteStride);

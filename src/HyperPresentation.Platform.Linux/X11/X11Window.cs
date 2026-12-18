@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Globalization;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -13,43 +14,31 @@ using HyperPresentation.Rendering.Vulkan;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Platform.Linux.X11;
 
-/// <summary>A native X11 window that draws the app's canvas through a render backend and reports its input as <see cref="WindowEvent"/> values.</summary>
+/// <summary>
+/// A native X11 window that draws the app's canvas through a render backend and reports its input as <see cref="WindowEvent"/> values.
+/// Dispose the window to close its connection to the X server. A window that is never disposed keeps the connection open until the process ends,
+/// because closing it from a finalizer could free the display before the Vulkan surface that was made on it.
+/// </summary>
 [DebuggerDisplay("X11Window: {ClientSize}")]
-public sealed unsafe partial class X11Window : IPlatformWindow
+public sealed partial class X11Window : IPlatformWindow
 {
-    /// <summary>The Xlib mask for key press events.</summary>
-    private const nint KeyPressMask = 1;
-
-    /// <summary>The Xlib mask for key release events.</summary>
-    private const nint KeyReleaseMask = 1 << 1;
-
-    /// <summary>The Xlib mask for button press events.</summary>
-    private const nint ButtonPressMask = 1 << 2;
-
-    /// <summary>The Xlib mask for button release events.</summary>
-    private const nint ButtonReleaseMask = 1 << 3;
-
-    /// <summary>The Xlib mask for pointer motion events.</summary>
-    private const nint PointerMotionMask = 1 << 6;
-
-    /// <summary>The Xlib mask for leaving the window.</summary>
-    private const nint LeaveWindowMask = 1 << 5;
-
-    /// <summary>The Xlib mask for exposure events.</summary>
-    private const nint ExposureMask = 1 << 15;
-
-    /// <summary>The Xlib mask for structure change events.</summary>
-    private const nint StructureNotifyMask = 1 << 17;
-
-    /// <summary>The X11 event mask for changes to a window's properties.</summary>
-    private const nint PropertyChangeMask = 1 << 22;
-
     /// <summary>The X11 event type for a changed property.</summary>
     private const int PropertyNotifyType = 28;
+
+    /// <summary>The XEvent type of a released pointer button.</summary>
+    private const int ButtonReleaseType = 5;
+
+    /// <summary>The offset of the key code in an XKeyEvent.</summary>
+    private const int KeyCodeOffset = 84;
+
+    /// <summary>The XEvent type of pointer movement.</summary>
+    private const int MotionNotifyType = 6;
 
     /// <summary>The offset of the window in an XPropertyEvent.</summary>
     private const int PropertyWindowOffset = 32;
@@ -66,32 +55,29 @@ public sealed unsafe partial class X11Window : IPlatformWindow
     /// <summary>The smallest change of scale that is followed.</summary>
     private const double ScaleStep = 0.01;
 
+    /// <summary>The numbers of an XSizeHints: its flags as two, and the rest.</summary>
+    private const int SizeHintsInts = 20;
+
+    /// <summary>The XSizeHints flags USPosition, PPosition and PWinGravity.</summary>
+    private const int UserAndProgramPositionGravity = 1 | (1 << 2) | (1 << 9);
+
+    /// <summary>Where the gravity is in an XSizeHints.</summary>
+    private const int GravityPlace = 18;
+
+    /// <summary>The gravity that places a window\x27s drawing area, not its frame, where it is asked.</summary>
+    private const int StaticGravity = 10;
+
     /// <summary>The size of an XEvent union in bytes.</summary>
     private const int XEventSize = 192;
 
-    /// <summary>The largest atom name the platform layer interns, including its terminator.</summary>
-    private const int AtomNameBuffer = 64;
+    /// <summary>The connections tried before a lost window is given up.</summary>
+    private const int ReconnectAttempts = 3;
 
-    /// <summary>The Xlib image format for packed pixels.</summary>
-    private const int ZPixmap = 2;
+    /// <summary>The sessions that may fail one after another before a lost window is given up.</summary>
+    private const int MostFailedRebuilds = 3;
 
-    /// <summary>The bits per pixel and scan line pad of the BGRA frame.</summary>
-    private const int BitsPerPixel = 32;
-
-    /// <summary>The first window width in pixels.</summary>
-    private const int InitialWidth = 1024;
-
-    /// <summary>The first window height in pixels.</summary>
-    private const int InitialHeight = 768;
-
-    /// <summary>The X11 display connection.</summary>
-    private readonly nint _display;
-
-    /// <summary>The server side ids of the window.</summary>
-    private readonly X11Ids _ids;
-
-    /// <summary>The depth of the screen.</summary>
-    private readonly uint _depth;
+    /// <summary>Makes the backend that replaces a lost one.</summary>
+    private readonly BackendRecovery _recovery = new();
 
     /// <summary>Carries the window's events to whoever follows the window.</summary>
     private readonly Signal<WindowEvent> _events = new();
@@ -99,29 +85,80 @@ public sealed unsafe partial class X11Window : IPlatformWindow
     /// <summary>Carries the files dropped on the window, on the thread that pumps it.</summary>
     private readonly Signal<string[]> _drops = new();
 
-    /// <summary>The atoms of the drag and drop protocol.</summary>
-    private readonly X11DropAtoms _dropAtoms;
+    /// <summary>Carries the files dropped on the window with the place they were dropped, on the thread that pumps it.</summary>
+    private readonly Signal<DroppedFiles> _droppedFiles = new();
 
     /// <summary>The wake-up that ends a wait for events.</summary>
     private readonly EventWake _wake;
 
-    /// <summary>The window's side of the clipboard.</summary>
-    private readonly X11Clipboard _clipboard;
+    /// <summary>Carries the input method's compositions, whichever session made them.</summary>
+    private readonly Signal<TextComposition> _compositions = new();
 
-    /// <summary>The root window of the screen, where the desktop keeps its resource text.</summary>
-    private readonly nint _root;
+    /// <summary>The app's id, which names the class of each session's window.</summary>
+    private readonly string _applicationId;
 
-    /// <summary>The atom of the root window property that holds the desktop's resource text.</summary>
-    private readonly nint _resourcesAtom;
+    /// <summary>The display's name, or <see langword="null"/> for the one the environment names.</summary>
+    private readonly string? _displayName;
 
-    /// <summary>The cursors made so far, by <see cref="PointerCursor"/> value. They are freed with the display connection.</summary>
-    private readonly nint[] _cursors = new nint[CursorShapes.Length];
+    /// <summary>Where errors go.</summary>
+    private readonly ILogger _logger;
+
+    /// <summary>How long the server and the input method may take.</summary>
+    private readonly X11Patience _patience;
+
+    /// <summary>The render backend the settings ask for.</summary>
+    private readonly RenderBackendPreference _preference;
+
+    /// <summary>The pointer press, which a rebuilt window takes up again.</summary>
+    private readonly X11Press _press = new();
+
+    /// <summary>Everything of the window that is on the connection.</summary>
+    private X11Session _session;
+
+    /// <summary>Forwards the session's compositions.</summary>
+    private IDisposable _composing;
+
+    /// <summary>Looks for a server after the connection is lost.</summary>
+    private X11Reconnect? _reconnect;
+
+    /// <summary>The sessions that have failed one after another.</summary>
+    private int _failedRebuilds;
+
+    /// <summary>When the session was made.</summary>
+    private long _sessionStarted;
+
+    /// <summary>The size to make the window again: the last one while neither maximised nor full screen.</summary>
+    private SurfaceSize _restoreSize;
+
+    /// <summary>The maximised and full screen states the window is to have.</summary>
+    private WindowStates _wanted;
+
+    /// <summary>The title last set.</summary>
+    private string? _title;
+
+    /// <summary>Whether the window has been shown.</summary>
+    private bool _shown;
+
+    /// <summary>Where the window was when it was last neither maximised nor full screen.</summary>
+    private ScreenPoint? _restorePosition;
+
+    /// <summary>The pointer shape last set.</summary>
+    private PointerCursor _cursor;
+
+    /// <summary>Where the input method was last told to draw.</summary>
+    private TextInputArea? _textArea;
 
     /// <summary>The device pixels of one layout unit, from the desktop's text scaling setting, which is followed while the window is open.</summary>
     private double _scale;
 
+    /// <summary>The states the window was last reported to be in.</summary>
+    private WindowStates _states;
+
+    /// <summary>Where the drag was when the last position step arrived.</summary>
+    private DropPosition _dropPoint;
+
     /// <summary>The size the platform layer last reported or was created with.</summary>
-    private SurfaceSize _size = new(InitialWidth, InitialHeight);
+    private SurfaceSize _size;
 
     /// <summary>Where the drawing area is on the screen. Asking the server waits for its answer, so it is asked only when the server reports a move or a new size.</summary>
     private ScreenPoint _origin;
@@ -135,8 +172,14 @@ public sealed unsafe partial class X11Window : IPlatformWindow
     /// <summary>A Vulkan context handed to the constructor, until the backend takes it.</summary>
     private VulkanContext? _gpu;
 
+    /// <summary>Hears the system, made when first asked for.</summary>
+    private LinuxSystemMonitor? _systemMonitor;
+
     /// <summary>One once the window is disposed.</summary>
     private int _disposed;
+
+    /// <summary>Whether the loss of the connection has been reported.</summary>
+    private bool _lossReported;
 
     /// <summary>Initializes a new instance of the <see cref="X11Window"/> class.</summary>
     /// <param name="preference">What the settings ask for.</param>
@@ -164,60 +207,79 @@ public sealed unsafe partial class X11Window : IPlatformWindow
     /// <param name="displayName">The name of the X server, such as <c>:0</c>, or <see langword="null"/> for the one the environment names.</param>
     /// <exception cref="PlatformNotSupportedException">No X server could be reached.</exception>
     public X11Window(RenderBackendPreference preference, IAccessibilityBridge accessibility, VulkanContext? gpu, string? displayName)
+        : this(preference, accessibility, gpu, displayName, NullLogger.Instance)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="X11Window"/> class on a named X server, reporting the errors the server sends to a logger.</summary>
+    /// <param name="preference">What the settings ask for.</param>
+    /// <param name="accessibility">The bridge that publishes this window to AT-SPI.</param>
+    /// <param name="gpu">A Vulkan context already made for a window, or <see langword="null"/>.</param>
+    /// <param name="displayName">The name of the X server, such as <c>:0</c>, or <see langword="null"/> for the one the environment names.</param>
+    /// <param name="logger">Where the errors the X server reports for the window's requests go.</param>
+    /// <exception cref="PlatformNotSupportedException">No X server could be reached.</exception>
+    public X11Window(RenderBackendPreference preference, IAccessibilityBridge accessibility, VulkanContext? gpu, string? displayName, ILogger logger)
+        : this(preference, accessibility, gpu, displayName, logger, X11Patience.Standard)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="X11Window"/> class with its own limits on waiting.</summary>
+    /// <param name="preference">How to choose the render backend.</param>
+    /// <param name="accessibility">The accessibility bridge.</param>
+    /// <param name="gpu">A Vulkan context to draw with, or <see langword="null"/>.</param>
+    /// <param name="displayName">The display, or <see langword="null"/> for the one the environment names.</param>
+    /// <param name="logger">Receives errors.</param>
+    /// <param name="patience">How long the server and the input method may take.</param>
+    /// <exception cref="PlatformNotSupportedException">No X server could be reached.</exception>
+    internal X11Window(RenderBackendPreference preference, IAccessibilityBridge accessibility, VulkanContext? gpu, string? displayName, ILogger logger, X11Patience patience)
+        : this(preference, accessibility, gpu, displayName, logger, patience, LinuxPlatform.ReadApplicationId(Assembly.GetEntryAssembly()))
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="X11Window"/> class for a named app.</summary>
+    /// <param name="preference">How to choose the render backend.</param>
+    /// <param name="accessibility">The accessibility bridge.</param>
+    /// <param name="gpu">A Vulkan context to draw with, or <see langword="null"/>.</param>
+    /// <param name="displayName">The display, or <see langword="null"/> for the one the environment names.</param>
+    /// <param name="logger">Receives errors.</param>
+    /// <param name="patience">How long the server and the input method may take.</param>
+    /// <param name="applicationId">The app's id, which names the window's class.</param>
+    /// <exception cref="PlatformNotSupportedException">No X server could be reached.</exception>
+    internal X11Window(
+        RenderBackendPreference preference,
+        IAccessibilityBridge accessibility,
+        VulkanContext? gpu,
+        string? displayName,
+        ILogger logger,
+        X11Patience patience,
+        string applicationId)
     {
         ArgumentNullException.ThrowIfNull(accessibility);
+        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
+        _applicationId = applicationId;
         Accessibility = accessibility;
         _gpu = gpu;
+        _displayName = displayName;
+        _logger = logger;
+        _patience = patience;
         _wake = new();
-        X11ErrorHandler.Install();
-        _display = X11Display.Open(displayName);
-        if (_display == 0)
+        var opened = X11Display.Open(displayName);
+        if (opened == 0)
         {
             _wake.Dispose();
             throw new PlatformNotSupportedException("No X server could be reached.");
         }
 
-        var screen = NativeMethods.XDefaultScreen(_display);
-        _depth = (uint)NativeMethods.XDefaultDepth(_display, screen);
-        _scale = ReadScale();
-
-        // The first size is the same on screen at any scale, so it grows in pixels with the scale.
-        _size = new((int)Math.Round(InitialWidth * _scale), (int)Math.Round(InitialHeight * _scale));
-        var window = NativeMethods.XCreateSimpleWindow(_display, NativeMethods.XRootWindow(_display, screen), 0, 0, (uint)_size.Width, (uint)_size.Height, 0, 0, 0);
-        _ids = new(window, NativeMethods.XCreateGC(_display, window, 0, null), NativeMethods.XDefaultVisual(_display, screen), Intern("WM_DELETE_WINDOW"u8));
-        _clipboard = new(_display, window, new(Intern("CLIPBOARD"u8), Intern("TARGETS"u8), Intern("UTF8_STRING"u8), Intern("HYPERPRESENTATION_PASTE"u8)));
-        _dropAtoms = new(
-            Intern("XdndAware"u8),
-            Intern("XdndEnter"u8),
-            Intern("XdndPosition"u8),
-            Intern("XdndStatus"u8),
-            Intern("XdndLeave"u8),
-            Intern("XdndDrop"u8),
-            Intern("XdndFinished"u8),
-            Intern("XdndTypeList"u8),
-            Intern("XdndSelection"u8),
-            Intern("XdndActionCopy"u8),
-            Intern("text/uri-list"u8),
-            Intern("HYPERPRESENTATION_DROP"u8));
-        X11Drops.Declare(_display, window, _dropAtoms);
-        nint* protocols = stackalloc nint[] { (nint)_ids.CloseAtom };
-        _ = NativeMethods.XSetWMProtocols(_display, window, protocols, 1);
-        _ = NativeMethods.XSelectInput(
-            _display,
-            window,
-            ExposureMask | StructureNotifyMask | KeyPressMask | KeyReleaseMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask | LeaveWindowMask);
-
-        // The desktop rewrites its resource text on the root window when the user changes the display scale.
-        _root = NativeMethods.XRootWindow(_display, screen);
-        _resourcesAtom = Intern("RESOURCE_MANAGER"u8);
-        _ = NativeMethods.XSelectInput(_display, _root, PropertyChangeMask);
-
-        Backend = RenderBackendSelector.Choose(preference, this, static window => window.StartVulkan(), static window => new CpuRenderBackend(window.Present)).Backend;
-        Backend.Resize(_size);
+        _session = new(opened, displayName, default, logger, patience, applicationId);
+        _sessionStarted = Stopwatch.GetTimestamp();
+        _preference = preference;
+        _scale = _session.Scale;
+        _size = _session.Size;
+        _restoreSize = _size;
+        _composing = _session.InputMethod.Compositions.Subscribe(_compositions);
+        Backend = MakeBackend();
     }
-
-    /// <summary>Finalizes an instance of the <see cref="X11Window"/> class. A window that was never let go still closes its connection to the X server, which frees everything made on it.</summary>
-    ~X11Window() => X11Display.Close(_display);
 
     /// <inheritdoc/>
     public SurfaceSize ClientSize => _size;
@@ -227,20 +289,29 @@ public sealed unsafe partial class X11Window : IPlatformWindow
 
     /// <inheritdoc/>
     public bool IsMaximized => X11WindowState.HasBoth(
-        _display,
-        (nint)_ids.Window,
-        Intern(StateName),
-        Intern("_NET_WM_STATE_MAXIMIZED_HORZ"u8),
-        Intern("_NET_WM_STATE_MAXIMIZED_VERT"u8));
+        Display,
+        (nint)_session.Ids.Window,
+        (nint)_session.StateAtoms.State,
+        (nint)_session.StateAtoms.MaximizedHorizontal,
+        (nint)_session.StateAtoms.MaximizedVertical);
 
     /// <inheritdoc/>
-    public long NativeHandle => _ids.Window;
+    public bool IsFullScreen => (X11WindowState.Read(Display, (nint)_session.Ids.Window, in _session.StateAtoms) & WindowStates.FullScreen) != 0;
+
+    /// <inheritdoc/>
+    public bool IsActive => (_states & WindowStates.Active) != 0;
+
+    /// <inheritdoc/>
+    public long NativeHandle => _session.Ids.Window;
 
     /// <inheritdoc/>
     public ScreenPoint ScreenOrigin => _origin;
 
     /// <inheritdoc/>
-    public IRenderBackend Backend { get; }
+    public PlatformTraits Traits { get; } = LinuxTraits.FromEnvironment();
+
+    /// <inheritdoc/>
+    public IRenderBackend Backend { get; private set; }
 
     /// <inheritdoc/>
     public IAccessibilityBridge Accessibility { get; }
@@ -249,7 +320,19 @@ public sealed unsafe partial class X11Window : IPlatformWindow
     public IObservable<WindowEvent> Events => _events;
 
     /// <inheritdoc/>
+    public ISystemMonitor SystemMonitor => _systemMonitor ??= LinuxSystemMonitor.ForSession();
+
+    /// <inheritdoc/>
     public IObservable<string[]> FileDrops => _drops;
+
+    /// <inheritdoc/>
+    public IObservable<DroppedFiles> Drops => _droppedFiles;
+
+    /// <inheritdoc/>
+    public IObservable<TextComposition> Compositions => _compositions;
+
+    /// <summary>Gets what is on the current connection.</summary>
+    internal X11Session Session => _session;
 
     /// <summary>
     /// Gets the shape numbers in the standard X cursor font, by <see cref="PointerCursor"/> value:
@@ -257,8 +340,12 @@ public sealed unsafe partial class X11Window : IPlatformWindow
     /// </summary>
     private static ReadOnlySpan<uint> CursorShapes => [0x00, 0x44, 0x3C, 0x22, 0x98, 0x34, 0x6C, 0x74];
 
-    /// <summary>Gets the name of the property that holds the states the window manager has put on a window.</summary>
-    private static ReadOnlySpan<byte> StateName => "_NET_WM_STATE"u8;
+    /// <summary>Gets the display connection.</summary>
+    private nint Display
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => _session.Display;
+    }
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -268,28 +355,30 @@ public sealed unsafe partial class X11Window : IPlatformWindow
     public void SetTitle(string title)
     {
         ArgumentNullException.ThrowIfNull(title);
-        var bytes = Encoding.UTF8.GetBytes($"{title}\0");
-        fixed (byte* name = &bytes[0])
-        {
-            _ = NativeMethods.XStoreName(_display, (nint)_ids.Window, name);
-        }
+        _title = title;
+        _ = NativeMethods.XStoreName(Display, (nint)_session.Ids.Window, Encoding.UTF8.GetBytes($"{title}\0"));
     }
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Raise() => X11WindowState.Activate(_display, _root, (nint)_ids.Window, Intern("_NET_ACTIVE_WINDOW"u8));
+    public void Raise() => X11WindowState.Activate(Display, _session.Root, (nint)_session.Ids.Window, (nint)_session.StateAtoms.ActiveWindow);
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void SetFullScreen(bool on) => X11WindowState.Change(_display, _root, (nint)_ids.Window, Intern(StateName), Intern("_NET_WM_STATE_FULLSCREEN"u8), on);
+    public void SetFullScreen(bool on)
+    {
+        Want(WindowStates.FullScreen, on);
+        X11WindowState.Change(Display, _session.Root, (nint)_session.Ids.Window, (nint)_session.StateAtoms.State, (nint)_session.StateAtoms.FullScreen, on);
+    }
 
     /// <inheritdoc/>
     public void SetMaximized(bool on)
     {
+        Want(WindowStates.Maximized, on);
+
         // The window manager takes the two directions as two states.
-        var property = Intern(StateName);
-        X11WindowState.Change(_display, _root, (nint)_ids.Window, property, Intern("_NET_WM_STATE_MAXIMIZED_HORZ"u8), on);
-        X11WindowState.Change(_display, _root, (nint)_ids.Window, property, Intern("_NET_WM_STATE_MAXIMIZED_VERT"u8), on);
+        X11WindowState.Change(Display, _session.Root, (nint)_session.Ids.Window, (nint)_session.StateAtoms.State, (nint)_session.StateAtoms.MaximizedHorizontal, on);
+        X11WindowState.Change(Display, _session.Root, (nint)_session.Ids.Window, (nint)_session.StateAtoms.State, (nint)_session.StateAtoms.MaximizedVertical, on);
     }
 
     /// <inheritdoc/>
@@ -301,15 +390,16 @@ public sealed unsafe partial class X11Window : IPlatformWindow
         }
 
         // The server reports the new size back as a configure event, which resizes the drawing area the way a drag of the edge does.
-        _ = NativeMethods.XResizeWindow(_display, (nint)_ids.Window, (uint)Math.Round(width * _scale), (uint)Math.Round(height * _scale));
-        _ = NativeMethods.XFlush(_display);
+        _ = NativeMethods.XResizeWindow(Display, (nint)_session.Ids.Window, (uint)Math.Round(width * _scale), (uint)Math.Round(height * _scale));
+        _ = NativeMethods.XFlush(Display);
     }
 
     /// <inheritdoc/>
     public void SetCursor(PointerCursor cursor)
     {
-        _ = NativeMethods.XDefineCursor(_display, (nint)_ids.Window, CursorFor(cursor));
-        _ = NativeMethods.XFlush(_display);
+        _cursor = cursor;
+        _ = NativeMethods.XDefineCursor(Display, (nint)_session.Ids.Window, CursorFor(cursor));
+        _ = NativeMethods.XFlush(Display);
     }
 
     /// <inheritdoc/>
@@ -326,8 +416,9 @@ public sealed unsafe partial class X11Window : IPlatformWindow
     /// <inheritdoc/>
     public void Show()
     {
-        _ = NativeMethods.XMapWindow(_display, (nint)_ids.Window);
-        _ = NativeMethods.XFlush(_display);
+        _shown = true;
+        _ = NativeMethods.XMapWindow(Display, (nint)_session.Ids.Window);
+        _ = NativeMethods.XFlush(Display);
     }
 
     /// <inheritdoc/>
@@ -338,22 +429,28 @@ public sealed unsafe partial class X11Window : IPlatformWindow
     /// <param name="timeoutMilliseconds">Not used.</param>
     public void PumpEvents(int timeoutMilliseconds)
     {
-        if (timeoutMilliseconds != 0 && Volatile.Read(ref _frameWanted) == 0 && NativeMethods.XPending(_display) == 0)
+        if (_session.Watch.Link.IsLost)
         {
-            // XPending flushed the requests, so the wait is only for the server or a wake-up.
-            _ = _wake.Wait(NativeMethods.XConnectionNumber(_display), timeoutMilliseconds);
+            Recover(timeoutMilliseconds);
+            return;
         }
+
+        _session.Watch.Link.Progress();
+        ReplaceLostBackend();
+
+        WaitForServer(timeoutMilliseconds);
 
         if (Interlocked.Exchange(ref _frameWanted, 0) != 0)
         {
             _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
         }
 
-        byte* buffer = stackalloc byte[XEventSize];
-        while (Volatile.Read(ref _disposed) == 0 && NativeMethods.XPending(_display) > 0)
+        TakeEvents();
+
+        if (_session.Watch.Link.IsLost)
         {
-            _ = NativeMethods.XNextEvent(_display, buffer);
-            Dispatch(buffer);
+            // The search starts at once, without using up any of the caller's wait.
+            Recover(0);
         }
     }
 
@@ -361,12 +458,52 @@ public sealed unsafe partial class X11Window : IPlatformWindow
     public void SetClipboardText(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        _clipboard.SetText(text);
+        _session.Clipboard.SetText(text);
     }
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public string? GetClipboardText() => _clipboard.GetText();
+    public string? GetClipboardText() => _session.Clipboard.GetText();
+
+    /// <inheritdoc/>
+    public void SetTextInputArea(in TextInputArea area)
+    {
+        _textArea = area;
+
+        // The spot the input method draws at is the baseline, so it is the bottom of the text cursor.
+        _ = _session.InputMethod.SetSpot(area.X, area.Y + area.Height);
+    }
+
+    /// <inheritdoc/>
+    public bool SetClipboardFiles(string[] paths)
+    {
+        if (paths.Length == 0)
+        {
+            return false;
+        }
+
+        _session.Clipboard.SetPayload(SelectionPayload.Files(paths));
+        return true;
+    }
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public string[]? GetClipboardFiles() => _session.Clipboard.GetFiles();
+
+    /// <inheritdoc/>
+    public bool SetClipboardImage(ClipboardImage image, CancellationToken cancellationToken)
+    {
+        _session.Clipboard.SetPayload(SelectionPayload.Picture(ClipboardPictures.ToPng(image, cancellationToken)));
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public ClipboardImage? GetClipboardImage(CancellationToken cancellationToken) =>
+        _session.Clipboard.Read(SelectionPayload.ImageType) is { } png ? ClipboardPictures.FromEncoded(png, cancellationToken) : null;
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool StartFileDrag(string[] paths) => paths.Length > 0 && _session.Drag.Start(SelectionPayload.Files(paths));
 
     /// <inheritdoc/>
     public void Dispose()
@@ -376,69 +513,485 @@ public sealed unsafe partial class X11Window : IPlatformWindow
             return;
         }
 
+        _reconnect?.Dispose();
         Backend.Dispose();
         ReleaseGpu();
         Accessibility.Dispose();
+        _systemMonitor?.Dispose();
         _events.Dispose();
         _drops.Dispose();
+        _droppedFiles.Dispose();
+        _composing.Dispose();
+        _session.Dispose();
         _wake.Dispose();
-        _ = NativeMethods.XFreeGC(_display, (nint)_ids.Gc);
-        _ = NativeMethods.XDestroyWindow(_display, (nint)_ids.Window);
-        _ = NativeMethods.XCloseDisplay(_display);
-        GC.SuppressFinalize(this);
+        _compositions.Dispose();
+    }
+
+    /// <summary>Puts a window that is not yet shown where the one before it was. Static gravity places the drawing area there, not the frame.</summary>
+    /// <param name="place">The top left of the drawing area on the screen.</param>
+    internal void Place(ScreenPoint place)
+    {
+        Span<int> hints = stackalloc int[SizeHintsInts];
+        hints.Clear();
+        hints[0] = UserAndProgramPositionGravity;
+        hints[GravityPlace] = StaticGravity;
+        var window = (nint)_session.Ids.Window;
+        NativeMethods.XSetWMNormalHints(Display, window, hints);
+        _ = NativeMethods.XMoveWindow(Display, window, place.X, place.Y);
+    }
+
+    /// <summary>Waits for something to do, when there is nothing yet.</summary>
+    /// <param name="timeoutMilliseconds">The longest to wait.</param>
+    private void WaitForServer(int timeoutMilliseconds)
+    {
+        if (timeoutMilliseconds == 0 || Volatile.Read(ref _frameWanted) != 0 || NativeMethods.XPending(Display) != 0)
+        {
+            return;
+        }
+
+        // XPending flushed the requests, so the wait is only for the server or a wake-up, and nothing is owed by the server.
+        var link = _session.Watch.Link;
+        link.Rest();
+        _ = _wake.Wait(NativeMethods.XConnectionNumber(Display), timeoutMilliseconds);
+        link.Resume();
+    }
+
+    /// <summary>Replaces a backend whose graphics device was lost, and asks the app to draw with the new one.</summary>
+    private void ReplaceLostBackend()
+    {
+        if (Backend.IsAlive || Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        Backend = _recovery.Replace(Backend, this, static window => window.StartVulkan(), static window => new CpuRenderBackend(window.Present));
+        Backend.Resize(_size);
+        _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+    }
+
+    /// <summary>Makes the render backend the settings ask for, on the current connection.</summary>
+    /// <returns>The backend, sized to the window.</returns>
+    private IRenderBackend MakeBackend()
+    {
+        var backend = RenderBackendSelector.Choose(_preference, this, static window => window.StartVulkan(), static window => new CpuRenderBackend(window.Present)).Backend;
+        backend.Resize(_size);
+        return backend;
+    }
+
+    /// <summary>Records a state the app asked for, so that a rebuilt window gets it whether or not a window manager reported it.</summary>
+    /// <param name="state">The state.</param>
+    /// <param name="on">Whether it is wanted.</param>
+    private void Want(WindowStates state, bool on) => _wanted = on ? _wanted | state : _wanted & ~state;
+
+    /// <summary>Waits for a server to connect to again, and rebuilds the window on it.</summary>
+    /// <param name="timeoutMilliseconds">The longest to wait.</param>
+    private void Recover(int timeoutMilliseconds)
+    {
+        if (_reconnect is null && !_lossReported)
+        {
+            Search();
+        }
+
+        // No socket is left to wait on, so the wait is for a wake-up alone.
+        _ = _wake.Wait(-1, timeoutMilliseconds);
+        if (_reconnect is not { IsFinished: true } search || Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        _reconnect = null;
+        Rebuild(search.Take());
+    }
+
+    /// <summary>Starts looking for a server, or gives the window up when rebuilding it keeps failing.</summary>
+    private void Search()
+    {
+        // A session that outlasted the time a server is given to answer is not part of a run of failures.
+        if (Stopwatch.GetElapsedTime(_sessionStarted) > _patience.Interval * _patience.Intervals)
+        {
+            _failedRebuilds = 0;
+        }
+
+        if (_failedRebuilds == MostFailedRebuilds)
+        {
+            ReportLoss();
+            return;
+        }
+
+        _failedRebuilds++;
+        var displayName = _displayName;
+        _reconnect = new(() => X11Display.Open(displayName), X11Display.Close, _wake.Signal, _patience.Interval, ReconnectAttempts);
+    }
+
+    /// <summary>Rebuilds the window on a new connection.</summary>
+    /// <param name="opened">The connection, or 0 when no server could be reached.</param>
+    private void Rebuild(nint opened)
+    {
+        if (opened == 0)
+        {
+            ReportLoss();
+            return;
+        }
+
+        X11Session session;
+        try
+        {
+            session = new(opened, _displayName, _restoreSize, _logger, _patience, _applicationId);
+        }
+        catch (PlatformNotSupportedException)
+        {
+            // The server took one connection and not the next, so it is looked for again.
+            Search();
+            return;
+        }
+
+        var lost = _session;
+        var lostBackend = Backend;
+        lost.InputMethod.EndComposition();
+        _press.Lose(lost.Drag.Undropped);
+        _composing.Dispose();
+        _session = session;
+        _sessionStarted = Stopwatch.GetTimestamp();
+        _composing = session.InputMethod.Compositions.Subscribe(_compositions);
+        _offer = default;
+        _origin = default;
+        _scale = session.Scale;
+        _size = session.Size;
+        Backend = MakeBackend();
+        Replay(lost.Clipboard.Payload);
+
+        // The new window has no states until the window manager reports them.
+        if (_states != WindowStates.None)
+        {
+            _states = WindowStates.None;
+            _events.OnNext(WindowStateEvents.Changed(_states));
+        }
+
+        _events.OnNext(new(WindowEventKind.Reconnected, _size.Width, _size.Height, 0, 0));
+
+        // A window that is not shown gets no pointer, so the press ends here.
+        if (!_shown)
+        {
+            _press.Cancel(_events);
+        }
+
+        // Whoever drew with the old backend has let go of its surfaces by now, and it goes while its display is still open.
+        lostBackend.Dispose();
+        lost.Dispose();
+    }
+
+    /// <summary>Gives a rebuilt window what the app had given the old one.</summary>
+    /// <param name="clipboard">What the old window offered on the clipboard, or <see langword="null"/>.</param>
+    private void Replay(SelectionPayload? clipboard)
+    {
+        var wanted = _wanted;
+        if (_title is { } title)
+        {
+            SetTitle(title);
+        }
+
+        SetCursor(_cursor);
+        if (_textArea is { } area)
+        {
+            SetTextInputArea(area);
+        }
+
+        _session.Clipboard.Restore(clipboard);
+        if (!_shown)
+        {
+            return;
+        }
+
+        if (_restorePosition is { } place)
+        {
+            Place(place);
+        }
+
+        Show();
+        if ((wanted & WindowStates.Maximized) != 0)
+        {
+            SetMaximized(true);
+        }
+
+        if ((wanted & WindowStates.FullScreen) != 0)
+        {
+            SetFullScreen(true);
+        }
+    }
+
+    /// <summary>Asks the app to close a window that no server can be reached for, once.</summary>
+    private void ReportLoss()
+    {
+        _lossReported = true;
+        _events.OnNext(new(WindowEventKind.CloseRequested, 0, 0, 0, 0));
+    }
+
+    /// <summary>Handles the events that have arrived.</summary>
+    private void TakeEvents()
+    {
+        Span<byte> buffer = stackalloc byte[XEventSize];
+
+        // XNextEvent reads nothing from a lost connection and takes what is not there, so the loss is looked for after XPending.
+        while (Volatile.Read(ref _disposed) == 0 && NativeMethods.XPending(Display) > 0 && !_session.Watch.Link.IsLost)
+        {
+            _ = NativeMethods.XNextEvent(Display, buffer);
+            var taken = _session.InputMethod.Filter(buffer);
+
+            // The input method's callbacks run inside the filter, and what they changed is published once Xlib has returned.
+            _session.InputMethod.PublishComposition();
+            if (taken)
+            {
+                continue;
+            }
+
+            Dispatch(buffer);
+
+            // Handling a key or a change of focus can run the callbacks too.
+            _session.InputMethod.PublishComposition();
+        }
     }
 
     /// <summary>Handles one event from the server.</summary>
     /// <param name="raw">The XEvent bytes.</param>
-    private void Dispatch(byte* raw)
+    private void Dispatch(ReadOnlySpan<byte> raw)
     {
-        var type = *(int*)raw;
-        if (type == X11Clipboard.SelectionRequestType)
+        var type = MemoryMarshal.Read<int>(raw);
+        if (TryFollowExchange(type, raw) || TryFollowStates(raw) || TryFollowDisplays(raw))
         {
-            _clipboard.Answer(raw);
-            return;
-        }
-
-        if (type == X11Clipboard.SelectionClearType)
-        {
-            _clipboard.Clear();
             return;
         }
 
         if (type == PropertyNotifyType)
         {
+            FollowTransfers(raw);
             FollowScale(raw);
             return;
         }
 
-        if (X11Drops.Handle(_display, (nint)_ids.Window, _dropAtoms, ref _offer, raw, out var dropped))
-        {
-            if (dropped.Length > 0)
-            {
-                _drops.OnNext(dropped);
-            }
-
-            return;
-        }
-
-        if (!X11EventReader.TryRead(raw, (nint)_ids.CloseAtom, out var windowEvent))
+        if (TryFollowDrops(raw))
         {
             return;
         }
 
-        if (windowEvent.Kind == WindowEventKind.Resized)
+        if (!X11EventReader.TryRead(raw, (nint)_session.Ids.CloseAtom, out var windowEvent))
         {
-            // The server reports a move with the same event as a new size.
-            _origin = ReadOrigin();
-            _size = new(windowEvent.X, windowEvent.Y);
-            Backend.Resize(_size);
+            return;
         }
 
+        if (windowEvent.Kind == WindowEventKind.Resized && !TryResize(windowEvent.X, windowEvent.Y))
+        {
+            return;
+        }
+
+        if (windowEvent.Kind == WindowEventKind.KeyDown)
+        {
+            PressKey(raw, in windowEvent);
+            return;
+        }
+
+        FollowPress(in windowEvent);
         _events.OnNext(windowEvent);
-        if (windowEvent.Kind == WindowEventKind.KeyDown && X11EventReader.TryReadText(raw, out var typed))
+    }
+
+    /// <summary>Follows an event of a drag or of the clipboard.</summary>
+    /// <param name="type">The event's type.</param>
+    /// <param name="raw">The XEvent bytes.</param>
+    /// <returns><see langword="true"/> when the event was one of theirs.</returns>
+    private bool TryFollowExchange(int type, ReadOnlySpan<byte> raw) => TryFollowDrag(type, raw) || TryFollowClipboard(type, raw);
+
+    /// <summary>Follows the pointer press, and takes it up again once a rebuilt window shows.</summary>
+    /// <param name="windowEvent">The event.</param>
+    private void FollowPress(in WindowEvent windowEvent)
+    {
+        _press.Follow(in windowEvent, _session.Pointer);
+        if (windowEvent.Kind != WindowEventKind.Exposed)
         {
-            _events.OnNext(typed);
+            return;
         }
+
+        _press.Resume(_session.Pointer, _events);
+    }
+
+    /// <summary>Takes the size a configure event reports.</summary>
+    /// <param name="width">The width in pixels.</param>
+    /// <param name="height">The height in pixels.</param>
+    /// <returns><see langword="false"/> when no window can have that size.</returns>
+    private bool TryResize(int width, int height)
+    {
+        // Any program may send this event, so a size no window can have is ignored.
+        if (!WindowSizes.CanDraw(width, height))
+        {
+            return false;
+        }
+
+        // The server reports a move with the same event as a new size.
+        _origin = ReadOrigin();
+        _size = new(width, height);
+        _restoreSize = _wanted == WindowStates.None ? _size : _restoreSize;
+        _restorePosition = _wanted == WindowStates.None ? _origin : _restorePosition;
+        Backend.Resize(_size);
+        return true;
+    }
+
+    /// <summary>Writes the next piece of a large clipboard or drag answer when another program deleted the last.</summary>
+    /// <param name="raw">The XPropertyEvent bytes.</param>
+    private void FollowTransfers(ReadOnlySpan<byte> raw)
+    {
+        if (!X11EventBytes.TryReadPropertyDeleted(raw, out var requestor, out var property) || _session.Clipboard.Continue((nint)requestor, (nint)property))
+        {
+            return;
+        }
+
+        _ = _session.Drag.Sends.Continue((nint)requestor, (nint)property);
+    }
+
+    /// <summary>Reports a key press and then the text it types, which the input method gives when one is open.</summary>
+    /// <param name="raw">The XKeyEvent bytes.</param>
+    /// <param name="press">The key event.</param>
+    private void PressKey(ReadOnlySpan<byte> raw, in WindowEvent press)
+    {
+        // The input method commits text as a press of no key, which is no key event of its own.
+        if (MemoryMarshal.Read<uint>(raw[KeyCodeOffset..]) != 0)
+        {
+            _events.OnNext(press);
+        }
+
+        _session.InputMethod.Type(raw, _events);
+    }
+
+    /// <summary>Takes a step of the drag and drop protocol, and ignores any other event.</summary>
+    /// <param name="raw">The XEvent bytes.</param>
+    /// <returns><see langword="true"/> when the event belonged to a drop.</returns>
+    /// <remarks>Source: the X Drag-and-Drop protocol (XDND) version 5. XdndPosition carries the pointer in root window coordinates.</remarks>
+    private bool TryFollowDrops(ReadOnlySpan<byte> raw)
+    {
+        if (!X11EventBytes.TryReadDropMessage(raw, _session.DropAtoms, out var message))
+        {
+            return false;
+        }
+
+        if (message.Kind == X11DropMessageKind.Position)
+        {
+            _dropPoint = new(message.X - _origin.X, message.Y - _origin.Y);
+        }
+
+        if (!X11Drops.Handle(Display, (nint)_session.Ids.Window, _session.DropAtoms, ref _offer, in message, _session.Drag.Sends, out var dropped))
+        {
+            return false;
+        }
+
+        if (dropped.Length > 0)
+        {
+            _drops.OnNext(dropped);
+            _droppedFiles.OnNext(new(dropped, _dropPoint));
+        }
+
+        return true;
+    }
+
+    /// <summary>Takes the pointer, answers and data requests of a drag out of the window, and ignores any other event.</summary>
+    /// <param name="type">The XEvent type.</param>
+    /// <param name="raw">The XEvent bytes.</param>
+    /// <returns><see langword="true"/> when the event belonged to the drag.</returns>
+    private bool TryFollowDrag(int type, ReadOnlySpan<byte> raw)
+    {
+        if (type == X11Clipboard.SelectionRequestType)
+        {
+            // An event of this type and size always reads; a request left empty names no selection, so the drag does not answer it.
+            _ = X11EventBytes.TryReadSelectionRequest(raw, out var request);
+            return _session.Drag.TryAnswer(in request);
+        }
+
+        if (!_session.Drag.IsActive || !X11EventBytes.TryReadRootPoint(raw, out var x, out var y))
+        {
+            return false;
+        }
+
+        if (type == MotionNotifyType)
+        {
+            _session.Drag.Move(x, y);
+            return true;
+        }
+
+        if (type != ButtonReleaseType)
+        {
+            return _session.Drag.TryHandle(raw);
+        }
+
+        _press.Release(PointerButtons.Left, _session.Pointer);
+        _session.Drag.Release();
+        return true;
+    }
+
+    /// <summary>Takes a request for the clipboard, or the loss of it, and ignores any other event.</summary>
+    /// <param name="type">The XEvent type.</param>
+    /// <param name="raw">The XEvent bytes.</param>
+    /// <returns><see langword="true"/> when the event was one of those.</returns>
+    private bool TryFollowClipboard(int type, ReadOnlySpan<byte> raw)
+    {
+        if (type == X11Clipboard.SelectionRequestType)
+        {
+            _ = _session.Clipboard.Answer(raw);
+            return true;
+        }
+
+        if (type != X11Clipboard.SelectionClearType)
+        {
+            return false;
+        }
+
+        _session.Clipboard.Clear();
+        return true;
+    }
+
+    /// <summary>Tells of the displays changing when the root window does. Its size is not this window's, so no resize is made of it.</summary>
+    /// <param name="raw">The event.</param>
+    /// <returns><see langword="true"/> when the event was the root window's.</returns>
+    private bool TryFollowDisplays(ReadOnlySpan<byte> raw)
+    {
+        if (!X11EventBytes.IsConfigureOf(raw, _session.Root))
+        {
+            return false;
+        }
+
+        _events.OnNext(new(WindowEventKind.DisplaysChanged, 0, 0, 0, 0));
+        return true;
+    }
+
+    /// <summary>Takes a focus change or a change of the window manager's state list for this window, and ignores any other event.</summary>
+    /// <param name="raw">The XEvent bytes.</param>
+    /// <returns><see langword="true"/> when the event was one of those.</returns>
+    private bool TryFollowStates(ReadOnlySpan<byte> raw)
+    {
+        if (X11EventBytes.TryReadFocus(raw, out var gained))
+        {
+            _session.InputMethod.SetFocus(gained);
+            ReportStates(gained);
+            return true;
+        }
+
+        if (!X11EventBytes.TryReadPropertyChange(raw, out var changed, out var property) || changed != _session.Ids.Window || property != _session.StateAtoms.State)
+        {
+            return false;
+        }
+
+        ReportStates((_states & WindowStates.Active) != 0);
+        return true;
+    }
+
+    /// <summary>Reads the window's states and reports them when they differ from the ones last reported.</summary>
+    /// <param name="active">Whether the window has the keyboard focus.</param>
+    private void ReportStates(bool active)
+    {
+        var states = X11WindowState.Read(Display, (nint)_session.Ids.Window, in _session.StateAtoms) | (active ? WindowStates.Active : WindowStates.None);
+        if (states == _states)
+        {
+            return;
+        }
+
+        _states = states;
+        _wanted = states & (WindowStates.Maximized | WindowStates.FullScreen);
+        _events.OnNext(WindowStateEvents.Changed(states));
     }
 
     /// <summary>Copies a finished frame to the window.</summary>
@@ -452,43 +1005,21 @@ public sealed unsafe partial class X11Window : IPlatformWindow
             return;
         }
 
-        fixed (byte* data = pixels)
-        {
-            // The image only wraps the frame for the length of the call, so the frame is sent without being copied first.
-            var image = NativeMethods.XCreateImage(_display, (nint)_ids.Visual, _depth, ZPixmap, 0, data, (uint)size.Width, (uint)size.Height, BitsPerPixel, stride);
-            _ = X11Display.PutImage(_display, in _ids, image, size);
-        }
-
-        _ = NativeMethods.XFlush(_display);
-    }
-
-    /// <summary>Reads the display scale from the desktop's Xft.dpi setting, which desktops set for scaled and high resolution displays.</summary>
-    /// <returns>The scale, 1 when the desktop sets none.</returns>
-    private double ReadScale()
-    {
-        fixed (byte* program = "Xft\0"u8)
-        {
-            fixed (byte* option = "dpi\0"u8)
-            {
-                var text = NativeMethods.XGetDefault(_display, program, option);
-                var dpi = text is not null && double.TryParse(MemoryMarshal.CreateReadOnlySpanFromNullTerminated(text), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)
-                    ? parsed
-                    : 0;
-                return DisplayScale.FromDpi(dpi);
-            }
-        }
+        // The image only wraps the frame for the length of the call, so the frame is sent without being copied first.
+        _ = X11FrameCalls.PutFrame(Display, _session.Ids, _session.Depth, pixels, size, stride);
+        _ = NativeMethods.XFlush(Display);
     }
 
     /// <summary>Takes the new display scale when the desktop rewrote its resource text, and has the window laid out again.</summary>
     /// <param name="raw">The XPropertyEvent bytes.</param>
-    private void FollowScale(byte* raw)
+    private void FollowScale(ReadOnlySpan<byte> raw)
     {
-        if (*(nint*)(raw + PropertyWindowOffset) != _root || *(nint*)(raw + PropertyAtomOffset) != _resourcesAtom)
+        if (MemoryMarshal.Read<nint>(raw[PropertyWindowOffset..]) != _session.Root || MemoryMarshal.Read<nint>(raw[PropertyAtomOffset..]) != _session.ResourcesAtom)
         {
             return;
         }
 
-        if (X11Property.Read(_display, _root, _resourcesAtom, MaxResourceUnits, false, 0) is not { } resources)
+        if (X11Property.Read(Display, _session.Root, _session.ResourcesAtom, MaxResourceUnits, false, 0) is not { } resources)
         {
             return;
         }
@@ -509,11 +1040,8 @@ public sealed unsafe partial class X11Window : IPlatformWindow
     /// <returns>The place, or the screen's corner when the server cannot say.</returns>
     private ScreenPoint ReadOrigin()
     {
-        int x;
-        int y;
-        nint child;
-        var root = NativeMethods.XRootWindow(_display, NativeMethods.XDefaultScreen(_display));
-        return X11Display.OriginOf(NativeMethods.XTranslateCoordinates(_display, (nint)_ids.Window, root, 0, 0, &x, &y, &child), x, y);
+        var root = NativeMethods.XRootWindow(Display, NativeMethods.XDefaultScreen(Display));
+        return X11Display.OriginOf(NativeMethods.XTranslateCoordinates(Display, (nint)_session.Ids.Window, root, 0, 0, out var x, out var y, out _), x, y);
     }
 
     /// <summary>Gets the cursor of a shape from the standard cursor font, making it on first use.</summary>
@@ -522,31 +1050,16 @@ public sealed unsafe partial class X11Window : IPlatformWindow
     private nint CursorFor(PointerCursor cursor)
     {
         var index = (int)cursor;
-        if ((uint)index >= (uint)_cursors.Length || CursorShapes[index] == 0)
+        if ((uint)index >= (uint)_session.Cursors.Length || CursorShapes[index] == 0)
         {
             return 0;
         }
 
-        if (_cursors[index] == 0)
+        if (_session.Cursors[index] == 0)
         {
-            _cursors[index] = NativeMethods.XCreateFontCursor(_display, CursorShapes[index]);
+            _session.Cursors[index] = NativeMethods.XCreateFontCursor(Display, CursorShapes[index]);
         }
 
-        return _cursors[index];
-    }
-
-    /// <summary>Gets an atom by name.</summary>
-    /// <param name="name">The ASCII name without a terminator, shorter than 64 bytes.</param>
-    /// <returns>The atom.</returns>
-    private nint Intern(ReadOnlySpan<byte> name)
-    {
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(name.Length, AtomNameBuffer);
-        Span<byte> terminated = stackalloc byte[AtomNameBuffer];
-        terminated.Clear();
-        name.CopyTo(terminated);
-        fixed (byte* pointer = terminated)
-        {
-            return NativeMethods.XInternAtom(_display, pointer, 0);
-        }
+        return _session.Cursors[index];
     }
 }

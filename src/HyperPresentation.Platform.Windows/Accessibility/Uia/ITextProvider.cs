@@ -4,12 +4,15 @@
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
+using System.Runtime.Versioning;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The <c>ITextProvider</c> interface, which lets a screen reader read an element's text by character, word and line.</summary>
+/// <remarks>Internal: it mirrors a Windows COM interface that only the UI Automation provider uses, so exposing it would fix the interop layout.</remarks>
 [GeneratedComInterface]
 [Guid("3589c92c-63f3-4367-99bb-ada653b77cf2")]
+[SupportedOSPlatform("windows")]
 internal partial interface ITextProvider
 {
     /// <summary>Gets the selected ranges, or the caret as an empty range.</summary>
@@ -26,10 +29,9 @@ internal partial interface ITextProvider
     ITextRangeProvider RangeFromChild(IRawElementProviderSimple childElement);
 
     /// <summary>Gets the range at a point.</summary>
-    /// <param name="x">Pixels from the left of the screen.</param>
-    /// <param name="y">Pixels from the top of the screen.</param>
+    /// <param name="point">The point, in screen pixels.</param>
     /// <returns>The range.</returns>
-    ITextRangeProvider RangeFromPoint(double x, double y);
+    ITextRangeProvider RangeFromPoint(UiaPoint point);
 
     /// <summary>Gets the range that covers all of the text.</summary>
     /// <returns>The range.</returns>

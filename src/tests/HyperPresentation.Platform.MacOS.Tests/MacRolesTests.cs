@@ -42,7 +42,7 @@ public sealed class MacRolesTests
     [Test]
     public async Task EveryRoleIsNamed()
     {
-        var unnamed = Enum.GetValues<AccessibleRole>().Where(static role => role != AccessibleRole.Unknown && MacRoles.RoleOf(role, AccessibleStates.None) == Unknown).ToList();
+        List<AccessibleRole> unnamed = [.. Enum.GetValues<AccessibleRole>().Where(static role => role != AccessibleRole.Unknown && MacRoles.RoleOf(role, AccessibleStates.None) == Unknown)];
 
         await Assert.That(unnamed).IsEmpty();
     }

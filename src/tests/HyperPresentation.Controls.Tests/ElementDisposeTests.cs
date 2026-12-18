@@ -8,24 +8,9 @@ using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests;
 
-/// <summary>Checks that every kind of element can be disposed, and that a panel disposes its children.</summary>
+/// <summary>Checks that a window and its host can be disposed more than once. Each control's own tests dispose it twice.</summary>
 public sealed class ElementDisposeTests
 {
-    /// <summary>Verifies that every kind of element that can be made without arguments, internal ones included, disposes cleanly, twice.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task Dispose_EveryKindDisposesCleanly()
-    {
-        foreach (var make in ElementKindCatalogue.Disposable)
-        {
-            var element = make();
-            element.Dispose();
-            element.Dispose();
-        }
-
-        await Assert.That(ElementKindCatalogue.Disposable.Length).IsGreaterThanOrEqualTo(ElementKindCatalogue.All.Length);
-    }
-
     /// <summary>Verifies a window and its host can be disposed more than once.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

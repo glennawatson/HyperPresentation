@@ -17,7 +17,7 @@ jobs:
       contents: read # checks out the code
       actions: write # deletes the temporary test artifacts of each system once the coverage is merged
       pull-requests: write # comments the Snyk results on the pull request
-    uses: glennawatson/actions-common/.github/workflows/workflow-common-setup-and-build.yml@fde0f446529c65f7335e60cd3108ff8a829a41e5 # main
+    uses: glennawatson/actions-common/.github/workflows/workflow-common-setup-and-build.yml@3a04520511385d0788bf26ae71b4dc27c71ca95d # main
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
@@ -26,73 +26,22 @@ jobs:
       solutionFile: HyperPresentation.slnx
       minverTagPrefix: ''
       testTimeout: '45m'
+      # A test host that exits without saying why leaves its trace in the diagnostic logs.
+      enableDetailedTestLogging: true
       uploadCodecov: false
-      # The Cocoa and Metal libraries target net10.0-macos and net11.0-macos, which need the macOS workload on every leg.
-      installWorkloads: true
-      # The current macOS workload needs the macOS 27.3 SDK (Xcode 27.3), which only the xcode-27 image has.
-      macosRunner: xcode-27
-      xcodeVersion: '27.3'
-      # The Linux runner has no Vulkan driver, so the Vulkan backend's tests, and the Linux windows' GPU parts in their *.Vulkan.cs files,
-      # skip there. The linux-vulkan job below runs them on Mesa's software driver; its coverage is not merged into this one.
-      # The macOS libraries' tests run in an app bundle on the macOS runner, and the window tests drive AppKit from the separate
-      # CocoaWindowRun app; the coverage collector records nothing in either, so their coverage would read as zero.
-      # The benchmarks, the example app and the macOS window-run harness are tools, not library code. The helpers in tests/Shared are
-      # test code that sits outside any test project, so Sonar would otherwise count them as library code.
-      sonarCoverageExclusions: '**/HyperPresentation.Rendering.Vulkan/**,**/HyperPresentation.Platform.Linux/**/*.Vulkan.cs,**/HyperPresentation.Platform.MacOS/**,**/HyperPresentation.Rendering.Metal/**,**/HyperPresentation.App/PlatformWindows.MacOS.cs,**/benchmarks/**,**/examples/**,**/HyperPresentation.CocoaWindowRun/**,**/tests/Shared/**'
-  # Mesa's software driver runs the Vulkan backend and the Linux windows' GPU paths. Sharing frames with a compositor as dmabufs
-  # needs a GPU, so those tests skip here.
-  linux-vulkan:
-    name: Test Vulkan on Linux
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Setup .NET Environment
-        uses: glennawatson/actions-common/.github/actions/dotnet-environment@fde0f446529c65f7335e60cd3108ff8a829a41e5 # main
-        with:
-          solution-file: HyperPresentation.slnx
-          install-workloads: 'true'
-          stamp-version: 'false'
-      - name: Install a software Vulkan driver and a virtual X server
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes libvulkan1 mesa-vulkan-drivers xvfb
-      - name: Run the window system tests
-        working-directory: src
-        run: dotnet test --project tests/HyperPresentation.Windowing.Tests/HyperPresentation.Windowing.Tests.csproj
-  tools:
-    name: Build repository tools
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Setup .NET Environment
-        uses: glennawatson/actions-common/.github/actions/dotnet-environment@fde0f446529c65f7335e60cd3108ff8a829a41e5 # main
-        with:
-          stamp-version: 'false'
-      # Shared source files are pulled in by the entry points, so only entry points are built.
-      - name: Build the tools and scripts
-        uses: glennawatson/actions-common/.github/actions/dotnet-build-file-based-apps@fde0f446529c65f7335e60cd3108ff8a829a41e5 # main
-        with:
-          apps: |
-            src/tools/*.cs
-            !src/tools/ScriptProcess.cs
-            !src/tools/SourceLines.cs
-            !src/tools/TracePaths.cs
-            !src/tools/NativeMethods.cs
-            .github/scripts/*.cs
+      # Mesa's software driver runs the Vulkan backend and the Linux windows' GPU paths, and Xvfb gives the X11 tests a display.
+      # Sharing frames with a compositor as dmabufs needs a GPU, so those tests skip here.
+      linuxPackages: libvulkan1 mesa-vulkan-drivers vulkan-validationlayers xvfb
+      # Every library counts. The benchmarks, the example apps, the file-based tools and the macOS window-run harness are tool
+      # projects, not library code. The helpers in tests/Shared are test code that sits outside any test project, so Sonar would
+      # otherwise count them as library code.
+      sonarCoverageExclusions: '**/benchmarks/**,**/examples/**,**/tools/**,**/HyperPresentation.CocoaWindowRun/**,**/tests/Shared/**'
   # The branch ruleset requires only this check. It waits for every other job and fails when any of them
   # failed or was cancelled, so skipped jobs and matrix legs count correctly and a new job needs no ruleset change.
   ci-result:
     name: ci-result
     if: always()
-    needs: [build, tools, linux-vulkan]
+    needs: [build]
     runs-on: ubuntu-latest
     permissions: {}
     steps:

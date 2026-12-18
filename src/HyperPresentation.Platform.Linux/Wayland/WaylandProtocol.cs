@@ -18,7 +18,7 @@ public static class WaylandProtocol
     public static readonly uint ShmVersion = 1;
 
     /// <summary>The xdg_wm_base version the platform layer binds.</summary>
-    public static readonly uint WmBaseVersion = 1;
+    public static readonly uint WmBaseVersion = 6;
 
     /// <summary>The wl_seat version the platform layer binds.</summary>
     public static readonly uint SeatVersion = 5;
@@ -161,6 +161,12 @@ public static class WaylandProtocol
     /// <summary>The wl_data_device.set_selection request.</summary>
     public static readonly int DataDeviceSetSelection = 1;
 
+    /// <summary>The wl_data_device.start_drag request.</summary>
+    public static readonly int DataDeviceStartDrag;
+
+    /// <summary>The wl_data_source.set_actions request, from version 3.</summary>
+    public static readonly int DataSourceSetActions = 2;
+
     /// <summary>The wl_data_device.data_offer event, which names a new object.</summary>
     public static readonly int DataDeviceDataOffer;
 
@@ -188,60 +194,86 @@ public static class WaylandProtocol
     /// <summary>The copy action of a drag, as a bit and as the preferred action.</summary>
     public static readonly uint CopyAction = 1;
 
+    /// <summary>The wl_output version the platform layer binds, the first that reports a scale.</summary>
+    public static readonly uint OutputVersion = 2;
+
     /// <summary>The wl_compositor interface name.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const string CompositorInterface = "wl_compositor";
 
     /// <summary>The wl_shm interface name.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const string ShmInterface = "wl_shm";
 
     /// <summary>The xdg_wm_base interface name.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const string WmBaseInterface = "xdg_wm_base";
 
     /// <summary>The global that exports a toplevel for a dialog in another process.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const string ExporterInterface = "zxdg_exporter_v2";
 
     /// <summary>The wl_seat interface name.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const string SeatInterface = "wl_seat";
 
     /// <summary>The interface name of a display global.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const string OutputInterface = "wl_output";
 
-    /// <summary>The wl_output version the platform layer binds, the first that reports a scale.</summary>
-    internal const uint OutputVersion = 2;
-
     /// <summary>The wl_pointer.enter event.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const int PointerEnter = 0;
 
     /// <summary>The wl_pointer.leave event.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const int PointerLeave = 1;
 
     /// <summary>The wl_pointer.motion event.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const int PointerMotion = 2;
 
     /// <summary>The wl_pointer.button event.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const int PointerButton = 3;
 
     /// <summary>The wl_pointer.axis event.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const int PointerAxis = 4;
 
     /// <summary>The interface name of the global that reports scales that are not whole numbers.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const string FractionalScaleManagerInterface = "wp_fractional_scale_manager_v1";
 
     /// <summary>The interface name of the global that lets a surface be shown at another size than its buffer.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const string ViewporterInterface = "wp_viewporter";
 
     /// <summary>The interface name of the global that lets the compositor draw a window's title bar and frame.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const string DecorationManagerInterface = "zxdg_decoration_manager_v1";
 
     /// <summary>The interface name of the clipboard and drag manager global.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const string DataDeviceManagerInterface = "wl_data_device_manager";
 
     /// <summary>The wl_data_device.enter event: a drag came over the window.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const int DataDeviceEnter = 1;
 
+    /// <summary>The wl_data_source.dnd_finished event (version 3): the drop target is done with the data.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
+    internal const int DataSourceDndFinished = 4;
+
+    /// <summary>The wl_data_device.motion event (wl_data_device version 1): the drag moved over the window.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
+    internal const int DataDeviceMotion = 3;
+
     /// <summary>The wl_data_device.leave event: the drag left the window.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const int DataDeviceLeave = 2;
 
     /// <summary>The wl_data_device.drop event: the drag was let go over the window.</summary>
+    /// <remarks>Internal: it is used as a case label, which needs a constant.</remarks>
     internal const int DataDeviceDrop = 4;
 }

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\HyperPresentation.Icons.Shared\EndPointGenerator.props" />
+
+  <PropertyGroup>
+    <RootNamespace>HyperPresentation.Platform.Windows.Generator</RootNamespace>
+    <Description>Bakes the icons of the layouts of a Windows end point for Direct3D 12 and registers each screen's icons with the end point.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.Icons.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Platform.Windows.Generator.Tests" />
+  </ItemGroup>
+</Project>

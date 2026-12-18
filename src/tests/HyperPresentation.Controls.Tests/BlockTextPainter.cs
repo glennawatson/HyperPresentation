@@ -35,7 +35,13 @@ internal sealed class BlockTextPainter : ITextPainter
     public double Measure(string text, int length, in TextStyle style) => Math.Round(length * Letter(style));
 
     /// <inheritdoc/>
-    public void Draw(IFramePass pass, string text, double x, double top, uint argb, in TextStyle style)
+    public double Measure(ReadOnlySpan<char> text, in TextStyle style) => Math.Round(text.Length * Letter(style));
+
+    /// <inheritdoc/>
+    public void Draw(IFramePass pass, string text, double x, double top, uint argb, in TextStyle style) => Draw(pass, text.AsSpan(), x, top, argb, style);
+
+    /// <inheritdoc/>
+    public void Draw(IFramePass pass, ReadOnlySpan<char> text, double x, double top, uint argb, in TextStyle style)
     {
         var letter = Letter(style);
         var line = LineHeight(style);

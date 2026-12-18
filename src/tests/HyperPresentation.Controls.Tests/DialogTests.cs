@@ -83,6 +83,42 @@ public sealed class DialogTests
         await Assert.That(host.Focused).IsEqualTo(parts.WindowSave);
     }
 
+    /// <summary>Verifies that every way the host takes a dialog down tells its subscribers once, as not accepted.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task HostTakingTheDialogDown_RaisesClosedOnce()
+    {
+        using var frame = new CpuFrame(Width, Height);
+        var byTop = Parts();
+        var byName = Parts();
+        var byDispose = Parts();
+        var closed = 0;
+        using var first = byTop.Dialog.Closed.SubscribeSafe(_ => closed++);
+        using var second = byName.Dialog.Closed.SubscribeSafe(_ => closed++);
+        using var third = byDispose.Dialog.Closed.SubscribeSafe(_ => closed++);
+        var host = Host(frame, byTop.Window);
+
+        host.ShowDialog(byTop.Dialog);
+        host.CloseDialog();
+        var afterTop = closed;
+        host.ShowDialog(byName.Dialog);
+        var found = host.CloseDialog(byName.Dialog);
+        var missed = host.CloseDialog(byName.Dialog);
+        var afterName = closed;
+        host.ShowDialog(byDispose.Dialog);
+        host.Dispose();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(afterTop).IsEqualTo(1);
+            await Assert.That(found).IsTrue();
+            await Assert.That(missed).IsFalse();
+            await Assert.That(afterName).IsEqualTo(1 + 1);
+            await Assert.That(closed).IsEqualTo(1 + 1 + 1);
+            await Assert.That(byTop.Dialog.IsAccepted).IsFalse();
+        }
+    }
+
     /// <summary>Draws a dialog over a window with real text and writes it out beside the test binaries.</summary>
     /// <param name="cancellationToken">Cancels saving the picture.</param>
     /// <returns>A task representing the asynchronous test.</returns>

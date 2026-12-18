@@ -118,8 +118,8 @@ public sealed class DockPanelTests
         using var driver = new ElementDriver(column, Width, Height);
 
         driver.Layout();
-        var widths = buttons.Select(static button => button.Bounds.Width).Distinct().ToArray();
-        var heights = buttons.Select(static button => button.Bounds.Height).Distinct().ToArray();
+        double[] widths = [.. buttons.Select(static button => button.Bounds.Width).Distinct()];
+        double[] heights = [.. buttons.Select(static button => button.Bounds.Height).Distinct()];
 
         await Assert.That(widths.Length).IsEqualTo(1);
         await Assert.That(heights.Length).IsEqualTo(1);

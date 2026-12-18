@@ -84,7 +84,7 @@ public sealed class ItemTreeFuzzTests
         top.Children.Add(new("under"));
         sources.OnNext([top]);
         var chosen = new List<TreeItem?>();
-        using var choices = view.SelectionChanged.SubscribeSafe(node => chosen.Add(rows.ItemOf(node)), failures.Add);
+        using var choices = view.SelectedNodeChanged.SubscribeSafe(node => chosen.Add(rows.ItemOf(node)), failures.Add);
 
         view.ChooseRow(0);
         TreeNode stranger = new("top");

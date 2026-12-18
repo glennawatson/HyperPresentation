@@ -278,7 +278,7 @@ public sealed class DialogFlowFuzzTests
             Array.Find(parts.OfType<Button>().ToArray(), static button => button.IsDefault)!.Click();
         }
 
-        var expected = Enumerable.Range(0, Files).Where(file => (wanted & (1 << file)) != 0).Select(file => Path.Combine(folder, $"{(char)('a' + file)}.txt")).ToArray();
+        string[] expected = [.. Enumerable.Range(0, Files).Where(file => (wanted & (1 << file)) != 0).Select(file => Path.Combine(folder, $"{(char)('a' + file)}.txt"))];
         return wanted == 0 ? answers.Count == 0 && ui.Host.Dialog is not null : answers is [var paths] && paths.SequenceEqual(expected);
     }
 
@@ -295,7 +295,7 @@ public sealed class DialogFlowFuzzTests
         var parts = Parts(dialog);
         var list = parts.OfType<ListView>().First();
         var field = parts.OfType<TextField>().First();
-        var buttons = parts.OfType<Button>().ToArray();
+        Button[] buttons = [.. parts.OfType<Button>()];
         switch (step.Kind)
         {
             case 0 or 1:

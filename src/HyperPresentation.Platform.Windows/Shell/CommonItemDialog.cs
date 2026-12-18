@@ -11,7 +11,7 @@ namespace HyperPresentation.Platform.Windows.Shell;
 
 /// <summary>Runs the Windows Shell file and folder dialogs on the owning window thread.</summary>
 [SupportedOSPlatform("windows")]
-public static unsafe class CommonItemDialog
+public static class CommonItemDialog
 {
     /// <summary>Opens a modal file or folder chooser.</summary>
     /// <param name="owner">The owner window.</param>
@@ -32,6 +32,24 @@ public static unsafe class CommonItemDialog
     public static string[] Choose(nint owner, FilePickerRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
+
+        // The Shell dialogs need a single threaded apartment, and a program's main thread is not in one unless it asks to be.
+        return ApartmentThread.Run(() => ChooseInApartment(owner, request));
+    }
+
+    /// <summary>Reads the path the Shell wrote, which a Shell that succeeded may still leave empty.</summary>
+    /// <param name="text">The UTF-16 text the Shell allocated, or 0.</param>
+    /// <returns>The path.</returns>
+    /// <exception cref="IOException">The Shell returned no path.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string PathText(nint text) => Marshal.PtrToStringUni(text) ?? throw new IOException("The Shell returned no path.");
+
+    /// <summary>Opens the chooser on a thread in a single threaded apartment.</summary>
+    /// <param name="owner">The owner window.</param>
+    /// <param name="request">The selection requested.</param>
+    /// <returns>The chosen paths, empty on cancellation.</returns>
+    private static string[] ChooseInApartment(nint owner, FilePickerRequest request)
+    {
         var (folder, saveName, multiple, directories, title) = request;
 
         // A save dialog names one file: Windows refuses it the options for several files or for folders.
@@ -45,28 +63,26 @@ public static unsafe class CommonItemDialog
         Marshal.ThrowExceptionForHR(NativeMethods.CoInitializeEx(0, apartmentThreaded));
         try
         {
-            nint dialog;
-            Marshal.ThrowExceptionForHR(NativeMethods.CoCreateInstance(&cls, null, 1, &iid, (void**)&dialog));
+            Marshal.ThrowExceptionForHR(NativeMethods.CoCreateInstance(in cls, 0, 1, in iid, out var created));
+            var dialog = ShellComObjects.Take<IFileDialog>(created);
             try
             {
                 Configure(dialog, folder, saveName, multiple, directories, title);
 
                 // Windows refuses kinds of file on a dialog that picks folders.
                 using var types = FileTypes.Set(dialog, directories ? [] : request.Filters);
-                const int show = 3;
-                var result = ((delegate* unmanaged[Stdcall]<nint, nint, int>)Slot(dialog, show))(dialog, owner);
+                var result = dialog.Show(owner);
                 if (result == cancelled)
                 {
                     return [];
                 }
 
                 Marshal.ThrowExceptionForHR(result);
-                const int getResult = 20;
-                return multiple ? ReadMany(dialog) : [ReadPath(GetObject(dialog, getResult))];
+                return multiple ? ReadMany((IFileOpenDialog)dialog) : [ReadPath(dialog.GetResult())];
             }
             finally
             {
-                _ = Marshal.Release(dialog);
+                ShellComObjects.Release(dialog);
             }
         }
         finally
@@ -75,13 +91,6 @@ public static unsafe class CommonItemDialog
         }
     }
 
-    /// <summary>Reads the path the Shell wrote, which a Shell that succeeded may still leave empty.</summary>
-    /// <param name="text">The UTF-16 text the Shell allocated, or 0.</param>
-    /// <returns>The path.</returns>
-    /// <exception cref="IOException">The Shell returned no path.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static string PathText(nint text) => Marshal.PtrToStringUni(text) ?? throw new IOException("The Shell returned no path.");
-
     /// <summary>Configures filesystem selection while keeping the Shell's validation and overwrite prompts.</summary>
     /// <param name="dialog">The dialog interface.</param>
     /// <param name="folder">The initial directory.</param>
@@ -89,113 +98,77 @@ public static unsafe class CommonItemDialog
     /// <param name="multiple">Whether to allow several files.</param>
     /// <param name="directories">Whether to select folders.</param>
     /// <param name="title">The dialog title.</param>
-    private static void Configure(nint dialog, string folder, string? saveName, bool multiple, bool directories, string title)
+    private static void Configure(IFileDialog dialog, string folder, string? saveName, bool multiple, bool directories, string title)
     {
-        const int getOptions = 10;
-        const int setOptions = 9;
-        const int setFolder = 12;
-        const int setName = 15;
-        const int setTitle = 17;
         const uint filesystem = 0x40;
         const uint multiSelect = 0x200;
         const uint pickFolders = 0x20;
-        uint options;
-        Marshal.ThrowExceptionForHR(((delegate* unmanaged[Stdcall]<nint, uint*, int>)Slot(dialog, getOptions))(dialog, &options));
+        dialog.GetOptions(out var options);
         options |= filesystem | (multiple ? multiSelect : 0) | (directories ? pickFolders : 0);
-        Marshal.ThrowExceptionForHR(((delegate* unmanaged[Stdcall]<nint, uint, int>)Slot(dialog, setOptions))(dialog, options));
-        fixed (char* caption = title)
-        {
-            Marshal.ThrowExceptionForHR(((delegate* unmanaged[Stdcall]<nint, char*, int>)Slot(dialog, setTitle))(dialog, caption));
-        }
-
+        dialog.SetOptions(options);
+        dialog.SetTitle(title);
         if (saveName is not null)
         {
-            fixed (char* name = saveName.AsSpan())
-            {
-                Marshal.ThrowExceptionForHR(((delegate* unmanaged[Stdcall]<nint, char*, int>)Slot(dialog, setName))(dialog, name));
-            }
+            dialog.SetFileName(saveName);
         }
 
         var iid = new Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE");
-        nint directory;
-        if (NativeMethods.CreateShellItem(folder, 0, &iid, &directory) >= 0)
+        if (NativeMethods.CreateShellItem(folder, 0, in iid, out var created) < 0)
         {
-            try
-            {
-                Marshal.ThrowExceptionForHR(((delegate* unmanaged[Stdcall]<nint, nint, int>)Slot(dialog, setFolder))(dialog, directory));
-            }
-            finally
-            {
-                _ = Marshal.Release(directory);
-            }
+            return;
+        }
+
+        var directory = ShellComObjects.Take<IShellItem>(created);
+        try
+        {
+            dialog.SetFolder(directory);
+        }
+        finally
+        {
+            ShellComObjects.Release(directory);
         }
     }
 
     /// <summary>Reads the Shell item array from a multiple selection.</summary>
     /// <param name="dialog">The open dialog.</param>
     /// <returns>The chosen paths.</returns>
-    private static string[] ReadMany(nint dialog)
+    private static string[] ReadMany(IFileOpenDialog dialog)
     {
-        const int getResults = 27;
-        const int getCount = 7;
-        const int getItem = 8;
-        var array = GetObject(dialog, getResults);
+        var array = dialog.GetResults();
         try
         {
-            uint count;
-            Marshal.ThrowExceptionForHR(((delegate* unmanaged[Stdcall]<nint, uint*, int>)Slot(array, getCount))(array, &count));
+            array.GetCount(out var count);
             var paths = new string[count];
             for (uint i = 0; i < count; i++)
             {
-                nint item;
-                Marshal.ThrowExceptionForHR(((delegate* unmanaged[Stdcall]<nint, uint, nint*, int>)Slot(array, getItem))(array, i, &item));
-                paths[i] = ReadPath(item);
+                paths[i] = ReadPath(array.GetItemAt(i));
             }
 
             return paths;
         }
         finally
         {
-            _ = Marshal.Release(array);
+            ShellComObjects.Release(array);
         }
-    }
-
-    /// <summary>Gets a result interface.</summary>
-    /// <param name="dialog">The dialog.</param>
-    /// <param name="method">The result method slot.</param>
-    /// <returns>The owned interface.</returns>
-    private static nint GetObject(nint dialog, int method)
-    {
-        nint result;
-        Marshal.ThrowExceptionForHR(((delegate* unmanaged[Stdcall]<nint, nint*, int>)Slot(dialog, method))(dialog, &result));
-        return result;
     }
 
     /// <summary>Reads a filesystem path and releases the selected Shell item.</summary>
     /// <param name="item">The owned item.</param>
     /// <returns>The path.</returns>
     /// <exception cref="IOException">The Shell returned no path.</exception>
-    private static string ReadPath(nint item)
+    private static string ReadPath(IShellItem item)
     {
-        const int getDisplayName = 5;
         const uint filesystemPath = 0x80058000;
         nint text = 0;
         try
         {
-            Marshal.ThrowExceptionForHR(((delegate* unmanaged[Stdcall]<nint, uint, nint*, int>)Slot(item, getDisplayName))(item, filesystemPath, &text));
+            item.GetDisplayName(filesystemPath, out text);
             return PathText(text);
         }
         finally
         {
             Marshal.FreeCoTaskMem(text);
-            _ = Marshal.Release(item);
+            ShellComObjects.Release(item);
         }
     }
-
-    /// <summary>Gets the address of a COM interface method.</summary>
-    /// <param name="instance">The interface.</param>
-    /// <param name="index">The method slot.</param>
-    /// <returns>The method address.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static nint Slot(nint instance, int index) => (*(nint**)instance)[index];
 }

@@ -4,7 +4,7 @@
 
 namespace HyperPresentation.Rendering.Vulkan.Interop;
 
-/// <summary>The Vulkan enumerants, structure types and layout offsets the backend uses.</summary>
+/// <summary>The Vulkan enumerants, structure types and layout offsets the backend uses. Internal: native constants, which as public consts would be copied into callers.</summary>
 internal static class VkConstants
 {
     /// <summary>The VkResult that means the call worked.</summary>
@@ -39,6 +39,9 @@ internal static class VkConstants
 
     /// <summary>The size of VkPhysicalDeviceProperties in bytes.</summary>
     internal const int PhysicalDevicePropertiesSize = 824;
+
+    /// <summary>The offset of apiVersion in VkPhysicalDeviceProperties, the highest Vulkan version the GPU supports.</summary>
+    internal const int ApiVersionOffset = 0;
 
     /// <summary>The offset of deviceType in VkPhysicalDeviceProperties.</summary>
     internal const int DeviceTypeOffset = 16;

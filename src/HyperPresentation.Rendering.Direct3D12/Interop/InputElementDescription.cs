@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Rendering.Direct3D12.Interop;
@@ -14,8 +15,9 @@ namespace HyperPresentation.Rendering.Direct3D12.Interop;
 /// <param name="AlignedByteOffset">The offset of the element in a vertex.</param>
 /// <param name="InputSlotClass">0 for per vertex data.</param>
 /// <param name="InstanceDataStepRate">The instances drawn per element.</param>
+[DebuggerDisplay("{ToString(),nq}")]
 [StructLayout(LayoutKind.Sequential)]
-internal readonly record struct InputElementDescription(
+public readonly record struct InputElementDescription(
     ulong SemanticName,
     uint SemanticIndex,
     uint Format,

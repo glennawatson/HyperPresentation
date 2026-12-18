@@ -5,8 +5,8 @@
 namespace HyperPresentation.Controls.Painting;
 
 /// <summary>Shared numbers of the painters.</summary>
-internal static class Ink
+public static class Ink
 {
     /// <summary>One half, for centring and halfway mixes.</summary>
-    internal const double Half = 0.5;
+    public static readonly double Half = 0.5;
 }

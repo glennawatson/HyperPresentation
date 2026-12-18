@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Metal and Cocoa logic that needs no window. Its tests run on a Mac and skip elsewhere (see RunOnSystem.cs). -->
+  <ItemGroup>
+    <PackageReference Include="CsCheck" />
+    <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
+    <Compile Include="..\Shared\FieldValues.cs" Link="Shared\FieldValues.cs" />
+    <Compile Include="..\Shared\FuzzValues.cs" Link="Shared\FuzzValues.cs" />
+    <Compile Include="..\Shared\Refusals.cs" Link="Shared\Refusals.cs" />
+    <Compile Include="..\Shared\CountingObjectiveCHolds.cs" Link="Shared\CountingObjectiveCHolds.cs" />
+    <Compile Include="..\Shared\RecordingDisposable.cs" Link="Shared\RecordingDisposable.cs" />
+    <Compile Include="..\Shared\Disposal.cs" Link="Shared\Disposal.cs" />
+    <!-- The Metal backend's plain C# is compiled here, so tests reach it without friend access; the assemblies are referenced under
+         an alias, which keeps their types apart from these. -->
+    <Compile Include="..\..\HyperPresentation.Rendering.Metal\Frames\*.cs" Link="MetalFrames\%(Filename)%(Extension)" />
+    <Compile Include="..\..\HyperPresentation.Rendering.Metal\Interop\*.cs" Link="MetalInterop\%(Filename)%(Extension)" />
+    <Compile Include="..\..\HyperPresentation.Rendering.Metal\ObjectiveC\*.cs" Link="ObjectiveC\%(Filename)%(Extension)" />
+    <Compile Include="..\..\HyperPresentation.Rendering.Metal\MetalShaderSource.cs" Link="MetalFrames\MetalShaderSource.cs" />
+    <Compile Include="..\..\HyperPresentation.Rendering.Metal\MetalTileSurface.cs" Link="MetalFrames\MetalTileSurface.cs" />
+    <Compile Include="..\..\HyperPresentation.Rendering.Metal\MetalUpload.cs" Link="MetalFrames\MetalUpload.cs" />
+    <Compile Include="..\..\HyperPresentation.Rendering.Metal\MetalSurfaceFactory.cs" Link="MetalFrames\MetalSurfaceFactory.cs" />
+    <Compile Include="..\..\HyperPresentation.Platform.MacOS\Cocoa\OwnedHandles.cs" Link="CocoaOwnership\OwnedHandles.cs" />
+    <Compile Include="..\..\HyperPresentation.Platform.MacOS\Cocoa\IHandleReleaser.cs" Link="CocoaOwnership\IHandleReleaser.cs" />
+    <ProjectReference Include="..\..\HyperPresentation.Platform.MacOS\HyperPresentation.Platform.MacOS.csproj" Aliases="MacAssemblies" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Metal\HyperPresentation.Rendering.Metal.csproj" Aliases="MacAssemblies" />
+    <ProjectReference Include="..\..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+  </ItemGroup>
+</Project>

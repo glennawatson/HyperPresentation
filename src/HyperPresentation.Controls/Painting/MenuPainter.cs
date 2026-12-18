@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Icons;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Layout;
@@ -152,6 +153,11 @@ public static class MenuPainter
         if (!ticked && row.Icon is { } custom)
         {
             custom.Paint(pass, Square(icon), ink);
+            return;
+        }
+
+        if (!ticked && IconPainter.Find(look, row.IconName) is { } named && IconPainter.Draw(pass, look, named, Square(icon), ink))
+        {
             return;
         }
 

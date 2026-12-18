@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Icons;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Windowing.Rendering;
@@ -52,12 +53,23 @@ public static class ButtonPainter
     /// <param name="glyph">The glyph, or <see cref="GlyphKind.None"/>.</param>
     /// <param name="text">The label.</param>
     /// <param name="state">The state.</param>
-    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, string text, ControlState state)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, string text, ControlState state) =>
+        Draw(pass, look, bounds, new ButtonFace(glyph, null), text, state);
+
+    /// <summary>Draws a button with an icon or glyph before its label, the two centred together, or either alone.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The button.</param>
+    /// <param name="face">The icon or glyph.</param>
+    /// <param name="text">The label.</param>
+    /// <param name="state">The state.</param>
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, ButtonFace face, string text, ControlState state)
     {
         ArgumentNullException.ThrowIfNull(look);
-        if (glyph == GlyphKind.None || string.IsNullOrEmpty(text))
+        if (face.IsEmpty || string.IsNullOrEmpty(text))
         {
-            DrawEither(pass, look, bounds, glyph, text, state);
+            DrawEither(pass, look, bounds, face, text, state);
             return;
         }
 
@@ -66,7 +78,7 @@ public static class ButtonPainter
         Frames.Draw(pass, look, bounds, colors);
         var content = metrics.IconSize + metrics.Spacing + Labels.Width(look, text, look.Body);
         var left = Math.Round(bounds.X + Math.Max(metrics.Padding, (bounds.Width - content) * Ink.Half));
-        GlyphIn(pass, look, new(left, bounds.Y, metrics.IconSize, bounds.Height), glyph, colors.Text);
+        GlyphIn(pass, look, new(left, bounds.Y, metrics.IconSize, bounds.Height), face, colors.Text);
         var start = left + metrics.IconSize + metrics.Spacing;
         Labels.Leading(pass, look, new(start, bounds.Y, Math.Max(0, bounds.Right - start), bounds.Height), text, colors.Text, look.Body);
     }
@@ -87,11 +99,21 @@ public static class ButtonPainter
     /// <param name="bounds">The button.</param>
     /// <param name="glyph">The glyph.</param>
     /// <param name="state">The state.</param>
-    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, ControlState state)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, ControlState state) =>
+        Draw(pass, look, bounds, new ButtonFace(glyph, null), state);
+
+    /// <summary>Draws a button that shows an icon or a glyph alone.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The button.</param>
+    /// <param name="face">The icon or glyph.</param>
+    /// <param name="state">The state.</param>
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, ButtonFace face, ControlState state)
     {
         var colors = Shades.Button(look, state);
         Frames.Draw(pass, look, bounds, colors);
-        GlyphIn(pass, look, bounds, glyph, colors.Text);
+        GlyphIn(pass, look, bounds, face, colors.Text);
     }
 
     /// <summary>Draws a glyph of icon size in the middle of an area.</summary>
@@ -100,28 +122,41 @@ public static class ButtonPainter
     /// <param name="bounds">The area.</param>
     /// <param name="glyph">The glyph.</param>
     /// <param name="argb">The colour.</param>
-    public static void GlyphIn(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, uint argb)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void GlyphIn(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, uint argb) =>
+        GlyphIn(pass, look, bounds, new ButtonFace(glyph, null), argb);
+
+    /// <summary>Draws an icon, or the glyph when there is none, of icon size in the middle of an area.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The area.</param>
+    /// <param name="face">The icon or glyph.</param>
+    /// <param name="argb">The colour.</param>
+    public static void GlyphIn(IFramePass pass, ControlLook look, in LayoutRect bounds, ButtonFace face, uint argb)
     {
         var size = look.Metrics.IconSize;
         var area = new LayoutRect(bounds.X + ((bounds.Width - size) * Ink.Half), bounds.Y + ((bounds.Height - size) * Ink.Half), size, size);
-        ShapePainter.Glyph(pass, look.Shapes, glyph, area, argb);
+        if (!IconPainter.Draw(pass, look, face.Image, area, argb))
+        {
+            ShapePainter.Glyph(pass, look.Shapes, face.Glyph, area, argb);
+        }
     }
 
-    /// <summary>Draws a button of a glyph alone or a label alone.</summary>
+    /// <summary>Draws a button of an icon or glyph alone or a label alone.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>
     /// <param name="bounds">The button.</param>
-    /// <param name="glyph">The glyph, or <see cref="GlyphKind.None"/>.</param>
+    /// <param name="face">The icon or glyph, or an empty face.</param>
     /// <param name="text">The label.</param>
     /// <param name="state">The state.</param>
-    private static void DrawEither(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, string text, ControlState state)
+    private static void DrawEither(IFramePass pass, ControlLook look, in LayoutRect bounds, ButtonFace face, string text, ControlState state)
     {
-        if (glyph == GlyphKind.None)
+        if (face.IsEmpty)
         {
             Draw(pass, look, bounds, text, state);
             return;
         }
 
-        Draw(pass, look, bounds, glyph, state);
+        Draw(pass, look, bounds, face, state);
     }
 }

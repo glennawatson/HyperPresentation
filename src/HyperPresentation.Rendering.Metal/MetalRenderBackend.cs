@@ -2,12 +2,10 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Collections.Concurrent;
 using System.Diagnostics;
-using CoreAnimation;
 using HyperPresentation.Core.Rendering;
+using HyperPresentation.Rendering.Metal.ObjectiveC;
 using HyperPresentation.Windowing.Rendering;
-using Metal;
 
 namespace HyperPresentation.Rendering.Metal;
 
@@ -16,11 +14,8 @@ namespace HyperPresentation.Rendering.Metal;
 /// GPU once and drawn in runs that share a texture. Every method must run on one thread.
 /// </summary>
 [DebuggerDisplay("MetalRenderBackend: {Size}")]
-public sealed class MetalRenderBackend : IRenderBackend
+public sealed class MetalRenderBackend : IRenderBackend, IQuadFrameTarget<MetalTileSurface>
 {
-    /// <summary>The textures of tiles that were disposed and wait for the next frame to release them.</summary>
-    private readonly ConcurrentQueue<IMTLTexture> _retired = new();
-
     /// <summary>The quads of the current frame.</summary>
     private readonly QuadBatcher<MetalTileSurface> _quads = new();
 
@@ -28,7 +23,7 @@ public sealed class MetalRenderBackend : IRenderBackend
     private readonly MetalDevice _device;
 
     /// <summary>The pass handed out for every frame, so a frame allocates nothing. It is made on the first frame.</summary>
-    private MetalFramePass? _pass;
+    private QuadFramePass<MetalTileSurface>? _pass;
 
     /// <summary>One once the backend is disposed.</summary>
     private int _disposed;
@@ -36,17 +31,17 @@ public sealed class MetalRenderBackend : IRenderBackend
     /// <summary>Initializes a new instance of the <see cref="MetalRenderBackend"/> class that draws into a texture, which tests read back.</summary>
     /// <exception cref="InvalidOperationException">The machine has no GPU Metal can use, or Metal rejected the shaders.</exception>
     public MetalRenderBackend()
-        : this(null)
+        : this(ObjectiveCObject.None)
     {
     }
 
     /// <summary>Initializes a new instance of the <see cref="MetalRenderBackend"/> class.</summary>
-    /// <param name="layer">The CAMetalLayer frames are shown in, or <see langword="null"/> to draw into a texture.</param>
+    /// <param name="layer">The CAMetalLayer frames are shown in, or none to draw into a texture.</param>
     /// <exception cref="InvalidOperationException">The machine has no GPU Metal can use, or Metal rejected the shaders.</exception>
-    public MetalRenderBackend(CAMetalLayer? layer)
+    public MetalRenderBackend(ObjectiveCObject layer)
     {
         _device = MetalDevice.Create(layer);
-        Surfaces = new MetalSurfaceFactory(_retired);
+        Surfaces = new MetalSurfaceFactory(_device.Retired);
     }
 
     /// <inheritdoc/>
@@ -56,7 +51,7 @@ public sealed class MetalRenderBackend : IRenderBackend
     public IRenderSurfaceFactory Surfaces { get; }
 
     /// <inheritdoc/>
-    public bool IsAlive => Volatile.Read(ref _disposed) == 0;
+    public bool IsAlive => Volatile.Read(ref _disposed) == 0 && !_device.LookForLoss();
 
     /// <summary>Gets the current frame size in pixels.</summary>
     public SurfaceSize Size { get; private set; }
@@ -67,7 +62,7 @@ public sealed class MetalRenderBackend : IRenderBackend
     /// <inheritdoc/>
     public void Resize(in SurfaceSize size)
     {
-        ObjectDisposedException.ThrowIf(!IsAlive, this);
+        ThrowIfDisposed();
         if (size == Size)
         {
             return;
@@ -80,7 +75,7 @@ public sealed class MetalRenderBackend : IRenderBackend
     /// <inheritdoc/>
     public IFramePass BeginFrame()
     {
-        ObjectDisposedException.ThrowIf(!IsAlive, this);
+        ThrowIfDisposed();
         _quads.Reset();
         return _pass ??= new(this);
     }
@@ -89,7 +84,7 @@ public sealed class MetalRenderBackend : IRenderBackend
     /// <param name="destination">Receives the pixels. It must hold at least width * height * 4 bytes.</param>
     public void ReadPixels(Span<byte> destination)
     {
-        ObjectDisposedException.ThrowIf(!IsAlive, this);
+        ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, (long)Size.Width * Size.Height * sizeof(uint));
         _device.ReadPixels(destination);
     }
@@ -102,7 +97,7 @@ public sealed class MetalRenderBackend : IRenderBackend
             return;
         }
 
-        MetalDevice.ReleaseRetired(_retired);
+        MetalDevice.ReleaseRetired(_device.Retired);
         _device.Dispose();
 
         // Disposing a pass presents its frame, which does nothing once the backend is disposed.
@@ -117,8 +112,12 @@ public sealed class MetalRenderBackend : IRenderBackend
             return;
         }
 
-        MetalDevice.ReleaseRetired(_retired);
+        MetalDevice.ReleaseRetired(_device.Retired);
         _quads.EndLayer();
         _device.DrawFrame(_quads);
     }
+
+    /// <summary>Throws when the backend is disposed. A lost device still takes calls, which do nothing on it.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
 }

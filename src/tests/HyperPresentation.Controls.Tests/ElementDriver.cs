@@ -4,6 +4,7 @@
 
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Text;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Controls.Tests;
@@ -29,9 +30,19 @@ internal sealed class ElementDriver : IDisposable
     /// <param name="width">The viewport's width.</param>
     /// <param name="height">The viewport's height.</param>
     internal ElementDriver(IElement content, int width, int height)
+        : this(content, width, height, new BlockTextPainter())
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="ElementDriver"/> class with a given text painter.</summary>
+    /// <param name="content">The tree.</param>
+    /// <param name="width">The viewport's width.</param>
+    /// <param name="height">The viewport's height.</param>
+    /// <param name="text">The text painter.</param>
+    internal ElementDriver(IElement content, int width, int height, ITextPainter text)
     {
         Frame = new(width, height);
-        Host = ElementHost.Attach(content, TestLook.For(Frame.Shapes));
+        Host = ElementHost.Attach(content, TestLook.For(Frame.Shapes, text));
         Host.Resize(new(0, 0, width, height));
         Layout();
     }
@@ -76,6 +87,16 @@ internal sealed class ElementDriver : IDisposable
     {
         Layout();
         using var pass = Frame.Backend.BeginFrame();
+        ElementPainter.Paint(pass, Host);
+    }
+
+    /// <summary>Clears the frame to a colour, as a window does with its background, then draws a frame.</summary>
+    /// <param name="background">The colour as 0xAARRGGBB.</param>
+    internal void Paint(uint background)
+    {
+        Layout();
+        using var pass = Frame.Backend.BeginFrame();
+        pass.Clear(background);
         ElementPainter.Paint(pass, Host);
     }
 

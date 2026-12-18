@@ -2,10 +2,13 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.Versioning;
+
 namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Gives a window's drawing area a size, which Windows asks for as the size of the whole window with its frame.</summary>
-public static unsafe class Win32WindowSize
+[SupportedOSPlatform("windows")]
+public static class Win32WindowSize
 {
     /// <summary>Keeps the place, the stacking order and the focus, so only the size changes: SWP_NOMOVE, SWP_NOZORDER and SWP_NOACTIVATE.</summary>
     private const uint SizeOnly = 0x0002 | 0x0004 | 0x0010;
@@ -25,8 +28,8 @@ public static unsafe class Win32WindowSize
     /// <param name="height">The height of the drawing area in pixels.</param>
     public static void SetClient(nint window, int width, int height)
     {
-        int* outer = stackalloc int[RectInts];
-        int* client = stackalloc int[RectInts];
+        Span<int> outer = stackalloc int[RectInts];
+        Span<int> client = stackalloc int[RectInts];
         _ = NativeMethods.GetWindowRect(window, outer);
         _ = NativeMethods.GetClientRect(window, client);
 

@@ -48,6 +48,7 @@ internal static class SignalReader
         element.FirstSignal = element.FirstSignal.Length == 0 ? name : element.FirstSignal;
         var reported = Reported(context, element, value);
         var options = Options(context, json);
+        Ignored(context, options);
         if (options.Command is { } command)
         {
             ReadCommand(context, plan, element, signal, reported, options, command);
@@ -69,6 +70,22 @@ internal static class SignalReader
 
         element.Bound = true;
         plan.Bindings.Add($"bindings.Add({element.Field}!.{signal.Name}.SubscribeSafe({handler}, {BindingReader.ErrorHandler}));");
+    }
+
+    /// <summary>Reports members of a signal object that are written and then left out: they ask for two things, or need another.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="options">What the object writes.</param>
+    private static void Ignored(LayoutContext context, SignalOptions options)
+    {
+        if (options is { Command: not null, Bind: { } bind })
+        {
+            context.Report(Diagnostics.Contradiction, bind.Span, "a signal runs a \"command\" or reaches a \"bind\" member, not both");
+        }
+
+        if (options is { Command: null, Parameter: { } parameter })
+        {
+            context.Report(Diagnostics.Contradiction, parameter.Span, "\"parameter\" is given to a \"command\", and there is none");
+        }
     }
 
     /// <summary>Reads what a signal member writes, as it streams: a member name alone, or an object with its bind, command and parameter.</summary>
@@ -102,6 +119,13 @@ internal static class SignalReader
         var key = json.Key(Keys);
         var unknown = key is null ? json.Text() : string.Empty;
         _ = json.Read();
+        if (Written(options, key))
+        {
+            context.Report(Diagnostics.WrittenTwice, nameSpan, key!);
+            json.Skip();
+            return options;
+        }
+
         if (key == ParameterKey && json.Token == JsonTokenType.StartObject)
         {
             return options with { Parameter = new(JsonTokenType.StartObject, string.Empty, json.Span), ParameterBind = json.ValueOf(MemberReader.BindKey) };
@@ -132,6 +156,18 @@ internal static class SignalReader
             }
         }
     }
+
+    /// <summary>Gets whether a signal object has already written one of its members.</summary>
+    /// <param name="options">What the object writes so far.</param>
+    /// <param name="key">The member, or <see langword="null"/> for one it does not take.</param>
+    /// <returns><see langword="true"/> when it has.</returns>
+    private static bool Written(SignalOptions options, string? key) => key switch
+    {
+        MemberReader.BindKey => options.Bind is not null,
+        CommandKey => options.Command is not null,
+        ParameterKey => options.Parameter is not null,
+        _ => false,
+    };
 
     /// <summary>Gets what a signal hands on: its own value, or the item of the child view it reports on an element with item views.</summary>
     /// <param name="context">The reading.</param>

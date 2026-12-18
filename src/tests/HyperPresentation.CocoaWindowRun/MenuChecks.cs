@@ -2,8 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using AppKit;
 using HyperPresentation.Platform.MacOS.Cocoa;
+using HyperPresentation.Rendering.Metal.ObjectiveC;
+using HyperPresentation.Testing.Cocoa;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.CocoaWindowRun;
@@ -14,11 +15,26 @@ namespace HyperPresentation.CocoaWindowRun;
 /// </summary>
 internal static class MenuChecks
 {
-    /// <summary>The entries of the application menu: Hide, Hide Others, Show All, a separator and Quit.</summary>
-    private const int ApplicationMenuEntries = 5;
+    /// <summary>The entries of the application menu: About, a separator, Services, a separator, Hide, Hide Others, Show All, a separator and Quit.</summary>
+    private const int ApplicationMenuEntries = 9;
 
     /// <summary>The place of Quit in the application menu.</summary>
-    private const nint QuitIndex = 4;
+    private const nint QuitIndex = 8;
+
+    /// <summary>The place of About in the application menu.</summary>
+    private const nint AboutIndex = 0;
+
+    /// <summary>The place of Services in the application menu.</summary>
+    private const nint ServicesIndex = 2;
+
+    /// <summary>The entries of the Window menu: Minimize, Zoom, a separator and Bring All to Front.</summary>
+    private const int WindowMenuEntries = 4;
+
+    /// <summary>The key code of the O key.</summary>
+    private const ushort LetterO = 31;
+
+    /// <summary>The key code of the Z key, which no menu entry answers to.</summary>
+    private const ushort LetterZ = 6;
 
     /// <summary>The entries of the first menu the app gives: three entries, a separator, a nested menu and an entry that does nothing.</summary>
     private const int FileMenuEntries = 6;
@@ -32,11 +48,11 @@ internal static class MenuChecks
     /// <summary>The place of the disabled entry among the first menu's entries.</summary>
     private const nint DisabledIndex = 2;
 
-    /// <summary>The entries of the menu bar when the app gives two menus: the application menu and both.</summary>
-    private const int TwoMenuBarEntries = 3;
+    /// <summary>The entries of the menu bar when the app gives two menus: the application menu, both, and the Window menu.</summary>
+    private const int TwoMenuBarEntries = 4;
 
     /// <summary>The entries of the menu bar when the app gives one menu.</summary>
-    private const int OneMenuBarEntries = 2;
+    private const int OneMenuBarEntries = 3;
 
     /// <summary>A tag no entry has.</summary>
     private const nint StrayTag = 999;
@@ -55,6 +71,8 @@ internal static class MenuChecks
         var worked = CheckReport.Step(report, "menu arguments", state, Arguments);
         worked &= CheckReport.Step(report, "menu bar", state, Bar);
         worked &= CheckReport.Step(report, "menu entries", state, Entries);
+        worked &= CheckReport.Step(report, "menu standard entries", state, StandardEntries);
+        worked &= CheckReport.Step(report, "menu key equivalents", state, KeyEquivalents);
         worked &= CheckReport.Step(report, "menu stray calls", state, Stray);
         worked &= CheckReport.Step(report, "menu replaced", state, Replaced);
         worked &= CheckReport.Step(report, "menu quit", state, Quit);
@@ -88,7 +106,7 @@ internal static class MenuChecks
     /// <param name="menu">The menu the item is in.</param>
     /// <param name="index">The item's place.</param>
     /// <returns>The submenu.</returns>
-    private static NSMenu SubmenuAt(NSMenu menu, nint index) => menu.ItemAt(index)!.Submenu!;
+    private static NSMenu SubmenuAt(NSMenu menu, nint index) => menu.ItemAt(index).Submenu!;
 
     /// <summary>Counts a menu's items.</summary>
     /// <param name="menu">The menu.</param>
@@ -102,12 +120,17 @@ internal static class MenuChecks
 
     /// <summary>Opens a menu, which AppKit does by asking the menu's delegate to fill it.</summary>
     /// <param name="menu">The menu.</param>
-    private static void Open(NSMenu menu) => TargetOf(menu).MenuNeedsUpdate(menu);
+    private static void Open(NSMenu menu) => CocoaMenuTarget.MenuNeedsUpdate(TargetOf(menu), ObjectOf(menu));
 
-    /// <summary>Gets the object that receives a menu's delegate calls and its items' actions.</summary>
+    /// <summary>Gets the object that receives a menu's delegate calls and its items' actions, an instance of a class made at run time that the bindings have no type for.</summary>
     /// <param name="menu">One of the app's menus.</param>
     /// <returns>The receiving object.</returns>
-    private static CocoaMenuTarget TargetOf(NSMenu menu) => (CocoaMenuTarget)menu.Delegate!;
+    private static ObjectiveCObject TargetOf(NSMenu menu) => ObjectiveCMessages.Send(ObjectOf(menu), ObjectiveCSelector.Register("delegate"u8));
+
+    /// <summary>Gets the object behind a binding.</summary>
+    /// <param name="value">The binding.</param>
+    /// <returns>The object.</returns>
+    private static ObjectiveCObject ObjectOf(INativeObject value) => value.Object;
 
     /// <summary>Makes a call and tells whether it was refused for a missing argument.</summary>
     /// <param name="call">The call.</param>
@@ -165,6 +188,47 @@ internal static class MenuChecks
         return filled && state.Counts.Opened == 1 && state.Counts.Inner == 1 && state.Counts.Disabled == 0;
     }
 
+    /// <summary>Checks the standard entries: the application knows its Services and Window menus, and each standard entry is there and enabled.</summary>
+    /// <param name="state">The window and what it shares.</param>
+    /// <returns><see langword="true"/> when the menus are the ones the application uses and the entries are in place.</returns>
+    private static bool StandardEntries(MenuState state)
+    {
+        var main = MainMenu();
+        var application = SubmenuAt(main, 0);
+        var windowMenu = SubmenuAt(main, CountOf(main) - 1);
+        var shared = NSApplication.SharedApplication.Object;
+
+        // The application's own Services and Window menus are the ones on the bar, which is how AppKit knows to fill them.
+        var known = ObjectiveCMessages.Send(shared, ObjectiveCSelector.Register("servicesMenu"u8)) == ObjectOf(SubmenuAt(application, ServicesIndex))
+            && ObjectiveCMessages.Send(shared, ObjectiveCSelector.Register("windowsMenu"u8)) == ObjectOf(windowMenu);
+        var enabled = ObjectiveCMessages.SendBoolean(ObjectOf(application.ItemAt(AboutIndex)), ObjectiveCSelector.Register("isEnabled"u8));
+        return known && enabled && CountOf(windowMenu) >= WindowMenuEntries;
+    }
+
+    /// <summary>Posts Command and O, which the menu bar takes to run Open, and a key no entry answers to, which reaches the app.</summary>
+    /// <param name="state">The window and what it shares.</param>
+    /// <returns><see langword="true"/> when Open ran once more and was not reported as a key, and the other key was.</returns>
+    private static bool KeyEquivalents(MenuState state)
+    {
+        var window = state.Window;
+        var before = state.Counts.Opened;
+        state.Log.Events.Clear();
+        PostKey(window, LetterO, "o");
+        var taken = state.Counts.Opened == before + 1 && state.Log.Count(WindowEventKind.KeyDown) == 0;
+        PostKey(window, LetterZ, "z");
+        return taken && state.Counts.Opened == before + 1 && state.Log.Count(WindowEventKind.KeyDown) == 1;
+    }
+
+    /// <summary>Posts a Command key press and lets the window read it.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="code">The key code.</param>
+    /// <param name="typed">The characters the key types.</param>
+    private static void PostKey(CocoaWindow window, ushort code, string typed)
+    {
+        NSApplication.SharedApplication.PostEvent(NSEvent.KeyEvent(NSEventType.KeyDown, CGPoint.Empty, NSEventModifierMask.CommandKeyMask, (nint)window.NativeHandle, typed, code));
+        window.PumpEvents(1);
+    }
+
     /// <summary>Sends the receiving object calls it should ignore: a menu it did not make and an item whose tag is no entry's.</summary>
     /// <param name="state">The window and what it shares.</param>
     /// <returns><see langword="true"/> when the calls changed nothing.</returns>
@@ -172,11 +236,12 @@ internal static class MenuChecks
     {
         var file = SubmenuAt(MainMenu(), 1);
         var target = TargetOf(file);
+        var before = state.Counts.Opened;
         using var strangerMenu = new NSMenu();
-        target.MenuNeedsUpdate(strangerMenu);
-        using var item = new NSMenuItem { Tag = StrayTag };
-        target.ItemChosen(item);
-        return state.Counts.Opened == 1;
+        CocoaMenuTarget.MenuNeedsUpdate(target, ObjectOf(strangerMenu));
+        using var item = new NSMenuItem(StrayTag);
+        CocoaMenuTarget.ItemChosen(target, ObjectOf(item));
+        return state.Counts.Opened == before && CocoaMenuTarget.ActionsOf(target) is not null;
     }
 
     /// <summary>Gives the window new menus, which replace the old ones.</summary>

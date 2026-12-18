@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Icons;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Layout;
 
@@ -57,10 +58,43 @@ public sealed class ElementState
     /// </summary>
     public string? WaitingTitle { get; set; }
 
+    /// <summary>
+    /// Gets or sets the full screen state given to the top element before it was in a window, such as by a layout bound before it was
+    /// shown; the host takes it when the tree attaches. <see langword="null"/> when none is waiting.
+    /// </summary>
+    public bool? WaitingFullScreen { get; set; }
+
+    /// <summary>
+    /// Gets or sets the theme given to the top element before it was in a window, such as by a layout bound before it was shown; the
+    /// host takes it when the tree attaches. <see langword="null"/> when none is waiting.
+    /// </summary>
+    public Theming.ThemeKind? WaitingTheme { get; set; }
+
+    /// <summary>
+    /// Gets or sets the icons the layout the element is the top of needs, as the build wrote them into the end point; <see langword="null"/>
+    /// when it needs none. They are loaded when the tree goes into a host, and let go with the element.
+    /// </summary>
+    public BakedScreen? Screen { get; set; }
+
+    /// <summary>Gets or sets the hold the element has on its screen's loaded icons, or <see langword="null"/> before they are loaded and after they are let go.</summary>
+    public IconLease? IconLease { get; set; }
+
     /// <summary>Gets or sets the size the element asked for when last measured.</summary>
     public ControlSize Desired { get; set; }
 
     /// <summary>Marks the element disposed.</summary>
     /// <returns><see langword="true"/> the first time only, so the element's signals are completed once.</returns>
-    public bool Retire() => Interlocked.Exchange(ref _disposed, 1) == 0;
+    public bool Retire()
+    {
+        var first = Interlocked.Exchange(ref _disposed, 1) == 0;
+        ReleaseIcons();
+        return first;
+    }
+
+    /// <summary>Lets go of the icons the element's screen loaded, which frees what no other open screen needs.</summary>
+    public void ReleaseIcons()
+    {
+        IconLease?.Dispose();
+        IconLease = null;
+    }
 }
