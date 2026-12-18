@@ -57,7 +57,7 @@ public sealed class ElementAccessibilityKindsTests
         await Assert.That(combo.Role).IsEqualTo(AccessibleRole.ComboBox);
         await Assert.That(combo.Name).IsEqualTo("Two");
         await Assert.That(list.Role).IsEqualTo(AccessibleRole.List);
-        await Assert.That(list.Name).IsEqualTo("b");
+        await Assert.That(tree.Get(list.Children[1])!.Name).IsEqualTo("b");
         await Assert.That(check.States & AccessibleStates.Indeterminate).IsEqualTo(AccessibleStates.Indeterminate);
         await Assert.That(radio.States & AccessibleStates.Checked).IsEqualTo(AccessibleStates.Checked);
         await Assert.That(group.Role).IsEqualTo(AccessibleRole.Group);
@@ -92,7 +92,7 @@ public sealed class ElementAccessibilityKindsTests
         driver.Host.OpenPopup(picker.Picker);
         driver.Layout();
 
-        var root = tree.Get(tree.RootId)!;
+        var root = WindowContents.Window(tree);
         var dialogNode = tree.Get(root.Children[^1])!;
         var pickerNode = Node(tree, picker);
         var bar = Node(tree, parts.Bar);
@@ -205,7 +205,7 @@ public sealed class ElementAccessibilityKindsTests
         tree.Announce("Saved");
 
         await Assert.That(told).Contains(AccessibleChangeKind.Focus);
-        await Assert.That(told).Contains(AccessibleChangeKind.Text);
+        await Assert.That(told).Contains(AccessibleChangeKind.Value);
         await Assert.That(told).Contains(AccessibleChangeKind.States);
         await Assert.That(told).Contains(AccessibleChangeKind.Announcement);
         await Assert.That(menuFocus).IsNotEqualTo(-1);
@@ -267,7 +267,7 @@ public sealed class ElementAccessibilityKindsTests
         var both = driver.Host.Dialog is not null && driver.Host.Popup is not null;
         using var tree = ElementAccessibility.Attach(driver.Host);
 
-        var children = tree.Get(tree.RootId)!.Children;
+        var children = WindowContents.Window(tree).Children;
 
         await Assert.That(both).IsTrue();
         await Assert.That(children).Contains(tree.IdOf(dialog));
@@ -365,7 +365,7 @@ public sealed class ElementAccessibilityKindsTests
         parts.Progress.IsVisible = false;
         tree.Sync();
 
-        await Assert.That(told).IsEquivalentTo([AccessibleChangeKind.Focus, AccessibleChangeKind.Text, AccessibleChangeKind.States]);
+        await Assert.That(told).IsEquivalentTo([AccessibleChangeKind.Focus, AccessibleChangeKind.Value, AccessibleChangeKind.States]);
     }
 
     /// <summary>Verifies that disposing a tree detaches it from the host and a second tree is not detached by the first.</summary>
@@ -401,7 +401,7 @@ public sealed class ElementAccessibilityKindsTests
     {
         if (element.Parent is not IPanel parent)
         {
-            return tree.RootId;
+            return WindowContents.Content(tree).Id;
         }
 
         var place = 0;

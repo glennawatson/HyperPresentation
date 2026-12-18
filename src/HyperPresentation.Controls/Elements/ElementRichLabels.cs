@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Blocks;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Accessibility;
@@ -42,7 +43,7 @@ public static class ElementRichLabels
     public static ControlSize Measure(ControlLook look, RichLabel label, double width)
     {
         var lines = Wrap(look, label, width);
-        return new(Math.Ceiling(lines.Widest), Math.Max(lines.Count * LineStep(look), look.Metrics.RowHeight));
+        return new(Math.Ceiling(lines.Widest), Math.Max(lines.Count * LineStep(look, label.Typography), look.Metrics.RowHeight));
     }
 
     /// <summary>Places a label's words on lines for a width, keeping the last placing when the text and width are the same.</summary>
@@ -53,7 +54,8 @@ public static class ElementRichLabels
     public static RichLines Wrap(ControlLook look, RichLabel label, double width)
     {
         var lines = label.Lines;
-        if (ReferenceEquals(lines.Source, label.Text) && SameWidth(lines.Width, width))
+        var typography = label.Typography;
+        if (ReferenceEquals(lines.Source, label.Text) && SameWidth(lines.Width, width) && lines.Typography == typography && lines.TextSize == look.Metrics.TextSize)
         {
             return lines;
         }
@@ -61,10 +63,15 @@ public static class ElementRichLabels
         lines.Pieces.Clear();
         lines.Source = label.Text;
         lines.Width = width;
+        lines.Typography = typography;
+        lines.TextSize = look.Metrics.TextSize;
+        var room = BlockTypesetter.ColumnWidth(look, typography, width);
         var place = new RichPlace(0, 0, 0);
+        var start = 0;
         for (var run = 0; run < label.Runs.Length; run++)
         {
-            place = WrapRun(look, label.Runs, run, width, lines, place);
+            place = WrapRun(look, new(label.Runs, typography, run, room, start), lines, place);
+            start += label.Runs[run].Text.Length;
         }
 
         lines.Count = place.Line + 1;
@@ -86,16 +93,23 @@ public static class ElementRichLabels
         }
 
         var pieces = Wrap(look, label, label.Bounds.Width).Pieces;
+        var typography = label.Typography;
         var focused = Shades.Has(state, ControlState.Focused);
         var disabled = Shades.Has(state, ControlState.Disabled);
+        if (typography.Paper != 0)
+        {
+            pass.FillRect(label.Bounds, typography.Paper);
+        }
+
         for (var i = 0; i < pieces.Count; i++)
         {
             var piece = pieces[i];
             var run = label.Runs[piece.Run];
-            var style = StyleOf(look, run.Kind);
+            var style = StyleOf(look, typography, run.Kind);
             var row = RowOf(look, label, piece.Line);
             var top = Labels.TopOf(look, row, style);
-            var ink = InkOf(look.Palette.Window, run.Kind, disabled);
+            var ink = InkOf(look.Palette.Window, typography, run.Kind, disabled);
+            DrawHighlights(pass, look, label, piece, new(style, (int)row.Height, row.Y));
             look.Text.Draw(pass, piece.Text, row.X + piece.X, top, ink, style);
             if (run.Kind == RichRunKind.Link && StartsSpan(pieces, i))
             {
@@ -263,16 +277,16 @@ public static class ElementRichLabels
 
     /// <summary>Places one run's words after the words before it, starting a line at each line end and where a word will not fit.</summary>
     /// <param name="look">The look.</param>
-    /// <param name="runs">The runs.</param>
-    /// <param name="run">The run.</param>
-    /// <param name="width">The width to wrap to.</param>
+    /// <param name="at">The run, how the text is set, the width to wrap to and where the run starts in the text without marks.</param>
     /// <param name="lines">The placed words.</param>
     /// <param name="place">Where the run starts.</param>
     /// <returns>Where the next run starts.</returns>
-    private static RichPlace WrapRun(ControlLook look, RichRun[] runs, int run, double width, RichLines lines, RichPlace place)
+    private static RichPlace WrapRun(ControlLook look, in RichRunAt at, RichLines lines, RichPlace place)
     {
-        var text = runs[run].Text;
-        var style = StyleOf(look, runs[run].Kind);
+        var run = at.Run;
+        var width = at.Width;
+        var text = at.Runs[run].Text;
+        var style = StyleOf(look, at.Typography, at.Runs[run].Kind);
         var i = 0;
         while (i < text.Length)
         {
@@ -292,7 +306,7 @@ public static class ElementRichLabels
             }
 
             var piece = text[i..end];
-            lines.Pieces.Add(new(piece, run, place.X, place.Line, word));
+            lines.Pieces.Add(new(piece, run, place.X, place.Line, word, at.Start + i));
             place = new(place.X + look.Text.Measure(piece, style), place.Line, Math.Max(place.Widest, place.X + word));
             i = end;
         }
@@ -388,7 +402,7 @@ public static class ElementRichLabels
     private static LayoutRect RowOf(ControlLook look, RichLabel label, int line)
     {
         var bounds = label.Bounds;
-        var step = LineStep(look);
+        var step = LineStep(look, label.Typography);
         var spare = Math.Max(0, bounds.Height - (label.Lines.Count * step));
         return new(bounds.X, Math.Round(bounds.Y + (spare * Painting.Ink.Half)) + (line * step), bounds.Width, step);
     }
@@ -421,33 +435,69 @@ public static class ElementRichLabels
         ShapePainter.Outline(pass, look.Shapes, box, look.Metrics.SmallRadius, look.Palette.Accent, look.Metrics.FocusLine);
     }
 
+    /// <summary>Draws the highlights that fall on a word and the spaces after it, behind the word.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="label">The label.</param>
+    /// <param name="piece">The word.</param>
+    /// <param name="place">The word's style, the height of its line and where the line starts.</param>
+    private static void DrawHighlights(IFramePass pass, ControlLook look, RichLabel label, in RichPiece piece, in BlockPlace place)
+    {
+        var all = label.SortedHighlights;
+        var colour = BlockTypesetter.HighlightOf(look);
+        for (var at = BlockHighlights.FirstOf(all, 0); at < all.Length && all[at].Block == 0; at++)
+        {
+            var from = Math.Max(0, all[at].Start - piece.Start);
+            var to = (int)Math.Min(piece.Text.Length, (long)all[at].Start + all[at].Length - piece.Start);
+            if (to <= from)
+            {
+                continue;
+            }
+
+            var left = label.Bounds.X + piece.X + look.Text.Measure(piece.Text, from, place.Style);
+            var right = label.Bounds.X + piece.X + look.Text.Measure(piece.Text, to, place.Style);
+            pass.FillRect(new(left, place.Top, right - left, place.Step), colour);
+        }
+    }
+
     /// <summary>Gets the face of a run.</summary>
     /// <param name="look">The look.</param>
+    /// <param name="typography">How the text is set.</param>
     /// <param name="kind">The run's kind.</param>
     /// <returns>The style.</returns>
-    private static TextStyle StyleOf(ControlLook look, RichRunKind kind) => kind switch
+    private static TextStyle StyleOf(ControlLook look, in TextTypography typography, RichRunKind kind)
     {
-        RichRunKind.Strong => look.Body with { Weight = TextWeight.Strong },
-        RichRunKind.Code => look.Body with { Family = TextFamily.Mono },
-        _ => look.Body,
-    };
+        var body = BlockTypesetter.StyleOf(look, typography, 0);
+        return kind switch
+        {
+            RichRunKind.Strong => body with { Weight = TextWeight.Strong },
+            RichRunKind.Code => body with { Family = TextFamily.Mono },
+            _ => body,
+        };
+    }
 
     /// <summary>Gets the colour of a run.</summary>
     /// <param name="window">The window colours.</param>
+    /// <param name="typography">How the text is set.</param>
     /// <param name="kind">The run's kind.</param>
     /// <param name="disabled">Whether the label is disabled.</param>
     /// <returns>The colour.</returns>
-    private static uint InkOf(in Theming.ColorSet window, RichRunKind kind, bool disabled) => kind switch
+    private static uint InkOf(in Theming.ColorSet window, in TextTypography typography, RichRunKind kind, bool disabled) => kind switch
     {
         _ when disabled => window.InactiveForeground,
         RichRunKind.Link => window.LinkForeground,
-        _ => window.Foreground,
+        _ => typography.Ink != 0 ? typography.Ink : window.Foreground,
     };
 
-    /// <summary>Gets the height of a line: the tallest of the faces a run can use.</summary>
+    /// <summary>Gets the distance from one line to the next: the tallest of the faces a run can use, spaced as the typography asks.</summary>
     /// <param name="look">The look.</param>
-    /// <returns>The height.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int LineStep(ControlLook look) =>
-        Math.Max(look.Text.LineHeight(look.Body), Math.Max(look.Text.LineHeight(StyleOf(look, RichRunKind.Strong)), look.Text.LineHeight(StyleOf(look, RichRunKind.Code))));
+    /// <param name="typography">How the text is set.</param>
+    /// <returns>The distance.</returns>
+    private static int LineStep(ControlLook look, in TextTypography typography)
+    {
+        var tallest = Math.Max(
+            look.Text.LineHeight(StyleOf(look, typography, RichRunKind.Plain)),
+            Math.Max(look.Text.LineHeight(StyleOf(look, typography, RichRunKind.Strong)), look.Text.LineHeight(StyleOf(look, typography, RichRunKind.Code))));
+        return BlockTypesetter.Step(tallest, typography);
+    }
 }

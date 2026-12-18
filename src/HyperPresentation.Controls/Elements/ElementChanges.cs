@@ -15,7 +15,16 @@ public static class ElementChanges
     /// <param name="element">The element.</param>
     /// <param name="layout">Whether the change can move or resize elements.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Invalidate(IElement element, bool layout) => Owner(element)?.Invalidate(layout);
+    public static void Invalidate(IElement element, bool layout)
+    {
+        if (Owner(element) is not { } host)
+        {
+            return;
+        }
+
+        host.Reader?.Touch(element);
+        host.Invalidate(layout);
+    }
 
     /// <summary>Finds the host that owns an element's tree, if the tree is attached.</summary>
     /// <param name="element">The element.</param>
@@ -52,6 +61,26 @@ public static class ElementChanges
     public static T Layout<T>(IElement element, T current, T value)
     {
         _ = Changed(element, current, value, true);
+        return value;
+    }
+
+    /// <summary>
+    /// Gives the value to store for an element's visibility, asking for new layout when it changed and loading or letting go of the icons of
+    /// the screens in the element: a screen that is hidden holds nothing, and holds its icons again when it is shown.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <param name="current">The value stored now.</param>
+    /// <param name="value">The new value.</param>
+    /// <returns>The value to store, which is always <paramref name="value"/>.</returns>
+    public static bool Visibility(IElement element, bool current, bool value)
+    {
+        if (Changed(element, current, value, true))
+        {
+            // The setting is stored before the icons follow it, so they see what the element now is.
+            element.ElementState.IsVisible = value;
+            ScreenIcons.VisibilityChanged(element);
+        }
+
         return value;
     }
 

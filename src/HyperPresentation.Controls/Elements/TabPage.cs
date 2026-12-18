@@ -3,17 +3,15 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>One page of a <see cref="TabView"/>: a column of controls under a tab with its header.</summary>
-[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("TabPage {Name}: {Header}")]
-public sealed partial class TabPage
+public sealed partial class TabPage : IGenerated, IPanel
 {
     /// <summary>Gets or sets the text of the page's tab.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Header
     {
         get;

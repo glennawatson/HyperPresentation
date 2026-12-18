@@ -43,4 +43,8 @@ public sealed record AccessibleNode(
     string LandmarkType,
     string[] Actions,
     AccessibleText? Text,
-    long WindowNumber);
+    long WindowNumber)
+{
+    /// <summary>Gets what the element is set to, or <see langword="null"/> for an element with no value.</summary>
+    public AccessibleValue? Value { get; init; }
+}

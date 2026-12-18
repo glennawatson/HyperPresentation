@@ -2,6 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
 
@@ -16,6 +19,9 @@ internal static class MemberReader
     /// <summary>The binding member that names the view model member.</summary>
     internal const string BindKey = "bind";
 
+    /// <summary>The property that lists an element's items.</summary>
+    private const string ItemsName = "Items";
+
     /// <summary>Reads a member into the element's plan.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="plan">The view's plan.</param>
@@ -28,7 +34,7 @@ internal static class MemberReader
         var property = FindProperty(type, Names.Pascal(member.Name));
         if (property is null)
         {
-            context.Report(Diagnostics.UnknownProperty, member.Span, member.Name, type.ToDisplayString());
+            ReportUnknown(context, type, member);
             json.Skip();
             return;
         }
@@ -39,19 +45,31 @@ internal static class MemberReader
             return;
         }
 
-        // No element property takes an object as a literal, so an object is always a binding.
-        if (json.Token == JsonTokenType.StartObject)
+        if (json.Token == JsonTokenType.StartObject && ObjectLiterals.IsBinding(json, property.Type))
         {
             BindingReader.Read(context, plan, element, type, property, json);
             return;
         }
 
-        if (ValueReader.Literal(context, json, property.Type) is not { } code)
+        var written = LayoutRules.Capture(json);
+        context.ListCount = -1;
+        if (ValueReader.Literal(context, json, property.Type, LiteralShapes.IsColor(property)) is not { } code)
         {
             return;
         }
 
-        element.Initializers.Add($"{property.Name} = {code}");
+        if (LayoutRules.Check(context, property, property.Type, property.Name, written) is { } literal)
+        {
+            element.Literals[property.Name] = literal;
+        }
+
+        if (property.Name == ItemsName)
+        {
+            element.ItemCount = context.ListCount;
+        }
+
+        var target = property.SetMethod!.IsInitOnly ? element.Initializers : element.Assignments;
+        target.Add($"{property.Name} = {code}");
         TranslateReader.Read(context, plan, element, property, code);
     }
 
@@ -61,7 +79,7 @@ internal static class MemberReader
     /// <returns>The property, or <see langword="null"/>.</returns>
     internal static IPropertySymbol? FindProperty(ITypeSymbol type, string name)
     {
-        for (var at = type; at is not null; at = at.BaseType)
+        foreach (var at in Declaring(type))
         {
             foreach (var symbol in at.GetMembers(name))
             {
@@ -73,6 +91,48 @@ internal static class MemberReader
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Reports a member that names no settable property or signal of an element, with the names the element's type does offer. The
+    /// names come from the type's public API, so a property added to a control is listed with no change here.
+    /// </summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="type">The element's type.</param>
+    /// <param name="member">The member.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void ReportUnknown(LayoutContext context, INamedTypeSymbol type, MemberName member) =>
+        context.Report(Diagnostics.UnknownProperty, member.Span, member.Name, type.ToDisplayString(), string.Join(", ", Offered(context.Symbols, type)));
+
+    /// <summary>Lists the members a layout can write for an element: its settable properties and its signals, in camel case.</summary>
+    /// <param name="symbols">The known types.</param>
+    /// <param name="type">The element's type.</param>
+    /// <returns>The names, in order, each once.</returns>
+    internal static string[] Offered(KnownSymbols symbols, INamedTypeSymbol type)
+    {
+        var names = new List<string>();
+        foreach (var at in Declaring(type))
+        {
+            foreach (var symbol in at.GetMembers())
+            {
+                if (symbol is IPropertySymbol { IsStatic: false, IsIndexer: false, DeclaredAccessibility: Accessibility.Public } property
+                    && (IsSettable(property) || symbols.ObservedBy(property.Type) is not null))
+                {
+                    names.Add(Names.Camel(property.Name));
+                }
+            }
+        }
+
+        names.Sort(StringComparer.Ordinal);
+        for (var i = names.Count - 1; i > 0; i--)
+        {
+            if (names[i] == names[i - 1])
+            {
+                names.RemoveAt(i);
+            }
+        }
+
+        return [.. names];
     }
 
     /// <summary>Reads a member that names a read-only property: a signal when the property is observable.</summary>
@@ -87,7 +147,7 @@ internal static class MemberReader
     {
         if (context.Symbols.ObservedBy(property.Type) is not { } value)
         {
-            context.Report(Diagnostics.UnknownProperty, member.Span, member.Name, type.ToDisplayString());
+            ReportUnknown(context, type, member);
             json.Skip();
             return;
         }
@@ -99,4 +159,29 @@ internal static class MemberReader
     /// <param name="property">The property.</param>
     /// <returns><see langword="true"/> when the generated code can set it.</returns>
     private static bool IsSettable(IPropertySymbol property) => property.SetMethod is { DeclaredAccessibility: Accessibility.Public };
+
+    /// <summary>
+    /// Gets the types whose members a layout can name on a type: itself and its bases, then, for a class that asks for element
+    /// members, the element interfaces it lists. A generator does not see what another writes, so in the project that declares
+    /// such a class those members are found on the interfaces.
+    /// </summary>
+    /// <param name="type">The type.</param>
+    /// <returns>The types, the class first.</returns>
+    private static IEnumerable<ITypeSymbol> Declaring(ITypeSymbol type)
+    {
+        for (var at = type; at is not null; at = at.BaseType)
+        {
+            yield return at;
+        }
+
+        if (GeneratedShapes.Of(type) == GeneratedShapes.None)
+        {
+            yield break;
+        }
+
+        foreach (var face in type.AllInterfaces)
+        {
+            yield return face;
+        }
+    }
 }

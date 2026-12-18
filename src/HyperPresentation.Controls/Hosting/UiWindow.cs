@@ -2,10 +2,12 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Icons;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Controls.Theming;
@@ -15,6 +17,7 @@ using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Hosting;
 
@@ -29,6 +32,9 @@ public sealed class UiWindow : IDisposable
 {
     /// <summary>How long one pump of the event loop waits for events, in milliseconds, so a resting pointer's tool tip can show.</summary>
     private const int PumpMilliseconds = 100;
+
+    /// <summary>The smallest change of scale that is reported.</summary>
+    private const double ScaleStep = 0.001;
 
     /// <summary>The window.</summary>
     private readonly IPlatformWindow _window;
@@ -48,8 +54,44 @@ public sealed class UiWindow : IDisposable
     /// <summary>Measures how long the pointer has rested.</summary>
     private readonly Stopwatch _rest = new();
 
+    /// <summary>Signals each request to close the window.</summary>
+    private readonly Signal<QuitRequest> _closeRequested = new();
+
+    /// <summary>Signals the window gaining and losing the keyboard.</summary>
+    private readonly Signal<bool> _activeChanged = new();
+
+    /// <summary>Signals the window's scale changing.</summary>
+    private readonly Signal<double> _scaleChanged = new();
+
     /// <summary>The published tree, or <see langword="null"/> when the window has no accessibility bridge.</summary>
     private readonly ElementAccessibility? _readers;
+
+    /// <summary>Signals what the system tells the app, on the window thread.</summary>
+    private readonly Signal<SystemNotice> _systemNotices = new();
+
+    /// <summary>Signals the system preferences when they change.</summary>
+    private readonly Signal<SystemPreferences> _preferencesChanged = new();
+
+    /// <summary>Signals when the window stops or starts being seen.</summary>
+    private readonly Signal<bool> _hiddenChanged = new();
+
+    /// <summary>Signals when a display is added, removed or rearranged.</summary>
+    private readonly Signal<RxVoid> _displaysChanged = new();
+
+    /// <summary>The icons of the screens open in this window, which belong to the window alone.</summary>
+    private readonly IconSet _icons;
+
+    /// <summary>Whether the window last had the keyboard.</summary>
+    private bool _active;
+
+    /// <summary>Whether the window cannot be seen.</summary>
+    private bool _hidden;
+
+    /// <summary>Delivers a notice posted from another thread, made when the first one is.</summary>
+    private SendOrPostCallback? _deliverPosted;
+
+    /// <summary>The scale last signalled, or 0 before the first.</summary>
+    private double _signalledScale;
 
     /// <summary>The shapes and text made for the backend the look was made for.</summary>
     private BackendResources _resources;
@@ -59,6 +101,12 @@ public sealed class UiWindow : IDisposable
 
     /// <summary>The cursor last shown.</summary>
     private PointerCursor _cursor;
+
+    /// <summary>The element whose text the input method was last told about, or <see langword="null"/>.</summary>
+    private IElement? _typing;
+
+    /// <summary>What the input method was last told about it.</summary>
+    private TextInputState _told;
 
     /// <summary>Whether the window has been disposed.</summary>
     private int _disposed;
@@ -75,9 +123,23 @@ public sealed class UiWindow : IDisposable
         _owned = owned;
         Options = options;
         _resources = BackendResources.Create(window.Backend);
+        _icons = new(BakeTargets.ForBackend(window.Traits.GpuBackend));
         Host = ElementHost.Attach(content, MakeLook(window.Backend, window.Scale));
+        Host.Conventions = window.Traits.Conventions;
         Host.Logger = options.Logger;
         Host.Clipboard = new WindowClipboard(window);
+        Host.Media = options.Media;
+        if (options.KeyBindings is { } keys)
+        {
+            Host.KeyBindings = keys;
+        }
+
+        // A theme the tree's layout gave before it was in a window wins over the options' palette.
+        if (Host.Theme is { } theme)
+        {
+            Options = Options with { Palette = Themes.For(theme) };
+            Host.Look = MakeLook(window.Backend, window.Scale);
+        }
 
         // A title the tree's layout gave before it was in a window wins over the options' first title.
         if (Host.Title.Length > 0)
@@ -119,11 +181,51 @@ public sealed class UiWindow : IDisposable
     /// </summary>
     public WindowSynchronizationContext Context { get; }
 
+    /// <summary>
+    /// Gets each request a person makes to close the window, before it closes. Set <see cref="QuitRequest.Cancel"/> to keep it open.
+    /// <see cref="Close"/> and disposing close without asking.
+    /// </summary>
+    public IObservable<QuitRequest> CloseRequested => _closeRequested;
+
+    /// <summary>Gets whether the window has the keyboard, each time that changes.</summary>
+    public IObservable<bool> ActiveChanged => _activeChanged;
+
+    /// <summary>Gets the window's scale each time it changes, as when it moves to a display of another scale.</summary>
+    public IObservable<double> ScaleChanged => _scaleChanged;
+
+    /// <summary>Gets a signal of the window becoming hidden, as when it is minimised, and being seen again.</summary>
+    public IObservable<bool> HiddenChanged => _hiddenChanged;
+
+    /// <summary>Gets a signal of a display being added, removed or rearranged.</summary>
+    public IObservable<RxVoid> DisplaysChanged => _displaysChanged;
+
+    /// <summary>Gets the system preferences as last read: the theme, contrast, motion, text size, language and power saving.</summary>
+    public SystemPreferences Preferences => _window.SystemMonitor?.Preferences ?? SystemPreferences.Unknown;
+
+    /// <summary>Gets a signal of the system preferences changing, on the window thread.</summary>
+    public IObservable<SystemPreferences> PreferencesChanged => _preferencesChanged;
+
+    /// <summary>
+    /// Gets what the system tells the app, on the window thread: preference changes, sleep, waking and the end of the session. Set
+    /// <see cref="SystemNotice.Cancel"/> while handling <see cref="SystemNoticeKind.SessionEnding"/> to ask the session not to end.
+    /// </summary>
+    public IObservable<SystemNotice> SystemNotices => _systemNotices;
+
     /// <summary>Gets or sets the window's title; the host's <see cref="ElementHost.Title"/>, which a layout's <c>title</c> binding sets, is the same.</summary>
     public string Title
     {
         get => Host.Title;
         set => Host.Title = value;
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the window covers its screen; the host's <see cref="ElementHost.IsFullScreen"/>, which a
+    /// layout's <c>fullScreen</c> binding sets, is the same.
+    /// </summary>
+    public bool IsFullScreen
+    {
+        get => Host.IsFullScreen;
+        set => Host.IsFullScreen = value;
     }
 
     /// <summary>Runs a tree in a window: shows it, sets its title and size, and follows its events from now on.</summary>
@@ -172,6 +274,13 @@ public sealed class UiWindow : IDisposable
         }
 
         window.Show();
+
+        // Window managers only take a full screen request for a window that is shown, so a state given before is sent now.
+        if (ui.Host.IsFullScreen)
+        {
+            window.SetFullScreen(true);
+        }
+
         window.RequestFrame();
         return ui;
     }
@@ -228,6 +337,11 @@ public sealed class UiWindow : IDisposable
         ArgumentNullException.ThrowIfNull(options);
         Options = options;
         Host.Logger = options.Logger;
+        if (options.KeyBindings is { } keys)
+        {
+            Host.KeyBindings = keys;
+        }
+
         Host.Title = options.Title;
         _window.SetTitle(options.Title);
         Host.Look = MakeLook(_window.Backend, _window.Scale);
@@ -252,7 +366,19 @@ public sealed class UiWindow : IDisposable
     /// <returns>A task that completes when decoding and presenting the video ends.</returns>
     /// <exception cref="InvalidOperationException">The window is closed or the view belongs to another window.</exception>
     /// <exception cref="NotSupportedException">HyperCodecs does not support the file or its video track.</exception>
-    public Task PlayVideoAsync(ImageView view, string path, CancellationToken cancellationToken)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task PlayVideoAsync(ImageView view, [StringLength(int.MaxValue, MinimumLength = 1)] string path, CancellationToken cancellationToken) =>
+        PlayVideoAsync(view, path, Acceleration.Auto, cancellationToken);
+
+    /// <summary>Plays the first decodable video track in an image view while the window pumps events. Audio is not played.</summary>
+    /// <param name="view">An image view attached to this window.</param>
+    /// <param name="path">The media file to open.</param>
+    /// <param name="acceleration">Where the pictures are decoded and shown; <see cref="Acceleration.Auto"/> follows the system and this window's render backend.</param>
+    /// <param name="cancellationToken">Cancels playback. The most recent picture stays on screen until replaced.</param>
+    /// <returns>A task that completes when decoding and presenting the video ends.</returns>
+    /// <exception cref="InvalidOperationException">The window is closed or the view belongs to another window.</exception>
+    /// <exception cref="NotSupportedException">HyperCodecs does not support the file or its video track.</exception>
+    public Task PlayVideoAsync(ImageView view, [StringLength(int.MaxValue, MinimumLength = 1)] string path, Acceleration acceleration, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentException.ThrowIfNullOrEmpty(path);
@@ -267,7 +393,8 @@ public sealed class UiWindow : IDisposable
         view.Video = presentation;
         _videoViews[view] = presentation;
         view.Invalidate(true);
-        return presentation.StartAsync(path, cancellationToken);
+        var gpu = _window.Backend.Kind != RenderBackendKind.Cpu;
+        return presentation.StartAsync(path, new(Host.Media ?? new ManagedMediaPlatform(), acceleration, gpu, false, TimeProvider.System), cancellationToken);
     }
 
     /// <summary>Reads the window's events until it closes.</summary>
@@ -323,8 +450,11 @@ public sealed class UiWindow : IDisposable
             _window.RequestFrame();
         }
 
+        TellInputMethod();
+
         // Animated or changing colours can leave shapes no frame draws any more; they are let go once the frame is presented.
         _ = _resources.Shapes.Trim();
+        _ = _resources.Text.Trim();
     }
 
     /// <inheritdoc/>
@@ -337,13 +467,30 @@ public sealed class UiWindow : IDisposable
 
         Close();
         _subscriptions.Dispose();
+        Complete(_closeRequested);
+        Complete(_activeChanged);
+        Complete(_scaleChanged);
+        Complete(_systemNotices);
+        Complete(_preferencesChanged);
+        Complete(_hiddenChanged);
+        Complete(_displaysChanged);
         Context.Leave(_window);
 
         // The window unpublishes the tree through its bridge as it closes, so it goes before the tree and the surfaces it drew.
         _owned?.Dispose();
         _readers?.Dispose();
         Host.Dispose();
+        _icons.Dispose();
         _resources.Dispose();
+    }
+
+    /// <summary>Ends a signal.</summary>
+    /// <typeparam name="T">What it carries.</typeparam>
+    /// <param name="signal">The signal.</param>
+    private static void Complete<T>(Signal<T> signal)
+    {
+        signal.OnCompleted();
+        signal.Dispose();
     }
 
     /// <summary>Releases this window's video without disturbing newer playback started in another window.</summary>
@@ -378,6 +525,37 @@ public sealed class UiWindow : IDisposable
         return content ? canvas.Cursor : PointerCursor.Arrow;
     }
 
+    /// <summary>
+    /// Tells the input method about the focused control as it was last drawn: switched off for the control it leaves, then on for the one
+    /// it moves to, and again only when something about it changes.
+    /// </summary>
+    private void TellInputMethod()
+    {
+        var state = ElementInputMethod.StateOf(Host.Look, Host.Focused);
+        var typing = state is null ? null : Host.Focused;
+
+        // A field that turns read-only, or back, starts afresh, so that nothing composed stays in it.
+        if (!ReferenceEquals(typing, _typing) || (state?.IsReadOnly ?? false) != _told.IsReadOnly)
+        {
+            if (_typing is not null)
+            {
+                ElementInputMethod.EndComposition(_typing);
+                _window.StopTextInput();
+            }
+
+            _typing = typing;
+            _told = default;
+        }
+
+        if (state is not { } told || told == _told)
+        {
+            return;
+        }
+
+        _told = told;
+        _window.StartTextInput(told);
+    }
+
     /// <summary>Applies newly decoded dimensions before the next layout and releases detached videos.</summary>
     private void UpdateVideoSizes()
     {
@@ -406,8 +584,80 @@ public sealed class UiWindow : IDisposable
     {
         var onError = LogMessages.SignalFailures(Options.Logger);
         _subscriptions.Add(_window.Events.SubscribeSafe(HandleEvent, onError));
+        _subscriptions.Add(_window.Compositions.SubscribeSafe(composition => ElementInputMethod.Compose(Host, composition), onError));
         _subscriptions.Add(Host.Invalidated.SubscribeSafe(_ => _window.RequestFrame(), onError));
         _subscriptions.Add(Host.TitleChanged.SubscribeSafe(ShowTitle, onError));
+        _subscriptions.Add(Host.FullScreenChanged.SubscribeSafe(_window.SetFullScreen, onError));
+        _subscriptions.Add(Host.ThemeChanged.SubscribeSafe(ShowTheme, onError));
+        if (_window.SystemMonitor is { } monitor)
+        {
+            _subscriptions.Add(monitor.Notices.SubscribeSafe(Hear, onError));
+        }
+    }
+
+    /// <summary>Takes a notice to the window thread.</summary>
+    /// <param name="notice">The notice.</param>
+    private void Hear(SystemNotice notice)
+    {
+        if (Environment.CurrentManagedThreadId == Context.Thread)
+        {
+            Deliver(notice);
+            return;
+        }
+
+        // A cached callback and the notice as its state, so a notice from the monitor's thread makes no closure.
+        Context.Post(_deliverPosted ??= state => Deliver((SystemNotice)state!), notice);
+    }
+
+    /// <summary>Raises a notice, then answers it so the system need not wait longer.</summary>
+    /// <param name="notice">The notice.</param>
+    private void Deliver(SystemNotice notice)
+    {
+        try
+        {
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return;
+            }
+
+            _systemNotices.OnNext(notice);
+            if (notice.Kind == SystemNoticeKind.PreferencesChanged)
+            {
+                _preferencesChanged.OnNext(notice.Preferences);
+            }
+        }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or AccessViolationException))
+        {
+            LogMessages.CarriedOn(Options.Logger, ex, "Handling a system notice failed.");
+        }
+        finally
+        {
+            notice.Answer();
+        }
+    }
+
+    /// <summary>Signals a change in whether the window can be seen.</summary>
+    /// <param name="windowEvent">A state change event.</param>
+    private void ReportHidden(in WindowEvent windowEvent)
+    {
+        _ = WindowStateEvents.TryRead(windowEvent, out var states);
+        var hidden = (states & WindowStates.Hidden) != 0;
+        if (hidden == _hidden)
+        {
+            return;
+        }
+
+        _hidden = hidden;
+        _hiddenChanged.OnNext(hidden);
+    }
+
+    /// <summary>Draws the window in a theme and keeps it in the options, so a restyle keeps it.</summary>
+    /// <param name="theme">The theme.</param>
+    private void ShowTheme(ThemeKind theme)
+    {
+        Options = Options with { Palette = Themes.For(theme) };
+        Host.Look = MakeLook(_window.Backend, _window.Scale);
+        _window.RequestFrame();
     }
 
     /// <summary>Shows a new title in the window and keeps it in the options, so a restyle keeps it.</summary>
@@ -433,6 +683,32 @@ public sealed class UiWindow : IDisposable
         }
     }
 
+    /// <summary>Signals the keyboard arriving or leaving.</summary>
+    private void ReportActive()
+    {
+        var active = _window.IsActive;
+        if (active == _active)
+        {
+            return;
+        }
+
+        _active = active;
+        _activeChanged.OnNext(active);
+    }
+
+    /// <summary>Signals a scale other than the last one.</summary>
+    private void ReportScale()
+    {
+        var scale = _window.Scale;
+        if (Math.Abs(scale - (_signalledScale > 0 ? _signalledScale : _scale)) < ScaleStep)
+        {
+            return;
+        }
+
+        _signalledScale = scale;
+        _scaleChanged.OnNext(scale);
+    }
+
     /// <summary>Handles one window event.</summary>
     /// <param name="windowEvent">The event.</param>
     private void OnEvent(WindowEvent windowEvent)
@@ -441,13 +717,42 @@ public sealed class UiWindow : IDisposable
         {
             case WindowEventKind.CloseRequested:
             {
-                Close();
+                var request = new QuitRequest();
+                _closeRequested.OnNext(request);
+                if (!request.Cancel)
+                {
+                    Close();
+                }
+
                 return;
             }
 
-            case WindowEventKind.Exposed or WindowEventKind.Resized:
+            case WindowEventKind.Exposed or WindowEventKind.Resized or WindowEventKind.Reconnected:
             {
+                if (windowEvent.Kind == WindowEventKind.Reconnected)
+                {
+                    // The new connection has been told nothing.
+                    _typing = null;
+                }
+
+                ReportScale();
                 Draw();
+                return;
+            }
+
+            case WindowEventKind.StateChanged:
+            {
+                // Gaining or losing the keyboard draws nothing new, so screen readers are told here rather than after a frame.
+                _readers?.Sync();
+                ReportActive();
+                ReportHidden(windowEvent);
+                break;
+            }
+
+            case WindowEventKind.DisplaysChanged:
+            {
+                _displaysChanged.OnNext(RxVoid.Default);
+                ReportScale();
                 return;
             }
 
@@ -504,6 +809,12 @@ public sealed class UiWindow : IDisposable
         }
 
         _scale = scale;
-        return new(Options.Palette, ControlMetrics.For(scale, Options.TextPoints), _resources.Shapes, _resources.Text) { ReduceMotion = Options.ReduceMotion, ScrollBars = Options.ScrollBars };
+        _icons.UseShapes(_resources.Shapes);
+        return new(Options.Palette, ControlMetrics.For(scale, Options.TextPoints), _resources.Shapes, _resources.Text)
+        {
+            ReduceMotion = Options.ReduceMotion,
+            ScrollBars = Options.ScrollBars,
+            Icons = _icons,
+        };
     }
 }

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -77,14 +78,14 @@ public sealed class ElementSignalsTests
         var expander = new Expander { IsEnabled = false };
         var item = new MenuItem { IsEnabled = false };
         var list = new ListView { IsEnabled = false, Items = ["a"], SelectedIndex = 0 };
-        using var s1 = toggle.Toggled.SubscribeSafe(_ => signals++);
+        using var s1 = toggle.IsOnChanged.SubscribeSafe(_ => signals++);
         using var s2 = link.Clicked.SubscribeSafe(_ => signals++);
         using var s3 = tool.Clicked.SubscribeSafe(_ => signals++);
         using var s4 = button.Clicked.SubscribeSafe(_ => signals++);
-        using var s5 = check.CheckedChanged.SubscribeSafe(_ => signals++);
-        using var s6 = radio.CheckedChanged.SubscribeSafe(_ => signals++);
+        using var s5 = check.IsCheckedChanged.SubscribeSafe(_ => signals++);
+        using var s6 = radio.IsCheckedChanged.SubscribeSafe(_ => signals++);
         using var s7 = menuButton.Clicked.SubscribeSafe(_ => signals++);
-        using var s8 = expander.ExpandedChanged.SubscribeSafe(_ => signals++);
+        using var s8 = expander.IsExpandedChanged.SubscribeSafe(_ => signals++);
         using var s9 = item.Clicked.SubscribeSafe(_ => signals++);
         using var s10 = list.Activated.SubscribeSafe(_ => signals++);
 
@@ -133,7 +134,7 @@ public sealed class ElementSignalsTests
     {
         var check = new CheckBox { IsIndeterminate = true };
         var changes = new List<bool>();
-        using var watch = check.CheckedChanged.SubscribeSafe(changes.Add);
+        using var watch = check.IsCheckedChanged.SubscribeSafe(changes.Add);
 
         check.Toggle();
         check.Toggle();
@@ -159,7 +160,7 @@ public sealed class ElementSignalsTests
         menu.Add(plain);
         menu.Add(flip);
         var changes = new List<bool>();
-        using var watch = first.CheckedChanged.SubscribeSafe(changes.Add);
+        using var watch = first.IsCheckedChanged.SubscribeSafe(changes.Add);
 
         second.Click();
         second.Click();
@@ -188,8 +189,8 @@ public sealed class ElementSignalsTests
         group.Add(two);
         var chosen = new List<int>();
         var flips = new List<bool>();
-        using var watch = group.SelectionChanged.SubscribeSafe(chosen.Add);
-        using var flipWatch = one.CheckedChanged.SubscribeSafe(flips.Add);
+        using var watch = group.SelectedIndexChanged.SubscribeSafe(chosen.Add);
+        using var flipWatch = one.IsCheckedChanged.SubscribeSafe(flips.Add);
 
         var none = group.SelectedIndex;
         one.Choose();
@@ -294,7 +295,7 @@ public sealed class ElementSignalsTests
         number.Change(Value + Value);
         number.Change(Most);
         number.Decimals = Decimals;
-        number.Columns = 0;
+        number.Columns = AtRunTime.Value(0);
         number.Value = double.NaN;
         off.Change(Value);
         number.Editor.Text = "not a number";
@@ -316,7 +317,7 @@ public sealed class ElementSignalsTests
         var list = new ListView { Items = ["a", "b", "c"], SelectedIndex = Decimals, IsMultiSelect = true };
         var checks = new List<int>();
         var activated = new List<int>();
-        using var s1 = list.CheckedChanged.SubscribeSafe(checks.AddRange);
+        using var s1 = list.CheckedIndicesChanged.SubscribeSafe(checks.AddRange);
         using var s2 = list.Activated.SubscribeSafe(activated.Add);
 
         list.Items = ["a"];
@@ -330,7 +331,7 @@ public sealed class ElementSignalsTests
         list.Activate();
         list.IsMultiSelect = false;
         list.Toggle(0);
-        list.VisibleRows = 0;
+        list.VisibleRows = AtRunTime.Value(0);
 
         await Assert.That(list.VisibleRows).IsEqualTo(1);
         await Assert.That(list.CheckedIndices).IsEquivalentTo([1]);
@@ -351,7 +352,7 @@ public sealed class ElementSignalsTests
         tabs.Add(new Label { Text = "not a page" });
         var chosen = new List<int>();
         var closing = new List<TabPage>();
-        using var s1 = tabs.SelectionChanged.SubscribeSafe(chosen.Add);
+        using var s1 = tabs.SelectedIndexChanged.SubscribeSafe(chosen.Add);
         using var s2 = tabs.CloseRequested.SubscribeSafe(closing.Add);
 
         tabs.Choose(1);
@@ -387,18 +388,18 @@ public sealed class ElementSignalsTests
         var meter = new Meter { Maximum = Most, Value = Most + Most };
         var ring = new ProgressRing { Value = double.NaN };
         var picks = new List<int>();
-        using var watch = segments.SelectionChanged.SubscribeSafe(picks.Add);
+        using var watch = segments.SelectedIndexChanged.SubscribeSafe(picks.Add);
 
         segments.SelectedIndex = -1;
         segments.Choose(1);
         segments.Choose(1);
         segments.Choose(Most.GetHashCode());
         off.Choose(1);
-        meter.Maximum = -1;
+        meter.Maximum = AtRunTime.Value(-1);
         meter.Value = double.PositiveInfinity;
         meter.Warning = 1;
         meter.Critical = 1;
-        ring.Value = Value;
+        ring.Value = AtRunTime.Value(Value);
         segments.Items = null!;
 
         await Assert.That(picks).IsEquivalentTo([1]);

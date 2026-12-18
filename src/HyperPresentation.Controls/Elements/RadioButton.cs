@@ -3,21 +3,19 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>One of a set of options of which one is chosen: the radio buttons of the same panel and group name.</summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("RadioButton {Name}: {Text} {IsChecked}")]
-public sealed partial class RadioButton
+public sealed partial class RadioButton : IGenerated
 {
     /// <summary>Signals each change the user makes.</summary>
     private readonly Signal<bool> _checkedChanged = new();
 
     /// <summary>Gets or sets the label.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Text
     {
         get;
@@ -32,7 +30,6 @@ public sealed partial class RadioButton
     } = string.Empty;
 
     /// <summary>Gets or sets a value indicating whether the option is chosen. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(CheckedChanged))]
     public bool IsChecked
     {
         get;
@@ -40,7 +37,7 @@ public sealed partial class RadioButton
     }
 
     /// <summary>Gets the changes the user makes, with the new value; an option the user's choice turns off signals false.</summary>
-    public IObservable<bool> CheckedChanged => _checkedChanged;
+    public IObservable<bool> IsCheckedChanged => _checkedChanged;
 
     /// <summary>Chooses the option, as the user would, turning the others of its set off and signalling every change.</summary>
     public void Choose()

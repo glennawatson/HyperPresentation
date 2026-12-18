@@ -1,0 +1,60 @@
+<Project>
+  <!--
+    What the tests of one end point's icon generator share. The generator holds its own copy of the icon source, so each end point has a test
+    project that sees only its copy, and the same test source then checks every copy. A project sets EndPointName to Linux, Windows or MacOS.
+  -->
+  <ItemGroup>
+    <PackageReference Include="CsCheck" />
+    <PackageReference Include="HyperCodecs.Managed" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <!-- Referenced under an alias so its assembly sits beside the tests, where the compilations under test find it, without its copy of the baked format clashing with the generator's. -->
+    <ProjectReference Include="..\..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" Aliases="ControlsLibrary" />
+    <ProjectReference Include="..\..\HyperPresentation.Platform.$(EndPointName).Generator\HyperPresentation.Platform.$(EndPointName).Generator.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
+    <Compile Include="..\Shared\BakedIconBytes.cs" Link="Shared\BakedIconBytes.cs" />
+    <Compile Include="..\Shared\EnumFuzz.cs" Link="Shared\EnumFuzz.cs" />
+    <Compile Include="..\Shared\LayoutText.cs" Link="Shared\LayoutText.cs" />
+    <Compile Include="..\Shared\ProjectProperties.cs" Link="Shared\ProjectProperties.cs" />
+    <Compile Include="..\Shared\PropertyValues.cs" Link="Shared\PropertyValues.cs" />
+    <Using Include="HyperPresentation.Testing" />
+  </ItemGroup>
+
+  <!-- The tests that run against any copy of the icon source, written once beside the tests of the library. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\IconSamples.cs" Link="Icons\IconSamples.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\UnreadableFile.cs" Link="Icons\UnreadableFile.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\BakeManifestTests.cs" Link="Icons\BakeManifestTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\EndPointsTests.cs" Link="Icons\EndPointsTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\EquatableArrayTests.cs" Link="Icons\EquatableArrayTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\BakeStatusFuzzTests.cs" Link="Icons\BakeStatusFuzzTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\EndPointsFuzzTests.cs" Link="Icons\EndPointsFuzzTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\IconNamesFuzzTests.cs" Link="Icons\IconNamesFuzzTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\IconUseFuzzTests.cs" Link="Icons\IconUseFuzzTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\ManifestEntryFuzzTests.cs" Link="Icons\ManifestEntryFuzzTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\PlatformIconFuzzTests.cs" Link="Icons\PlatformIconFuzzTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\LayoutIconsFuzzTests.cs" Link="Icons\LayoutIconsFuzzTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\IconDeclarationFuzzTests.cs" Link="Icons\IconDeclarationFuzzTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\IconPlannerFuzzTests.cs" Link="Icons\IconPlannerFuzzTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\IconDiagnosticsFuzzTests.cs" Link="Icons\IconDiagnosticsFuzzTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\PlaceFuzzTests.cs" Link="Icons\PlaceFuzzTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\NeededFuzzTests.cs" Link="Icons\NeededFuzzTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\DiagnosticInfoFuzzTests.cs" Link="Icons\DiagnosticInfoFuzzTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\ScreenPlanFuzzTests.cs" Link="Icons\ScreenPlanFuzzTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\LayoutScanFuzzTests.cs" Link="Icons\LayoutScanFuzzTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\LayoutIconReaderTests.cs" Link="Icons\LayoutIconReaderTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\PlatformIconTests.cs" Link="Icons\PlatformIconTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\IconEmitterTests.cs" Link="Icons\IconEmitterTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\IconPlannerTests.cs" Link="Icons\IconPlannerTests.cs" />
+    <Compile Include="..\HyperPresentation.Icons.Tests\IconScannerTests.cs" Link="Icons\IconScannerTests.cs" />
+    <Compile Include="..\EndPointGeneratorTests\*.cs" Link="EndPointGeneratorTests\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Target Name="AliasEndPointGenerator" AfterTargets="FindReferenceAssembliesForReferences">
+    <ItemGroup>
+      <ReferencePathWithRefAssemblies Condition="'%(FileName)' == 'HyperPresentation.Platform.$(EndPointName).Generator'" Aliases="global,EndPointGenerator" />
+    </ItemGroup>
+  </Target>
+</Project>

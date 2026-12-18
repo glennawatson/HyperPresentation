@@ -4,14 +4,20 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Controls.Generator\HyperPresentation.Controls.Generator.csproj" Aliases="global,generator" />
     <!-- Referenced so its assembly sits beside the tests, where the compilations under test find it. -->
     <ProjectReference Include="..\..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
+    <!-- The generated app class opens its window with this library, so the tests compile against it. -->
+    <ProjectReference Include="..\..\HyperPresentation.App\HyperPresentation.App.csproj" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="CsCheck" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
+    <Compile Include="..\Shared\LayoutText.cs" Link="Shared\LayoutText.cs" />
+    <Compile Include="..\Shared\ProjectProperties.cs" Link="Shared\ProjectProperties.cs" />
+    <Compile Include="..\Shared\PropertyValues.cs" Link="Shared\PropertyValues.cs" />
+    <Using Include="HyperPresentation.Testing" />
     <!-- The projects the layout fuzzer starts from. -->
     <None Include="Seeds\layout-seeds.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

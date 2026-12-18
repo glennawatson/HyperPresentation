@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.Versioning;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Platform.Windows.Accessibility.Uia;
 using Microsoft.Extensions.Logging;
@@ -17,6 +18,7 @@ namespace HyperPresentation.Platform.Windows.Accessibility;
 /// with the elements of the tree; a window it was not given keeps the UI framework's.
 /// </summary>
 [DebuggerDisplay("WindowsAccessibilityServer: {_hooks.Count} windows")]
+[SupportedOSPlatform("windows")]
 public sealed class WindowsAccessibilityServer : IDisposable
 {
     /// <summary>The Windows setting that says a screen reader is running (<c>SPI_GETSCREENREADER</c>).</summary>
@@ -44,9 +46,9 @@ public sealed class WindowsAccessibilityServer : IDisposable
     }
 
     /// <summary>Checks whether a screen reader or another UI Automation client has asked for events, or Windows says a screen reader is running.</summary>
-    /// <returns>Whether one is; <see langword="false"/> on a system that is not Windows.</returns>
+    /// <returns>Whether one is.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsAssistiveTechnologyListening() => IsListening(OperatingSystem.IsWindows(), NativeMethods.UiaClientsAreListening, IsScreenReaderFlagSet);
+    public static bool IsAssistiveTechnologyListening() => IsListening(NativeMethods.UiaClientsAreListening(), IsScreenReaderFlagSet);
 
     /// <summary>Starts serving the app's elements. Windows are given to it with <see cref="AttachWindow"/>.</summary>
     /// <param name="tree">The elements to serve.</param>
@@ -83,13 +85,6 @@ public sealed class WindowsAccessibilityServer : IDisposable
     /// <returns>Whether one is listening.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsListening(int clients, Func<bool> screenReaderFlag) => clients != 0 || screenReaderFlag();
-
-    /// <summary>Tells whether assistive technology is listening, asking Windows only on Windows.</summary>
-    /// <param name="onWindows">Whether the app runs on Windows.</param>
-    /// <param name="clients">Asks UI Automation whether a client asked for events.</param>
-    /// <param name="screenReaderFlag">Reads the setting screen readers switch on, asked only when no client listens.</param>
-    /// <returns><see langword="true"/> on Windows when a client listens or the setting is on.</returns>
-    public static bool IsListening(bool onWindows, Func<int> clients, Func<bool> screenReaderFlag) => onWindows && IsListening(clients(), screenReaderFlag);
 
     /// <summary>Makes a window answer UI Automation with the app's elements. Call it on the window's own thread; giving the same window again does nothing.</summary>
     /// <param name="window">The window's handle, as a number.</param>

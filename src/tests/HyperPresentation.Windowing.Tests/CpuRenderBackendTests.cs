@@ -174,7 +174,7 @@ public sealed class CpuRenderBackendTests
 
         // Half red over white, with the green the red covered not showing through: full red, and half green and blue.
         var middle = (ClipStart * backend.Stride) + (ClipStart * BytesPerPixel);
-        var pixels = backend.FramePixels.ToArray();
+        byte[] pixels = [.. backend.FramePixels];
 
         await Assert.That(pixels[middle + RedOffset]).IsGreaterThanOrEqualTo((byte)(Full - 1));
         await Assert.That(pixels[middle]).IsBetween((byte)(HalfChannel - Rounding), (byte)(HalfChannel + Rounding));

@@ -4,6 +4,7 @@
 
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
@@ -11,6 +12,7 @@ namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 /// Makes the errors a provider gives UI Automation. UI Automation reads only the HRESULT an error carries, which tells it what went
 /// wrong rather than only that something did, so the errors have no message.
 /// </summary>
+[SupportedOSPlatform("windows")]
 public static class UiaErrors
 {
     /// <summary>The element has gone, so UI Automation should drop it (<c>UIA_E_ELEMENTNOTAVAILABLE</c>).</summary>

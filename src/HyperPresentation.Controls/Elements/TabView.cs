@@ -2,9 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -14,9 +14,8 @@ namespace HyperPresentation.Controls.Elements;
 /// are ignored. Every page is measured, so the view keeps one size whichever page is open, but only the open page is laid out
 /// and drawn.
 /// </summary>
-[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("TabView {Name}: {Children.Count} pages")]
-public sealed partial class TabView
+public sealed partial class TabView : IGenerated, IPanel
 {
     /// <summary>Signals each page the user opens.</summary>
     private readonly Signal<int> _selectionChanged = new();
@@ -29,6 +28,9 @@ public sealed partial class TabView
 
     /// <summary>Signals a context request on a tab header, such as a right click.</summary>
     private readonly Signal<TabContextRequest> _contextRequested = new();
+
+    /// <summary>Signals each change of the tab under the pointer.</summary>
+    private readonly Signal<TabHover> _hoveredTabChanged = new();
 
     /// <summary>The open page.</summary>
     private int _selectedIndex;
@@ -44,7 +46,7 @@ public sealed partial class TabView
     public bool CanReorderTabs { get; set; }
 
     /// <summary>Gets or sets the open page. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(SelectionChanged))]
+    [Range(-1, int.MaxValue)]
     public int SelectedIndex
     {
         get => Math.Clamp(_selectedIndex, 0, Math.Max(0, Children.Count - 1));
@@ -57,8 +59,17 @@ public sealed partial class TabView
     /// <summary>Gets the zero-based index of the tab header under the pointer, or -1 when none is hovered.</summary>
     public int HoveredIndex => HoverTab;
 
+    /// <summary>Gets the tab header under the pointer with its bounds, or <see cref="TabHover.None"/>.</summary>
+    public TabHover HoveredTab { get; private set; } = TabHover.None;
+
+    /// <summary>
+    /// Gets each change of <see cref="HoveredTab"/>: the pointer reaching or leaving a tab header, or a header moving under it. An app
+    /// shows a preview from this; the keyboard opens a tab directly, so the preview needs to add nothing a tab's page does not show.
+    /// </summary>
+    public IObservable<TabHover> HoveredTabChanged => _hoveredTabChanged;
+
     /// <summary>Gets the pages the user opens, by their place.</summary>
-    public IObservable<int> SelectionChanged => _selectionChanged;
+    public IObservable<int> SelectedIndexChanged => _selectionChanged;
 
     /// <summary>Gets the pages the user asks to close, by their close button, middle click or Delete on the strip. The app removes the page, or keeps it.</summary>
     public IObservable<TabPage> CloseRequested => _closeRequested;
@@ -69,14 +80,45 @@ public sealed partial class TabView
     /// <summary>Gets context requests on tab headers, such as right clicks.</summary>
     public IObservable<TabContextRequest> ContextRequested => _contextRequested;
 
-    /// <summary>Gets the tab under the pointer, or -1.</summary>
-    public int HoverTab { get; internal set; } = -1;
+    /// <summary>Gets or sets the tab under the pointer, or -1.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public int HoverTab { get; set; } = -1;
 
-    /// <summary>Gets how far the tab strip has scrolled.</summary>
-    public double StripOffset { get; internal set; }
+    /// <summary>Gets or sets how far the tab strip has scrolled.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public double StripOffset { get; set; }
 
-    /// <summary>Gets the tab press captured by the pointer.</summary>
-    public TabDrag? Drag { get; internal set; }
+    /// <summary>Gets or sets the tab press captured by the pointer.</summary>
+    /// <remarks>Internal: it holds one gesture of the pointer for a page of this view, so a value from outside would drag a page the view does not have.</remarks>
+    internal TabDrag? Drag { get; set; }
+
+    /// <summary>Gets or sets where across the window the pointer last was over the strip, to find the tab under it after a layout.</summary>
+    /// <remarks>Internal: it is a fact of the pointer, which only input handling knows.</remarks>
+    internal double HoverX { get; set; }
+
+    /// <summary>Lights a tab as under the pointer and signals when what is under it changed.</summary>
+    /// <param name="index">The tab to light, or -1.</param>
+    /// <param name="hover">The tab under the pointer to report.</param>
+    /// <returns><see langword="true"/> when the lit tab or the report changed.</returns>
+    public bool ShowHover(int index, in TabHover hover)
+    {
+        var lit = HoverTab != index;
+        HoverTab = index;
+        var moved = HoveredTab != hover;
+        if (!lit && !moved)
+        {
+            return false;
+        }
+
+        HoveredTab = hover;
+        Invalidate(false);
+        if (moved)
+        {
+            _hoveredTabChanged.OnNext(hover);
+        }
+
+        return true;
+    }
 
     /// <summary>Opens a page as the user would, signalling the change.</summary>
     /// <param name="index">The page.</param>
@@ -160,5 +202,7 @@ public sealed partial class TabView
         _reorderRequested.Dispose();
         _contextRequested.OnCompleted();
         _contextRequested.Dispose();
+        _hoveredTabChanged.OnCompleted();
+        _hoveredTabChanged.Dispose();
     }
 }

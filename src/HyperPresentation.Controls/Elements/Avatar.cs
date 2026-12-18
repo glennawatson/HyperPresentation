@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Core.Rendering;
 
 namespace HyperPresentation.Controls.Elements;
@@ -12,12 +11,11 @@ namespace HyperPresentation.Controls.Elements;
 /// A person or account shown as a circle: their picture, or without one the initials of their name on a colour picked from the
 /// name, so the same name always has the same colour.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Avatar {Name}: {Text}")]
-public sealed partial class Avatar
+public sealed partial class Avatar : IGenerated
 {
     /// <summary>Gets or sets the person's name, which gives the initials and the name a screen reader speaks.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Text
     {
         get;

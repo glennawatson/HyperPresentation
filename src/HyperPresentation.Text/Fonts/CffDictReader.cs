@@ -12,10 +12,12 @@ namespace HyperPresentation.Text.Fonts;
 [System.Diagnostics.DebuggerDisplay("CffDictReader: {_position} of {_dict.Length}, {Count} operands")]
 public ref struct CffDictReader(ReadOnlySpan<byte> dict, Span<double> operands)
 {
-    /// <summary>The escape byte of two-byte operators; constant for the operator tables built from it.</summary>
+    /// <summary>The escape byte of two-byte operators.</summary>
+    /// <remarks>Internal: the operator tables use it in case labels, which need a constant, and a public constant would be copied into callers.</remarks>
     internal const int Escape = 12;
 
-    /// <summary>The shift that marks a two-byte operator; constant for the operator tables built from it.</summary>
+    /// <summary>The shift that marks a two-byte operator.</summary>
+    /// <remarks>Internal: the operator tables use it in case labels, which need a constant, and a public constant would be copied into callers.</remarks>
     internal const int EscapeShift = 8;
 
     /// <summary>The largest one-byte operator.</summary>

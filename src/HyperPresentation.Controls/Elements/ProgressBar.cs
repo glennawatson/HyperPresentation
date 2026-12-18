@@ -2,16 +2,17 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>How far some work has gone.</summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ProgressBar {Name}: {Value}")]
-public sealed partial class ProgressBar
+public sealed partial class ProgressBar : IGenerated
 {
     /// <summary>Gets or sets how far the work has gone, from 0 to 1.</summary>
+    [Range(0.0, 1.0)]
     public double Value
     {
         get;

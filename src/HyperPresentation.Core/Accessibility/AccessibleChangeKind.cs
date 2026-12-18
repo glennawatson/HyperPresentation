@@ -39,4 +39,7 @@ public enum AccessibleChangeKind
 
     /// <summary>Something happened that has no element of its own, such as a search finishing. A screen reader speaks the change's message.</summary>
     Announcement = 10,
+
+    /// <summary>The element's value changed.</summary>
+    Value = 11,
 }

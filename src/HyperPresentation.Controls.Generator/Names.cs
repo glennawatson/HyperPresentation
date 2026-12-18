@@ -11,6 +11,10 @@ namespace HyperPresentation.Controls.Generator;
 /// <summary>Turns layout names into C# names.</summary>
 internal static class Names
 {
+    /// <summary>The format that writes a type fully qualified, with the <c>?</c> of a reference type that can be null.</summary>
+    private static readonly SymbolDisplayFormat AnnotatedFormat =
+        SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+
     /// <summary>Turns a camel case name into Pascal case: the first letter up.</summary>
     /// <param name="name">The name.</param>
     /// <returns>The Pascal case name.</returns>
@@ -39,11 +43,20 @@ internal static class Names
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static string Literal(string text) => SymbolDisplay.FormatLiteral(text, true);
 
-    /// <summary>Writes a type as fully qualified C#.</summary>
+    /// <summary>
+    /// Writes a type as fully qualified C#, without the <c>?</c> of the type itself and with that of each type inside it, so a
+    /// <c>Box&lt;string?&gt;</c> is not written as a <c>Box&lt;string&gt;</c>.
+    /// </summary>
     /// <param name="type">The type.</param>
     /// <returns>The C#, such as <c>global::System.String</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static string Type(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    internal static string Type(ITypeSymbol type) => type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(AnnotatedFormat);
+
+    /// <summary>Writes a type as fully qualified C#, keeping the <c>?</c> of a reference type that can be null.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns>The C#, such as <c>global::System.String?</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static string Annotated(ITypeSymbol type) => type.ToDisplayString(AnnotatedFormat);
 
     /// <summary>Gets whether a dotted binding path is made of identifiers, such as <c>SelectedTab.Title</c>.</summary>
     /// <param name="path">The path.</param>

@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Layout;
@@ -55,9 +56,9 @@ public static class InfoBarPainter
         var window = look.Palette.Window;
         return tone switch
         {
-            1 => window.PositiveForeground,
-            1 + 1 => window.NeutralForeground,
-            1 + 1 + 1 => window.NegativeForeground,
+            (int)InfoKind.Success => window.PositiveForeground,
+            (int)InfoKind.Warning => window.NeutralForeground,
+            (int)InfoKind.Error => window.NegativeForeground,
             _ => look.Palette.Accent,
         };
     }

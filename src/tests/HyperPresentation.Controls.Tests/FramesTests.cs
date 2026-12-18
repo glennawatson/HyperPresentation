@@ -49,7 +49,7 @@ public sealed class FramesTests
             Frames.Labelled(pass, look, box, "W", new(fill, fill, 1, 0xFFFFFFFF));
         }
 
-        var pixels = frame.Backend.FramePixels.ToArray();
+        byte[] pixels = [.. frame.Backend.FramePixels];
 
         await Assert.That(frame.Pixel(Side >> 2, Side >> 2)).IsEqualTo(fill);
         await Assert.That(pixels.Distinct().Count()).IsGreaterThan(1 + 1);

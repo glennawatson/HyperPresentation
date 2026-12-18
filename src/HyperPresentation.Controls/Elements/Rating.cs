@@ -2,8 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -12,11 +12,11 @@ namespace HyperPresentation.Controls.Elements;
 /// A score out of a few stars, such as a review. A click or the arrow keys choose the stars; choosing the current score again
 /// clears it, so a score can go back to none.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Rating {Name}: {Value} of {Maximum}")]
-public sealed partial class Rating
+public sealed partial class Rating : IGenerated
 {
     /// <summary>The most stars a rating shows.</summary>
+    /// <remarks>Internal: a public constant is copied into callers.</remarks>
     internal const int MostStars = 10;
 
     /// <summary>The stars a rating shows unless told otherwise.</summary>
@@ -29,6 +29,7 @@ public sealed partial class Rating
     private int _value;
 
     /// <summary>Gets or sets the number of stars, from 1 to 10.</summary>
+    [Range(1, MostStars)]
     public int Maximum
     {
         get;
@@ -42,7 +43,7 @@ public sealed partial class Rating
     } = DefaultStars;
 
     /// <summary>Gets or sets the score, kept from 0 to <see cref="Maximum"/>. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(ValueChanged))]
+    [Range(0, int.MaxValue)]
     public int Value
     {
         get => _value;
@@ -50,7 +51,7 @@ public sealed partial class Rating
     }
 
     /// <summary>Gets or sets what is rated, for screen readers, such as "Your rating".</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Text
     {
         get;
@@ -67,8 +68,9 @@ public sealed partial class Rating
     /// <summary>Gets the scores the user chooses.</summary>
     public IObservable<int> ValueChanged => _valueChanged;
 
-    /// <summary>Gets the star under the pointer, from 1, or 0 for none.</summary>
-    public int HoverStar { get; internal set; }
+    /// <summary>Gets or sets the star under the pointer, from 1, or 0 for none.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public int HoverStar { get; set; }
 
     /// <summary>Chooses a score as the user would, and signals. Choosing the current score clears it.</summary>
     /// <param name="stars">The score, from 0 to <see cref="Maximum"/>.</param>

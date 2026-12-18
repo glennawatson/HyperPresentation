@@ -49,7 +49,8 @@ public sealed class SheetToneFuzzTests
                 var expected = (byte[])row.Clone();
                 tone.Apply(expected, false, false);
                 _ = Interlocked.Increment(ref checkedRows);
-                return Matches(tone, row, expected, true, true) && Matches(tone, row, expected, true, false) && Matches(tone, row, expected, false, true);
+                return tone.Paper == (uint)paper && tone.Ink == (uint)ink
+                    && Matches(tone, row, expected, true, true) && Matches(tone, row, expected, true, false) && Matches(tone, row, expected, false, true);
             },
             iter: FuzzCounts.Iterations);
 

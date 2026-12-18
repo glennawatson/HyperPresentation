@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.Concurrent;
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -101,7 +102,7 @@ public sealed class RenderScheduler : IDisposable
     /// <summary>Initializes a new instance of the <see cref="RenderScheduler"/> class that renders on several threads at once.</summary>
     /// <param name="surfaceFactory">Creates output surfaces on the render threads.</param>
     /// <param name="workers">The number of render threads. Tiles of one document render side by side, which the document types allow.</param>
-    public RenderScheduler(IRenderSurfaceFactory surfaceFactory, int workers)
+    public RenderScheduler(IRenderSurfaceFactory surfaceFactory, [Range(1, int.MaxValue)] int workers)
     {
         ArgumentNullException.ThrowIfNull(surfaceFactory);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(workers);
@@ -536,13 +537,13 @@ public sealed class RenderScheduler : IDisposable
     }
 
     /// <summary>
-    /// Wakes the render thread for queued requests. The thread releases the semaphore when it stops, so a request that
-    /// raced with <see cref="Dispose"/> finds it gone and is dropped, as a request after the dispose would be.
+    /// Wakes the render thread for queued requests. A request after <see cref="Dispose"/> is dropped by the flag; one that races
+    /// with it finds the semaphore gone, which the last render thread disposes, and is dropped the same way.
     /// </summary>
     /// <param name="count">The number of queue entries added.</param>
     /// <returns><see langword="true"/> when the render thread was woken.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private bool WakeRenderThread(int count) => TryRelease(_signal, count);
+    private bool WakeRenderThread(int count) => Volatile.Read(ref _disposed) == 0 && TryRelease(_signal, count);
 
     /// <summary>Uses the tab token when present and the scheduler token otherwise.</summary>
     /// <param name="request">The render request.</param>
@@ -825,6 +826,7 @@ public sealed class RenderScheduler : IDisposable
         }
         catch (ObjectDisposedException)
         {
+            // A source already disposed was dropped from the queue; this is one disposed by another thread in the middle of the render.
             surface?.Dispose();
             return false;
         }

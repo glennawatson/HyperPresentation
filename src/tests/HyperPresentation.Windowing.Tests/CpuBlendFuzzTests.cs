@@ -100,8 +100,8 @@ public sealed class CpuBlendFuzzTests
             {
                 var (destination, upperLength, lowerLength) = lengths;
                 _ = Interlocked.Increment(ref checkedRows);
-                var upper = Enumerable.Repeat(Guard, BufferBytes).ToArray();
-                var lower = Enumerable.Repeat(OtherGuard, BufferBytes).ToArray();
+                byte[] upper = [.. Enumerable.Repeat(Guard, BufferBytes)];
+                byte[] lower = [.. Enumerable.Repeat(OtherGuard, BufferBytes)];
                 var actual = new byte[destination];
                 try
                 {

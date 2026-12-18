@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -13,9 +12,8 @@ namespace HyperPresentation.Controls.Elements;
 /// A short word in a rounded box, such as a label on a file or a filter. A checkable tag turns on and off like a check box, and a
 /// removable one shows a cross that removes it; Delete or Backspace removes it from the keyboard.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Tag {Name}: {Text} {IsChecked}")]
-public sealed partial class Tag
+public sealed partial class Tag : IGenerated
 {
     /// <summary>Signals each change the user makes.</summary>
     private readonly Signal<bool> _checkedChanged = new();
@@ -24,7 +22,7 @@ public sealed partial class Tag
     private readonly Signal<RxVoid> _removed = new();
 
     /// <summary>Gets or sets the word.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Text
     {
         get;
@@ -39,7 +37,6 @@ public sealed partial class Tag
     }
 
     /// <summary>Gets or sets a value indicating whether a checkable tag is on. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(CheckedChanged))]
     public bool IsChecked
     {
         get;
@@ -54,13 +51,14 @@ public sealed partial class Tag
     }
 
     /// <summary>Gets the changes the user makes to a checkable tag, with the new value.</summary>
-    public IObservable<bool> CheckedChanged => _checkedChanged;
+    public IObservable<bool> IsCheckedChanged => _checkedChanged;
 
     /// <summary>Gets a signal each time the user removes the tag. The app takes it away; the tag stays until then.</summary>
     public IObservable<RxVoid> Removed => _removed;
 
-    /// <summary>Gets a value indicating whether the pointer is over the cross.</summary>
-    public bool HoverRemove { get; internal set; }
+    /// <summary>Gets or sets a value indicating whether the pointer is over the cross.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public bool HoverRemove { get; set; }
 
     /// <summary>Turns a checkable tag over, as the user would, and signals the change.</summary>
     public void Toggle()

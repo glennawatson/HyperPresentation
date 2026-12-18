@@ -17,5 +17,5 @@ public interface ITextRows : IElement
     int SelectedIndex { get; set; }
 
     /// <summary>Gets the choices the user makes, with the chosen row.</summary>
-    IObservable<int> SelectionChanged { get; }
+    IObservable<int> SelectedIndexChanged { get; }
 }

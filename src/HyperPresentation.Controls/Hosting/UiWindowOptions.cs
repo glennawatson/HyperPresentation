@@ -3,6 +3,8 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.KeyBindings;
 using HyperPresentation.Controls.Theming;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -33,6 +35,18 @@ public sealed record UiWindowOptions(string Title, int Width, int Height)
 
     /// <summary>Gets how long the pointer rests on a control before its tool tip shows, in milliseconds.</summary>
     public int ToolTipDelay { get; init; } = 700;
+
+    /// <summary>
+    /// Gets what the system gives video and sound players, such as hardware video decoders and sound output; <see langword="null"/>
+    /// for the managed decoders of HyperCodecs and no sound. The app launchers fill this in for the platform.
+    /// </summary>
+    public IMediaPlatform? Media { get; init; }
+
+    /// <summary>
+    /// Gets the table of keys the window follows, or <see langword="null"/> to give the window its own table with the controls' usual keys.
+    /// Give every window the same registry so a change of keys reaches them all.
+    /// </summary>
+    public KeyBindingRegistry? KeyBindings { get; init; }
 
     /// <summary>Gets the logger the window and its controls report failures to; nothing is written unless the app gives one.</summary>
     public ILogger Logger { get; init; } = NullLogger.Instance;

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\HyperPresentation.Icons.Shared\EndPointGenerator.props" />
+
+  <PropertyGroup>
+    <RootNamespace>HyperPresentation.Icons.Baking.Generator</RootNamespace>
+    <Description>Registers the icons of a library several end points share, with every format the build baked.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HyperPresentation.Icons.Tests" />
+  </ItemGroup>
+</Project>

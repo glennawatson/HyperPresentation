@@ -110,7 +110,7 @@ public sealed class LazySequenceFuzzTests
     /// <returns>What the watcher saw, or a mark that the sequence was read ahead.</returns>
     private static string Observe(SequenceRun run)
     {
-        var signals = run.Scripts.Select(static _ => new Signal<int>()).ToArray();
+        Signal<int>[] signals = [.. run.Scripts.Select(static _ => new Signal<int>())];
         var read = new List<int>();
         var seen = new List<string>();
         var watch = LazySequence.Concat(Walk(signals, run.FailAt, read)).SubscribeSafe(

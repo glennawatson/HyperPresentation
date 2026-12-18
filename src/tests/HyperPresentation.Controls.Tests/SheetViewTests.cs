@@ -6,6 +6,7 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Rendering.Cpu;
+using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives;
 using static HyperPresentation.Controls.Tests.HostInput;
@@ -334,9 +335,9 @@ public sealed class SheetViewTests
         var stale = view.Layout.IsStale;
         view.Zoom = double.NaN;
         var nan = view.Zoom;
-        view.Zoom = Far;
+        view.Zoom = AtRunTime.Value(Far);
         var most = view.Zoom;
-        view.Zoom = 0;
+        view.Zoom = AtRunTime.Value(0);
         var least = view.Zoom;
         view.Label = null!;
         view.Fit = SheetFit.Page;
@@ -361,7 +362,7 @@ public sealed class SheetViewTests
         var pendingAfterSame = view.PendingSheet;
         view.CurrentSheet = Tenth;
         var pending = view.PendingSheet;
-        view.CurrentSheet = -1;
+        view.CurrentSheet = AtRunTime.Value(-1);
 
         await Assert.That(pendingAfterSame).IsEqualTo(-1);
         await Assert.That(pending).IsEqualTo(Tenth);

@@ -24,14 +24,14 @@ public sealed class SpecEqualityFuzzTests
     /// <summary>Gets an element spec.</summary>
     private static Gen<ElementSpec> Elements { get; } = Gen.Select(
         Gen.Select(Text, Gen.Int[-1, MaxPlace], Gen.Int[-1, MaxPlace], Text),
-        Gen.Select(Text, Text, Gen.Bool, Texts),
-        static (first, second) => new ElementSpec(first.Item1, first.Item2, first.Item3, first.Item4, second.Item1, second.Item2, second.Item3, second.Item4));
+        Gen.Select(Text, Text, Gen.Bool, Texts, Texts),
+        static (first, second) => new ElementSpec(first.Item1, first.Item2, first.Item3, first.Item4, second.Item1, second.Item2, second.Item3, second.Item4, second.Item5));
 
     /// <summary>Gets a view spec.</summary>
     private static Gen<ViewSpec> Views { get; } = Gen.Select(
         Gen.Select(Text, Text, Text, Text),
-        Gen.Select(Text, Text, Elements.Array[0, MaxItems], Texts),
-        static (first, second) => new ViewSpec(first.Item1, first.Item2, first.Item3, first.Item4, second.Item1, second.Item2, second.Item3, second.Item4));
+        Gen.Select(Text, Text, Elements.Array[0, MaxItems], Texts, Texts, Texts),
+        static (first, second) => new ViewSpec(first.Item1, first.Item2, first.Item3, first.Item4, second.Item1, second.Item2, second.Item3, second.Item4, second.Item5, second.Item6));
 
     /// <summary>Verifies element specs are equal exactly when every part is, and equal ones hash alike.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -47,9 +47,10 @@ public sealed class SpecEqualityFuzzTests
             .Compared(static (spec, value) => spec with { Field = value }, Text)
             .Compared(static (spec, value) => spec with { Property = value }, Text)
             .Compared(static (spec, value) => spec with { Kept = value }, Gen.Bool)
-            .Compared(static (spec, value) => spec with { Initializers = [value] }, Text));
+            .Compared(static (spec, value) => spec with { Initializers = [value] }, Text)
+            .Compared(static (spec, value) => spec with { Assignments = [value] }, Text));
 
-        await Assert.That(new ElementSpec("a", 0, 0, "b", "c", "d", true, []).Equals((ElementSpec?)null)).IsFalse();
+        await Assert.That(new ElementSpec("a", 0, 0, "b", "c", "d", true, [], []).Equals((ElementSpec?)null)).IsFalse();
     }
 
     /// <summary>Verifies view specs are equal exactly when every part is, and equal ones hash alike.</summary>
@@ -66,8 +67,10 @@ public sealed class SpecEqualityFuzzTests
             .Compared(static (spec, value) => spec with { BuiltHook = value }, Text)
             .Compared(static (spec, value) => spec with { BoundHook = value }, Text)
             .Compared(static (spec, value) => spec with { Elements = [value] }, Elements)
-            .Compared(static (spec, value) => spec with { Bindings = [value] }, Text));
+            .Compared(static (spec, value) => spec with { Icons = [value] }, Text)
+            .Compared(static (spec, value) => spec with { Bindings = [value] }, Text)
+            .Compared(static (spec, value) => spec with { Setup = [value] }, Text));
 
-        await Assert.That(new ViewSpec("a", "b", "c", "d", "e", "f", [], []).Equals((ViewSpec?)null)).IsFalse();
+        await Assert.That(new ViewSpec("a", "b", "c", "d", "e", "f", [], [], [], []).Equals((ViewSpec?)null)).IsFalse();
     }
 }

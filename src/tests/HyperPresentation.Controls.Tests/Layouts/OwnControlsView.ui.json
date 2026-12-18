@@ -1,0 +1,29 @@
+{
+  "class": "HyperPresentation.Controls.Tests.Layouts.OwnControlsView",
+  "viewModel": "HyperPresentation.Controls.Tests.Layouts.OwnControlsModel",
+  "root": {
+    "type": "HyperPresentation.SampleControls.Card",
+    "name": "card",
+    "heading": { "bind": "Heading" },
+    "padding": 8,
+    "spacing": 4,
+    "children": [
+      {
+        "type": "HyperPresentation.SampleControls.LevelPicker",
+        "name": "volume",
+        "caption": "Volume",
+        "step": 2,
+        "level": { "bind": "Level", "mode": "twoWay" }
+      },
+      {
+        "type": "HyperPresentation.SampleControls.LevelPicker",
+        "name": "balance",
+        "caption": "Balance",
+        "level": 3,
+        "toolTip": "Left to right",
+        "levelChanged": "Picked"
+      },
+      { "type": "Button", "name": "done", "text": "Done" }
+    ]
+  }
+}

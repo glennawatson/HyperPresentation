@@ -51,7 +51,7 @@ public static class ElementBreadcrumbs
     /// <returns><see langword="true"/> when the key was used.</returns>
     public static bool Key(Breadcrumb crumbs, Key key)
     {
-        var last = crumbs.Items.Count - (1 + 1);
+        var last = crumbs.Items.Count - Breadcrumb.LastLinkBack;
         if (last < 0)
         {
             return false;

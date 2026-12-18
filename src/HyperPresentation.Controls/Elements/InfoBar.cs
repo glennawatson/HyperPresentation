@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -13,9 +12,8 @@ namespace HyperPresentation.Controls.Elements;
 /// A notice across a window or form, such as "The file was saved" or "No connection", tinted by its kind with a stripe along
 /// its start, so its tone does not rest on colour alone, and with a close button when the user may dismiss it.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("InfoBar {Name}: {Kind} {Title}")]
-public sealed partial class InfoBar
+public sealed partial class InfoBar : IGenerated
 {
     /// <summary>Signals that the user closed the notice.</summary>
     private readonly Signal<RxVoid> _closed = new();
@@ -28,7 +26,7 @@ public sealed partial class InfoBar
     }
 
     /// <summary>Gets or sets the heading, in strong text; empty for none.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Title
     {
         get;
@@ -36,7 +34,7 @@ public sealed partial class InfoBar
     } = string.Empty;
 
     /// <summary>Gets or sets the message.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Message
     {
         get;

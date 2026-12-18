@@ -12,6 +12,7 @@ namespace HyperPresentation.Rendering.Direct3D12.Interop;
 /// <param name="BaseRegister">The first shader register.</param>
 /// <param name="Space">The register space.</param>
 /// <param name="Offset">The offset in the table, or the value that appends.</param>
+/// <remarks>Internal: it mirrors a native operating system structure, so its layout is fixed by the platform.</remarks>
 [StructLayout(LayoutKind.Sequential)]
 internal readonly record struct DescriptorRange(
     uint RangeType,

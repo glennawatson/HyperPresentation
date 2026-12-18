@@ -5,6 +5,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
@@ -31,16 +32,18 @@ internal static class LayoutReader
     private const string SchemaKey = "$schema";
 
     /// <summary>The members read before the root, each as it comes.</summary>
-    private static readonly string[] HeadKeys = [ClassKey, ViewModelKey, TranslateReader.TranslateKey];
+    private static readonly string[] HeadKeys = [ClassKey, ViewModelKey, TranslateReader.TranslateKey, ControlReader.ControlKey];
 
     /// <summary>Reads a layout for the generator, which reports nothing, with the project's translation.</summary>
     /// <param name="file">The layout file.</param>
     /// <param name="symbols">The known types, or <see langword="null"/> when the controls library is not referenced.</param>
     /// <param name="catalog">The views of every layout in the compilation.</param>
     /// <param name="translate">The project's translation, or empty for none.</param>
+    /// <param name="token">Cancels the read.</param>
     /// <returns>The view, or <see langword="null"/> when the layout has an error.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static ViewSpec? Read(LayoutFile file, KnownSymbols? symbols, LayoutView[] catalog, string translate) => Read(file, symbols, catalog, translate, null);
+    internal static ViewSpec? Read(LayoutFile file, KnownSymbols? symbols, LayoutView[] catalog, string translate, CancellationToken token) =>
+        Read(file, symbols, catalog, translate, null, token);
 
     /// <summary>Reads a layout among the other layouts of its compilation.</summary>
     /// <param name="file">The layout file.</param>
@@ -48,8 +51,15 @@ internal static class LayoutReader
     /// <param name="catalog">The views of every layout in the compilation.</param>
     /// <param name="translate">The project's translation, or empty for none.</param>
     /// <param name="report">Takes each problem, or <see langword="null"/> to report nothing.</param>
+    /// <param name="token">Cancels the read.</param>
     /// <returns>The view, or <see langword="null"/> when the layout has an error.</returns>
-    internal static ViewSpec? Read(LayoutFile file, KnownSymbols? symbols, LayoutView[] catalog, string translate, Action<Diagnostic>? report)
+    internal static ViewSpec? Read(
+        LayoutFile file,
+        KnownSymbols? symbols,
+        LayoutView[] catalog,
+        string translate,
+        Action<Diagnostic>? report,
+        CancellationToken token)
     {
         if (symbols is null)
         {
@@ -57,7 +67,7 @@ internal static class LayoutReader
             return null;
         }
 
-        var context = new LayoutContext(file, symbols, catalog, report);
+        var context = new LayoutContext(file, symbols, catalog, report, token);
         using var json = new LayoutStream(file.Text);
         using var head = new LayoutHead();
         try
@@ -137,6 +147,15 @@ internal static class LayoutReader
     private static void ReadMember(LayoutContext context, LayoutStream json, LayoutHead head, string translate)
     {
         var nameSpan = json.Span;
+        var written = json.Text();
+        if (!head.Written.Add(written))
+        {
+            context.Report(Diagnostics.WrittenTwice, nameSpan, written);
+            _ = json.Read();
+            json.Skip();
+            return;
+        }
+
         if (json.Is(RootKey))
         {
             _ = json.Read();
@@ -144,9 +163,15 @@ internal static class LayoutReader
             return;
         }
 
-        if (json.Is(InteractionReader.InteractionsKey) || json.Is(TitleReader.TitleKey))
+        if (json.Is(InteractionReader.InteractionsKey) || WindowReader.Of(json) is not null)
         {
             ReadViewModelMember(context, json, head);
+            return;
+        }
+
+        if (json.Is(IconReader.IconsKey))
+        {
+            ReadIcons(context, json, head, nameSpan);
             return;
         }
 
@@ -196,6 +221,12 @@ internal static class LayoutReader
                 break;
             }
 
+            case ControlReader.ControlKey:
+            {
+                UseControl(context, head, nameSpan);
+                break;
+            }
+
             default:
             {
                 head.Translated = true;
@@ -203,6 +234,35 @@ internal static class LayoutReader
                 break;
             }
         }
+    }
+
+    /// <summary>Makes the control a layout declares the thing its tree binds to.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="head">What has been found so far.</param>
+    /// <param name="nameSpan">The member name's place.</param>
+    private static void UseControl(LayoutContext context, LayoutHead head, TextSpan nameSpan)
+    {
+        if (head.Plan is not { } plan)
+        {
+            // A class that could not be read is reported already; one not read yet must come first.
+            if (!head.ClassSeen)
+            {
+                context.Report(Diagnostics.MemberOrder, nameSpan, ClassKey, ControlReader.ControlKey);
+            }
+
+            return;
+        }
+
+        // A class with no namespace is no control, which reading the declaration reports.
+        if (context.Symbols.Compilation.GetTypeByMetadataName($"{plan.Namespace}.{plan.ClassName}") is not { } type)
+        {
+            context.Failed = true;
+            return;
+        }
+
+        context.UseControl(type);
+        plan.ViewModel = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        plan.IsControl = true;
     }
 
     /// <summary>Gets the member already read that a member of the head must come before.</summary>
@@ -219,17 +279,18 @@ internal static class LayoutReader
         return head.RootSeen ? RootKey : string.Empty;
     }
 
-    /// <summary>Reads the window's interactions or title, which bind to the view model.</summary>
+    /// <summary>Reads the window's interactions, title or full screen state, which bind to the view model.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="json">The stream, on the member's name.</param>
     /// <param name="head">What has been found so far.</param>
     private static void ReadViewModelMember(LayoutContext context, LayoutStream json, LayoutHead head)
     {
         var nameSpan = json.Span;
-        var interactions = json.Is(InteractionReader.InteractionsKey);
-        var name = interactions ? InteractionReader.InteractionsKey : TitleReader.TitleKey;
+        var window = WindowReader.Of(json);
+        var name = json.Text();
         _ = json.Read();
-        if (!context.HasViewModel && head.ViewModelUser.Length == 0)
+        var plain = window is { } known && known.Waiting.Length > 0 && json.Token != JsonTokenType.StartObject;
+        if (!context.HasViewModel && head.ViewModelUser.Length == 0 && !plain)
         {
             head.ViewModelUser = name;
         }
@@ -246,14 +307,37 @@ internal static class LayoutReader
             return;
         }
 
-        if (interactions)
+        if (window is { } member)
         {
-            InteractionReader.Read(context, plan, json);
+            WindowReader.Read(context, plan, json, member);
         }
         else
         {
-            TitleReader.Read(context, plan, json);
+            InteractionReader.Read(context, plan, json);
         }
+    }
+
+    /// <summary>Reads the icons the layout declares, which need the class's name once it is known.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="json">The stream, on the member's name.</param>
+    /// <param name="head">What has been found so far.</param>
+    /// <param name="nameSpan">The member name's place.</param>
+    private static void ReadIcons(LayoutContext context, LayoutStream json, LayoutHead head, TextSpan nameSpan)
+    {
+        _ = json.Read();
+        if (head.Plan is not { } plan)
+        {
+            // A class that could not be read is reported already; one not read yet must come first.
+            if (!head.ClassSeen)
+            {
+                context.Report(Diagnostics.MemberOrder, nameSpan, ClassKey, IconReader.IconsKey);
+            }
+
+            json.Skip();
+            return;
+        }
+
+        IconReader.ReadSet(context, plan, json);
     }
 
     /// <summary>Reads the root element, as it streams, once the class is known.</summary>
@@ -263,14 +347,13 @@ internal static class LayoutReader
     /// <param name="translate">The project's translation, or empty for none.</param>
     private static void ReadRoot(LayoutContext context, LayoutStream json, LayoutHead head, string translate)
     {
-        var first = !head.RootSeen;
         head.RootSeen = true;
         if (!context.HasViewModel && head.ViewModelUser.Length == 0)
         {
             head.ViewModelUser = RootKey;
         }
 
-        if (head.Plan is not { } plan || !first)
+        if (head.Plan is not { } plan)
         {
             json.Skip();
             return;
@@ -302,7 +385,6 @@ internal static class LayoutReader
             return;
         }
 
-        head.Plan?.Dispose();
         head.Plan = new(Path.GetFileName(context.Path), ns, className);
         if (context.HasViewModel)
         {

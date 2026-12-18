@@ -4,12 +4,15 @@
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
+using System.Runtime.Versioning;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The <c>IRawElementProviderFragment</c> interface, which puts an element in the tree.</summary>
+/// <remarks>Internal: it mirrors a Windows COM interface that only the UI Automation provider uses, so exposing it would fix the interop layout.</remarks>
 [GeneratedComInterface]
 [Guid("f7063da8-8359-439c-9297-bbc5299a7d87")]
+[SupportedOSPlatform("windows")]
 internal partial interface IRawElementProviderFragment
 {
     /// <summary>Moves through the tree.</summary>

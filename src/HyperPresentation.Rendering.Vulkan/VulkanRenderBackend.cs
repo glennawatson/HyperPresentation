@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Rendering;
@@ -20,9 +19,6 @@ public sealed class VulkanRenderBackend : IRenderBackend
 {
     /// <summary>The bytes per pixel.</summary>
     private const int BytesPerPixel = 4;
-
-    /// <summary>The GPU objects of tiles that were disposed and wait for the next frame to free them.</summary>
-    private readonly ConcurrentQueue<VulkanRetired> _retired = new();
 
     /// <summary>The tiles uploaded in the current frame, reused each frame.</summary>
     private readonly List<VulkanTileSurface> _uploads = [];
@@ -61,7 +57,7 @@ public sealed class VulkanRenderBackend : IRenderBackend
         ArgumentNullException.ThrowIfNull(context);
         _context = context;
         _frame = new(context);
-        Surfaces = new VulkanSurfaceFactory(_retired);
+        Surfaces = new VulkanSurfaceFactory(_frame.Retired);
     }
 
     /// <inheritdoc/>
@@ -71,7 +67,7 @@ public sealed class VulkanRenderBackend : IRenderBackend
     public IRenderSurfaceFactory Surfaces { get; }
 
     /// <inheritdoc/>
-    public bool IsAlive => Volatile.Read(ref _disposed) == 0;
+    public bool IsAlive => Volatile.Read(ref _disposed) == 0 && !_context.IsLost;
 
     /// <summary>Gets the current frame size in pixels.</summary>
     public SurfaceSize Size { get; private set; }
@@ -88,7 +84,7 @@ public sealed class VulkanRenderBackend : IRenderBackend
     /// <inheritdoc/>
     public void Resize(in SurfaceSize size)
     {
-        ObjectDisposedException.ThrowIf(!IsAlive, this);
+        ThrowIfDisposed();
         if (size == Size)
         {
             return;
@@ -102,8 +98,9 @@ public sealed class VulkanRenderBackend : IRenderBackend
     /// <inheritdoc/>
     public IFramePass BeginFrame()
     {
-        ObjectDisposedException.ThrowIf(!IsAlive, this);
-        _frame.ReleaseRetired(_retired);
+        // A lost device still hands out a pass, whose frames are dropped, so the render loop does not have to handle the loss.
+        ThrowIfDisposed();
+        _frame.ReleaseRetired(_frame.Retired);
         _ops.Clear();
         return _pass ??= new(this);
     }
@@ -114,7 +111,7 @@ public sealed class VulkanRenderBackend : IRenderBackend
     /// <returns><see langword="true"/> when the GPU can present to the window. When it cannot, the platform layer should use another backend.</returns>
     public bool TryPresentToXlibWindow(nint display, nuint window)
     {
-        ObjectDisposedException.ThrowIf(!IsAlive, this);
+        ThrowIfDisposed();
         return Adopt(VulkanSwapchain.TryCreateForXlib(_context, display, window));
     }
 
@@ -124,7 +121,7 @@ public sealed class VulkanRenderBackend : IRenderBackend
     /// <returns><see langword="true"/> when the GPU can present to the window. When it cannot, the platform layer should use another backend.</returns>
     public bool TryPresentToWin32Window(nint instance, nint window)
     {
-        ObjectDisposedException.ThrowIf(!IsAlive, this);
+        ThrowIfDisposed();
         return Adopt(VulkanSwapchain.TryCreateForWin32(_context, instance, window));
     }
 
@@ -134,7 +131,7 @@ public sealed class VulkanRenderBackend : IRenderBackend
     public bool TryPresentToDmabufWindow(IDmabufWindow window)
     {
         ArgumentNullException.ThrowIfNull(window);
-        ObjectDisposedException.ThrowIf(!IsAlive, this);
+        ThrowIfDisposed();
         return Adopt(VulkanDmabufChain.TryCreate(_context, window, _context.CanExportDmabuf));
     }
 
@@ -142,7 +139,7 @@ public sealed class VulkanRenderBackend : IRenderBackend
     /// <param name="destination">Receives the pixels. It must hold at least width * height * 4 bytes.</param>
     public void ReadPixels(Span<byte> destination)
     {
-        ObjectDisposedException.ThrowIf(!IsAlive, this);
+        ThrowIfDisposed();
         var length = Size.Width * Size.Height * BytesPerPixel;
         ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, length);
 
@@ -154,12 +151,19 @@ public sealed class VulkanRenderBackend : IRenderBackend
             _readback = new(_context, length, VkEnums.BufferUsageTransferDestination);
         }
 
-        _frame.Commands.Begin();
+        // A lost device gives no pixels, and the owner learns of it through IsAlive.
+        if (!_frame.Commands.Begin())
+        {
+            return;
+        }
+
         VulkanCommands.Barrier(_frame.Commands.Buffer, target.Image.Handle, ReadTransitions.ToRead);
         VulkanCommands.CopyImageToBuffer(_frame.Commands.Buffer, target.Image.Handle, _readback.Handle, target.Width, target.Height);
         VulkanCommands.Barrier(_frame.Commands.Buffer, target.Image.Handle, ReadTransitions.ToDraw);
-        _frame.Commands.SubmitAndWait();
-        _readback.Memory[..length].CopyTo(destination);
+        if (_frame.Commands.SubmitAndWait())
+        {
+            _readback.Memory[..length].CopyTo(destination);
+        }
     }
 
     /// <inheritdoc/>
@@ -171,7 +175,7 @@ public sealed class VulkanRenderBackend : IRenderBackend
         }
 
         _ = NativeMethods.DeviceWaitIdle(_context.Device);
-        _frame.ReleaseRetired(_retired);
+        _frame.ReleaseRetired(_frame.Retired);
         _readback?.Dispose();
         _window?.Dispose();
         _frame.Dispose();
@@ -221,7 +225,15 @@ public sealed class VulkanRenderBackend : IRenderBackend
 
         // A frame that fails part way leaves the target holding no frame that can be shown again.
         _drawnTarget = null;
-        if (VulkanFrameRecorder.Render(_frame, _ops, previous, _uploads, _window))
+        var kept = VulkanFrameRecorder.Render(_frame, _ops, previous, _uploads, _window);
+
+        // The device went away during the frame, so nothing was drawn and there is no frame to keep.
+        if (!IsAlive)
+        {
+            return;
+        }
+
+        if (kept)
         {
             KeptFrames++;
         }
@@ -231,6 +243,11 @@ public sealed class VulkanRenderBackend : IRenderBackend
         _ops = _drawn;
         _drawn = recorded;
     }
+
+    /// <summary>Throws when the backend is disposed. A lost device does not count: it is only reported through <see cref="IsAlive"/>.</summary>
+    /// <exception cref="ObjectDisposedException">The backend is disposed.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
 
     /// <summary>Shows every frame from now on through a new swapchain, replacing any earlier output.</summary>
     /// <param name="swapchain">The swapchain, or <see langword="null"/> when the GPU could not present to the window.</param>

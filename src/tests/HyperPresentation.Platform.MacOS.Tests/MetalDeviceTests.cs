@@ -3,7 +3,8 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Rendering.Metal;
-using Metal;
+using HyperPresentation.Rendering.Metal.Interop;
+using HyperPresentation.Rendering.Metal.ObjectiveC;
 
 namespace HyperPresentation.Platform.MacOS.Tests;
 
@@ -20,7 +21,7 @@ public sealed class MetalDeviceTests
     {
         using (Assert.Multiple())
         {
-            await Assert.That(static () => MetalDevice.Create(null, null)).Throws<InvalidOperationException>();
+            await Assert.That(static () => MetalDevice.Create(ObjectiveCObject.None, null)).Throws<InvalidOperationException>();
             await Assert.That(static () => MetalDevice.Made(null)).Throws<InvalidOperationException>();
             await Assert.That(static () => MetalDevice.MadeLayer(null)).Throws<InvalidOperationException>();
         }
@@ -31,7 +32,8 @@ public sealed class MetalDeviceTests
     [Test]
     public async Task ShadersAreCompiledOrRefused()
     {
-        if (MTLDevice.SystemDefault is not { } device)
+        var holds = new ObjectiveCRuntimeHolds();
+        if (MetalObjects.CreateSystemDefaultDevice(holds) is not { } device)
         {
             Skip.Test(NoGpu);
             return;
@@ -39,9 +41,9 @@ public sealed class MetalDeviceTests
 
         using (device)
         {
-            using var pipeline = MetalDevice.CreatePipeline(device, MetalShaderSource.Text);
+            using var pipeline = MetalDevice.CreatePipeline(holds, device.Object, MetalShaderSource.Text);
 
-            await Assert.That(() => MetalDevice.CreatePipeline(device, "this is not Metal")).Throws<InvalidOperationException>();
+            await Assert.That(() => MetalDevice.CreatePipeline(holds, device.Object, "this is not Metal")).Throws<InvalidOperationException>();
             await Assert.That(MetalDevice.Made(pipeline)).IsSameReferenceAs(pipeline);
         }
     }
@@ -54,7 +56,7 @@ public sealed class MetalDeviceTests
         MetalDevice device;
         try
         {
-            device = MetalDevice.Create(null);
+            device = MetalDevice.Create(ObjectiveCObject.None);
         }
         catch (InvalidOperationException)
         {

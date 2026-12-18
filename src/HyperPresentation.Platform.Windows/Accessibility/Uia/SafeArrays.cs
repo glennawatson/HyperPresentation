@@ -3,11 +3,14 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>Makes the <c>SAFEARRAY</c>s UI Automation takes from providers. The receiver owns and frees an array it is given.</summary>
-internal static unsafe class SafeArrays
+/// <remarks>Internal: it returns raw native array pointers that only the internal COM providers hand to UI Automation.</remarks>
+[SupportedOSPlatform("windows")]
+internal static class SafeArrays
 {
     /// <summary>The element type of a 32 bit integer.</summary>
     private const ushort Int32Type = 3;
@@ -24,7 +27,11 @@ internal static unsafe class SafeArrays
     internal static nint FromInt32(ReadOnlySpan<int> values)
     {
         var array = NativeMethods.SafeArrayCreateVector(Int32Type, 0, (uint)values.Length);
-        Copy(array, values);
+        for (var index = 0; index < values.Length; index++)
+        {
+            Marshal.ThrowExceptionForHR(NativeMethods.SafeArrayPutElement(array, in index, in values[index]));
+        }
+
         return array;
     }
 
@@ -34,7 +41,11 @@ internal static unsafe class SafeArrays
     internal static nint FromDouble(ReadOnlySpan<double> values)
     {
         var array = NativeMethods.SafeArrayCreateVector(DoubleType, 0, (uint)values.Length);
-        Copy(array, values);
+        for (var index = 0; index < values.Length; index++)
+        {
+            Marshal.ThrowExceptionForHR(NativeMethods.SafeArrayPutElement(array, in index, in values[index]));
+        }
+
         return array;
     }
 
@@ -46,33 +57,9 @@ internal static unsafe class SafeArrays
         var array = NativeMethods.SafeArrayCreateVector(UnknownType, 0, (uint)objects.Length);
         for (var index = 0; index < objects.Length; index++)
         {
-            Marshal.ThrowExceptionForHR(NativeMethods.SafeArrayPutElement(array, &index, (void*)objects[index]));
+            Marshal.ThrowExceptionForHR(NativeMethods.SafeArrayPutUnknown(array, in index, objects[index]));
         }
 
         return array;
-    }
-
-    /// <summary>Copies values into an array's storage.</summary>
-    /// <typeparam name="T">The value type.</typeparam>
-    /// <param name="array">The array.</param>
-    /// <param name="values">The values.</param>
-    private static void Copy<T>(nint array, ReadOnlySpan<T> values)
-        where T : unmanaged
-    {
-        if (values.IsEmpty)
-        {
-            return;
-        }
-
-        Marshal.ThrowExceptionForHR(NativeMethods.SafeArrayAccessData(array, out var data));
-        try
-        {
-            Span<T> target = new(data, values.Length);
-            values.CopyTo(target);
-        }
-        finally
-        {
-            _ = NativeMethods.SafeArrayUnaccessData(array);
-        }
     }
 }

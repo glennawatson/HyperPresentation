@@ -10,10 +10,10 @@ namespace HyperPresentation.Controls.Theming;
 public static class ColorMath
 {
     /// <summary>The alpha of an opaque colour.</summary>
-    internal const uint Opaque = 0xFF000000;
+    public static readonly uint Opaque = 0xFF000000;
 
     /// <summary>The colour channels of a colour.</summary>
-    internal const uint ColorMask = 0x00FFFFFF;
+    public static readonly uint ColorMask = 0x00FFFFFF;
 
     /// <summary>The bits a channel is shifted by for red.</summary>
     private const int RedShift = 16;

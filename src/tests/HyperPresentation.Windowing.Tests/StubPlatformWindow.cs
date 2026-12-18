@@ -32,6 +32,9 @@ internal sealed class StubPlatformWindow : IPlatformWindow
     public double Scale => UnitScale;
 
     /// <inheritdoc/>
+    public PlatformTraits Traits { get; } = new(InputConventions.Gnome, RenderBackendKind.Cpu);
+
+    /// <inheritdoc/>
     public IRenderBackend Backend => null!;
 
     /// <inheritdoc/>
@@ -39,6 +42,9 @@ internal sealed class StubPlatformWindow : IPlatformWindow
 
     /// <inheritdoc/>
     public IObservable<WindowEvent> Events { get; } = Signal.Never<WindowEvent>();
+
+    /// <summary>Gets the text cursor places given.</summary>
+    internal List<TextInputArea> Areas { get; } = [];
 
     /// <summary>Gets a value indicating whether the window was disposed.</summary>
     internal bool Disposed { get; private set; }
@@ -60,6 +66,9 @@ internal sealed class StubPlatformWindow : IPlatformWindow
 
     /// <inheritdoc/>
     public string? GetClipboardText() => null;
+
+    /// <inheritdoc/>
+    public void SetTextInputArea(in TextInputArea area) => Areas.Add(area);
 
     /// <inheritdoc/>
     public void RequestFrame() => _calls.Add(nameof(RequestFrame));

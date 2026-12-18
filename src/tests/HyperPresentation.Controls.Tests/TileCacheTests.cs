@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Sheets;
+using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -61,8 +62,8 @@ public sealed class TileCacheTests
     {
         using var cache = new TileCache(ThreeTiles);
 
-        await Assert.That(static () => new TileCache(0)).Throws<ArgumentOutOfRangeException>();
-        await Assert.That(() => cache.BudgetBytes = 0).Throws<ArgumentOutOfRangeException>();
+        await Assert.That(static () => new TileCache(AtRunTime.Value(0))).Throws<ArgumentOutOfRangeException>();
+        await Assert.That(() => cache.BudgetBytes = AtRunTime.Value(0)).Throws<ArgumentOutOfRangeException>();
         await Assert.That(cache.BudgetBytes).IsEqualTo(ThreeTiles);
     }
 

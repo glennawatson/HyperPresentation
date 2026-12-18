@@ -39,12 +39,24 @@ public static class ScrollPainter
     /// <param name="length">How much of the whole the view shows, as a share.</param>
     /// <param name="down">Whether the bar is vertical.</param>
     /// <returns>The thumb's box.</returns>
-    public static LayoutRect ThumbBounds(ControlLook look, in LayoutRect bounds, double start, double length, bool down)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static LayoutRect ThumbBounds(ControlLook look, in LayoutRect bounds, double start, double length, bool down) =>
+        ThumbBounds(look, bounds, start, length, down, 0);
+
+    /// <summary>Gets the thumb's box for an explicitly oriented bar whose thumb is at least a given length.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The bar.</param>
+    /// <param name="start">Where the view starts, as a share of the whole.</param>
+    /// <param name="length">How much of the whole the view shows, as a share.</param>
+    /// <param name="down">Whether the bar is vertical.</param>
+    /// <param name="least">The shortest the thumb gets, in device pixels, or 0 for the theme's handle size.</param>
+    /// <returns>The thumb's box.</returns>
+    public static LayoutRect ThumbBounds(ControlLook look, in LayoutRect bounds, double start, double length, bool down, double least)
     {
         ArgumentNullException.ThrowIfNull(look);
         var travel = down ? bounds.Height : bounds.Width;
         var shown = Math.Clamp(length, 0, 1);
-        var size = Math.Min(travel, Math.Max(look.Metrics.HandleSize, travel * shown));
+        var size = Math.Min(travel, Math.Max(least > 0 ? least : look.Metrics.HandleSize, travel * shown));
         var offset = (travel - size) * Math.Clamp(shown >= 1 ? 0 : start / (1 - shown), 0, 1);
         return down
             ? new(bounds.X, Math.Round(bounds.Y + offset), bounds.Width, Math.Round(size))
@@ -70,16 +82,28 @@ public static class ScrollPainter
     /// <param name="length">How much of the whole the view shows, as a share.</param>
     /// <param name="state">Whether the bar is hovered or pressed.</param>
     /// <param name="down">Whether the bar is vertical.</param>
-    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, double start, double length, ControlState state, bool down)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, double start, double length, ControlState state, bool down) =>
+        Draw(pass, look, bounds, new(start, length, down), state, default);
+
+    /// <summary>Draws a bar the way an element asks for.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The bar.</param>
+    /// <param name="span">The part of the whole the view shows, and which way the bar runs.</param>
+    /// <param name="state">Whether the bar is hovered or pressed.</param>
+    /// <param name="options">When the bar shows and the shortest its thumb gets.</param>
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, in ScrollSpan span, ControlState state, in ScrollBarOptions options)
     {
         ArgumentNullException.ThrowIfNull(look);
-        if (length >= 1)
+        if (!options.Shows(span.Length))
         {
             return;
         }
 
+        var down = span.IsVertical;
         var window = look.Palette.Window;
-        var thumb = ThumbBounds(look, bounds, start, length, down);
+        var thumb = ThumbBounds(look, bounds, span.Start, span.Length, down, options.ThumbSize);
         var thick = down ? bounds.Width : bounds.Height;
         var style = look.ScrollBars;
         var active = style.AlwaysShowTrack || Shades.Has(state, ControlState.Hovered) || Shades.Has(state, ControlState.Pressed);

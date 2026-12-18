@@ -61,6 +61,22 @@ public sealed class PainterEdgesTests
         await Assert.That(SegmentPainter.SegmentAt(bounds, Segments, Side + Side - 1)).IsEqualTo(Segments - 1);
     }
 
+    /// <summary>
+    /// Verifies that measuring and drawing segments with no look is refused with an argument error, as every other painter does;
+    /// the fuzz tests found it threw a null reference error.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Segments_WithoutALook_AreRefused()
+    {
+        using var frame = new CpuFrame(Segments, Segments);
+        using var pass = frame.Backend.BeginFrame();
+        string[] items = ["a", "b"];
+
+        await Assert.That(() => SegmentPainter.Measure(null!, items)).Throws<ArgumentNullException>();
+        await Assert.That(() => SegmentPainter.Draw(pass, null!, new(0, 0, Segments, Segments), items, 0, 0, ControlState.None)).Throws<ArgumentNullException>();
+    }
+
     /// <summary>Verifies that a slider no longer than its handle reads every point as its start, either way round.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

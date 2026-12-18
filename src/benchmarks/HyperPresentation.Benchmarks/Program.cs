@@ -30,16 +30,20 @@ public static class Program
     /// <summary>The argument that traces CPU samples from start-up, with the map that names source lines, instead of using BenchmarkDotNet's profiler.</summary>
     private const string CpuLinesArgument = "--cpu-lines";
 
+    /// <summary>The argument that runs with no trace, so the times are not slowed by sampling.</summary>
+    private const string NoTraceArgument = "--no-trace";
+
     /// <summary>
     /// Entry point; pass BenchmarkDotNet arguments such as <c>--filter *</c>. By default every benchmark process is
     /// traced from start-up for allocations, so the runtime samples every allocation with its stack; the trace is
     /// written next to the results as <c>alloc-{pid}.nettrace</c> and read by <c>src/tools/AllocationAudit.cs</c>.
     /// Passing <c>--profiler EP</c> instead traces CPU samples with BenchmarkDotNet's EventPipe profiler, read by
-    /// <c>src/tools/CpuAudit.cs</c>; allocations are not traced then, so they do not disturb the timing.
+    /// <c>src/tools/CpuAudit.cs</c>; allocations are not traced then, so they do not disturb the timing. Passing
+    /// <c>--no-trace</c> traces nothing, which is how times are measured.
     /// </summary>
-    /// <param name="args">The arguments; <c>--alloc</c> runs the allocation harness instead of BenchmarkDotNet.</param>
+    /// <param name="args">The BenchmarkDotNet arguments.</param>
     /// <returns>The exit code: 0 for success.</returns>
-    public static Task<int> Main(string[] args)
+    public static int Main(string[] args)
     {
         Environment.SetEnvironmentVariable("DISPLAY", null);
         Environment.SetEnvironmentVariable("WAYLAND_DISPLAY", null);
@@ -47,25 +51,19 @@ public static class Program
         Environment.SetEnvironmentVariable("DBUS_STARTER_ADDRESS", null);
         Environment.SetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS", "unix:path=/dev/null");
         Environment.SetEnvironmentVariable("XDG_RUNTIME_DIR", Path.Combine(Path.GetTempPath(), $"hyperpresentation-benchmark-{Environment.ProcessId}"));
-        return Array.IndexOf(args, "--alloc") >= 0 ? AllocationHarness.Harness.RunAsync(args, Console.Out) : Task.FromResult(RunBenchmarkDotNet(args));
-    }
-
-    /// <summary>Runs the benchmarks with BenchmarkDotNet.</summary>
-    /// <param name="args">The BenchmarkDotNet arguments.</param>
-    /// <returns>The exit code.</returns>
-    private static int RunBenchmarkDotNet(string[] args)
-    {
         var cpuLines = Array.IndexOf(args, CpuLinesArgument) >= 0;
-        var benchmarkArguments = cpuLines ? args.Where(static argument => argument != CpuLinesArgument).ToArray() : args;
-        _ = BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(benchmarkArguments, CreateConfig(benchmarkArguments, cpuLines));
+        var noTrace = Array.IndexOf(args, NoTraceArgument) >= 0;
+        var benchmarkArguments = args.Where(static argument => argument is not (CpuLinesArgument or NoTraceArgument)).ToArray();
+        _ = BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(benchmarkArguments, CreateConfig(benchmarkArguments, cpuLines, noTrace));
         return 0;
     }
 
     /// <summary>Applies allocation tracing, or CPU tracing with source lines, to the runtime jobs unless a CPU profiler was requested.</summary>
     /// <param name="args">The arguments.</param>
     /// <param name="cpuLines">Whether to trace CPU samples from start-up instead of allocations.</param>
+    /// <param name="noTrace">Whether to trace nothing.</param>
     /// <returns>The configuration.</returns>
-    private static ManualConfig CreateConfig(string[] args, bool cpuLines)
+    private static ManualConfig CreateConfig(string[] args, bool cpuLines, bool noTrace)
     {
         var config = ManualConfig.Create(DefaultConfig.Instance);
         config.ArtifactsPath = ArtifactsPath(args);
@@ -73,7 +71,7 @@ public static class Program
         {
             _ = config.AddJob(new Job().WithEnvironmentVariables(CpuTrace(ArtifactsPath(args))).AsMutator());
         }
-        else if (Array.IndexOf(args, "--profiler") < 0)
+        else if (!noTrace && Array.IndexOf(args, "--profiler") < 0)
         {
             _ = config.AddJob(new Job().WithEnvironmentVariables(AllocationTrace(ArtifactsPath(args))).AsMutator());
         }
@@ -152,10 +150,9 @@ public static class Program
     /// <exception cref="UnauthorizedAccessException">The folder is outside both.</exception>
     private static string AllowedArtifacts(string full)
     {
-        var comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         var working = Path.TrimEndingDirectorySeparator(Environment.CurrentDirectory) + Path.DirectorySeparatorChar;
         var cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", "hyperpresentation") + Path.DirectorySeparatorChar;
-        if (full.StartsWith(working, comparison) || full.StartsWith(cache, comparison))
+        if (full.StartsWith(working, StringComparison.Ordinal) || full.StartsWith(cache, StringComparison.Ordinal))
         {
             return full;
         }

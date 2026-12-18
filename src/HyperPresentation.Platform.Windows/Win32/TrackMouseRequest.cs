@@ -2,19 +2,23 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 
 namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>The Win32 TRACKMOUSEEVENT request.</summary>
+/// <remarks>Internal: it only mirrors the operating system structure's layout for one native call.</remarks>
 [StructLayout(LayoutKind.Sequential)]
+[SupportedOSPlatform("windows")]
 internal readonly record struct TrackMouseRequest
 {
     /// <summary>Initializes a new instance of the <see cref="TrackMouseRequest"/> struct for the next pointer exit.</summary>
     /// <param name="window">The client window.</param>
-    internal unsafe TrackMouseRequest(nint window)
+    internal TrackMouseRequest(nint window)
     {
-        Size = (uint)sizeof(TrackMouseRequest);
+        Size = (uint)Unsafe.SizeOf<TrackMouseRequest>();
         Flags = 0x02;
         Window = window;
     }

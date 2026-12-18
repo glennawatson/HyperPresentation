@@ -16,8 +16,11 @@
   </ItemGroup>
 
   <ItemGroup Label="Imaging">
-    <PackageVersion Include="HyperCodecs" Version="3.6.0" />
-    <PackageVersion Include="HyperCodecs.Imaging" Version="3.6.0" />
+    <PackageVersion Include="HyperCodecs" Version="5.0.0" />
+    <PackageVersion Include="HyperCodecs.Managed" Version="5.0.0" />
+    <PackageVersion Include="HyperCodecs.Imaging" Version="5.0.0" />
+    <PackageVersion Include="HyperCodecs.Platform.Linux" Version="5.0.0" />
+    <PackageVersion Include="HyperCodecs.Platform.Mac" Version="5.0.0" />
   </ItemGroup>
 
   <ItemGroup Label="Testing">
@@ -47,11 +50,13 @@
     <When Condition="'$(TargetFramework)' != '' And $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">
       <ItemGroup>
         <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.13.1" />
       </ItemGroup>
     </When>
     <Otherwise>
       <ItemGroup>
         <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.0.2" />
       </ItemGroup>
     </Otherwise>
   </Choose>

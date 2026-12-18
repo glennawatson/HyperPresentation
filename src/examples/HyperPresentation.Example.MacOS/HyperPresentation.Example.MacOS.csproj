@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\HyperPresentation.Example\Example.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperPresentation.Platform.MacOS\HyperPresentation.Platform.MacOS.csproj" />
+  </ItemGroup>
+</Project>

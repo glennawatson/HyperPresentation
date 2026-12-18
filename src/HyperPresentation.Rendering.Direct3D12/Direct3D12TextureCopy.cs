@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Rendering.Direct3D.Interop;
 
 namespace HyperPresentation.Rendering.Direct3D12;
 
@@ -13,4 +14,4 @@ namespace HyperPresentation.Rendering.Direct3D12;
 /// <param name="Stride">The bytes per line of the pixels.</param>
 /// <param name="IsNew">True for a texture that never held pixels.</param>
 [DebuggerDisplay("Direct3D12TextureCopy {Width} x {Height}")]
-public readonly record struct Direct3D12TextureCopy(ulong Texture, int Width, int Height, int Stride, bool IsNew);
+public readonly record struct Direct3D12TextureCopy(Direct3DObjectHandle Texture, int Width, int Height, int Stride, bool IsNew);

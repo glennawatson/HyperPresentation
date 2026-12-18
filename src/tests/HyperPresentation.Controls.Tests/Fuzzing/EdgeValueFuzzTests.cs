@@ -140,11 +140,11 @@ public sealed class EdgeValueFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
-    /// <summary>Verifies that the shape cache lets its tiles go only once it keeps more than any steady looks need.</summary>
+    /// <summary>Verifies that the shape cache keeps every tile the ended frame placed, and lets them go a frame later only when it keeps too many.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Category("Fuzz")]
-    public async Task AnyNumberOfTiles_IsTrimmedOnlyWhenTooMany()
+    public async Task AnyNumberOfTiles_IsTrimmedOnlyWhenTooManyAndUnused()
     {
         var checkedCases = 0;
         Gen.Select(Gen.OneOf(Gen.Int[0, MostItems], Gen.Int[Tiles, Tiles + MostItems]), Gen.Int).Sample(
@@ -157,7 +157,9 @@ public sealed class EdgeValueFuzzTests
                     _ = scope.Shapes.Glyph(new(GlyphKind.Check, MostItems, 1, (uint)(seed + i)));
                 }
 
-                return scope.Shapes.Trim() == (tiles >= Tiles);
+                var sameFrame = scope.Shapes.Trim();
+                var laterFrame = scope.Shapes.Trim();
+                return !sameFrame && laterFrame == (tiles >= Tiles) && scope.Shapes.Count == (laterFrame ? 0 : tiles);
             },
             iter: FuzzCounts.Common);
 

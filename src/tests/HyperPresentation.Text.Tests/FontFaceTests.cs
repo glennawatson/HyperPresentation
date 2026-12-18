@@ -69,7 +69,7 @@ public sealed class FontFaceTests
     [Test]
     public async Task Open_NotAFont_IsNull()
     {
-        var face = FontFace.Open("not a font file at all"u8.ToArray(), 0);
+        var face = FontFace.Open([.. "not a font file at all"u8], 0);
 
         await Assert.That(face).IsNull();
         await Assert.That(FontFace.FaceCount("ttcf"u8)).IsEqualTo(1);

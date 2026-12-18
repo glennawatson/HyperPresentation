@@ -23,13 +23,13 @@ public sealed partial class X11Window
     {
         // Xlib hands back the display pointer of the default screen, which is the pointer Vulkan needs. The surface keeps it after the
         // call, and the window disposes the backend before it closes the display, so the pointer outlives the surface.
-        return (Interlocked.Exchange(ref _gpu, null) ?? VulkanContext.TryCreate(forWindow: true)) is not { } context
+        return (Interlocked.Exchange(ref _gpu, null) ?? VulkanContext.TryCreate(VulkanSurfaceKind.Xlib)) is not { } context
             ? null
             : Disposal.KeepIf(
                 new VulkanRenderBackend(context),
                 this,
                 static (backend, window) => backend.TryPresentToXlibWindow(
-                    NativeMethods.XDisplayOfScreen(NativeMethods.XDefaultScreenOfDisplay(window._display)),
-                    (nuint)window._ids.Window));
+                    NativeMethods.XDisplayOfScreen(NativeMethods.XDefaultScreenOfDisplay(window.Display)),
+                    (nuint)window._session.Ids.Window));
     }
 }

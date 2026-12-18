@@ -199,7 +199,7 @@ public sealed class DBusConnection : IDisposable
 
     /// <summary>Forgets a call nobody waits for any more.</summary>
     /// <param name="serial">The call's serial.</param>
-    internal void Forget(uint serial)
+    public void Forget(uint serial)
     {
         lock (_gate)
         {
@@ -209,8 +209,10 @@ public sealed class DBusConnection : IDisposable
 
     /// <summary>Drops a subscription and asks the bus to stop sending its signals.</summary>
     /// <param name="subscription">The subscription.</param>
-    internal void Unsubscribe(DBusSignalSubscription subscription)
+    /// <exception cref="ArgumentNullException"><paramref name="subscription"/> is <see langword="null"/>.</exception>
+    public void Unsubscribe(DBusSignalSubscription subscription)
     {
+        ArgumentNullException.ThrowIfNull(subscription);
         Remove(subscription);
         _ = TrySend(BusCall(RemoveMatchMethod, subscription.Rule.Text()));
     }
@@ -298,18 +300,17 @@ public sealed class DBusConnection : IDisposable
         var outgoing = _outgoing.Reader;
         try
         {
+            // A message already queued is read without waiting.
             while (await outgoing.WaitToReadAsync(CancellationToken.None).ConfigureAwait(false))
             {
-                while (outgoing.TryRead(out var message))
+                var message = await outgoing.ReadAsync(CancellationToken.None).ConfigureAwait(false);
+                try
                 {
-                    try
-                    {
-                        await socket.SendAsync(message.Bytes, CancellationToken.None).ConfigureAwait(false);
-                    }
-                    finally
-                    {
-                        message.Dispose();
-                    }
+                    await socket.SendAsync(message.Bytes, CancellationToken.None).ConfigureAwait(false);
+                }
+                finally
+                {
+                    message.Dispose();
                 }
             }
         }

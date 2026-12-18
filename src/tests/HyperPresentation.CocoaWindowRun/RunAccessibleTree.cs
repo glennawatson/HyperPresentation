@@ -28,6 +28,27 @@ internal sealed class RunAccessibleTree : IAccessibleTree, IDisposable
     /// <summary>The name the document has.</summary>
     internal const string DocumentName = "Run page";
 
+    /// <summary>The button's id.</summary>
+    internal const int ButtonId = 11;
+
+    /// <summary>The slider's id.</summary>
+    internal const int SliderId = 12;
+
+    /// <summary>The id of the field of three lines.</summary>
+    internal const int LinesId = 13;
+
+    /// <summary>The text of the field of three lines.</summary>
+    internal const string Lines = "one\ntwo\nthree";
+
+    /// <summary>The slider's value, which one step up or down moves to the numbers beside it.</summary>
+    internal const double SliderValue = 5;
+
+    /// <summary>The amount one step moves the slider.</summary>
+    internal const double SliderStep = 1;
+
+    /// <summary>The slider's highest value.</summary>
+    private const double SliderMaximum = 10;
+
     /// <summary>The paragraph's id.</summary>
     private const int ParagraphId = 4;
 
@@ -64,6 +85,12 @@ internal sealed class RunAccessibleTree : IAccessibleTree, IDisposable
     /// <summary>The nodes by id.</summary>
     private readonly Dictionary<int, AccessibleNode> _nodes = [];
 
+    /// <summary>The actions VoiceOver carried out, as the node's id and the action's index.</summary>
+    private readonly List<int[]> _actions = [];
+
+    /// <summary>The values VoiceOver set, as the node's id and the number.</summary>
+    private readonly List<double[]> _values = [];
+
     /// <summary>Initializes a new instance of the <see cref="RunAccessibleTree"/> class.</summary>
     private RunAccessibleTree()
     {
@@ -74,6 +101,12 @@ internal sealed class RunAccessibleTree : IAccessibleTree, IDisposable
 
     /// <inheritdoc/>
     public int FocusedId { get; set; } = CheckBoxId;
+
+    /// <summary>Gets the actions VoiceOver carried out, as the node's id and the action's index.</summary>
+    internal IReadOnlyList<int[]> Actions => _actions;
+
+    /// <summary>Gets the values VoiceOver set, as the node's id and the number.</summary>
+    internal IReadOnlyList<double[]> Values => _values;
 
     /// <summary>Gets the changes, which the run program sends.</summary>
     internal Signal<AccessibleChange> Changes { get; } = new();
@@ -91,7 +124,11 @@ internal sealed class RunAccessibleTree : IAccessibleTree, IDisposable
     public int HitTest(int x, int y) => -1;
 
     /// <inheritdoc/>
-    public bool DoAction(int id, int action) => false;
+    public bool DoAction(int id, int action)
+    {
+        _actions.Add([id, action]);
+        return _nodes.TryGetValue(id, out var node) && action < node.Actions.Length;
+    }
 
     /// <inheritdoc/>
     public bool Focus(int id) => _nodes.ContainsKey(id);
@@ -99,12 +136,19 @@ internal sealed class RunAccessibleTree : IAccessibleTree, IDisposable
     /// <inheritdoc/>
     public bool SetCaret(int id, int offset) => false;
 
+    /// <inheritdoc/>
+    public bool SetValue(int id, double value)
+    {
+        _values.Add([id, value]);
+        return true;
+    }
+
     /// <summary>Makes a tree with a page of every kind of node: text, a check box, a radio button, a switch, a multi-line field, an expandable item and a deep chain.</summary>
     /// <returns>The tree.</returns>
     internal static RunAccessibleTree Full()
     {
         RunAccessibleTree tree = new();
-        int[] children = [ParagraphId, CheckBoxId, RadioId, SwitchId, NotesId, BranchId, ChainStart, MissingId];
+        int[] children = [ParagraphId, CheckBoxId, RadioId, SwitchId, NotesId, BranchId, ChainStart, MissingId, ButtonId, SliderId, LinesId];
         tree.Add(ApplicationId, AccessibleRole.Application, [WindowId], AccessibleStates.Enabled);
         tree.Add(WindowId, AccessibleRole.Window, [DocumentId], AccessibleStates.Enabled);
         tree.Add(DocumentId, AccessibleRole.Document, children, AccessibleStates.Enabled, DocumentName, new("Page text", 0, 0, 0), "About the page");
@@ -115,6 +159,10 @@ internal sealed class RunAccessibleTree : IAccessibleTree, IDisposable
         tree.Add(NotesId, AccessibleRole.Edit, [], AccessibleStates.Enabled | AccessibleStates.MultiLine, "Notes", new("Some notes", NotesCaret, 0, 0), string.Empty);
         tree.Add(BranchId, AccessibleRole.TreeItem, [LeafId], AccessibleStates.Enabled | AccessibleStates.Expandable | AccessibleStates.Expanded);
         tree.Add(LeafId, AccessibleRole.TreeItem, [], AccessibleStates.Enabled);
+        tree.AddAdjustable(ButtonId, AccessibleRole.Button, "Go", [AccessibleActions.Click], null);
+        tree.AddAdjustable(SliderId, AccessibleRole.Slider, "Level", [], new(string.Empty, SliderValue, 0, SliderMaximum, SliderStep));
+        AccessibleText lines = new(Lines, Lines.IndexOf("two", StringComparison.Ordinal), -1, -1);
+        tree.Add(LinesId, AccessibleRole.Edit, [], AccessibleStates.Enabled | AccessibleStates.MultiLine, "Field of lines", lines, string.Empty);
         for (var id = ChainStart; id < ChainStart + ChainLength; id++)
         {
             tree.Add(id, AccessibleRole.Group, id + 1 < ChainStart + ChainLength ? [id + 1] : [], AccessibleStates.Enabled);
@@ -174,4 +222,13 @@ internal sealed class RunAccessibleTree : IAccessibleTree, IDisposable
     /// <param name="description">The description.</param>
     private void Add(int id, AccessibleRole role, int[] children, AccessibleStates states, string name, AccessibleText? text, string description) =>
         _nodes[id] = new(id, -1, role, name, description, states, new(0, id, Width, Height), children, 0, 0, 0, string.Empty, [], text, 0);
+
+    /// <summary>Adds a leaf with actions and a value.</summary>
+    /// <param name="id">The id.</param>
+    /// <param name="role">The role.</param>
+    /// <param name="name">The name.</param>
+    /// <param name="actions">The names of the node's actions.</param>
+    /// <param name="value">The value, or <see langword="null"/>.</param>
+    private void AddAdjustable(int id, AccessibleRole role, string name, string[] actions, AccessibleValue? value) =>
+        _nodes[id] = new(id, -1, role, name, string.Empty, AccessibleStates.Enabled, new(0, id, Width, Height), [], 0, 0, 0, string.Empty, actions, null, 0) { Value = value };
 }

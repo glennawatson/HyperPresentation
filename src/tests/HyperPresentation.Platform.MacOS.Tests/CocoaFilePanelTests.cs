@@ -2,8 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using Foundation;
 using HyperPresentation.Platform.MacOS.Cocoa;
+using HyperPresentation.Rendering.Metal.ObjectiveC;
+using HyperPresentation.Testing.Cocoa;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Platform.MacOS.Tests;
@@ -47,13 +48,15 @@ public sealed class CocoaFilePanelTests
     {
         const string chosen = "/Users/Shared/chosen.txt";
         using var url = NSUrl.CreateFileUrl(chosen);
+        using var urls = NSArray.FromNSObjects(url);
+        using var none = new NSArray();
 
         using (Assert.Multiple())
         {
-            await Assert.That(string.Join(",", CocoaFilePanel.PathsOf([url]))).IsEqualTo(chosen);
-            await Assert.That(CocoaFilePanel.PathsOf([])).IsEmpty();
-            await Assert.That(CocoaFilePanel.PathOf(url)).IsEqualTo(chosen);
-            await Assert.That(static () => CocoaFilePanel.PathOf(null)).Throws<IOException>();
+            await Assert.That(string.Join(",", CocoaFilePanel.PathsOf(urls.Object))).IsEqualTo(chosen);
+            await Assert.That(CocoaFilePanel.PathsOf(none.Object)).IsEmpty();
+            await Assert.That(CocoaFilePanel.PathOf(url.Object)).IsEqualTo(chosen);
+            await Assert.That(static () => CocoaFilePanel.PathOf(ObjectiveCObject.None)).Throws<IOException>();
         }
     }
 }

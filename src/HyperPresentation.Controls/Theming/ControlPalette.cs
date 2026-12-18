@@ -32,6 +32,22 @@ public sealed record ControlPalette(
     ColorSet Header,
     ColorSet Complementary)
 {
+    /// <summary>The calm hues of the light schemes, which differ in both hue and lightness.</summary>
+    private static readonly uint[] LightAvatarHues = [0xFF3F7CAC, 0xFF2E8B57, 0xFFB5651D, 0xFF8E5CB5, 0xFFC0485A, 0xFF2A9D8F, 0xFF5F6B7A, 0xFF9C7A00];
+
+    /// <summary>The same hues lightened, so they hold their contrast against the dark schemes.</summary>
+    private static readonly uint[] DarkAvatarHues = [0xFF6FA3D1, 0xFF5BBF8A, 0xFFE0944F, 0xFFB98FDB, 0xFFE57D8D, 0xFF5CC9BB, 0xFF93A0B2, 0xFFD1AE2E];
+
+    /// <summary>Gets a value indicating whether the scheme is a high contrast one, whose frames and outlines are drawn in the full text colour.</summary>
+    public bool IsHighContrast => Window.IsHighContrast;
+
     /// <summary>Gets the accent: the focus decoration of the button set, which KDE uses for focus rings and checked controls.</summary>
     public uint Accent => Button.FocusDecoration;
+
+    /// <summary>Gets the colours an avatar picks from by its name, as ARGB; the scheme's own when it is dark, and never empty.</summary>
+    public IReadOnlyList<uint> AvatarHues
+    {
+        get;
+        init => field = value is { Count: > 0 } ? value : throw new ArgumentException("A scheme needs at least one avatar hue.", nameof(value));
+    } = IsDark ? DarkAvatarHues : LightAvatarHues;
 }

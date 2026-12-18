@@ -2,10 +2,10 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using AppKit;
 using HyperPresentation.Platform.MacOS;
 using HyperPresentation.Platform.MacOS.Cocoa;
 using HyperPresentation.Testing;
+using HyperPresentation.Testing.Cocoa;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.CocoaWindowRun;
@@ -43,9 +43,6 @@ internal static class Program
     /// <returns>0 when every step worked, 1 when one did not.</returns>
     internal static int Main(string[] arguments)
     {
-        // The .NET 10 bindings take this thread as AppKit's main thread here, and refuse every AppKit call until then. The .NET 11
-        // bindings find the main thread themselves, and this call does nothing.
-        NSApplication.Init();
         var dialogs = arguments.Length > 0 && string.Equals(arguments[0], DialogsArgument, StringComparison.Ordinal);
         return Check(Console.Out, dialogs);
     }
@@ -94,6 +91,7 @@ internal static class Program
         worked &= RenderChecks.Run(report, window);
         worked &= AccessibilityChecks.Run(report, window);
         worked &= InputChecks.Run(report, window, log);
+        worked &= LifecycleChecks.Replaced(report, window);
         worked &= LifecycleChecks.Disposed(report, window);
         return worked;
     }
@@ -154,5 +152,5 @@ internal static class Program
 
     /// <summary>Reads the text on the general pasteboard, as another application does.</summary>
     /// <returns>The text, or <see langword="null"/> when the pasteboard holds none.</returns>
-    private static string? ReadPasteboard() => NSPasteboard.GeneralPasteboard.GetStringForType("public.utf8-plain-text");
+    private static string? ReadPasteboard() => NSPasteboard.GetStringForType("public.utf8-plain-text");
 }

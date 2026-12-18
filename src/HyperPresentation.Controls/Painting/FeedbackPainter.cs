@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Icons;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Layout;
@@ -49,7 +50,7 @@ public static class FeedbackPainter
         ArgumentNullException.ThrowIfNull(look);
         var window = look.Palette.Window;
         var side = Math.Ceiling(look.Metrics.IconSize * RingIcons);
-        var dot = Math.Max(1 + 1, Math.Round(side / DotParts));
+        var dot = Math.Max(BusyPainter.LeastDot, Math.Round(side / DotParts));
         var centreX = bounds.X + (side * Ink.Half);
         var centreY = bounds.Y + (bounds.Height * Ink.Half);
         var radius = (side - dot) * Ink.Half;
@@ -95,7 +96,7 @@ public static class FeedbackPainter
             return;
         }
 
-        var color = KindColor(look, kind);
+        var color = InfoBarPainter.ToneOf(look, kind);
         color = Shades.Has(state, ControlState.Disabled) ? Shades.Fade(color, window.Background) : color;
         ShapePainter.Fill(pass, look.Shapes, groove with { Width = Math.Max(done, radius + radius) }, radius, color);
     }
@@ -123,7 +124,7 @@ public static class FeedbackPainter
         ArgumentNullException.ThrowIfNull(look);
         var size = MeasureBadge(look, text);
         var pill = new LayoutRect(bounds.X, Math.Round(bounds.Y + ((bounds.Height - size.Height) * Ink.Half)), Math.Min(bounds.Width, size.Width), size.Height);
-        ShapePainter.Fill(pass, look.Shapes, pill, (int)pill.Height >> 1, KindColor(look, kind));
+        ShapePainter.Fill(pass, look.Shapes, pill, (int)pill.Height >> 1, InfoBarPainter.ToneOf(look, kind));
         Labels.Centered(pass, look, pill, text, look.Palette.Window.Background, look.Strong);
     }
 
@@ -136,7 +137,10 @@ public static class FeedbackPainter
     {
         ArgumentNullException.ThrowIfNull(look);
         var metrics = look.Metrics;
-        var width = Math.Max(Labels.Width(look, title, look.Strong), Labels.Width(look, message, look.Body)) + metrics.Margin + metrics.Margin;
+        var text = Math.Max(Labels.Width(look, title, look.Strong), Labels.Width(look, message, look.Body));
+
+        // The picture above the text is wider than short text, and must not reach past the measured sides.
+        var width = Math.Max(text, metrics.IconSize * EmptyIcons) + metrics.Margin + metrics.Margin;
         var height = (metrics.IconSize * EmptyIcons) + metrics.Spacing + (metrics.RowHeight << 1) + metrics.Margin + metrics.Margin;
         return new(Math.Ceiling(width), height);
     }
@@ -148,37 +152,37 @@ public static class FeedbackPainter
     /// <param name="glyph">The glyph, or <see cref="GlyphKind.None"/>.</param>
     /// <param name="title">The title.</param>
     /// <param name="message">The help.</param>
-    public static void Empty(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, string title, string message)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Empty(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, string title, string message) =>
+        Empty(pass, look, bounds, new ButtonFace(glyph, null), title, message);
+
+    /// <summary>Draws an empty view: the icon or glyph, the title and the help, centred together in the box.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The box.</param>
+    /// <param name="face">The icon or glyph, or an empty face.</param>
+    /// <param name="title">The title.</param>
+    /// <param name="message">The help.</param>
+    public static void Empty(IFramePass pass, ControlLook look, in LayoutRect bounds, ButtonFace face, string title, string message)
     {
         ArgumentNullException.ThrowIfNull(look);
         var metrics = look.Metrics;
         var window = look.Palette.Window;
-        var icon = glyph == GlyphKind.None ? 0 : (metrics.IconSize * EmptyIcons) + metrics.Spacing;
+        var icon = face.IsEmpty ? 0 : (metrics.IconSize * EmptyIcons) + metrics.Spacing;
         var y = Math.Round(bounds.Y + ((bounds.Height - icon - (metrics.RowHeight << 1)) * Ink.Half));
         if (icon > 0)
         {
             var side = metrics.IconSize * EmptyIcons;
-            ShapePainter.Glyph(pass, look.Shapes, glyph, new(Math.Round(bounds.X + ((bounds.Width - side) * Ink.Half)), y, side, side), ColorMath.Mix(window.Background, window.Foreground, GlyphMix));
+            var area = new LayoutRect(Math.Round(bounds.X + ((bounds.Width - side) * Ink.Half)), y, side, side);
+            var ink = ColorMath.Mix(window.Background, window.Foreground, GlyphMix);
+            if (!IconPainter.Draw(pass, look, face.Image, area, ink))
+            {
+                ShapePainter.Glyph(pass, look.Shapes, face.Glyph, area, ink);
+            }
         }
 
         var row = bounds with { Y = y + icon, Height = metrics.RowHeight };
         Labels.Centered(pass, look, row, title, window.Foreground, look.Strong);
         Labels.Centered(pass, look, row with { Y = row.Bottom }, message, window.InactiveForeground, look.Body);
-    }
-
-    /// <summary>Gets the colour of a kind: the accent for information, then success, warning and error.</summary>
-    /// <param name="look">The look.</param>
-    /// <param name="kind">The kind, as <c>InfoKind</c> numbers it.</param>
-    /// <returns>The colour.</returns>
-    private static uint KindColor(ControlLook look, int kind)
-    {
-        var window = look.Palette.Window;
-        return kind switch
-        {
-            1 => window.PositiveForeground,
-            1 + 1 => window.NeutralForeground,
-            1 + 1 + 1 => window.NegativeForeground,
-            _ => look.Palette.Accent,
-        };
     }
 }

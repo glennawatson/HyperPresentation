@@ -4,21 +4,19 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A heading that shows or hides the controls under it, as a disclosure group does on macOS and an expander does on Windows and KDE.</summary>
-[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("Expander {Name}: {Header} {IsExpanded}")]
-public sealed partial class Expander
+public sealed partial class Expander : IKeyboardElement, IGenerated, IPanel
 {
     /// <summary>Signals each change the user makes.</summary>
     private readonly Signal<bool> _expandedChanged = new();
 
     /// <summary>Gets or sets the heading the user clicks.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Header
     {
         get;
@@ -26,7 +24,6 @@ public sealed partial class Expander
     } = string.Empty;
 
     /// <summary>Gets or sets a value indicating whether the controls under the heading show. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(ExpandedChanged))]
     public bool IsExpanded
     {
         get;
@@ -34,7 +31,7 @@ public sealed partial class Expander
     }
 
     /// <summary>Gets the changes the user makes, with the new value.</summary>
-    public IObservable<bool> ExpandedChanged => _expandedChanged;
+    public IObservable<bool> IsExpandedChanged => _expandedChanged;
 
     /// <summary>Opens or closes the expander as the user would, and signals.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

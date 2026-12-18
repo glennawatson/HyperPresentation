@@ -13,6 +13,15 @@ public interface IRowView : IElement
     /// <summary>Gets or sets the number of rows the view asks room for.</summary>
     int VisibleRows { get; set; }
 
+    /// <summary>Gets or sets when the scroll bar shows: when the rows overflow, always, or never.</summary>
+    ScrollBarVisibility BarVisibility { get; set; }
+
+    /// <summary>Gets or sets how far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows.</summary>
+    double ScrollStep { get; set; }
+
+    /// <summary>Gets or sets the shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size.</summary>
+    double ThumbSize { get; set; }
+
     /// <summary>Gets the scroll and pointer state every row view keeps.</summary>
     RowViewState RowViewState { get; }
 

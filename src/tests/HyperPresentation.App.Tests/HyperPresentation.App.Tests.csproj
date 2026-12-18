@@ -9,13 +9,17 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
-    <Compile Include="..\Shared\NativeApiLedgerAttribute.cs" Link="Shared\NativeApiLedgerAttribute.cs" />
-    <Compile Include="..\Shared\FuzzedElsewhereAttribute.cs" Link="Shared\FuzzedElsewhereAttribute.cs" />
+    <Compile Include="..\Shared\LibCEnvironment.cs" Link="Shared\LibCEnvironment.cs" />
+    <Compile Include="..\Shared\DesktopSessionVariable.cs" Link="Shared\DesktopSessionVariable.cs" />
+    <Compile Include="..\Shared\DesktopSessionChange.cs" Link="Shared\DesktopSessionChange.cs" />
+    <Compile Include="..\Shared\DesktopSessionGuard.cs" Link="Shared\DesktopSessionGuard.cs" />
+    <Compile Include="..\Shared\NoDesktopSessionExecutor.cs" Link="Shared\NoDesktopSessionExecutor.cs" />
     <Compile Include="..\Shared\FakeWindow.cs" Link="Shared\FakeWindow.cs" />
   </ItemGroup>
 
   <ItemGroup>
+
     <ProjectReference Include="..\..\HyperPresentation.App\HyperPresentation.App.csproj" />
-    <ProjectReference Include="..\HyperPresentation.Testing.Generator\HyperPresentation.Testing.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
   </ItemGroup>
 </Project>

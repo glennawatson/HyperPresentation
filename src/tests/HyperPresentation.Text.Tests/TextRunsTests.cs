@@ -134,27 +134,144 @@ public sealed class TextRunsTests
         await Assert.That(static () => new TextRuns(null!)).Throws<ArgumentNullException>();
     }
 
-    /// <summary>Verifies that the kept runs and widths are let go when too many are kept, and that every family and weight has a line height.</summary>
+    /// <summary>Verifies that no run the frame placed is disposed when more than the capacity are drawn in it, and that widths past the capacity start over.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Get_PastCapacity_StartsOver()
+    public async Task Get_PastCapacity_KeepsEveryRunOfTheFrame()
     {
         using var backend = new CpuRenderBackend(static (_, _, _) => { });
-        var runs = new TextRuns(backend.Surfaces);
+        var surfaces = new DisposalTrackingSurfaces(backend.Surfaces);
+        using var runs = new TextRuns(surfaces);
         for (var i = 0; i < Beyond; i++)
         {
             _ = runs.Get(i.ToString(CultureInfo.InvariantCulture), Style, Black);
             _ = runs.Width(i.ToString(CultureInfo.InvariantCulture), Style);
         }
 
+        await Assert.That(surfaces.Disposed).IsEqualTo(0);
+        await Assert.That(runs.Trim()).IsFalse();
+        await Assert.That(surfaces.Disposed).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies that a run no frame asked for since is disposed by the next trim, and that a run the last frame used is not.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Trim_PastCapacity_LetsGoRunsThatFrameDidNotUse()
+    {
+        using var backend = new CpuRenderBackend(static (_, _, _) => { });
+        var surfaces = new DisposalTrackingSurfaces(backend.Surfaces);
+        using var runs = new TextRuns(surfaces);
+        for (var i = 0; i < Beyond; i++)
+        {
+            _ = runs.Get(i.ToString(CultureInfo.InvariantCulture), Style, Black);
+        }
+
+        _ = runs.Trim();
+        var word = runs.Get(Word, Style, Black);
+
+        await Assert.That(runs.Trim()).IsTrue();
+        await Assert.That(surfaces.Disposed).IsEqualTo(Beyond);
+        await Assert.That(runs.Get(Word, Style, Black).Surface).IsSameReferenceAs(word.Surface);
+        await Assert.That(((DisposalTrackingSurfaces.Tracked)word.Surface!).IsDisposed).IsFalse();
+    }
+
+    /// <summary>Verifies that a trim lets go of a kept run that has no surface, as empty text has, without disposing anything for it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Trim_PastCapacity_LetsGoOfRunsWithNoSurface()
+    {
+        using var backend = new CpuRenderBackend(static (_, _, _) => { });
+        var surfaces = new DisposalTrackingSurfaces(backend.Surfaces);
+        using var runs = new TextRuns(surfaces);
+        var empty = runs.Get(string.Empty, Style, Black);
+        for (var i = 0; i < Beyond; i++)
+        {
+            _ = runs.Get(i.ToString(CultureInfo.InvariantCulture), Style, Black);
+        }
+
+        _ = runs.Trim();
+
+        await Assert.That(empty.Surface).IsNull();
+        await Assert.That(runs.Trim()).IsTrue();
+        await Assert.That(surfaces.Disposed).IsEqualTo(Beyond);
+    }
+
+    /// <summary>Verifies that a trim keeps every run while no more than the capacity are kept, however long they have been idle.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Trim_WithinCapacity_KeepsEveryRun()
+    {
+        using var backend = new CpuRenderBackend(static (_, _, _) => { });
+        var surfaces = new DisposalTrackingSurfaces(backend.Surfaces);
+        using var runs = new TextRuns(surfaces);
+        var label = runs.Get(Label, Style, Black);
+
+        await Assert.That(runs.Trim()).IsFalse();
+        await Assert.That(runs.Trim()).IsFalse();
+        await Assert.That(runs.Trim()).IsFalse();
+        await Assert.That(surfaces.Disposed).IsEqualTo(0);
+        await Assert.That(runs.Get(Label, Style, Black).Surface).IsSameReferenceAs(label.Surface);
+    }
+
+    /// <summary>Verifies that disposing the runs disposes every surface kept, once, and that the runs can be asked for again after.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Dispose_DisposesEverySurfaceOnce_AndTheRunsCanBeDrawnAgain()
+    {
+        using var backend = new CpuRenderBackend(static (_, _, _) => { });
+        var surfaces = new DisposalTrackingSurfaces(backend.Surfaces);
+        var runs = new TextRuns(surfaces);
+        for (var i = 0; i < Beyond; i++)
+        {
+            _ = runs.Get(i.ToString(CultureInfo.InvariantCulture), Style, Black);
+        }
+
         runs.Dispose();
         runs.Dispose();
 
+        await Assert.That(surfaces.Disposed).IsEqualTo(Beyond);
         await Assert.That(runs.Get(Word, Style, Black).Surface).IsNotNull();
+    }
+
+    /// <summary>Verifies that every family and weight has a line height, and a face of no bundle has none.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task LineHeight_EveryFamilyAndWeight_IsKnown()
+    {
+        using var backend = new CpuRenderBackend(static (_, _, _) => { });
+        using var runs = new TextRuns(backend.Surfaces);
+
         await Assert.That(runs.LineHeight(new(Size, TextWeight.Strong) { Family = TextFamily.Mono })).IsGreaterThan(0);
         await Assert.That(runs.LineHeight(new(Size, TextWeight.Normal) { Family = TextFamily.Serif })).IsGreaterThan(0);
         await Assert.That(runs.LineHeight(new(Size, TextWeight.Normal) { Family = (TextFamily)NoFamily })).IsEqualTo(runs.LineHeight(Style));
         await Assert.That(TextRuns.LineHeightOf(null, Size)).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies that the painter's trim ends a frame, and lets go of runs only after a frame that did not draw them.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Painter_Trim_LetsGoOfRunsAFrameLater()
+    {
+        using var backend = new CpuRenderBackend(static (_, _, _) => { });
+        backend.Resize(new(Side, Side));
+        using var painter = new FontTextPainter(backend.Surfaces);
+        using (var pass = backend.BeginFrame())
+        {
+            for (var i = 0; i < Beyond; i++)
+            {
+                painter.Draw(pass, i.ToString(CultureInfo.InvariantCulture), 0, 0, Black, Style);
+            }
+        }
+
+        var afterTheBusyFrame = painter.Trim();
+        using (var pass = backend.BeginFrame())
+        {
+            painter.Draw(pass, Word, 0, 0, Black, Style);
+        }
+
+        await Assert.That(afterTheBusyFrame).IsFalse();
+        await Assert.That(painter.Trim()).IsTrue();
+        await Assert.That(painter.Trim()).IsFalse();
     }
 
     /// <summary>Verifies that the painter measures nothing for no text, and measures prefixes, and that drawing nothing draws nothing.</summary>
@@ -178,6 +295,84 @@ public sealed class TextRunsTests
         await Assert.That(painter.LineHeight(Style)).IsEqualTo(runs.LineHeight(Style));
         await Assert.That(runs.Faces).IsSameReferenceAs(painter.Faces);
         await Assert.That(() => painter.Draw(null!, Word, 0, 0, Black, Style)).Throws<ArgumentNullException>();
+    }
+
+    /// <summary>Verifies that a run asked for as a span of a buffer is the run kept for the same string, whichever was asked for first.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Get_Span_FindsTheRunOfTheSameString()
+    {
+        using var backend = new CpuRenderBackend(static (_, _, _) => { });
+        using var runs = new TextRuns(backend.Surfaces);
+
+        var fromString = runs.Get(Label, Style, Black);
+        var fromSpan = runs.Get(Label.AsSpan(), Style, Black);
+        var spanFirst = runs.Get(Word.AsSpan(), Style, Black);
+        var thenString = runs.Get(Word, Style, Black);
+        var otherColor = runs.Get(Label.AsSpan(), Style, White);
+
+        await Assert.That(fromSpan.Surface).IsSameReferenceAs(fromString.Surface);
+        await Assert.That(thenString.Surface).IsSameReferenceAs(spanFirst.Surface);
+        await Assert.That(otherColor.Surface).IsNotSameReferenceAs(fromString.Surface);
+        await Assert.That(runs.Get(ReadOnlySpan<char>.Empty, Style, Black).Surface).IsNull();
+    }
+
+    /// <summary>Verifies that the width of a span of a buffer is the width of the same string, kept for next time, and that widths past the capacity start over.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Width_Span_MatchesTheString_AndStartsOverPastCapacity()
+    {
+        using var backend = new CpuRenderBackend(static (_, _, _) => { });
+        using var runs = new TextRuns(backend.Surfaces);
+        var kept = runs.Width(Label.AsSpan(), Style);
+        var again = runs.Width(Label.AsSpan(), Style);
+        for (var i = 0; i < Beyond; i++)
+        {
+            _ = runs.Width(i.ToString(CultureInfo.InvariantCulture).AsSpan(), Style);
+        }
+
+        await Assert.That(kept).IsEqualTo(runs.Width(Label, Style));
+        await Assert.That(again).IsEqualTo(kept);
+        await Assert.That(runs.Width(Label.AsSpan(), Style)).IsEqualTo(kept);
+        await Assert.That(runs.Width(ReadOnlySpan<char>.Empty, Style)).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies that the painter measures and draws a span of a buffer as it does the same string, and that an empty span is nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Painter_Span_IsTheSameAsTheString()
+    {
+        using var backend = new CpuRenderBackend(static (_, _, _) => { });
+        backend.Resize(new(Side, Side));
+        using var painter = new FontTextPainter(backend.Surfaces);
+        using var pass = backend.BeginFrame();
+        pass.Clear(White);
+
+        painter.Draw(pass, Word.AsSpan(), 0, 0, Black, Style);
+        painter.Draw(pass, ReadOnlySpan<char>.Empty, 0, 0, Black, Style);
+        painter.Draw(pass, Word.AsSpan(), 0, 0, Black, new(0, TextWeight.Normal));
+
+        await Assert.That(painter.Measure(Word.AsSpan(), Style)).IsEqualTo(painter.Measure(Word, Style));
+        await Assert.That(painter.Measure(ReadOnlySpan<char>.Empty, Style)).IsEqualTo(0);
+        await Assert.That(() => painter.Draw(null!, Word.AsSpan(), 0, 0, Black, Style)).Throws<ArgumentNullException>();
+    }
+
+    /// <summary>Verifies that a painter that knows only strings is given the span overloads, which make a string of the span.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Interface_Span_MakesAStringForAPainterThatKnowsOnlyStrings()
+    {
+        using var backend = new CpuRenderBackend(static (_, _, _) => { });
+        var strings = new StringOnlyTextPainter();
+        ITextPainter painter = strings;
+        using var pass = backend.BeginFrame();
+
+        var width = painter.Measure(Word.AsSpan(), Style);
+        painter.Draw(pass, Label.AsSpan(), 0, 0, Black, Style);
+
+        await Assert.That(width).IsEqualTo(Word.Length);
+        await Assert.That(strings.Measured).IsEqualTo(Word);
+        await Assert.That(strings.Drawn).IsEqualTo(Label);
     }
 
     /// <summary>Verifies that a script the sans face lacks takes a bundled script face, so it is not drawn as missing boxes.</summary>

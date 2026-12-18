@@ -4,7 +4,8 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Controls.Declarative;
+using HyperPresentation.Controls.Painting;
+using HyperPresentation.Core.Accessibility;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -13,9 +14,8 @@ namespace HyperPresentation.Controls.Elements;
 /// Nested items that open and close, such as folders or chapters. The arrows move through the shown items, Right opens one or
 /// steps into it, Left closes one or steps out to its parent, and Enter opens the item as the app sees fit.
 /// </summary>
-[GeneratedElement(ElementShape.Rows)]
 [DebuggerDisplay("TreeView {Name}: {Roots.Count} roots")]
-public sealed partial class TreeView
+public sealed partial class TreeView : IKeyboardElement, ITreeRows, IGenerated, IRowView, IAccessibleParts
 {
     /// <summary>Signals each item the user makes current.</summary>
     private readonly Signal<TreeNode> _selectionChanged = new();
@@ -49,7 +49,6 @@ public sealed partial class TreeView
     } = [];
 
     /// <summary>Gets or sets the current item, or <see langword="null"/>. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(SelectionChanged))]
     public TreeNode? SelectedNode
     {
         get;
@@ -57,7 +56,7 @@ public sealed partial class TreeView
     }
 
     /// <summary>Gets the items the user makes current.</summary>
-    public IObservable<TreeNode> SelectionChanged => _selectionChanged;
+    public IObservable<TreeNode> SelectedNodeChanged => _selectionChanged;
 
     /// <summary>Gets the items the user opens with Enter.</summary>
     public IObservable<TreeNode> Activated => _activated;
@@ -179,6 +178,51 @@ public sealed partial class TreeView
         }
 
         return -1;
+    }
+
+    /// <inheritdoc/>
+    int IAccessibleParts.PartCount => Rows.Count;
+
+    /// <inheritdoc/>
+    AccessibleRole IAccessibleParts.PartRole => AccessibleRole.TreeItem;
+
+    /// <inheritdoc/>
+    int IAccessibleParts.FocusedPart => CurrentRow;
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    AccessiblePart IAccessibleParts.DescribePart(ControlLook look, int index) => RowParts.Describe(look, this, index);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    int IAccessibleParts.PartAt(ControlLook look, double x, double y) => RowParts.At(look, this, x, y);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    bool IAccessibleParts.ChoosePart(ElementHost host, int index) => RowParts.Choose(host, this, index);
+
+    /// <inheritdoc/>
+    bool IAccessibleParts.ExpandPart(int index, bool expanded)
+    {
+        if (!IsEnabled || index < 0 || index >= Rows.Count || Rows[index].Node.Children.Count == 0)
+        {
+            return false;
+        }
+
+        Expand(Rows[index].Node, expanded);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    bool IAccessibleParts.FocusPart(int index)
+    {
+        if (index < 0 || index >= Rows.Count)
+        {
+            return false;
+        }
+
+        ChooseRow(index);
+        return true;
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>

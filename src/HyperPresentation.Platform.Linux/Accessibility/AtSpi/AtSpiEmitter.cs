@@ -31,6 +31,9 @@ public sealed class AtSpiEmitter(DBusConnection connection, AtSpiSession session
 
         /// <summary>A reference to an element.</summary>
         Reference = 2,
+
+        /// <summary>A floating point number.</summary>
+        Real = 3,
     }
 
     /// <summary>Tells screen readers a state of an element changed.</summary>
@@ -72,6 +75,19 @@ public sealed class AtSpiEmitter(DBusConnection connection, AtSpiSession session
     public void CaretMoved(int id, int offset) =>
         Emit(id, AtSpiNames.ObjectEventInterface, AtSpiNames.TextCaretMovedSignal, new(string.Empty, offset, 0, Payload.Number, 0, string.Empty));
 
+    /// <summary>Tells screen readers the selected text changed.</summary>
+    /// <param name="id">The element.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void TextSelectionChanged(int id) =>
+        Emit(id, AtSpiNames.ObjectEventInterface, AtSpiNames.TextSelectionChangedSignal, new(string.Empty, 0, 0, Payload.Number, 0, string.Empty));
+
+    /// <summary>Tells screen readers an element's number changed. The reader reads the new one through the Value interface.</summary>
+    /// <param name="id">The element.</param>
+    /// <param name="value">The new number.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void ValueChanged(int id, double value) =>
+        Emit(id, AtSpiNames.ObjectEventInterface, AtSpiNames.PropertyChangeSignal, new("accessible-value", 0, 0, Payload.Real, 0, string.Empty) { Real = value });
+
     /// <summary>Tells screen readers text was inserted or deleted.</summary>
     /// <param name="id">The element.</param>
     /// <param name="inserted">Whether text was inserted; otherwise it was deleted.</param>
@@ -79,7 +95,7 @@ public sealed class AtSpiEmitter(DBusConnection connection, AtSpiSession session
     /// <param name="text">The text that was inserted or deleted.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void TextChanged(int id, bool inserted, int offset, string text) =>
-        Emit(id, AtSpiNames.ObjectEventInterface, AtSpiNames.TextChangedSignal, new(inserted ? "insert" : "delete", offset, text.Length, Payload.Text, 0, text));
+        Emit(id, AtSpiNames.ObjectEventInterface, AtSpiNames.TextChangedSignal, new(inserted ? "insert" : "delete", offset, AtSpiTextOffsets.Count(text), Payload.Text, 0, text));
 
     /// <summary>Tells screen readers a window became active or stopped being active.</summary>
     /// <param name="id">The window.</param>
@@ -140,6 +156,12 @@ public sealed class AtSpiEmitter(DBusConnection connection, AtSpiSession session
                 break;
             }
 
+            case Payload.Real:
+            {
+                writer.WriteVariantDouble(body.Real);
+                break;
+            }
+
             default:
             {
                 writer.WriteVariantInt32(0);
@@ -156,5 +178,9 @@ public sealed class AtSpiEmitter(DBusConnection connection, AtSpiSession session
     /// <param name="Reference">The element a reference points to, when the variant is a reference.</param>
     /// <param name="Text">The string, when the variant is a string.</param>
     [DebuggerDisplay("EventBody: {Detail}")]
-    private readonly record struct EventBody(string Detail, int First, int Second, Payload Kind, int Reference, string Text);
+    private readonly record struct EventBody(string Detail, int First, int Second, Payload Kind, int Reference, string Text)
+    {
+        /// <summary>Gets the number, when the variant is a floating point number.</summary>
+        public double Real { get; init; }
+    }
 }

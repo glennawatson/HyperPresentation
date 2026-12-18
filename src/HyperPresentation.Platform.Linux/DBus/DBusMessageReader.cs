@@ -25,8 +25,8 @@ public ref struct DBusMessageReader
     /// <summary>The bytes after a string and a signature: the terminating zero.</summary>
     private const int Terminator = 1;
 
-    /// <summary>The signature of a variant that holds a boolean.</summary>
-    private const string BoolVariant = "b";
+    /// <summary>The longest signature the specification allows.</summary>
+    private const int LongestSignature = 255;
 
     /// <summary>The size of each fixed-size type, by its signature code; zero for every other code.</summary>
     private static readonly byte[] FixedSizes = FixedSizeTable();
@@ -113,7 +113,7 @@ public ref struct DBusMessageReader
     /// <summary>Reads a string.</summary>
     /// <returns>The string.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public string ReadString() => Encoding.UTF8.GetString(ReadStringBytes());
+    public string ReadString() => Encoding.UTF8.GetString(ReadStringUtf8());
 
     /// <summary>Reads an object path, which D-Bus carries as a string.</summary>
     /// <returns>The path.</returns>
@@ -123,7 +123,27 @@ public ref struct DBusMessageReader
     /// <summary>Reads a signature.</summary>
     /// <returns>The signature.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public string ReadSignature() => Encoding.ASCII.GetString(ReadSignatureBytes());
+    public string ReadSignature() => Encoding.ASCII.GetString(ReadSignatureUtf8());
+
+    /// <summary>Reads a string or an object path as the bytes the message holds, without the terminating zero.</summary>
+    /// <returns>The UTF-8 bytes, which are part of the message.</returns>
+    /// <exception cref="InvalidDataException">The string has no terminating zero.</exception>
+    public ReadOnlySpan<byte> ReadStringUtf8()
+    {
+        var length = ReadLength();
+        var bytes = Take(length + Terminator);
+        return bytes[^1] == 0 ? bytes[..^1] : throw new InvalidDataException("A string has no terminating zero.");
+    }
+
+    /// <summary>Reads a signature as the bytes the message holds, without the terminating zero.</summary>
+    /// <returns>The bytes, which are part of the message.</returns>
+    /// <exception cref="InvalidDataException">The signature has no terminating zero.</exception>
+    public ReadOnlySpan<byte> ReadSignatureUtf8()
+    {
+        var length = ReadByte();
+        var bytes = Take(length + Terminator);
+        return bytes[^1] == 0 ? bytes[..^1] : throw new InvalidDataException("A signature has no terminating zero.");
+    }
 
     /// <summary>Reads the start of an array and moves to its first item.</summary>
     /// <param name="itemAlignment">The alignment of the array's items.</param>
@@ -151,7 +171,13 @@ public ref struct DBusMessageReader
     /// <returns>The boolean.</returns>
     /// <exception cref="InvalidDataException">The variant holds another type.</exception>
     public bool ReadVariantBool() =>
-        ReadSignature() == BoolVariant ? ReadBool() : throw new InvalidDataException("The variant does not hold a boolean.");
+        ReadSignatureUtf8().SequenceEqual("b"u8) ? ReadBool() : throw new InvalidDataException("The variant does not hold a boolean.");
+
+    /// <summary>Reads a variant that must hold a floating point number.</summary>
+    /// <returns>The number.</returns>
+    /// <exception cref="InvalidDataException">The variant holds another type.</exception>
+    public double ReadVariantDouble() =>
+        ReadSignatureUtf8().SequenceEqual("d"u8) ? ReadDouble() : throw new InvalidDataException("The variant does not hold a floating point number.");
 
     /// <summary>Passes over one value of a type, whatever it holds.</summary>
     /// <param name="signature">The value's signature: exactly one complete type.</param>
@@ -159,11 +185,26 @@ public ref struct DBusMessageReader
     public void SkipValue(string signature)
     {
         ArgumentNullException.ThrowIfNull(signature);
+        if (signature.Length > LongestSignature)
+        {
+            throw new InvalidDataException("The signature is longer than any signature.");
+        }
+
+        // A character that is not ASCII becomes '?', which names no type.
+        Span<byte> bytes = stackalloc byte[LongestSignature];
+        SkipValue(bytes[..Encoding.ASCII.GetBytes(signature, bytes)]);
+    }
+
+    /// <summary>Passes over one value of a type, whatever it holds.</summary>
+    /// <param name="signature">The value's signature as bytes: exactly one complete type.</param>
+    /// <exception cref="InvalidDataException">The signature is not one type, or the value runs past the end of the message.</exception>
+    public void SkipValue(scoped ReadOnlySpan<byte> signature)
+    {
         var index = 0;
         SkipType(signature, ref index);
         if (index != signature.Length)
         {
-            throw new InvalidDataException($"The signature \"{signature}\" is not one type.");
+            throw new InvalidDataException($"The signature \"{Text(signature)}\" is not one type.");
         }
     }
 
@@ -171,7 +212,7 @@ public ref struct DBusMessageReader
     /// <param name="signature">The signature.</param>
     /// <param name="index">Where the type starts.</param>
     /// <returns>The place after it.</returns>
-    private static int EndOfType(string signature, int index)
+    private static int EndOfType(ReadOnlySpan<byte> signature, int index)
     {
         var code = Code(signature, index);
         index++;
@@ -198,8 +239,16 @@ public ref struct DBusMessageReader
     /// <param name="index">The place.</param>
     /// <returns>The code.</returns>
     /// <exception cref="InvalidDataException">The signature ends there, or the character is not ASCII.</exception>
-    private static char Code(string signature, int index) =>
-        index < signature.Length && signature[index] < AsciiCount ? signature[index] : throw new InvalidDataException($"The signature \"{signature}\" ends inside a type.");
+    private static char Code(ReadOnlySpan<byte> signature, int index) =>
+        index < signature.Length && signature[index] < AsciiCount
+            ? (char)signature[index]
+            : throw new InvalidDataException($"The signature \"{Text(signature)}\" ends inside a type.");
+
+    /// <summary>Writes a signature for an error message.</summary>
+    /// <param name="signature">The signature.</param>
+    /// <returns>The text.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static string Text(ReadOnlySpan<byte> signature) => Encoding.ASCII.GetString(signature);
 
     /// <summary>Builds the table of the size of each fixed-size type.</summary>
     /// <returns>The table.</returns>
@@ -237,7 +286,7 @@ public ref struct DBusMessageReader
     /// <summary>Passes over the value of the type that starts at a place in a signature.</summary>
     /// <param name="signature">The signature.</param>
     /// <param name="index">Where the type starts; moved past it.</param>
-    private void SkipType(string signature, ref int index)
+    private void SkipType(scoped ReadOnlySpan<byte> signature, ref int index)
     {
         var code = Code(signature, index);
         index++;
@@ -257,19 +306,19 @@ public ref struct DBusMessageReader
     /// <param name="signature">The signature.</param>
     /// <param name="index">The place after the code; moved past the type.</param>
     /// <exception cref="InvalidDataException">The code names no type.</exception>
-    private void SkipVariable(char code, string signature, ref int index)
+    private void SkipVariable(char code, scoped ReadOnlySpan<byte> signature, ref int index)
     {
         switch (code)
         {
             case 's' or 'o':
             {
-                _ = ReadStringBytes();
+                _ = ReadStringUtf8();
                 break;
             }
 
             case 'g':
             {
-                _ = ReadSignatureBytes();
+                _ = ReadSignatureUtf8();
                 break;
             }
 
@@ -309,7 +358,7 @@ public ref struct DBusMessageReader
             throw new InvalidDataException("Variants nest too deep.");
         }
 
-        SkipValue(ReadSignature());
+        SkipValue(ReadSignatureUtf8());
         _variantDepth--;
     }
 
@@ -317,12 +366,12 @@ public ref struct DBusMessageReader
     /// <param name="signature">The signature.</param>
     /// <param name="index">The place of the item type; moved past it.</param>
     /// <exception cref="InvalidDataException">The item type names no type.</exception>
-    private void SkipArray(string signature, ref int index)
+    private void SkipArray(scoped ReadOnlySpan<byte> signature, ref int index)
     {
         var alignment = Alignments[Code(signature, index)];
         if (alignment == 0)
         {
-            throw new InvalidDataException($"The signature \"{signature}\" has an array of no type.");
+            throw new InvalidDataException($"The signature \"{Text(signature)}\" has an array of no type.");
         }
 
         _position = ReadArrayStart(alignment);
@@ -332,7 +381,7 @@ public ref struct DBusMessageReader
     /// <summary>Passes over a structure, one member after another.</summary>
     /// <param name="signature">The signature.</param>
     /// <param name="index">The place of the first member; moved past the closing bracket.</param>
-    private void SkipStructure(string signature, ref int index)
+    private void SkipStructure(scoped ReadOnlySpan<byte> signature, ref int index)
     {
         AlignStruct();
         while (Code(signature, index) != ')')
@@ -341,26 +390,6 @@ public ref struct DBusMessageReader
         }
 
         index++;
-    }
-
-    /// <summary>Reads the bytes of a string, without the terminating zero.</summary>
-    /// <returns>The bytes.</returns>
-    /// <exception cref="InvalidDataException">The string has no terminating zero.</exception>
-    private ReadOnlySpan<byte> ReadStringBytes()
-    {
-        var length = ReadLength();
-        var bytes = Take(length + Terminator);
-        return bytes[^1] == 0 ? bytes[..^1] : throw new InvalidDataException("A string has no terminating zero.");
-    }
-
-    /// <summary>Reads the bytes of a signature, without the terminating zero.</summary>
-    /// <returns>The bytes.</returns>
-    /// <exception cref="InvalidDataException">The signature has no terminating zero.</exception>
-    private ReadOnlySpan<byte> ReadSignatureBytes()
-    {
-        var length = ReadByte();
-        var bytes = Take(length + Terminator);
-        return bytes[^1] == 0 ? bytes[..^1] : throw new InvalidDataException("A signature has no terminating zero.");
     }
 
     /// <summary>Reads the length of a string or an array, which must fit in the message.</summary>

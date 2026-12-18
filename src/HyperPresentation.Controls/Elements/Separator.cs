@@ -7,6 +7,5 @@ using System.Diagnostics;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A thin line that parts groups of controls, across a column or down a row.</summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Separator {Name}")]
-public sealed partial class Separator : IElement;
+public sealed partial class Separator : IGenerated;

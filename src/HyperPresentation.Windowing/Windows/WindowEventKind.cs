@@ -42,4 +42,35 @@ public enum WindowEventKind
 
     /// <summary>The pointer left the client area.</summary>
     PointerLeft = 11,
+
+    /// <summary>The window's states changed. The event carries the new <see cref="WindowStates"/> in <c>Code</c>; see <see cref="WindowStateEvents"/>.</summary>
+    StateChanged = 12,
+
+    /// <summary>
+    /// The window was rebuilt on a new connection to its display server. <see cref="IPlatformWindow.Backend"/> and
+    /// <see cref="IPlatformWindow.NativeHandle"/> have new values, so whatever was made with the old ones is made again before this
+    /// event is handled. The old ones are released after it.
+    /// </summary>
+    Reconnected = 13,
+
+    /// <summary>
+    /// An input method removed text beside the cursor: X UTF-16 characters before it and Y after it, of the text the window was
+    /// given in <see cref="TextInputState.SurroundingText"/>. Any text committed with it follows.
+    /// </summary>
+    SurroundingDeleted = 14,
+
+    /// <summary>
+    /// An input method selected text of <see cref="TextInputState.SurroundingText"/>, from character X up to character Y, so that
+    /// what it composes or commits next replaces it.
+    /// </summary>
+    SurroundingSelected = 15,
+
+    /// <summary>
+    /// The press the pointer events follow ended without a release, as when the window was rebuilt while the button was held: a
+    /// held control lets go without acting. X and Y are where the pointer was last seen.
+    /// </summary>
+    PointerCancelled = 16,
+
+    /// <summary>A display was added, removed or rearranged. The event carries nothing else.</summary>
+    DisplaysChanged = 17,
 }

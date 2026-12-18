@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Globalization;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -10,55 +11,37 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 
 /// <summary>A client connection to a Wayland compositor: it sends the requests built in <see cref="Writer"/> and reads events into a reused buffer.</summary>
 [System.Diagnostics.DebuggerDisplay("WaylandConnection: {_receivedLength} bytes waiting, next id {_nextId}")]
-public sealed unsafe class WaylandConnection : IDisposable
+public sealed class WaylandConnection : IDisposable
 {
+    /// <summary>The socket level for control messages.</summary>
+    public static readonly int SocketLevel = 1;
+
+    /// <summary>The control message type that passes descriptors.</summary>
+    public static readonly int RightsType = 1;
+
+    /// <summary>The offset of the level in a control message.</summary>
+    public static readonly int LevelOffset = 8;
+
+    /// <summary>The offset of the type in a control message.</summary>
+    public static readonly int TypeOffset = 12;
+
+    /// <summary>The offset of the descriptor in a control message.</summary>
+    public static readonly int DataOffset = 16;
+
+    /// <summary>How long a compositor has to take a connection.</summary>
+    private const int ConnectTimeoutMilliseconds = 2000;
+
     /// <summary>The receive buffer size in bytes.</summary>
     private const int ReceiveCapacity = 64 * 1024;
 
-    /// <summary>The size of a msghdr on 64-bit Linux.</summary>
-    private const int MessageHeaderSize = 56;
+    /// <summary>The environment variable that names an already connected socket by its descriptor.</summary>
+    private const string SocketVariable = "WAYLAND_SOCKET";
 
-    /// <summary>The size of one iovec.</summary>
-    private const int IoVectorSize = 16;
-
-    /// <summary>The space a control message carrying one descriptor takes, padded.</summary>
-    private const int ControlSize = 24;
-
-    /// <summary>The length of that control message without padding.</summary>
-    private const int ControlLength = 20;
-
-    /// <summary>The socket level for control messages.</summary>
-    private const int SocketLevel = 1;
-
-    /// <summary>The control message type that passes descriptors.</summary>
-    private const int RightsType = 1;
-
-    /// <summary>The offset of the iovec pointer in msghdr.</summary>
-    private const int IoVectorOffset = 16;
-
-    /// <summary>The offset of the iovec count in msghdr.</summary>
-    private const int IoVectorCountOffset = 24;
-
-    /// <summary>The offset of the control pointer in msghdr.</summary>
-    private const int ControlOffset = 32;
-
-    /// <summary>The offset of the control length in msghdr.</summary>
-    private const int ControlLengthOffset = 40;
-
-    /// <summary>The offset of the length in an iovec.</summary>
-    private const int IoVectorLengthOffset = 8;
-
-    /// <summary>The offset of the level in a control message.</summary>
-    private const int LevelOffset = 8;
-
-    /// <summary>The offset of the type in a control message.</summary>
-    private const int TypeOffset = 12;
-
-    /// <summary>The offset of the descriptor in a control message.</summary>
-    private const int DataOffset = 16;
-
-    /// <summary>The size of the control data kept for a receive: room for the descriptors of several events that arrive together.</summary>
-    private const int ReceiveControlSize = 128;
+    /// <summary>
+    /// Set to the process id once the handed socket is taken and the variable unset, as libwayland does, so a later window of this process
+    /// still knows its session is a Wayland one, and a child process does not.
+    /// </summary>
+    private const string SocketTakenVariable = "HYPERPRESENTATION_WAYLAND_SOCKET_TAKEN";
 
     /// <summary>The socket.</summary>
     private readonly Socket _socket;
@@ -86,8 +69,23 @@ public sealed unsafe class WaylandConnection : IDisposable
     private WaylandConnection(string path)
     {
         _socket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
-        _socket.Connect(new UnixDomainSocketEndPoint(path));
+        try
+        {
+            // connect waits for ever on a compositor that accepts nothing and whose queue is full; the send time limit bounds it.
+            _socket.SendTimeout = ConnectTimeoutMilliseconds;
+            _socket.Connect(new UnixDomainSocketEndPoint(path));
+            _socket.SendTimeout = 0;
+        }
+        catch
+        {
+            _socket.Dispose();
+            throw;
+        }
     }
+
+    /// <summary>Initializes a new instance of the <see cref="WaylandConnection"/> class on a socket already connected.</summary>
+    /// <param name="connected">The socket.</param>
+    private WaylandConnection(Socket connected) => _socket = connected;
 
     /// <summary>Gets the writer for building requests. Call <see cref="Flush"/> to send them.</summary>
     public WaylandMessageWriter Writer { get; } = new();
@@ -101,10 +99,20 @@ public sealed unsafe class WaylandConnection : IDisposable
     /// <summary>Gets whether the connection can still send requests.</summary>
     public bool CanSend => !Ended && Volatile.Read(ref _drainingEnd) == 0;
 
-    /// <summary>Connects to the compositor named by the environment.</summary>
+    /// <summary>
+    /// Connects to the compositor named by the environment: the socket <c>WAYLAND_SOCKET</c> hands over, which serves one connection,
+    /// or the one <c>WAYLAND_DISPLAY</c> names.
+    /// </summary>
     /// <returns>The connection, or <see langword="null"/> when no compositor is reachable.</returns>
     public static WaylandConnection? TryConnect()
     {
+        if (int.TryParse(Environment.GetEnvironmentVariable(SocketVariable), NumberStyles.None, CultureInfo.InvariantCulture, out var descriptor))
+        {
+            Environment.SetEnvironmentVariable(SocketVariable, null);
+            Environment.SetEnvironmentVariable(SocketTakenVariable, Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
+            return TryAdopt(descriptor);
+        }
+
         var name = Environment.GetEnvironmentVariable("WAYLAND_DISPLAY");
         if (string.IsNullOrEmpty(name))
         {
@@ -122,6 +130,12 @@ public sealed unsafe class WaylandConnection : IDisposable
         }
     }
 
+    /// <summary>Tells whether this process already took the socket <c>WAYLAND_SOCKET</c> handed it.</summary>
+    /// <returns><see langword="true"/> when it did.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool HasTakenSocket() =>
+        string.Equals(Environment.GetEnvironmentVariable(SocketTakenVariable), Environment.ProcessId.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+
     /// <summary>Keeps the file descriptors in the control data of a received message, in the order they were sent.</summary>
     /// <param name="control">The control data the kernel wrote.</param>
     /// <param name="descriptors">Receives the descriptors.</param>
@@ -130,7 +144,7 @@ public sealed unsafe class WaylandConnection : IDisposable
         var size = 0;
 
         // Control messages are padded to the size of a pointer.
-        for (var offset = 0; offset + DataOffset <= control.Length; offset += (size + sizeof(nuint) - 1) & ~(sizeof(nuint) - 1))
+        for (var offset = 0; offset + DataOffset <= control.Length; offset += (size + nuint.Size - 1) & ~(nuint.Size - 1))
         {
             var message = control[offset..];
 
@@ -190,31 +204,7 @@ public sealed unsafe class WaylandConnection : IDisposable
             return;
         }
 
-        byte* header = stackalloc byte[MessageHeaderSize];
-        byte* vector = stackalloc byte[IoVectorSize];
-        byte* control = stackalloc byte[ControlSize];
-        new Span<byte>(header, MessageHeaderSize).Clear();
-        new Span<byte>(control, ControlSize).Clear();
-        var length = Writer.Length;
-        fixed (byte* data = Writer.Written)
-        {
-            *(byte**)vector = data;
-            *(nuint*)(vector + IoVectorLengthOffset) = (nuint)length;
-            *(byte**)(header + IoVectorOffset) = vector;
-            *(nuint*)(header + IoVectorCountOffset) = 1;
-            *(byte**)(header + ControlOffset) = control;
-            *(nuint*)(header + ControlLengthOffset) = ControlSize;
-            *(nuint*)control = ControlLength;
-            *(int*)(control + LevelOffset) = SocketLevel;
-            *(int*)(control + TypeOffset) = RightsType;
-            *(int*)(control + DataOffset) = descriptor;
-            var sent = NativeMethods.SendMessage((int)_socket.Handle, header, 0);
-            if (sent < length)
-            {
-                throw new IOException("The compositor connection did not accept the request.");
-            }
-        }
-
+        WaylandTransfers.Send(_socket, Writer.Written, descriptor);
         Writer.Clear();
     }
 
@@ -248,7 +238,8 @@ public sealed unsafe class WaylandConnection : IDisposable
                 return handled;
             }
 
-            _receivedLength += count;
+            // The poll said the socket was readable, but a spurious wake-up gives a count below zero and adds nothing.
+            _receivedLength += Math.Max(0, count);
             handled |= Dispatch(handler);
         }
         while (hangup);
@@ -261,6 +252,27 @@ public sealed unsafe class WaylandConnection : IDisposable
     /// <returns><see langword="true"/> when there was one.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool TryTakeDescriptor(out int descriptor) => _descriptors.TryDequeue(out descriptor);
+
+    /// <summary>Takes a connected socket handed to the process.</summary>
+    /// <param name="descriptor">Its descriptor.</param>
+    /// <returns>The connection, or <see langword="null"/> when the descriptor is no socket.</returns>
+    private static WaylandConnection? TryAdopt(int descriptor)
+    {
+        // Asked first through a handle that does not own the descriptor, so one that is no socket is left as it was.
+        try
+        {
+            using var asked = new Socket(new SafeSocketHandle(descriptor, false));
+        }
+        catch (SocketException)
+        {
+            return null;
+        }
+
+        // A socket handed over may have been left non-blocking, and setting the mode both ways is what makes .NET block on it.
+        var socket = new Socket(new SafeSocketHandle(descriptor, true)) { Blocking = false };
+        socket.Blocking = true;
+        return new(socket);
+    }
 
     /// <summary>Records an orderly end only when no event was cut short.</summary>
     /// <exception cref="EndOfStreamException">The compositor closed the connection in the middle of an event.</exception>
@@ -277,31 +289,8 @@ public sealed unsafe class WaylandConnection : IDisposable
     /// <summary>Reads what has arrived, keeping any file descriptors that came with it in the order they were sent.</summary>
     /// <returns>The bytes read.</returns>
     /// <exception cref="SocketException">The receive failed for a reason other than orderly EOF.</exception>
-    private int Receive()
-    {
-        byte* header = stackalloc byte[MessageHeaderSize];
-        byte* vector = stackalloc byte[IoVectorSize];
-        byte* control = stackalloc byte[ReceiveControlSize];
-        new Span<byte>(header, MessageHeaderSize).Clear();
-        new Span<byte>(control, ReceiveControlSize).Clear();
-        fixed (byte* data = &_received[_receivedLength])
-        {
-            *(byte**)vector = data;
-            *(nuint*)(vector + IoVectorLengthOffset) = (nuint)(_received.Length - _receivedLength);
-            *(byte**)(header + IoVectorOffset) = vector;
-            *(nuint*)(header + IoVectorCountOffset) = 1;
-            *(byte**)(header + ControlOffset) = control;
-            *(nuint*)(header + ControlLengthOffset) = ReceiveControlSize;
-            var count = (int)NativeMethods.ReceiveMessage((int)_socket.Handle, header, 0);
-            if (count < 0)
-            {
-                throw new SocketException(Marshal.GetLastPInvokeError());
-            }
-
-            ReadDescriptors(new(control, Math.Min((int)*(nuint*)(header + ControlLengthOffset), ReceiveControlSize)), _descriptors);
-            return count;
-        }
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private int Receive() =>WaylandTransfers.Receive((int)_socket.Handle, _received.AsSpan(_receivedLength), _descriptors);
 
     /// <summary>Handles every whole event in the receive buffer and keeps any partial one.</summary>
     /// <param name="handler">Receives each event.</param>

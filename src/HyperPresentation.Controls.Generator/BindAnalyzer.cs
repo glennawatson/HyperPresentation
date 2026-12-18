@@ -20,8 +20,8 @@ public sealed class BindAnalyzer : DiagnosticAnalyzer
     /// <summary>The name of the generated method.</summary>
     private const string BindName = "Bind";
 
-    /// <summary>The attribute that marks generated views.</summary>
-    private const string GeneratedView = "HyperPresentation.Controls.Declarative.GeneratedViewAttribute";
+    /// <summary>The interface every generated view that binds a view model implements.</summary>
+    private const string ViewInterface = "HyperPresentation.Controls.Declarative.IView`1";
 
     /// <inheritdoc/>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Diagnostics.BindDiscarded];
@@ -33,19 +33,19 @@ public sealed class BindAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(static start =>
         {
-            if (start.Compilation.GetTypeByMetadataName(GeneratedView) is not { } attribute)
+            if (start.Compilation.GetTypeByMetadataName(ViewInterface) is not { } view)
             {
                 return;
             }
 
-            start.RegisterSyntaxNodeAction(node => Check(in node, attribute), SyntaxKind.InvocationExpression);
+            start.RegisterSyntaxNodeAction(node => Check(in node, view), SyntaxKind.InvocationExpression);
         });
     }
 
     /// <summary>Checks one call.</summary>
     /// <param name="context">The call.</param>
-    /// <param name="attribute">The attribute that marks generated views.</param>
-    private static void Check(in SyntaxNodeAnalysisContext context, INamedTypeSymbol attribute)
+    /// <param name="view">The interface of views that bind a view model.</param>
+    private static void Check(in SyntaxNodeAnalysisContext context, INamedTypeSymbol view)
     {
         var call = (InvocationExpressionSyntax)context.Node;
 
@@ -57,7 +57,7 @@ public sealed class BindAnalyzer : DiagnosticAnalyzer
         }
 
         if (context.SemanticModel.GetSymbolInfo(call, context.CancellationToken).Symbol is not IMethodSymbol { Name: BindName } method
-            || !IsGenerated(method.ContainingType, attribute))
+            || !IsView(method.ContainingType, view))
         {
             return;
         }
@@ -76,15 +76,15 @@ public sealed class BindAnalyzer : DiagnosticAnalyzer
         _ => string.Empty,
     };
 
-    /// <summary>Gets whether a type carries the generated view attribute.</summary>
+    /// <summary>Gets whether a type is a view that binds a view model: it implements <c>IView&lt;T&gt;</c>.</summary>
     /// <param name="type">The type.</param>
-    /// <param name="attribute">The attribute.</param>
+    /// <param name="view">The open generic view interface.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    private static bool IsGenerated(INamedTypeSymbol type, INamedTypeSymbol attribute)
+    private static bool IsView(INamedTypeSymbol type, INamedTypeSymbol view)
     {
-        foreach (var data in type.GetAttributes())
+        foreach (var face in type.AllInterfaces)
         {
-            if (SymbolEqualityComparer.Default.Equals(data.AttributeClass, attribute))
+            if (SymbolEqualityComparer.Default.Equals(face.OriginalDefinition, view))
             {
                 return true;
             }

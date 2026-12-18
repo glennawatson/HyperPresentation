@@ -63,7 +63,7 @@ public sealed class ArabicJoiningTests
     [Arguments("064B 0628", "0i")]
     public async Task AssignForms_PicksTheForm(string codePoints, string forms)
     {
-        var points = codePoints.Split(' ').Select(static hex => int.Parse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToArray();
+        int[] points = [.. codePoints.Split(' ').Select(static hex => int.Parse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture))];
         var masks = new uint[points.Length];
 
         ArabicJoining.AssignForms(points, masks);
@@ -76,10 +76,10 @@ public sealed class ArabicJoiningTests
     /// <returns>The form's letter.</returns>
     private static char Letter(uint mask) => mask switch
     {
-        ShapeMasks.Isolated => 'i',
-        ShapeMasks.Final => 'f',
-        ShapeMasks.Medial => 'm',
-        ShapeMasks.Initial => 'n',
+        _ when mask == ShapeMasks.Isolated => 'i',
+        _ when mask == ShapeMasks.Final => 'f',
+        _ when mask == ShapeMasks.Medial => 'm',
+        _ when mask == ShapeMasks.Initial => 'n',
         _ => '0',
     };
 }

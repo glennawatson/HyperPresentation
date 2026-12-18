@@ -2,6 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using HyperPresentation.Windowing.Rendering;
 using HyperPresentation.Windowing.Windows;
@@ -9,27 +11,23 @@ using HyperPresentation.Windowing.Windows;
 namespace HyperPresentation.Platform.Linux.X11;
 
 /// <summary>Opens and closes connections to an X server, and draws frames into its windows.</summary>
-public static unsafe class X11Display
+public static class X11Display
 {
     /// <summary>The offset of the data pointer in an XImage.</summary>
     private const int ImageDataOffset = 16;
 
-    /// <summary>Connects to an X server.</summary>
-    /// <param name="displayName">The name of the server, or <see langword="null"/> for the one the environment names.</param>
-    /// <returns>The connection, or 0 when the server cannot be reached.</returns>
-    public static nint Open(string? displayName)
-    {
-        if (displayName is null)
-        {
-            return NativeMethods.XOpenDisplay(null);
-        }
+    /// <summary>How long a server has to answer a new connection, in seconds. A server reached over a network can take a while.</summary>
+    private const int ConnectSeconds = 10;
 
-        var bytes = Encoding.ASCII.GetBytes($"{displayName}\0");
-        fixed (byte* name = &bytes[0])
-        {
-            return NativeMethods.XOpenDisplay(name);
-        }
-    }
+    /// <summary>Connects to an X server, giving up on one that does not answer.</summary>
+    /// <param name="displayName">The name of the server, or <see langword="null"/> for the one the environment names.</param>
+    /// <returns>The connection, or 0 when the server cannot be reached or does not answer in time.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static nint Open(string? displayName) =>
+        Open(
+            () => Connect(displayName),
+            Close,
+            TimeSpan.FromSeconds(ConnectSeconds));
 
     /// <summary>Closes a connection to an X server, which frees everything made on it.</summary>
     /// <param name="display">The connection, or 0 when the server could not be reached and there is nothing to close.</param>
@@ -57,7 +55,7 @@ public static unsafe class X11Display
         _ = NativeMethods.XPutImage(display, (nint)ids.Window, (nint)ids.Gc, image, 0, 0, 0, 0, (uint)size.Width, (uint)size.Height);
 
         // XDestroyImage frees the pixel memory it finds, and this memory belongs to the backend, so the image lets go of it first.
-        *(byte**)(image + ImageDataOffset) = null;
+        Marshal.WriteIntPtr(image, ImageDataOffset, 0);
         _ = NativeMethods.XDestroyImage(image);
         return true;
     }
@@ -68,4 +66,26 @@ public static unsafe class X11Display
     /// <param name="y">The top edge it reported.</param>
     /// <returns>The place.</returns>
     public static ScreenPoint OriginOf(int translated, int x, int y) => translated != 0 ? new(x, y) : default;
+
+    /// <summary>Connects to an X server, waiting as long as the server takes.</summary>
+    /// <param name="displayName">The name of the server, or <see langword="null"/>.</param>
+    /// <returns>The connection, or 0 when the server cannot be reached.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static nint Connect(string? displayName) =>
+        X11IOErrors.Open(
+            () => displayName is null ? NativeMethods.XOpenDefaultDisplay(0) : NativeMethods.XOpenDisplay(Encoding.ASCII.GetBytes($"{displayName}\0")));
+
+    /// <summary>Connects on a thread of its own and waits a limited time. Internal so tests can use a short limit and their own connection.</summary>
+    /// <param name="connect">Connects, returning the connection or 0.</param>
+    /// <param name="abandon">Closes a connection that arrived too late.</param>
+    /// <param name="patience">How long to wait.</param>
+    /// <returns>The connection, or 0.</returns>
+    internal static nint Open(Func<nint> connect, Action<nint> abandon, TimeSpan patience)
+    {
+        var opening = new X11Opening(connect, abandon);
+        var thread = new Thread(opening.Run) { IsBackground = true, Name = "X11 connect" };
+        thread.Start();
+        _ = thread.Join(patience);
+        return opening.Take();
+    }
 }

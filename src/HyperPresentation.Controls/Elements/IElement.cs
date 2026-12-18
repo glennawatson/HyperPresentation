@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using HyperPresentation.Core.Layout;
 
 namespace HyperPresentation.Controls.Elements;
@@ -10,7 +11,7 @@ namespace HyperPresentation.Controls.Elements;
 /// One control in a window's element tree. An element holds only state: what it shows and whether it can be used. Measuring,
 /// placing, drawing and input live in <see cref="ElementLayout"/>, <see cref="ElementPainter"/> and <see cref="ElementInput"/>.
 /// Setting a property asks the window for a new frame, and for new layout when the change can move things. Disposing an element
-/// completes its change signals, and a panel disposes its children. Mark a partial class with <see cref="GeneratedElementAttribute"/>
+/// completes its change signals, and a panel disposes its children. List <see cref="IGenerated"/> on a partial class
 /// to have the build write these members, or implement them over an <see cref="ElementState"/> with <see cref="ElementChanges"/>.
 /// </summary>
 public interface IElement : IDisposable
@@ -25,12 +26,15 @@ public interface IElement : IDisposable
     bool IsVisible { get; set; }
 
     /// <summary>Gets or sets the width asked for in device pixels, or NaN to take the measured width.</summary>
+    [Range(0.0, double.PositiveInfinity)]
     double Width { get; set; }
 
     /// <summary>Gets or sets the height asked for in device pixels, or NaN to take the measured height.</summary>
+    [Range(0.0, double.PositiveInfinity)]
     double Height { get; set; }
 
     /// <summary>Gets or sets the share of a panel's spare room along its direction the element takes; 0 takes none.</summary>
+    [Range(0.0, double.PositiveInfinity)]
     double Grow { get; set; }
 
     /// <summary>Gets or sets the edge of a dock panel the element keeps to; <see cref="DockSide.None"/> takes the room the docked elements leave.</summary>

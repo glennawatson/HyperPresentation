@@ -344,12 +344,14 @@ public static class ElementLayout
     /// <returns>The room to add to the child, or take from it.</returns>
     private static double ExtraFor(IElement child, bool vertical, double spare, double weights)
     {
-        if (weights <= 0)
+        // Weights that add up past the largest double, or a weight that is not a number, give no room rather than infinity or NaN.
+        if (!double.IsFinite(weights) || weights <= 0 || !double.IsFinite(child.Grow))
         {
             return 0;
         }
 
-        return Math.Max(spare * child.Grow / weights, -(vertical ? child.ElementState.Desired.Height : child.ElementState.Desired.Width));
+        // The share is worked out first, so a huge weight times the spare room cannot overflow.
+        return Math.Max(spare * (child.Grow / weights), -(vertical ? child.ElementState.Desired.Height : child.ElementState.Desired.Width));
     }
 
     /// <summary>Measures one element by its kind.</summary>
@@ -362,9 +364,9 @@ public static class ElementLayout
         TabView tabs => MeasureTabs(look, tabs, width),
         MenuItem item => ToolButtonPainter.Measure(look, item.Access.Shown),
         IPanel panel => ElementPanels.Measure(look, panel) ?? MeasurePanel(look, panel, width),
-        Label label => LabelPainter.Measure(look, label.Text, label.Kind),
+        Label label => LabelPainter.Measure(look, label.Text, label.Kind, label.WidthTemplate),
         RichLabel rich => ElementRichLabels.Measure(look, rich, width),
-        Button button => ButtonPainter.Measure(look, button.Text, button.Glyph != Shapes.GlyphKind.None),
+        Button button => ButtonPainter.Measure(look, button.Text, !ButtonFace.Of(look, button.IconName, button.Glyph).IsEmpty),
         CheckBox check => CheckPainter.Measure(look, check.Text),
         RadioButton radio => CheckPainter.Measure(look, radio.Text),
         _ => MeasureField(look, element),
@@ -426,6 +428,13 @@ public static class ElementLayout
     private static void ArrangeTabs(ControlLook look, TabView tabs, in LayoutRect bounds)
     {
         TabStrip.ShowSelected(look, tabs);
+
+        // The pages or the strip may have moved under a pointer that did not.
+        if (tabs.HoverTab >= 0)
+        {
+            _ = TabStrip.Hover(look, tabs, tabs.HoverX, TabStrip.Bounds(look, tabs).Y);
+        }
+
         var strip = TabStrip.Height(look);
         var margin = look.Metrics.Margin;
         var page = new LayoutRect(bounds.X + margin, bounds.Y + strip + margin, Math.Max(0, bounds.Width - margin - margin), Math.Max(0, bounds.Height - strip - margin - margin));
@@ -469,6 +478,11 @@ public static class ElementLayout
         if (host.Popup is { } popup)
         {
             ArrangePopup(host, popup);
+        }
+
+        if (host.HoverCard is { } card)
+        {
+            ArrangePopup(host, card);
         }
     }
 
@@ -573,7 +587,7 @@ public static class ElementLayout
     /// <summary>Gets whether a control shows an area of content, such as a list or a page view, and so fills a row's height.</summary>
     /// <param name="child">The control.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    private static bool FillsArea(IElement child) => child is ListView or IRowView or Canvas or SheetView;
+    private static bool FillsArea(IElement child) => child is ListView or IRowView or Canvas or SheetView or BlockList;
 
     /// <summary>Applies the size an element asks for in place of what it measured.</summary>
     /// <param name="element">The element.</param>

@@ -22,6 +22,9 @@ public readonly record struct ListContent(IReadOnlyList<string> Items, int Selec
         init;
     } = Items;
 
+    /// <summary>Gets how the scroll bar is drawn; by default it shows when the rows overflow.</summary>
+    public ScrollBarOptions Bars { get; init; }
+
     /// <summary>Gets the rows that are checked, or <see langword="null"/> for a list without check boxes.</summary>
     public IReadOnlySet<int>? Checked { get; init; }
 }

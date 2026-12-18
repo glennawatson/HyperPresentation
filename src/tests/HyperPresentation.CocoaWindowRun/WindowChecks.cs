@@ -2,9 +2,10 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using AppKit;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.MacOS.Cocoa;
+using HyperPresentation.Rendering.Metal.ObjectiveC;
+using HyperPresentation.Testing.Cocoa;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.CocoaWindowRun;
@@ -156,7 +157,7 @@ internal static class WindowChecks
         var emptied = false;
         for (var attempt = 0; attempt < ClipboardTries && !emptied; attempt++)
         {
-            _ = NSPasteboard.GeneralPasteboard.ClearContents();
+            NSPasteboard.ClearContents();
             emptied = window.GetClipboardText() is null;
             if (!emptied)
             {
@@ -189,12 +190,11 @@ internal static class WindowChecks
     /// <returns><see langword="true"/> when a view in no window gets the default frame.</returns>
     private static bool ScreenFrames(WindowState state)
     {
-        var window = NSApplication.SharedApplication.WindowWithWindowNumber((nint)state.Window.NativeHandle)!;
-        var inWindow = ScreenFrame.Of(window.ContentView!);
+        var inWindow = ScreenFrame.Of(state.Window.View);
         using var looseView = new NSView();
-        var loose = ScreenFrame.Of(looseView);
+        var loose = ScreenFrame.Of(looseView.Object);
         ScreenFrame none = new(1, 0);
-        return inWindow.Scale >= 1 && loose == none;
+        return inWindow.Scale >= 1 && loose == none && ScreenFrame.Of(ObjectiveCObject.None) == none;
     }
 
     /// <summary>

@@ -2,11 +2,14 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+using System.Runtime.Versioning;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
 /// <summary>Reads the text a key press types from the characters of its NSEvent.</summary>
+[SupportedOSPlatform("macos26.0")]
 public static class CocoaText
 {
     /// <summary>The first character that prints.</summary>
@@ -25,9 +28,17 @@ public static class CocoaText
     /// <param name="characters">The characters of the key event, or <see langword="null"/> when it has none.</param>
     /// <param name="modifiers">The modifier keys held.</param>
     /// <param name="events">Receives one text event for each character.</param>
-    public static void Report(string? characters, uint modifiers, IObserver<WindowEvent> events)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Report(string? characters, uint modifiers, IObserver<WindowEvent> events) => Report(characters.AsSpan(), modifiers, events);
+
+    /// <summary>Reports the characters a key press types, read into a buffer so a key press allocates nothing.</summary>
+    /// <param name="characters">The characters of the key event; empty when it has none.</param>
+    /// <param name="modifiers">The modifier keys held.</param>
+    /// <param name="events">Receives one text event for each character.</param>
+    public static void Report(ReadOnlySpan<char> characters, uint modifiers, IObserver<WindowEvent> events)
     {
-        foreach (var rune in (characters ?? string.Empty).EnumerateRunes())
+        ArgumentNullException.ThrowIfNull(events);
+        foreach (var rune in characters.EnumerateRunes())
         {
             if (IsText(rune.Value))
             {

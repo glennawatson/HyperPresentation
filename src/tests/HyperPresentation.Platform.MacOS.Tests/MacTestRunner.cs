@@ -4,45 +4,32 @@
 
 #if APPKIT_TEST_HOST
 using Microsoft.Testing.Platform.Builder;
-using Microsoft.Win32.SafeHandles;
 
 namespace HyperPresentation.Platform.MacOS.Tests;
 
-/// <summary>Runs the testing platform inside the AppKit test app and exits the process with its exit code.</summary>
+/// <summary>Runs the testing platform beside AppKit's loop and exits the process with its exit code.</summary>
 internal static class MacTestRunner
 {
     /// <summary>The exit code when the test run could not start.</summary>
     private const int RunFailed = 1;
 
-    /// <summary>The file descriptor of standard output.</summary>
-    private const int StandardOutput = 1;
-
     /// <summary>Runs the tests in this process and exits with the testing platform's exit code.</summary>
     /// <returns>A task that never completes normally, since the process exits.</returns>
     internal static async Task RunAsync()
     {
-        // An app bundle sends Console to the system log, so the launcher reads the real standard output instead.
-        var standardOutput = new StreamWriter(new FileStream(new SafeFileHandle(StandardOutput, false), FileAccess.Write)) { AutoFlush = true };
-        await using (standardOutput.ConfigureAwait(false))
+        try
         {
-            var reporter = new MacTestOutputReporter(standardOutput);
-            try
-            {
-                var arguments = Environment.GetCommandLineArgs() is [_, .. var rest] ? rest : [];
-                var builder = await TestApplication.CreateBuilderAsync(arguments).ConfigureAwait(false);
-                builder.AddSelfRegisteredExtensions(arguments);
-                builder.TestHost.AddDataConsumer(_ => reporter);
-                using var application = await builder.BuildAsync().ConfigureAwait(false);
-                var exitCode = await application.RunAsync().ConfigureAwait(false);
-                reporter.WriteTotals();
-                Environment.Exit(exitCode);
-            }
-            catch (Exception exception)
-            {
-                // The app's run loop keeps the process alive, so a failure must still exit or the launcher waits until it times out.
-                reporter.WriteError($"The test run failed to start: {exception}");
-                Environment.Exit(RunFailed);
-            }
+            var arguments = Environment.GetCommandLineArgs() is [_, .. var rest] ? rest : [];
+            var builder = await TestApplication.CreateBuilderAsync(arguments).ConfigureAwait(false);
+            builder.AddSelfRegisteredExtensions(arguments);
+            using var application = await builder.BuildAsync().ConfigureAwait(false);
+            Environment.Exit(await application.RunAsync().ConfigureAwait(false));
+        }
+        catch (Exception exception)
+        {
+            // The run loop keeps the process alive, so a failure must still exit or the run waits until it times out.
+            await Console.Error.WriteLineAsync($"The test run failed to start: {exception}").ConfigureAwait(false);
+            Environment.Exit(RunFailed);
         }
     }
 }

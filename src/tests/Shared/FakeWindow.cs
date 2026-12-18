@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Core.Rendering;
 using HyperPresentation.Rendering.Cpu;
 using HyperPresentation.Windowing.Accessibility;
 using HyperPresentation.Windowing.Rendering;
@@ -20,6 +21,9 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     /// <summary>The events the test raises.</summary>
     private readonly Signal<WindowEvent> _events = new();
 
+    /// <summary>The input method\x27s compositions.</summary>
+    private readonly Signal<TextComposition> _compositions = new();
+
     /// <summary>The backend.</summary>
     private CpuRenderBackend _backend = new(static (_, _, _) => { });
 
@@ -33,19 +37,31 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     }
 
     /// <inheritdoc/>
-    public SurfaceSize ClientSize { get; }
+    public SurfaceSize ClientSize { get; set; }
 
     /// <inheritdoc/>
-    public ScreenPoint ScreenOrigin => default;
+    public bool IsMaximized { get; set; }
 
     /// <inheritdoc/>
-    public long NativeHandle => 0;
+    public bool IsFullScreen { get; set; }
+
+    /// <inheritdoc/>
+    public ScreenPoint ScreenOrigin { get; set; }
+
+    /// <inheritdoc/>
+    public long NativeHandle { get; set; }
+
+    /// <inheritdoc/>
+    public bool IsActive { get; set; }
 
     /// <inheritdoc/>
     public double Scale { get; set; } = 1;
 
     /// <inheritdoc/>
-    public IRenderBackend Backend => _backend;
+    public PlatformTraits Traits { get; set; } = new(InputConventions.Gnome, RenderBackendKind.Vulkan);
+
+    /// <inheritdoc/>
+    public IRenderBackend Backend => ReportedKind is { } kind ? new KindedBackend(_backend, kind) : _backend;
 
     /// <inheritdoc/>
     public IAccessibilityBridge Accessibility => HasBridge ? this : null!;
@@ -54,7 +70,19 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     public IObservable<WindowEvent> Events => _events;
 
     /// <inheritdoc/>
+    public ISystemMonitor? SystemMonitor => Monitor;
+
+    /// <inheritdoc/>
+    public IObservable<TextComposition> Compositions => _compositions;
+
+    /// <inheritdoc/>
     public bool IsAssistiveTechnologyActive => true;
+
+    /// <summary>Gets or sets what hears the system, or <see langword="null"/> for a window that hears nothing.</summary>
+    internal ISystemMonitor? Monitor { get; set; }
+
+    /// <summary>Gets or sets the kind of backend the window says it has, which draws on the CPU backend either way, or <see langword="null"/> for the real kind.</summary>
+    internal RenderBackendKind? ReportedKind { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the window has an accessibility bridge.</summary>
     internal bool HasBridge { get; set; } = true;
@@ -80,6 +108,9 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     /// <summary>Gets or sets the text on the test window's clipboard.</summary>
     internal string? ClipboardText { get; set; }
 
+    /// <summary>Gets what the input method was told: a state for each control, and <see langword="null"/> for each time it was switched off.</summary>
+    internal List<TextInputState?> TextInputs { get; } = [];
+
     /// <summary>Gets or sets the answer a system message box gives, or <see langword="null"/> for a window with no system message box.</summary>
     internal MessageResult? SystemAnswer { get; set; }
 
@@ -97,6 +128,12 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
 
     /// <summary>Gets the requests shown as system file choosers.</summary>
     internal List<FilePickerRequest> SystemFileRequests { get; } = [];
+
+    /// <summary>Gets the full screen states asked for, in order.</summary>
+    internal List<bool> FullScreenAsked { get; } = [];
+
+    /// <summary>Gets what the window was asked to do about being maximized.</summary>
+    internal List<bool> MaximizedAsked { get; } = [];
 
     /// <summary>Gets the title last set.</summary>
     internal string Title { get; private set; } = string.Empty;
@@ -117,16 +154,22 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     public void SetTitle(string title) => Title = title;
 
     /// <inheritdoc/>
-    public void SetFullScreen(bool on)
-    {
-        // The test window has no screen.
-    }
+    public void SetFullScreen(bool on) => FullScreenAsked.Add(on);
+
+    /// <inheritdoc/>
+    public void SetMaximized(bool on) => MaximizedAsked.Add(on);
 
     /// <inheritdoc/>
     public void SetCursor(PointerCursor cursor) => Cursor = cursor;
 
     /// <inheritdoc/>
     public void SetClipboardText(string text) => ClipboardText = text;
+
+    /// <inheritdoc/>
+    public void StartTextInput(in TextInputState state) => TextInputs.Add(state);
+
+    /// <inheritdoc/>
+    public void StopTextInput() => TextInputs.Add(null);
 
     /// <inheritdoc/>
     public IObservable<uint>? PickColor(uint initial) => SystemColor is { } color ? Signal.Return(color) : null;
@@ -188,6 +231,7 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     {
         IsDisposed = true;
         _events.Dispose();
+        _compositions.Dispose();
         _backend.Dispose();
     }
 
@@ -202,4 +246,35 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     /// <summary>Raises an event.</summary>
     /// <param name="windowEvent">The event.</param>
     internal void Raise(WindowEvent windowEvent) => _events.OnNext(windowEvent);
+
+    /// <summary>Raises a composition, as an input method does.</summary>
+    /// <param name="composition">The composition.</param>
+    internal void Compose(TextComposition composition) => _compositions.OnNext(composition);
+
+    /// <summary>A backend that gives the surfaces and frames of another and says it is of a given kind.</summary>
+    /// <param name="inner">The backend that does the work.</param>
+    /// <param name="kind">The kind it reports.</param>
+    private sealed class KindedBackend(IRenderBackend inner, RenderBackendKind kind) : IRenderBackend
+    {
+        /// <inheritdoc/>
+        public RenderBackendKind Kind => kind;
+
+        /// <inheritdoc/>
+        public IRenderSurfaceFactory Surfaces => inner.Surfaces;
+
+        /// <inheritdoc/>
+        public bool IsAlive => inner.IsAlive;
+
+        /// <inheritdoc/>
+        public void Resize(in SurfaceSize size) => inner.Resize(size);
+
+        /// <inheritdoc/>
+        public IFramePass BeginFrame() => inner.BeginFrame();
+
+        /// <inheritdoc/>
+        public void Dispose()
+        {
+            // The window owns the backend this one stands for.
+        }
+    }
 }

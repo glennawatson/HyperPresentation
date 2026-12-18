@@ -48,7 +48,7 @@ internal static class LayoutHarness
     /// <returns>The glyph numbers afterwards, separated by spaces.</returns>
     internal static string Substitute(OtLayoutTable table, OtGdef gdef, string glyphs)
     {
-        var entries = Enumerable.Range(0, table.LookupCount).Select(static lookup => new LookupEntry(lookup, ShapeMasks.Global, 1)).ToArray();
+        LookupEntry[] entries = [.. Enumerable.Range(0, table.LookupCount).Select(static lookup => new LookupEntry(lookup, ShapeMasks.Global, 1))];
         return Substitute(table, gdef, glyphs, entries);
     }
 
@@ -60,6 +60,15 @@ internal static class LayoutHarness
     /// <returns>The glyph numbers afterwards, separated by spaces.</returns>
     internal static string SubstituteOne(OtLayoutTable table, string glyphs, int lookup, int value) =>
         SubstituteOne(table, glyphs, lookup, value, ShapeMasks.Global);
+
+    /// <summary>Runs one lookup of a substitution table, with glyph definitions.</summary>
+    /// <param name="table">The table.</param>
+    /// <param name="gdef">The glyph definitions.</param>
+    /// <param name="glyphs">The glyph numbers separated by spaces.</param>
+    /// <param name="lookup">The lookup number.</param>
+    /// <returns>The glyph numbers afterwards, separated by spaces.</returns>
+    internal static string SubstituteOne(OtLayoutTable table, OtGdef gdef, string glyphs, int lookup) =>
+        Substitute(table, gdef, glyphs, [new(lookup, ShapeMasks.Global, 1)]);
 
     /// <summary>Applies one lookup of a GSUB table as part of a feature, to glyphs that are all in the global feature.</summary>
     /// <param name="table">The table.</param>

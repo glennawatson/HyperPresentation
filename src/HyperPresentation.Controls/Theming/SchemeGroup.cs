@@ -5,7 +5,7 @@
 namespace HyperPresentation.Controls.Theming;
 
 /// <summary>The groups of a KDE colour scheme file the reader keeps. A colour set's value less one is its row in the reader's table.</summary>
-internal enum SchemeGroup
+public enum SchemeGroup
 {
     /// <summary>A group the reader skips.</summary>
     None = 0,

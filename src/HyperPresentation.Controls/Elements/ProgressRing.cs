@@ -2,17 +2,17 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>How far work has gone, as a ring of dots that fill clockwise, for a small space such as beside a file's name.</summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ProgressRing {Name}: {Value}")]
-public sealed partial class ProgressRing
+public sealed partial class ProgressRing : IGenerated
 {
     /// <summary>Gets or sets how far the work has gone, from 0 to 1.</summary>
+    [Range(0.0, 1.0)]
     public double Value
     {
         get;
@@ -20,7 +20,7 @@ public sealed partial class ProgressRing
     }
 
     /// <summary>Gets or sets what the work is, for screen readers, such as "Saving".</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Text
     {
         get;

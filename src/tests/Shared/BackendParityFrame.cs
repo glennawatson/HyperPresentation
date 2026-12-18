@@ -95,7 +95,7 @@ internal static class BackendParityFrame
         using var cpu = new CpuRenderBackend(static (_, _, _) => { });
         cpu.Resize(new(FrameSize, FrameSize));
         Draw(cpu);
-        return cpu.FramePixels.ToArray();
+        return [.. cpu.FramePixels];
     }
 
     /// <summary>Draws the frame on a backend.</summary>
@@ -129,7 +129,7 @@ internal static class BackendParityFrame
         using var cpu = new CpuRenderBackend(static (_, _, _) => { });
         cpu.Resize(new(FrameSize, FrameSize));
         DrawLayers(cpu);
-        return cpu.FramePixels.ToArray();
+        return [.. cpu.FramePixels];
     }
 
     /// <summary>Draws a frame whose layers overlap themselves, each other and a clip on a backend.</summary>

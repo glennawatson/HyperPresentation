@@ -43,7 +43,7 @@ internal static class BindingReader
             return;
         }
 
-        if (PathReader.Resolve(context, options.Member, options.Span) is not { } resolved || Convert(context, options, resolved) is not { } converted)
+        if (PathReader.Resolve(context, options.Member, options.Span, options.Convert is null ? property.Type : null) is not { } resolved || Convert(context, options, resolved) is not { } converted)
         {
             return;
         }
@@ -137,10 +137,11 @@ internal static class BindingReader
     private static void BackFromElement(BindingLink link, INamedTypeSymbol type)
     {
         var context = link.Context;
-        var signal = SignalOf(context, type, link.Property);
+        var signal = UserSignals.Of(context.Symbols, type, link.Property);
         if (signal is null || context.Symbols.ObservedBy(signal.Type) is not { } changed)
         {
-            context.Report(Diagnostics.NotTwoWay, link.Options.Span, $"{type.ToDisplayString()}.{link.Property.Name} has no [UserChanges] signal, so the user's changes cannot be written back");
+            var missing = $"{type.ToDisplayString()}.{link.Property.Name} has no signal of the user's changes, such as {link.Property.Name}Changed";
+            context.Report(Diagnostics.NotTwoWay, link.Options.Span, $"{missing}, so they cannot be written back");
             return;
         }
 
@@ -191,28 +192,5 @@ internal static class BindingReader
 
         var stored = NumberConversions.Convert(context, Value, changed, memberType);
         return owner => $"{ViewModelMembers.Access(member, owner)} = {not}{stored}";
-    }
-
-    /// <summary>Finds the signal a property's [UserChanges] names.</summary>
-    /// <param name="context">The reading.</param>
-    /// <param name="type">The element's type.</param>
-    /// <param name="property">The property.</param>
-    /// <returns>The signal, or <see langword="null"/>.</returns>
-    private static IPropertySymbol? SignalOf(LayoutContext context, INamedTypeSymbol type, IPropertySymbol property)
-    {
-        for (var at = property; at is not null; at = at.OverriddenProperty)
-        {
-            foreach (var attribute in at.GetAttributes())
-            {
-                if (SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, context.Symbols.UserChanges)
-                    && attribute.ConstructorArguments.Length == 1
-                    && attribute.ConstructorArguments[0].Value is string name)
-                {
-                    return MemberReader.FindProperty(type, name);
-                }
-            }
-        }
-
-        return null;
     }
 }

@@ -15,14 +15,14 @@ public static class ItemTrees
 {
     /// <summary>Fills a tree view from the items a binding gives.</summary>
     /// <typeparam name="TItem">The item type.</typeparam>
-    /// <param name="tree">The tree view.</param>
+    /// <param name="tree">The tree rows, such as a tree view.</param>
     /// <param name="sources">The items at the top, or <see langword="null"/> for none.</param>
     /// <param name="text">Gives an item's text.</param>
     /// <param name="children">Gives the items under an item, or <see langword="null"/> for none.</param>
     /// <param name="onError">Takes a failure of the source or of reading an item.</param>
     /// <returns>The tree's rows; dispose them to empty the tree and end the binding.</returns>
     public static ItemTree<TItem> Bind<TItem>(
-        TreeView tree,
+        ITreeRows tree,
         IObservable<IEnumerable<TItem?>?> sources,
         Func<TItem, string?> text,
         Func<TItem, IEnumerable<TItem?>?> children,

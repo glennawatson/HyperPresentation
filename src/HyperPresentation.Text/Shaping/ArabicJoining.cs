@@ -81,6 +81,7 @@ public static class ArabicJoining
     /// <summary>Gets the joining type of a character.</summary>
     /// <param name="codePoint">The character.</param>
     /// <returns>The joining type.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a Unicode code point.</exception>
     public static JoiningType TypeOf(int codePoint) => codePoint switch
     {
         Tatweel or ZeroWidthJoiner => JoiningType.Causing,
@@ -91,7 +92,7 @@ public static class ArabicJoining
     /// <summary>Assigns each character of a run the form it takes.</summary>
     /// <param name="codePoints">The characters of the run, in logical order.</param>
     /// <param name="masks">Receives the feature mask of each character: the bit of the form it takes, or zero.</param>
-    /// <exception cref="ArgumentException"><paramref name="masks"/> is shorter than <paramref name="codePoints"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="masks"/> is shorter than <paramref name="codePoints"/>, or a character is not a Unicode code point.</exception>
     public static void AssignForms(ReadOnlySpan<int> codePoints, Span<uint> masks)
     {
         if (masks.Length < codePoints.Length)

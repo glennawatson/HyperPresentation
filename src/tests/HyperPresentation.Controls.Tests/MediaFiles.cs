@@ -6,6 +6,7 @@ using System.Buffers;
 using HyperCodecs;
 using HyperCodecs.Images.Jpeg;
 using HyperCodecs.Matroska;
+using HyperPresentation.Controls.Elements;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -44,6 +45,23 @@ internal static class MediaFiles
 
         MatroskaVideoEncoder.Encode(track, frames, bytes, cancellationToken);
         return await WriteAsync("sample.mkv", bytes.WrittenMemory, cancellationToken);
+    }
+
+    /// <summary>Hands a blank picture to a presentation as the playback does, and returns what it gives back to the pool.</summary>
+    /// <param name="presentation">The presentation.</param>
+    /// <param name="width">The picture's width.</param>
+    /// <param name="height">The picture's height.</param>
+    /// <returns><see langword="true"/> when the presentation took the picture.</returns>
+    internal static bool Show(VideoPresentation presentation, int width, int height)
+    {
+        var pixels = ArrayPool<byte>.Shared.Rent(width * height * sizeof(uint));
+        var back = presentation.Exchange(pixels, width, height);
+        if (back is not null)
+        {
+            ArrayPool<byte>.Shared.Return(back);
+        }
+
+        return !ReferenceEquals(back, pixels);
     }
 
     /// <summary>Writes bytes to a named file in a new temporary directory.</summary>

@@ -79,6 +79,8 @@ public static class TextFieldPainter
         {
             Selection(pass, look, area, in content, x, Shades.Has(state, ControlState.Focused));
             Labels.Leading(pass, look, area with { X = x }, content.Text, colors.Text, look.Body);
+            Composition(pass, look, area, in content, x, colors.Text);
+            Misspelled(pass, look, area, in content, x);
         }
 
         if (content.Caret >= 0 && Shades.Has(state, ControlState.Focused))
@@ -87,6 +89,77 @@ public static class TextFieldPainter
         }
 
         Clipping.Restore(pass, in clip);
+    }
+
+    /// <summary>Underlines text being composed: a line under it, so it is told apart from typed text without colour.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="span">The composed text's box: its left, its top and its width, as high as a line of text.</param>
+    /// <param name="argb">The colour.</param>
+    internal static void Underline(IFramePass pass, ControlLook look, in LayoutRect span, uint argb)
+    {
+        var thickness = Math.Max(1, Math.Round(look.Metrics.FocusLine * Ink.Half));
+        pass.FillRect(new(Math.Round(span.X), span.Y + span.Height - thickness, Math.Round(span.Width), thickness), argb);
+    }
+
+    /// <summary>Underlines the part of a run that is on one line of text, in the error colour.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="text">The line's text.</param>
+    /// <param name="run">The run, in characters of the whole text.</param>
+    /// <param name="lineStart">Where the line starts in the whole text.</param>
+    /// <param name="left">Where the line's text starts.</param>
+    /// <param name="top">The top of the line's box.</param>
+    internal static void UnderlineRun(IFramePass pass, ControlLook look, string text, in Elements.TextUnderline run, int lineStart, double left, double top)
+    {
+        var from = Math.Clamp(run.Start - lineStart, 0, text.Length);
+        var to = Math.Clamp(run.Start + Math.Max(0, run.Length) - lineStart, from, text.Length);
+        if (to <= from)
+        {
+            return;
+        }
+
+        var start = left + look.Text.Measure(text, from, look.Body);
+        var end = left + look.Text.Measure(text, to, look.Body);
+        Underline(pass, look, new(start, top, end - start, look.Text.LineHeight(look.Body)), look.Palette.Window.NegativeForeground);
+    }
+
+    /// <summary>Underlines the runs of text a spell checker marked.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="area">The text area.</param>
+    /// <param name="content">What the field shows.</param>
+    /// <param name="x">Where the text starts.</param>
+    private static void Misspelled(IFramePass pass, ControlLook look, in LayoutRect area, in TextFieldContent content, double x)
+    {
+        var top = Labels.TopOf(look, area, look.Body);
+        foreach (var run in content.Underlines)
+        {
+            UnderlineRun(pass, look, content.Text, run, 0, x, top);
+        }
+    }
+
+    /// <summary>Underlines the part of the text being composed, if any.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="area">The text area.</param>
+    /// <param name="content">What the field shows.</param>
+    /// <param name="x">Where the text starts.</param>
+    /// <param name="argb">The colour.</param>
+    private static void Composition(IFramePass pass, ControlLook look, in LayoutRect area, in TextFieldContent content, double x, uint argb)
+    {
+        var text = content.Text;
+        var start = Math.Clamp(content.ComposedStart, 0, text.Length);
+        var end = start + Math.Clamp(content.ComposedLength, 0, text.Length - start);
+        if (end <= start)
+        {
+            return;
+        }
+
+        var style = look.Body;
+        var left = x + look.Text.Measure(text, start, style);
+        var right = x + look.Text.Measure(text, end, style);
+        Underline(pass, look, new(left, Labels.TopOf(look, area, style), right - left, look.Text.LineHeight(style)), argb);
     }
 
     /// <summary>Draws the selection behind the text.</summary>

@@ -19,6 +19,9 @@ public sealed class BundledFontsTests
     /// <summary>A Devanagari letter and a Thai letter, which no one bundled font covers together.</summary>
     private const string TwoScripts = "कก";
 
+    /// <summary>The name of a font file that is not bundled.</summary>
+    private const string MissingFile = "HyperPresentation.Text.Faces.Missing.ttf.z";
+
     /// <summary>Verifies the script a code point belongs to, and that code points between or outside the ranges belong to none.</summary>
     /// <param name="codePoint">The code point.</param>
     /// <param name="family">The family of the script's font, or empty for none.</param>
@@ -88,9 +91,37 @@ public sealed class BundledFontsTests
     public async Task BundledFaces_UnknownFamilyOrResource_IsNull()
     {
         await Assert.That(new BundledFaces().Get((TextFamily)NoFamily, false, false)).IsNull();
-        await Assert.That(BundledFaces.Unpack("HyperPresentation.Text.Faces.Missing.ttf.z")).IsNull();
-        await Assert.That(BundledFaces.OpenResource("HyperPresentation.Text.Faces.Missing.ttf.z")).IsNull();
+        await Assert.That(BundledFaces.Unpack(MissingFile)).IsNull();
+        await Assert.That(BundledFaces.OpenResource(MissingFile)).IsNull();
         await Assert.That(BundledFaces.OpenResource("HyperPresentation.Text.Faces.Arimo-Regular.ttf.z")).IsNotNull();
         await Assert.That(BundledScriptFonts.OpenPacked(null)).IsNull();
+    }
+
+    /// <summary>
+    /// Verifies that a family number that wraps round to the slot of a real face when it is multiplied by the styles has no face; the
+    /// fuzz tests found that the most negative number gave the regular sans face.
+    /// </summary>
+    /// <param name="family">The family number.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(int.MinValue)]
+    [Arguments(0x40000000)]
+    [Arguments(-1)]
+    public async Task Get_FamilyNumberThatWrapsRound_IsNull(int family) =>
+        await Assert.That(new BundledFaces().Get((TextFamily)family, false, false)).IsNull();
+
+    /// <summary>Verifies that every bundled font file name is found and unpacks to a font, and that a name that is not bundled is not found.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Find_EveryBundledName_IsFound_AndAnUnknownNameIsNot()
+    {
+        foreach (var name in BundledFontFiles.Names)
+        {
+            await Assert.That(BundledFontFiles.Find(name).IsEmpty).IsFalse().Because(name);
+            await Assert.That(BundledFaces.Unpack(name)).IsNotNull().Because(name);
+        }
+
+        await Assert.That(BundledFontFiles.Find(MissingFile).IsEmpty).IsTrue();
+        await Assert.That(BundledFontFiles.Find(string.Empty).IsEmpty).IsTrue();
     }
 }

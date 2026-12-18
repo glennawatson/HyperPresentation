@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using HyperPresentation.Core.Layout;
 
@@ -188,14 +189,14 @@ public sealed class SheetLayout
     /// <returns>The box.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="sheet"/> is not a sheet of the layout.</exception>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public LayoutRect BoundsOf(int sheet) => _sheets[Checked(sheet)];
+    public LayoutRect BoundsOf([Range(0, int.MaxValue)] int sheet) => _sheets[Checked(sheet)];
 
     /// <summary>Gets a sheet's size in its own units.</summary>
     /// <param name="sheet">The sheet.</param>
     /// <returns>The size.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="sheet"/> is not a sheet of the layout.</exception>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public SheetSize SizeOf(int sheet) => _sizes[Checked(sheet)];
+    public SheetSize SizeOf([Range(0, int.MaxValue)] int sheet) => _sizes[Checked(sheet)];
 
     /// <summary>Gets the top of the row a sheet is in.</summary>
     /// <param name="sheet">The sheet.</param>
@@ -206,7 +207,7 @@ public sealed class SheetLayout
     /// <param name="sheet">The sheet.</param>
     /// <returns>The start.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="sheet"/> is not a sheet of the layout.</exception>
-    public double LeadOf(int sheet) => IsRow ? _sheets[Checked(sheet)].X : RowTopOf(Checked(sheet));
+    public double LeadOf([Range(0, int.MaxValue)] int sheet) => IsRow ? _sheets[Checked(sheet)].X : RowTopOf(Checked(sheet));
 
     /// <summary>Gets the sheets in an area: those across it when the sheets run in one row, else those in its band from top to bottom.</summary>
     /// <param name="area">The area.</param>

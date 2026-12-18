@@ -4,6 +4,8 @@
 
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Core.Rendering;
 using HyperPresentation.Rendering.Direct3D.Interop;
@@ -17,13 +19,10 @@ namespace HyperPresentation.Rendering.Direct3D;
 /// once and drawn in runs that share a texture. Every method must run on one thread.
 /// </summary>
 [DebuggerDisplay("Direct3DRenderBackend: {Size}")]
-public sealed unsafe class Direct3DRenderBackend : IRenderBackend
+public sealed class Direct3DRenderBackend : IRenderBackend, IQuadFrameTarget<Direct3DTileSurface>
 {
-    /// <summary>The DXGI format of 8 bit BGRA.</summary>
-    private const uint FormatBgra = 87;
-
-    /// <summary>The bind flag of a texture a shader reads.</summary>
-    private const uint BindShaderResource = 0x8;
+    /// <summary>The floats of a clear colour: red, green, blue and alpha.</summary>
+    private const int ClearChannels = 4;
 
     /// <summary>The GPU objects of tiles that were disposed and wait for the next frame to release them.</summary>
     private readonly ConcurrentQueue<Direct3DRetired> _retired = new();
@@ -38,7 +37,7 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
     private readonly Direct3DPipeline _pipeline;
 
     /// <summary>The pass handed out for every frame, so a frame allocates nothing. It is made on the first frame.</summary>
-    private Direct3DFramePass? _pass;
+    private QuadFramePass<Direct3DTileSurface>? _pass;
 
     /// <summary>One once the backend is disposed.</summary>
     private int _disposed;
@@ -68,7 +67,7 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
     public IRenderSurfaceFactory Surfaces { get; }
 
     /// <inheritdoc/>
-    public bool IsAlive => Volatile.Read(ref _disposed) == 0;
+    public bool IsAlive => Volatile.Read(ref _disposed) == 0 && !_device.IsLost;
 
     /// <summary>Gets the current frame size in pixels.</summary>
     public SurfaceSize Size { get; private set; }
@@ -76,49 +75,49 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
     /// <summary>Gets the quads of the frame being drawn.</summary>
     public QuadBatcher<Direct3DTileSurface> Quads => _quads;
 
+    /// <summary>Gets the device, which the tests report a lost device to.</summary>
+    public Direct3DDevice Device => _device;
+
     /// <summary>Checks that Direct3D made a tile's view, releasing the tile's texture when it did not so it does not leak.</summary>
     /// <param name="made">What CreateShaderResourceView returned.</param>
     /// <param name="texture">The tile's texture.</param>
     /// <exception cref="InvalidOperationException">Direct3D could not make the view.</exception>
-    public static void KeepTextureIfViewed(int made, nint texture)
+    public static void KeepTextureIfViewed(int made, Direct3DObjectHandle texture)
     {
         if (made >= 0)
         {
             return;
         }
 
-        Direct3DCalls.Release((void*)texture);
+        texture.Dispose();
         throw HResult.Failure(made, "make a tile view");
     }
 
     /// <inheritdoc/>
     public void Resize(in SurfaceSize size)
     {
-        ObjectDisposedException.ThrowIf(!IsAlive, this);
-        if (size == Size)
+        ThrowIfDisposed();
+        if (!BackendRequests.Resizes(size, Size, out var taken))
         {
             return;
         }
 
-        Size = size.IsEmpty ? default : size;
-        _device.Resize(Size.Width, Size.Height);
+        Size = taken;
+
+        // Every call on a lost device fails, and the window keeps resizing while the owner makes a new backend.
+        if (!_device.IsLost)
+        {
+            _device.Resize(Size.Width, Size.Height);
+        }
     }
 
     /// <inheritdoc/>
     public IFramePass BeginFrame()
     {
-        ObjectDisposedException.ThrowIf(!IsAlive, this);
+        // A lost device still hands out a pass, whose frames are dropped, so the render loop does not have to handle the loss.
+        ThrowIfDisposed();
         _quads.Reset();
         return _pass ??= new(this);
-    }
-
-    /// <summary>Reads the frame just drawn as premultiplied BGRA with the top line first, the layout the CPU backend uses. Only a backend made without a window can be read.</summary>
-    /// <param name="destination">Receives the pixels. It must hold at least width * height * 4 bytes.</param>
-    public void ReadPixels(Span<byte> destination)
-    {
-        ObjectDisposedException.ThrowIf(!IsAlive, this);
-        ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, (long)Size.Width * Size.Height * sizeof(uint));
-        _device.ReadPixels(destination);
     }
 
     /// <inheritdoc/>
@@ -140,7 +139,7 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
     /// <summary>Draws the gathered runs and finishes the frame.</summary>
     public void Present()
     {
-        if (Size.IsEmpty || !IsAlive || _device.Target is null)
+        if (Size.IsEmpty || !IsAlive || _device.Target.IsInvalid)
         {
             return;
         }
@@ -153,33 +152,57 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
         _device.Present();
     }
 
+    /// <summary>Reads the frame just drawn as premultiplied BGRA with the top line first, the layout the CPU backend uses. Only a backend made without a window can be read.</summary>
+    /// <param name="destination">Receives the pixels. It must hold at least width * height * 4 bytes.</param>
+    public void ReadPixels(Span<byte> destination)
+    {
+        BackendRequests.CheckRead(destination.Length, Size, IsAlive, this);
+        _device.ReadPixels(destination);
+    }
+
     /// <summary>Makes the texture of every tile in the frame that has none and uploads the pixels of the tiles that changed.</summary>
     private void UploadTiles()
     {
         foreach (ref readonly var batch in _quads.Batches)
         {
-            if (batch.Tile is not { } tile)
+            // A tile disposed since it was drawn has no pixels to upload, and its run is skipped when the runs are drawn.
+            if (batch.Tile is { } tile && tile.TryLease(out var pixels))
             {
-                continue;
-            }
-
-            if (tile.Texture == 0)
-            {
-                var texture = _device.CreateTexture(new((uint)tile.Width, (uint)tile.Height, 1, 1, FormatBgra, 1, 0, 0, BindShaderResource, 0, 0));
-                void* view;
-                KeepTextureIfViewed(Direct3DCalls.CreateShaderResourceView(_device.Device, texture, &view), (nint)texture);
-                tile.Texture = (ulong)texture;
-                tile.View = (ulong)view;
-            }
-
-            // Taking the dirty flag clears it, so a tile drawn twice in one frame is uploaded only the first time.
-            if (tile.TakeDirty())
-            {
-                fixed (byte* pixels = tile.Pixels)
+                try
                 {
-                    Direct3DCalls.UpdateSubresource(_device.Context, (void*)tile.Texture, pixels, (uint)tile.Stride);
+                    Upload(tile, pixels);
+                }
+                finally
+                {
+                    tile.EndLease();
                 }
             }
+        }
+    }
+
+    /// <summary>Makes the texture of a tile that has none and copies the pixels into it when they changed.</summary>
+    /// <param name="tile">The tile.</param>
+    /// <param name="pixels">The tile's pixels, held by a lease.</param>
+    private void Upload(Direct3DTileSurface tile, ReadOnlySpan<byte> pixels)
+    {
+        // A texture another backend made belongs to its device, so this one makes its own and fills it.
+        var texture = tile.IsUploadedBy(_retired) ? tile.Texture : null;
+        var isNew = texture is null;
+        if (texture is null)
+        {
+            var made = _device.CreateTexture(new((uint)tile.Width, (uint)tile.Height, 1, 1, DxgiFormats.Bgra, 1, 0, 0, BindFlags.ShaderResource, 0, 0));
+            KeepTextureIfViewed(_device.Device.CreateShaderResourceView(made.ToPointer(), 0, out var view), made);
+            texture = made;
+
+            // A tile disposed while its texture was made keeps nothing. The texture is then queued for release, and stays usable until
+            // the next frame, so this one still copies into it.
+            _ = tile.TryAttach(texture, new(view, ownsHandle: true), _retired);
+        }
+
+        // Taking the dirty flag clears it, so a tile drawn twice in one frame is uploaded only the first time.
+        if (tile.TakeDirty() || isNew)
+        {
+            _device.Context.UpdateSubresource(texture.ToPointer(), 0, 0, in MemoryMarshal.GetReference(pixels), (uint)tile.Stride, 0);
         }
     }
 
@@ -187,17 +210,17 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
     private void DrawBatches()
     {
         var context = _device.Context;
-        void* boundView = null;
-        void* boundSampler = null;
-        var target = _device.Target;
+        nint boundView = 0;
+        nint boundSampler = 0;
+        var target = _device.Target.ToPointer();
         LayoutRect? boundClip = null;
         foreach (ref readonly var batch in _quads.Batches)
         {
             if (batch.Layer == QuadLayer.Begin)
             {
                 // The layer of an earlier fade may still be bound to the shader, which Direct3D would unbind behind our back.
-                boundView = _pipeline.WhiteView;
-                Direct3DCalls.SetPixelTexture(context, boundView);
+                boundView = _pipeline.WhiteView.ToPointer();
+                context.PSSetShaderResources(0, 1, in boundView);
                 target = OpenLayer();
                 continue;
             }
@@ -210,8 +233,8 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
 
             if (batch.Layer == QuadLayer.End)
             {
-                target = _device.Target;
-                Direct3DCalls.SetRenderTarget(context, target);
+                target = _device.Target.ToPointer();
+                context.OMSetRenderTargets(1, in target, 0);
             }
 
             if (PixelClip.Changed(boundClip, batch.Clip))
@@ -220,22 +243,39 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
                 boundClip = batch.Clip;
             }
 
-            var view = ViewOf(batch);
-            if (view != boundView)
-            {
-                Direct3DCalls.SetPixelTexture(context, view);
-                boundView = view;
-            }
-
-            var sampler = batch.Smooth ? _pipeline.Linear : _pipeline.Nearest;
-            if (sampler != boundSampler)
-            {
-                Direct3DCalls.SetPixelSampler(context, sampler);
-                boundSampler = sampler;
-            }
-
-            Direct3DCalls.Draw(context, (uint)batch.Count, (uint)batch.First);
+            DrawRun(batch, ref boundView, ref boundSampler);
         }
+    }
+
+    /// <summary>Draws one run, binding its texture and sampler first when they differ from the ones bound.</summary>
+    /// <param name="batch">The run.</param>
+    /// <param name="boundView">The view bound now, which the run's view replaces.</param>
+    /// <param name="boundSampler">The sampler bound now, which the run's sampler replaces.</param>
+    private void DrawRun(in QuadBatch<Direct3DTileSurface> batch, ref nint boundView, ref nint boundSampler)
+    {
+        var view = ViewOf(batch);
+
+        // A tile disposed since it was uploaded has no view any more, and has nothing to show.
+        if (view == 0)
+        {
+            return;
+        }
+
+        var context = _device.Context;
+        if (view != boundView)
+        {
+            context.PSSetShaderResources(0, 1, in view);
+            boundView = view;
+        }
+
+        var sampler = (batch.Smooth ? _pipeline.Linear : _pipeline.Nearest).ToPointer();
+        if (sampler != boundSampler)
+        {
+            context.PSSetSamplers(0, 1, in sampler);
+            boundSampler = sampler;
+        }
+
+        context.Draw((uint)batch.Count, (uint)batch.First);
     }
 
     /// <summary>Limits drawing to a rectangle of the frame, or lets it reach the whole frame.</summary>
@@ -246,50 +286,56 @@ public sealed unsafe class Direct3DRenderBackend : IRenderBackend
         var height = _device.Height;
         var pixels = clip is { } area ? PixelClip.Of(area, width, height) : new PixelClip(0, 0, width, height);
         var scissor = new ScissorRect(pixels.Left, pixels.Top, pixels.Right, pixels.Bottom);
-        Direct3DCalls.SetScissor(_device.Context, &scissor);
+        _device.Context.RSSetScissorRects(1, in scissor);
     }
 
     /// <summary>Clears the frame or the layer to a colour.</summary>
-    /// <param name="target">The render target view being drawn into.</param>
+    /// <param name="target">The ID3D11RenderTargetView being drawn into.</param>
     /// <param name="argb">The colour as 0xAARRGGBB.</param>
-    private void Clear(void* target, uint argb)
+    private void Clear(nint target, uint argb)
     {
-        var color = stackalloc float[ClearColor.Channels];
-        ClearColor.Fill(argb, new(color, ClearColor.Channels));
-        Direct3DCalls.ClearRenderTarget(_device.Context, target, color);
+        Span<float> color = stackalloc float[ClearChannels];
+        ClearColor.Fill(argb, color);
+        _device.Context.ClearRenderTargetView(target, in MemoryMarshal.GetReference(color));
     }
 
     /// <summary>Starts drawing into the layer, which begins transparent.</summary>
-    /// <returns>The render target view of the layer.</returns>
-    private void* OpenLayer()
+    /// <returns>The ID3D11RenderTargetView of the layer.</returns>
+    private nint OpenLayer()
     {
         _device.EnsureLayer();
-        var target = _device.LayerTarget;
-        Direct3DCalls.SetRenderTarget(_device.Context, target);
+        var target = _device.LayerTarget.ToPointer();
+        _device.Context.OMSetRenderTargets(1, in target, 0);
         Clear(target, 0);
         return target;
     }
 
     /// <summary>Gets the view a run samples: the layer for the quad that closes it, the run's tile, or white for a fill.</summary>
     /// <param name="batch">The run.</param>
-    /// <returns>The view.</returns>
-    private void* ViewOf(in QuadBatch<Direct3DTileSurface> batch)
+    /// <returns>The ID3D11ShaderResourceView.</returns>
+    private nint ViewOf(in QuadBatch<Direct3DTileSurface> batch)
     {
         if (batch.Layer == QuadLayer.End)
         {
-            return _device.LayerView;
+            return _device.LayerView.ToPointer();
         }
 
-        return batch.Tile is { } tile ? (void*)tile.View : _pipeline.WhiteView;
+        // A tile that has no view any more, because it was disposed, gives 0 and its run is skipped.
+        return batch.Tile is { } tile ? tile.View?.ToPointer() ?? 0 : _pipeline.WhiteView.ToPointer();
     }
+
+    /// <summary>Throws when the backend is disposed. A lost device does not count: it is only reported through <see cref="IsAlive"/>.</summary>
+    /// <exception cref="ObjectDisposedException">The backend is disposed.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
 
     /// <summary>Releases the GPU objects of tiles that were disposed since the last frame.</summary>
     private void ReleaseRetired()
     {
         while (_retired.TryDequeue(out var retired))
         {
-            Direct3DCalls.Release((void*)retired.View);
-            Direct3DCalls.Release((void*)retired.Texture);
+            retired.View.Dispose();
+            retired.Texture.Dispose();
         }
     }
 }

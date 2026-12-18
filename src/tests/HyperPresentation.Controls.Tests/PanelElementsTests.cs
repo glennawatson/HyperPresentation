@@ -39,7 +39,7 @@ public sealed class PanelElementsTests
         expander.Add(inside);
         using var ui = Open(window, expander);
         var changes = new List<bool>();
-        using var watch = expander.ExpandedChanged.SubscribeSafe(changes.Add);
+        using var watch = expander.IsExpandedChanged.SubscribeSafe(changes.Add);
         var closedHeight = expander.Bounds.Height;
 
         Click(window, ExpanderPainter.HeaderBounds(ui.Host.Look, expander.Bounds));

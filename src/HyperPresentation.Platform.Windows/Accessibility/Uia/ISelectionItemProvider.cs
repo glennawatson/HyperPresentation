@@ -4,12 +4,15 @@
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
+using System.Runtime.Versioning;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The <c>ISelectionItemProvider</c> interface, which selects one item of a list or a set of tabs.</summary>
+/// <remarks>Internal: it mirrors a Windows COM interface that only the UI Automation provider uses, so exposing it would fix the interop layout.</remarks>
 [GeneratedComInterface]
 [Guid("2acad808-b2d4-452d-a407-91ff1ad167b2")]
+[SupportedOSPlatform("windows")]
 internal partial interface ISelectionItemProvider
 {
     /// <summary>Selects the item and clears the others.</summary>

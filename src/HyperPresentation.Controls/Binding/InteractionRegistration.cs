@@ -35,8 +35,8 @@ public sealed class InteractionRegistration<T> : IDisposable
     /// <summary>Gets the interaction the handler is on, or <see langword="null"/>.</summary>
     public T? Current { get; private set; }
 
-    /// <summary>Gets the subscription to the path that gives the interactions, ended with the registration.</summary>
-    public IDisposable? Source { get; internal set; }
+    /// <summary>Gets or sets the subscription to the path that gives the interactions, ended with the registration.</summary>
+    public IDisposable? Source { get; set; }
 
     /// <summary>Moves the handler to an interaction, unless it is already there.</summary>
     /// <param name="interaction">The interaction, or <see langword="null"/> for none.</param>

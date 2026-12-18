@@ -16,7 +16,7 @@ internal static class HexGlyphs
     /// <returns>The code points after the step, in hexadecimal and separated by spaces.</returns>
     internal static string Apply(string hex, Action<GlyphBuffer> step)
     {
-        var points = hex.Split(' ').Select(static word => int.Parse(word, NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToArray();
+        int[] points = [.. hex.Split(' ').Select(static word => int.Parse(word, NumberStyles.HexNumber, CultureInfo.InvariantCulture))];
         var buffer = new GlyphBuffer(points.Length);
         for (var i = 0; i < points.Length; i++)
         {

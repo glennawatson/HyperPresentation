@@ -26,7 +26,7 @@ These rules have no exceptions beyond the ones written here. Break one only with
 - Use a `ref struct` for state that lives only for one operation, such as a cursor, a writer or one pass over a frame, so it
   stays on the stack and can hold `Span<T>` buffers. Fill such buffers with `stackalloc` behind a constant length check,
   falling back to `ArrayPool<T>` above it.
-- Use a source generator, not a base class, when many types need the same members. Elements use `[GeneratedElement]`.
+- Use a source generator, not a base class, when many types need the same members. Elements list `IGenerated` beside `IPanel`, `IHorizontal` or `IRowView` for their shape. Layout support comes from the types and their names, never from custom attributes.
 
 ### No static state
 
@@ -40,11 +40,39 @@ These rules have no exceptions beyond the ones written here. Break one only with
 - Never create a `LoggerFactory` in library code. The app gives the library its `ILogger` through options or state,
   and code with no logger given uses `NullLogger.Instance`.
 
+### Native calls
+
+- Call native libraries with `LibraryImport` in a `NativeMethods` class. Take `Span<T>`, `ReadOnlySpan<T>`, `ref`, `in` and `out`
+  in the signature, and `SafeHandle` for a handle the code owns. Use a raw pointer only where a native structure holds an
+  address inside it, and keep the pointer inside one small method.
+- Objective-C calls (Metal and Cocoa) go through `objc_msgSend` imports cast to the exact signature of the method, never
+  variadic, with `nint` handles and `nuint` for `NSUInteger`. A structure larger than 16 bytes is passed by value. A Mac
+  is Apple silicon, so a returned structure also comes back through `objc_msgSend`. Whoever keeps an autoreleased object past its pool sends `retain` and
+  later `release` exactly once; a Core Foundation `Create` result is released once and a failed create (0) never. A frame
+  allocates nothing, so a per-frame owner is a stack scope over a `stackalloc` span, not a `SafeHandle`. Logic that needs no
+  Mac sits in plain files that the `Windowing.MacOS.Tests` project compiles with `Compile Include`.
+- Every project targets plain `net10.0` and `net11.0`, never a platform framework such as `net11.0-macos`. Take no macOS
+  workload, Xamarin, macios or MAUI dependency. The macOS tests reach AppKit through the types in `src/tests/Shared/Cocoa`.
+  macOS means 26 or later on Apple silicon; the Mac project refuses anything else.
+- The platform project an app head references decides the platform: each declares `HyperPresentation.Platform.PlatformHost`
+  with the same members. Add no registration or selection layer, and no operating system check in shared projects.
+- A single-system project is marked with `[assembly: SupportedOSPlatform]`, and so is each head, test and benchmark that
+  references it. It makes no runtime operating system check. The macOS window keeps one processor check, because a platform
+  annotation cannot say arm64.
+- The Vulkan backend is the one exception. The Vulkan loader has a different file name on each system, and the Vulkan
+  specification says to find every instance and device function with `vkGetInstanceProcAddr` and `vkGetDeviceProcAddr`.
+  A `LibraryImport` cannot do either. `HyperPresentation.Rendering.Vulkan` loads the loader with `NativeLibrary` and calls
+  functions through `delegate* unmanaged` pointers found by name, in `NativeMethods` (instance and global functions) and
+  `VulkanDeviceCalls` (device functions). Dispatchable handles are `nint`; the other handles are `ulong`.
+- Xlib gives its error handler no context. The handler keeps what it needs in Xlib's own per-display extension data and
+  process-wide context table, never in a static field.
+
 ### Public API
 
 - Do not hide what external users could use. Make types and members public unless they expose a half-built state
   or an implementation detail that would lock the design.
 - Do not use `internal` members on public interfaces to stop others implementing them.
+- Make everything public as far as is reasonable; never use `internal` as the default, and say in one line why when you do.
 
 ### Duplication
 
@@ -53,6 +81,10 @@ These rules have no exceptions beyond the ones written here. Break one only with
 
 ### Tests
 
+- Tests and benchmarks of one system sit in that system's project: `*.Linux.Tests`, `*.Windows.Tests`, `*.MacOS.Tests` and
+  `*.Linux.Benchmarks`, `*.Windows.Benchmarks`. Shared projects hold no operating system check or system skip; share a
+  source file with `<Compile Include>` when each system runs it. Each system's test project has a `RunOnSystem.cs` with
+  `[assembly: RunOn(OS.…)]`, so its tests run on that system and skip elsewhere. No MSBuild test gating.
 - Keep line and branch coverage at 100% for the libraries. Expose hard-to-reach logic as `internal static` methods with
   their own tests.
 - Use `[ExcludeFromCodeCoverage]` only on the smallest method that platform or threading limits make untestable, with a
@@ -60,5 +92,8 @@ These rules have no exceptions beyond the ones written here. Break one only with
 - Give public API, and internal API where able, CsCheck fuzz tests. Where a fuzz test is not feasible, say why in the test file.
 - The CI Linux runner has no Vulkan driver, so measure the Vulkan backend and the Linux windows on a machine with a GPU,
   outside any command sandbox. Without Xvfb, run the Windowing tests in a headless KWin session, which lets the X11 tests
-  start a rootful Xwayland that shows on no desktop:
-  `kwin_wayland --virtual --socket hp-tests --exit-with-session "sh -c 'HYPERPRESENTATION_HEADLESS_WAYLAND=1 exec dotnet test --project tests/HyperPresentation.Windowing.Tests'"`
+  start a rootful Xwayland that shows on no desktop. Use `dotnet run --file src/tools/RunHeadlessTests.cs -- Windowing.Linux.Tests net11.0`
+  (and `Windowing.Vulkan.Tests` and `Windowing.Vulkan.Linux.Tests` for the Vulkan backend). Run `*.Windows.Tests` on Windows
+  or with `dotnet run --file src/tools/RunWineTests.cs -- Windowing.Windows.Tests`.
+  It starts the KWin under `dbus-run-session`: a KWin on the desktop's session bus registers its shortcuts with the
+  desktop's KWin and disables them all (Alt+Tab included) when it exits, so never start one by hand.

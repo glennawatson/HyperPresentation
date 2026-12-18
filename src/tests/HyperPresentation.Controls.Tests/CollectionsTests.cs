@@ -47,7 +47,7 @@ public sealed class CollectionsTests
         var list = new ListView { Items = ["Colours", "Spacing", "Sounds"], IsMultiSelect = true };
         using var ui = Open(window, list);
         var changes = new List<IReadOnlyList<int>>();
-        using var watch = list.CheckedChanged.SubscribeSafe(changes.Add);
+        using var watch = list.CheckedIndicesChanged.SubscribeSafe(changes.Add);
         var row = ui.Host.Look.Metrics.RowHeight;
         var area = ListPainter.RowArea(ui.Host.Look, list.Bounds);
 

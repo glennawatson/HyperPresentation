@@ -7,6 +7,5 @@ using System.Diagnostics;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A raised box that holds one thing's details together, such as a recent document's name and date, on the view's own background.</summary>
-[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("Card {Name}: {Children.Count} children")]
-public sealed partial class Card : IPanel;
+public sealed partial class Card : IGenerated, IPanel;

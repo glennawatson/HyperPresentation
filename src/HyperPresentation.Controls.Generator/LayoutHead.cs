@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
@@ -12,6 +13,9 @@ namespace HyperPresentation.Controls.Generator;
 [DebuggerDisplay("LayoutHead: class {ClassSeen}, root {RootSeen}")]
 internal sealed class LayoutHead : IDisposable
 {
+    /// <summary>Gets the names of the layout's members read so far.</summary>
+    internal HashSet<string> Written { get; } = [with(StringComparer.Ordinal)];
+
     /// <summary>Gets or sets the view's plan, made once the class is read.</summary>
     internal ViewPlan? Plan { get; set; }
 

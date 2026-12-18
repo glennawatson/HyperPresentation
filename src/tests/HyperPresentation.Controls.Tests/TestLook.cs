@@ -5,6 +5,7 @@
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Theming;
+using HyperPresentation.Text;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -14,5 +15,11 @@ internal static class TestLook
     /// <summary>Makes a look that draws into a frame's backend.</summary>
     /// <param name="shapes">The frame's shape cache.</param>
     /// <returns>The look.</returns>
-    internal static ControlLook For(ShapeCache shapes) => new(SoftPalettes.Light, ControlMetrics.Default, shapes, new BlockTextPainter());
+    internal static ControlLook For(ShapeCache shapes) => For(shapes, new BlockTextPainter());
+
+    /// <summary>Makes a look that draws into a frame's backend with a given text painter.</summary>
+    /// <param name="shapes">The frame's shape cache.</param>
+    /// <param name="text">The text painter.</param>
+    /// <returns>The look.</returns>
+    internal static ControlLook For(ShapeCache shapes, ITextPainter text) => new(SoftPalettes.Light, ControlMetrics.Default, shapes, text);
 }

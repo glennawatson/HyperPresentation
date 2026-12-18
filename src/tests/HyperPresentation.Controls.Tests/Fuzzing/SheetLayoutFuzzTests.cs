@@ -62,7 +62,7 @@ public sealed class SheetLayoutFuzzTests
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 var layout = laid.Layout;
-                var boxes = Enumerable.Range(0, layout.Count).Select(layout.BoundsOf).ToArray();
+                LayoutRect[] boxes = [.. Enumerable.Range(0, layout.Count).Select(layout.BoundsOf)];
                 var inside = Array.TrueForAll(boxes, box => box.X >= 0 && box.Y >= 0 && box.Right <= layout.ExtentWidth && box.Bottom <= layout.ExtentHeight);
                 var apart = boxes.Select((box, index) => boxes.Skip(index + 1).All(other => !box.Intersects(other))).All(static ok => ok);
 

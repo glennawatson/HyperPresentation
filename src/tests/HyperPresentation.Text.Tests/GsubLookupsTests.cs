@@ -174,6 +174,21 @@ public sealed class GsubLookupsTests
     public async Task Flags_SkipGlyphs(string gdef, string lookup, string glyphs, string expected) =>
         await Assert.That(LayoutHarness.Substitute(LayoutHarness.Table(lookup.Split(';', StringSplitOptions.TrimEntries)), LayoutHarness.Gdef(gdef), glyphs)).IsEqualTo(expected);
 
+    /// <summary>Verifies that a backtrack sequence is matched against the glyphs before the input that the lookup does not ignore, and fails when every earlier glyph is ignored.</summary>
+    /// <param name="glyphs">The glyphs to run.</param>
+    /// <param name="expected">The glyphs afterwards.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("5 9 6 7", "5 9 9 7")]
+    [Arguments("9 6 7", "9 6 7")]
+    [Arguments("6 7", "6 7")]
+    public async Task Backtrack_SkipsIgnoredGlyphs(string glyphs, string expected)
+    {
+        var table = LayoutHarness.Table("1 0 1 { 1 cov:6 3 }", "6 8 1 { 3 1 cov:5 1 cov:6 1 cov:7 1 0 0 }");
+
+        await Assert.That(LayoutHarness.SubstituteOne(table, LayoutHarness.Gdef(BaseAndMark), glyphs, 1)).IsEqualTo(expected);
+    }
+
     /// <summary>Verifies that a ligature that would have to keep more skipped glyphs than the lookup allows is not formed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

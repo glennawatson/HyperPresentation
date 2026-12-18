@@ -2,9 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Globalization;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -13,9 +13,8 @@ namespace HyperPresentation.Controls.Elements;
 /// A time of day as hours and minutes, in the culture's 12 or 24 hour form, with a stepper. Up and Down change the part the keyboard
 /// is on, minutes by <see cref="MinuteStep"/>; Left and Right move between the parts; digits type into the part.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("TimePicker {Name}: {Time}")]
-public sealed partial class TimePicker
+public sealed partial class TimePicker : IKeyboardElement, IGenerated
 {
     /// <summary>The minutes the arrows move when none are asked for.</summary>
     private const int DefaultStep = 5;
@@ -56,7 +55,6 @@ public sealed partial class TimePicker
     }
 
     /// <summary>Gets or sets the time, or <see langword="null"/> for none. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(TimeChanged))]
     public TimeOnly? Time
     {
         get;
@@ -70,10 +68,11 @@ public sealed partial class TimePicker
     }
 
     /// <summary>Gets or sets the minutes Up and Down move.</summary>
+    [Range(1, MinutesInHour / 2)]
     public int MinuteStep
     {
         get;
-        set => SetPaint(ref field, Math.Clamp(value, 1, MinutesInHour / (1 + 1)));
+        set => SetPaint(ref field, Math.Clamp(value, 1, MinutesInHour / Divisors.Half));
     } = DefaultStep;
 
     /// <summary>Gets the times the user sets.</summary>
@@ -81,12 +80,6 @@ public sealed partial class TimePicker
 
     /// <summary>Gets the time as shown, such as "14:30" or "2:30 PM", or "--:--" for none.</summary>
     public string Shown { get; private set; } = "--:--";
-
-    /// <summary>Gets the part the keyboard is on: 0 for the hours, 1 for the minutes.</summary>
-    public int Part { get; internal set; }
-
-    /// <summary>Gets the digits typed into the part so far.</summary>
-    public int Typed { get; internal set; }
 
     /// <summary>Gets a value indicating whether the clock shows 12 hours with morning and afternoon marks.</summary>
     public bool TwelveHours { get; }
@@ -99,6 +92,14 @@ public sealed partial class TimePicker
 
     /// <summary>Gets the length of the hours as shown, which the minutes follow after the colon.</summary>
     public int HourLength => Shown.IndexOf(':', StringComparison.Ordinal);
+
+    /// <summary>Gets or sets the part the keyboard is on: 0 for the hours, 1 for the minutes.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public int Part { get; set; }
+
+    /// <summary>Gets or sets the digits typed into the part so far.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public int Typed { get; set; }
 
     /// <summary>Sets the time as the user would, and signals.</summary>
     /// <param name="time">The time.</param>

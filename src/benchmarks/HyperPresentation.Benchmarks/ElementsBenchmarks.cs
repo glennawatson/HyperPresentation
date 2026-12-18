@@ -60,6 +60,12 @@ public class ElementsBenchmarks
     /// <summary>The meter's critical mark.</summary>
     private const double CriticalLevel = 0.9;
 
+    /// <summary>What the toast with an action says.</summary>
+    private const string ToastText = "Deleted 3 files";
+
+    /// <summary>The label of the toast's action.</summary>
+    private const string ToastAction = "Undo";
+
     /// <summary>The CPU backend.</summary>
     private CpuRenderBackend _cpu = null!;
 
@@ -74,6 +80,21 @@ public class ElementsBenchmarks
 
     /// <summary>The host of the feedback parts, with a toast shown and a popover open.</summary>
     private ElementHost _feedback = null!;
+
+    /// <summary>The host with a toast that has an action, held up by the pointer.</summary>
+    private ElementHost _actionToast = null!;
+
+    /// <summary>The x of a point on the toast's words.</summary>
+    private int _toastTextX;
+
+    /// <summary>The y of a point on the toast's words.</summary>
+    private int _toastTextY;
+
+    /// <summary>The x of a point on the toast's action.</summary>
+    private int _toastActionX;
+
+    /// <summary>The y of a point on the toast's action.</summary>
+    private int _toastActionY;
 
     /// <summary>The host of the closable tabs and the breadcrumb trail.</summary>
     private ElementHost _navigation = null!;
@@ -113,6 +134,16 @@ public class ElementsBenchmarks
         _navigation = Host(Navigation());
         _feedback = Host(Feedback());
         _display = Host(Display());
+        _actionToast = Host(Feedback());
+        _ = _actionToast.ShowToast(ToastText, Controls.Elements.InfoKind.Information, ToastAction);
+        var box = ToastPainter.Bounds(_look, _actionToast.Viewport, ToastText, ToastAction);
+        var action = ToastPainter.ActionBounds(_look, in box, ToastAction);
+        _toastTextX = (int)box.X + 1;
+        _toastTextY = (int)(box.Y + (box.Height / (1 + 1)));
+        _toastActionX = (int)(action.X + (action.Width / (1 + 1)));
+        _toastActionY = (int)(action.Y + (action.Height / (1 + 1)));
+        Paint(_actionToast);
+        _ = Move(_toastTextX, _toastTextY);
         _feedback.ShowToast("Saved to Documents", Controls.Elements.InfoKind.Success, TimeSpan.FromDays(1));
         var zoom = new Popover();
         zoom.Add(new Slider { Value = Sections });
@@ -134,6 +165,8 @@ public class ElementsBenchmarks
             NavigationFrame();
             FeedbackFrame();
             DisplayFrame();
+            ToastActionFrame();
+            _ = ToastActionPointer();
             _ = TreeDownAndUp();
         }
     }
@@ -142,7 +175,7 @@ public class ElementsBenchmarks
     [GlobalCleanup]
     public void Cleanup()
     {
-        foreach (var host in (ElementHost[])[_panels, _data, _dates, _pictures, _notes, _navigation, _feedback, _display])
+        foreach (var host in (ElementHost[])[_panels, _data, _dates, _pictures, _notes, _navigation, _feedback, _display, _actionToast])
         {
             host.Content.Dispose();
             host.Dispose();
@@ -179,6 +212,20 @@ public class ElementsBenchmarks
     /// <summary>Draws a ring, a meter, badges, unknown progress and an empty view, under a popover and over a toast.</summary>
     [Benchmark]
     public void FeedbackFrame() => Paint(_feedback);
+
+    /// <summary>Draws a toast with an action, held up by the pointer, over the feedback window.</summary>
+    [Benchmark]
+    public void ToastActionFrame() => Paint(_actionToast);
+
+    /// <summary>Moves the pointer onto the toast's action and then onto its words.</summary>
+    /// <returns>Whether the toast used both moves.</returns>
+    [Benchmark]
+    public bool ToastActionPointer()
+    {
+        var onAction = Move(_toastActionX, _toastActionY);
+        var onText = Move(_toastTextX, _toastTextY);
+        return onAction && onText;
+    }
 
     /// <summary>Draws a title over cards with icons beside an accordion of settings.</summary>
     [Benchmark]
@@ -372,6 +419,12 @@ public class ElementsBenchmarks
         host.Resize(new(0, 0, FrameWidth, FrameHeight));
         return host;
     }
+
+    /// <summary>Moves the pointer in the toast's window.</summary>
+    /// <param name="x">The x.</param>
+    /// <param name="y">The y.</param>
+    /// <returns>Whether the toast used the move.</returns>
+    private bool Move(int x, int y) => ElementInput.Handle(_actionToast, new(WindowEventKind.PointerMoved, x, y, 0, 0));
 
     /// <summary>Draws a host's frame.</summary>
     /// <param name="host">The host.</param>

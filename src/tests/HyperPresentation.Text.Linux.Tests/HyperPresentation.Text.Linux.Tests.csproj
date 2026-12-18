@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Checks that need Unix file modes. -->
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CsCheck" />
+    <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
+    <!-- The test font builders of the shared text tests. -->
+    <Compile Include="..\HyperPresentation.Text.Tests\SfntBuilder.cs" Link="SfntBuilder.cs" />
+    <Compile Include="..\HyperPresentation.Text.Tests\SfntTable.cs" Link="SfntTable.cs" />
+    <Compile Include="..\HyperPresentation.Text.Tests\TestFonts.cs" Link="TestFonts.cs" />
+    <Compile Include="..\HyperPresentation.Text.Tests\TableAssembler.cs" Link="TableAssembler.cs" />
+    <Compile Include="..\HyperPresentation.Text.Tests\CffFontBuilder.cs" Link="CffFontBuilder.cs" />
+    <Compile Include="..\HyperPresentation.Text.Tests\CffFontSpec.cs" Link="CffFontSpec.cs" />
+    <Compile Include="..\HyperPresentation.Text.Tests\CffPrivateSpec.cs" Link="CffPrivateSpec.cs" />
+    <Compile Include="..\HyperPresentation.Text.Tests\CharstringEncoder.cs" Link="CharstringEncoder.cs" />
+    <Compile Include="..\HyperPresentation.Text.Tests\OtTables.cs" Link="OtTables.cs" />
+    <Compile Include="..\HyperPresentation.Text.Tests\RecordingOutlineSink.cs" Link="RecordingOutlineSink.cs" />
+    <ProjectReference Include="..\..\HyperPresentation.Text\HyperPresentation.Text.csproj" />
+  </ItemGroup>
+</Project>

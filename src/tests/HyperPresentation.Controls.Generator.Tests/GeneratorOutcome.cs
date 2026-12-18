@@ -10,7 +10,7 @@ namespace HyperPresentation.Controls.Generator.Tests;
 
 /// <summary>What one run of the generators and the layout analyzer gave.</summary>
 /// <param name="Problems">What the layout analyzer reported.</param>
-/// <param name="GeneratorProblems">What the generators reported, which is always nothing.</param>
+/// <param name="GeneratorProblems">What the generators reported that the analyzer did not, which is always nothing.</param>
 /// <param name="Compilation">The compilation with the generated code in it.</param>
 [DebuggerDisplay("GeneratorOutcome: {Problems.Length} problems")]
 internal sealed record GeneratorOutcome(ImmutableArray<Diagnostic> Problems, ImmutableArray<Diagnostic> GeneratorProblems, Compilation Compilation)

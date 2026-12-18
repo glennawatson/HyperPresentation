@@ -6,9 +6,15 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using HyperPresentation.Rendering.Direct3D;
+using HyperPresentation.Rendering.Direct3D.Interop;
 using HyperPresentation.Rendering.Direct3D12.Interop;
 using HyperPresentation.Windowing;
 using HyperPresentation.Windowing.Rendering;
+using HResult = HyperPresentation.Rendering.Direct3D12.Interop.HResult;
+using InputElementDescription = HyperPresentation.Rendering.Direct3D12.Interop.InputElementDescription;
+using SamplerDescription = HyperPresentation.Rendering.Direct3D12.Interop.SamplerDescription;
+using ScissorRect = HyperPresentation.Rendering.Direct3D12.Interop.ScissorRect;
+using Viewport = HyperPresentation.Rendering.Direct3D12.Interop.Viewport;
 
 namespace HyperPresentation.Rendering.Direct3D12;
 
@@ -18,17 +24,8 @@ namespace HyperPresentation.Rendering.Direct3D12;
 /// frame's quads.
 /// </summary>
 [DebuggerDisplay("Direct3D12Pipeline: room for {_vertices.Capacity} vertex bytes")]
-public sealed unsafe class Direct3D12Pipeline : IDisposable
+public sealed class Direct3D12Pipeline : IDisposable
 {
-    /// <summary>The DXGI format of two floats.</summary>
-    private const uint FormatFloat2 = 16;
-
-    /// <summary>The DXGI format of four normalised bytes.</summary>
-    private const uint FormatBytes4 = 28;
-
-    /// <summary>The DXGI format of 8 bit BGRA.</summary>
-    private const uint FormatBgra = 87;
-
     /// <summary>The offset of the texture coordinate in a vertex.</summary>
     private const uint UvOffset = 8;
 
@@ -95,6 +92,12 @@ public sealed unsafe class Direct3D12Pipeline : IDisposable
     /// <summary>The descriptor heap flag that makes shaders see the heap.</summary>
     private const uint ShaderVisible = 1;
 
+    /// <summary>The number of descriptor ranges: the texture and the sampler.</summary>
+    private const int RangeCount = 2;
+
+    /// <summary>The number of descriptor heaps a frame binds: shader resources and samplers.</summary>
+    private const int HeapCount = 2;
+
     /// <summary>The number of root parameters: the constants, the texture and the sampler.</summary>
     private const int ParameterCount = 3;
 
@@ -153,19 +156,19 @@ public sealed unsafe class Direct3D12Pipeline : IDisposable
     private readonly Direct3D12UploadBuffer _vertices;
 
     /// <summary>The ID3D12RootSignature.</summary>
-    private ulong _signature;
+    private Direct3DObjectHandle _signature = Direct3DObjectHandle.None;
 
     /// <summary>The ID3D12PipelineState.</summary>
-    private ulong _state;
+    private Direct3DObjectHandle _state = Direct3DObjectHandle.None;
 
     /// <summary>The ID3D12DescriptorHeap of texture views.</summary>
-    private ulong _resourceHeap;
+    private Direct3DInterface<ID3D12DescriptorHeap>? _resourceHeap;
 
     /// <summary>The ID3D12DescriptorHeap of the two samplers.</summary>
-    private ulong _samplerHeap;
+    private Direct3DInterface<ID3D12DescriptorHeap>? _samplerHeap;
 
-    /// <summary>The white texture solid fills sample.</summary>
-    private ulong _white;
+    /// <summary>The white ID3D12Resource texture solid fills sample.</summary>
+    private Direct3DObjectHandle _white = Direct3DObjectHandle.None;
 
     /// <summary>The CPU address of the first texture view.</summary>
     private nuint _resourceStart;
@@ -200,7 +203,7 @@ public sealed unsafe class Direct3D12Pipeline : IDisposable
     public bool WhitePending => _whitePending;
 
     /// <summary>Gets the white texture.</summary>
-    public ulong White => _white;
+    public Direct3DObjectHandle White => _white;
 
     /// <summary>Makes a pipeline and all its objects, releasing what was made when Direct3D 12 rejects one.</summary>
     /// <param name="device">The device.</param>
@@ -214,16 +217,13 @@ public sealed unsafe class Direct3D12Pipeline : IDisposable
     public void Dispose()
     {
         _vertices.Dispose();
-        Direct3D12Calls.Release((void*)_white);
-        Direct3D12Calls.Release((void*)_resourceHeap);
-        Direct3D12Calls.Release((void*)_samplerHeap);
-        Direct3D12Calls.Release((void*)_state);
-        Direct3D12Calls.Release((void*)_signature);
-        _white = 0;
-        _resourceHeap = 0;
-        _samplerHeap = 0;
-        _state = 0;
-        _signature = 0;
+        _white.Dispose();
+        _resourceHeap?.Dispose();
+        _samplerHeap?.Dispose();
+        _state.Dispose();
+        _signature.Dispose();
+        _resourceHeap = null;
+        _samplerHeap = null;
     }
 
     /// <summary>Marks the white texture as written, once the frame has recorded its upload.</summary>
@@ -236,15 +236,17 @@ public sealed unsafe class Direct3D12Pipeline : IDisposable
     /// <exception cref="InvalidOperationException">Direct3D 12 could not make a larger buffer or heap.</exception>
     public void Reserve(int vertexCount, int viewCount)
     {
-        _vertices.Ensure(vertexCount * sizeof(QuadVertex));
+        _vertices.Ensure(vertexCount * Unsafe.SizeOf<QuadVertex>());
         if (viewCount <= _descriptorCapacity)
         {
             return;
         }
 
-        Direct3D12Calls.Release((void*)_resourceHeap);
-        _resourceHeap = 0;
-        CreateViewHeap(Math.Max(viewCount, _descriptorCapacity + _descriptorCapacity));
+        var capacity = Math.Max(viewCount, _descriptorCapacity + _descriptorCapacity);
+
+        // A failure leaves no heap, so a later frame must not think the old one's room is still there.
+        _descriptorCapacity = 0;
+        Replace(ref _resourceHeap, new ViewHeapRequest(this, capacity), static request => request.Pipeline.CreateViewHeap(request.Capacity));
         WriteView(0, _white);
     }
 
@@ -255,46 +257,103 @@ public sealed unsafe class Direct3D12Pipeline : IDisposable
         var list = _device.List;
         if (!vertices.IsEmpty)
         {
-            vertices.CopyTo(new(_vertices.Mapped, vertices.Length));
+            MemoryMarshal.AsBytes(vertices).CopyTo(_vertices.Mapped);
         }
 
-        CommandListCalls.SetRootSignature(list, (void*)_signature);
-        CommandListCalls.SetPipelineState(list, (void*)_state);
-        CommandListCalls.SetDescriptorHeaps(list, (void*)_resourceHeap, (void*)_samplerHeap);
-        CommandListCalls.SetRenderTarget(list, _device.Target);
+        list.SetGraphicsRootSignature(_signature.ToPointer());
+        list.SetPipelineState(_state.ToPointer());
+        Span<nint> heaps = stackalloc nint[HeapCount];
+        heaps[0] = _resourceHeap!.ToPointer();
+        heaps[1] = _samplerHeap!.ToPointer();
+        list.SetDescriptorHeaps((uint)HeapCount, in MemoryMarshal.GetReference(heaps));
+        var target = _device.Target;
+        list.OMSetRenderTargets(1, in target, 1, 0);
         var viewport = new Viewport(0, 0, _device.Width, _device.Height, 0, 1);
-        CommandListCalls.SetViewport(list, &viewport);
+        list.RSSetViewports(1, in viewport);
         var scissor = new ScissorRect(0, 0, _device.Width, _device.Height);
-        CommandListCalls.SetScissor(list, &scissor);
-        CommandListCalls.SetPrimitiveTopology(list, TriangleList);
-        var view = new VertexBufferView(_vertices.GpuAddress, (uint)(vertices.Length * sizeof(QuadVertex)), (uint)sizeof(QuadVertex));
-        CommandListCalls.SetVertexBuffer(list, &view);
-        var scale = stackalloc float[(int)ConstantCount] { ClipSpan / _device.Width, ClipSpan / _device.Height, 0F, 0F };
-        CommandListCalls.SetRootConstants(list, 0, ConstantCount, scale);
+        list.RSSetScissorRects(1, in scissor);
+        list.IASetPrimitiveTopology(TriangleList);
+        var vertexSize = Unsafe.SizeOf<QuadVertex>();
+        var view = new VertexBufferView(_vertices.GpuAddress, (uint)(vertices.Length * vertexSize), (uint)vertexSize);
+        list.IASetVertexBuffers(0, 1, in view);
+        Span<float> scale = stackalloc float[(int)ConstantCount];
+        scale[0] = ClipSpan / _device.Width;
+        scale[1] = ClipSpan / _device.Height;
+        scale[2] = 0F;
+        scale[3] = 0F;
+        list.SetGraphicsRoot32BitConstants(0, ConstantCount, in MemoryMarshal.GetReference(scale), 0);
     }
 
     /// <summary>Writes the view of a texture into a slot of the view heap.</summary>
     /// <param name="slot">The slot, which the draw that follows binds.</param>
     /// <param name="texture">The ID3D12Resource.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void WriteView(int slot, ulong texture) =>
-        Direct3D12Calls.CreateShaderResourceView(_device.Device, (void*)texture, _resourceStart + (nuint)(slot * (int)_resourceStride));
+    public void WriteView(int slot, Direct3DObjectHandle texture) =>
+        _device.Device.CreateShaderResourceView(texture.ToPointer(), 0, _resourceStart + (nuint)(slot * (int)_resourceStride));
 
     /// <summary>Binds the texture view of a slot for the draws that follow.</summary>
     /// <param name="slot">The slot.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void BindView(int slot) => CommandListCalls.SetRootTable(_device.List, TextureParameter, _resourceGpuStart + (ulong)(slot * (long)_resourceStride));
+    public void BindView(int slot) => _device.List.SetGraphicsRootDescriptorTable(TextureParameter, _resourceGpuStart + (ulong)(slot * (long)_resourceStride));
 
     /// <summary>Binds one of the two samplers for the draws that follow.</summary>
     /// <param name="smooth">True for the one that blends the four nearest texels, false for the nearest.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void BindSampler(bool smooth) => CommandListCalls.SetRootTable(_device.List, SamplerParameter, _samplerGpuStart + (smooth ? _samplerStride : 0));
+    public void BindSampler(bool smooth) => _device.List.SetGraphicsRootDescriptorTable(SamplerParameter, _samplerGpuStart + (smooth ? _samplerStride : 0));
+
+    /// <summary>Lets go of a held object and then makes its replacement. A failure to make it leaves nothing held.</summary>
+    /// <typeparam name="T">The type of the object.</typeparam>
+    /// <typeparam name="TState">The type of what making it needs.</typeparam>
+    /// <param name="held">The held object, which may be nothing after an earlier failure.</param>
+    /// <param name="state">What making it needs.</param>
+    /// <param name="make">Makes the replacement.</param>
+    /// <remarks>Internal: a test gives it a stand-in that fails, which Direct3D 12 only does when it is out of memory.</remarks>
+    internal static void Replace<T, TState>(ref T? held, TState state, Func<TState, T> make)
+        where T : class, IDisposable
+    {
+        Interlocked.Exchange(ref held, null)?.Dispose();
+        held = make(state);
+    }
+
+    /// <summary>Serialises a root signature description into the blob Direct3D 12 makes a root signature from.</summary>
+    /// <param name="description">The description.</param>
+    /// <param name="version">The root signature version of the description.</param>
+    /// <returns>The ID3DBlob, which the caller disposes.</returns>
+    /// <exception cref="InvalidOperationException">The serialiser rejected the description. The message carries the serialiser's own text.</exception>
+    /// <remarks>Internal: it takes the native description structure.</remarks>
+    internal static Direct3DInterface<ID3DBlob> Serialise(in RootSignatureDescription description, uint version)
+    {
+        // The serialiser writes the error blob only when it fails, and may leave the blob empty then.
+        var serialised = NativeMethods.SerializeRootSignature(in description, version, out var blob, out var error);
+        var detail = string.Empty;
+        if (error != 0)
+        {
+            using var errorBlob = new Direct3DInterface<ID3DBlob>(new(error, ownsHandle: true));
+            detail = BlobText.Read(errorBlob.Value);
+        }
+
+        var blobOwner = new Direct3DObjectHandle(blob, ownsHandle: true);
+        if (serialised < 0)
+        {
+            blobOwner.Dispose();
+        }
+
+        HResult.Check(serialised, "serialise the root signature", detail);
+        return new(blobOwner);
+    }
 
     /// <summary>Gets the address of static data.</summary>
     /// <param name="data">A UTF-8 literal or a static array property, whose bytes sit in the assembly image.</param>
     /// <returns>The address of the first byte.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong StaticAddress(ReadOnlySpan<byte> data) => (ulong)Unsafe.AsPointer(ref MemoryMarshal.GetReference(data));
+    private static ulong StaticAddress(ReadOnlySpan<byte> data) => (ulong)Unsafe.ByteOffset(ref Unsafe.NullRef<byte>(), ref MemoryMarshal.GetReference(data));
+
+    /// <summary>Gets the address of an element of an array that is pinned for the life of the array.</summary>
+    /// <typeparam name="T">The type of the elements.</typeparam>
+    /// <param name="pinned">An array made pinned, which the caller keeps alive while the address is used.</param>
+    /// <param name="index">The index of the element.</param>
+    /// <returns>The address of the element.</returns>
+    private static ulong PinnedAddress<T>(T[] pinned, int index) => (ulong)Marshal.UnsafeAddrOfPinnedArrayElement(pinned, index);
 
     /// <summary>Makes the root signature, the pipeline state, the samplers, the view heap, the vertex buffer and the white texture.</summary>
     /// <exception cref="InvalidOperationException">Direct3D 12 rejected one of the objects.</exception>
@@ -303,32 +362,30 @@ public sealed unsafe class Direct3D12Pipeline : IDisposable
         CreateRootSignature();
         CreatePipelineState();
         CreateSamplers();
-        CreateViewHeap(FirstDescriptorCapacity);
-        _vertices.Ensure(FirstVertexCapacity * sizeof(QuadVertex));
-        _white = (ulong)_device.CreateTexture(1, 1, 0, Direct3D12Device.StateCopyDestination);
+        _resourceHeap = CreateViewHeap(FirstDescriptorCapacity);
+        _vertices.Ensure(FirstVertexCapacity * Unsafe.SizeOf<QuadVertex>());
+        _white = _device.CreateTexture(1, 1, 0, Direct3D12Device.StateCopyDestination);
         WriteView(0, _white);
     }
 
     /// <summary>Makes the root signature: four constants for the vertex shader, one texture and one sampler for the pixel shader.</summary>
     private void CreateRootSignature()
     {
-        var textureRange = new DescriptorRange(RangeResources, 1, 0, 0, AppendRange);
-        var samplerRange = new DescriptorRange(RangeSamplers, 1, 0, 0, AppendRange);
-        var parameters = stackalloc RootParameter[ParameterCount];
+        // The description refers to the parameters and ranges by address, so they sit in pinned arrays that stay alive until the serialiser is done.
+        var ranges = GC.AllocateArray<DescriptorRange>(RangeCount, pinned: true);
+        ranges[0] = new(RangeResources, 1, 0, 0, AppendRange);
+        ranges[1] = new(RangeSamplers, 1, 0, 0, AppendRange);
+        var parameters = GC.AllocateArray<RootParameter>(ParameterCount, pinned: true);
         parameters[0] = new(ParameterConstants, 0, 0, 0, ConstantCount, VisibleToVertex);
-        parameters[1] = new(ParameterTable, 0, 1, 0, (ulong)&textureRange, VisibleToPixel);
-        parameters[2] = new(ParameterTable, 0, 1, 0, (ulong)&samplerRange, VisibleToPixel);
-        var description = new RootSignatureDescription(ParameterCount, (ulong)parameters, 0, 0, AllowInputLayout);
-        void* blob;
-        void* error;
-        var serialised = NativeMethods.SerializeRootSignature(&description, RootSignatureVersion, &blob, &error);
-        Direct3D12Calls.Release(error);
-        HResult.Check(serialised, "serialise the root signature");
-        void* signature;
-        var made = Direct3D12Calls.CreateRootSignature(_device.Device, Direct3D12Calls.BlobPointer(blob), Direct3D12Calls.BlobSize(blob), &signature);
-        Direct3D12Calls.Release(blob);
-        HResult.Check(made, "make the root signature");
-        _signature = (ulong)signature;
+        parameters[1] = new(ParameterTable, 0, 1, 0, PinnedAddress(ranges, 0), VisibleToPixel);
+        parameters[2] = new(ParameterTable, 0, 1, 0, PinnedAddress(ranges, 1), VisibleToPixel);
+        var description = new RootSignatureDescription(ParameterCount, PinnedAddress(parameters, 0), 0, 0, AllowInputLayout);
+        using var blob = Serialise(in description, RootSignatureVersion);
+        GC.KeepAlive(ranges);
+        GC.KeepAlive(parameters);
+        var signatureId = Guids.RootSignature;
+        HResult.Check(_device.Device.CreateRootSignature(0, blob.Value.BufferPointer(), blob.Value.BufferSize(), in signatureId, out var signature), "make the root signature");
+        _signature = new(signature, ownsHandle: true);
     }
 
     /// <summary>Makes the pipeline state: both shaders, the vertex layout, premultiplied blending and no culling.</summary>
@@ -336,16 +393,17 @@ public sealed unsafe class Direct3D12Pipeline : IDisposable
     {
         var premultiplied = new RenderTargetBlend(1, 0, BlendOne, BlendInverseSourceAlpha, BlendAdd, BlendOne, BlendInverseSourceAlpha, BlendAdd, LogicNoOperation, WriteAll);
         var targets = new RenderTargetBlends(premultiplied, default, default, default, default, default, default, default);
-        var formats = new RenderTargetFormats(FormatBgra, 0, 0, 0, 0, 0, 0, 0);
+        var formats = new RenderTargetFormats(DxgiFormats.Bgra, 0, 0, 0, 0, 0, 0, 0);
         var face = new DepthStencilOperation(StencilKeep, StencilKeep, StencilKeep, ComparisonAlways);
 
         // The shader bytes and the semantic names are static data of this assembly, which never moves, so their addresses stay valid without pinning.
-        var elements = stackalloc InputElementDescription[ElementCount];
-        elements[0] = new(StaticAddress("POSITION\0"u8), 0, FormatFloat2, 0, 0, 0, 0);
-        elements[1] = new(StaticAddress("TEXCOORD\0"u8), 0, FormatFloat2, 0, UvOffset, 0, 0);
-        elements[ElementCount - 1] = new(StaticAddress("COLOR\0"u8), 0, FormatBytes4, 0, ColorOffset, 0, 0);
+        // The elements themselves sit in a pinned array, which stays alive until Direct3D 12 has read the description.
+        var elements = GC.AllocateArray<InputElementDescription>(ElementCount, pinned: true);
+        elements[0] = new(StaticAddress("POSITION\0"u8), 0, DxgiFormats.Float2, 0, 0, 0, 0);
+        elements[1] = new(StaticAddress("TEXCOORD\0"u8), 0, DxgiFormats.Float2, 0, UvOffset, 0, 0);
+        elements[ElementCount - 1] = new(StaticAddress("COLOR\0"u8), 0, DxgiFormats.Bytes4, 0, ColorOffset, 0, 0);
         var description = new GraphicsPipelineDescription(
-            _signature,
+            (ulong)_signature.ToPointer(),
             new(StaticAddress(Direct3DShaderCode.Vertex), (ulong)Direct3DShaderCode.Vertex.Length),
             new(StaticAddress(Direct3DShaderCode.Pixel), (ulong)Direct3DShaderCode.Pixel.Length),
             default,
@@ -356,7 +414,7 @@ public sealed unsafe class Direct3D12Pipeline : IDisposable
             uint.MaxValue,
             new(FillSolid, CullNone, 0, 0, 0F, 0F, 1, 0, 0, 0, 0),
             new(0, 0, ComparisonAlways, 0, StencilMask, StencilMask, face, face),
-            new((ulong)elements, ElementCount),
+            new(PinnedAddress(elements, 0), ElementCount),
             0,
             TriangleTopologyType,
             1,
@@ -366,21 +424,22 @@ public sealed unsafe class Direct3D12Pipeline : IDisposable
             0,
             default,
             0);
-        void* state;
-        HResult.Check(Direct3D12Calls.CreatePipelineState(_device.Device, &description, &state), "make the pipeline state");
-        _state = (ulong)state;
+        var stateId = Guids.PipelineState;
+        HResult.Check(_device.Device.CreateGraphicsPipelineState(in description, in stateId, out var state), "make the pipeline state");
+        GC.KeepAlive(elements);
+        _state = new(state, ownsHandle: true);
     }
 
     /// <summary>Makes the heap with the two samplers and writes them.</summary>
     private void CreateSamplers()
     {
         var description = new DescriptorHeapDescription(SamplerHeapType, SamplerCount, ShaderVisible, 0);
-        void* heap;
-        HResult.Check(Direct3D12Calls.CreateDescriptorHeap(_device.Device, &description, &heap), "make the sampler heap");
-        _samplerHeap = (ulong)heap;
-        var start = Direct3D12Calls.CpuHeapStart(heap);
-        _samplerGpuStart = Direct3D12Calls.GpuHeapStart(heap);
-        _samplerStride = Direct3D12Calls.DescriptorIncrement(_device.Device, SamplerHeapType);
+        var heapId = Guids.DescriptorHeap;
+        HResult.Check(_device.Device.CreateDescriptorHeap(in description, in heapId, out var heap), "make the sampler heap");
+        _samplerHeap = new(new(heap, ownsHandle: true));
+        _ = _samplerHeap.Value.GetCPUDescriptorHandleForHeapStart(out var start);
+        _ = _samplerHeap.Value.GetGPUDescriptorHandleForHeapStart(out _samplerGpuStart);
+        _samplerStride = _device.Device.GetDescriptorHandleIncrementSize(SamplerHeapType);
         WriteSampler(start, FilterPoint);
         WriteSampler(start + _samplerStride, FilterLinear);
     }
@@ -391,20 +450,27 @@ public sealed unsafe class Direct3D12Pipeline : IDisposable
     private void WriteSampler(nuint handle, uint filter)
     {
         var description = new SamplerDescription(filter, AddressClamp, AddressClamp, AddressClamp, 0F, 1, CompareNever, 0F, 0F, 0F, 0F, 0F, float.MaxValue);
-        Direct3D12Calls.CreateSampler(_device.Device, &description, handle);
+        _device.Device.CreateSampler(in description, handle);
     }
 
     /// <summary>Makes the shader visible heap of texture views.</summary>
     /// <param name="capacity">The number of views it holds.</param>
-    private void CreateViewHeap(int capacity)
+    /// <returns>The heap.</returns>
+    private Direct3DInterface<ID3D12DescriptorHeap> CreateViewHeap(int capacity)
     {
         var description = new DescriptorHeapDescription(ResourceHeapType, (uint)capacity, ShaderVisible, 0);
-        void* heap;
-        HResult.Check(Direct3D12Calls.CreateDescriptorHeap(_device.Device, &description, &heap), "make the texture heap");
-        _resourceHeap = (ulong)heap;
-        _resourceStart = Direct3D12Calls.CpuHeapStart(heap);
-        _resourceGpuStart = Direct3D12Calls.GpuHeapStart(heap);
-        _resourceStride = Direct3D12Calls.DescriptorIncrement(_device.Device, ResourceHeapType);
+        var heapId = Guids.DescriptorHeap;
+        HResult.Check(_device.Device.CreateDescriptorHeap(in description, in heapId, out var heap), "make the texture heap");
+        var made = new Direct3DInterface<ID3D12DescriptorHeap>(new(heap, ownsHandle: true));
+        _ = made.Value.GetCPUDescriptorHandleForHeapStart(out _resourceStart);
+        _ = made.Value.GetGPUDescriptorHandleForHeapStart(out _resourceGpuStart);
+        _resourceStride = _device.Device.GetDescriptorHandleIncrementSize(ResourceHeapType);
         _descriptorCapacity = capacity;
+        return made;
     }
+
+    /// <summary>What making a larger view heap needs.</summary>
+    /// <param name="Pipeline">The pipeline the heap is for.</param>
+    /// <param name="Capacity">The number of views it holds.</param>
+    private readonly record struct ViewHeapRequest(Direct3D12Pipeline Pipeline, int Capacity);
 }

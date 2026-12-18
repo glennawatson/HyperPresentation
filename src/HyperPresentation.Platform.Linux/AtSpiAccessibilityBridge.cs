@@ -24,6 +24,9 @@ public sealed class AtSpiAccessibilityBridge : IAccessibilityBridge
     /// <summary>The logger problems are reported to.</summary>
     private readonly ILogger _logger;
 
+    /// <summary>Completes once the attempt to start the server has ended, whether or not it found a server.</summary>
+    private readonly TaskCompletionSource _settled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     /// <summary>One when the AT-SPI server is running.</summary>
     private int _running;
 
@@ -47,13 +50,16 @@ public sealed class AtSpiAccessibilityBridge : IAccessibilityBridge
     /// <inheritdoc/>
     public bool IsAssistiveTechnologyActive => Volatile.Read(ref _running) != 0;
 
+    /// <summary>Gets a task that completes once the attempt to start the server has ended, with or without a server.</summary>
+    public Task Settled => _settled.Task;
+
     /// <inheritdoc/>
     public void Attach(IAccessibleTree tree)
     {
         ArgumentNullException.ThrowIfNull(tree);
 
         // The signal ends by itself once the server has started, so nothing needs to hold the subscription.
-        _ = LinuxAccessibility.Start(tree, _logger).SubscribeSafe(Started, error => LogMessages.Failed(_logger, error, "Starting the AT-SPI server"));
+        _ = LinuxAccessibility.Start(tree, _logger).SubscribeSafe(Started, Failed);
     }
 
     /// <inheritdoc/>
@@ -70,7 +76,23 @@ public sealed class AtSpiAccessibilityBridge : IAccessibilityBridge
 
     /// <summary>Records the started server, or stops it when the bridge has been disposed in the meantime.</summary>
     /// <param name="server">The running server, or <see langword="null"/> when the session has no accessibility bus.</param>
-    internal void Started(IDisposable? server)
+    public void Started(IDisposable? server)
+    {
+        Record(server);
+        _ = _settled.TrySetResult();
+    }
+
+    /// <summary>Reports a server that failed to start.</summary>
+    /// <param name="error">The failure.</param>
+    private void Failed(Exception error)
+    {
+        LogMessages.Failed(_logger, error, "Starting the AT-SPI server");
+        _ = _settled.TrySetResult();
+    }
+
+    /// <summary>Keeps a started server, or stops it when the bridge has been disposed in the meantime.</summary>
+    /// <param name="server">The running server, or <see langword="null"/> when the session has no accessibility bus.</param>
+    private void Record(IDisposable? server)
     {
         if (server is null)
         {

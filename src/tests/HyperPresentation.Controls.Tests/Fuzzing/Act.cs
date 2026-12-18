@@ -28,21 +28,18 @@ internal enum Act
     /// <summary>A screen reader acts on a part.</summary>
     Reader = 6,
 
-    /// <summary>The app calls a member of an element.</summary>
-    Call = 7,
-
     /// <summary>The app changes the look.</summary>
-    Restyle = 8,
+    Restyle = 7,
 
     /// <summary>The window system reports a change.</summary>
-    Window = 9,
+    Window = 8,
 
     /// <summary>The app opens or closes one of the dialogs.</summary>
-    Dialog = 10,
+    Dialog = 9,
 
     /// <summary>The app plays, stops or moves a video.</summary>
-    Video = 11,
+    Video = 10,
 
     /// <summary>The app opens or closes a layer of its window.</summary>
-    Host = 12,
+    Host = 11,
 }

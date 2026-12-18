@@ -1,0 +1,23 @@
+{
+  "class": "HyperPresentation.Controls.Tests.Layouts.ChartsView",
+  "root": {
+    "type": "Column",
+    "children": [
+      {
+        "type": "Chart",
+        "name": "sales",
+        "title": "Sales",
+        "kind": "bar",
+        "labels": [ "Jan", "Feb", "Mar" ],
+        "series": [
+          { "name": "North", "values": [ 3, 9, 6 ] },
+          { "name": "South", "values": [ 4, 5.5, 2 ] }
+        ],
+        "toText": "ranging to",
+        "width": 480,
+        "height": 280
+      },
+      { "type": "Sparkline", "name": "trend", "text": "Visitors", "values": [ 1, 5, 3, 8 ], "risingText": "going up" }
+    ]
+  }
+}

@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Theming;
@@ -53,7 +54,7 @@ public static class ElementTextArea
     {
         var lines = field.Lines;
         var width = Area(look, ElementTextInput.BoxOf(look, field)).Width;
-        var text = field.Text;
+        var text = field.Composed.Text;
         if (!ReferenceEquals(lines.Source, text) || Math.Abs(lines.Width - width) > double.Epsilon || lines.Count == 0)
         {
             Wrap(look, text, width, lines);
@@ -108,11 +109,11 @@ public static class ElementTextArea
     /// <param name="held">The modifiers held: Shift extends the selection; Home and End with Control are left to the whole text.</param>
     /// <param name="conventions">The platform's conventions: on macOS Command with Left and Right goes to the line's ends, with Up and Down to the text's.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    public static bool Key(ControlLook look, TextField field, Key key, KeyModifiers held, in Conventions.InputConventions conventions)
+    public static bool Key(ControlLook look, TextField field, Key key, KeyModifiers held, in InputConventions conventions)
     {
         var whole = (held & KeyModifiers.Control) != 0;
         var lines = Lines(look, field);
-        var line = LineOf(lines, field.Caret);
+        var line = LineOf(lines, field.Composed.Caret);
         var page = Math.Max(1, field.Rows - 1);
         var command = whole && conventions.CommandArrows;
         var to = key switch
@@ -120,7 +121,7 @@ public static class ElementTextArea
             Core.Input.Key.Left when command => lines.Starts[line],
             Core.Input.Key.Right when command => EndOf(lines, line),
             Core.Input.Key.Up when command => 0,
-            Core.Input.Key.Down when command => field.Text.Length,
+            Core.Input.Key.Down when command => field.Composed.Text.Length,
             Core.Input.Key.Up => Vertical(look, field, lines, line, -1),
             Core.Input.Key.Down => Vertical(look, field, lines, line, 1),
             Core.Input.Key.PageUp => Vertical(look, field, lines, line, -page),
@@ -135,7 +136,7 @@ public static class ElementTextArea
             return false;
         }
 
-        field.MoveCaret(to, (held & KeyModifiers.Shift) != 0);
+        field.MoveCaret(field.Composed.TextIndexOf(to), (held & KeyModifiers.Shift) != 0);
         return true;
     }
 
@@ -166,7 +167,7 @@ public static class ElementTextArea
         KeepCaretInView(look, field, lines, area);
         var clip = host.Clip;
         pass.SetClip(Clipping.Within(area, clip));
-        if (field.Text.Length == 0)
+        if (field.Composed.Text.Length == 0)
         {
             look.Text.Draw(pass, field.Placeholder, area.X, area.Y + Leading(look), look.Palette.View.InactiveForeground, look.Body);
         }
@@ -183,12 +184,24 @@ public static class ElementTextArea
         Clipping.Restore(pass, in clip);
     }
 
+    /// <summary>Gets the text cursor of a field of several lines, where it is drawn.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="field">The field.</param>
+    /// <param name="box">The field's box.</param>
+    /// <returns>The cursor's rectangle in device pixels.</returns>
+    public static LayoutRect CaretBounds(ControlLook look, TextField field, in LayoutRect box)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(field);
+        return CaretRect(look, field, Lines(look, field), Area(look, box));
+    }
+
     /// <summary>Moves a break off the middle of a surrogate pair.</summary>
     /// <param name="text">The text.</param>
     /// <param name="at">The break, a character inside the text.</param>
     /// <returns>The break, before the pair when it would split one; the caller keeps at least one character on the line.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The break is not a character inside the text.</exception>
-    public static int KeepPair(string text, int at)
+    public static int KeepPair(string text, [Range(0, int.MaxValue)] int at)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentOutOfRangeException.ThrowIfNegative(at);
@@ -250,7 +263,36 @@ public static class ElementTextArea
 
             DrawSelection(pass, look, field, lines, i, new(area.X, top, area.Width, height), selection);
             look.Text.Draw(pass, lines.Texts[i], area.X, top + Leading(look), argb, look.Body);
+            UnderlineComposed(pass, look, field.Composed, lines, i, new(area.X, top + Leading(look), area.Width, height), argb);
+            foreach (var run in field.Underlines)
+            {
+                TextFieldPainter.UnderlineRun(pass, look, lines.Texts[i], run, lines.Starts[i], area.X, top + Leading(look));
+            }
         }
+    }
+
+    /// <summary>Underlines the part of the composed text on one line.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="composed">What the field shows.</param>
+    /// <param name="lines">The lines.</param>
+    /// <param name="line">The line.</param>
+    /// <param name="row">The line's box, from the top of its text.</param>
+    /// <param name="argb">The colour.</param>
+    private static void UnderlineComposed(IFramePass pass, ControlLook look, ComposedText composed, TextLines lines, int line, in LayoutRect row, uint argb)
+    {
+        var start = lines.Starts[line];
+        var text = lines.Texts[line];
+        var from = Math.Max(composed.Start, start) - start;
+        var to = Math.Min(composed.Start + composed.Length, start + text.Length) - start;
+        if (to <= from)
+        {
+            return;
+        }
+
+        var left = row.X + look.Text.Measure(text, from, look.Body);
+        var right = row.X + look.Text.Measure(text, to, look.Body);
+        TextFieldPainter.Underline(pass, look, new(left, row.Y, right - left, look.Text.LineHeight(look.Body)), argb);
     }
 
     /// <summary>Draws the part of the selection on one line; a selection that runs over the line's end shows a little past it.</summary>
@@ -265,10 +307,12 @@ public static class ElementTextArea
     {
         var start = lines.Starts[line];
         var text = lines.Texts[line];
-        var from = Math.Max(field.SelectionStart, start) - start;
-        var to = Math.Min(field.SelectionStart + field.SelectionLength, start + text.Length) - start;
-        var runsOver = field.SelectionStart + field.SelectionLength > start + text.Length;
-        if (field.SelectionLength == 0 || to < from || (to == from && !runsOver))
+        var composed = field.Composed;
+        var selectionEnd = composed.SelectionStart + composed.SelectionLength;
+        var from = Math.Max(composed.SelectionStart, start) - start;
+        var to = Math.Min(selectionEnd, start + text.Length) - start;
+        var runsOver = selectionEnd > start + text.Length;
+        if (composed.SelectionLength == 0 || to < from || (to == from && !runsOver))
         {
             return;
         }
@@ -276,6 +320,21 @@ public static class ElementTextArea
         var left = row.X + look.Text.Measure(text, from, look.Body);
         var right = row.X + look.Text.Measure(text, to, look.Body) + (runsOver ? look.Metrics.TextSize * BreakShare : 0);
         pass.FillRect(new(Math.Round(left), row.Y, Math.Round(right - left), row.Height), argb);
+    }
+
+    /// <summary>Gets the rectangle of the caret on its line.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="field">The field.</param>
+    /// <param name="lines">The lines.</param>
+    /// <param name="area">The text box.</param>
+    /// <returns>The rectangle.</returns>
+    private static LayoutRect CaretRect(ControlLook look, TextField field, TextLines lines, in LayoutRect area)
+    {
+        var caret = field.Composed.Caret;
+        var line = LineOf(lines, caret);
+        var x = area.X + look.Text.Measure(lines.Texts[line], Math.Min(caret - lines.Starts[line], lines.Texts[line].Length), look.Body);
+        var top = area.Y + (line * LineStep(look)) - field.ScrollTop + Leading(look);
+        return new(x, top, look.Metrics.FocusLine, look.Text.LineHeight(look.Body));
     }
 
     /// <summary>Draws the caret on its line.</summary>
@@ -287,11 +346,8 @@ public static class ElementTextArea
     /// <param name="argb">The colour.</param>
     private static void DrawCaret(IFramePass pass, ControlLook look, TextField field, TextLines lines, in LayoutRect area, uint argb)
     {
-        var height = LineStep(look);
-        var line = LineOf(lines, field.Caret);
-        var x = area.X + look.Text.Measure(lines.Texts[line], Math.Min(field.Caret - lines.Starts[line], lines.Texts[line].Length), look.Body);
-        var top = area.Y + (line * height) - field.ScrollTop + Leading(look);
-        pass.FillRect(new(Math.Round(x), top, look.Metrics.FocusLine, look.Text.LineHeight(look.Body)), argb);
+        var caret = CaretRect(look, field, lines, area);
+        pass.FillRect(caret with { X = Math.Round(caret.X) }, argb);
     }
 
     /// <summary>Scrolls a field so a caret that has moved is on a line in view; a caret that has not moved leaves the wheel's scroll alone.</summary>
@@ -303,14 +359,15 @@ public static class ElementTextArea
     {
         var height = LineStep(look);
         var most = Math.Max(0, (lines.Count * height) - area.Height);
-        if (field.KeptCaret == field.Caret)
+        var caret = field.Composed.Caret;
+        if (field.KeptCaret == caret)
         {
             field.ScrollTop = Math.Clamp(field.ScrollTop, 0, most);
             return;
         }
 
-        field.KeptCaret = field.Caret;
-        field.ScrollTop = CaretScroll(field.ScrollTop, LineOf(lines, field.Caret) * height, height, area.Height, most);
+        field.KeptCaret = caret;
+        field.ScrollTop = CaretScroll(field.ScrollTop, LineOf(lines, caret) * height, height, area.Height, most);
     }
 
     /// <summary>Finds the position a line up or down from the caret, as near across as the caret is; past the first or last line it goes to the text's start or end.</summary>
@@ -330,10 +387,10 @@ public static class ElementTextArea
 
         if (target >= lines.Count)
         {
-            return field.Text.Length;
+            return field.Composed.Text.Length;
         }
 
-        var x = look.Text.Measure(lines.Texts[line], Math.Min(field.Caret - lines.Starts[line], lines.Texts[line].Length), look.Body);
+        var x = look.Text.Measure(lines.Texts[line], Math.Min(field.Composed.Caret - lines.Starts[line], lines.Texts[line].Length), look.Body);
         return InLine(look, lines, target, x);
     }
 

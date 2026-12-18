@@ -163,7 +163,7 @@ public sealed class SyllableShapingFuzzTests
     /// <returns>The font.</returns>
     private static byte[] Font(Block block, Lookup[] lookups, int[] chosen)
     {
-        var codes = Enumerable.Range(block.First, block.Length).Concat(Shared).Concat(Joiners).Distinct().Order().ToList();
+        List<int> codes = [.. Enumerable.Range(block.First, block.Length).Concat(Shared).Concat(Joiners).Distinct().Order()];
         var groups = string.Join(' ', codes.Select(static (code, index) => $"i:{code} i:{code} i:{Glyph(index)}"));
 
         // Beside the generated lookups there is one that joins the script's own pair, as a real font's reph or subscript does.

@@ -2,12 +2,14 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace HyperPresentation.Platform.Linux.X11;
 
 /// <summary>Takes files dragged from a file manager and dropped on the window, with the drag and drop protocol (XDND) version 5.</summary>
-public static unsafe class X11Drops
+public static class X11Drops
 {
     /// <summary>The event type of a client message.</summary>
     public static readonly int ClientMessageType = 33;
@@ -15,28 +17,7 @@ public static unsafe class X11Drops
     /// <summary>The event type that says a selection was converted.</summary>
     public static readonly int SelectionNotifyType = 31;
 
-    /// <summary>The size of an X event in bytes.</summary>
-    private const int XEventSize = 192;
-
-    /// <summary>The offset of the window in a client message.</summary>
-    private const int WindowOffset = 32;
-
-    /// <summary>The offset of the message type in a client message.</summary>
-    private const int MessageTypeOffset = 40;
-
-    /// <summary>The offset of the format in a client message.</summary>
-    private const int FormatOffset = 48;
-
-    /// <summary>The offset of the first value in a client message.</summary>
-    private const int DataOffset = 56;
-
-    /// <summary>The offset of the selection in a selection notify event.</summary>
-    private const int SelectionOffset = 40;
-
-    /// <summary>The offset of the property in a selection notify event.</summary>
-    private const int PropertyOffset = 56;
-
-    /// <summary>The number of bits in each value of a client message.</summary>
+    /// <summary>The number of bits in each value of a property of atoms.</summary>
     private const int ThirtyTwoBits = 32;
 
     /// <summary>The version of the protocol the window speaks.</summary>
@@ -60,107 +41,111 @@ public static unsafe class X11Drops
     /// <summary>The flag of a status or finished message that says the window takes the drop.</summary>
     private const long WillAccept = 1;
 
-    /// <summary>The place of the source window in the values of a message.</summary>
-    private const int SourceValue = 0;
-
-    /// <summary>The place of the flags in the values of an enter message.</summary>
-    private const int FlagsValue = 1;
-
-    /// <summary>The place of the first offered type in the values of an enter message.</summary>
-    private const int FirstTypeValue = 2;
-
-    /// <summary>The place of the time in the values of a drop message.</summary>
-    private const int TimeValue = 2;
-
-    /// <summary>The place of the third and last offered type in the values of an enter message.</summary>
-    private const int LastTypeValue = 4;
-
     /// <summary>Tells the programs that the window takes dropped files.</summary>
     /// <param name="display">The display.</param>
     /// <param name="window">The window.</param>
     /// <param name="atoms">The atoms of the protocol.</param>
     public static void Declare(nint display, nint window, in X11DropAtoms atoms)
     {
-        int* version = stackalloc int[] { ProtocolVersion };
-        _ = NativeMethods.XChangeProperty(display, window, (nint)atoms.Aware, AtomType, ThirtyTwoBits, Replace, (byte*)version, 1);
+        // Elements of format 32 are C longs.
+        ReadOnlySpan<nint> version = [ProtocolVersion];
+        _ = NativeMethods.XChangeProperty(display, window, (nint)atoms.Aware, AtomType, ThirtyTwoBits, Replace, MemoryMarshal.AsBytes(version), 1);
     }
 
-    /// <summary>Takes a message or a conversion that belongs to a drop, and ignores any other.</summary>
+    /// <summary>Takes a step of the drag and drop protocol, and ignores one that does not belong to a drop.</summary>
     /// <param name="display">The display.</param>
     /// <param name="window">The window.</param>
     /// <param name="atoms">The atoms of the protocol.</param>
     /// <param name="offer">The drag that is over the window, which is brought up to date.</param>
-    /// <param name="raw">The X event bytes.</param>
+    /// <param name="message">The step.</param>
     /// <param name="files">Receives the files when a drop is complete.</param>
-    /// <returns><see langword="true"/> when the event belonged to a drop.</returns>
-    public static bool Handle(nint display, nint window, in X11DropAtoms atoms, ref X11DropOffer offer, byte* raw, out string[] files)
+    /// <returns><see langword="true"/> when the step belonged to a drop.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool Handle(nint display, nint window, in X11DropAtoms atoms, ref X11DropOffer offer, in X11DropMessage message, out string[] files) =>
+        Handle(display, window, in atoms, ref offer, in message, null, out files);
+
+    /// <summary>Takes one step of a drop, when the data may be the window's own drag.</summary>
+    /// <param name="display">The display.</param>
+    /// <param name="window">The window.</param>
+    /// <param name="atoms">The atoms.</param>
+    /// <param name="offer">What the drag over the window offers.</param>
+    /// <param name="message">The message.</param>
+    /// <param name="own">The window's own sends, which a large drop onto the window itself needs moved along, or <see langword="null"/>.</param>
+    /// <param name="files">The files dropped.</param>
+    /// <returns><see langword="true"/> when the message was part of a drop.</returns>
+    public static bool Handle(
+        nint display,
+        nint window,
+        in X11DropAtoms atoms,
+        ref X11DropOffer offer,
+        in X11DropMessage message,
+        X11IncrementalSends? own,
+        out string[] files)
     {
         files = [];
-        var type = *(int*)raw;
-        if (type == SelectionNotifyType)
+        switch (message.Kind)
         {
-            if (*(long*)(raw + SelectionOffset) != atoms.Selection)
+            case X11DropMessageKind.Converted:
+            {
+                if (message.Selection != atoms.Selection)
+                {
+                    return false;
+                }
+
+                files = Receive(display, window, atoms, offer, message.Property, own);
+                offer = X11DropOffer.None;
+                return true;
+            }
+
+            case X11DropMessageKind.Enter:
+            {
+                offer = new(message.Source, OffersFiles(display, atoms, message));
+                return true;
+            }
+
+            case X11DropMessageKind.Position:
+            {
+                Reply(display, message.Source, new(atoms.Status, window, offer.Accepts ? WillAccept : 0, offer.Accepts ? atoms.CopyAction : 0));
+                return true;
+            }
+
+            case X11DropMessageKind.Leave:
+            {
+                offer = X11DropOffer.None;
+                return true;
+            }
+
+            case X11DropMessageKind.Drop:
+            {
+                offer = Drop(display, window, atoms, offer, message.Time);
+                return true;
+            }
+
+            default:
             {
                 return false;
             }
-
-            files = Receive(display, window, atoms, offer, *(long*)(raw + PropertyOffset));
-            offer = X11DropOffer.None;
-            return true;
         }
-
-        if (type != ClientMessageType)
-        {
-            return false;
-        }
-
-        var message = *(long*)(raw + MessageTypeOffset);
-        var data = (long*)(raw + DataOffset);
-        if (message == atoms.Enter)
-        {
-            offer = new(data[SourceValue], OffersFiles(display, atoms, data));
-        }
-        else if (message == atoms.Position)
-        {
-            Reply(display, data[SourceValue], new(atoms.Status, window, offer.Accepts ? WillAccept : 0, offer.Accepts ? atoms.CopyAction : 0));
-        }
-        else if (message == atoms.Leave)
-        {
-            offer = X11DropOffer.None;
-        }
-        else if (message == atoms.Drop)
-        {
-            offer = Drop(display, window, atoms, offer, data[TimeValue]);
-        }
-        else
-        {
-            return false;
-        }
-
-        return true;
     }
 
     /// <summary>Tells whether a drag offers files, from the types the enter message lists and, for a long list, from the source window.</summary>
     /// <param name="display">The display.</param>
     /// <param name="atoms">The atoms of the protocol.</param>
-    /// <param name="data">The values of the enter message.</param>
+    /// <param name="message">The enter step.</param>
     /// <returns><see langword="true"/> when the drag offers a list of addresses.</returns>
-    private static bool OffersFiles(nint display, in X11DropAtoms atoms, long* data)
+    private static bool OffersFiles(nint display, in X11DropAtoms atoms, in X11DropMessage message)
     {
-        for (var i = FirstTypeValue; i <= LastTypeValue; i++)
+        if (message.FirstType == atoms.UriList || message.SecondType == atoms.UriList || message.ThirdType == atoms.UriList)
         {
-            if (data[i] == atoms.UriList)
-            {
-                return true;
-            }
+            return true;
         }
 
-        if ((data[FlagsValue] & MoreTypes) == 0 || (data[FlagsValue] >> VersionShift) < ProtocolVersion - 1)
+        if ((message.Flags & MoreTypes) == 0 || (message.Flags >> VersionShift) < ProtocolVersion - 1)
         {
             return false;
         }
 
-        return X11Property.Read(display, (nint)data[SourceValue], (nint)atoms.TypeList, MaxListUnits, false, AtomType) is { } list && list.Longs.Contains((nint)atoms.UriList);
+        return X11Property.Read(display, (nint)message.Source, (nint)atoms.TypeList, MaxListUnits, false, AtomType) is { } list && list.Longs.Contains((nint)atoms.UriList);
     }
 
     /// <summary>Handles the drop: asks for the files when the drag offers them, and finishes the drag when it does not.</summary>
@@ -188,10 +173,11 @@ public static unsafe class X11Drops
     /// <param name="atoms">The atoms of the protocol.</param>
     /// <param name="offer">The drag that was asked for its files.</param>
     /// <param name="property">The property the files arrived in, or 0 when the source refused.</param>
+    /// <param name="own">The window's own sends, or <see langword="null"/>.</param>
     /// <returns>The paths of the files.</returns>
-    private static string[] Receive(nint display, nint window, in X11DropAtoms atoms, X11DropOffer offer, long property)
+    private static string[] Receive(nint display, nint window, in X11DropAtoms atoms, X11DropOffer offer, long property, X11IncrementalSends? own)
     {
-        var paths = property == 0 ? [] : ReadPaths(display, window, (nint)property);
+        var paths = property == 0 ? [] : ReadPaths(display, window, (nint)property, own);
         var took = paths.Length > 0;
         Reply(display, offer.Source, new(atoms.Finished, window, took ? WillAccept : 0, took ? atoms.CopyAction : 0));
         return paths;
@@ -201,9 +187,10 @@ public static unsafe class X11Drops
     /// <param name="display">The display.</param>
     /// <param name="window">The window.</param>
     /// <param name="property">The property.</param>
+    /// <param name="own">The window's own sends, or <see langword="null"/>.</param>
     /// <returns>The paths of the files in the list.</returns>
-    private static string[] ReadPaths(nint display, nint window, nint property) =>
-        X11Property.Read(display, window, property, MaxListUnits, true, 0) is { } list ? FileUris.PathsOf(Encoding.UTF8.GetString(list.Data)) : [];
+    private static string[] ReadPaths(nint display, nint window, nint property, X11IncrementalSends? own) =>
+        X11IncrementalReceive.Read(display, window, property, own) is { } list ? FileUris.PathsOf(Encoding.UTF8.GetString(list)) : [];
 
     /// <summary>Sends a reply to the source of a drag.</summary>
     /// <param name="display">The display.</param>
@@ -211,18 +198,8 @@ public static unsafe class X11Drops
     /// <param name="reply">What the reply says.</param>
     private static void Reply(nint display, long target, in X11DropReply reply)
     {
-        byte* message = stackalloc byte[XEventSize];
-        new Span<byte>(message, XEventSize).Clear();
-        *(int*)message = ClientMessageType;
-        *(long*)(message + WindowOffset) = target;
-        *(long*)(message + MessageTypeOffset) = reply.Type;
-        *(int*)(message + FormatOffset) = ThirtyTwoBits;
-        var values = (long*)(message + DataOffset);
-        values[0] = reply.Sender;
-        values[1] = reply.Flags;
-
-        // The place of the action in a status message is the last of its five values.
-        values[LastTypeValue] = reply.Action;
+        Span<byte> message = stackalloc byte[X11EventBytes.XEventSize];
+        X11EventBytes.WriteDropReply(message, target, in reply);
         _ = NativeMethods.XSendEvent(display, (nint)target, 0, 0, message);
         _ = NativeMethods.XFlush(display);
     }

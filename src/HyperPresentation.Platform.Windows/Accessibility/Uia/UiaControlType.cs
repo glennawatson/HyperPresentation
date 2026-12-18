@@ -2,9 +2,12 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.Versioning;
+
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>The UI Automation control types the bridge gives elements.</summary>
+[SupportedOSPlatform("windows")]
 public enum UiaControlType
 {
     /// <summary>No control type. UI Automation gives no control type the value zero.</summary>

@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
@@ -66,12 +67,18 @@ internal static class ElementReader
             return;
         }
 
-        var element = new ElementPlan(plan.Elements.Count, type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), parent);
+        // The stream is still on the type's name.
+        var typeSpan = json.Span;
+        var element = new ElementPlan(plan.Elements.Count, type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), parent) { TypeSpan = typeSpan };
         plan.Elements.Add(element);
+        _ = element.Written.Add(TypeKey);
+        element.ContentPart = KnownSymbols.ContentPartOf(type);
         while (json.NextMember())
         {
             ReadMember(context, plan, json, element, type);
         }
+
+        LayoutRules.Relations(context, plan, element, type);
     }
 
     /// <summary>Reads one member of an element as it streams.</summary>
@@ -83,6 +90,15 @@ internal static class ElementReader
     private static void ReadMember(LayoutContext context, ViewPlan plan, LayoutStream json, ElementPlan element, INamedTypeSymbol type)
     {
         var nameSpan = json.Span;
+        var written = json.Text();
+        if (!element.Written.Add(written))
+        {
+            context.Report(Diagnostics.WrittenTwice, nameSpan, written);
+            _ = json.Read();
+            json.Skip();
+            return;
+        }
+
         if (json.Is(NameKey))
         {
             _ = json.Read();
@@ -100,21 +116,39 @@ internal static class ElementReader
         if (json.Is(ContextMenuKey))
         {
             _ = json.Read();
+            if (IsMenuBinding(json) && MemberReader.FindProperty(type, Names.Pascal(ContextMenuKey)) is { } menu)
+            {
+                BindingReader.Read(context, plan, element, type, menu, json);
+                return;
+            }
+
             ReadContextMenu(context, plan, json, element);
             return;
         }
 
-        var name = json.Text();
-        _ = json.Read();
-        if (ViewBindingReader.Owns(name))
+        if (json.Is(IconReader.IconSourceKey) && MemberReader.FindProperty(type, IconReader.NameProperty) is not null)
         {
-            ViewBindingReader.Read(context, plan, element, type, new(name, nameSpan), json);
+            _ = json.Read();
+            IconReader.ReadInline(context, plan, element, json);
+            return;
+        }
+
+        _ = json.Read();
+        if (ViewBindingReader.Owns(written))
+        {
+            ViewBindingReader.Read(context, plan, element, type, new(written, nameSpan), json);
         }
         else
         {
-            MemberReader.Read(context, plan, element, type, new(name, nameSpan), json);
+            MemberReader.Read(context, plan, element, type, new(written, nameSpan), json);
         }
     }
+
+    /// <summary>Gets whether a context menu is bound: an object that starts with a binding's member rather than an element's type.</summary>
+    /// <param name="json">The stream, on the value's first token.</param>
+    /// <returns><see langword="true"/> for a binding.</returns>
+    private static bool IsMenuBinding(LayoutStream json) =>
+        json.Token == JsonTokenType.StartObject && Array.IndexOf(BindingOptions.Keys, json.FirstMemberName()) >= 0;
 
     /// <summary>Resolves an element's type and checks it can be built.</summary>
     /// <param name="context">The reading.</param>
@@ -242,7 +276,7 @@ internal static class ElementReader
     private static void ReadChildren(LayoutContext context, ViewPlan plan, LayoutStream json, ElementPlan element, INamedTypeSymbol type, TextSpan nameSpan)
     {
         element.HasChildren = true;
-        if (!context.Symbols.IsPanel(type))
+        if (!context.Symbols.TakesChildren(type) && element.ContentPart.Length == 0)
         {
             context.Report(Diagnostics.ChildrenNotAllowed, nameSpan, type.ToDisplayString());
             json.Skip();

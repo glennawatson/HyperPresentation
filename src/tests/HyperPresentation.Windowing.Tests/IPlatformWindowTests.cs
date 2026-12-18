@@ -20,6 +20,16 @@ public sealed class IPlatformWindowTests
         await Assert.That(answers).IsEqualTo("False,True,True,True,True,0");
     }
 
+    /// <summary>Verifies the defaults of the states, positioned drops, text composition, clipboard files and file drag.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Defaults_ForStatesDropsCompositionClipboardFilesAndDrag_ArePlain()
+    {
+        var answers = AskNewDefaults(new StubPlatformWindow());
+
+        await Assert.That(answers).IsEqualTo("False,False,0,False,True,False");
+    }
+
     /// <summary>Verifies that the window commands a system frame handles are left alone by default, and call nothing the window requires.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -31,6 +41,33 @@ public sealed class IPlatformWindowTests
 
         await Assert.That(stub.RequiredCalls).IsEqualTo(0);
         await Assert.That(stub.Disposed).IsFalse();
+    }
+
+    /// <summary>Verifies a window that only places candidate windows is told the caret of a control that takes text.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DefaultTextInput_PlacesTheCandidateWindow()
+    {
+        var stub = new StubPlatformWindow();
+        var caret = new TextInputArea(1, 1, 1, 1);
+        IPlatformWindow window = stub;
+
+        window.StartTextInput(new(caret, TextContentPurpose.Email, TextContentHints.Completion));
+        window.StopTextInput();
+
+        await Assert.That(stub.Areas.Single()).IsEqualTo(caret);
+    }
+
+    /// <summary>Asks a window the questions that came with states, positioned drops, text composition, clipboard files and file drag.</summary>
+    /// <param name="window">The window.</param>
+    /// <returns>The answers, as text.</returns>
+    private static string AskNewDefaults(IPlatformWindow window)
+    {
+        var published = 0;
+        using var dropWatch = window.Drops.SubscribeSafe(_ => published++);
+        using var compositionWatch = window.Compositions.SubscribeSafe(_ => published++);
+        window.SetTextInputArea(new(0, 0, 1, 1));
+        return $"{window.IsFullScreen},{window.IsActive},{published},{window.SetClipboardFiles(["a"])},{window.GetClipboardFiles() is null},{window.StartFileDrag(["a"])}";
     }
 
     /// <summary>Asks a window each of the questions with a default answer.</summary>

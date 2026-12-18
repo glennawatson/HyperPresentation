@@ -67,6 +67,9 @@ public static class AtSpiNames
     /// <summary>The interface of documents.</summary>
     public static readonly string DocumentInterface = "org.a11y.atspi.Document";
 
+    /// <summary>The interface of an element set to a number.</summary>
+    public static readonly string ValueInterface = "org.a11y.atspi.Value";
+
     /// <summary>The standard properties interface.</summary>
     public static readonly string PropertiesInterface = "org.freedesktop.DBus.Properties";
 
@@ -96,6 +99,9 @@ public static class AtSpiNames
 
     /// <summary>The signal member for text being inserted or deleted.</summary>
     public static readonly string TextChangedSignal = "TextChanged";
+
+    /// <summary>The signal that says the selected text changed.</summary>
+    public static readonly string TextSelectionChangedSignal = "TextSelectionChanged";
 
     /// <summary>The signal member for a window becoming active.</summary>
     public static readonly string ActivateSignal = "Activate";

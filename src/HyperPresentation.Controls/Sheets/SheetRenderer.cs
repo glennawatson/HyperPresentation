@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Core.Rendering;
@@ -37,7 +38,7 @@ public sealed class SheetRenderer : IDisposable
     /// <param name="surfaces">Makes the surfaces tiles are rendered into.</param>
     /// <param name="budgetBytes">The most memory the cached tiles take.</param>
     /// <param name="workers">The render threads.</param>
-    public SheetRenderer(IRenderSurfaceFactory surfaces, long budgetBytes, int workers)
+    public SheetRenderer(IRenderSurfaceFactory surfaces, [Range(1.0, double.PositiveInfinity)] long budgetBytes, [Range(1, int.MaxValue)] int workers)
         : this(surfaces, budgetBytes, workers, NullLogger.Instance)
     {
     }
@@ -47,7 +48,7 @@ public sealed class SheetRenderer : IDisposable
     /// <param name="budgetBytes">The most memory the cached tiles take.</param>
     /// <param name="workers">The render threads.</param>
     /// <param name="logger">The logger failures are reported to.</param>
-    public SheetRenderer(IRenderSurfaceFactory surfaces, long budgetBytes, int workers, ILogger logger)
+    public SheetRenderer(IRenderSurfaceFactory surfaces, [Range(1.0, double.PositiveInfinity)] long budgetBytes, [Range(1, int.MaxValue)] int workers, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(logger);
         Logger = logger;

@@ -3,8 +3,8 @@
 #:package Microsoft.Diagnostics.Tracing.TraceEvent
 #:property IsAotCompatible=false
 #:property PublishAot=false
-#:include SourceLines.cs
-#:include TracePaths.cs
+#:include Shared/SourceLines.cs
+#:include Shared/TracePaths.cs
 
 // Copyright (c) Glenn Watson and Contributors. All rights reserved.
 // Glenn Watson and Contributors licenses this file to you under the MIT license.

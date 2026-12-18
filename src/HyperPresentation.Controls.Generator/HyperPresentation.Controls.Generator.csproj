@@ -10,7 +10,7 @@
     <IsAotCompatible>false</IsAotCompatible>
     <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
     <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
-    <Description>Turns HyperPresentation JSON layouts into C# partial classes that build element trees and bind them to view models through observables, and checks layouts and their use.</Description>
+    <Description>Turns HyperPresentation JSON layouts into C# partial classes that build element trees and bind them to view models through observables, and checks layouts and their use. It reads each element's properties, signals and children from the control types, so a new property or control needs no change here.</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,6 +22,16 @@
   <!-- The shared props alias System.Threading.Lock, which netstandard2.0 does not have. -->
   <ItemGroup>
     <Using Remove="System.Threading.Lock" />
+  </ItemGroup>
+
+  <!-- The name an icon declared inside one control gets is made by the same code here and in the end points' generators. -->
+  <ItemGroup>
+    <Compile Include="..\HyperPresentation.Icons.Shared\IconNames.cs" Link="Shared\IconNames.cs" />
+    <!-- The pattern matcher is the library's own, all but its vector scan, so a value is judged alike in a build and in an app. -->
+    <Compile Include="..\HyperPresentation.Core\Patterns\*.cs" Exclude="..\HyperPresentation.Core\Patterns\PatternScan.cs" Link="Patterns\%(Filename).cs" />
+    <!-- app.ui.json is read by the same code here and in the build task, so both judge it alike. -->
+    <Compile Include="..\HyperPresentation.App.Shared\*.cs" Link="Description\%(Filename).cs" />
+    <Compile Include="..\HyperPresentation.Icons.Shared\GeneratedMarks.cs" Link="Shared\GeneratedMarks.cs" />
   </ItemGroup>
 
   <ItemGroup>

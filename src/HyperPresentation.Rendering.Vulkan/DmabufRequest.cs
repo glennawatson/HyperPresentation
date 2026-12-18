@@ -12,4 +12,4 @@ namespace HyperPresentation.Rendering.Vulkan;
 /// <param name="Width">The image's width.</param>
 /// <param name="Height">The image's height.</param>
 [DebuggerDisplay("DmabufRequest {Width} x {Height}")]
-public readonly record struct DmabufRequest(VulkanContext Context, DmabufCalls Calls, int Width, int Height);
+public readonly record struct DmabufRequest(VulkanContext Context, IDmabufCalls Calls, int Width, int Height);

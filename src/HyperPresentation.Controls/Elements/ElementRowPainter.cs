@@ -195,13 +195,10 @@ public static class ElementRowPainter
     private static void DrawScrollBar(IFramePass pass, ControlLook look, IRowView view, in LayoutRect area)
     {
         var total = view.RowCount * ElementRows.RowHeight(look, view);
-        if (total <= area.Height || total <= 0)
-        {
-            return;
-        }
-
         var width = look.Metrics.ScrollBarWidth;
         var bar = new LayoutRect(area.Right - width, area.Y, width, area.Height);
-        ScrollPainter.Draw(pass, look, bar, view.RowViewState.Scroll / total, area.Height / total, ControlState.None);
+        var state = view.RowViewState;
+        var span = new ScrollSpan(total > 0 ? state.Scroll / total : 0, total > 0 ? area.Height / total : 1, true);
+        ScrollPainter.Draw(pass, look, bar, span, ControlState.None, new(state.BarVisibility, state.ThumbSize));
     }
 }

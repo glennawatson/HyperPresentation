@@ -2,11 +2,13 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.Versioning;
 using HyperPresentation.Core.Accessibility;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>Decides which UI Automation patterns an element offers, from the actions and text it lists.</summary>
+[SupportedOSPlatform("windows")]
 public static class UiaPatterns
 {
     /// <summary>Checks whether an element offers a pattern.</summary>
@@ -21,7 +23,8 @@ public static class UiaPatterns
             UiaPatternId.ExpandCollapse => HasAction(node, AccessibleActions.Expand) || HasAction(node, AccessibleActions.Collapse),
             UiaPatternId.SelectionItem => HasAction(node, AccessibleActions.Select),
             UiaPatternId.Text => node.Text is not null,
-            UiaPatternId.Value => node.Text is not null && node.Role == AccessibleRole.Edit,
+            UiaPatternId.Value => (node.Text is not null && node.Role == AccessibleRole.Edit) || node.Value?.Text.Length > 0,
+            UiaPatternId.RangeValue => node.Value is { IsRange: true },
             _ => false,
         };
 

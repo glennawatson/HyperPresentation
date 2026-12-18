@@ -15,4 +15,10 @@ public enum SheetMarkKind
 
     /// <summary>A focus edge with no fill, such as a chosen area.</summary>
     Outline = 2,
+
+    /// <summary>
+    /// A text caret: a bar in the focus colour as thick as the focus line, as high as the mark and at its left edge. The mark's width
+    /// is not used, so a caret of no width is drawn. A reader blinks it by taking the mark away and putting it back.
+    /// </summary>
+    Caret = 3,
 }

@@ -33,6 +33,9 @@ public ref struct DBusMessageWriter
     /// <summary>The signature of a variant that holds a 32 bit number.</summary>
     private const string Int32Variant = "i";
 
+    /// <summary>The signature of a variant that holds a floating point number.</summary>
+    private const string DoubleVariant = "d";
+
     /// <summary>The signature of a variant that holds a boolean.</summary>
     private const string BoolVariant = "b";
 
@@ -284,6 +287,14 @@ public ref struct DBusMessageWriter
     {
         WriteSignature(Int32Variant);
         WriteInt32(value);
+    }
+
+    /// <summary>Writes a variant that holds a floating point number.</summary>
+    /// <param name="value">The number.</param>
+    public void WriteVariantDouble(double value)
+    {
+        WriteSignature(DoubleVariant);
+        WriteDouble(value);
     }
 
     /// <summary>Writes a variant that holds a boolean.</summary>

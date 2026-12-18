@@ -4,7 +4,6 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
@@ -15,15 +14,14 @@ namespace HyperPresentation.Controls.Elements;
 /// While it is open the window behind is dimmed and takes no input, the keyboard moves only among the dialog's controls,
 /// Enter presses its default button and Escape closes it.
 /// </summary>
-[GeneratedElement(ElementShape.Children, Orientation.Vertical)]
 [DebuggerDisplay("Dialog {Name}: {Title}")]
-public sealed partial class Dialog
+public sealed partial class Dialog : IGenerated, IPanel
 {
     /// <summary>Signals that the dialog closed.</summary>
     private readonly Signal<RxVoid> _closed = new();
 
     /// <summary>Gets or sets the heading.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Title
     {
         get;
@@ -62,18 +60,17 @@ public sealed partial class Dialog
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Accept() => Finish(true);
 
-    /// <summary>Closes the dialog if it is shown, keeping how it closed.</summary>
+    /// <summary>Records how the dialog closed and tells the subscribers; the host calls it once it has taken the dialog down.</summary>
     /// <param name="accepted">Whether it was accepted.</param>
-    private void Finish(bool accepted)
+    internal void SignalClosed(bool accepted)
     {
-        if (ElementState.Host is not { } host || !host.CloseDialog(this))
-        {
-            return;
-        }
-
         IsAccepted = accepted;
         _closed.OnNext(RxVoid.Default);
     }
+
+    /// <summary>Closes the dialog if it is shown, keeping how it closed.</summary>
+    /// <param name="accepted">Whether it was accepted.</param>
+    private void Finish(bool accepted) => _ = ElementState.Host?.CloseDialog(this, accepted);
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()

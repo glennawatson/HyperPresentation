@@ -5,13 +5,30 @@
 namespace HyperPresentation.Rendering.Direct3D.Interop;
 
 /// <summary>Turns a failed HRESULT into an exception.</summary>
-internal static class HResult
+public static class HResult
 {
+    /// <summary>DXGI_ERROR_DEVICE_HUNG: the GPU stopped answering.</summary>
+    private const int DeviceHung = unchecked((int)0x887A0006);
+
+    /// <summary>DXGI_ERROR_DEVICE_REMOVED: the GPU was removed or its driver was updated.</summary>
+    private const int DeviceRemoved = unchecked((int)0x887A0005);
+
+    /// <summary>DXGI_ERROR_DEVICE_RESET: the GPU was reset because of a bad command.</summary>
+    private const int DeviceReset = unchecked((int)0x887A0007);
+
+    /// <summary>DXGI_ERROR_DRIVER_INTERNAL_ERROR: the driver failed and the device must be made again.</summary>
+    private const int DriverInternalError = unchecked((int)0x887A0020);
+
+    /// <summary>Tells whether an HRESULT from presenting means the device is gone for good, so every later call on it fails.</summary>
+    /// <param name="result">The HRESULT.</param>
+    /// <returns><see langword="true"/> for a hung, removed or reset device or a driver failure.</returns>
+    public static bool IsDeviceLost(int result) => result is DeviceHung or DeviceRemoved or DeviceReset or DriverInternalError;
+
     /// <summary>Throws when an HRESULT reports a failure.</summary>
     /// <param name="result">The HRESULT.</param>
     /// <param name="action">What was being done, for the message.</param>
     /// <exception cref="InvalidOperationException">The call failed.</exception>
-    internal static void Check(int result, string action)
+    public static void Check(int result, string action)
     {
         if (result < 0)
         {
@@ -23,5 +40,5 @@ internal static class HResult
     /// <param name="result">The HRESULT.</param>
     /// <param name="action">What was being done, for the message.</param>
     /// <returns>The exception.</returns>
-    internal static InvalidOperationException Failure(int result, string action) => new($"Direct3D could not {action} (HRESULT 0x{result:X8}).");
+    public static InvalidOperationException Failure(int result, string action) => new($"Direct3D could not {action} (HRESULT 0x{result:X8}).");
 }

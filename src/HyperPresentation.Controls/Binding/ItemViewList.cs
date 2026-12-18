@@ -57,8 +57,8 @@ public sealed class ItemViewList<TItem> : IDisposable
     /// <summary>Gets the number of items.</summary>
     public int Count => _items.Count;
 
-    /// <summary>Gets the subscription to the binding that gives the collections, ended with the list.</summary>
-    public IDisposable? Source { get; internal set; }
+    /// <summary>Gets or sets the subscription to the binding that gives the collections, ended with the list.</summary>
+    public IDisposable? Source { get; set; }
 
     /// <summary>Gets the item at a place, or the type's default when there is none.</summary>
     /// <param name="index">The place.</param>

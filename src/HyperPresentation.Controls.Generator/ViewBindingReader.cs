@@ -88,7 +88,7 @@ internal static class ViewBindingReader
     /// <returns><see langword="true"/> when it can; otherwise the problem is reported.</returns>
     private static bool Holds(LayoutContext context, ElementPlan element, INamedTypeSymbol type, MemberName member)
     {
-        if (!context.Symbols.IsPanel(type) || element.HasChildren || element.ViewsMember.Length > 0)
+        if (!context.Symbols.TakesChildren(type) || element.ContentPart.Length > 0 || element.HasChildren || element.ViewsMember.Length > 0)
         {
             context.Report(Diagnostics.NotViewHolder, member.Span, type.ToDisplayString(), member.Name);
             return false;
@@ -127,7 +127,7 @@ internal static class ViewBindingReader
         var items = $"items{element.Index}";
         element.Items = items;
         element.ItemType = item;
-        var itemType = Names.Type(item);
+        var itemType = Names.Annotated(item);
         plan.Bindings.Add($"var {items} = {ItemViews}<{itemType}>({element.Field}!, {path.Observable}, item => {create}, {BindingReader.ErrorHandler});");
         plan.Bindings.Add($"bindings.Add({items});");
         if (binding.Selected.Length > 0)
@@ -146,10 +146,10 @@ internal static class ViewBindingReader
     private static void ReadSelection(LayoutContext context, ViewPlan plan, ElementPlan element, INamedTypeSymbol type, ITypeSymbol item, ViewBindingOptions binding)
     {
         var index = MemberReader.FindProperty(type, "SelectedIndex");
-        var changed = MemberReader.FindProperty(type, "SelectionChanged");
+        var changed = MemberReader.FindProperty(type, "SelectedIndexChanged");
         if (index is null || changed is null || PathReader.Resolve(context, binding.Selected, binding.Span) is not { } selected)
         {
-            context.Report(Diagnostics.NotTwoWay, binding.Span, $"{type.ToDisplayString()} has no SelectedIndex and SelectionChanged to follow \"{binding.Selected}\" with");
+            context.Report(Diagnostics.NotTwoWay, binding.Span, $"{type.ToDisplayString()} has no SelectedIndex and SelectedIndexChanged to follow \"{binding.Selected}\" with");
             return;
         }
 
@@ -166,7 +166,7 @@ internal static class ViewBindingReader
             return;
         }
 
-        var chosen = $"global::ReactiveUI.Primitives.LinqExtensions.Select({element.Field}!.SelectionChanged, index => {items}.ItemAt(index)!)";
+        var chosen = $"global::ReactiveUI.Primitives.LinqExtensions.Select({element.Field}!.SelectedIndexChanged, index => {items}.ItemAt(index)!)";
         var writeBack = $"global::HyperPresentation.Controls.Binding.BindingPaths.WriteBack<{selected.OwnerType}, {Names.Type(item)}>";
         var write = selected.IsSingle
             ? $"{chosen}.SubscribeSafe(value => {ViewModelMembers.Access(selected.Last, "viewModel")} = value, {BindingReader.ErrorHandler})"

@@ -2,10 +2,10 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -14,12 +14,18 @@ namespace HyperPresentation.Controls.Elements;
 /// A number typed or stepped: a field with arrows at its end. The arrow keys, the page keys and the arrows step it; typed text
 /// that reads as a number in range sets it as it is typed, and Enter tidies the text.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("NumberBox {Name}: {Value}")]
-public sealed partial class NumberBox
+public sealed partial class NumberBox : IKeyboardElement, IGenerated
 {
+    /// <summary>The most digits a value shows after the decimal point.</summary>
+    /// <remarks>Internal: a public constant is copied into callers.</remarks>
+    internal const int MostDecimals = 6;
+
     /// <summary>The most value when none is set.</summary>
     private const double DefaultMaximum = 100;
+
+    /// <summary>The columns of the box until it is given a width, enough for a number of a few digits.</summary>
+    private const int DefaultColumns = 8;
 
     /// <summary>The steps a page key moves by.</summary>
     private const double StepsPerPage = 10;
@@ -70,12 +76,13 @@ public sealed partial class NumberBox
     public double Step { get; set; } = 1;
 
     /// <summary>Gets or sets the digits after the decimal point the value shows with.</summary>
+    [Range(0, MostDecimals)]
     public int Decimals
     {
         get;
         set
         {
-            if (SetPaint(ref field, Math.Clamp(value, 0, 1 + 1 + 1 + 1 + 1 + 1)))
+            if (SetPaint(ref field, Math.Clamp(value, 0, MostDecimals)))
             {
                 Editor.Text = Format(_value);
             }
@@ -83,14 +90,14 @@ public sealed partial class NumberBox
     }
 
     /// <summary>Gets or sets the width of the box in digits.</summary>
+    [Range(1, int.MaxValue)]
     public int Columns
     {
         get;
         set => SetLayout(ref field, Math.Max(1, value));
-    } = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+    } = DefaultColumns;
 
     /// <summary>Gets or sets the value, kept within the range. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(ValueChanged))]
     public double Value
     {
         get => _value;

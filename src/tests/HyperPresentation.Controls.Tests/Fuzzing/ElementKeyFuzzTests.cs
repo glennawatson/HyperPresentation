@@ -109,7 +109,7 @@ public sealed class ElementKeyFuzzTests
         /// <returns>The controls.</returns>
         internal static Parts Add(Column column, int items, bool first, bool second)
         {
-            var names = Enumerable.Repeat("Item", items).ToArray();
+            string[] names = [.. Enumerable.Repeat("Item", items)];
             var parts = new Parts(
                 new() { Items = names },
                 new() { Items = names },

@@ -117,7 +117,7 @@ public sealed class SheetViewFuzzTests
     {
         var logger = new RecordingLogger();
         using var fixture = new SheetViewFixture(0, true, logger);
-        var sources = documents.Select(static sizes => new ScriptedSource(sizes.Length) { Sizes = sizes }).ToArray();
+        ScriptedSource[] sources = [.. documents.Select(static sizes => new ScriptedSource(sizes.Length) { Sizes = sizes })];
         try
         {
             fixture.View.Source = sources[0];

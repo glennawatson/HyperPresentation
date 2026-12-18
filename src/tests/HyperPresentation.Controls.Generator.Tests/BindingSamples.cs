@@ -158,6 +158,8 @@ internal static class BindingSamples
             public int Index { get; set; }
             public System.Windows.Input.ICommand Go { get; } = null!;
             public string Plain { get; set; } = "";
+            public bool Presenting { get; set; }
+            public byte[]? Picture { get; set; }
             public Ask<Item, bool> Asked { get; } = new();
             public Ask<Choice, string> Chosen { get; } = new();
             public Ask<Item, Item> Echoed { get; } = new();
@@ -177,8 +179,9 @@ internal static class BindingSamples
             public Wrong Broken { get; } = new();
             public Odd OddOne { get; } = new();
             public Ask<Item, bool> AskedField = new();
-            public Ask<Item, string> Prompted { get; } = new();
-            public Ask<Item, Choice> Wrapped { get; } = new();
+            public Ask<Item, string> Strict { get; } = new();
+            public Ask<Item, string?> Prompted { get; } = new();
+            public Ask<Item, Choice?> Wrapped { get; } = new();
             public Node[] Nodes { get; } = [];
             public static string[] Choices { get; } = [];
             public static string Shared = "";

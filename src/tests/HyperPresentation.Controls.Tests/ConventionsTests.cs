@@ -6,6 +6,7 @@ using HyperPresentation.Controls.Conventions;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
+using HyperPresentation.Windowing.Rendering;
 using static HyperPresentation.Controls.Tests.WindowInput;
 
 namespace HyperPresentation.Controls.Tests;
@@ -95,7 +96,7 @@ public sealed class ConventionsTests
         hosted.MoveCaret(0);
         _ = ElementTextInput.Key(hosted, Key.Right, KeyModifiers.Control, null);
         loose.MoveCaret(0);
-        _ = ElementTextInput.Key(loose, Key.Right, InputConventions.FromEnvironment().Word, null);
+        _ = ElementTextInput.Key(loose, Key.Right, InputConventions.Gnome.Word, null);
 
         using (Assert.Multiple())
         {
@@ -130,18 +131,21 @@ public sealed class ConventionsTests
         await Assert.That(buttons.Children[0]).IsEqualTo(defaultFirst ? apply : cancel);
     }
 
-    /// <summary>Verifies that a Linux desktop's name picks its conventions.</summary>
+    /// <summary>Verifies that dialog buttons with no order of their own follow the conventions of the window they are in.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Detect_ReadsTheDesktop()
+    public async Task DialogButtons_WithoutAnOrder_FollowTheirWindow()
     {
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
+        using var window = new FakeWindow(Width, Height) { Traits = new(InputConventions.Windows, RenderBackendKind.Direct3D12) };
+        var buttons = new DialogButtons();
 
-        await Assert.That(InputConventions.Detect("KDE")).IsEqualTo(InputConventions.Kde);
-        await Assert.That(InputConventions.Detect("ubuntu:GNOME")).IsEqualTo(InputConventions.Gnome);
-        await Assert.That(InputConventions.Detect(null)).IsEqualTo(InputConventions.Gnome);
+        await Assert.That(buttons.Order).IsEqualTo(InputConventions.Gnome.ButtonOrder);
+        using var ui = Open(window, buttons);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(ui.Host.Conventions).IsEqualTo(InputConventions.Windows);
+            await Assert.That(buttons.Order).IsEqualTo(DialogButtonOrder.AffirmativeFirst);
+        }
     }
 }

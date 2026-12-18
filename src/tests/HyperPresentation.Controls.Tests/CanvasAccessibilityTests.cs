@@ -34,8 +34,7 @@ public sealed class CanvasAccessibilityTests
         using var reader = ElementAccessibility.Attach(driver.Host);
         var changed = new List<AccessibleChange>();
         using var watch = reader.Changes.SubscribeSafe(changed.Add);
-        var root = reader.Get(reader.RootId);
-        ArgumentNullException.ThrowIfNull(root);
+        var root = WindowContents.Content(reader);
         var secondCanvas = reader.Get(root.Children[^1]);
         ArgumentNullException.ThrowIfNull(secondCanvas);
 

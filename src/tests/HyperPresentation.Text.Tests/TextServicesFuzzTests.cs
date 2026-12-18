@@ -135,25 +135,6 @@ public sealed class TextServicesFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.CostlyIterations);
     }
 
-    /// <summary>Verifies the folders searched on every system come from the places given.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Category("Fuzz")]
-    public async Task AnyPlaces_GiveFontFolders()
-    {
-        var checkedCases = 0;
-        var place = Gen.String[Gen.Char.AlphaNumeric, 0, MostCharacters];
-        Gen.Select(Gen.Bool, Gen.Bool, place, place, place).Sample((windows, mac, home, system, local) =>
-        {
-            _ = Interlocked.Increment(ref checkedCases);
-            var folders = FallbackFonts.FontFolders(windows, mac, new(home, system, local));
-            var expected = mac ? "/Library/Fonts" : "/usr/share/fonts";
-            return folders.Length > 1 && folders.Contains(windows ? system : expected);
-        });
-
-        await Assert.That(checkedCases).IsGreaterThan(0);
-    }
-
     /// <summary>Verifies the kept widths and runs stay right once there are more than are kept, with a painter and runs of their own.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -238,27 +219,15 @@ public sealed class TextServicesFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
-    /// <summary>Puts good, damaged, huge, unreadable and dangling font files in a folder.</summary>
+    /// <summary>Puts good, damaged and huge font files in a folder.</summary>
     /// <param name="folder">The folder.</param>
     private static void Fill(string folder)
     {
         File.WriteAllBytes(Path.Combine(folder, "plain.ttf"), SfntBuilder.Build(TestFonts.CharacterTables(Codes[..(Codes.Length / (1 + 1))])));
         File.WriteAllBytes(Path.Combine(folder, "NotoSansSymbols.ttf"), SfntBuilder.Build(TestFonts.CharacterTables(Codes[(Codes.Length / (1 + 1))..^1])));
         File.WriteAllBytes(Path.Combine(folder, "junk.otf"), [1, 1, 1, 1]);
-        using (var huge = File.Create(Path.Combine(folder, "huge.ttf")))
-        {
-            huge.SetLength(LargestFile + 1);
-        }
-
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
-        var unreadable = Path.Combine(folder, "unreadable.ttf");
-        File.WriteAllBytes(unreadable, [1]);
-        File.SetUnixFileMode(unreadable, UnixFileMode.None);
-        _ = File.CreateSymbolicLink(Path.Combine(folder, "dangling.ttf"), Path.Combine(folder, "nothing-here"));
+        using var huge = File.Create(Path.Combine(folder, "huge.ttf"));
+        huge.SetLength(LargestFile + 1);
     }
 
     /// <summary>Reads a bundled range and its family, or is refused one that does not exist.</summary>

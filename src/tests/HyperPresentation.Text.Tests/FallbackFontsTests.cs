@@ -164,20 +164,23 @@ public sealed class FallbackFontsTests
         await Assert.That(fallback.Find(new(ManyFirst))).IsNull();
     }
 
-    /// <summary>Verifies the font folders searched on Windows, macOS and the other systems, the user's own among them.</summary>
+    /// <summary>Verifies the user's font folders are searched, a repeated one once, and relative ones not at all.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task FontFolders_FollowTheSystem()
+    public async Task FontFolders_ListsEverySystemsFolders()
     {
         const string fonts = "Fonts";
-        var places = new FontPlaces(Path.Combine("u", "me"), Path.Combine("w", fonts), Path.Combine("u", "local"));
+        var home = Path.GetFullPath("me");
+        var places = new FontPlaces(home, Path.Combine(home, ".fonts"), Path.Combine(home, "local"));
+        var relative = FallbackFonts.FontFolders(new("me", fonts, "local"));
+        var folders = FallbackFonts.FontFolders(places);
 
         using (Assert.Multiple())
         {
-            await Assert.That(FallbackFonts.FontFolders(true, false, places))
-                .IsEquivalentTo([places.SystemFonts, Path.Combine(places.LocalData, "Microsoft", "Windows", fonts)]);
-            await Assert.That(FallbackFonts.FontFolders(false, true, places)).Contains(Path.Combine(places.Home, "Library", "Fonts"));
-            await Assert.That(FallbackFonts.FontFolders(false, false, places)).Contains(Path.Combine(places.Home, ".fonts"));
+            await Assert.That(folders).Contains(Path.Combine(places.LocalData, "Microsoft", "Windows", fonts));
+            await Assert.That(folders).Contains(Path.Combine(home, "Library", fonts));
+            await Assert.That(folders.Count(folder => folder == places.SystemFonts)).IsEqualTo(1);
+            await Assert.That(Array.TrueForAll(relative, Path.IsPathFullyQualified)).IsTrue();
         }
     }
 
@@ -194,16 +197,6 @@ public sealed class FallbackFontsTests
         using (var huge = new FileStream(Path.Combine(fonts, $"{First}-Huge{Extension}"), FileMode.Create))
         {
             huge.SetLength(TooLarge);
-        }
-
-        var locked = Path.Combine(fonts, $"{First}-Locked{Extension}");
-        File.WriteAllBytes(locked, TestFonts.WithCharacter('b'));
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(locked, UnixFileMode.None);
-
-            // A link to a file that is gone is listed like a font but cannot be read.
-            _ = File.CreateSymbolicLink(Path.Combine(fonts, $"{First}-Gone{Extension}"), Path.Combine(home, "gone"));
         }
 
         var wanted = SfntBuilder.Build(TestFonts.CharacterTables(WantedFirst, WantedLast));

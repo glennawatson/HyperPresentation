@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <Description>Benchmarks of HyperPresentation's Linux code and native call costs, which use Linux libraries.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperPresentation.Platform.Linux\HyperPresentation.Platform.Linux.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Icons\HyperPresentation.Icons.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Vulkan\HyperPresentation.Rendering.Vulkan.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+    <!-- BenchmarkDotNet needs Microsoft.CodeAnalysis.CSharp 5.6.0 or newer. This executable is not a
+         generator or analyzer, so it does not need to load in the oldest supported compiler. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.6.0" />
+    <PackageReference Include="HyperCodecs.Managed" />
+    <Compile Include="..\HyperPresentation.Benchmarks\Program.cs" Link="Program.cs" />
+    <Compile Include="..\HyperPresentation.Benchmarks\IconContent.cs" Link="IconContent.cs" />
+    <Compile Include="..\HyperPresentation.Benchmarks\IconSource.cs" Link="IconSource.cs" />
+    <Compile Include="..\..\tests\Shared\BakedIconSources.cs" Link="Icons\BakedIconSources.cs" />
+  </ItemGroup>
+
+  <!-- The Objective-C reference and its handle are plain C#, so the cost of passing them to a native call is measured here, where
+       a C library function stands in for objc_msgSend; the Metal project builds only for macOS. -->
+  <ItemGroup>
+    <Compile Include="..\..\HyperPresentation.Rendering.Metal\ObjectiveC\IObjectiveCHolds.cs" Link="ObjectiveC\IObjectiveCHolds.cs" />
+    <Compile Include="..\..\HyperPresentation.Rendering.Metal\ObjectiveC\ObjectiveCObject.cs" Link="ObjectiveC\ObjectiveCObject.cs" />
+    <Compile Include="..\..\HyperPresentation.Rendering.Metal\ObjectiveC\ObjectiveCReference.cs" Link="ObjectiveC\ObjectiveCReference.cs" />
+  </ItemGroup>
+</Project>

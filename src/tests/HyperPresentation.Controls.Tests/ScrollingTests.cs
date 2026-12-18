@@ -33,7 +33,7 @@ public sealed class ScrollingTests
         column.Add(list);
         using var host = Host(frame, column);
         var chosen = new List<int>();
-        using var watch = list.SelectionChanged.SubscribeSafe(chosen.Add);
+        using var watch = list.SelectedIndexChanged.SubscribeSafe(chosen.Add);
         host.Focus(list);
 
         _ = Press(host, Key.End, KeyModifiers.None);

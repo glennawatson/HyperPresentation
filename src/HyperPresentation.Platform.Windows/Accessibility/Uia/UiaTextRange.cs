@@ -6,16 +6,19 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
+using System.Runtime.Versioning;
 using HyperPresentation.Core.Accessibility;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>
-/// A stretch of an element's text that a screen reader moves and reads. The range holds the offsets only and reads the element's
-/// current text on every call, clamping the offsets to it, so a range stays valid when the page text changes under it.
+/// A stretch of an element's text that a screen reader moves and reads. The range holds the offsets only and reads the element's current text on every call, clamping the offsets
+/// to it, so a range stays valid when the page text changes under it.
 /// </summary>
+/// <remarks>Internal: it implements the internal <c>ITextRangeProvider</c> COM interface, so it cannot be more visible than that.</remarks>
 [GeneratedComClass]
 [DebuggerDisplay("UiaTextRange: {_element.Id} {_start}..{_end}")]
+[SupportedOSPlatform("windows")]
 internal sealed partial class UiaTextRange : ITextRangeProvider
 {
     /// <summary>The element the text belongs to.</summary>
@@ -66,7 +69,10 @@ internal sealed partial class UiaTextRange : ITextRangeProvider
     {
         var text = _element.Text.Value;
         var range = Current(text);
-        var first = TextRanges.Expand(text, range.Start, unit);
+
+        // A caret after the last character is still on that character's line and word, which is what a reader reads on focus.
+        var atEnd = range.Start == text.Length && unit != TextRangeUnit.Character && text.Length > 0 && text[^1] != '\n';
+        var first = TextRanges.Expand(text, atEnd ? range.Start - 1 : range.Start, unit);
         var last = range.IsEmpty ? first : TextRanges.Expand(text, range.End - 1, unit);
         Set(new(first.Start, Math.Max(first.End, last.End)));
     }
@@ -96,12 +102,17 @@ internal sealed partial class UiaTextRange : ITextRangeProvider
     /// <inheritdoc/>
     public nint GetBoundingRectangles()
     {
-        if (Current(_element.Text.Value).IsEmpty)
+        var text = _element.Text;
+        var range = Current(text.Value);
+
+        // A magnifier follows the range at the caret, so that one has the caret's own box.
+        var caret = range.Start == text.CaretOffset && range.Length <= 1 ? _element.Tree.CaretBoundsOf(_element.Id) : null;
+        if (caret is null && range.IsEmpty)
         {
             return SafeArrays.FromDouble([]);
         }
 
-        var bounds = _element.Node.Bounds;
+        var bounds = caret ?? _element.Node.Bounds;
         return SafeArrays.FromDouble([bounds.X, bounds.Y, bounds.Width, bounds.Height]);
     }
 

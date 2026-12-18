@@ -78,7 +78,7 @@ public sealed partial class UiWindowTests
     private static byte[] CentrePixel(FakeWindow window)
     {
         var centre = (VideoWindowSide / (1 + 1) * window.Cpu.Stride) + (VideoWindowSide / (1 + 1) * sizeof(uint));
-        return window.Cpu.FramePixels.Slice(centre, sizeof(uint)).ToArray();
+        return [.. window.Cpu.FramePixels.Slice(centre, sizeof(uint))];
     }
 
     /// <summary>A source whose every picture is one shade, opaque.</summary>

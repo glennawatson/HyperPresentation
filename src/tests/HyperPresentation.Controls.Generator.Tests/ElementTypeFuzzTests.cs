@@ -90,8 +90,8 @@ public sealed class ElementTypeFuzzTests
                 var source = $$"""
                     namespace Sample
                     {
-                        [HyperPresentation.Controls.Elements.GeneratedElement(HyperPresentation.Controls.Elements.ElementShape.Children)]
-                        public {{(isAbstract ? "abstract" : "sealed")}} partial class {{type}} { {{declared}} }
+                        using Elements = HyperPresentation.Controls.Elements;
+                        public {{(isAbstract ? "abstract" : "sealed")}} partial class {{type}} : Elements.IGenerated, Elements.IPanel { {{declared}} }
                     }
                     """;
                 var layout = $$"""{ "class": "Sample.View", "viewModel": "Sample.Model", "root": { "type": "Sample.{{type}}" } }""";

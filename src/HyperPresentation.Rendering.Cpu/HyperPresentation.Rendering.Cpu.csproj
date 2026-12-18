@@ -5,12 +5,18 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="HyperCodecs" />
+    <PackageReference Include="HyperCodecs.Managed" />
     <ProjectReference Include="..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="HyperPresentation.Windowing.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Windows.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Linux.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Vulkan.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Vulkan.Linux.Tests" />
     <InternalsVisibleTo Include="HyperPresentation.Benchmarks" />
+    <InternalsVisibleTo Include="HyperPresentation.Linux.Benchmarks" />
+    <InternalsVisibleTo Include="HyperPresentation.Windows.Benchmarks" />
   </ItemGroup>
 </Project>

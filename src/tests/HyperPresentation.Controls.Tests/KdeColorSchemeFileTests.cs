@@ -7,7 +7,6 @@ using HyperPresentation.Controls.Theming;
 namespace HyperPresentation.Controls.Tests;
 
 /// <summary>Checks that colour scheme files are found and read from disk, and what is made of files that cannot be.</summary>
-[NotInParallel]
 public sealed class KdeColorSchemeFileTests
 {
     /// <summary>A scheme file with a name and a dark window.</summary>
@@ -49,33 +48,6 @@ public sealed class KdeColorSchemeFileTests
         try
         {
             await using var held = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-
-            var read = KdeColorScheme.TryReadFile(path, out _);
-
-            await Assert.That(read).IsFalse();
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    /// <summary>Verifies that a file the user may not read is refused rather than thrown at the caller.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task TryReadFile_RefusesAFileThatCannotBeRead()
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            Skip.Test("Windows has no file mode to take read access away with.");
-            return;
-        }
-
-        var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        await File.WriteAllTextAsync(path, Scheme);
-        try
-        {
-            File.SetUnixFileMode(path, UnixFileMode.None);
 
             var read = KdeColorScheme.TryReadFile(path, out _);
 

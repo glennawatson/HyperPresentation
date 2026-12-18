@@ -6,11 +6,32 @@ using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Rendering.Direct3D.Interop;
 
-/// <summary>Source generated entry points of d3d11.dll. Everything else in Direct3D is reached through COM interface pointers.</summary>
-internal static unsafe partial class NativeMethods
+/// <summary>Source generated entry points of d3d11.dll, DXGI and user32.dll. Everything else in Direct3D is reached through COM interface pointers.</summary>
+/// <remarks>Internal: the native interop declarations of this library, whose raw pointers a caller could misuse to corrupt native memory.</remarks>
+internal static partial class NativeMethods
 {
     /// <summary>The Direct3D 11 library.</summary>
     private const string Direct3D11 = "d3d11";
+
+    /// <summary>The user32 library.</summary>
+    private const string User32 = "user32.dll";
+
+    /// <summary>The DXGI library.</summary>
+    private const string Dxgi = "dxgi";
+
+    /// <summary>Native <c>IsWindow</c>.</summary>
+    /// <param name="window">The window handle.</param>
+    /// <returns><see langword="true"/> when the handle names an existing window.</returns>
+    [LibraryImport(User32, EntryPoint = "IsWindow")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool IsWindow(nint window);
+
+    /// <summary>Native <c>CreateDXGIFactory1</c>.</summary>
+    /// <param name="interfaceId">The interface the factory is asked for.</param>
+    /// <param name="factory">Receives the factory.</param>
+    /// <returns>An HRESULT.</returns>
+    [LibraryImport(Dxgi, EntryPoint = "CreateDXGIFactory1")]
+    internal static partial int CreateFactory(in Guid interfaceId, out nint factory);
 
     /// <summary>Native <c>D3D11CreateDevice</c>.</summary>
     /// <param name="adapter">The adapter, or null for the default.</param>
@@ -26,16 +47,16 @@ internal static unsafe partial class NativeMethods
     /// <returns>An HRESULT.</returns>
     [LibraryImport(Direct3D11, EntryPoint = "D3D11CreateDevice")]
     internal static partial int CreateDevice(
-        void* adapter,
+        nint adapter,
         uint driverType,
         nint software,
         uint flags,
-        uint* featureLevels,
+        nint featureLevels,
         uint featureLevelCount,
         uint sdkVersion,
-        void** device,
-        uint* featureLevel,
-        void** context);
+        out nint device,
+        nint featureLevel,
+        out nint context);
 
     /// <summary>Native <c>D3D11CreateDeviceAndSwapChain</c>.</summary>
     /// <param name="adapter">The adapter, or null for the default.</param>
@@ -53,16 +74,16 @@ internal static unsafe partial class NativeMethods
     /// <returns>An HRESULT.</returns>
     [LibraryImport(Direct3D11, EntryPoint = "D3D11CreateDeviceAndSwapChain")]
     internal static partial int CreateDeviceAndSwapChain(
-        void* adapter,
+        nint adapter,
         uint driverType,
         nint software,
         uint flags,
-        uint* featureLevels,
+        nint featureLevels,
         uint featureLevelCount,
         uint sdkVersion,
-        SwapChainDescription* swapChainDescription,
-        void** swapChain,
-        void** device,
-        uint* featureLevel,
-        void** context);
+        in SwapChainDescription swapChainDescription,
+        out nint swapChain,
+        out nint device,
+        nint featureLevel,
+        out nint context);
 }

@@ -138,6 +138,21 @@ internal sealed class HostSteps : IDisposable
         }
     }
 
+    /// <summary>Shows a note, with an action when the step is odd.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="step">The step.</param>
+    private void ShowNote(ElementHost host, SessionStep step)
+    {
+        var words = _text[..(step.Other % _text.Length)];
+        if (step.Odd)
+        {
+            _ = host.ShowToast(words, InfoKind.Information, "Undo");
+            return;
+        }
+
+        host.ShowToast(words, InfoKind.Information);
+    }
+
     /// <summary>Shows and expires notes, closes layers and changes the window.</summary>
     /// <param name="host">The host.</param>
     /// <param name="dialog">The dialog chosen.</param>
@@ -149,7 +164,7 @@ internal sealed class HostSteps : IDisposable
         {
             case Operations - 1:
             {
-                host.ShowToast(_text[..(step.Other % _text.Length)], InfoKind.Information);
+                ShowNote(host, step);
                 _clock.Advance(TimeSpan.FromSeconds(step.Way * LongestNote));
                 _ = host.ExpireToast();
                 break;
@@ -183,7 +198,7 @@ internal sealed class HostSteps : IDisposable
 
             case Operations - (1 + 1 + 1 + 1 + 1):
             {
-                host.Title = step.Odd ? null! : element.GetType().Name;
+                host.Title = step.Odd ? null! : "Titled by a step";
                 host.Focus(step.Way > 1 ? element : null);
                 break;
             }

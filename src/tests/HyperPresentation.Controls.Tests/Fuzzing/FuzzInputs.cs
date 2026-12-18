@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using CsCheck;
-using HyperPresentation.Controls.Conventions;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
 

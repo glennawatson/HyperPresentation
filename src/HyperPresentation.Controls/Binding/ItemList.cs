@@ -85,9 +85,9 @@ public sealed class ItemList<TItem> : IDisposable
     {
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentNullException.ThrowIfNull(onError);
-        if (_list is not ListView view)
+        if (_list is not IActivatableRows view)
         {
-            throw new InvalidOperationException("Only the rows of a list view can be opened.");
+            throw new InvalidOperationException("Only rows that can be opened, such as a list view's, can be opened.");
         }
 
         ICommand? latest = null;
@@ -114,9 +114,9 @@ public sealed class ItemList<TItem> : IDisposable
     {
         ArgumentNullException.ThrowIfNull(open);
         ArgumentNullException.ThrowIfNull(onError);
-        if (_list is not ListView view)
+        if (_list is not IActivatableRows view)
         {
-            throw new InvalidOperationException("Only the rows of a list view can be opened.");
+            throw new InvalidOperationException("Only rows that can be opened, such as a list view's, can be opened.");
         }
 
         return view.Activated.SubscribeSafe(

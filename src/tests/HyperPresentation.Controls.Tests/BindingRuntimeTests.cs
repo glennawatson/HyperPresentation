@@ -38,6 +38,12 @@ public sealed class BindingRuntimeTests
     /// <summary>The answers of the clipboard test, in order: copied and pasted with no clipboard, then none copied, copied, pasted and pasted outside a window.</summary>
     private static readonly object?[] ClipboardAnswers = [false, null, false, true, Shown, null];
 
+    /// <summary>The full screen states a window is asked for when it is turned on once.</summary>
+    private static readonly bool[] OnOnce = [true];
+
+    /// <summary>The full screen states a window is asked for when it is turned on and off.</summary>
+    private static readonly bool[] OnThenOff = [true, false];
+
     /// <summary>A chooser request to open one file.</summary>
     private static readonly FilePickerRequest Open = new(string.Empty, null, false, false, "Open");
 
@@ -372,6 +378,56 @@ public sealed class BindingRuntimeTests
         await Assert.That(ui.Title).IsEqualTo(Second);
         await Assert.That(ui.Options.Title).IsEqualTo(Second);
         await Assert.That(later.Title).IsEqualTo(Second);
+    }
+
+    /// <summary>Verifies that the window's full screen state follows each change, and a repeated value asks for nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FullScreen_FollowsTheValues()
+    {
+        using var window = new FakeWindow(Width, Height);
+        using var content = new Column();
+        using var ui = UiWindow.Attach(window, content, new("Show", 0, 0));
+        using var states = new Signal<bool>();
+        var errors = new List<Exception>();
+        using var following = WindowFullScreen.Follow(content, states, errors.Add);
+
+        states.OnNext(false);
+        states.OnNext(true);
+        states.OnNext(true);
+        var during = ui.IsFullScreen;
+        ui.IsFullScreen = false;
+
+        await Assert.That(errors).IsEmpty();
+        await Assert.That(during).IsTrue();
+        await Assert.That(window.FullScreenAsked).IsEquivalentTo(OnThenOff);
+    }
+
+    /// <summary>
+    /// Verifies that a full screen state given before the tree is in a window waits for it and is asked once the window is shown, and
+    /// that a tree inside another tree asks for nothing.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FullScreen_WaitsForTheWindow()
+    {
+        using var window = new FakeWindow(Width, Height);
+        using var outer = new Column();
+        var inner = new Column();
+        outer.Add(inner);
+        var errors = new List<Exception>();
+        using var ignored = WindowFullScreen.Follow(inner, Signal.Return(true), errors.Add);
+        using var states = WindowFullScreen.Follow(outer, Signal.Return(true), errors.Add);
+        var waiting = outer.ElementState.WaitingFullScreen;
+
+        using var ui = UiWindow.Attach(window, outer, new("Show", 0, 0));
+
+        await Assert.That(errors).IsEmpty();
+        await Assert.That(inner.ElementState.WaitingFullScreen).IsNull();
+        await Assert.That(waiting).IsTrue();
+        await Assert.That(outer.ElementState.WaitingFullScreen).IsNull();
+        await Assert.That(ui.IsFullScreen).IsTrue();
+        await Assert.That(window.FullScreenAsked).IsEquivalentTo(OnOnce);
     }
 
     /// <summary>Verifies that pumping runs posted work without waiting for an event.</summary>

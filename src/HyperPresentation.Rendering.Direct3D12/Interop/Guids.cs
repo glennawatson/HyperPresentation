@@ -5,6 +5,7 @@
 namespace HyperPresentation.Rendering.Direct3D12.Interop;
 
 /// <summary>The interface identifiers the backend asks Direct3D 12 and DXGI for.</summary>
+/// <remarks>Internal: the native interface identifiers, which are only meaningful to the native calls.</remarks>
 internal static class Guids
 {
     /// <summary>Gets IID_ID3D12Device.</summary>

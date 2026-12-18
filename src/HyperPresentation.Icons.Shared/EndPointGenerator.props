@@ -1,0 +1,34 @@
+<Project>
+  <!-- What the generator of every end point shares: it loads into the compiler, which only offers netstandard2.0, and it builds from the same source. -->
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <IsAotCompatible>false</IsAotCompatible>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+    <!-- Compiled against only: the compiler loads System.Text.Json itself. -->
+    <PackageReference Include="System.Text.Json" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <!-- The shared props alias System.Threading.Lock, which netstandard2.0 does not have. -->
+  <ItemGroup>
+    <Using Remove="System.Threading.Lock" />
+  </ItemGroup>
+
+  <!-- The baked format is checked by the build with the same code the loader checks it with. -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="$(MSBuildThisFileDirectory)Generator\*.cs" Link="Shared\Generator\%(Filename)%(Extension)" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\HyperPresentation.Controls\Icons\BakeTarget.cs" Link="Shared\BakeTarget.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\HyperPresentation.Controls\Icons\BakedLayout.cs" Link="Shared\BakedLayout.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\HyperPresentation.Controls\Icons\BakedLevel.cs" Link="Shared\BakedLevel.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\HyperPresentation.Controls\Icons\BakedHeader.cs" Link="Shared\BakedHeader.cs" />
+  </ItemGroup>
+</Project>

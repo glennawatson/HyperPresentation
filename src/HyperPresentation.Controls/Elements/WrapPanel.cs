@@ -10,6 +10,5 @@ namespace HyperPresentation.Controls.Elements;
 /// A panel that places its children left to right and starts a new row when the next child does not fit, like a line of words.
 /// Each child keeps the size it asks for. Use it for chips, tags, buttons or thumbnails whose number changes.
 /// </summary>
-[GeneratedElement(ElementShape.Children, Orientation.Horizontal)]
 [DebuggerDisplay("WrapPanel {Name}: {Children.Count} children")]
-public sealed partial class WrapPanel : IPanel;
+public sealed partial class WrapPanel : IGenerated, IHorizontal;

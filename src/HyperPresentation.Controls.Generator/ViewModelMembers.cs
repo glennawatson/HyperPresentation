@@ -36,7 +36,7 @@ internal static class ViewModelMembers
 
         // A value member that is no property is a field, and an instance field is never a constant.
         return member is IPropertySymbol property
-            ? property.SetMethod is { IsInitOnly: false } setter && context.Symbols.Compilation.IsSymbolAccessibleWithin(setter, context.Symbols.Compilation.Assembly)
+            ? property.SetMethod is { IsInitOnly: false } setter && context.Symbols.Compilation.IsSymbolAccessibleWithin(setter, context.Within)
             : !((IFieldSymbol)member).IsReadOnly;
     }
 
@@ -69,7 +69,7 @@ internal static class ViewModelMembers
         {
             foreach (var symbol in at.GetMembers(name))
             {
-                if (symbol.IsStatic && symbol is IPropertySymbol or IFieldSymbol && compilation.IsSymbolAccessibleWithin(symbol, compilation.Assembly))
+                if (symbol.IsStatic && symbol is IPropertySymbol or IFieldSymbol && compilation.IsSymbolAccessibleWithin(symbol, context.Within))
                 {
                     return symbol;
                 }
@@ -103,10 +103,9 @@ internal static class ViewModelMembers
     /// <returns>The members, nearest first.</returns>
     internal static IEnumerable<ISymbol> Named(LayoutContext context, ITypeSymbol model, string name)
     {
-        var compilation = context.Symbols.Compilation;
         for (ITypeSymbol? at = model; at is not null; at = at.BaseType)
         {
-            foreach (var symbol in Reachable(compilation, at, name))
+            foreach (var symbol in Reachable(context, at, name))
             {
                 yield return symbol;
             }
@@ -114,7 +113,7 @@ internal static class ViewModelMembers
 
         foreach (var face in model.AllInterfaces)
         {
-            foreach (var symbol in Reachable(compilation, face, name))
+            foreach (var symbol in Reachable(context, face, name))
             {
                 yield return symbol;
             }
@@ -122,15 +121,15 @@ internal static class ViewModelMembers
     }
 
     /// <summary>Gets the reachable instance members of one type with a name.</summary>
-    /// <param name="compilation">The compilation.</param>
+    /// <param name="context">The reading.</param>
     /// <param name="type">The type.</param>
     /// <param name="name">The name.</param>
     /// <returns>The members.</returns>
-    private static IEnumerable<ISymbol> Reachable(Compilation compilation, ITypeSymbol type, string name)
+    private static IEnumerable<ISymbol> Reachable(LayoutContext context, ITypeSymbol type, string name)
     {
         foreach (var symbol in type.GetMembers(name))
         {
-            if (!symbol.IsStatic && compilation.IsSymbolAccessibleWithin(symbol, compilation.Assembly))
+            if (!symbol.IsStatic && context.Symbols.Compilation.IsSymbolAccessibleWithin(symbol, context.Within))
             {
                 yield return symbol;
             }

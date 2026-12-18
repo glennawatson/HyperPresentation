@@ -32,20 +32,20 @@ public sealed class VideoPresentationTests
         await Assert.That(presentation.Size.IsEmpty).IsTrue();
     }
 
-    /// <summary>Verifies that a picture published after disposal is dropped without requesting a frame.</summary>
-    /// <param name="cancellationToken">Cancels conversion.</param>
+    /// <summary>Verifies that a picture handed over after disposal is refused without requesting a frame.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Publish_AfterDispose_IsIgnored(CancellationToken cancellationToken)
+    public async Task Exchange_AfterDispose_IsRefused()
     {
         var requests = 0;
         var presentation = new VideoPresentation(() => requests++);
         presentation.Dispose();
 
-        presentation.Publish(new(MediaFiles.VideoSide, MediaFiles.VideoSide, 0), MediaCodec.H264, cancellationToken);
+        var handed = MediaFiles.Show(presentation, MediaFiles.VideoSide, MediaFiles.VideoSide);
 
         await Assert.That(presentation.Size.IsEmpty).IsTrue();
         await Assert.That(requests).IsEqualTo(0);
+        await Assert.That(handed).IsFalse();
     }
 
     /// <summary>Verifies that there is no surface before the first picture.</summary>
@@ -60,20 +60,19 @@ public sealed class VideoPresentationTests
     }
 
     /// <summary>Verifies that the surface is kept while nothing changes and replaced for a new backend or picture size.</summary>
-    /// <param name="cancellationToken">Cancels conversion.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task GetSurface_ReplacesSurfaceOnlyWhenBackendOrSizeChanges(CancellationToken cancellationToken)
+    public async Task GetSurface_ReplacesSurfaceOnlyWhenBackendOrSizeChanges()
     {
         using var first = new CpuFrame(FrameSide, FrameSide);
         using var second = new CpuFrame(FrameSide, FrameSide);
         var presentation = new VideoPresentation(static () => { });
-        presentation.Publish(new(MediaFiles.VideoSide, MediaFiles.VideoSide, 0), MediaCodec.H264, cancellationToken);
+        _ = MediaFiles.Show(presentation, MediaFiles.VideoSide, MediaFiles.VideoSide);
 
         var made = presentation.GetSurface(first.Backend.Surfaces);
         var kept = presentation.GetSurface(first.Backend.Surfaces);
         var moved = presentation.GetSurface(second.Backend.Surfaces);
-        presentation.Publish(new(SmallSide, SmallSide, 0), MediaCodec.H264, cancellationToken);
+        _ = MediaFiles.Show(presentation, SmallSide, SmallSide);
         var resized = presentation.GetSurface(second.Backend.Surfaces);
         presentation.Dispose();
 
@@ -128,5 +127,29 @@ public sealed class VideoPresentationTests
         presentation.Dispose();
 
         await Assert.That(async () => await playback).Throws<OperationCanceledException>();
+    }
+
+    /// <summary>Verifies that a frame source that fails while it copies a picture gives its error to the caller and shows nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Publish_SourceThatFails_ThrowsAndShowsNothing()
+    {
+        using var presentation = new VideoPresentation(static () => { });
+
+        await Assert.That(() => presentation.Publish(new FailingFrames())).Throws<InvalidOperationException>();
+        await Assert.That(presentation.Size.Width).IsEqualTo(0);
+    }
+
+    /// <summary>A frame source with a picture size whose copy always fails.</summary>
+    private sealed class FailingFrames : IFrameSource
+    {
+        /// <inheritdoc/>
+        public int FrameWidth => 1;
+
+        /// <inheritdoc/>
+        public int FrameHeight => 1;
+
+        /// <inheritdoc/>
+        public bool TryCopyFrame(Span<byte> destination) => throw new InvalidOperationException("The picture cannot be copied.");
     }
 }

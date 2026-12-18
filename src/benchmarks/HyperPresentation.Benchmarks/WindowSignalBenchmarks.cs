@@ -1,0 +1,121 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using BenchmarkDotNet.Attributes;
+using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Hosting;
+using HyperPresentation.Testing;
+using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
+
+namespace HyperPresentation.Benchmarks;
+
+/// <summary>Measures what a window does with the news of its states, its displays and the system.</summary>
+public class WindowSignalBenchmarks
+{
+    /// <summary>The window's side.</summary>
+    private const int Side = 200;
+
+    /// <summary>The window the news arrives at.</summary>
+    private FakeWindow _window = null!;
+
+    /// <summary>The system's notices.</summary>
+    private SystemNotices _system = null!;
+
+    /// <summary>The window's controls.</summary>
+    private UiWindow _ui = null!;
+
+    /// <summary>A second window whose own thread is not the benchmark's.</summary>
+    private UiWindow _elsewhere = null!;
+
+    /// <summary>The second window's system.</summary>
+    private SystemNotices _elsewhereSystem = null!;
+
+    /// <summary>What has been heard.</summary>
+    private int _heard;
+
+    /// <summary>Which theme is reported next.</summary>
+    private bool _dark;
+
+    /// <summary>Makes the windows and follows their signals.</summary>
+    [GlobalSetup]
+    public void Setup()
+    {
+        _window = new(Side, Side);
+        _system = new(SystemPreferences.Unknown);
+        _window.Monitor = _system;
+        _ui = UiWindow.Attach(_window, new Column(), new("Signals", 0, 0));
+        _ = _ui.HiddenChanged.SubscribeSafe(_ => _heard++);
+        _ = _ui.DisplaysChanged.SubscribeSafe(_ => _heard++);
+        _ = _ui.PreferencesChanged.SubscribeSafe(_ => _heard++);
+        _ = _ui.SystemNotices.SubscribeSafe(_ => _heard++);
+
+        _elsewhereSystem = new(SystemPreferences.Unknown);
+        var thread = new Thread(() =>
+        {
+            var window = new FakeWindow(Side, Side) { Monitor = _elsewhereSystem };
+            _elsewhere = UiWindow.Attach(window, new Column(), new("Elsewhere", 0, 0));
+        });
+        thread.Start();
+        thread.Join();
+        _ = _elsewhere.SystemNotices.SubscribeSafe(_ => _heard++);
+    }
+
+    /// <summary>Releases the windows.</summary>
+    [GlobalCleanup]
+    public void Cleanup()
+    {
+        _ui.Dispose();
+        _system.Dispose();
+        _elsewhereSystem.Dispose();
+    }
+
+    /// <summary>The window is hidden and shown again.</summary>
+    /// <returns>What has been heard.</returns>
+    [Benchmark]
+    public int HiddenAndShown()
+    {
+        _window.Raise(WindowStateEvents.Changed(WindowStates.Hidden));
+        _window.Raise(WindowStateEvents.Changed(WindowStates.None));
+        return _heard;
+    }
+
+    /// <summary>The displays change.</summary>
+    /// <returns>What has been heard.</returns>
+    [Benchmark]
+    public int DisplaysChanged()
+    {
+        _window.Raise(new(WindowEventKind.DisplaysChanged, 0, 0, 0, 0));
+        return _heard;
+    }
+
+    /// <summary>The system reports the preferences it already had, as most setting signals do.</summary>
+    /// <returns>What has been heard.</returns>
+    [Benchmark]
+    public int UnchangedPreferences()
+    {
+        _system.Update(_system.Preferences);
+        return _heard;
+    }
+
+    /// <summary>The system reports another theme.</summary>
+    /// <returns>What has been heard.</returns>
+    [Benchmark]
+    public int ChangedPreferences()
+    {
+        _dark = !_dark;
+        _system.Update(SystemPreferences.Unknown with { Theme = _dark ? SystemTheme.Dark : SystemTheme.Light });
+        return _heard;
+    }
+
+    /// <summary>A notice arrives on another thread, as the Linux monitor's do, and the window thread takes it.</summary>
+    /// <returns>What has been heard.</returns>
+    [Benchmark]
+    public int NoticeFromAnotherThread()
+    {
+        _ = _elsewhereSystem.Raise(SystemNoticeKind.Resumed, null);
+        _ = _elsewhere.Context.Drain();
+        return _heard;
+    }
+}

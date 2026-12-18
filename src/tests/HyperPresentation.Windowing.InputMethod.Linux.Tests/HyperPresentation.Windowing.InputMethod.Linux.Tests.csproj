@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\LibCEnvironment.cs" Link="Shared\LibCEnvironment.cs" />
+    <Compile Include="..\Shared\DesktopSessionVariable.cs" Link="Shared\DesktopSessionVariable.cs" />
+    <Compile Include="..\Shared\DesktopSessionChange.cs" Link="Shared\DesktopSessionChange.cs" />
+    <Compile Include="..\Shared\DesktopSessionGuard.cs" Link="Shared\DesktopSessionGuard.cs" />
+    <Compile Include="..\Shared\DesktopSessionRestoringExecutor.cs" Link="Shared\DesktopSessionRestoringExecutor.cs" />
+    <Compile Include="..\Shared\RecordingAccessibilityBridge.cs" Link="Shared\RecordingAccessibilityBridge.cs" />
+    <ProjectReference Include="..\..\HyperPresentation.Windowing\HyperPresentation.Windowing.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Platform.Linux\HyperPresentation.Platform.Linux.csproj" />
+  </ItemGroup>
+</Project>

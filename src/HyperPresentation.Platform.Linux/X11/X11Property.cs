@@ -2,10 +2,12 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.InteropServices;
+
 namespace HyperPresentation.Platform.Linux.X11;
 
 /// <summary>Reads window properties, copying each value out of Xlib's memory so nothing native outlives the read.</summary>
-public static unsafe class X11Property
+public static class X11Property
 {
     /// <summary>The format of a property whose elements are C longs.</summary>
     private const int LongFormat = 32;
@@ -23,22 +25,18 @@ public static unsafe class X11Property
     /// <returns>The value, or <see langword="null"/> when the window does not have the property or does not exist.</returns>
     public static X11PropertyValue? Read(nint display, nint window, nint property, nint length, bool delete, nint requestType)
     {
-        nint type;
-        nuint count;
-        nuint remaining;
-        byte* data;
-        int bits;
-        var read = NativeMethods.XGetWindowProperty(display, window, property, 0, length, delete ? 1 : 0, requestType, &type, &bits, &count, &remaining, &data);
+        var read = NativeMethods.XGetWindowProperty(display, window, property, 0, length, delete ? 1 : 0, requestType, out var type, out var bits, out var count, out _, out var data);
 
-        if (!Succeeded(read, (nint)data))
+        if (!Succeeded(read, data))
         {
             return null;
         }
 
-        var elementSize = bits == LongFormat ? sizeof(nint) : bits / BitsPerByte;
-        var value = new ReadOnlySpan<byte>(data, (int)count * elementSize).ToArray();
+        var elementSize = bits == LongFormat ? nint.Size : bits / BitsPerByte;
+        var value = new byte[(int)count * elementSize];
+        Marshal.Copy(data, value, 0, value.Length);
         _ = NativeMethods.XFree(data);
-        return new(bits, value);
+        return new(bits, value) { Type = type };
     }
 
     /// <summary>Tells whether a property read gave a value.</summary>

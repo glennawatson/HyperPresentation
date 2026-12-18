@@ -201,7 +201,7 @@ public sealed class PropertyGridTests
     {
         if (element.Parent is not IPanel parent)
         {
-            return tree.RootId;
+            return WindowContents.Content(tree).Id;
         }
 
         var place = 0;

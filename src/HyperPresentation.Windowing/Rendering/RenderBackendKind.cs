@@ -19,9 +19,6 @@ public enum RenderBackendKind
     /// <summary>Vulkan on Linux and Windows.</summary>
     Vulkan = 3,
 
-    /// <summary>OpenGL, the older route on Linux when Vulkan is missing.</summary>
-    OpenGL = 4,
-
     /// <summary>Direct3D 12 on Windows.</summary>
     Direct3D12 = 5,
 }

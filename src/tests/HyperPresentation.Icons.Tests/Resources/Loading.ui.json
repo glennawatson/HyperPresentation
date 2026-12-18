@@ -1,0 +1,14 @@
+{
+  "class": "Sample.HubView",
+  "icons": {
+    "mask": { "file": "loading-mask.svg" },
+    "picture": { "file": "loading-picture.svg", "tint": false }
+  },
+  "root": {
+    "type": "Column",
+    "children": [
+      { "type": "ToolButton", "iconName": "mask" },
+      { "type": "ToolButton", "iconName": "picture" }
+    ]
+  }
+}

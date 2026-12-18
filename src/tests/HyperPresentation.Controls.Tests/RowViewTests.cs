@@ -41,7 +41,7 @@ public sealed class RowViewTests
         var tree = Sample();
         using var ui = Open(window, tree);
         var chosen = new List<string>();
-        using var watch = tree.SelectionChanged.SubscribeSafe(node => chosen.Add(node.Text));
+        using var watch = tree.SelectedNodeChanged.SubscribeSafe(node => chosen.Add(node.Text));
         ui.Host.Focus(tree);
 
         Press(window, Key.Down);

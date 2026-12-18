@@ -126,4 +126,15 @@ public sealed class CocoaInputTests
     [Arguments(Control, KeyModifiers.Meta)]
     [Arguments(Shift | Command | Option | Control, KeyModifiers.Shift | KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)]
     public async Task FlagsBecomeModifiers(ulong flags, KeyModifiers expected) => await Assert.That(CocoaInput.ToModifiers(flags)).IsEqualTo(expected);
+
+    /// <summary>Verifies only a Command key makes a key press one the menu bar may take.</summary>
+    /// <param name="flags">The modifier flags.</param>
+    /// <param name="expected">Whether the menu bar may take the key.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(0UL, false)]
+    [Arguments(Shift | Option | Control, false)]
+    [Arguments(Command, true)]
+    [Arguments(Shift | Command, true)]
+    public async Task OnlyCommandMakesAKeyEquivalent(ulong flags, bool expected) => await Assert.That(CocoaInput.IsCommandChord(flags)).IsEqualTo(expected);
 }

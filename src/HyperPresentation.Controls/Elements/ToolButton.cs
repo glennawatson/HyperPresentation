@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Controls.Shapes;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
@@ -11,9 +10,8 @@ using ReactiveUI.Primitives.Signals;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A flat button of a tool bar, with a glyph, a label or both; it can stay pressed as an option that is on or off.</summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ToolButton {Name}: {Text}")]
-public sealed partial class ToolButton
+public sealed partial class ToolButton : IKeyboardElement, IGenerated
 {
     /// <summary>Signals each press.</summary>
     private readonly Signal<RxVoid> _clicked = new();
@@ -22,7 +20,7 @@ public sealed partial class ToolButton
     private readonly Signal<bool> _checkedChanged = new();
 
     /// <summary>Gets or sets the label; empty for a glyph alone, which then needs a tool tip.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Text
     {
         get;
@@ -35,6 +33,16 @@ public sealed partial class ToolButton
         get;
         set => SetLayout(ref field, value);
     } = GlyphKind.None;
+
+    /// <summary>
+    /// Gets or sets the name of an icon in the window's icon sets, such as one an <c>icons</c> member of the layout declares. It takes
+    /// precedence over the built-in glyph, which shows when no set has an icon of the name.
+    /// </summary>
+    public string IconName
+    {
+        get;
+        set => SetLayout(ref field, value ?? string.Empty);
+    } = string.Empty;
 
     /// <summary>Gets or sets the app-owned icon, which takes precedence over the built-in glyph.</summary>
     public IToolIcon? Icon
@@ -51,7 +59,7 @@ public sealed partial class ToolButton
     } = true;
 
     /// <summary>Gets or sets the name spoken by screen readers, or empty to use the text or tool tip.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string AccessibleName
     {
         get;
@@ -62,7 +70,6 @@ public sealed partial class ToolButton
     public bool IsToggle { get; set; }
 
     /// <summary>Gets or sets a value indicating whether a toggle is on. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(CheckedChanged))]
     public bool IsChecked
     {
         get;
@@ -73,7 +80,7 @@ public sealed partial class ToolButton
     public IObservable<RxVoid> Clicked => _clicked;
 
     /// <summary>Gets the changes the user makes to a toggle.</summary>
-    public IObservable<bool> CheckedChanged => _checkedChanged;
+    public IObservable<bool> IsCheckedChanged => _checkedChanged;
 
     /// <summary>Gets the label drawn beside the icon.</summary>
     public string VisibleText => ShowText ? Text : string.Empty;

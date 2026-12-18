@@ -27,10 +27,9 @@ public static class ElementScrolling
     public static bool Wheel(ElementHost host, int amount)
     {
         ArgumentNullException.ThrowIfNull(host);
-        var step = amount * (double)host.Look.Metrics.RowHeight * RowsPerNotch / WindowEvent.ScrollNotch;
         for (var at = host.Hovered ?? ScrolledAt(host.InputRoot, host.PointerAt.X, host.PointerAt.Y); at is not null; at = at.Parent)
         {
-            if (Scroll(host, at, -step))
+            if (Scroll(host, at, -Step(host, at, amount)))
             {
                 return true;
             }
@@ -52,10 +51,9 @@ public static class ElementScrolling
             return Wheel(host, amount);
         }
 
-        var step = amount * (double)host.Look.Metrics.RowHeight * RowsPerNotch / WindowEvent.ScrollNotch;
         for (var at = host.Hovered ?? ScrolledAt(host.InputRoot, host.PointerAt.X, host.PointerAt.Y); at is not null; at = at.Parent)
         {
-            if (at is ScrollView view && ScrollAcross(host, view, -step))
+            if (at is ScrollView view && ScrollAcross(host, view, -Step(host, view, amount)))
             {
                 return true;
             }
@@ -185,6 +183,23 @@ public static class ElementScrolling
         list.Invalidate(false);
     }
 
+    /// <summary>Gets how far a wheel movement scrolls an element: its own step for one notch when it has one, otherwise a few rows.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="amount">The wheel's movement, 120 a notch.</param>
+    /// <returns>The distance, in device pixels.</returns>
+    private static double Step(ElementHost host, IElement element, int amount)
+    {
+        var notch = element switch
+        {
+            ScrollView { ScrollStep: > 0 } view => view.ScrollStep,
+            ListView { ScrollStep: > 0 } list => list.ScrollStep,
+            IRowView { RowViewState.ScrollStep: > 0 } rows => rows.RowViewState.ScrollStep,
+            _ => (double)host.Look.Metrics.RowHeight * RowsPerNotch,
+        };
+        return amount * notch / WindowEvent.ScrollNotch;
+    }
+
     /// <summary>Scrolls a view across.</summary>
     /// <param name="host">The host.</param>
     /// <param name="view">The view.</param>
@@ -216,9 +231,11 @@ public static class ElementScrolling
             return null;
         }
 
-        foreach (var child in panel.Children)
+        // Indexed, because a foreach over the interface boxes an enumerator for every panel the wheel passes.
+        var children = panel.Children;
+        for (var i = 0; i < children.Count; i++)
         {
-            if (ScrolledAt(child, x, y) is { } inner)
+            if (ScrolledAt(children[i], x, y) is { } inner)
             {
                 return inner;
             }

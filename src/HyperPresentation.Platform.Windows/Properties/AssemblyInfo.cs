@@ -5,5 +5,5 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
-[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 [assembly: SupportedOSPlatform("windows")]
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

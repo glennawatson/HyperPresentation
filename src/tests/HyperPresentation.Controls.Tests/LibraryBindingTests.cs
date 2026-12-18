@@ -145,7 +145,7 @@ public sealed class LibraryBindingTests
         model.Books.Add(second);
         using var bindings = view.Bind(model);
 
-        var titles = view.Books.Children.OfType<MenuItem>().Select(static item => item.Text).ToArray();
+        string[] titles = [.. view.Books.Children.OfType<MenuItem>().Select(static item => item.Text)];
         ((MenuItem)view.Books.Children[1]).Click();
         view.Books.Click();
 

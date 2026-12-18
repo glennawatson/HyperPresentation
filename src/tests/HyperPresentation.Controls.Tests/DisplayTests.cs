@@ -40,7 +40,7 @@ public sealed class DisplayTests
         accordion.Add(first);
         accordion.Add(second);
         var closes = new List<bool>();
-        using var watch = first.ExpandedChanged.SubscribeSafe(closes.Add);
+        using var watch = first.IsExpandedChanged.SubscribeSafe(closes.Add);
 
         second.Toggle();
 

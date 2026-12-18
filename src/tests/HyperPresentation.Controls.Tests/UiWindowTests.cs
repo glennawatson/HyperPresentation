@@ -53,6 +53,21 @@ public sealed partial class UiWindowTests
         await Assert.That(ui.Host.Content.Bounds.Width).IsEqualTo(Width);
     }
 
+    /// <summary>Verifies that a window rebuilt on a new connection is drawn with its new backend at once.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Reconnected_DrawsWithTheNewBackend()
+    {
+        using var window = new FakeWindow(Width, Height);
+        using var ui = UiWindow.Attach(window, Form(), new("Form", 0, 0));
+        window.Raise(new(WindowEventKind.Exposed, 0, 0, 0, 0));
+
+        window.SwapBackend();
+        window.Raise(new(WindowEventKind.Reconnected, Width, Height, 0, 0));
+
+        await Assert.That(Pixel(window.Cpu.FramePixels, Width - 1, Height - 1)).IsEqualTo(SoftPalettes.Light.Window.Background);
+    }
+
     /// <summary>Verifies that a change to the tree asks the window for a frame, and that clicks reach controls.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

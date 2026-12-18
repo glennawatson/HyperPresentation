@@ -31,7 +31,7 @@ public sealed class CpuFillTests
 
         CpuFill.Fill(span, HalfRed);
 
-        var pixels = MemoryMarshal.Cast<byte, uint>(span).ToArray();
+        uint[] pixels = [.. MemoryMarshal.Cast<byte, uint>(span)];
         await Assert.That(pixels.Distinct().Count()).IsEqualTo(1);
         await Assert.That(pixels[0] >> 24).IsEqualTo(HalfAlpha);
         await Assert.That((pixels[0] >> 16) & 0xFF).IsEqualTo(HalfAlpha);

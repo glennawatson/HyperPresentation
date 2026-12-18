@@ -35,6 +35,19 @@ public static class ElementImages
         return Fit(bounds, image.Width, image.Height);
     }
 
+    /// <summary>Fits the pixels in the given bounds without enlarging them.</summary>
+    /// <param name="bounds">The view's box.</param>
+    /// <param name="pixelWidth">The source width.</param>
+    /// <param name="pixelHeight">The source height.</param>
+    /// <returns>The image's box.</returns>
+    public static LayoutRect Fit(in LayoutRect bounds, int pixelWidth, int pixelHeight)
+    {
+        var scale = Math.Min(1, Math.Min(bounds.Width / pixelWidth, bounds.Height / pixelHeight));
+        var width = Math.Round(pixelWidth * scale);
+        var height = Math.Round(pixelHeight * scale);
+        return new(Math.Round(bounds.X + ((bounds.Width - width) * Ink.Half)), Math.Round(bounds.Y + ((bounds.Height - height) * Ink.Half)), width, height);
+    }
+
     /// <summary>Draws an image view's picture, sending its pixels to the backend first when they are new.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>
@@ -88,19 +101,6 @@ public static class ElementImages
         }
 
         return true;
-    }
-
-    /// <summary>Fits the pixels in the given bounds without enlarging them.</summary>
-    /// <param name="bounds">The view's box.</param>
-    /// <param name="pixelWidth">The source width.</param>
-    /// <param name="pixelHeight">The source height.</param>
-    /// <returns>The image's box.</returns>
-    private static LayoutRect Fit(in LayoutRect bounds, int pixelWidth, int pixelHeight)
-    {
-        var scale = Math.Min(1, Math.Min(bounds.Width / pixelWidth, bounds.Height / pixelHeight));
-        var width = Math.Round(pixelWidth * scale);
-        var height = Math.Round(pixelHeight * scale);
-        return new(Math.Round(bounds.X + ((bounds.Width - width) * Ink.Half)), Math.Round(bounds.Y + ((bounds.Height - height) * Ink.Half)), width, height);
     }
 
     /// <summary>Gets the surface holding a picture, making it when the picture or the backend is new.</summary>

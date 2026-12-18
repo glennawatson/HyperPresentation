@@ -46,9 +46,6 @@ public static class TokenPainter
     /// <summary>The FNV-1a prime.</summary>
     private const uint HashPrime = 16_777_619;
 
-    /// <summary>Gets the colours an avatar picks from by its name: calm hues that differ in both hue and lightness.</summary>
-    private static uint[] AvatarHues { get; } = [0xFF3F7CAC, 0xFF2E8B57, 0xFFB5651D, 0xFF8E5CB5, 0xFFC0485A, 0xFF2A9D8F, 0xFF5F6B7A, 0xFF9C7A00];
-
     /// <summary>Measures a tag.</summary>
     /// <param name="look">The look.</param>
     /// <param name="text">The word.</param>
@@ -156,7 +153,8 @@ public static class TokenPainter
             hash = (hash ^ character) * HashPrime;
         }
 
-        return ColorMath.Mix(AvatarHues[(int)(hash % (uint)AvatarHues.Length)], look.Palette.Window.Background, AvatarTint);
+        var hues = look.Palette.AvatarHues;
+        return ColorMath.Mix(hues[(int)(hash % (uint)hues.Count)], look.Palette.Window.Background, AvatarTint);
     }
 
     /// <summary>

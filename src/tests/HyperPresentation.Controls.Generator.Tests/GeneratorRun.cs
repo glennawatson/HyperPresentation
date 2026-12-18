@@ -36,6 +36,17 @@ internal static class GeneratorRun
     /// <summary>Gets the references the compilations are made with: the platform and the assemblies beside the tests.</summary>
     private static ImmutableArray<MetadataReference> References { get; } = MakeReferences();
 
+    /// <summary>
+    /// Gets the compilation with the references and no code, which every test compilation is made from.
+    /// Each metadata reference holds a copy of its assembly in native memory and each new compilation binds them all again,
+    /// so making one per case used up more memory than a small CI machine has.
+    /// </summary>
+    private static CSharpCompilation SampleBase { get; } =
+        CSharpCompilation.Create("Sample", null, References, new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+
+    /// <summary>Gets the compilation with the platform libraries only and no code.</summary>
+    private static CSharpCompilation BareBase { get; } = CSharpCompilation.Create("Bare", null, MakeBareReferences(), new(OutputKind.DynamicallyLinkedLibrary));
+
     /// <summary>Wraps a root element in a layout of the class Sample.View bound to Sample.Model.</summary>
     /// <param name="root">The root element's JSON.</param>
     /// <returns>The layout.</returns>
@@ -52,7 +63,7 @@ internal static class GeneratorRun
             trees.Add(CSharpSyntaxTree.ParseText(source, Options));
         }
 
-        return CSharpCompilation.Create("Sample", trees, References, new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        return SampleBase.AddSyntaxTrees(trees);
     }
 
     /// <summary>Compiles sources against the platform libraries only, so HyperPresentation is not referenced.</summary>
@@ -60,17 +71,13 @@ internal static class GeneratorRun
     /// <returns>The compilation.</returns>
     internal static CSharpCompilation CompileWithoutHyperPresentation(params string[] sources)
     {
-        var references = new List<MetadataReference>();
-        foreach (var path in ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator))
+        var trees = new List<SyntaxTree>();
+        foreach (var source in sources)
         {
-            var name = Path.GetFileName(path);
-            if (!name.StartsWith("HyperPresentation.", StringComparison.Ordinal) && !name.StartsWith("ReactiveUI.", StringComparison.Ordinal))
-            {
-                references.Add(MetadataReference.CreateFromFile(path));
-            }
+            trees.Add(CSharpSyntaxTree.ParseText(source, Options));
         }
 
-        return CompileWith("Bare", references, sources);
+        return BareBase.AddSyntaxTrees(trees);
     }
 
     /// <summary>Compiles sources against no libraries at all, so not even the framework's types are known.</summary>
@@ -95,9 +102,16 @@ internal static class GeneratorRun
     /// <param name="properties">The project's properties.</param>
     /// <param name="sources">The project's C# files.</param>
     /// <returns>What the analyzer and the generators reported, and the compilation with what the generators wrote.</returns>
-    internal static async Task<GeneratorOutcome> RunFiles(ImmutableArray<AdditionalText> files, ProjectProperties properties, params string[] sources)
+    internal static Task<GeneratorOutcome> RunFiles(ImmutableArray<AdditionalText> files, ProjectProperties properties, params string[] sources) =>
+        RunOn(Compile(sources), files, properties);
+
+    /// <summary>Runs the generators and the layout analyzer over additional files and a compilation the caller made.</summary>
+    /// <param name="compilation">The project's compilation, made with any references.</param>
+    /// <param name="files">The additional files.</param>
+    /// <param name="properties">The project's properties.</param>
+    /// <returns>What the analyzer and the generators reported, and the compilation with what the generators wrote.</returns>
+    internal static async Task<GeneratorOutcome> RunOn(CSharpCompilation compilation, ImmutableArray<AdditionalText> files, ProjectProperties properties)
     {
-        var compilation = Compile(sources);
         var driver = CSharpGeneratorDriver.Create(
             [new LayoutGenerator().AsSourceGenerator(), new ElementGenerator().AsSourceGenerator()],
             files,
@@ -105,7 +119,10 @@ internal static class GeneratorRun
             properties);
         _ = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var generated);
         var analyzed = await compilation.WithAnalyzers([new LayoutAnalyzer()], new AnalyzerOptions(files, properties)).GetAnalyzerDiagnosticsAsync();
-        return new(analyzed, generated, output);
+
+        // The generator repeats what the analyzer reports where the compiler would hide the analyzer's, so only what is new counts.
+        var repeated = analyzed.Select(static problem => problem.ToString()).ToHashSet(StringComparer.Ordinal);
+        return new(analyzed, [.. generated.Where(problem => !repeated.Contains(problem.ToString()))], output);
     }
 
     /// <summary>Runs the view analyzer over a compilation.</summary>
@@ -128,6 +145,23 @@ internal static class GeneratorRun
         }
 
         return CSharpCompilation.Create(name, trees, references, new(OutputKind.DynamicallyLinkedLibrary));
+    }
+
+    /// <summary>Makes the references of the platform libraries alone.</summary>
+    /// <returns>The references.</returns>
+    private static List<MetadataReference> MakeBareReferences()
+    {
+        var references = new List<MetadataReference>();
+        foreach (var path in ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator))
+        {
+            var name = Path.GetFileName(path);
+            if (!name.StartsWith("HyperPresentation.", StringComparison.Ordinal) && !name.StartsWith("ReactiveUI.", StringComparison.Ordinal))
+            {
+                references.Add(MetadataReference.CreateFromFile(path));
+            }
+        }
+
+        return references;
     }
 
     /// <summary>Makes the references.</summary>

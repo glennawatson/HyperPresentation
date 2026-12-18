@@ -74,22 +74,11 @@ public sealed class BindingSessionFuzzTests
                 using var first = TranslatedTexts.Follow(text, Signal.Return, value => one = value, static _ => { });
                 using var rest = TranslatedTexts.Follow(more, Signal.Return, values => many = values, static _ => { });
                 using var bound = BoundView.Of(new PlainView(), text, new RecordingLogger());
-                return one == text && many.SequenceEqual(more) && bound.Root is Label { Text: var shown } && shown == text
-                    && Attributes(text);
+                return one == text && many.SequenceEqual(more) && bound.Root is Label { Text: var shown } && shown == text;
             },
             iter: FuzzCounts.Iterations);
 
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
-    }
-
-    /// <summary>Checks what the layout attributes keep.</summary>
-    /// <param name="text">A layout or event name.</param>
-    /// <returns><see langword="true"/> when they keep it.</returns>
-    private static bool Attributes(string text)
-    {
-        var view = new GeneratedViewAttribute(text);
-        var changes = new UserChangesAttribute(text);
-        return view.Layout.AsSpan().SequenceEqual(text) && changes.Signal.AsSpan().SequenceEqual(text);
     }
 
     /// <summary>Takes steps against bound elements.</summary>
@@ -186,6 +175,7 @@ public sealed class BindingSessionFuzzTests
             case Kinds - 1:
             {
                 stage.Titles.OnNext(name);
+                stage.FullScreens.OnNext(step.First % (1 + 1) == 0);
                 _ = ClipboardViews.Copy(anchor, name).SubscribeSafe(static _ => { });
                 _ = ClipboardViews.Paste(anchor).SubscribeSafe(static _ => { });
                 break;
@@ -295,6 +285,8 @@ public sealed class BindingSessionFuzzTests
             _bound.Add(CommandBindings.Bind(_entry, _entry.Clicked, _commands, static value => value, static _ => { }));
             _bound.Add(WindowTitles.Follow(Column, Titles, static _ => { }));
             _bound.Add(WindowTitles.Follow(Loose, Titles, static _ => { }));
+            _bound.Add(WindowFullScreen.Follow(Column, FullScreens, static _ => { }));
+            _bound.Add(WindowFullScreen.Follow(Loose, FullScreens, static _ => { }));
             _sources.OnNext(_items);
             Views.Reset(_items);
             _items.CollectionChanged += Views.OnCollectionChanged;
@@ -312,6 +304,9 @@ public sealed class BindingSessionFuzzTests
         /// <summary>Gets the titles.</summary>
         internal Signal<string?> Titles { get; } = new();
 
+        /// <summary>Gets the full screen states.</summary>
+        internal Signal<bool> FullScreens { get; } = new();
+
         /// <summary>Gets the rows.</summary>
         internal ItemList<string> Rows { get; }
 
@@ -328,6 +323,7 @@ public sealed class BindingSessionFuzzTests
             _commands.Dispose();
             _parameters.Dispose();
             Titles.Dispose();
+            FullScreens.Dispose();
             Column.Dispose();
             Loose.Dispose();
         }

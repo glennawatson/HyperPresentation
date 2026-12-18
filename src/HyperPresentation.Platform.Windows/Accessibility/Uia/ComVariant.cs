@@ -5,15 +5,18 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>
-/// A COM <c>VARIANT</c> as UI Automation passes it. The layout is the native one: a type in the first two bytes, and the value in
-/// the eight bytes that start at offset 8. UI Automation frees the string or array a variant holds when it has copied the value.
+/// A COM <c>VARIANT</c> as UI Automation passes it. The layout is the native one: a type in the first two bytes, and the value in the eight bytes that start at offset 8. UI
+/// Automation frees the string or array a variant holds when it has copied the value.
 /// </summary>
+/// <remarks>Internal: it only mirrors the operating system's VARIANT layout for UI Automation calls.</remarks>
 [StructLayout(LayoutKind.Explicit, Size = 24)]
 [DebuggerDisplay("ComVariant: type {_type}")]
+[SupportedOSPlatform("windows")]
 internal readonly struct ComVariant : IEquatable<ComVariant>
 {
     /// <summary>The type of a 32 bit integer.</summary>

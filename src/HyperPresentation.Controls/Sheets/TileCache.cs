@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
@@ -33,13 +34,14 @@ public sealed class TileCache : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="TileCache"/> class.</summary>
     /// <param name="budgetBytes">The memory budget in bytes.</param>
-    public TileCache(long budgetBytes)
+    public TileCache([Range(1.0, double.PositiveInfinity)] long budgetBytes)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(budgetBytes);
         BudgetBytes = budgetBytes;
     }
 
     /// <summary>Gets or sets the memory budget in bytes.</summary>
+    [Range(1.0, double.PositiveInfinity)]
     public long BudgetBytes
     {
         get;

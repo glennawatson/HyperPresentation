@@ -49,17 +49,17 @@ public sealed class ElementValueFuzzTests
             (items, chosen, number, missing, digit) =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
-                var names = Enumerable.Repeat("Item", items).ToArray();
+                string[] names = [.. Enumerable.Repeat("Item", items)];
                 using var list = new ListView { Items = names };
-                using var listChanges = list.CheckedChanged.SubscribeSafe(static _ => { });
+                using var listChanges = list.CheckedIndicesChanged.SubscribeSafe(static _ => { });
                 list.CheckedIndices = missing ? null! : chosen;
                 using var tabs = new TabView { TabStripTrailingSpace = number };
                 using var pad = new InkPad { Strokes = null! };
                 using var tiles = new TileView { Tiles = null! };
-                using var tileChanges = tiles.SelectionChanged.SubscribeSafe(static _ => { });
+                using var tileChanges = tiles.SelectedIndexChanged.SubscribeSafe(static _ => { });
                 using var tileOpens = tiles.Activated.SubscribeSafe(static _ => { });
                 using var spinner = new ItemSpinner { Items = names };
-                using var spins = spinner.SelectionChanged.SubscribeSafe(static _ => { });
+                using var spins = spinner.SelectedIndexChanged.SubscribeSafe(static _ => { });
                 using var split = new SplitView();
                 using var splits = split.PositionChanged.SubscribeSafe(static _ => { });
                 split.Position = number;

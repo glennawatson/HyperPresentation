@@ -41,6 +41,18 @@ internal sealed class LayoutStream : IDisposable
     /// <summary>The lowest first byte of a four byte character, which is a surrogate pair of two characters.</summary>
     private const int FourByteLead = 0xF0;
 
+    /// <summary>The bytes of a two byte character, which is also what a surrogate takes counted as half of a pair's four.</summary>
+    private const int TwoBytes = 2;
+
+    /// <summary>The characters of a surrogate pair, which one four byte character is read as.</summary>
+    private const int SurrogatePairChars = 2;
+
+    /// <summary>The bytes of the quotes around a string token.</summary>
+    private const int QuoteBytes = 2;
+
+    /// <summary>How many times larger a full buffer is made.</summary>
+    private const int GrowthFactor = 2;
+
     /// <summary>The highest character that takes one byte.</summary>
     private const char LastOneByte = '\u007F';
 
@@ -178,6 +190,23 @@ internal sealed class LayoutStream : IDisposable
         while (Depth != depth || Token is not (JsonTokenType.EndObject or JsonTokenType.EndArray));
     }
 
+    /// <summary>
+    /// Looks ahead, in the file's text, for the first member name of the object the stream is on, without moving the stream. The
+    /// name is given as written, escapes and all.
+    /// </summary>
+    /// <returns>The name, or empty for an object with no members.</returns>
+    internal string FirstMemberName()
+    {
+        var at = PastBlank(_text, Span.Start + 1);
+        if (at >= _text.Length || _text[at] != '"')
+        {
+            return string.Empty;
+        }
+
+        var end = _text.IndexOf('"', at + 1);
+        return end < 0 ? string.Empty : _text.Substring(at + 1, end - at - 1);
+    }
+
     /// <summary>Gets which of some ASCII names the current member name is, without making a string.</summary>
     /// <param name="keys">The names.</param>
     /// <returns>The name matched, or <see langword="null"/> for none.</returns>
@@ -223,7 +252,7 @@ internal sealed class LayoutStream : IDisposable
         }
 
         // An escaped string is read again on its own, quotes and all, so the reader unescapes it.
-        var alone = new Utf8JsonReader(new ReadOnlySpan<byte>(_buffer, _tokenStart, _tokenLength + 1 + 1), Options);
+        var alone = new Utf8JsonReader(new ReadOnlySpan<byte>(_buffer, _tokenStart, _tokenLength + QuoteBytes), Options);
         _ = alone.Read();
 
         // The unescaped text is never longer than the written one.
@@ -310,6 +339,12 @@ internal sealed class LayoutStream : IDisposable
     /// <returns>The place in the file.</returns>
     internal TextSpan Place(JsonException failure)
     {
+        // A failure that wraps another is one this stream found in the current token, and names no line.
+        if (failure.InnerException is InvalidOperationException)
+        {
+            return Span;
+        }
+
         var at = _first;
         for (var line = failure.LineNumber ?? 0; line > 0 && at < _text.Length; at++)
         {
@@ -327,6 +362,35 @@ internal sealed class LayoutStream : IDisposable
         return new(Math.Min(at, _text.Length), 0);
     }
 
+    /// <summary>Gets the first character at or after a place that is no white space and no part of a comment.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="at">The place.</param>
+    /// <returns>The place of the character, or the text's length.</returns>
+    private static int PastBlank(string text, int at)
+    {
+        while (at < text.Length)
+        {
+            if (char.IsWhiteSpace(text[at]))
+            {
+                at++;
+                continue;
+            }
+
+            var next = at + 1;
+            if (text[at] != '/' || next >= text.Length)
+            {
+                return at;
+            }
+
+            var block = text[next] == '*';
+            var close = block ? "*/" : "\n";
+            var end = text.IndexOf(close, next + 1, StringComparison.Ordinal);
+            at = end < 0 ? text.Length : end + close.Length;
+        }
+
+        return text.Length;
+    }
+
     /// <summary>Gets the bytes a character takes in UTF-8, counting a surrogate as half of a pair's four.</summary>
     /// <param name="character">The character.</param>
     /// <returns>The bytes.</returns>
@@ -337,7 +401,7 @@ internal sealed class LayoutStream : IDisposable
             return 1;
         }
 
-        return character <= LastTwoBytes || char.IsSurrogate(character) ? 1 + 1 : MaxBytesPerChar;
+        return character <= LastTwoBytes || char.IsSurrogate(character) ? TwoBytes : MaxBytesPerChar;
     }
 
     /// <summary>Notes the token a reader is on and moves past it.</summary>
@@ -351,9 +415,27 @@ internal sealed class LayoutStream : IDisposable
         Depth = reader.CurrentDepth;
         _start += (int)reader.BytesConsumed;
         _state = reader.CurrentState;
-        var bytes = Token is JsonTokenType.String or JsonTokenType.PropertyName ? _tokenLength + 1 + 1 : Math.Max(_tokenLength, 1);
+        var bytes = Token is JsonTokenType.String or JsonTokenType.PropertyName ? _tokenLength + QuoteBytes : Math.Max(_tokenLength, 1);
         var first = CharacterAt(_tokenStart);
         Span = TextSpan.FromBounds(first, CharacterAt(_tokenStart + bytes));
+        if (_escaped)
+        {
+            CheckEscapes();
+        }
+    }
+
+    /// <summary>Refuses a string whose escapes give half of a surrogate pair, which the reader passes over until the string is read.</summary>
+    /// <exception cref="JsonException">The string is not text.</exception>
+    private void CheckEscapes()
+    {
+        try
+        {
+            _ = Text();
+        }
+        catch (InvalidOperationException failure)
+        {
+            throw new JsonException(failure.Message, failure);
+        }
     }
 
     /// <summary>Gets the character of the file a byte of the buffer starts, counting forward from the last place found.</summary>
@@ -367,7 +449,7 @@ internal sealed class LayoutStream : IDisposable
             var value = bytes[_markByte];
             if ((value & ContinuationMask) != Continuation)
             {
-                _markChar += value >= FourByteLead ? 1 + 1 : 1;
+                _markChar += value >= FourByteLead ? SurrogatePairChars : 1;
             }
         }
 
@@ -404,7 +486,7 @@ internal sealed class LayoutStream : IDisposable
     private void Grow()
     {
         var old = _buffer;
-        var larger = ArrayPool<byte>.Shared.Rent(old.Length * (1 + 1));
+        var larger = ArrayPool<byte>.Shared.Rent(old.Length * GrowthFactor);
         Buffer.BlockCopy(old, 0, larger, 0, _end);
         _buffer = larger;
         ArrayPool<byte>.Shared.Return(old);

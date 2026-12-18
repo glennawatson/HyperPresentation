@@ -2,10 +2,13 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.Versioning;
+
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
 /// <summary>How UI Automation treats a provider.</summary>
 [Flags]
+[SupportedOSPlatform("windows")]
 public enum ProviderOptions
 {
     /// <summary>No options are set.</summary>

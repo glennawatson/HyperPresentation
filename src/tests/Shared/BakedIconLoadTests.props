@@ -1,0 +1,23 @@
+<Project>
+  <!-- What the tests that load baked icons need, shared by the two projects that compile them. -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)BakedIconSources.cs" Link="Shared\BakedIconSources.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)BakedIconLoadChecks.cs" Link="Shared\BakedIconLoadChecks.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)BakedIconLoadResult.cs" Link="Shared\BakedIconLoadResult.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)GpuBackendUnderTest.cs" Link="Shared\GpuBackendUnderTest.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)PixelReader.cs" Link="Shared\PixelReader.cs" />
+  </ItemGroup>
+
+  <!-- The build's own targets bake a layout's icons for each end point and embed them in the tests, so a test loads what an app would. -->
+  <PropertyGroup>
+    <HyperPresentationIconTaskDirectory>$(MSBuildThisFileDirectory)..\..\HyperPresentation.Icons.Baking\bin\$(Configuration)\$(TargetFramework)\</HyperPresentationIconTaskDirectory>
+    <HyperPresentationIconOutput>$(MSBuildProjectDirectory)\obj\$(Configuration)\$(TargetFramework)\hyperpresentation-icons\</HyperPresentationIconOutput>
+    <HyperPresentationAppDescription>$(MSBuildThisFileDirectory)BakedIconApp\app.ui.json</HyperPresentationAppDescription>
+  </PropertyGroup>
+  <ItemGroup>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)..\HyperPresentation.Icons.Tests\Resources\Loading.ui.json" />
+    <None Include="$(MSBuildThisFileDirectory)..\HyperPresentation.Icons.Tests\Resources\*" Link="Resources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <HyperPresentationBakePlatform Include="Linux;Windows;MacOS" />
+  </ItemGroup>
+  <Import Project="$(MSBuildThisFileDirectory)..\..\HyperPresentation.Icons.Baking\build\HyperPresentation.Icons.Baking.targets" />
+</Project>

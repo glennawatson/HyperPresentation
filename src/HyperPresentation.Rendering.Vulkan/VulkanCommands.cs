@@ -2,12 +2,14 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using HyperPresentation.Rendering.Vulkan.Interop;
 
 namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>Records the commands of a frame into a command buffer.</summary>
-public static unsafe class VulkanCommands
+public static class VulkanCommands
 {
     /// <summary>A size that holds any structure built here.</summary>
     private const int StructSize = 96;
@@ -19,25 +21,25 @@ public static unsafe class VulkanCommands
     /// <param name="commandBuffer">The command buffer.</param>
     /// <param name="image">The image.</param>
     /// <param name="transition">What changes.</param>
-    public static void Barrier(ulong commandBuffer, ulong image, in ImageTransition transition)
+    public static void Barrier(in VulkanCommandBuffer commandBuffer, ulong image, in ImageTransition transition)
     {
-        byte* barrier = stackalloc byte[StructSize];
-        var writer = new VkWriter(new(barrier, StructSize));
+        Span<byte> barrier = stackalloc byte[StructSize];
+        var writer = new VkWriter(barrier);
         writer.U32(VkEnums.ImageMemoryBarrierType);
-        writer.U64(0);
+        writer.Pointer(0);
         writer.U32(transition.SourceAccess);
         writer.U32(transition.DestinationAccess);
         writer.U32(transition.OldLayout);
         writer.U32(transition.NewLayout);
-        writer.U32(VkEnums.QueueFamilyIgnored);
-        writer.U32(VkEnums.QueueFamilyIgnored);
+        writer.U32(transition.SourceQueueFamily);
+        writer.U32(transition.DestinationQueueFamily);
         writer.U64(image);
         writer.U32(VkEnums.AspectColor);
         writer.U32(0);
         writer.U32(1);
         writer.U32(0);
         writer.U32(1);
-        NativeMethods.CmdPipelineBarrier(commandBuffer, transition.SourceStage, transition.DestinationStage, 0, 0, null, 0, null, 1, barrier);
+        commandBuffer.Calls.CmdPipelineBarrier(commandBuffer.Handle, (VkPipelineStages)transition.SourceStage, (VkPipelineStages)transition.DestinationStage, barrier);
     }
 
     /// <summary>Records a copy from a buffer into an image that is in the transfer destination layout.</summary>
@@ -47,12 +49,9 @@ public static unsafe class VulkanCommands
     /// <param name="image">The destination image.</param>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
-    public static void CopyBufferToImage(ulong commandBuffer, ulong buffer, ulong bufferOffset, ulong image, int width, int height)
-    {
-        byte* region = stackalloc byte[StructSize];
-        WholeImageCopy(region, bufferOffset, width, height);
-        NativeMethods.CmdCopyBufferToImage(commandBuffer, buffer, image, VkEnums.LayoutTransferDestination, 1, region);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void CopyBufferToImage(in VulkanCommandBuffer commandBuffer, ulong buffer, ulong bufferOffset, ulong image, int width, int height) =>
+        commandBuffer.Calls.CmdCopyBufferToImage(commandBuffer.Handle, new(buffer), new(image), VkImageLayout.TransferDestination, WholeImageCopy(bufferOffset, width, height));
 
     /// <summary>Records a copy from an image in the transfer source layout into a buffer.</summary>
     /// <param name="commandBuffer">The command buffer.</param>
@@ -60,25 +59,47 @@ public static unsafe class VulkanCommands
     /// <param name="buffer">The destination buffer.</param>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
-    public static void CopyImageToBuffer(ulong commandBuffer, ulong image, ulong buffer, int width, int height)
-    {
-        byte* region = stackalloc byte[StructSize];
-        WholeImageCopy(region, 0, width, height);
-        NativeMethods.CmdCopyImageToBuffer(commandBuffer, image, VkEnums.LayoutTransferSource, buffer, 1, region);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void CopyImageToBuffer(in VulkanCommandBuffer commandBuffer, ulong image, ulong buffer, int width, int height) =>
+        commandBuffer.Calls.CmdCopyImageToBuffer(commandBuffer.Handle, new(image), VkImageLayout.TransferSource, new(buffer), WholeImageCopy(0, width, height));
 
     /// <summary>Records a copy of a whole image into another whole image, scaled when their sizes differ and converted when their formats differ.</summary>
     /// <param name="commandBuffer">The command buffer.</param>
     /// <param name="source">The source image, in the transfer source layout.</param>
     /// <param name="destination">The destination image, in the transfer destination layout.</param>
     /// <param name="size">The sizes of the two images.</param>
-    public static void Blit(ulong commandBuffer, ulong source, ulong destination, in BlitSize size)
+    public static void Blit(in VulkanCommandBuffer commandBuffer, ulong source, ulong destination, in BlitSize size)
     {
-        byte* region = stackalloc byte[StructSize];
-        var writer = new VkWriter(new(region, StructSize));
-        WriteWholeImage(ref writer, size.SourceWidth, size.SourceHeight);
-        WriteWholeImage(ref writer, size.TargetWidth, size.TargetHeight);
-        NativeMethods.CmdBlitImage(commandBuffer, source, VkEnums.LayoutTransferSource, destination, VkEnums.LayoutTransferDestination, 1, region, VkEnums.FilterNearest);
+        // Each side names the colour of mip level 0 and layer 0, and spans the image from its corner to its far corner.
+        var region = new VkImageBlit(
+            VkEnums.AspectColor,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            size.SourceWidth,
+            size.SourceHeight,
+            1,
+            VkEnums.AspectColor,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            size.TargetWidth,
+            size.TargetHeight,
+            1);
+        commandBuffer.Calls.CmdBlitImage(
+            commandBuffer.Handle,
+            new(source),
+            VkImageLayout.TransferSource,
+            new(destination),
+            VkImageLayout.TransferDestination,
+            region,
+            VkFilter.Nearest);
     }
 
     /// <summary>Records a copy of a whole image into another whole image of the same size and format.</summary>
@@ -87,26 +108,28 @@ public static unsafe class VulkanCommands
     /// <param name="destination">The destination image, in the transfer destination layout.</param>
     /// <param name="width">The width of both images.</param>
     /// <param name="height">The height of both images.</param>
-    public static void CopyImage(ulong commandBuffer, ulong source, ulong destination, int width, int height)
+    public static void CopyImage(in VulkanCommandBuffer commandBuffer, ulong source, ulong destination, int width, int height)
     {
-        byte* region = stackalloc byte[StructSize];
-        var writer = new VkWriter(new(region, StructSize));
-        for (var side = 0; side <= 1; side++)
-        {
-            // Each side names the colour of mip level 0 and layer 0, and starts at the image's corner.
-            writer.U32(VkEnums.AspectColor);
-            writer.U32(0);
-            writer.U32(0);
-            writer.U32(1);
-            writer.I32(0);
-            writer.I32(0);
-            writer.I32(0);
-        }
-
-        writer.U32((uint)width);
-        writer.U32((uint)height);
-        writer.U32(1);
-        NativeMethods.CmdCopyImage(commandBuffer, source, VkEnums.LayoutTransferSource, destination, VkEnums.LayoutTransferDestination, 1, region);
+        // Each side names the colour of mip level 0 and layer 0, and starts at the image's corner.
+        var region = new VkImageCopy(
+            VkEnums.AspectColor,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            VkEnums.AspectColor,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            (uint)width,
+            (uint)height,
+            1);
+        commandBuffer.Calls.CmdCopyImage(commandBuffer.Handle, new(source), VkImageLayout.TransferSource, new(destination), VkImageLayout.TransferDestination, region);
     }
 
     /// <summary>Begins the frame's render pass and sets the viewport and scissor to the whole frame.</summary>
@@ -115,12 +138,12 @@ public static unsafe class VulkanCommands
     /// <param name="framebuffer">The framebuffer.</param>
     /// <param name="width">The frame width.</param>
     /// <param name="height">The frame height.</param>
-    public static void BeginFrame(ulong commandBuffer, ulong renderPass, ulong framebuffer, int width, int height)
+    public static void BeginFrame(in VulkanCommandBuffer commandBuffer, ulong renderPass, ulong framebuffer, int width, int height)
     {
-        byte* begin = stackalloc byte[StructSize];
-        var writer = new VkWriter(new(begin, StructSize));
+        Span<byte> begin = stackalloc byte[StructSize];
+        var writer = new VkWriter(begin);
         writer.U32(VkEnums.RenderPassBeginInfoType);
-        writer.U64(0);
+        writer.Pointer(0);
         writer.U64(renderPass);
         writer.U64(framebuffer);
         writer.I32(0);
@@ -128,57 +151,60 @@ public static unsafe class VulkanCommands
         writer.U32((uint)width);
         writer.U32((uint)height);
         writer.U32(0);
-        writer.U64(0);
-        NativeMethods.CmdBeginRenderPass(commandBuffer, begin, VkEnums.SubpassInline);
+        writer.Pointer(0);
+        commandBuffer.Calls.CmdBeginRenderPass(commandBuffer.Handle, begin, VkSubpassContents.Inline);
         SetViewport(commandBuffer, width, height);
     }
+
+    /// <summary>Ends the render pass the commands are in.</summary>
+    /// <param name="commandBuffer">The command buffer.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void EndRenderPass(in VulkanCommandBuffer commandBuffer) => commandBuffer.Calls.CmdEndRenderPass(commandBuffer.Handle);
+
+    /// <summary>Binds a graphics pipeline.</summary>
+    /// <param name="commandBuffer">The command buffer.</param>
+    /// <param name="pipeline">The pipeline.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void BindPipeline(in VulkanCommandBuffer commandBuffer, ulong pipeline) =>
+        commandBuffer.Calls.CmdBindPipeline(commandBuffer.Handle, VkPipelineBindPoint.Graphics, new(pipeline));
+
+    /// <summary>Binds the descriptor set of the image the next draw samples.</summary>
+    /// <param name="commandBuffer">The command buffer.</param>
+    /// <param name="layout">The pipeline layout.</param>
+    /// <param name="set">The descriptor set.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void BindSet(in VulkanCommandBuffer commandBuffer, ulong layout, ulong set) =>
+        commandBuffer.Calls.CmdBindDescriptorSets(commandBuffer.Handle, VkPipelineBindPoint.Graphics, new(layout), new(set));
 
     /// <summary>Clears the whole frame to a premultiplied colour inside the render pass.</summary>
     /// <param name="commandBuffer">The command buffer.</param>
     /// <param name="width">The frame width.</param>
     /// <param name="height">The frame height.</param>
     /// <param name="color">The premultiplied colour.</param>
-    public static void ClearFrame(ulong commandBuffer, int width, int height, in VulkanColor color)
-    {
-        byte* attachment = stackalloc byte[StructSize];
-        var attachmentWriter = new VkWriter(new(attachment, StructSize));
-        attachmentWriter.U32(VkEnums.AspectColor);
-        attachmentWriter.U32(0);
-        attachmentWriter.F32(color.Red);
-        attachmentWriter.F32(color.Green);
-        attachmentWriter.F32(color.Blue);
-        attachmentWriter.F32(color.Alpha);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void ClearFrame(in VulkanCommandBuffer commandBuffer, int width, int height, in VulkanColor color) =>
+        commandBuffer.Calls.CmdClearAttachments(
+            commandBuffer.Handle,
+            new(VkEnums.AspectColor, 0, color.Red, color.Green, color.Blue, color.Alpha),
+            new(0, 0, (uint)width, (uint)height, 0, 1));
 
-        byte* rect = stackalloc byte[StructSize];
-        var rectWriter = new VkWriter(new(rect, StructSize));
-        rectWriter.I32(0);
-        rectWriter.I32(0);
-        rectWriter.U32((uint)width);
-        rectWriter.U32((uint)height);
-        rectWriter.U32(0);
-        rectWriter.U32(1);
-        NativeMethods.CmdClearAttachments(commandBuffer, 1, attachment, 1, rect);
-    }
-
-    /// <summary>Draws one quad: binds the pipeline, pushes the rectangle and colour, and draws the strip.</summary>
+    /// <summary>Draws one quad: pushes the rectangle and colour, and draws the strip.</summary>
     /// <param name="commandBuffer">The command buffer.</param>
     /// <param name="layout">The pipeline layout.</param>
     /// <param name="push">The values for the push constants.</param>
-    public static void DrawQuad(ulong commandBuffer, ulong layout, in QuadPush push)
+    public static void DrawQuad(in VulkanCommandBuffer commandBuffer, ulong layout, in QuadPush push)
     {
-        // The block is written as floats in shader order: the rectangle, the frame size, two unused floats and the colour.
+        // The block is written as floats in shader order: the colour, the frame size, two unused floats and the rectangle. The colour is
+        // first because Mesa's software rasteriser, on the fast path for a shader that only writes a constant, reads it from offset zero
+        // once a texture is bound.
         ReadOnlySpan<float> values =
         [
-            push.X, push.Y, push.Width, push.Height,
+            push.Color.Red, push.Color.Green, push.Color.Blue, push.Color.Alpha,
             push.ViewportWidth, push.ViewportHeight, 0, 0,
-            push.Color.Red, push.Color.Green, push.Color.Blue, push.Color.Alpha
+            push.X, push.Y, push.Width, push.Height
         ];
-        fixed (float* block = values)
-        {
-            NativeMethods.CmdPushConstants(commandBuffer, layout, VkEnums.PushConstantStages, 0, VkEnums.PushConstantSize, (byte*)block);
-        }
-
-        NativeMethods.CmdDraw(commandBuffer, VkEnums.QuadVertexCount, 1, 0, 0);
+        commandBuffer.Calls.CmdPushConstants(commandBuffer.Handle, new(layout), VkShaderStages.Vertex | VkShaderStages.Fragment, MemoryMarshal.AsBytes(values));
+        commandBuffer.Calls.CmdDraw(commandBuffer.Handle, VkEnums.QuadVertexCount, 1, 0, 0);
     }
 
     /// <summary>Sets the dynamic scissor, the part of the frame drawing may reach.</summary>
@@ -187,74 +213,25 @@ public static unsafe class VulkanCommands
     /// <param name="top">The first row.</param>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
-    public static void SetScissor(ulong commandBuffer, int left, int top, int width, int height)
-    {
-        byte* scissor = stackalloc byte[StructSize];
-        var scissorWriter = new VkWriter(new(scissor, StructSize));
-        scissorWriter.I32(left);
-        scissorWriter.I32(top);
-        scissorWriter.U32((uint)width);
-        scissorWriter.U32((uint)height);
-        NativeMethods.CmdSetScissor(commandBuffer, 0, 1, scissor);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void SetScissor(in VulkanCommandBuffer commandBuffer, int left, int top, int width, int height) =>
+        commandBuffer.Calls.CmdSetScissor(commandBuffer.Handle, new(left, top, (uint)width, (uint)height));
 
     /// <summary>Builds a VkBufferImageCopy for a whole colour image.</summary>
-    /// <param name="target">The 96 byte buffer.</param>
     /// <param name="bufferOffset">The offset in the buffer.</param>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
-    private static void WholeImageCopy(byte* target, ulong bufferOffset, int width, int height)
-    {
-        var writer = new VkWriter(new(target, StructSize));
-        writer.U64(bufferOffset);
-        writer.U32(0);
-        writer.U32(0);
-        writer.U32(VkEnums.AspectColor);
-        writer.U32(0);
-        writer.U32(0);
-        writer.U32(1);
-        writer.I32(0);
-        writer.I32(0);
-        writer.I32(0);
-        writer.U32((uint)width);
-        writer.U32((uint)height);
-        writer.U32(1);
-    }
-
-    /// <summary>Writes one side of a VkImageBlit: the colour layer of an image and the two corners of its whole area.</summary>
-    /// <param name="writer">The writer of the region.</param>
-    /// <param name="width">The image width.</param>
-    /// <param name="height">The image height.</param>
-    private static void WriteWholeImage(ref VkWriter writer, int width, int height)
-    {
-        writer.U32(VkEnums.AspectColor);
-        writer.U32(0);
-        writer.U32(0);
-        writer.U32(1);
-        writer.I32(0);
-        writer.I32(0);
-        writer.I32(0);
-        writer.I32(width);
-        writer.I32(height);
-        writer.I32(1);
-    }
+    /// <returns>The region, which reads or writes tightly packed rows of the image's mip level 0 and layer 0.</returns>
+    private static VkBufferImageCopy WholeImageCopy(ulong bufferOffset, int width, int height) =>
+        new(bufferOffset, 0, 0, VkEnums.AspectColor, 0, 0, 1, 0, 0, 0, (uint)width, (uint)height, 1);
 
     /// <summary>Sets the dynamic viewport and scissor to the whole frame.</summary>
     /// <param name="commandBuffer">The command buffer.</param>
     /// <param name="width">The frame width.</param>
     /// <param name="height">The frame height.</param>
-    private static void SetViewport(ulong commandBuffer, int width, int height)
+    private static void SetViewport(in VulkanCommandBuffer commandBuffer, int width, int height)
     {
-        byte* viewport = stackalloc byte[StructSize];
-        var viewportWriter = new VkWriter(new(viewport, StructSize));
-        viewportWriter.F32(0);
-        viewportWriter.F32(0);
-        viewportWriter.F32(width);
-        viewportWriter.F32(height);
-        viewportWriter.F32(0);
-        viewportWriter.F32(MaxDepth);
-        NativeMethods.CmdSetViewport(commandBuffer, 0, 1, viewport);
-
+        commandBuffer.Calls.CmdSetViewport(commandBuffer.Handle, new(0, 0, width, height, 0, MaxDepth));
         SetScissor(commandBuffer, 0, 0, width, height);
     }
 }

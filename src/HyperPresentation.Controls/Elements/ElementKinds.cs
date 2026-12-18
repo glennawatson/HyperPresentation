@@ -16,14 +16,6 @@ namespace HyperPresentation.Controls.Elements;
 /// </summary>
 public static class ElementKinds
 {
-    /// <summary>Gets the kinds kept here that take the keyboard.</summary>
-    private static readonly HashSet<Type> KeyboardKinds =
-    [
-        typeof(Switch), typeof(Link), typeof(NumberBox), typeof(SegmentedControl), typeof(ToolButton), typeof(Expander),
-        typeof(SplitView), typeof(TreeView), typeof(Table), typeof(TileView), typeof(CalendarView), typeof(DatePicker), typeof(ColorPicker), typeof(MenuButton), typeof(TimePicker), typeof(Breadcrumb),
-        typeof(ShortcutField), typeof(Carousel), typeof(RangeSlider),
-    ];
-
     /// <summary>Measures an element of a kind kept here.</summary>
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
@@ -47,7 +39,7 @@ public static class ElementKinds
     {
         NumberBox number => new ControlSize(TextFieldPainter.Measure(look, number.Columns).Width + StepperPainter.Width(look), look.Metrics.ControlHeight),
         SegmentedControl segments => SegmentPainter.Measure(look, segments.Items),
-        ToolButton tool => ToolButtonPainter.Measure(look, tool.VisibleText, tool.Icon is not null || tool.Glyph != Shapes.GlyphKind.None),
+        ToolButton tool => ToolButtonPainter.Measure(look, tool.VisibleText, tool.Icon is not null || tool.Glyph != Shapes.GlyphKind.None || Icons.IconPainter.Find(look, tool.IconName) is not null),
         IRowView view => ElementRows.Measure(look, view),
         CalendarView => CalendarPainter.Measure(look),
         DatePicker picker => ElementDates.Measure(look, picker),
@@ -55,11 +47,13 @@ public static class ElementKinds
         ColorPicker colors => ElementColors.Measure(look, colors),
         ImageView image => ElementImages.Measure(image),
         InkPad => ElementInk.Measure(look),
+        Canvas { Parent: MediaBar bar } seek when bar.IsSeek(seek) => ElementMediaBars.MeasureSeek(look),
+        Canvas { Parent: MediaPlayer player } picture when player.IsPicture(picture) => ElementMediaPlayers.MeasurePicture(player),
         Canvas => ElementCanvases.Measure(look),
         SheetView => ElementSheets.Measure(look),
         ShortcutField => ElementShortcuts.Measure(look),
         _ => ElementChoices.Measure(look, element) ?? ElementTokens.Measure(look, element) ?? ElementStepIndicators.Measure(look, element)
-            ?? ElementRangeSliders.Measure(look, element),
+            ?? ElementRangeSliders.Measure(look, element) ?? ElementCharts.Measure(look, element) ?? ElementShapes.Measure(look, element),
     };
 
     /// <summary>Gets whether an element of a kind kept here stretches across a column.</summary>
@@ -72,7 +66,7 @@ public static class ElementKinds
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static bool TakesKeyboard(IElement element) => KeyboardKinds.Contains(element.GetType()) || element is Canvas { IsFocusable: true } or SheetView
+    public static bool TakesKeyboard(IElement element) => element is IKeyboardElement or Canvas { IsFocusable: true } or SheetView
         || ElementChoices.Owns(element) || ElementTokens.TakesKeyboard(element) || ElementStepIndicators.Owns(element) || ElementRichLabels.TakesKeyboard(element);
 
     /// <summary>Draws an element of a kind kept here.</summary>
@@ -127,7 +121,8 @@ public static class ElementKinds
             {
                 if (!ElementFeedback.Draw(pass, look, element, state) && !ElementChoices.Draw(pass, look, element, state) && !ElementTokens.Draw(pass, look, element, state)
                     && !ElementShortcuts.Draw(pass, host, element, state) && !ElementStepIndicators.Draw(pass, look, element, state)
-                    && !ElementRangeSliders.Draw(pass, look, element, state) && !ElementRichLabels.Draw(pass, look, element, state))
+                    && !ElementRangeSliders.Draw(pass, look, element, state) && !ElementRichLabels.Draw(pass, look, element, state)
+                    && !DrawGraphics(pass, look, element, state))
                 {
                     DrawInput(pass, host, element, state);
                 }
@@ -152,7 +147,7 @@ public static class ElementKinds
             {
                 var editor = number.Editor;
                 var room = StepperPainter.Width(look);
-                var content = new TextFieldContent(editor.Text, string.Empty, editor.Caret, editor.SelectionStart, editor.SelectionLength, 0) { EndRoom = room };
+                var content = ElementTextInput.ContentOf(editor, string.Empty, 0, room);
                 TextFieldPainter.Draw(pass, look, bounds, content, state, host.Clip);
                 StepperPainter.Draw(pass, look, bounds, state);
                 break;
@@ -284,13 +279,12 @@ public static class ElementKinds
         Breadcrumb crumbs => ElementBreadcrumbs.Key(crumbs, key),
         MenuButton button => ElementPanels.MenuKey(host, button, key),
         Expander or SplitView or Carousel => ElementPanels.Key(element, key),
-        IRowView view => ElementRows.Key(host, view, key),
-        CalendarView calendar => ElementDates.Key(host, calendar, key),
+        IRowView view => ElementRows.Key(host, view, key, held),
+        CalendarView calendar => ElementDates.Key(host, calendar, key, held),
         DatePicker picker => ElementDates.Key(host, picker, key, held),
         TimePicker time => ElementTimes.Key(host, time, key),
-        ColorPicker colors => ElementColors.Key(colors, key),
-        _ => ElementChoices.Key(element, key) || ElementTokens.Key(element, key) || ElementStepIndicators.Key(element, key) || ElementRangeSliders.Key(element, key)
-            || ElementRichLabels.Key(element, key),
+        ColorPicker colors => ElementColors.Key(host, colors, key),
+        _ => FamilyKey(element, key),
     };
 
     /// <summary>Lets an element of a kind kept here take typed text.</summary>
@@ -309,7 +303,7 @@ public static class ElementKinds
             return ElementChoices.Type(element, character);
         }
 
-        if (element is not NumberBox number || !IsNumberCharacter(character))
+        if (element is not NumberBox number || !TextInputRules.Allows(TextCharacterSet.DecimalNumber, character))
         {
             return false;
         }
@@ -371,7 +365,8 @@ public static class ElementKinds
     /// <returns><see langword="true"/> when the lit part changed.</returns>
     public static bool FamilyHover(ControlLook look, IElement element, double x, double y) =>
         ElementChoices.Hover(look, element, x) || ElementTokens.Hover(look, element, x) || ElementStepIndicators.Hover(look, element, x)
-        || ElementCarousels.Hover(look, element, x, y) || ElementRangeSliders.Hover(look, element, x) || ElementRichLabels.Hover(look, element, x, y);
+        || ElementCarousels.Hover(look, element, x, y) || ElementRangeSliders.Hover(look, element, x) || ElementRichLabels.Hover(look, element, x, y)
+        || ElementCharts.Hover(element, x, y);
 
     /// <summary>Puts out the lit part of an element the pointer left.</summary>
     /// <param name="element">The element.</param>
@@ -405,6 +400,7 @@ public static class ElementKinds
             ElementCarousels.Leave(element);
             ElementRangeSliders.Leave(element);
             ElementRichLabels.Leave(element);
+            ElementCharts.Leave(element);
         }
     }
 
@@ -423,7 +419,7 @@ public static class ElementKinds
         StatusBar or InfoBar => AccessibleRole.StatusBar,
         BusyIndicator => AccessibleRole.ProgressBar,
         Spacer or Grid => AccessibleRole.Panel,
-        Expander or RadioGroup => AccessibleRole.Group,
+        Expander or RadioGroup or ColorEditor => AccessibleRole.Group,
         TreeView => AccessibleRole.Tree,
         Table => AccessibleRole.Table,
         DatePicker => AccessibleRole.ComboBox,
@@ -441,21 +437,23 @@ public static class ElementKinds
     /// <returns>The role, or <see langword="null"/>.</returns>
     public static AccessibleRole? FamilyRole(IElement element) =>
         ElementFeedback.RoleOf(element) ?? ElementChoices.RoleOf(element) ?? ElementTokens.RoleOf(element) ?? ElementShortcuts.RoleOf(element) ?? ElementStepIndicators.RoleOf(element)
-        ?? ElementCarousels.RoleOf(element) ?? ElementRangeSliders.RoleOf(element) ?? ElementRichLabels.RoleOf(element) ?? ElementInk.RoleOf(element);
+        ?? ElementCarousels.RoleOf(element) ?? ElementRangeSliders.RoleOf(element) ?? ElementRichLabels.RoleOf(element) ?? MediaAndInkRole(element);
 
     /// <summary>Gets the name a reader speaks for an element the feedback, chooser, token or shortcut families keep.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The name, or <see langword="null"/>.</returns>
     public static string? FamilyName(IElement element) =>
         ElementFeedback.NameOf(element) ?? ElementChoices.NameOf(element) ?? ElementTokens.NameOf(element) ?? ElementShortcuts.NameOf(element) ?? ElementStepIndicators.NameOf(element)
-        ?? ElementRichLabels.NameOf(element) ?? ElementInk.NameOf(element);
+        ?? ElementRichLabels.NameOf(element) ?? ElementInk.NameOf(element)
+        ?? ElementCharts.NameOf(element) ?? ElementShapes.NameOf(element);
 
     /// <summary>Gets the value a reader follows for an element the feedback, chooser or shortcut families keep.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The value, or <see langword="null"/>.</returns>
     public static object? FamilyValue(IElement element) =>
         ElementFeedback.ValueOf(element) ?? ElementChoices.ValueOf(element) ?? ElementShortcuts.ValueOf(element) ?? ElementStepIndicators.ValueOf(element)
-        ?? ElementCarousels.ValueOf(element) ?? ElementRangeSliders.ValueOf(element) ?? ElementRichLabels.ValueOf(element);
+        ?? ElementCarousels.ValueOf(element) ?? ElementRangeSliders.ValueOf(element) ?? ElementRichLabels.ValueOf(element) ?? ElementMediaBars.ValueOf(element)
+        ?? ElementCharts.ValueOf(element) ?? ElementMediaPlayers.ValueOf(element);
 
     /// <summary>Gets the name a reader speaks for an element of a kind kept here.</summary>
     /// <param name="element">The element.</param>
@@ -467,16 +465,17 @@ public static class ElementKinds
         Breadcrumb crumbs => string.Join(" › ", crumbs.Items),
         InfoBar info => string.IsNullOrEmpty(info.Title) ? info.Message : $"{info.Title}: {info.Message}",
         BusyIndicator busy => busy.Text,
-        SegmentedControl segments => segments.SelectedIndex < segments.Items.Count ? segments.Items[segments.SelectedIndex] : segments.Name,
+        SegmentedControl segments => segments.SelectedIndex < segments.Items.Count ? segments.Items[segments.SelectedIndex] : null,
         ToolButton tool => tool.SpokenName,
         Expander expander => expander.Header,
         MenuButton button => string.IsNullOrEmpty(button.Text) ? button.ToolTip : button.Text,
-        TreeView tree => tree.SelectedNode?.Text ?? tree.Name,
+        TreeView tree => tree.SelectedNode?.Text,
         TileView { SelectedIndex: >= 0 } tiles => tiles.Tiles[tiles.SelectedIndex].Caption,
-        Table { SelectedIndex: >= 0 } table => string.Join(", ", table.Rows[table.SelectedIndex]),
+        Table { SelectedIndex: >= 0 } table => RowParts.WordsOf(table, table.Rows[table.SelectedIndex]),
         DatePicker picker => picker.Shown.Length > 0 ? picker.Shown : picker.Placeholder,
         CalendarView calendar => calendar.Title,
         ColorPicker colors => ElementColors.NameOf(colors),
+        ColorEditor editor => ElementColors.Hex(editor.Color, editor.ShowAlpha),
         ImageView image => image.Description,
         Canvas canvas => canvas.Label,
         SheetView sheets => sheets.Label,
@@ -493,11 +492,16 @@ public static class ElementKinds
         SegmentedControl segments => segments.SelectedIndex,
         SplitView split => split.Position,
         Table table => table.SelectedIndex,
+        TileView { IsMultiSelect: true } tiles => tiles.CheckedTiles.Count,
         DatePicker picker => picker.Shown,
         TimePicker time => time.Shown,
-        CalendarView calendar => calendar.Current.ToString("D", calendar.Culture),
+        CalendarView calendar => ElementDates.ValueOf(calendar),
         ColorPicker colors => ElementColors.Hex(colors.SelectedColor),
         SheetView sheets => sheets.CurrentSheet + 1,
+
+        // A canvas that stands for a slider, as the colour editor's square and bars do, keeps its spoken value in its label, unless
+        // the element family that owns the canvas, as the media bar owns its seek bar, says a value of its own.
+        Canvas { Role: AccessibleRole.Slider } canvas => FamilyValue(canvas) ?? canvas.Label,
         _ => FamilyValue(element),
     };
 
@@ -513,6 +517,7 @@ public static class ElementKinds
         Expander or MenuButton => AccessibleStates.Expandable,
         SplitView { IsStacked: true } => AccessibleStates.Vertical,
         SplitView or RangeSlider => AccessibleStates.Horizontal,
+        TileView { IsMultiSelect: true } tiles => tiles.IsChecked(tiles.SelectedIndex) ? AccessibleStates.Selectable | AccessibleStates.Checked : AccessibleStates.Selectable,
         _ => ElementChoices.StatesOf(element) | ElementTokens.StatesOf(element) | ElementShortcuts.StatesOf(element),
     };
 
@@ -521,7 +526,7 @@ public static class ElementKinds
     /// <returns>The actions, or <see langword="null"/>.</returns>
     public static string[]? Actions(IElement element) => element switch
     {
-        Switch or Tag { IsCheckable: true } => ActionSets.Toggle,
+        Switch or Tag { IsCheckable: true } or TileView { IsMultiSelect: true } => ActionSets.Toggle,
         Link or ToolButton or Tag { IsRemovable: true } => ActionSets.Click,
         Expander { IsExpanded: true } => ActionSets.Collapse,
         Expander => ActionSets.Expand,
@@ -538,9 +543,38 @@ public static class ElementKinds
         ToolButton tool => Do(tool.Click),
         Expander expander => Do(expander.Toggle),
         Tag { IsCheckable: true } tag => Do(tag.Toggle),
+        TileView { IsMultiSelect: true } tiles => Do(tiles.ToggleCurrent),
         Tag { IsRemovable: true } tag => Do(tag.Remove),
         _ => false,
     };
+
+    /// <summary>Lets an element the chooser, token, step, range slider, rich label or chart families keep use a key.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    private static bool FamilyKey(IElement element, Key key) =>
+        ElementChoices.Key(element, key) || ElementTokens.Key(element, key) || ElementStepIndicators.Key(element, key) || ElementRangeSliders.Key(element, key)
+        || ElementRichLabels.Key(element, key) || ElementCharts.Key(element, key);
+
+    /// <summary>Draws a chart, sparkline or shape.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="state">Its state.</param>
+    /// <returns><see langword="true"/> when it was one of them.</returns>
+    private static bool DrawGraphics(IFramePass pass, ControlLook look, IElement element, ControlState state) =>
+        ElementCharts.Draw(pass, look, element, state) || ElementShapes.Draw(pass, look, element, state);
+
+    /// <summary>Gets the role of a chart, sparkline or shape.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The role, or <see langword="null"/>.</returns>
+    private static AccessibleRole? GraphicsRole(IElement element) => ElementCharts.RoleOf(element) ?? ElementShapes.RoleOf(element);
+
+    /// <summary>Gets the role of an element the ink, media bar or graphics families keep.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The role, or <see langword="null"/>.</returns>
+    private static AccessibleRole? MediaAndInkRole(IElement element) =>
+        ElementInk.RoleOf(element) ?? ElementMediaBars.RoleOf(element) ?? GraphicsRole(element);
 
     /// <summary>Draws a calendar, date picker or time picker.</summary>
     /// <param name="pass">The frame.</param>
@@ -629,7 +663,8 @@ public static class ElementKinds
             {
                 // Other kinds act on the press, or not at all.
                 _ = ElementChoices.Click(host.Look, element, x, y) || ElementTokens.Click(host.Look, element, x) || ElementStepIndicators.Click(host.Look, element, x)
-                    || ElementCarousels.Click(host.Look, element, x, y) || ElementRichLabels.Click(host.Look, element, x, y);
+                    || ElementCarousels.Click(host.Look, element, x, y) || ElementRichLabels.Click(host.Look, element, x, y)
+                    || ElementCharts.Click(element, x, y);
                 break;
             }
         }
@@ -690,12 +725,6 @@ public static class ElementKinds
         segments.Choose(Math.Clamp(chosen, 0, Math.Max(0, segments.Items.Count - 1)));
         return true;
     }
-
-    /// <summary>Gets whether a character can be part of a typed number: a digit, a sign, or a decimal or group separator.</summary>
-    /// <param name="character">The character.</param>
-    /// <returns><see langword="true"/> when it can.</returns>
-    private static bool IsNumberCharacter(System.Text.Rune character) =>
-        System.Text.Rune.IsDigit(character) || character.Value is '-' or '+' or '.' or ',' or '\'' or ' ';
 
     /// <summary>Runs an action.</summary>
     /// <param name="action">The action.</param>

@@ -30,7 +30,7 @@ public sealed class BasicElementsTests
         using var host = Host(frame, toggle);
         using var readers = ElementAccessibility.Attach(host);
         var changes = new List<bool>();
-        using var watch = toggle.Toggled.SubscribeSafe(changes.Add);
+        using var watch = toggle.IsOnChanged.SubscribeSafe(changes.Add);
 
         Click(host, toggle.Bounds);
         host.Focus(toggle);

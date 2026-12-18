@@ -17,8 +17,11 @@ public sealed class DBusRequest
     /// <summary>Initializes a new instance of the <see cref="DBusRequest"/> class.</summary>
     /// <param name="connection">The connection the call came in on.</param>
     /// <param name="message">The call.</param>
-    internal DBusRequest(DBusConnection connection, DBusMessage message)
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    public DBusRequest(DBusConnection connection, DBusMessage message)
     {
+        ArgumentNullException.ThrowIfNull(connection);
+        ArgumentNullException.ThrowIfNull(message);
         _connection = connection;
         Message = message;
     }

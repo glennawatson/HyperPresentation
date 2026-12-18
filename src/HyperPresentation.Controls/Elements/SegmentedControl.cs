@@ -2,16 +2,15 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A choice of one from a few, shown as a row of joined buttons, the chosen one filled.</summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("SegmentedControl {Name}: {Items.Count} items")]
-public sealed partial class SegmentedControl
+public sealed partial class SegmentedControl : IKeyboardElement, IGenerated
 {
     /// <summary>Signals each choice the user makes.</summary>
     private readonly Signal<int> _selectionChanged = new();
@@ -20,7 +19,7 @@ public sealed partial class SegmentedControl
     private int _selectedIndex;
 
     /// <summary>Gets or sets the segments' text.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public IReadOnlyList<string> Items
     {
         get;
@@ -28,7 +27,7 @@ public sealed partial class SegmentedControl
     } = [];
 
     /// <summary>Gets or sets the chosen segment. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(SelectionChanged))]
+    [Range(-1, int.MaxValue)]
     public int SelectedIndex
     {
         get => _selectedIndex;
@@ -36,10 +35,11 @@ public sealed partial class SegmentedControl
     }
 
     /// <summary>Gets the choices the user makes.</summary>
-    public IObservable<int> SelectionChanged => _selectionChanged;
+    public IObservable<int> SelectedIndexChanged => _selectionChanged;
 
-    /// <summary>Gets the segment under the pointer, or -1.</summary>
-    public int HoverSegment { get; internal set; } = -1;
+    /// <summary>Gets or sets the segment under the pointer, or -1.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public int HoverSegment { get; set; } = -1;
 
     /// <summary>Chooses a segment as the user would, signalling the choice.</summary>
     /// <param name="index">The segment.</param>

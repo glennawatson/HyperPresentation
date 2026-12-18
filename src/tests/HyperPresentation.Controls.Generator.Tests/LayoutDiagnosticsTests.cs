@@ -90,7 +90,7 @@ public sealed class LayoutDiagnosticsTests
     [Arguments("""{ "class": "Sample.View", "viewModel": "Sample.Nobody", "root": { "type": "Label" } }""", "HUI008")]
     [Arguments("""{ "class": "Sample.View", "root": { "type": "Label", "text": { "bind": "Title" } } }""", "HUI014")]
     [Arguments("""{ "class": "Sample.View" }""", "HUI018")]
-    [Arguments("""{ "class": "Sample.View", "root": { "type": "Label" }, "theme": "dark" }""", "HUI021")]
+    [Arguments("""{ "class": "Sample.View", "root": { "type": "Label" }, "palette": "dark" }""", "HUI021")]
     public async Task LayoutMistake_IsReported(string layout, string rule)
     {
         var outcome = await GeneratorRun.Run(layout, GeneratorRun.Model);
@@ -165,7 +165,6 @@ public sealed class LayoutDiagnosticsTests
     [Arguments("""{ "class": "Sample.View", "root": { "type": "Column" }, "translate": "Sample.Model.Missing" }""")]
     [Arguments("""{ "class": "Sample.View", "title": { "bind": "Title" }, "viewModel": "Sample.Model", "root": { "type": "Column" } }""")]
     [Arguments("""{ "interactions": [], "class": "Sample.View", "viewModel": "Sample.Model", "root": { "type": "Column" } }""")]
-    [Arguments("""{ "class": "Sample.View", "root": { "type": "Column" }, "class": "Sample.Other" }""")]
     public async Task MemberOutOfOrder_IsReported(string layout)
     {
         var outcome = await GeneratorRun.Run(layout, GeneratorRun.Model);

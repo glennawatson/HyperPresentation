@@ -98,6 +98,17 @@
       "ignoreUnstable": false
     },
     {
+      "description": "A source generator cannot reference a compiler newer than the one in the SDK that builds it (CS9057), so the compiler packages move by hand when the SDK that builds the repo ships a newer compiler.",
+      "matchDatasources": ["nuget"],
+      "matchPackageNames": [
+        "Microsoft.CodeAnalysis.Common",
+        "Microsoft.CodeAnalysis.CSharp",
+        "Microsoft.CodeAnalysis.CSharp.Workspaces",
+        "Microsoft.CodeAnalysis.Workspaces.Common"
+      ],
+      "enabled": false
+    },
+    {
       "matchManagers": ["github-actions"],
       "groupName": "GitHub Actions"
     },

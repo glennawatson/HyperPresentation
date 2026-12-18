@@ -2,21 +2,26 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.Versioning;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Platform.Windows.Win32;
 
 /// <summary>Turns a Win32 window message into a <see cref="WindowEvent"/>.</summary>
+[SupportedOSPlatform("windows")]
 public static class Win32MessageReader
 {
     /// <summary>The WM_CLOSE message.</summary>
+    /// <remarks>Internal: a visible const is copied into callers, and a switch here needs it as a const.</remarks>
     internal const uint Close = 0x0010;
 
     /// <summary>The WM_SIZE message.</summary>
+    /// <remarks>Internal: a visible const is copied into callers, and a switch here needs it as a const.</remarks>
     internal const uint Size = 0x0005;
 
     /// <summary>The WM_PAINT message.</summary>
+    /// <remarks>Internal: a visible const is copied into callers, and a switch here needs it as a const.</remarks>
     internal const uint Paint = 0x000F;
 
     /// <summary>The WM_KEYDOWN message.</summary>

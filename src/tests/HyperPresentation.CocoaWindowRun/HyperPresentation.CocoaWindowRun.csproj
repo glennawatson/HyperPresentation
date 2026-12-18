@@ -1,13 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>$(MacOSTargetFrameworks)</TargetFrameworks>
     <OutputType>Exe</OutputType>
-    <ApplicationId>com.glennawatson.hyperpresentation.cocoawindowrun</ApplicationId>
-    <!-- Each macOS SDK asks for the exact Xcode it was built with, and one build selects one Xcode. -->
-    <ValidateXcodeVersion>false</ValidateXcodeVersion>
-    <!-- The tests start the bundle's executable and read its output, which launching through 'open' loses. -->
-    <RunWithOpen>false</RunWithOpen>
-    <UseHardenedRuntime>false</UseHardenedRuntime>
     <IsTestProject>false</IsTestProject>
     <IsBenchmarkProject>true</IsBenchmarkProject>
     <IsPackable>false</IsPackable>
@@ -19,6 +12,18 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Shared\Cocoa\*.cs" Link="Shared\Cocoa\%(Filename)%(Extension)" />
     <ProjectReference Include="..\..\HyperPresentation.Platform.MacOS\HyperPresentation.Platform.MacOS.csproj" />
   </ItemGroup>
+
+  <!-- The program carries an app icon made by the build's own targets, so the tests read a bundle as an app's would be. -->
+  <PropertyGroup>
+    <HyperPresentationIconTaskDirectory>$(MSBuildThisFileDirectory)..\..\HyperPresentation.Icons.Baking\bin\$(Configuration)\$(TargetFramework)\</HyperPresentationIconTaskDirectory>
+    <HyperPresentationIconOutput>$(MSBuildProjectDirectory)\obj\$(Configuration)\$(TargetFramework)\hyperpresentation-icons\</HyperPresentationIconOutput>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\HyperPresentation.Icons.Baking\HyperPresentation.Icons.Baking.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Import Project="..\..\HyperPresentation.Platform.MacOS\buildTransitive\HyperPresentation.Platform.MacOS.targets" />
+  <Import Project="..\..\HyperPresentation.Icons.Baking\build\HyperPresentation.Icons.Baking.targets" />
 </Project>

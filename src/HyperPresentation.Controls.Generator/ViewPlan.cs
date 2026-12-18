@@ -32,6 +32,9 @@ internal sealed class ViewPlan : IDisposable
     /// <summary>Gets the class's name.</summary>
     internal string ClassName { get; }
 
+    /// <summary>Gets or sets a value indicating whether the layout declares a control, which binds to itself.</summary>
+    internal bool IsControl { get; set; }
+
     /// <summary>Gets or sets the view model type, fully qualified, or empty when the layout binds nothing.</summary>
     internal string ViewModel { get; set; } = string.Empty;
 
@@ -43,6 +46,12 @@ internal sealed class ViewPlan : IDisposable
 
     /// <summary>Gets the elements in build order; the first is the root.</summary>
     internal ArrayBuilder<ElementPlan> Elements { get; } = new();
+
+    /// <summary>Gets the statements that fill the layout's icon set when the tree is built, as C#.</summary>
+    internal ArrayBuilder<string> Icons { get; } = new();
+
+    /// <summary>Gets the statements that set the built tree's top element up, as C# after the top element's variable and a dot.</summary>
+    internal ArrayBuilder<string> Setup { get; } = new();
 
     /// <summary>Gets the statements of the bind method, as C#.</summary>
     internal ArrayBuilder<string> Bindings { get; } = new();
@@ -56,6 +65,8 @@ internal sealed class ViewPlan : IDisposable
         }
 
         Elements.Dispose();
+        Icons.Dispose();
+        Setup.Dispose();
         Bindings.Dispose();
     }
 }

@@ -7,6 +7,7 @@ using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Rendering;
+using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -40,7 +41,7 @@ public sealed class ElementTokensTests
         var tag = new Tag { Text = "Urgent", IsCheckable = true };
         using var driver = new ElementDriver(tag, Width, Height);
         var changes = new List<bool>();
-        using var watch = tag.CheckedChanged.SubscribeSafe(changes.Add);
+        using var watch = tag.IsCheckedChanged.SubscribeSafe(changes.Add);
 
         driver.Click(tag);
         var clicked = tag.IsChecked;
@@ -221,9 +222,9 @@ public sealed class ElementTokensTests
         using var driver = new ElementDriver(column, Width, Height);
         var look = driver.Host.Look;
         driver.Paint();
-        text.Lines = int.MaxValue;
+        text.Lines = AtRunTime.Value(int.MaxValue);
         var most = text.Lines;
-        text.Lines = 0;
+        text.Lines = AtRunTime.Value(0);
 
         await Assert.That(most).IsEqualTo(Skeleton.MostLines);
         await Assert.That(text.Lines).IsEqualTo(1);

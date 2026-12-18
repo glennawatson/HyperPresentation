@@ -21,10 +21,20 @@ public sealed partial class ValueReaderFuzzTests
 
         public enum Mode { Plain, Wide }
 
+        [System.Flags]
+        public enum Keys { None = 0, Shift = 1, Control = 2 }
+
         public sealed class Box<T> { }
+
+        public sealed record Point(int X, int Y);
+
+        public sealed record Shape(string Name, Point? Corner, Point Origin, System.Collections.Generic.IReadOnlyList<string> Tags, int Sides = 4);
 
         public sealed class Holder
         {
+            public uint Hue { get; set; }
+            public Point Spot = null!;
+            public Shape Outline = null!;
             public string S = "";
             public bool B;
             public double D;
@@ -35,6 +45,7 @@ public sealed partial class ValueReaderFuzzTests
             public uint U;
             public Mode E;
             public Mode? NE;
+            public Keys K;
             public int? NI;
             public System.DateOnly Date;
             public System.DateOnly? NDate;
@@ -74,7 +85,7 @@ public sealed partial class ValueReaderFuzzTests
     /// <summary>The fields a value may be written for.</summary>
     private static readonly string[] Fields =
     [
-        "S", "B", "D", "F", "M", "I", "L", "U", "E", "NE", "NI", "Date", "NDate", "Time", "Node", "Strings", "Names", "Rows", "Ints", "Map", "Any", "Boxed",
+        "S", "B", "D", "F", "M", "I", "L", "U", "E", "NE", "K", "NI", "Date", "NDate", "Time", "Node", "Strings", "Names", "Rows", "Ints", "Map", "Any", "Boxed", "Hue", "Spot", "Outline",
     ];
 
     /// <summary>Gets JSON's words.</summary>
@@ -111,7 +122,9 @@ public sealed partial class ValueReaderFuzzTests
             self.Array[0, 3].Select(static items => $"[{string.Join(", ", items)}]"),
             Gen.Select(self, self.Array[0, 2], static (text, children) => $$"""{ "text": {{text}}, "children": [{{string.Join(", ", children)}}] }"""),
             Gen.Select(self, self, static (first, second) => $$"""{ "other": {{first}}, "text": {{second}} }"""),
-            self.Select(static children => $$"""{ "children": {{children}} }""")));
+            self.Select(static children => $$"""{ "children": {{children}} }"""),
+            Gen.Select(self, self, static (across, down) => $$"""{ "x": {{across}}, "Y": {{down}} }"""),
+            Gen.Select(self, self, self, static (name, origin, tags) => $$"""{ "name": {{name}}, "origin": { "x": 1, "y": {{origin}} }, "tags": {{tags}} }""")));
 
     /// <summary>Verifies every value is written as C# that compiles into its field, or refused with a report.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -131,9 +144,16 @@ public sealed partial class ValueReaderFuzzTests
         var trees = Gen.Select(Gen.OneOf("\"a\"", "3"), Gen.Int[0, RgbLength]).Select(static node => new Written(
             Array.IndexOf(Fields, "Node"),
             $$"""{ "text": {{node.Item1}}, "children": [{{string.Join(", ", Enumerable.Repeat("\"b\"", node.Item2))}}] }"""));
-        var colors = Gen.String[Gen.Char["09afAF/:@`gG"], RgbLength, RgbLength].Select(static shades => new Written(Array.IndexOf(Fields, "U"), $"\"#{shades}\""));
+        var colors = Gen.String[Gen.Char["09afAF/:@`gG"], RgbLength, RgbLength].Select(static shades => new Written(Array.IndexOf(Fields, "Hue"), $"\"#{shades}\""));
         var any = Gen.Select(Gen.Int[0, Fields.Length - 1], Values, static (field, json) => new Written(field, json));
-        Gen.Frequency((FuzzCounts.Common, any), (FuzzCounts.Rare, large), (FuzzCounts.Rare, colors), (FuzzCounts.Rare, trees)).Sample(
+
+        // Lists of enum names, known and not, for the flags enum and the plain one.
+        var combined = Gen.Select(
+            Gen.OneOf("K", "E"),
+            Gen.OneOf("none", "shift", "Control", "wide", "other", string.Empty).Array[1, Near + Near],
+            Gen.OneOf(",", ", "),
+            static (field, names, separator) => new Written(Array.IndexOf(Fields, field), $"\"{string.Join(separator, names)}\""));
+        Gen.Frequency((FuzzCounts.Common, any), (FuzzCounts.Rare, large), (FuzzCounts.Rare, colors), (FuzzCounts.Rare, trees), (FuzzCounts.Rare, combined)).Sample(
             written =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
@@ -152,12 +172,13 @@ public sealed partial class ValueReaderFuzzTests
     /// <returns><see langword="true"/> when the value was written as C# that compiles, or refused with a report.</returns>
     private static bool WritesOrReports(CSharpCompilation compilation, KnownSymbols symbols, string field, string json)
     {
-        var type = ((IFieldSymbol)compilation.GetTypeByMetadataName("Sample.Holder")!.GetMembers(field).Single()).Type;
+        var member = compilation.GetTypeByMetadataName("Sample.Holder")!.GetMembers(field).Single();
+        var type = member is IPropertySymbol property ? property.Type : ((IFieldSymbol)member).Type;
         var problems = new List<Diagnostic>();
-        var context = new LayoutContext(new("/project/View.ui.json", json), symbols, [], problems.Add);
+        var context = new LayoutContext(new("/project/View.ui.json", json), symbols, [], problems.Add, CancellationToken.None);
         using var stream = new LayoutStream(json);
         _ = stream.Read();
-        if (ValueReader.Literal(context, stream, type) is not { } code)
+        if (ValueReader.Literal(context, stream, type, LiteralShapes.IsColor(member)) is not { } code)
         {
             return problems.Count > 0;
         }

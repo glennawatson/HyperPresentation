@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Rendering.Direct3D12.Interop;
@@ -19,8 +20,9 @@ namespace HyperPresentation.Rendering.Direct3D12.Interop;
 /// <param name="SwapEffect">How buffers are swapped.</param>
 /// <param name="AlphaMode">The alpha mode.</param>
 /// <param name="Flags">The swap chain flags.</param>
+[DebuggerDisplay("{ToString(),nq}")]
 [StructLayout(LayoutKind.Sequential)]
-internal readonly record struct SwapChainDescription1(
+public readonly record struct SwapChainDescription1(
     uint Width,
     uint Height,
     uint Format,

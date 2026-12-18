@@ -23,10 +23,10 @@ public sealed class ListViewTests
     {
         var list = new ListView { Items = ["a", "b", "c"], IsMultiSelect = true };
         var told = new List<int>();
-        using var watch = list.CheckedChanged.SubscribeSafe(told.AddRange);
+        using var watch = list.CheckedIndicesChanged.SubscribeSafe(told.AddRange);
 
         list.CheckedIndices = [Three, 1, -1, 0];
-        var kept = list.CheckedIndices.ToArray();
+        int[] kept = [.. list.CheckedIndices];
         list.Toggle(1);
         list.Toggle(Pair);
         list.Toggle(Three);
@@ -47,7 +47,7 @@ public sealed class ListViewTests
         var list = new ListView { Items = ["a", "b"] };
         var chosen = new List<int>();
         var opened = new List<int>();
-        using var watch = list.SelectionChanged.SubscribeSafe(chosen.Add);
+        using var watch = list.SelectedIndexChanged.SubscribeSafe(chosen.Add);
         using var watchOpened = list.Activated.SubscribeSafe(opened.Add);
 
         list.Activate();

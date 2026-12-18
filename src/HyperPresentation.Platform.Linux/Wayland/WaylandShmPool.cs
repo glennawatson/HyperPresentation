@@ -2,7 +2,6 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.IO.MemoryMappedFiles;
 using System.Runtime.CompilerServices;
 using Microsoft.Win32.SafeHandles;
 
@@ -10,7 +9,7 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 
 /// <summary>A shared memory pool holding two frame buffers, so the compositor can read one while the next frame is drawn into the other.</summary>
 [System.Diagnostics.DebuggerDisplay("WaylandShmPool: pool {_poolId}, {_bufferBytes} bytes a buffer")]
-public sealed unsafe class WaylandShmPool : IDisposable
+public sealed class WaylandShmPool : IDisposable
 {
     /// <summary>The number of buffers in the pool.</summary>
     public static readonly int BufferCount = 2;
@@ -48,14 +47,8 @@ public sealed unsafe class WaylandShmPool : IDisposable
     /// <summary>The memory file.</summary>
     private readonly SafeFileHandle _file;
 
-    /// <summary>The mapping.</summary>
-    private readonly MemoryMappedFile _map;
-
-    /// <summary>The mapped view.</summary>
-    private readonly MemoryMappedViewAccessor _view;
-
-    /// <summary>The start of the mapped memory.</summary>
-    private readonly byte* _base;
+    /// <summary>The mapped memory.</summary>
+    private readonly MappedSharedMemory _memory;
 
     /// <summary>The bytes of one buffer.</summary>
     private readonly int _bufferBytes;
@@ -74,15 +67,11 @@ public sealed unsafe class WaylandShmPool : IDisposable
         Stride = width * BytesPerPixel;
         _bufferBytes = Stride * height;
         var total = _bufferBytes * BufferCount;
-        var descriptor = NativeResult.Descriptor(NativeMethods.MemfdCreate("hyperpresentation-frame", 0), "The system could not create a shared memory file.");
+        var descriptor = CreateMemoryFile();
 
         _file = new(descriptor, ownsHandle: true);
         RandomAccess.SetLength(_file, total);
-        _map = MemoryMappedFile.CreateFromFile(_file, null, total, MemoryMappedFileAccess.ReadWrite, HandleInheritability.None, leaveOpen: true);
-        _view = _map.CreateViewAccessor(0, total, MemoryMappedFileAccess.ReadWrite);
-        byte* pointer = null;
-        _view.SafeMemoryMappedViewHandle.AcquirePointer(ref pointer);
-        _base = pointer;
+        _memory = new(_file, total);
 
         _poolId = connection.NewId();
         connection.Writer.Begin(shmId, CreatePoolOpcode);
@@ -128,9 +117,7 @@ public sealed unsafe class WaylandShmPool : IDisposable
         _connection.Writer.Begin(_poolId, PoolDestroyOpcode);
         _connection.Writer.End();
         _connection.Flush();
-        _view.SafeMemoryMappedViewHandle.ReleasePointer();
-        _view.Dispose();
-        _map.Dispose();
+        _memory.Dispose();
         _file.Dispose();
     }
 
@@ -152,7 +139,8 @@ public sealed unsafe class WaylandShmPool : IDisposable
     /// <summary>Gets the pixels of a buffer.</summary>
     /// <param name="index">The buffer number.</param>
     /// <returns>The pixels.</returns>
-    public Span<byte> Pixels(int index) => new(_base + (index * _bufferBytes), _bufferBytes);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Span<byte> Pixels(int index) => _memory.Slice(index * _bufferBytes, _bufferBytes);
 
     /// <summary>Gets the wl_buffer object id of a buffer.</summary>
     /// <param name="index">The buffer number.</param>
@@ -173,5 +161,15 @@ public sealed unsafe class WaylandShmPool : IDisposable
 
         _busy[index] = false;
         return true;
+    }
+
+    /// <summary>Makes the memory file behind a pool. It is closed in programs this one starts, which have no use for its frames.</summary>
+    /// <returns>The descriptor, which the caller closes.</returns>
+    /// <exception cref="IOException">The system could not create the shared memory file.</exception>
+    /// <remarks>Internal: only a pool makes these files.</remarks>
+    internal static int CreateMemoryFile()
+    {
+        const uint closeOnExec = 1;
+        return NativeResult.Descriptor(NativeMethods.MemfdCreate("hyperpresentation-frame", closeOnExec), "The system could not create a shared memory file.");
     }
 }

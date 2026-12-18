@@ -2,14 +2,13 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using HyperPresentation.Rendering.Vulkan.Interop;
 
 namespace HyperPresentation.Rendering.Vulkan;
 
 /// <summary>Turns the operations of a frame into GPU work: uploads the tiles that changed, then draws everything, with a pass of its own for a layer that fades.</summary>
-public static unsafe class VulkanFrameRecorder
+public static class VulkanFrameRecorder
 {
     /// <summary>The bytes per pixel.</summary>
     private const int BytesPerPixel = 4;
@@ -87,28 +86,70 @@ public static unsafe class VulkanFrameRecorder
             return true;
         }
 
-        frame.EnsureStaging(total);
-        var offset = 0;
-        foreach (var tile in uploads)
+        var staging = StageUploads(frame, uploads, total);
+
+        // A lost device draws nothing, and the owner learns of it through the context.
+        if (!frame.Commands.Begin())
         {
-            ArgumentNullException.ThrowIfNull(frame.Staging);
-            tile.Pixels.CopyTo(frame.Staging.Memory[offset..]);
-            offset += tile.Width * tile.Height * BytesPerPixel;
+            return false;
         }
 
-        frame.Commands.Begin();
         if (!kept)
         {
-            RecordUploads(frame, uploads);
-            VulkanCommands.BeginFrame(frame.Commands.Buffer, frame.Pipelines.RenderPass, frame.Target.Framebuffer, frame.Target.Width, frame.Target.Height);
-            RecordDraws(frame, ops);
-            NativeMethods.CmdEndRenderPass(frame.Commands.Buffer);
+            RecordScene(frame, ops, uploads, staging);
         }
 
+        return Show(frame, window) && kept;
+    }
+
+    /// <summary>Copies the pixels of the tiles to upload into the staging buffer.</summary>
+    /// <param name="frame">The objects the frame uses.</param>
+    /// <param name="uploads">The tiles to upload.</param>
+    /// <param name="total">The bytes the uploads need.</param>
+    /// <returns>The staging buffer, or <see langword="null"/> when nothing is uploaded.</returns>
+    private static VulkanBuffer? StageUploads(VulkanFrameResources frame, List<VulkanTileSurface> uploads, int total)
+    {
+        if (uploads.Count == 0)
+        {
+            return null;
+        }
+
+        var staging = frame.EnsureStaging(total);
+        CopyPixels(uploads, staging);
+        return staging;
+    }
+
+    /// <summary>Records the uploads and the draws of the frame in one render pass.</summary>
+    /// <param name="frame">The objects the frame uses.</param>
+    /// <param name="ops">The operations in drawing order.</param>
+    /// <param name="uploads">The tiles to upload.</param>
+    /// <param name="staging">The staging buffer the pixels were copied into, or <see langword="null"/> when nothing is uploaded.</param>
+    private static void RecordScene(VulkanFrameResources frame, List<VulkanDrawOp> ops, List<VulkanTileSurface> uploads, VulkanBuffer? staging)
+    {
+        if (staging is not null)
+        {
+            RecordUploads(frame, uploads, staging);
+        }
+
+        VulkanCommands.BeginFrame(frame.Commands.Buffer, frame.Pipelines.RenderPass, frame.Target.Framebuffer, frame.Target.Width, frame.Target.Height);
+        RecordDraws(frame, ops);
+        VulkanCommands.EndRenderPass(frame.Commands.Buffer);
+    }
+
+    /// <summary>Copies the frame into the window's next image, runs the commands and shows the image.</summary>
+    /// <param name="frame">The objects the frame uses.</param>
+    /// <param name="window">The window the finished frame is shown in, or <see langword="null"/> when the frame is only read back.</param>
+    /// <returns><see langword="true"/> when the GPU ran the commands; <see langword="false"/> when the device is lost.</returns>
+    private static bool Show(VulkanFrameResources frame, IVulkanFrameOutput? window)
+    {
         window?.RecordCopy(frame.Commands.Buffer, frame.Target);
-        frame.Commands.SubmitAndWait();
+        if (!frame.Commands.SubmitAndWait(window?.Sync ?? default))
+        {
+            return false;
+        }
+
         window?.Present();
-        return kept;
+        return true;
     }
 
     /// <summary>Makes sure every tile in the frame has a GPU image and finds the ones whose pixels must be uploaded.</summary>
@@ -138,7 +179,13 @@ public static unsafe class VulkanFrameRecorder
     /// <returns>The bytes the tile adds to the staging buffer, or zero when it needs no upload.</returns>
     private static int StageIfChanged(VulkanFrameResources frame, VulkanTileSurface tile, List<VulkanTileSurface> uploads)
     {
-        var created = tile.Image is null;
+        // A tile disposed since it was drawn has no pixels to upload, and its draw is skipped.
+        if (tile.IsDisposed)
+        {
+            return 0;
+        }
+
+        var created = !tile.IsUploadedBy(frame.Retired);
         if (created)
         {
             CreateTileResources(frame, tile);
@@ -158,33 +205,62 @@ public static unsafe class VulkanFrameRecorder
     /// <summary>Creates the GPU image of a tile and the two descriptor sets that sample it.</summary>
     /// <param name="frame">The objects the frame uses.</param>
     /// <param name="tile">The tile.</param>
+    /// <remarks>A tile disposed meanwhile does not keep them; they go to the retired queue, and the upload and draw skip the tile.</remarks>
     private static void CreateTileResources(VulkanFrameResources frame, VulkanTileSurface tile)
     {
         var image = new VulkanImage(frame.Context, tile.Width, tile.Height, VkEnums.ImageUsageSampled | VkEnums.ImageUsageTransferDestination);
-        tile.Image = image;
-        tile.NearestSet = VulkanDescriptors.Allocate(frame.Context, frame.Pipelines);
-        tile.LinearSet = VulkanDescriptors.Allocate(frame.Context, frame.Pipelines);
-        VulkanDescriptors.Write(frame.Context, tile.NearestSet, frame.Pipelines.NearestSampler, image.View);
-        VulkanDescriptors.Write(frame.Context, tile.LinearSet, frame.Pipelines.LinearSampler, image.View);
+        var nearest = VulkanDescriptors.Allocate(frame.Context, frame.Pipelines);
+        var linear = VulkanDescriptors.Allocate(frame.Context, frame.Pipelines);
+        VulkanDescriptors.Write(frame.Context, nearest, frame.Pipelines.NearestSampler, image.View);
+        VulkanDescriptors.Write(frame.Context, linear, frame.Pipelines.LinearSampler, image.View);
         tile.IsFirstUpload = true;
+        _ = tile.TryAttach(image, nearest, linear, frame.Retired);
+    }
+
+    /// <summary>Copies the pixels of the tiles to upload into the staging buffer, one after another.</summary>
+    /// <param name="uploads">The tiles to upload.</param>
+    /// <param name="staging">The staging buffer, big enough for all of them.</param>
+    private static void CopyPixels(List<VulkanTileSurface> uploads, VulkanBuffer staging)
+    {
+        var offset = 0;
+        foreach (var tile in uploads)
+        {
+            // A tile disposed since it was staged keeps its place and its bytes stay as they were: nothing draws or copies it.
+            if (tile.TryLease(out var pixels))
+            {
+                try
+                {
+                    pixels.CopyTo(staging.Memory[offset..]);
+                }
+                finally
+                {
+                    tile.EndLease();
+                }
+            }
+
+            offset += tile.Width * tile.Height * BytesPerPixel;
+        }
     }
 
     /// <summary>Records the copy of each changed tile from the staging buffer into its image.</summary>
     /// <param name="frame">The objects the frame uses.</param>
     /// <param name="uploads">The tiles to upload.</param>
-    private static void RecordUploads(VulkanFrameResources frame, List<VulkanTileSurface> uploads)
+    /// <param name="staging">The staging buffer the pixels were copied into.</param>
+    private static void RecordUploads(VulkanFrameResources frame, List<VulkanTileSurface> uploads, VulkanBuffer staging)
     {
         ulong offset = 0;
         foreach (var tile in uploads)
         {
-            var image = tile.Image;
-            ArgumentNullException.ThrowIfNull(image);
-            ArgumentNullException.ThrowIfNull(frame.Staging);
-            var before = tile.IsFirstUpload ? BeforeFirstUpload : BeforeReupload;
-            VulkanCommands.Barrier(frame.Commands.Buffer, image.Handle, before);
-            VulkanCommands.CopyBufferToImage(frame.Commands.Buffer, frame.Staging.Handle, offset, image.Handle, tile.Width, tile.Height);
-            VulkanCommands.Barrier(frame.Commands.Buffer, image.Handle, UploadDone);
-            tile.IsFirstUpload = false;
+            // A tile disposed since it was staged has given up its image, which is freed once this frame has finished.
+            if (tile.Image is { } image)
+            {
+                var before = tile.IsFirstUpload ? BeforeFirstUpload : BeforeReupload;
+                VulkanCommands.Barrier(frame.Commands.Buffer, image.Handle, before);
+                VulkanCommands.CopyBufferToImage(frame.Commands.Buffer, staging.Handle, offset, image.Handle, tile.Width, tile.Height);
+                VulkanCommands.Barrier(frame.Commands.Buffer, image.Handle, UploadDone);
+                tile.IsFirstUpload = false;
+            }
+
             offset += (ulong)(tile.Width * tile.Height * BytesPerPixel);
         }
     }
@@ -252,11 +328,17 @@ public static unsafe class VulkanFrameRecorder
     /// <returns>The pipeline bound after the draw.</returns>
     private static ulong DrawOp(VulkanFrameResources frame, in VulkanDrawOp op, ulong bound)
     {
+        // A tile with no image was disposed since it was drawn, so nothing is left to draw.
+        if (op.Tile is { Image: null })
+        {
+            return bound;
+        }
+
         var pipeline = op.Kind == VulkanDrawKind.Tile ? frame.Pipelines.TilePipeline : frame.Pipelines.SolidPipeline;
         var now = BindPipeline(frame, pipeline, bound);
         if (op.Tile is { } tile)
         {
-            BindSet(frame, op.Smooth ? tile.LinearSet : tile.NearestSet);
+            VulkanCommands.BindSet(frame.Commands.Buffer, frame.Pipelines.PipelineLayout, op.Smooth ? tile.LinearSet : tile.NearestSet);
         }
 
         var push = new QuadPush(op.X, op.Y, op.Width, op.Height, frame.Target.Width, frame.Target.Height, op.Color);
@@ -271,7 +353,7 @@ public static unsafe class VulkanFrameRecorder
     {
         var buffer = frame.Commands.Buffer;
         var layer = frame.EnsureLayer().Target;
-        NativeMethods.CmdEndRenderPass(buffer);
+        VulkanCommands.EndRenderPass(buffer);
         VulkanCommands.Barrier(buffer, layer.Image.Handle, BeforeLayer);
         VulkanCommands.BeginFrame(buffer, frame.Pipelines.RenderPass, layer.Framebuffer, layer.Width, layer.Height);
         VulkanCommands.ClearFrame(buffer, layer.Width, layer.Height, default);
@@ -288,12 +370,12 @@ public static unsafe class VulkanFrameRecorder
         var buffer = frame.Commands.Buffer;
         var layer = frame.EnsureLayer();
         var target = frame.Target;
-        NativeMethods.CmdEndRenderPass(buffer);
+        VulkanCommands.EndRenderPass(buffer);
         VulkanCommands.Barrier(buffer, layer.Target.Image.Handle, LayerDone);
         VulkanCommands.Barrier(buffer, target.Image.Handle, FrameResumed);
         VulkanCommands.BeginFrame(buffer, frame.Pipelines.RenderPass, target.Framebuffer, target.Width, target.Height);
         var now = BindPipeline(frame, frame.Pipelines.TilePipeline, bound);
-        BindSet(frame, layer.Set);
+        VulkanCommands.BindSet(buffer, frame.Pipelines.PipelineLayout, layer.Set);
         VulkanCommands.DrawQuad(buffer, frame.Pipelines.PipelineLayout, new(0, 0, target.Width, target.Height, target.Width, target.Height, tint));
         return now;
     }
@@ -307,16 +389,9 @@ public static unsafe class VulkanFrameRecorder
     {
         if (pipeline != bound)
         {
-            NativeMethods.CmdBindPipeline(frame.Commands.Buffer, VkEnums.BindPointGraphics, pipeline);
+            VulkanCommands.BindPipeline(frame.Commands.Buffer, pipeline);
         }
 
         return pipeline;
     }
-
-    /// <summary>Binds the descriptor set of the image the next draw samples.</summary>
-    /// <param name="frame">The objects the frame uses.</param>
-    /// <param name="set">The set.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void BindSet(VulkanFrameResources frame, ulong set) =>
-        NativeMethods.CmdBindDescriptorSets(frame.Commands.Buffer, VkEnums.BindPointGraphics, frame.Pipelines.PipelineLayout, 0, 1, &set, 0, null);
 }

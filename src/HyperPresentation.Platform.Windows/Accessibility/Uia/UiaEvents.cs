@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Diagnostics;
 using ReactiveUI.Primitives;
@@ -16,6 +17,7 @@ namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 /// children of an element come in bursts when a page is rebuilt, so they are gathered and sent once for each parent.
 /// </summary>
 [DebuggerDisplay("UiaEvents")]
+[SupportedOSPlatform("windows")]
 public sealed class UiaEvents : IDisposable
 {
     /// <summary>The UI Automation notification kind for something that fits no other kind.</summary>
@@ -106,6 +108,11 @@ public sealed class UiaEvents : IDisposable
         }
     }
 
+    /// <summary>Sends the structure changes gathered by the events a timer carries.</summary>
+    /// <param name="state">The timer's state.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Flush(object? state) => (state as UiaEvents)?.SendStructureChanges();
+
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => Stop(_subscription, _flush);
@@ -135,11 +142,6 @@ public sealed class UiaEvents : IDisposable
             LogMessages.CarriedOn(_elements.Logger, ex, $"UI Automation event for {change.Kind} {change.NodeId} was not delivered.");
         }
     }
-
-    /// <summary>Sends the structure changes gathered by the events a timer carries.</summary>
-    /// <param name="state">The timer's state.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Flush(object? state) => (state as UiaEvents)?.SendStructureChanges();
 
     /// <summary>Sends the events for one change, when a client is listening.</summary>
     /// <param name="change">The change.</param>
@@ -188,6 +190,12 @@ public sealed class UiaEvents : IDisposable
                 break;
             }
 
+            case AccessibleChangeKind.Value:
+            {
+                RaiseValue(change);
+                break;
+            }
+
             case AccessibleChangeKind.Caret:
             {
                 RaiseEvent(change.NodeId, UiaEventId.TextTextSelectionChanged);
@@ -219,6 +227,29 @@ public sealed class UiaEvents : IDisposable
         {
             oldValue.Free();
             newValue.Free();
+        }
+    }
+
+    /// <summary>Raises the property changed event for what an element is set to, as a number or as words.</summary>
+    /// <param name="change">The change.</param>
+    private void RaiseValue(AccessibleChange change)
+    {
+        if (change.Previous is not { } previous || change.Current is not { Value: { } value } current)
+        {
+            return;
+        }
+
+        var property = value.IsRange ? UiaPropertyId.RangeValueValue : UiaPropertyId.ValueValue;
+        var before = UiaProperties.Read((int)property, previous);
+        var after = UiaProperties.Read((int)property, current);
+        try
+        {
+            RaisePropertyChanged(change.NodeId, property, before, after);
+        }
+        finally
+        {
+            before.Free();
+            after.Free();
         }
     }
 

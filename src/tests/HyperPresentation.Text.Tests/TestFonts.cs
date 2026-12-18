@@ -23,7 +23,7 @@ internal static class TestFonts
     /// <returns>The table text.</returns>
     internal static string CharacterMap(params int[] codePoints)
     {
-        var sorted = codePoints.Distinct().Order().ToArray();
+        int[] sorted = [.. codePoints.Distinct().Order()];
         var groups = string.Join(' ', sorted.Select(static code => $"i:{code} i:{code} i:1"));
         return $"0 1 3 10 [ 12 0 i:0 i:0 i:{sorted.Length} {groups} ]";
     }

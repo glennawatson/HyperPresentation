@@ -7,6 +7,9 @@ namespace HyperPresentation.Rendering.Vulkan;
 /// <summary>Where the backend's finished frames go to be seen: a swapchain of an X11 window, or images shared with a Wayland compositor.</summary>
 public interface IVulkanFrameOutput : IDisposable
 {
+    /// <summary>Gets the semaphores the frame's submission must wait on and signal, valid after <see cref="RecordCopy"/> recorded a copy.</summary>
+    VulkanSubmitSync Sync { get; }
+
     /// <summary>Makes the output's images again for a new frame size.</summary>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
@@ -15,7 +18,7 @@ public interface IVulkanFrameOutput : IDisposable
     /// <summary>Records the copy of the finished frame into the output's next image.</summary>
     /// <param name="commandBuffer">The command buffer, after the render pass has ended.</param>
     /// <param name="frame">The backend's frame image, in the colour attachment layout.</param>
-    void RecordCopy(ulong commandBuffer, VulkanFrameTarget frame);
+    void RecordCopy(VulkanCommandBuffer commandBuffer, VulkanFrameTarget frame);
 
     /// <summary>Shows the image the frame was copied into. The copy must have finished on the GPU.</summary>
     void Present();

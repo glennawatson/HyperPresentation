@@ -2,40 +2,51 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using AppKit;
+using System.Runtime.Versioning;
+using HyperPresentation.Rendering.Metal.ObjectiveC;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Platform.MacOS.Cocoa;
 
 /// <summary>Shows a message as an NSAlert: the heading in bold, the message under it, and the default button at the right.</summary>
+[SupportedOSPlatform("macos26.0")]
 public static class CocoaAlert
 {
-    /// <summary>The response of the first button added, the rightmost; the next is one more.</summary>
-    private const nint FirstButton = (nint)NSAlertButtonReturn.First;
+    /// <summary>The <c>NSAlertFirstButtonReturn</c> response of the first button added, the rightmost; the next is one more.</summary>
+    private const nint FirstButton = 1000;
 
     /// <summary>Shows an alert and waits for the user's choice.</summary>
     /// <param name="request">The message.</param>
     /// <returns>The button chosen.</returns>
+    /// <exception cref="InvalidOperationException">AppKit made no alert.</exception>
     public static MessageResult Show(MessageRequest request)
     {
-        using var alert = new NSAlert { MessageText = request.Title, InformativeText = request.Message, AlertStyle = StyleOf(request.Kind) };
+        ArgumentNullException.ThrowIfNull(request);
+        CocoaFrameworks.Load();
+        using var pool = AutoreleasePoolScope.Push();
+        var holds = new ObjectiveCRuntimeHolds();
+        var made = ObjectiveCMessages.Send(ObjectiveCMessages.Send(CocoaFrameworks.Class("NSAlert"u8).AsObject, CocoaSelectors.Alloc), CocoaSelectors.Init);
+        using var alert = ObjectiveCReference.Adopt(holds, made.ToPointer()) ?? throw new InvalidOperationException("AppKit made no alert.");
+        FoundationStrings.SendVoid(holds, alert.Object, CocoaSelectors.SetMessageText, request.Title);
+        FoundationStrings.SendVoid(holds, alert.Object, CocoaSelectors.SetInformativeText, request.Message);
+        ObjectiveCMessages.SendVoid(alert.Object, CocoaSelectors.SetAlertStyle, (nuint)StyleOf(request.Kind));
         var answers = AnswersOf(request.Buttons);
         foreach (var answer in answers)
         {
-            _ = alert.AddButton(TitleOf(answer));
+            _ = FoundationStrings.Send(holds, alert.Object, CocoaSelectors.AddButtonWithTitle, TitleOf(answer));
         }
 
-        return AnswerOf(alert.RunModal(), answers, request.Dismissed);
+        return AnswerOf(ObjectiveCMessages.SendInteger(alert.Object, CocoaSelectors.RunModal), answers, request.Dismissed);
     }
 
     /// <summary>Gets the alert style of a kind of message.</summary>
     /// <param name="kind">The kind.</param>
     /// <returns>The style.</returns>
-    public static NSAlertStyle StyleOf(MessageKind kind) => kind switch
+    public static CocoaAlertStyle StyleOf(MessageKind kind) => kind switch
     {
-        MessageKind.Warning => NSAlertStyle.Warning,
-        MessageKind.Error => NSAlertStyle.Critical,
-        _ => NSAlertStyle.Informational,
+        MessageKind.Warning => CocoaAlertStyle.Warning,
+        MessageKind.Error => CocoaAlertStyle.Critical,
+        _ => CocoaAlertStyle.Informational,
     };
 
     /// <summary>Finds which answer a modal response stands for.</summary>

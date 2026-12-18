@@ -91,6 +91,21 @@ public static class TabStrip
         return -1;
     }
 
+    /// <summary>Lights and reports the tab header at a point, or none when the point is not on a tab header.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="x">The point's x.</param>
+    /// <param name="y">The point's y.</param>
+    /// <returns><see langword="true"/> when the lit tab or the report changed.</returns>
+    public static bool Hover(ControlLook look, TabView view, double x, double y)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        var index = Bounds(look, view).Contains(x, y) ? TabAt(look, view, x) : -1;
+        view.HoverX = x;
+        var hover = index >= 0 && view.Children[index] is TabPage page ? new(page, index, VisibleTabBounds(look, view, index)) : TabHover.None;
+        return view.ShowHover(index, hover);
+    }
+
     /// <summary>Draws a view's strip and tabs.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>
@@ -222,7 +237,7 @@ public static class TabStrip
         }
 
         view.StripOffset = next;
-        view.HoverTab = TabAt(look, view, point.X);
+        _ = Hover(look, view, point.X, point.Y);
         view.Invalidate(false);
         return true;
     }

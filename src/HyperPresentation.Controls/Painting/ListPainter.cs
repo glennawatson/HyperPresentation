@@ -14,6 +14,9 @@ namespace HyperPresentation.Controls.Painting;
 /// </summary>
 public static class ListPainter
 {
+    /// <summary>The button widths a list is across, so it fits a few words before its owner gives it a size.</summary>
+    public static readonly int ButtonWidthsAcross = 3;
+
     /// <summary>Measures a list that shows a number of rows.</summary>
     /// <param name="look">The look.</param>
     /// <param name="rows">The rows it shows.</param>
@@ -22,7 +25,7 @@ public static class ListPainter
     {
         ArgumentNullException.ThrowIfNull(look);
         var metrics = look.Metrics;
-        return new(metrics.ButtonMinWidth * (1 + 1 + 1), (Math.Max(1, rows) * metrics.RowHeight) + metrics.Line + metrics.Line);
+        return new(metrics.ButtonMinWidth * ButtonWidthsAcross, (Math.Max(1, rows) * metrics.RowHeight) + metrics.Line + metrics.Line);
     }
 
     /// <summary>Gets the area the rows are drawn in, inside the list's outline.</summary>
@@ -127,13 +130,9 @@ public static class ListPainter
     private static void ScrollBar(IFramePass pass, ControlLook look, in LayoutRect area, in ListContent content)
     {
         var total = content.Items.Count * (double)look.Metrics.RowHeight;
-        if (total <= area.Height || total <= 0)
-        {
-            return;
-        }
-
         var width = look.Metrics.ScrollBarWidth;
         var bar = new LayoutRect(area.Right - width, area.Y, width, area.Height);
-        ScrollPainter.Draw(pass, look, bar, content.Scroll / total, area.Height / total, ControlState.None);
+        var span = new ScrollSpan(total > 0 ? content.Scroll / total : 0, total > 0 ? area.Height / total : 1, true);
+        ScrollPainter.Draw(pass, look, bar, span, ControlState.None, content.Bars);
     }
 }

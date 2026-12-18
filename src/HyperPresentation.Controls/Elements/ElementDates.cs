@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Rendering;
@@ -23,8 +24,20 @@ public static class ElementDates
     /// <returns>The size.</returns>
     public static ControlSize Measure(ControlLook look, DatePicker picker)
     {
-        var sample = Labels.Width(look, WideDate.ToString("d", picker.Picker.Culture), look.Body);
+        var wide = WideDate.ToString("d", picker.Picker.Culture);
+        var sample = Labels.Width(look, picker.IsRange ? $"{wide}{DatePicker.RangeSeparator}{wide}" : wide, look.Body);
         return ComboBoxPainter.Measure(look, Math.Max(sample, Labels.Width(look, picker.Placeholder, look.Body)));
+    }
+
+    /// <summary>Gets what a screen reader follows on a calendar: the day the keyboard is on, then the chosen run when it has one.</summary>
+    /// <param name="calendar">The calendar.</param>
+    /// <returns>The text.</returns>
+    public static string ValueOf(CalendarView calendar)
+    {
+        var current = calendar.Current.ToString("D", calendar.Culture);
+        return calendar.Range is { } span
+            ? $"{current}, {span.Start.ToString("d", calendar.Culture)}{DatePicker.RangeSeparator}{span.End.ToString("d", calendar.Culture)}"
+            : current;
     }
 
     /// <summary>Draws a date picker as a closed list showing its date.</summary>
@@ -57,10 +70,11 @@ public static class ElementDates
         var start = calendar.GridStart;
         var today = DateOnly.FromDateTime(host.Time.GetLocalNow().DateTime);
         var keyboard = host.Focused == calendar && host.FocusVisible;
+        var range = calendar.Range;
         for (var i = 0; i < Cells; i++)
         {
             var day = start.AddDays(i);
-            CalendarPainter.DrawDay(pass, look, CalendarPainter.CellBounds(look, bounds, i), day.Day, Marks(calendar, day, i, today, keyboard));
+            CalendarPainter.DrawDay(pass, look, CalendarPainter.CellBounds(look, bounds, i), day.Day, Marks(calendar, day, i, today, keyboard, range));
         }
     }
 
@@ -87,12 +101,24 @@ public static class ElementDates
         }
     }
 
-    /// <summary>Lets a calendar use a key: the arrows move a day or a week, the page keys a month, Home and End to the month's ends, Enter and Space choose.</summary>
+    /// <summary>Lets a calendar use a key with no modifier held.</summary>
     /// <param name="host">The host.</param>
     /// <param name="calendar">The calendar.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    public static bool Key(ElementHost host, CalendarView calendar, Key key)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool Key(ElementHost host, CalendarView calendar, Key key) =>Key(host, calendar, key, KeyModifiers.None);
+
+    /// <summary>
+    /// Lets a calendar use a key: the arrows move a day or a week, the page keys a month, Home and End to the month's ends, Enter and Space choose.
+    /// With Shift held, a range calendar previews the run from its start to the day moved to with any of the movement keys; Enter then ends it.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="calendar">The calendar.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    public static bool Key(ElementHost host, CalendarView calendar, Key key, KeyModifiers held)
     {
         if (key is Core.Input.Key.Enter or Core.Input.Key.Space)
         {
@@ -119,7 +145,15 @@ public static class ElementDates
             return false;
         }
 
-        calendar.MoveTo(date);
+        if ((held & KeyModifiers.Shift) != 0)
+        {
+            calendar.Extend(date);
+        }
+        else
+        {
+            calendar.MoveTo(date);
+        }
+
         return true;
     }
 
@@ -151,6 +185,7 @@ public static class ElementDates
         }
 
         var calendar = picker.Picker;
+        calendar.Restore(picker.Date, picker.IsRange ? picker.EndDate : null);
         calendar.MoveTo(picker.Date ?? DateOnly.FromDateTime(host.Time.GetLocalNow().DateTime));
         host.OpenPopup(calendar);
     }
@@ -174,19 +209,37 @@ public static class ElementDates
         return true;
     }
 
-    /// <summary>Chooses a day: a picker's calendar gives it to the picker and closes.</summary>
+    /// <summary>
+    /// Chooses a day: a picker's calendar gives it to the picker and closes, except while a run waits for its end.
+    /// A blocked day does nothing.
+    /// </summary>
     /// <param name="host">The host.</param>
     /// <param name="calendar">The calendar.</param>
     /// <param name="date">The day.</param>
-    private static void Choose(ElementHost host, CalendarView calendar, DateOnly date)
+    public static void Choose(ElementHost host, CalendarView calendar, DateOnly date)
     {
-        calendar.Choose(date);
-        if (calendar.Parent is not DatePicker picker)
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(calendar);
+        if (calendar.IsBlocked(date))
         {
             return;
         }
 
-        picker.Choose(date);
+        calendar.Choose(date);
+        if (calendar.Parent is not DatePicker picker || calendar.IsPending)
+        {
+            return;
+        }
+
+        if (calendar.Range is { } span)
+        {
+            picker.ChooseRange(span);
+        }
+        else
+        {
+            picker.Choose(date);
+        }
+
         host.ClosePopup();
     }
 
@@ -196,13 +249,42 @@ public static class ElementDates
     /// <param name="cell">The day's cell.</param>
     /// <param name="today">Today.</param>
     /// <param name="keyboard">Whether the calendar shows where the keyboard is.</param>
+    /// <param name="range">The run of days chosen, or <see langword="null"/>.</param>
     /// <returns>The marks.</returns>
-    private static DayMarks Marks(CalendarView calendar, DateOnly day, int cell, DateOnly today, bool keyboard)
+    private static DayMarks Marks(CalendarView calendar, DateOnly day, int cell, DateOnly today, bool keyboard, DateSpan? range)
     {
-        var marks = day == calendar.SelectedDate ? DayMarks.Chosen : DayMarks.None;
+        var listed = ListMarks(calendar, day);
+        var marks = listed | RangeMarks(day, range);
+        marks |= day == calendar.SelectedDate || (range is { } chosen && day == chosen.End) ? DayMarks.Chosen : DayMarks.None;
         marks |= day == today ? DayMarks.Today : DayMarks.None;
         marks |= day.Month != calendar.Month.Month ? DayMarks.Outside : DayMarks.None;
-        marks |= cell == calendar.HoverCell ? DayMarks.Hovered : DayMarks.None;
+        marks |= cell == calendar.HoverCell && (listed & DayMarks.Blocked) == 0 ? DayMarks.Hovered : DayMarks.None;
         return marks | (keyboard && day == calendar.Current ? DayMarks.Keyboard : DayMarks.None);
+    }
+
+    /// <summary>Gets the marks an app gives a day by listing it: marked and blocked.</summary>
+    /// <param name="calendar">The calendar.</param>
+    /// <param name="day">The day.</param>
+    /// <returns>The marks.</returns>
+    private static DayMarks ListMarks(CalendarView calendar, DateOnly day) =>
+        (calendar.IsMarked(day) ? DayMarks.Marked : DayMarks.None) | (calendar.IsBlocked(day) ? DayMarks.Blocked : DayMarks.None);
+
+    /// <summary>Gets the band marks of a day: a run of one day has none; its first and last days are banded on the inside only.</summary>
+    /// <param name="day">The day.</param>
+    /// <param name="range">The run of days chosen, or <see langword="null"/>.</param>
+    /// <returns>The marks.</returns>
+    private static DayMarks RangeMarks(DateOnly day, DateSpan? range)
+    {
+        if (range is not { } span || span.Start == span.End || !span.Contains(day))
+        {
+            return DayMarks.None;
+        }
+
+        if (day == span.Start)
+        {
+            return DayMarks.RangeStart;
+        }
+
+        return day == span.End ? DayMarks.RangeEnd : DayMarks.InRange;
     }
 }

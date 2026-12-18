@@ -12,7 +12,7 @@ namespace HyperPresentation.Controls.Painting;
 public static class SliderPainter
 {
     /// <summary>The most ticks drawn; a slider with more steps shows none, as they would crowd into a band.</summary>
-    internal const int MostTicks = 24;
+    public static readonly int MostTicks = 24;
 
     /// <summary>Measures a slider.</summary>
     /// <param name="look">The look.</param>
@@ -160,7 +160,7 @@ public static class SliderPainter
     {
         ArgumentNullException.ThrowIfNull(pass);
         ArgumentNullException.ThrowIfNull(look);
-        if (steps is <= 0 or > MostTicks)
+        if (steps <= 0 || steps > MostTicks)
         {
             return;
         }

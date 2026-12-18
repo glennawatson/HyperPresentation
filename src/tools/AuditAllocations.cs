@@ -2,7 +2,7 @@
 #:property TargetFramework=net11.0
 #:property IsAotCompatible=false
 #:property PublishAot=false
-#:include ScriptProcess.cs
+#:include Shared/ScriptProcess.cs
 
 // Copyright (c) Glenn Watson and Contributors. All rights reserved.
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
@@ -16,7 +16,8 @@ var toolRoot = ScriptProcess.Root();
 if (args.Contains("--help"))
 {
     Console.WriteLine(
-        "dotnet run --file src/tools/AuditAllocations.cs -- [--root checkout] [benchmark filters]\nBENCHMARK_FRAMEWORK selects net11.0 (default) or net10.0.");
+        "dotnet run --file src/tools/AuditAllocations.cs -- [--root checkout] [--project name] [benchmark filters]\n"
+            + "--project picks the benchmark project, such as HyperPresentation.Linux.Benchmarks.\nBENCHMARK_FRAMEWORK selects net11.0 (default) or net10.0.");
     return 0;
 }
 
@@ -34,6 +35,8 @@ var root = toolRoot;
 
 var filters = new List<string>();
 
+var projectName = "HyperPresentation.Benchmarks";
+
 for (var index = 0; index < args.Length; index++)
 {
     if (args[index] == "--root")
@@ -45,6 +48,16 @@ for (var index = 0; index < args.Length; index++)
         }
 
         root = Path.GetFullPath(args[index]);
+    }
+    else if (args[index] == "--project")
+    {
+        index++;
+        if (index == args.Length)
+        {
+            throw new ArgumentException("--project requires a benchmark project name.");
+        }
+
+        projectName = args[index];
     }
     else if (args[index] != "--filter")
     {
@@ -59,7 +72,7 @@ if (framework is not ("net10.0" or "net11.0"))
     throw new ArgumentException("BENCHMARK_FRAMEWORK must be net10.0 or net11.0.");
 }
 
-var project = Path.Combine(root, "src", "benchmarks", "HyperPresentation.Benchmarks");
+var project = Path.Combine(root, "src", "benchmarks", projectName);
 
 var output = Path.Combine(
     Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
@@ -76,7 +89,7 @@ var build = await ScriptProcess.RunAsync(
     ScriptProcess.Dotnet,
     [
         "build",
-        Path.Combine(project, "HyperPresentation.Benchmarks.csproj"),
+        Path.Combine(project, $"{projectName}.csproj"),
         "-c",
         "Release",
         "-f",
@@ -101,23 +114,26 @@ if (filters.Count == 0)
     filters.Add("*");
 }
 
-var environment = new Dictionary<string, string?>
-{
-    ["DOTNET_EnableEventPipe"] = "1",
-    ["DOTNET_EventPipeOutputPath"] = Path.Combine(output, "alloc-{pid}.nettrace"),
-    ["DOTNET_EventPipeConfig"] = "Microsoft-Windows-DotNETRuntime:0x412A0011:5,HyperPresentation.AllocationHarness:0xFFFFFFFFFFFFFFFF:5",
-};
-
-var harness = await ScriptProcess.RunAsync(
+// A short BenchmarkDotNet run: the benchmarks trace allocations from start-up into the results folder, and one
+// launch, warm-up and iteration is enough because allocations do not vary between runs.
+var benchmarks = await ScriptProcess.RunAsync(
     ScriptProcess.Dotnet,
     [
-        Path.Combine(project, "bin", "Release", framework, "HyperPresentation.Benchmarks.dll"),
-        "--alloc",
+        Path.Combine(project, "bin", "Release", framework, $"{projectName}.dll"),
         "--filter",
-        ..filters],
+        ..filters,
+        "--artifacts",
+        output,
+        "--launchCount",
+        "1",
+        "--iterationTime",
+        "1000",
+        "--iterationCount",
+        "1",
+        "--warmupCount",
+        "1"],
     root,
-    token,
-    environment);
+    token);
 
 if (Directory.GetFiles(output, "*.nettrace").Length == 0)
 {
@@ -137,4 +153,4 @@ var audit = await ScriptProcess.RunAsync(
     root,
     token);
 
-return harness == 0 ? audit : harness;
+return benchmarks == 0 ? audit : benchmarks;

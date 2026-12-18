@@ -40,7 +40,13 @@ internal static class InteractionReader
     private const string Follow = "global::HyperPresentation.Controls.Binding.InteractionPaths.Follow";
 
     /// <summary>The C# for the output type's default.</summary>
-    private const string Default = "default!";
+    private const string Default = "default";
+
+    /// <summary>The C# for text with nothing in it, the answer of text that has none.</summary>
+    private const string NoText = "string.Empty";
+
+    /// <summary>Why an output must be nullable: some answers have no value.</summary>
+    private const string NeedsNullable = "an answer with no value, such as a cancelled dialog, needs an output that can be null, such as string?";
 
     /// <summary>The select operator.</summary>
     private const string Select = "global::ReactiveUI.Primitives.LinqExtensions.Select";
@@ -232,12 +238,12 @@ internal static class InteractionReader
             return WrappedAnswer(context, shape, wrapped, node.View, bind, helper);
         }
 
-        if (ViewFactory.Build(context, shape.Input, node.View, Input, bind.Span) is not { } create)
+        if (ViewFactory.Build(context, shape.Input, node.View, Required(shape.Input), bind.Span) is not { } create)
         {
             return string.Empty;
         }
 
-        var output = Output(context, shape);
+        var output = Output(context, shape, bind.Span);
         return $"{Select}({Show(create, bind, helper)}, accepted => {{ context.SetOutput({output}); return accepted; }})";
     }
 
@@ -289,9 +295,15 @@ internal static class InteractionReader
             return string.Empty;
         }
 
-        var output = WrappedOutput(context, type, shape);
-        return $"{{ var {Model} = new {Names.Type(type)}({Input}); return {Select}({Show(create, bind, helper)}, accepted => {{ context.SetOutput({output}); return accepted; }}); }}";
+        var output = WrappedOutput(context, type, shape, bind.Span);
+        return $"{{ var {Model} = new {Names.Type(type)}({Required(shape.Input)}); return {Select}({Show(create, bind, helper)}, accepted => {{ context.SetOutput({output}); return accepted; }}); }}";
     }
+
+    /// <summary>Writes the request's input for a view or view model to be built from, which takes no null.</summary>
+    /// <param name="input">The input's type.</param>
+    /// <returns>The C#.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static string Required(ITypeSymbol input) => Nullness.Filled(Input, input, input.WithNullableAnnotation(NullableAnnotation.NotAnnotated));
 
     /// <summary>Writes the call that shows a view as a dialog or in a window of its own.</summary>
     /// <param name="create">The C# that builds and binds the view, or gives <see langword="null"/>.</param>
@@ -326,8 +338,9 @@ internal static class InteractionReader
     /// <param name="context">The reading.</param>
     /// <param name="type">The built view model's class.</param>
     /// <param name="shape">The interaction's input and output.</param>
+    /// <param name="where">Where the interaction is written, for a problem to point at.</param>
     /// <returns>C# for the output, from <c>accepted</c> and the built view model.</returns>
-    private static string WrappedOutput(LayoutContext context, INamedTypeSymbol type, InteractionShape shape)
+    private static string WrappedOutput(LayoutContext context, INamedTypeSymbol type, InteractionShape shape, TextSpan where)
     {
         if (shape.Output.SpecialType == SpecialType.System_Boolean)
         {
@@ -336,12 +349,30 @@ internal static class InteractionReader
 
         if (context.Symbols.Converts(type, shape.Output))
         {
-            return $"accepted ? {Model} : default!";
+            return $"accepted ? {Model} : {None(context, shape, where)}";
         }
 
         return ViewModelMembers.ValueOf(context, type, "Result") is { } result && context.Symbols.Converts(ViewModelMembers.TypeOf(result), shape.Output)
-            ? $"accepted ? {Model}.Result : default!"
-            : Default;
+            ? $"accepted ? {Model}.Result : {None(context, shape, where)}"
+            : None(context, shape, where);
+    }
+
+    /// <summary>
+    /// Writes the output of an answer that has no value, as when a dialog is cancelled. An output that cannot be null is a problem in
+    /// the layout, which says so instead of writing code that hides it.
+    /// </summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="shape">The interaction's input and output.</param>
+    /// <param name="where">Where the interaction is written, for a problem to point at.</param>
+    /// <returns>C# for the output's default.</returns>
+    private static string None(LayoutContext context, InteractionShape shape, TextSpan where)
+    {
+        if (!shape.Output.IsValueType && shape.Output.NullableAnnotation == NullableAnnotation.NotAnnotated)
+        {
+            context.Report(Diagnostics.NotInteraction, where, shape.Output.ToDisplayString(), NeedsNullable);
+        }
+
+        return Default;
     }
 
     /// <summary>Writes the answer the interaction asks for: the file chooser, the clipboard or a dialog view.</summary>
@@ -383,10 +414,10 @@ internal static class InteractionReader
         }
 
         var call = $"{StaticMethods.Qualified(found)}({Input})";
-        var output = shape.Output.SpecialType == SpecialType.System_Boolean ? "true" : Default;
+        var output = shape.Output.SpecialType == SpecialType.System_Boolean ? "true" : None(context, shape, method.Span);
         if (!found.ReturnsVoid && context.Symbols.Converts(found.ReturnType, shape.Output))
         {
-            output = "answered";
+            output = Nullness.Filled("answered", found.ReturnType, shape.Output);
         }
 
         return found.ReturnsVoid
@@ -405,13 +436,13 @@ internal static class InteractionReader
         var copy = clipboard is { Kind: JsonTokenType.String, Text: "copy" };
         if (copy && context.Symbols.Converts(shape.Input, text))
         {
-            var output = shape.Output.SpecialType == SpecialType.System_Boolean ? "copied" : Default;
+            var output = shape.Output.SpecialType == SpecialType.System_Boolean ? "copied" : None(context, shape, clipboard.Span);
             return $"{Select}({ClipboardHelper}.Copy(Content, {Input}), copied => {{ context.SetOutput({output}); return copied; }})";
         }
 
         if (clipboard is { Kind: JsonTokenType.String, Text: "paste" } && context.Symbols.Converts(text, shape.Output))
         {
-            return $"{Select}({ClipboardHelper}.Paste(Content), pasted => {{ context.SetOutput(pasted!); return pasted; }})";
+            return $"{Select}({ClipboardHelper}.Paste(Content), pasted => {{ context.SetOutput(pasted ?? {NoText}); return pasted; }})";
         }
 
         var why = copy ? "a copy takes a string input" : "\"clipboard\" is \"copy\", which takes a string input, or \"paste\", which answers with a string";
@@ -435,7 +466,7 @@ internal static class InteractionReader
         }
         else if (context.Symbols.Converts(text, shape.Output))
         {
-            output = "paths.Length > 0 ? paths[0] : null!";
+            output = $"paths.Length > 0 ? paths[0] : {NoText}";
         }
         else
         {
@@ -491,8 +522,9 @@ internal static class InteractionReader
     /// <summary>Writes the output a dialog answers with: its acceptance, the input, the input's result, or the output type's default.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="shape">The interaction's input and output.</param>
+    /// <param name="where">Where the interaction is written, for a problem to point at.</param>
     /// <returns>C# for the output, from <c>accepted</c> and <c>context.Input</c>.</returns>
-    private static string Output(LayoutContext context, InteractionShape shape)
+    private static string Output(LayoutContext context, InteractionShape shape, TextSpan where)
     {
         if (shape.Output.SpecialType == SpecialType.System_Boolean)
         {
@@ -501,12 +533,12 @@ internal static class InteractionReader
 
         if (context.Symbols.Converts(shape.Input, shape.Output))
         {
-            return Input;
+            return Nullness.Filled(Input, shape.Input, shape.Output);
         }
 
         return ViewModelMembers.ValueOf(context, shape.Input, "Result") is { } result && context.Symbols.Converts(ViewModelMembers.TypeOf(result), shape.Output)
-            ? $"{Input}.Result"
-            : Default;
+            ? Nullness.Filled($"{Input}.Result", ViewModelMembers.TypeOf(result), shape.Output)
+            : None(context, shape, where);
     }
 
     /// <summary>Finds the input and output of a member with a <c>RegisterHandler</c> of an interaction's shape.</summary>

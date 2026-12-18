@@ -27,8 +27,13 @@ public sealed class DBusSignalSubscription : IDisposable
     /// <param name="rule">The signals wanted.</param>
     /// <param name="received">Reads one signal, before it returns.</param>
     /// <param name="ended">Told once why no more signals will come.</param>
-    internal DBusSignalSubscription(DBusConnection connection, DBusMatchRule rule, Action<DBusMessage> received, Action<Exception> ended)
+    /// <exception cref="ArgumentNullException">A reference argument is <see langword="null"/>.</exception>
+    public DBusSignalSubscription(DBusConnection connection, DBusMatchRule rule, Action<DBusMessage> received, Action<Exception> ended)
     {
+        ArgumentNullException.ThrowIfNull(connection);
+        ArgumentNullException.ThrowIfNull(rule);
+        ArgumentNullException.ThrowIfNull(received);
+        ArgumentNullException.ThrowIfNull(ended);
         _connection = connection;
         Rule = rule;
         _received = received;
@@ -51,8 +56,10 @@ public sealed class DBusSignalSubscription : IDisposable
 
     /// <summary>Hands a signal to the receiver when it fits; a receiver that throws ends the subscription with the failure.</summary>
     /// <param name="signal">The signal, disposed after every subscription has read it.</param>
-    internal void Deliver(DBusMessage signal)
+    /// <exception cref="ArgumentNullException"><paramref name="signal"/> is <see langword="null"/>.</exception>
+    public void Deliver(DBusMessage signal)
     {
+        ArgumentNullException.ThrowIfNull(signal);
         if (Volatile.Read(ref _done) != 0 || !Rule.Matches(signal))
         {
             return;
@@ -75,8 +82,10 @@ public sealed class DBusSignalSubscription : IDisposable
 
     /// <summary>Tells the receiver once that no more signals will come, after the connection has dropped the subscription.</summary>
     /// <param name="reason">Why.</param>
-    internal void End(Exception reason)
+    /// <exception cref="ArgumentNullException"><paramref name="reason"/> is <see langword="null"/>.</exception>
+    public void End(Exception reason)
     {
+        ArgumentNullException.ThrowIfNull(reason);
         if (Interlocked.Exchange(ref _done, 1) == 0)
         {
             _ended(reason);

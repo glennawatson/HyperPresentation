@@ -29,7 +29,7 @@ public static class ElementRows
         {
             Table table => Math.Max(metrics.ButtonMinWidth, Sum(Natural(look, table))),
             TileView tiles => CellWidth(look, tiles) * AskedColumns,
-            _ => metrics.ButtonMinWidth * (1 + 1 + 1),
+            _ => metrics.ButtonMinWidth * ListPainter.ButtonWidthsAcross,
         };
         return new(Math.Ceiling(width + metrics.Line + metrics.Line), (view.VisibleRows * RowHeight(look, view)) + header + metrics.Line + metrics.Line);
     }
@@ -80,6 +80,30 @@ public static class ElementRows
         var column = (int)((x - RowArea(look, tiles).X) / CellWidth(look, tiles));
         var index = (row * tiles.Columns) + column;
         return row >= 0 && column >= 0 && column < tiles.Columns && index < tiles.Tiles.Count ? index : -1;
+    }
+
+    /// <summary>Gets a tile's box: the room its picture and caption are drawn in.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="tiles">The view.</param>
+    /// <param name="index">The tile, which need not be in view.</param>
+    /// <returns>The box.</returns>
+    public static LayoutRect TileBounds(ControlLook look, TileView tiles, int index)
+    {
+        var area = RowArea(look, tiles);
+        var width = CellWidth(look, tiles);
+        var row = index / tiles.Columns;
+        var height = RowHeight(look, tiles);
+        return new(Math.Round(area.X + ((index - (row * tiles.Columns)) * width)), area.Y + (row * height) - tiles.RowViewState.Scroll, Math.Floor(width), height);
+    }
+
+    /// <summary>Gets the box of a tile's check box, in the corner of its picture.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="cell">The tile's box.</param>
+    /// <returns>The check box's box.</returns>
+    public static LayoutRect CheckBoxBounds(ControlLook look, in LayoutRect cell)
+    {
+        var metrics = look.Metrics;
+        return new(cell.X + metrics.Padding, cell.Y + metrics.Padding, metrics.CheckSize, metrics.CheckSize);
     }
 
     /// <summary>Gets a table's heading row.</summary>
@@ -299,7 +323,20 @@ public static class ElementRows
     /// <param name="view">The view.</param>
     /// <param name="x">The pointer's x.</param>
     /// <param name="y">The pointer's y.</param>
-    public static void Press(ElementHost host, IRowView view, double x, double y)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static void Press(ElementHost host, IRowView view, double x, double y) => Press(host, view, x, y, false);
+
+    /// <summary>
+    /// Acts on a press in a view: a heading asks for its order, a chevron opens or closes its item, and a row becomes current. In a
+    /// tile view with check boxes, a press on a tile's box turns its check over and a press with Shift held checks the tiles from
+    /// the last one turned over.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="x">The pointer's x.</param>
+    /// <param name="y">The pointer's y.</param>
+    /// <param name="extend">Whether Shift was held.</param>
+    public static void Press(ElementHost host, IRowView view, double x, double y, bool extend)
     {
         var look = host.Look;
         if (view is Table table && HeaderBounds(look, table).Contains(x, y))
@@ -314,7 +351,7 @@ public static class ElementRows
 
         if (view is TileView tiles)
         {
-            tiles.Choose(TileAt(look, tiles, x, y));
+            PressTile(look, tiles, x, y, extend);
             return;
         }
 
@@ -343,7 +380,20 @@ public static class ElementRows
     /// <param name="view">The view.</param>
     /// <param name="key">The key.</param>
     /// <returns><see langword="true"/> when the key was used.</returns>
-    public static bool Key(ElementHost host, IRowView view, Key key)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool Key(ElementHost host, IRowView view, Key key) => Key(host, view, key, KeyModifiers.None);
+
+    /// <summary>
+    /// Lets a view use a key: the arrows, page keys, Home and End move the current row, Enter opens it, and a tree's Left and Right
+    /// close and open. In a tile view with check boxes, Space turns the current tile's check over, and Shift with Space or a key that
+    /// moves checks the tiles from the last one turned over.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    public static bool Key(ElementHost host, IRowView view, Key key, KeyModifiers held)
     {
         if (key == Core.Input.Key.Enter)
         {
@@ -351,7 +401,7 @@ public static class ElementRows
             return view.CurrentRow >= 0;
         }
 
-        if (view is TileView tiles && TileKey(tiles, key))
+        if (view is TileView tiles && TileViewKey(tiles, key, (held & KeyModifiers.Shift) != 0))
         {
             RowIntoView(host, view);
             return true;
@@ -424,6 +474,74 @@ public static class ElementRows
 
         tiles.HoverTile = tile;
         tiles.Invalidate(false);
+        return true;
+    }
+
+    /// <summary>Acts on a press on a tile: it becomes current, a press on its check box turns its check over, and Shift checks a range.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="tiles">The view.</param>
+    /// <param name="x">The press's x.</param>
+    /// <param name="y">The press's y.</param>
+    /// <param name="extend">Whether Shift was held.</param>
+    private static void PressTile(ControlLook look, TileView tiles, double x, double y, bool extend)
+    {
+        var tile = TileAt(look, tiles, x, y);
+        if (extend)
+        {
+            ExtendChecks(tiles, tiles.SelectedIndex, tile);
+        }
+
+        tiles.Choose(tile);
+        if (!extend && tile >= 0 && CheckBoxBounds(look, TileBounds(look, tiles, tile)).Contains(x, y))
+        {
+            tiles.Toggle(tile);
+        }
+    }
+
+    /// <summary>Checks the tiles from the last one the user turned over, or else from the tile that was current, to a tile.</summary>
+    /// <param name="tiles">The view.</param>
+    /// <param name="previous">The tile that was current.</param>
+    /// <param name="to">The tile the range ends at.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static void ExtendChecks(TileView tiles, int previous, int to) =>
+        tiles.CheckRange(tiles.CheckAnchor >= 0 ? tiles.CheckAnchor : Math.Max(0, previous), to);
+
+    /// <summary>
+    /// Handles a tile view's own keys: Space turns the current tile's check over, and the keys of <see cref="TileKey"/> move the
+    /// current tile, with Shift checking the tiles from the last one turned over to the new current tile.
+    /// </summary>
+    /// <param name="tiles">The view.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="extend">Whether Shift is held.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    private static bool TileViewKey(TileView tiles, Key key, bool extend)
+    {
+        if (key == Core.Input.Key.Space && tiles.IsMultiSelect)
+        {
+            var current = tiles.SelectedIndex;
+            if (extend)
+            {
+                ExtendChecks(tiles, current, current);
+            }
+            else
+            {
+                tiles.Toggle(current);
+            }
+
+            return current >= 0;
+        }
+
+        var before = tiles.SelectedIndex;
+        if (!TileKey(tiles, key))
+        {
+            return false;
+        }
+
+        if (extend)
+        {
+            ExtendChecks(tiles, before, tiles.SelectedIndex);
+        }
+
         return true;
     }
 

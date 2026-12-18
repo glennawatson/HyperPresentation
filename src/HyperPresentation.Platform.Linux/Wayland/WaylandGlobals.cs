@@ -1,6 +1,7 @@
 // Copyright (c) Glenn Watson and Contributors. All rights reserved.
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
+using System.Runtime.CompilerServices;
 
 namespace HyperPresentation.Platform.Linux.Wayland;
 
@@ -8,6 +9,9 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 [System.Diagnostics.DebuggerDisplay("WaylandGlobals: compositor {Compositor.Name}, seat {Seat.Name}")]
 public sealed class WaylandGlobals
 {
+    /// <summary>The names of the displays the compositor offers.</summary>
+    private readonly HashSet<uint> _outputs = [];
+
     /// <summary>Gets the compositor global.</summary>
     public WaylandGlobal Compositor { get; private set; }
 
@@ -43,6 +47,15 @@ public sealed class WaylandGlobals
 
     /// <summary>Gets the global that sets pointer shapes by name, empty when the compositor has none.</summary>
     public WaylandGlobal CursorShapes { get; private set; }
+
+    /// <summary>Gets the global that brings windows forward, empty when the compositor has none.</summary>
+    public WaylandGlobal Activation { get; private set; }
+
+    /// <summary>Gets the global that connects the window to the desktop's input method, empty when the compositor has none.</summary>
+    public WaylandGlobal TextInput { get; private set; }
+
+    /// <summary>Gets the global that sets a window's icon, empty when the compositor has none.</summary>
+    public WaylandGlobal ToplevelIcon { get; private set; }
 
     /// <summary>Keeps a global when it is one the platform layer uses.</summary>
     /// <param name="interfaceName">The interface name.</param>
@@ -95,6 +108,23 @@ public sealed class WaylandGlobals
         }
     }
 
+    /// <summary>Forgets a display the compositor took away.</summary>
+    /// <param name="name">The global's name.</param>
+    /// <returns><see langword="true"/> when the global was a display.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool RemoveOutput(uint name) => _outputs.Remove(name);
+
+    /// <summary>Remembers a display, and keeps the first one new enough to use.</summary>
+    /// <param name="global">The global.</param>
+    private void RecordOutput(in WaylandGlobal global)
+    {
+        _ = _outputs.Add(global.Name);
+        if (Output.Name == 0 && global.Version >= WaylandProtocol.OutputVersion)
+        {
+            Output = global;
+        }
+    }
+
     /// <summary>Keeps the globals that control buffers, scaling and window decoration.</summary>
     /// <param name="interfaceName">The interface name.</param>
     /// <param name="global">The advertised global.</param>
@@ -105,6 +135,12 @@ public sealed class WaylandGlobals
             case WaylandProtocol.FractionalScaleManagerInterface:
                 {
                     FractionalScale = global;
+                    break;
+                }
+
+            case WaylandActivation.Interface:
+                {
+                    Activation = global;
                     break;
                 }
 
@@ -132,9 +168,21 @@ public sealed class WaylandGlobals
                     break;
                 }
 
-            case WaylandProtocol.OutputInterface when Output.Name == 0 && global.Version >= WaylandProtocol.OutputVersion:
+            case WaylandTextInput.ManagerInterface:
                 {
-                    Output = global;
+                    TextInput = global;
+                    break;
+                }
+
+            case WaylandToplevelIcon.ManagerInterface:
+                {
+                    ToplevelIcon = global;
+                    break;
+                }
+
+            case WaylandProtocol.OutputInterface:
+                {
+                    RecordOutput(global);
                     break;
                 }
         }

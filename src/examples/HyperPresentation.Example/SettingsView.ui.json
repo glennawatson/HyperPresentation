@@ -43,9 +43,9 @@
                       { "type": "Label", "text": "Text size" },
                       { "type": "NumberBox", "minimum": 8, "maximum": 20, "value": { "bind": "TextSize", "mode": "twoWay" } },
                       { "type": "Label", "text": "Spacing" },
-                      { "type": "SegmentedControl", "items": [ "Tight", "Normal", "Roomy" ], "selectedIndex": 1, "selectionChanged": "SpacingChosen" },
+                      { "type": "SegmentedControl", "items": [ "Tight", "Normal", "Roomy" ], "selectedIndex": 1, "selectedIndexChanged": "SpacingChosen" },
                       { "type": "Label", "text": "Highlight" },
-                      { "type": "ColorPicker", "selectedColor": "#3D6FB6", "colorChanged": "HighlightChosen" }
+                      { "type": "ColorPicker", "selectedColor": "#3D6FB6", "selectedColorChanged": "HighlightChosen" }
                     ]
                   }
                 ]

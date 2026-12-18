@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Direct3D 12 render backend for the HyperPresentation Windows platform layer: tiles are textures and each frame is one batch of quads, called through COM function pointers with no wrapper library and no reflection.</Description>
+    <Description>Direct3D 12 render backend for the HyperPresentation Windows platform layer: tiles are textures and each frame's quads are uploaded once and drawn in runs, called through source generated COM interfaces with no wrapper library and no reflection.</Description>
     <RootNamespace>HyperPresentation.Rendering.Direct3D12</RootNamespace>
   </PropertyGroup>
 
@@ -10,14 +10,13 @@
     <ProjectReference Include="..\HyperPresentation.Rendering.Direct3D\HyperPresentation.Rendering.Direct3D.csproj" />
   </ItemGroup>
 
-  <!-- Direct3D 12 runs the same compiled HLSL as Direct3D 11, so the bytecode table is compiled into both assemblies. -->
-  <ItemGroup>
-    <Compile Include="..\HyperPresentation.Rendering.Direct3D\ClearColor.cs" Link="Shared\ClearColor.cs" />
-    <Compile Include="..\HyperPresentation.Rendering.Direct3D\Direct3DShaderCode.cs" Link="Shared\Direct3DShaderCode.cs" />
-  </ItemGroup>
-
   <ItemGroup>
     <InternalsVisibleTo Include="HyperPresentation.Windowing.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Windows.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Linux.Tests" />
+    <InternalsVisibleTo Include="HyperPresentation.Windowing.Vulkan.Tests" />
     <InternalsVisibleTo Include="HyperPresentation.Benchmarks" />
+    <InternalsVisibleTo Include="HyperPresentation.Linux.Benchmarks" />
+    <InternalsVisibleTo Include="HyperPresentation.Windows.Benchmarks" />
   </ItemGroup>
 </Project>

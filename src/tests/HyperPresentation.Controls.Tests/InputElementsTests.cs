@@ -118,7 +118,7 @@ public sealed class InputElementsTests
         bar.Add(tool);
         using var ui = Open(window, bar);
         var changes = new List<bool>();
-        using var watch = tool.CheckedChanged.SubscribeSafe(changes.Add);
+        using var watch = tool.IsCheckedChanged.SubscribeSafe(changes.Add);
 
         Click(window, tool.Bounds);
         Click(window, tool.Bounds);

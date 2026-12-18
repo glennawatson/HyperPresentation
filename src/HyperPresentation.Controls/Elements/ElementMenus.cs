@@ -189,13 +189,24 @@ public static class ElementMenus
     public static bool Shortcut(ElementHost host, Key key, KeyModifiers held)
     {
         ArgumentNullException.ThrowIfNull(host);
-        if (FindShortcut(host.Content, key, held) is not { } item)
+        if (ShortcutItem(host, key, held) is not { } item)
         {
             return false;
         }
 
         item.Click();
         return true;
+    }
+
+    /// <summary>Finds the item whose shortcut a key is, among the menus of the window's menu bars.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="held">The modifiers held.</param>
+    /// <returns>The first such item that can be used, or <see langword="null"/>.</returns>
+    public static MenuItem? ShortcutItem(ElementHost host, Key key, KeyModifiers held)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        return FindShortcut(host, host.Content, new(key, held));
     }
 
     /// <summary>Opens the first menu of the window's first menu bar, as Alt or F10 does.</summary>
@@ -370,17 +381,18 @@ public static class ElementMenus
     /// <returns>The label, or empty.</returns>
     public static string ShortcutOf(ElementHost host, MenuItem item)
     {
-        if (item.Shortcut.Length > 0 || item.ShortcutKey == Core.Input.Key.Other)
+        var chord = ElementKeyBindings.ShortcutOf(host, item);
+        if (item.Shortcut.Length > 0 || chord.IsEmpty)
         {
             return item.Shortcut;
         }
 
         var conventions = host.Conventions;
-        var wanted = new ShortcutWritten(item.ShortcutKey, item.ShortcutModifiers, conventions.SymbolShortcuts);
+        var wanted = new ShortcutWritten(chord.Key, chord.Modifiers, conventions.SymbolShortcuts);
         if (wanted != item.WrittenFor || item.WrittenShortcut.Length == 0)
         {
             item.WrittenFor = wanted;
-            item.WrittenShortcut = Conventions.ShortcutLabels.Label(conventions, item.ShortcutKey, item.ShortcutModifiers);
+            item.WrittenShortcut = Conventions.ShortcutLabels.Label(conventions, chord.Key, chord.Modifiers);
         }
 
         return item.WrittenShortcut;
@@ -571,6 +583,7 @@ public static class ElementMenus
         {
             Glyph = item.Glyph,
             Icon = item.Icon,
+            IconName = item.IconName,
             IsRadio = item.Group.Length > 0,
             IsHeading = item.IsHeading,
             AccessKeyAt = item.Access.Index < 0 ? null : item.Access.Index,
@@ -956,15 +969,15 @@ public static class ElementMenus
     }
 
     /// <summary>Finds a usable item of a tree's menu bars whose shortcut is a key.</summary>
+    /// <param name="host">The host, whose key bindings give an item's chords.</param>
     /// <param name="element">The tree.</param>
-    /// <param name="key">The key.</param>
-    /// <param name="held">The modifiers held.</param>
+    /// <param name="pressed">The chord pressed.</param>
     /// <returns>The item, or <see langword="null"/>.</returns>
-    private static MenuItem? FindShortcut(IElement element, Key key, KeyModifiers held)
+    private static MenuItem? FindShortcut(ElementHost host, IElement element, KeyChord pressed)
     {
         if (element is MenuItem { HasSubmenu: false } item)
         {
-            return item.ShortcutKey == key && item.ShortcutKey != Core.Input.Key.Other && item.ShortcutModifiers == held && ElementInput.IsUsable(item) ? item : null;
+            return !pressed.IsEmpty && ElementKeyBindings.Matches(host, item, pressed) && ElementInput.IsUsable(item) ? item : null;
         }
 
         if (element is not IPanel panel)
@@ -972,9 +985,10 @@ public static class ElementMenus
             return null;
         }
 
-        foreach (var child in panel.Children)
+        var children = panel.Children;
+        for (var i = 0; i < children.Count; i++)
         {
-            if (FindShortcut(child, key, held) is { } found)
+            if (FindShortcut(host, children[i], pressed) is { } found)
             {
                 return found;
             }

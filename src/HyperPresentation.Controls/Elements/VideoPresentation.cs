@@ -4,6 +4,7 @@
 
 using System.Buffers;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using HyperCodecs;
 using HyperCodecs.Images;
 using HyperCodecs.Imaging;
@@ -106,7 +107,16 @@ public sealed class VideoPresentation(Action requestFrame) : IDisposable
     /// <param name="path">The video file.</param>
     /// <param name="cancellationToken">Cancels playback.</param>
     /// <returns>The playback task.</returns>
-    public Task StartAsync(string path, CancellationToken cancellationToken)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task StartAsync(string path, CancellationToken cancellationToken) =>
+        StartAsync(path, new(new ManagedMediaPlatform(), Acceleration.Auto, false, false, TimeProvider.System), cancellationToken);
+
+    /// <summary>Starts decoding without blocking the window thread.</summary>
+    /// <param name="path">The media file.</param>
+    /// <param name="settings">How the playback is set up.</param>
+    /// <param name="cancellationToken">Cancels playback.</param>
+    /// <returns>The playback task.</returns>
+    public Task StartAsync(string path, MediaSettings settings, CancellationToken cancellationToken)
     {
         var playback = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
@@ -117,42 +127,7 @@ public sealed class VideoPresentation(Action requestFrame) : IDisposable
             _playback = playback;
         }
 
-        return Task.Run(() => RunAsync(path, playback, token), CancellationToken.None);
-    }
-
-    /// <summary>Replaces the pending frame with the latest decoded picture and requests a draw.</summary>
-    /// <param name="picture">The decoder's picture.</param>
-    /// <param name="codec">The codec, used to select the picture's colour range.</param>
-    /// <param name="cancellationToken">Cancels colour conversion or delivery.</param>
-    public void Publish(VideoFrame picture, MediaCodec codec, CancellationToken cancellationToken)
-    {
-        var size = new ImageSize(picture.Width, picture.Height);
-        var length = size.RedGreenBlueAlphaByteCount;
-        var buffer = ArrayPool<byte>.Shared.Rent(length);
-        try
-        {
-            var pixels = buffer.AsSpan(0, length);
-            LumaChromaConverter.ToBlueGreenRedAlpha(picture, MatrixFor(codec, picture.Height), pixels);
-            ApplyAlpha(pixels, picture.Alpha, cancellationToken);
-            lock (_gate)
-            {
-                if (_disposed)
-                {
-                    return;
-                }
-
-                var previous = _pixels;
-                _pixels = buffer;
-                buffer = previous;
-                _size = new(size.Width, size.Height);
-                _changed = true;
-                requestFrame();
-            }
-        }
-        finally
-        {
-            Return(buffer);
-        }
+        return Task.Run(() => RunAsync(path, settings, playback, token), CancellationToken.None);
     }
 
     /// <summary>Replaces the pending frame with the latest picture of a source an app decodes itself, and requests a draw.</summary>
@@ -174,29 +149,20 @@ public sealed class VideoPresentation(Action requestFrame) : IDisposable
         {
             if (!source.TryCopyFrame(buffer.AsSpan(0, length)))
             {
+                Return(buffer);
                 return false;
             }
-
-            lock (_gate)
-            {
-                if (_disposed)
-                {
-                    return false;
-                }
-
-                var previous = _pixels;
-                _pixels = buffer;
-                buffer = previous;
-                _size = new(width, height);
-                _changed = true;
-                requestFrame();
-                return true;
-            }
         }
-        finally
+        catch
         {
             Return(buffer);
+            throw;
         }
+
+        // A presentation that is gone gives the buffer back, which is how a refused picture shows.
+        var previous = Exchange(buffer, width, height);
+        Return(previous);
+        return !ReferenceEquals(previous, buffer);
     }
 
     /// <summary>Gets the latest picture as a surface on the current backend.</summary>
@@ -229,6 +195,32 @@ public sealed class VideoPresentation(Action requestFrame) : IDisposable
         }
     }
 
+    /// <summary>
+    /// Makes a converted picture the pending frame and requests a draw, giving back the buffer it replaces so the decoder's slot can fill
+    /// it next: no pixels are copied. A presentation that is disposed takes nothing and gives the picture's own buffer back.
+    /// </summary>
+    /// <param name="pixels">The pixel buffer from <see cref="ArrayPool{T}.Shared"/>: premultiplied blue, green, red and alpha bytes, row after row; the presentation owns it from now on.</param>
+    /// <param name="width">The width in pixels.</param>
+    /// <param name="height">The height in pixels.</param>
+    /// <returns>The buffer the picture replaces, or null when there was none, which the caller now owns.</returns>
+    public byte[]? Exchange(byte[] pixels, int width, int height)
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return pixels;
+            }
+
+            var previous = _pixels;
+            _pixels = pixels;
+            _size = new(width, height);
+            _changed = true;
+            requestFrame();
+            return previous;
+        }
+    }
+
     /// <summary>Returns a picture buffer when there is one.</summary>
     /// <param name="pixels">The buffer to release.</param>
     private static void Return(byte[]? pixels)
@@ -241,16 +233,13 @@ public sealed class VideoPresentation(Action requestFrame) : IDisposable
 
     /// <summary>Decodes the file and releases the linked cancellation source.</summary>
     /// <param name="path">The video file.</param>
+    /// <param name="settings">How the playback is set up.</param>
     /// <param name="playback">The linked source that stops this playback.</param>
     /// <param name="cancellationToken">The source's token.</param>
     /// <returns>The playback task.</returns>
-    private async Task RunAsync(string path, CancellationTokenSource playback, CancellationToken cancellationToken)
+    private async Task RunAsync(string path, MediaSettings settings, CancellationTokenSource playback, CancellationToken cancellationToken)
     {
-        try
-        {
-            await VideoPlayback.PlayAsync(path, this, cancellationToken).ConfigureAwait(false);
-        }
-        finally
+        using var release = new ScopeExit(() =>
         {
             lock (_gate)
             {
@@ -260,6 +249,7 @@ public sealed class VideoPresentation(Action requestFrame) : IDisposable
 
             // Disposing twice is harmless when Dispose already released the source.
             playback.Dispose();
-        }
+        });
+        await VideoPlayback.PlayAsync(path, this, settings, cancellationToken).ConfigureAwait(false);
     }
 }

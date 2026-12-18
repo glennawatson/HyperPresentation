@@ -7,6 +7,5 @@ using System.Diagnostics;
 namespace HyperPresentation.Controls.Elements;
 
 /// <summary>A row of short facts along the foot of a window, such as the page shown or the zoom, on the header colours.</summary>
-[GeneratedElement(ElementShape.Children, Orientation.Horizontal)]
 [DebuggerDisplay("StatusBar {Name}: {Children.Count} children")]
-public sealed partial class StatusBar : IPanel;
+public sealed partial class StatusBar : IGenerated, IHorizontal;

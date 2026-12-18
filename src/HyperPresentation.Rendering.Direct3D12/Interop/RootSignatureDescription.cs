@@ -12,6 +12,7 @@ namespace HyperPresentation.Rendering.Direct3D12.Interop;
 /// <param name="SamplerCount">The number of static samplers.</param>
 /// <param name="Samplers">The static samplers.</param>
 /// <param name="Flags">The root signature flags.</param>
+/// <remarks>Internal: it mirrors a native operating system structure, so its layout is fixed by the platform.</remarks>
 [StructLayout(LayoutKind.Sequential)]
 internal readonly record struct RootSignatureDescription(
     uint ParameterCount,

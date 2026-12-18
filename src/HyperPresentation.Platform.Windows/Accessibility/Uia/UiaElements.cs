@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using HyperPresentation.Core.Accessibility;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -15,6 +16,7 @@ namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 /// UI Automation calls from its own threads, so every method is safe to call from any thread.
 /// </summary>
 [DebuggerDisplay("UiaElements: {_elements.Count} providers")]
+[SupportedOSPlatform("windows")]
 public sealed class UiaElements
 {
     /// <summary>The most parents followed when looking for a window, which keeps a cycle from looping.</summary>
@@ -61,6 +63,7 @@ public sealed class UiaElements
     /// <summary>Gets the provider of an element, making it the first time.</summary>
     /// <param name="id">The element's number.</param>
     /// <returns>The provider.</returns>
+    /// <remarks>Internal: it returns the internal COM provider type.</remarks>
     internal UiaElement Get(int id)
     {
         lock (_gate)
@@ -73,6 +76,7 @@ public sealed class UiaElements
     /// <summary>Finds the provider of the element that stands for a window.</summary>
     /// <param name="window">The window's number.</param>
     /// <returns>The provider, or <see langword="null"/> when the tree has no such window.</returns>
+    /// <remarks>Internal: it returns the internal COM provider type.</remarks>
     internal UiaElement? RootOfWindow(long window)
     {
         if (Tree.Get(Tree.RootId) is not { } application)
@@ -94,6 +98,7 @@ public sealed class UiaElements
     /// <summary>Finds the provider of the window an element is in.</summary>
     /// <param name="node">The element.</param>
     /// <returns>The window's provider, or <see langword="null"/> when the element is not in a window.</returns>
+    /// <remarks>Internal: it returns the internal COM provider type.</remarks>
     internal UiaElement? RootOf(AccessibleNode node)
     {
         var current = node;

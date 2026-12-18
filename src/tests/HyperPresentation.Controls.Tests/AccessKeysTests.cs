@@ -183,7 +183,7 @@ public sealed class AccessKeysTests
         plain.Add(new MenuItem { Text = "File" });
         using var plainDriver = new ElementDriver(plain, Width, Height);
 
-        var title = tree.Get(tree.Get(tree.RootId)!.Children[0])!;
+        var title = tree.Get(WindowContents.Content(tree).Children[0])!;
 
         await Assert.That(title.Name).IsEqualTo("File");
         await Assert.That(parts.File.Bounds.Width).IsEqualTo(plain.Children[0].Bounds.Width);

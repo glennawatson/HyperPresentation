@@ -1,0 +1,10 @@
+{
+  "class": "HyperPresentation.Controls.Tests.Layouts.MarkedTilesView",
+  "viewModel": "HyperPresentation.Controls.Tests.Layouts.MarkedTilesViewModel",
+  "root": {
+    "type": "TileView",
+    "name": "tiles",
+    "isMultiSelect": { "bind": "CanMark" },
+    "checkedIndices": { "bind": "Marked", "mode": "twoWay" }
+  }
+}

@@ -22,6 +22,7 @@ public sealed class WaylandDmabufPool(WaylandConnection connection, uint manager
     public static readonly uint Version = 3;
 
     /// <summary>The interface name of the global; constant for the registry's <see langword="case"/> labels.</summary>
+    /// <remarks>Internal: a case label needs a constant.</remarks>
     internal const string Interface = "zwp_linux_dmabuf_v1";
 
     /// <summary>The most buffers the pool holds.</summary>

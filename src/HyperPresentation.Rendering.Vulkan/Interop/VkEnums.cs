@@ -4,7 +4,7 @@
 
 namespace HyperPresentation.Rendering.Vulkan.Interop;
 
-/// <summary>The Vulkan structure types, enumerants and flag bits the compositor uses.</summary>
+/// <summary>The Vulkan structure types, enumerants and flag bits the compositor uses. Internal: native constants, which as public consts would be copied into callers.</summary>
 internal static class VkEnums
 {
     /// <summary>The structure type of VkSubmitInfo.</summary>
@@ -300,4 +300,34 @@ internal static class VkEnums
 
     /// <summary>The composite alpha bit of an opaque window.</summary>
     internal const uint CompositeAlphaOpaque = 1;
+
+    /// <summary>The composite alpha bit of a window whose colours are already multiplied by their alpha.</summary>
+    internal const uint CompositeAlphaPreMultiplied = 2;
+
+    /// <summary>The composite alpha bit of a window whose colours the compositor multiplies by their alpha.</summary>
+    internal const uint CompositeAlphaPostMultiplied = 4;
+
+    /// <summary>The composite alpha bit of a window that is composited as the system decides.</summary>
+    internal const uint CompositeAlphaInherit = 8;
+
+    /// <summary>The width and height a surface reports when its images take the window's size.</summary>
+    internal const uint UndefinedExtent = 0xFFFF_FFFF;
+
+    /// <summary>The structure type of VkSemaphoreCreateInfo.</summary>
+    internal const uint SemaphoreCreateInfoType = 9;
+
+    /// <summary>The format feature bit that lets an image be the destination of a blit.</summary>
+    internal const uint FormatFeatureBlitDestination = 0x800;
+
+    /// <summary>The queue family index that stands for a queue of another driver or device, which must be enabled by an extension.</summary>
+    internal const uint QueueFamilyForeign = 0xFFFF_FFFD;
+
+    /// <summary>The queue family index that stands for an external queue that shares the physical device and driver.</summary>
+    internal const uint QueueFamilyExternal = 0xFFFF_FFFE;
+
+    /// <summary>The pipeline stage that comes after all others.</summary>
+    internal const uint StageBottomOfPipe = 0x2000;
+
+    /// <summary>The image layout general, which any use of the image allows.</summary>
+    internal const uint LayoutGeneral = 1;
 }

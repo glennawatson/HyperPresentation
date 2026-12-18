@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Rendering.Direct3D.Interop;
@@ -17,8 +18,9 @@ namespace HyperPresentation.Rendering.Direct3D.Interop;
 /// <param name="ScissorEnable">Nonzero to use the scissor rectangle.</param>
 /// <param name="MultisampleEnable">Nonzero for multisample lines.</param>
 /// <param name="AntialiasedLineEnable">Nonzero for antialiased lines.</param>
+[DebuggerDisplay("{ToString(),nq}")]
 [StructLayout(LayoutKind.Sequential)]
-internal readonly record struct RasterizerDescription(
+public readonly record struct RasterizerDescription(
     uint FillMode,
     uint CullMode,
     int FrontCounterClockwise,

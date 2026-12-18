@@ -1,25 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Runs a HyperPresentation element tree or JSON layout as a native app window on Linux (Wayland or X11), Windows and macOS with one call: the platform window, GPU or CPU drawing, input, tool tips and screen readers. A macOS app targets net10.0-macos or net11.0-macos.</Description>
+    <Description>Runs a HyperPresentation element tree or JSON layout as a native app window with one call, and keeps an app's state and lifecycle. Each app head also references the platform package of its system: HyperPresentation.Platform.Linux, .Windows or .MacOS.</Description>
     <RootNamespace>HyperPresentation.App</RootNamespace>
-    <TargetFrameworks>$(LibraryTargetFrameworks);$(MacOSTargetFrameworks)</TargetFrameworks>
-    <IsMacOSTarget Condition="'$([MSBuild]::GetTargetPlatformIdentifier($(TargetFramework)))' == 'macos'">true</IsMacOSTarget>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
-  </ItemGroup>
-
-  <!-- Linux and Windows windows open from the plain targets, and AppKit windows from the macOS targets, which hold the AppKit bindings. -->
-  <ItemGroup Condition="'$(IsMacOSTarget)' != 'true'">
-    <ProjectReference Include="..\HyperPresentation.Platform.Linux\HyperPresentation.Platform.Linux.csproj" />
-    <ProjectReference Include="..\HyperPresentation.Platform.Windows\HyperPresentation.Platform.Windows.csproj" />
-    <Compile Remove="PlatformWindows.MacOS.cs" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(IsMacOSTarget)' == 'true'">
-    <ProjectReference Include="..\HyperPresentation.Platform.MacOS\HyperPresentation.Platform.MacOS.csproj" />
-    <Compile Remove="PlatformWindows.cs" />
   </ItemGroup>
 
   <ItemGroup>

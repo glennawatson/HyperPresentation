@@ -6,6 +6,7 @@ using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Input;
+using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -87,12 +88,12 @@ public sealed class ElementChoicesTests
     [Test]
     public async Task Rating_KeepsScoreAndLightsStars()
     {
-        var rating = new Rating { Maximum = ManyPages, Value = ManyPages };
+        var rating = new Rating { Maximum = AtRunTime.Value(ManyPages), Value = ManyPages };
         using var driver = new ElementDriver(rating, Width, Height);
         var most = rating.Maximum;
         rating.Maximum = Three;
         var kept = rating.Value;
-        rating.Value = -1;
+        rating.Value = AtRunTime.Value(-1);
         var none = rating.Value;
         _ = driver.Move(rating.Bounds.X + 1, ElementDriver.MiddleY(rating));
         var lit = rating.HoverStar;
@@ -123,7 +124,7 @@ public sealed class ElementChoicesTests
         var spinner = new ItemSpinner { Items = Sizes, Text = "Size" };
         using var driver = new ElementDriver(spinner, Width, Height);
         var chosen = new List<int>();
-        using var watch = spinner.SelectionChanged.SubscribeSafe(chosen.Add);
+        using var watch = spinner.SelectedIndexChanged.SubscribeSafe(chosen.Add);
         var stepper = StepperPainter.Bounds(driver.Host.Look, spinner.Bounds);
         var nothing = spinner.SelectedItem;
 
@@ -162,7 +163,7 @@ public sealed class ElementChoicesTests
     [Test]
     public async Task ItemSpinner_KeepsChoiceWithinItems()
     {
-        var spinner = new ItemSpinner { Columns = 0 };
+        var spinner = new ItemSpinner { Columns = AtRunTime.Value(0) };
         using var driver = new ElementDriver(spinner, Width, Height);
         spinner.Step(1);
         var empty = spinner.SelectedIndex;
@@ -237,7 +238,7 @@ public sealed class ElementChoicesTests
         _ = driver.Leave();
         pager.PageCount = FewPages;
         var kept = pager.Page;
-        pager.PageCount = 0;
+        pager.PageCount = AtRunTime.Value(0);
         pager.IsEnabled = false;
         pager.GoTo(1 + 1);
         driver.Paint();

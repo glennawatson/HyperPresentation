@@ -121,7 +121,7 @@ internal static class LayoutMutator
         }
 
         var index = mutation.File % seed.Sources.Length;
-        var lines = seed.Sources[index].Split('\n').ToList();
+        List<string> lines = [.. seed.Sources[index].Split('\n')];
         lines.RemoveAt(mutation.Node % lines.Count);
         return seed with { Sources = seed.Sources.SetItem(index, string.Join('\n', lines)) };
     }
@@ -201,9 +201,9 @@ internal static class LayoutMutator
 
             return root!.ToJsonString(Unescaped);
         }
-        catch (Exception exception) when (exception is JsonException or ArgumentException)
+        catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException)
         {
-            // Text damaged by an earlier change, or with a property written twice, is left as it is.
+            // Text damaged by an earlier change, with a property written twice, or with an escaped emoji cut in half is left as it is.
             return text;
         }
     }

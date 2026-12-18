@@ -2,8 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -12,9 +12,8 @@ namespace HyperPresentation.Controls.Elements;
 /// One choice from a short ordered list, stepped through with up and down arrows, such as a size or a day of the week. It
 /// takes the room of a number box and suits a list whose order matters more than seeing every choice at once.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ItemSpinner {Name}: {SelectedIndex} of {Items.Count}")]
-public sealed partial class ItemSpinner
+public sealed partial class ItemSpinner : IGenerated
 {
     /// <summary>The characters a spinner is wide unless told otherwise.</summary>
     private const int DefaultColumns = 12;
@@ -26,7 +25,7 @@ public sealed partial class ItemSpinner
     private int _selectedIndex = -1;
 
     /// <summary>Gets or sets the choices, in order.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public IReadOnlyList<string> Items
     {
         get;
@@ -40,7 +39,7 @@ public sealed partial class ItemSpinner
     } = [];
 
     /// <summary>Gets or sets the chosen item, or -1 for none. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(SelectionChanged))]
+    [Range(-1, int.MaxValue)]
     public int SelectedIndex
     {
         get => _selectedIndex;
@@ -55,6 +54,7 @@ public sealed partial class ItemSpinner
     }
 
     /// <summary>Gets or sets how many characters wide the spinner is.</summary>
+    [Range(1, int.MaxValue)]
     public int Columns
     {
         get;
@@ -62,7 +62,7 @@ public sealed partial class ItemSpinner
     } = DefaultColumns;
 
     /// <summary>Gets or sets the label read to screen readers.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Text
     {
         get;
@@ -73,7 +73,7 @@ public sealed partial class ItemSpinner
     public string SelectedItem => _selectedIndex >= 0 ? Items[_selectedIndex] : string.Empty;
 
     /// <summary>Gets the choices the user makes.</summary>
-    public IObservable<int> SelectionChanged => _selectionChanged;
+    public IObservable<int> SelectedIndexChanged => _selectionChanged;
 
     /// <summary>Steps through the choices as the user would, and signals when the choice changed.</summary>
     /// <param name="steps">How many choices to move: positive goes down the list.</param>

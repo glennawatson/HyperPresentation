@@ -2,9 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -14,15 +14,17 @@ namespace HyperPresentation.Controls.Elements;
 /// child and a dot for each, or the position as numbers when there are more than twenty. Left and Right move through the children;
 /// it never moves on its own.
 /// </summary>
-[GeneratedElement(ElementShape.Children, Orientation.Horizontal)]
 [DebuggerDisplay("Carousel {Name}: {SelectedIndex} of {Children.Count}")]
-public sealed partial class Carousel : IPanel
+public sealed partial class Carousel : IKeyboardElement, IGenerated, IHorizontal
 {
+    /// <summary>The numbers the position shows: the place the child is and the number of children.</summary>
+    private const int PositionNumbers = 2;
+
     /// <summary>Signals each child the user moves to.</summary>
     private readonly Signal<int> _selectionChanged = new();
 
     /// <summary>Gets or sets the child shown, from 0 and kept within the children there are. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(SelectionChanged))]
+    [Range(-1, int.MaxValue)]
     public int SelectedIndex
     {
         get;
@@ -37,7 +39,7 @@ public sealed partial class Carousel : IPanel
     }
 
     /// <summary>Gets the children the user moves to.</summary>
-    public IObservable<int> SelectionChanged => _selectionChanged;
+    public IObservable<int> SelectedIndexChanged => _selectionChanged;
 
     /// <summary>Gets the child shown, or <see langword="null"/> when there is none at <see cref="SelectedIndex"/>.</summary>
     public IElement? SelectedItem => SelectedIndex < Children.Count ? Children[SelectedIndex] : null;
@@ -46,7 +48,7 @@ public sealed partial class Carousel : IPanel
     public int HoverPart { get; internal set; } = Painting.CarouselPainter.None;
 
     /// <summary>Gets the text of the position, kept so frames make no strings.</summary>
-    public Painting.NumberTexts PositionTexts { get; } = new(1 + 1);
+    public Painting.NumberTexts PositionTexts { get; } = new(PositionNumbers);
 
     /// <summary>Moves to a child as the user would, looping when <see cref="IsLooping"/> is on, and signals when it moved.</summary>
     /// <param name="index">The child.</param>

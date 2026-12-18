@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Core.Rendering;
 using HyperPresentation.Windowing.Rendering;
 
@@ -13,9 +12,8 @@ namespace HyperPresentation.Controls.Elements;
 /// A picture, fitted inside its box without stretching and never drawn larger than its pixels, so it stays sharp.
 /// Its pixels go to the render backend once, and again only when the picture or the backend changes.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("ImageView {Name}: {Description}")]
-public sealed partial class ImageView
+public sealed partial class ImageView : IGenerated
 {
     /// <summary>Gets or sets the picture, or <see langword="null"/> for none.</summary>
     public ImagePixels? Image
@@ -34,7 +32,7 @@ public sealed partial class ImageView
     }
 
     /// <summary>Gets or sets what the picture shows, which screen readers speak; empty marks a picture as decoration.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public string Description
     {
         get;
@@ -52,9 +50,6 @@ public sealed partial class ImageView
 
     /// <summary>Gets the video displayed over the still picture.</summary>
     public VideoPresentation? Video { get; internal set; }
-
-    /// <summary>Gets the size used to lay out the current video.</summary>
-    public SurfaceSize VideoSize { get; internal set; }
 
     /// <summary>
     /// Gets or sets a picture that changes, such as video an app decodes itself, shown in place of <see cref="Image"/>; the view copies
@@ -92,6 +87,10 @@ public sealed partial class ImageView
             ShowFrame();
         }
     }
+
+    /// <summary>Gets or sets the size used to lay out the current video.</summary>
+    /// <remarks>Internal: the video sets it as it plays, and a public setting would let a layout file set it.</remarks>
+    internal SurfaceSize VideoSize { get; set; }
 
     /// <summary>Stops playback and releases its picture.</summary>
     public void ReleaseVideo()

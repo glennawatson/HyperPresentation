@@ -56,7 +56,7 @@ public static class ElementFeedback
 
             case EmptyState empty:
             {
-                FeedbackPainter.Empty(pass, look, bounds, empty.Glyph, empty.Title, empty.Message);
+                FeedbackPainter.Empty(pass, look, bounds, ButtonFace.Of(look, empty.IconName, empty.Glyph), empty.Title, empty.Message);
                 return true;
             }
 
@@ -133,7 +133,8 @@ public static class ElementFeedback
     /// <param name="state">Its state.</param>
     private static void DrawIcon(IFramePass pass, ControlLook look, Icon icon, ControlState state)
     {
-        if (icon.Glyph == Shapes.GlyphKind.None)
+        var face = ButtonFace.Of(look, icon.IconName, icon.Glyph);
+        if (face.IsEmpty)
         {
             return;
         }
@@ -142,6 +143,10 @@ public static class ElementFeedback
         var bounds = icon.Bounds;
         var window = look.Palette.Window;
         var square = new Core.Layout.LayoutRect(Math.Round(bounds.X + ((bounds.Width - side) * Ink.Half)), Math.Round(bounds.Y + ((bounds.Height - side) * Ink.Half)), side, side);
-        Shapes.ShapePainter.Glyph(pass, look.Shapes, icon.Glyph, square, Shades.Has(state, ControlState.Disabled) ? window.InactiveForeground : window.Foreground);
+        var ink = Shades.Has(state, ControlState.Disabled) ? window.InactiveForeground : window.Foreground;
+        if (!Icons.IconPainter.Draw(pass, look, face.Image, square, ink))
+        {
+            Shapes.ShapePainter.Glyph(pass, look.Shapes, face.Glyph, square, ink);
+        }
     }
 }

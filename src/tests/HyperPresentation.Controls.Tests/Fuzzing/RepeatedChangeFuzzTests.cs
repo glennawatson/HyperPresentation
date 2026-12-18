@@ -225,14 +225,14 @@ public sealed class RepeatedChangeFuzzTests
             {
                 _ = Interlocked.Increment(ref checkedCases);
                 var grid = new Grid { Columns = columns };
-                var cells = shown.Select(static visible => new Button { Text = "A", IsVisible = visible }).ToArray();
+                Button[] cells = [.. shown.Select(static visible => new Button { Text = "A", IsVisible = visible })];
                 foreach (var cell in cells)
                 {
                     grid.Add(cell);
                 }
 
                 using var driver = new ElementDriver(grid);
-                var placed = cells.Where(static cell => cell.IsVisible).ToArray();
+                Button[] placed = [.. cells.Where(static cell => cell.IsVisible)];
                 return placed.Select((cell, index) => index < columns || cell.Bounds.Y > placed[index - columns].Bounds.Y).All(static below => below);
             },
             iter: FuzzCounts.CostlyIterations);

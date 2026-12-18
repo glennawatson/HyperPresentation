@@ -4,11 +4,13 @@
 
 namespace HyperPresentation.Rendering.Direct3D;
 
-/// <summary>The compositor's shaders as Direct3D bytecode, compiled once from the HLSL in src/tools/CompileDirect3DShaders.cs, so no shader compiler is needed at run time.</summary>
-internal static class Direct3DShaderCode
+/// <summary>
+/// The compositor's shaders as Direct3D bytecode, compiled once from the HLSL in src/tools/CompileDirect3DShaders.cs, so no shader compiler is needed at run time.
+/// </summary>
+public static class Direct3DShaderCode
 {
     /// <summary>Gets the vertex shader: turns a position in pixels into clip space and passes the texture coordinate and colour on.</summary>
-    internal static ReadOnlySpan<byte> Vertex =>
+    public static ReadOnlySpan<byte> Vertex =>
     [
         0x44, 0x58, 0x42, 0x43, 0x45, 0x58, 0x89, 0xAE, 0x27, 0x53, 0x03, 0x88, 0xB7, 0x28, 0xCD, 0x46,
         0x03, 0xEE, 0x28, 0xBD, 0x01, 0x00, 0x00, 0x00, 0x7C, 0x03, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00,
@@ -69,7 +71,7 @@ internal static class Direct3DShaderCode
     ];
 
     /// <summary>Gets the pixel shader: the tile's colour multiplied by the vertex colour.</summary>
-    internal static ReadOnlySpan<byte> Pixel =>
+    public static ReadOnlySpan<byte> Pixel =>
     [
         0x44, 0x58, 0x42, 0x43, 0x9D, 0x37, 0x7C, 0xAA, 0xB8, 0xB8, 0xB6, 0x7B, 0x83, 0xB7, 0x78, 0x9D,
         0xFC, 0xC9, 0xF7, 0x4C, 0x01, 0x00, 0x00, 0x00, 0x94, 0x02, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00,

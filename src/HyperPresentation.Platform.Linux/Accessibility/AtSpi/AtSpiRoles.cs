@@ -15,6 +15,9 @@ public static class AtSpiRoles
     /// <summary>The AT-SPI role number of a landmark.</summary>
     public static readonly uint Landmark = 110;
 
+    /// <summary>The AT-SPI role number of a password field, which a reader does not read out.</summary>
+    public static readonly uint PasswordText = 40;
+
     /// <summary>The AT-SPI role numbers, indexed by the app's role value.</summary>
     private static readonly uint[] Numbers =
     [
@@ -122,4 +125,22 @@ public static class AtSpiRoles
     /// <param name="role">The role.</param>
     /// <returns>The name.</returns>
     public static string GetName(AccessibleRole role) => (uint)role < Names.Length ? Names[(int)role] : Names[0];
+
+    /// <summary>Gets the AT-SPI role number of an element, which for a protected one is the password field's.</summary>
+    /// <param name="node">The element.</param>
+    /// <returns>The number.</returns>
+    public static uint NumberOf(AccessibleNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        return (node.States & AccessibleStates.Protected) != 0 ? PasswordText : GetNumber(node.Role);
+    }
+
+    /// <summary>Gets the role name of an element, which for a protected one is the password field's.</summary>
+    /// <param name="node">The element.</param>
+    /// <returns>The name.</returns>
+    public static string RoleNameOf(AccessibleNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        return (node.States & AccessibleStates.Protected) != 0 ? "password text" : GetName(node.Role);
+    }
 }

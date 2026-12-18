@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+  </PropertyGroup>
+
+  <!--
+    The build task holds its own copy of the source of HyperPresentation.Icons, so these tests run the tests of that library against the task's
+    assembly, which stands in for it under the global alias, and the task's own tests find it under the alias BuildTask.
+  -->
+  <ItemGroup>
+    <PackageReference Include="CsCheck" />
+    <PackageReference Include="HyperCodecs.Managed" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.Build.Utilities.Core" />
+    <ProjectReference Include="..\..\HyperPresentation.Controls\HyperPresentation.Controls.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Rendering.Cpu\HyperPresentation.Rendering.Cpu.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Icons.Baking\HyperPresentation.Icons.Baking.csproj" Aliases="global,BuildTask" />
+    <!-- Each end point's generator holds the same shared source, so the three are told apart by alias. -->
+    <ProjectReference Include="..\..\HyperPresentation.Icons.Baking.Generator\HyperPresentation.Icons.Baking.Generator.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Platform.Linux.Generator\HyperPresentation.Platform.Linux.Generator.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Platform.Windows.Generator\HyperPresentation.Platform.Windows.Generator.csproj" />
+    <ProjectReference Include="..\..\HyperPresentation.Platform.MacOS.Generator\HyperPresentation.Platform.MacOS.Generator.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\FuzzCounts.cs" Link="Shared\FuzzCounts.cs" />
+    <Compile Include="..\Shared\IconSamples.cs" Link="Shared\IconSamples.cs" />
+    <Compile Include="..\Shared\BakedBytes.cs" Link="Shared\BakedBytes.cs" />
+    <Compile Include="..\Shared\BakedIconBytes.cs" Link="Shared\BakedIconBytes.cs" />
+    <Compile Include="..\Shared\EnumFuzz.cs" Link="Shared\EnumFuzz.cs" />
+    <Compile Include="..\Shared\NamedIcon.cs" Link="Shared\NamedIcon.cs" />
+    <Compile Include="..\Shared\LayoutText.cs" Link="Shared\LayoutText.cs" />
+    <Compile Include="..\Shared\ProjectProperties.cs" Link="Shared\ProjectProperties.cs" />
+    <Compile Include="..\Shared\PropertyValues.cs" Link="Shared\PropertyValues.cs" />
+    <!-- Every test of the library but the ones that pack the library and build a project that consumes the package. -->
+    <Compile Include="..\HyperPresentation.Icons.Tests\*.cs" Exclude="..\HyperPresentation.Icons.Tests\AutomaticBakingPackageTests.cs;..\HyperPresentation.Icons.Tests\ConsumerProject.cs;..\HyperPresentation.Icons.Tests\DotNetCommand.cs;..\HyperPresentation.Icons.Tests\PackedFeed.cs;..\HyperPresentation.Icons.Tests\CommandResult.cs" Link="Icons\%(Filename)%(Extension)" />
+    <Using Include="HyperPresentation.Testing" />
+  </ItemGroup>
+
+  <Import Project="..\Shared\BakedIconLoadTests.props" />
+
+  <Target Name="AliasEndPointGenerators" AfterTargets="FindReferenceAssembliesForReferences">
+    <ItemGroup>
+      <ReferencePathWithRefAssemblies Condition="'%(FileName)' == 'HyperPresentation.Icons.Baking.Generator'" Aliases="SharedGenerator" />
+      <ReferencePathWithRefAssemblies Condition="'%(FileName)' == 'HyperPresentation.Platform.Linux.Generator'" Aliases="LinuxGenerator,EndPointGenerator" />
+      <ReferencePathWithRefAssemblies Condition="'%(FileName)' == 'HyperPresentation.Platform.Windows.Generator'" Aliases="WindowsGenerator" />
+      <ReferencePathWithRefAssemblies Condition="'%(FileName)' == 'HyperPresentation.Platform.MacOS.Generator'" Aliases="MacOSGenerator" />
+    </ItemGroup>
+  </Target>
+</Project>

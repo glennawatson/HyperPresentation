@@ -4,7 +4,6 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -13,9 +12,8 @@ namespace HyperPresentation.Controls.Elements;
 /// A span chosen along a groove with two handles, as for a page range or a price filter: the lower handle never passes the upper.
 /// The keyboard moves one handle at a time; Tab goes from the lower handle to the upper before it leaves the control, and Shift+Tab back.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("RangeSlider {Name}: {Lower} to {Upper}")]
-public sealed partial class RangeSlider
+public sealed partial class RangeSlider : IKeyboardElement, IGenerated
 {
     /// <summary>The steps a page of the slider moves by.</summary>
     private const double StepsPerPage = 10;
@@ -65,7 +63,6 @@ public sealed partial class RangeSlider
     public double Step { get; set; } = 1;
 
     /// <summary>Gets or sets the lower end, kept between the least value and the upper end. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(LowerChanged))]
     public double Lower
     {
         get => _lower;
@@ -73,7 +70,6 @@ public sealed partial class RangeSlider
     }
 
     /// <summary>Gets or sets the upper end, kept between the lower end and the most value. Setting it from code signals nothing.</summary>
-    [UserChanges(nameof(UpperChanged))]
     public double Upper
     {
         get => _upper;
@@ -109,14 +105,15 @@ public sealed partial class RangeSlider
     /// <summary>Gets the value of the handle the keyboard moves.</summary>
     public double ActiveValue => IsUpperActive ? _upper : _lower;
 
-    /// <summary>Gets the handle under the pointer: 0 for the lower, 1 for the upper, -1 for neither.</summary>
-    public int HoverHandle { get; internal set; } = -1;
-
     /// <summary>Gets the steps along the range, or 0 when it has no step.</summary>
     public int Steps => Step > 0 && Maximum > Minimum ? (int)Math.Round((Maximum - Minimum) / Step) : 0;
 
     /// <summary>Gets the step a page key moves by.</summary>
     public double PageStep => Step > 0 ? Step * StepsPerPage : (Maximum - Minimum) / StepsPerPage;
+
+    /// <summary>Gets or sets the handle under the pointer: 0 for the lower, 1 for the upper, -1 for neither.</summary>
+    [System.ComponentModel.Browsable(false)]
+    public int HoverHandle { get; set; } = -1;
 
     /// <summary>Moves the handle the keyboard is on as the user would, snapped to the step, never past the other handle, and signals the change.</summary>
     /// <param name="value">The new value.</param>

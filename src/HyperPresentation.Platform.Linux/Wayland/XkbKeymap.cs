@@ -24,9 +24,6 @@ public sealed class XkbKeymap
     /// <summary>The key codes a map can name.</summary>
     private const int Keys = 256;
 
-    /// <summary>The longest key symbol name read. Longer names are not symbols the app can use.</summary>
-    private const int LongestName = 64;
-
     /// <summary>The length of the mark before a key symbol written as a hexadecimal number.</summary>
     private const int HexPrefix = 2;
 
@@ -290,7 +287,7 @@ public sealed class XkbKeymap
     /// <summary>Finds the key symbol a name stands for.</summary>
     /// <param name="name">The name, such as <c>q</c>, <c>adiaeresis</c> or <c>Cyrillic_a</c>.</param>
     /// <returns>The key symbol, or 0 when the name is not known.</returns>
-    private static unsafe uint ToSymbol(ReadOnlySpan<byte> name)
+    private static uint ToSymbol(ReadOnlySpan<byte> name)
     {
         if (name.Length == 1 && char.IsAsciiLetterOrDigit((char)name[0]))
         {
@@ -302,15 +299,7 @@ public sealed class XkbKeymap
             return Utf8Parser.TryParse(name[HexPrefix..], out uint number, out _, 'X') ? number : 0;
         }
 
-        if (name.Length >= LongestName)
-        {
-            return 0;
-        }
-
-        byte* ended = stackalloc byte[LongestName];
-        name.CopyTo(new(ended, LongestName));
-        ended[name.Length] = 0;
-        return (uint)X11.NativeMethods.XStringToKeysym(ended);
+        return KeysymTables.Find(name);
     }
 
     /// <summary>Tells whether a word is one punctuation mark.</summary>

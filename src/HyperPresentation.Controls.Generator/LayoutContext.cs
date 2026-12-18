@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
@@ -33,15 +34,21 @@ internal sealed class LayoutContext
     /// <param name="symbols">The known types.</param>
     /// <param name="catalog">The views of every layout in the compilation.</param>
     /// <param name="report">Takes each problem, or <see langword="null"/> to report nothing.</param>
-    internal LayoutContext(LayoutFile file, KnownSymbols symbols, LayoutView[] catalog, Action<Diagnostic>? report)
+    /// <param name="token">Cancels the read.</param>
+    internal LayoutContext(LayoutFile file, KnownSymbols symbols, LayoutView[] catalog, Action<Diagnostic>? report, CancellationToken token)
     {
+        Token = token;
         Path = file.Path;
         _text = file.Text;
         Symbols = symbols;
         Catalog = catalog;
         _report = report;
         Model = symbols.Compilation.ObjectType;
+        Within = symbols.Compilation.Assembly;
     }
+
+    /// <summary>Gets what cancels the read.</summary>
+    internal CancellationToken Token { get; }
 
     /// <summary>Gets the file's path.</summary>
     internal string Path { get; }
@@ -58,14 +65,20 @@ internal sealed class LayoutContext
     /// <summary>Gets the view model type, or <see cref="object"/> when the layout names none.</summary>
     internal INamedTypeSymbol Model { get; private set; }
 
+    /// <summary>Gets where the generated code reads members from: the assembly, or a control's own class, which reaches its private members.</summary>
+    internal ISymbol Within { get; private set; }
+
     /// <summary>Gets a value indicating whether the layout names a view model.</summary>
     internal bool HasViewModel { get; private set; }
+
+    /// <summary>Gets or sets the number of items in the list last read, or -1 when none has been.</summary>
+    internal int ListCount { get; set; } = -1;
 
     /// <summary>Gets or sets the translation the layout's text goes through, as C# that names the method, or empty for none.</summary>
     internal string Translate { get; set; } = string.Empty;
 
-    /// <summary>Gets a value indicating whether an error was found.</summary>
-    internal bool Failed { get; private set; }
+    /// <summary>Gets or sets a value indicating whether an error was found.</summary>
+    internal bool Failed { get; set; }
 
     /// <summary>Takes the view model type the layout names.</summary>
     /// <param name="type">The type.</param>
@@ -73,6 +86,14 @@ internal sealed class LayoutContext
     {
         Model = type;
         HasViewModel = true;
+    }
+
+    /// <summary>Makes the control a layout declares what its tree binds to, from inside its own class.</summary>
+    /// <param name="control">The control's class.</param>
+    internal void UseControl(INamedTypeSymbol control)
+    {
+        UseViewModel(control);
+        Within = control;
     }
 
     /// <summary>Notes a problem at a place in the file, and reports it when the reader was given a report.</summary>

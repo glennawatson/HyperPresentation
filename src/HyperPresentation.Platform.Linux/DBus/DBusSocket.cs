@@ -34,13 +34,13 @@ public sealed class DBusSocket : IDisposable
     /// A zero byte, which the specification asks every client to send first, then the request to sign in with EXTERNAL. It sends no
     /// user id, so the bus answers with an empty challenge and takes the id from the socket.
     /// </summary>
-    private static readonly byte[] SignIn = "\0AUTH EXTERNAL\r\n"u8.ToArray();
+    private static readonly byte[] SignIn = [.. "\0AUTH EXTERNAL\r\n"u8];
 
     /// <summary>The empty answer to the bus's challenge.</summary>
-    private static readonly byte[] EmptyData = "DATA\r\n"u8.ToArray();
+    private static readonly byte[] EmptyData = [.. "DATA\r\n"u8];
 
     /// <summary>The line that ends signing in; messages follow it.</summary>
-    private static readonly byte[] Begin = "BEGIN\r\n"u8.ToArray();
+    private static readonly byte[] Begin = [.. "BEGIN\r\n"u8];
 
     /// <summary>The socket.</summary>
     private readonly Socket _socket;
@@ -79,18 +79,20 @@ public sealed class DBusSocket : IDisposable
             try
             {
                 await socket.ConnectAsync(endPoint, cancellationToken).ConfigureAwait(false);
-                return new(socket);
             }
             catch (SocketException ex)
             {
                 socket.Dispose();
                 failure = new($"Could not reach the bus at \"{address}\".", ex);
+                continue;
             }
             catch
             {
                 socket.Dispose();
                 throw;
             }
+
+            return new(socket);
         }
 
         throw failure;

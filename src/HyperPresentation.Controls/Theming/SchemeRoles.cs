@@ -5,43 +5,43 @@
 namespace HyperPresentation.Controls.Theming;
 
 /// <summary>The keys of a KDE colour set, in the order of <see cref="ColorSet"/>, and each role's place in that order.</summary>
-internal static class SchemeRoles
+public static class SchemeRoles
 {
     /// <summary>The place of the normal background.</summary>
-    internal const int Background = 0;
+    public static readonly int Background;
 
     /// <summary>The place of the alternate background.</summary>
-    internal const int AlternateBackground = 1;
+    public static readonly int AlternateBackground = 1;
 
     /// <summary>The place of the normal text.</summary>
-    internal const int Foreground = 2;
+    public static readonly int Foreground = 2;
 
     /// <summary>The place of the inactive text.</summary>
-    internal const int InactiveForeground = 3;
+    public static readonly int InactiveForeground = 3;
 
     /// <summary>The place of the active text.</summary>
-    internal const int ActiveForeground = 4;
+    public static readonly int ActiveForeground = 4;
 
     /// <summary>The place of the link text.</summary>
-    internal const int LinkForeground = 5;
+    public static readonly int LinkForeground = 5;
 
     /// <summary>The place of the negative text.</summary>
-    internal const int NegativeForeground = 6;
+    public static readonly int NegativeForeground = 6;
 
     /// <summary>The place of the neutral text.</summary>
-    internal const int NeutralForeground = 7;
+    public static readonly int NeutralForeground = 7;
 
     /// <summary>The place of the positive text.</summary>
-    internal const int PositiveForeground = 8;
+    public static readonly int PositiveForeground = 8;
 
     /// <summary>The place of the focus decoration.</summary>
-    internal const int FocusDecoration = 9;
+    public static readonly int FocusDecoration = 9;
 
     /// <summary>The place of the hover decoration.</summary>
-    internal const int HoverDecoration = 10;
+    public static readonly int HoverDecoration = 10;
 
     /// <summary>Gets the keys as a KDE file spells them, made once.</summary>
-    internal static byte[][] Keys { get; } =
+    public static byte[][] Keys { get; } =
     [
         "BackgroundNormal"u8.ToArray(),
         "BackgroundAlternate"u8.ToArray(),

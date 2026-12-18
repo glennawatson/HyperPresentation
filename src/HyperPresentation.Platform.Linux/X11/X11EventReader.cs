@@ -2,13 +2,19 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
 
 namespace HyperPresentation.Platform.Linux.X11;
 
 /// <summary>Reads the fields of an XEvent from its raw bytes on 64 bit Linux and translates them into the app's input types.</summary>
-public static unsafe class X11EventReader
+/// <remarks>
+/// Part of the native layer: it is internal because the byte layout is Xlib's own, which outside code must never depend on. The public
+/// types above it, such as <see cref="X11Window"/>, give the app <see cref="WindowEvent"/> values.
+/// </remarks>
+internal static class X11EventReader
 {
     /// <summary>The XEvent type of a key press.</summary>
     private const int KeyPressType = 2;
@@ -62,17 +68,17 @@ public static unsafe class X11EventReader
     private const int TextBuffer = 16;
 
     /// <summary>Reads an XEvent into a window event.</summary>
-    /// <param name="raw">The XEvent bytes.</param>
+    /// <param name="raw">The bytes of one XEvent union.</param>
     /// <param name="deleteAtom">The WM_DELETE_WINDOW atom.</param>
     /// <param name="windowEvent">Receives the event.</param>
     /// <returns><see langword="true"/> when the event is one the app handles.</returns>
-    public static bool TryRead(byte* raw, nint deleteAtom, out WindowEvent windowEvent)
+    internal static bool TryRead(ReadOnlySpan<byte> raw, nint deleteAtom, out WindowEvent windowEvent)
     {
-        var type = *(int*)raw;
+        var type = ReadInt(raw, 0);
         windowEvent = type switch
         {
-            ClientMessageType when *(nint*)(raw + MessageDataOffset) == deleteAtom => new(WindowEventKind.CloseRequested, 0, 0, 0, 0),
-            ConfigureNotifyType => new(WindowEventKind.Resized, *(int*)(raw + ConfigureWidthOffset), *(int*)(raw + ConfigureHeightOffset), 0, 0),
+            ClientMessageType when MemoryMarshal.Read<nint>(raw[MessageDataOffset..]) == deleteAtom => new(WindowEventKind.CloseRequested, 0, 0, 0, 0),
+            ConfigureNotifyType => new(WindowEventKind.Resized, ReadInt(raw, ConfigureWidthOffset), ReadInt(raw, ConfigureHeightOffset), 0, 0),
             ExposeType => new(WindowEventKind.Exposed, 0, 0, 0, 0),
             KeyPressType => ReadKey(WindowEventKind.KeyDown, raw),
             KeyReleaseType => ReadKey(WindowEventKind.KeyUp, raw),
@@ -89,25 +95,24 @@ public static unsafe class X11EventReader
     /// <param name="raw">The XEvent bytes of a key press.</param>
     /// <param name="typed">Receives the text event.</param>
     /// <returns><see langword="true"/> when the key types a character and neither Control nor Alt is held.</returns>
-    public static bool TryReadText(byte* raw, out WindowEvent typed)
+    internal static bool TryReadText(ReadOnlySpan<byte> raw, out WindowEvent typed)
     {
         typed = default;
-        var modifiers = X11Input.ToModifiers(*(uint*)(raw + InputStateOffset));
+        var modifiers = X11Input.ToModifiers(ReadUInt(raw, InputStateOffset));
         if ((modifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) != 0)
         {
             return false;
         }
 
-        nuint symbol;
-        byte* unused = stackalloc byte[TextBuffer];
-        _ = NativeMethods.XLookupString(raw, unused, TextBuffer, &symbol, null);
+        Span<byte> unused = stackalloc byte[TextBuffer];
+        _ = NativeMethods.XLookupString(raw, unused, TextBuffer, out var symbol, 0);
         var scalar = X11Input.ToScalar((uint)symbol);
         if (scalar == 0)
         {
             return false;
         }
 
-        typed = new(WindowEventKind.TextInput, *(int*)(raw + InputXOffset), *(int*)(raw + InputYOffset), scalar, (uint)modifiers);
+        typed = new(WindowEventKind.TextInput, ReadInt(raw, InputXOffset), ReadInt(raw, InputYOffset), scalar, (uint)modifiers);
         return true;
     }
 
@@ -115,21 +120,21 @@ public static unsafe class X11EventReader
     /// <param name="kind">Whether the key went down or came up.</param>
     /// <param name="raw">The XEvent bytes.</param>
     /// <returns>The event.</returns>
-    private static WindowEvent ReadKey(WindowEventKind kind, byte* raw)
+    private static WindowEvent ReadKey(WindowEventKind kind, ReadOnlySpan<byte> raw)
     {
         var symbol = (uint)NativeMethods.XLookupKeysym(raw, 0);
-        var state = *(uint*)(raw + InputStateOffset);
-        return new(kind, *(int*)(raw + InputXOffset), *(int*)(raw + InputYOffset), (uint)X11Input.ToKey(symbol), (uint)X11Input.ToModifiers(state));
+        var state = ReadUInt(raw, InputStateOffset);
+        return new(kind, ReadInt(raw, InputXOffset), ReadInt(raw, InputYOffset), (uint)X11Input.ToKey(symbol), (uint)X11Input.ToModifiers(state));
     }
 
     /// <summary>Reads a button event. X11 reports the wheel as buttons, which become scroll events.</summary>
     /// <param name="raw">The XEvent bytes.</param>
     /// <param name="pressed">Whether the button went down.</param>
     /// <returns>The event, or the default for a wheel release or an extra button.</returns>
-    private static WindowEvent ReadButton(byte* raw, bool pressed)
+    private static WindowEvent ReadButton(ReadOnlySpan<byte> raw, bool pressed)
     {
-        var detail = *(uint*)(raw + InputDetailOffset);
-        var modifiers = (uint)X11Input.ToModifiers(*(uint*)(raw + InputStateOffset));
+        var detail = ReadUInt(raw, InputDetailOffset);
+        var modifiers = (uint)X11Input.ToModifiers(ReadUInt(raw, InputStateOffset));
         var wheel = X11Input.ToWheel(detail);
         if (wheel != default)
         {
@@ -142,20 +147,34 @@ public static unsafe class X11EventReader
             return default;
         }
 
-        return new(pressed ? WindowEventKind.PointerDown : WindowEventKind.PointerUp, *(int*)(raw + InputXOffset), *(int*)(raw + InputYOffset), button, modifiers);
+        return new(pressed ? WindowEventKind.PointerDown : WindowEventKind.PointerUp, ReadInt(raw, InputXOffset), ReadInt(raw, InputYOffset), button, modifiers);
     }
 
     /// <summary>Reads a pointer move.</summary>
     /// <param name="raw">The XEvent bytes.</param>
     /// <returns>The event.</returns>
-    private static WindowEvent ReadMotion(byte* raw)
+    private static WindowEvent ReadMotion(ReadOnlySpan<byte> raw)
     {
-        var state = *(uint*)(raw + InputStateOffset);
+        var state = ReadUInt(raw, InputStateOffset);
         return new(
             WindowEventKind.PointerMoved,
-            *(int*)(raw + InputXOffset),
-            *(int*)(raw + InputYOffset),
+            ReadInt(raw, InputXOffset),
+            ReadInt(raw, InputYOffset),
             (uint)X11Input.ToHeldButtons(state),
             (uint)X11Input.ToModifiers(state));
     }
+
+    /// <summary>Reads a 32 bit integer field of an XEvent.</summary>
+    /// <param name="raw">The XEvent bytes.</param>
+    /// <param name="offset">The field's offset.</param>
+    /// <returns>The value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int ReadInt(ReadOnlySpan<byte> raw, int offset) => MemoryMarshal.Read<int>(raw[offset..]);
+
+    /// <summary>Reads an unsigned 32 bit field of an XEvent.</summary>
+    /// <param name="raw">The XEvent bytes.</param>
+    /// <param name="offset">The field's offset.</param>
+    /// <returns>The value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static uint ReadUInt(ReadOnlySpan<byte> raw, int offset) => MemoryMarshal.Read<uint>(raw[offset..]);
 }

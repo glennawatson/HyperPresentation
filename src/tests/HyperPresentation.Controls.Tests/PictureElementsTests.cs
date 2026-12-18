@@ -104,7 +104,7 @@ public sealed class PictureElementsTests
         var picker = new ColorPicker();
         using var ui = Open(window, picker);
         var chosen = new List<uint>();
-        using var watch = picker.ColorChanged.SubscribeSafe(chosen.Add);
+        using var watch = picker.SelectedColorChanged.SubscribeSafe(chosen.Add);
 
         Click(window, Painting.SwatchPainter.Bounds(ui.Host.Look, picker.Bounds, 1, picker.Columns));
         Press(window, Key.Down);

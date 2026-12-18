@@ -3,9 +3,12 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.App;
+using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Example;
+using HyperPresentation.Platform;
+using HyperPresentation.Windowing.Rendering;
 using ReactiveUI.Primitives;
 
 // The window's size in device pixels, room for the form without crowding it.
@@ -17,7 +20,10 @@ using var model = new SettingsViewModel();
 
 using var view = new SettingsView();
 
-using var window = UiApp.Open("hyperpresentation-example", view.Content, new("Reading comfort", Width, Height));
+var options = new UiWindowOptions("Reading comfort", Width, Height);
+
+// PlatformHost is the one of the platform project this head references.
+using var window = UiApp.Attach(PlatformHost.OpenWindow("hyperpresentation-example", RenderBackendPreference.Gpu, options.Logger), view.Content, options);
 
 using var bindings = view.Bind(model, window.Options.Logger);
 

@@ -1,0 +1,82 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Sheets;
+using HyperPresentation.Windowing.Windows;
+using ReactiveUI.Primitives;
+
+namespace HyperPresentation.Controls.Tests;
+
+/// <summary>Checks that a press whose release will never come lets the held control go without it acting.</summary>
+public sealed class ElementCancellationTests
+{
+    /// <summary>The column a table is resizing.</summary>
+    private const int Column = 1;
+
+    /// <summary>The side of the frame the look is made from.</summary>
+    private const int Side = 64;
+
+    /// <summary>The event under test.</summary>
+    private static readonly WindowEvent Cancelled = new(WindowEventKind.PointerCancelled, 1, 1, 0, 0);
+
+    /// <summary>A held button lets go without being clicked, and a second cancel, or one with nothing held, does nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Button_LetsGoWithoutClicking()
+    {
+        var button = new Button { Text = "Delete" };
+        using var frame = new CpuFrame(Side, Side);
+        using var host = ElementHost.Attach(button, TestLook.For(frame.Shapes));
+        var clicks = 0;
+        using var watch = button.Clicked.SubscribeSafe(_ => clicks++, static _ => { });
+        host.Pressed = button;
+
+        var first = ElementInput.Handle(host, Cancelled);
+        var second = ElementInput.Handle(host, Cancelled);
+
+        await Assert.That(first).IsTrue();
+        await Assert.That(second).IsFalse();
+        await Assert.That(host.Pressed).IsNull();
+        await Assert.That(clicks).IsEqualTo(0);
+    }
+
+    /// <summary>Each kind of drag ends where it is.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Drags_End()
+    {
+        var table = new Table { Resizing = Column };
+        var bar = new MediaBar { IsSeeking = true };
+        var content = new RecordingCanvasContent();
+        var canvas = new Canvas { Content = content };
+        var sheets = new SheetView { Dragging = SheetDrag.Sheets };
+        var pad = new InkPad();
+        var tabs = new TabView();
+        var blank = new Canvas();
+        var overlay = new RecordingOverlay();
+        var bare = new SheetView { Dragging = SheetDrag.Sheets, Overlay = overlay };
+        var column = new Column();
+        IElement[] dragged = [table, bar, canvas, sheets, pad, tabs, blank, bare];
+        foreach (var element in dragged)
+        {
+            column.Add(element);
+        }
+
+        using var frame = new CpuFrame(Side, Side);
+        using var host = ElementHost.Attach(column, TestLook.For(frame.Shapes));
+        foreach (var element in dragged)
+        {
+            host.Pressed = element;
+            await Assert.That(ElementInput.Handle(host, Cancelled)).IsTrue();
+        }
+
+        await Assert.That(table.Resizing).IsEqualTo(-1);
+        await Assert.That(bar.IsSeeking).IsFalse();
+        await Assert.That(sheets.Dragging).IsEqualTo(SheetDrag.None);
+        await Assert.That(bare.Dragging).IsEqualTo(SheetDrag.None);
+        await Assert.That(content.LastKind).IsEqualTo(WindowEventKind.PointerCancelled);
+        await Assert.That(host.Pressed).IsNull();
+    }
+}

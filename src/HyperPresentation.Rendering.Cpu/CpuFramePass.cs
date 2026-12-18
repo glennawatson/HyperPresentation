@@ -165,7 +165,7 @@ public sealed class CpuFramePass(CpuRenderBackend owner) : IFramePass
     /// <inheritdoc/>
     public void DrawSurface(IRenderSurface surface, in LayoutRect destination, bool smooth)
     {
-        if (surface is not CpuPixelSurface cpu)
+        if ((surface as IPixelBackedSurface)?.PixelStore is not { } cpu && (cpu = surface as CpuPixelSurface) is null)
         {
             throw new ArgumentException("The surface was not made by the CPU backend.", nameof(surface));
         }

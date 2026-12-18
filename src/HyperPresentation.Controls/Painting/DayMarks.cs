@@ -25,4 +25,19 @@ public enum DayMarks
 
     /// <summary>The day the keyboard is on, while the keyboard is shown.</summary>
     Keyboard = 1 << 4,
+
+    /// <summary>A day the app marks: drawn bold with a dot under it.</summary>
+    Marked = 1 << 5,
+
+    /// <summary>A day the user cannot choose: drawn faint, with no hover.</summary>
+    Blocked = 1 << 6,
+
+    /// <summary>A day inside a chosen run: a band across the whole cell.</summary>
+    InRange = 1 << 7,
+
+    /// <summary>The first day of a chosen run: a band on the cell's right half, under the chosen day's circle.</summary>
+    RangeStart = 1 << 8,
+
+    /// <summary>The last day of a chosen run: a band on the cell's left half, under the chosen day's circle.</summary>
+    RangeEnd = 1 << 9,
 }

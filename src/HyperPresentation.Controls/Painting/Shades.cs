@@ -15,34 +15,34 @@ namespace HyperPresentation.Controls.Painting;
 public static class Shades
 {
     /// <summary>How much text is mixed into a background for an outline.</summary>
-    internal const double OutlineMix = 0.16;
+    public static readonly double OutlineMix = 0.16;
 
     /// <summary>How much text is mixed into a background for a frame or separator line.</summary>
-    internal const double FrameMix = 0.12;
+    public static readonly double FrameMix = 0.12;
 
     /// <summary>How much of the hover decoration washes a control under the pointer.</summary>
-    internal const double HoverMix = 0.08;
+    public static readonly double HoverMix = 0.08;
 
     /// <summary>How much of the focus decoration fills a pressed control.</summary>
-    internal const double PressMix = 0.2;
+    public static readonly double PressMix = 0.2;
 
     /// <summary>How much of the focus decoration tints the default button.</summary>
-    internal const double DefaultMix = 0.1;
+    public static readonly double DefaultMix = 0.1;
 
     /// <summary>How much text is mixed into a background for a groove.</summary>
-    internal const double GrooveMix = 0.12;
+    public static readonly double GrooveMix = 0.12;
 
     /// <summary>How much a disabled control fades towards its background.</summary>
-    internal const double DisabledMix = 0.55;
+    public static readonly double DisabledMix = 0.55;
 
     /// <summary>The alpha of the highlight behind a menu row or list row under the pointer.</summary>
-    internal const double RowHighlightAlpha = 0.16;
+    public static readonly double RowHighlightAlpha = 0.16;
 
     /// <summary>The alpha of the wash over the window behind a dialog.</summary>
-    internal const double ScrimAlpha = 0.18;
+    public static readonly double ScrimAlpha = 0.18;
 
     /// <summary>The alpha of the shadow under a menu or tool tip at its darkest.</summary>
-    internal const double ShadowAlpha = 0.16;
+    public static readonly double ShadowAlpha = 0.16;
 
     /// <summary>Gets the colours of a push button, combo box or slider handle.</summary>
     /// <param name="look">The look.</param>
@@ -54,7 +54,7 @@ public static class Shades
         var set = look.Palette.Button;
         var metrics = look.Metrics;
         var fill = set.Background;
-        var outline = ColorMath.Mix(set.Background, set.Foreground, OutlineMix);
+        var outline = Mixed(set, OutlineMix);
         var line = metrics.Line;
         if (Has(state, ControlState.Disabled))
         {
@@ -107,7 +107,7 @@ public static class Shades
     {
         ArgumentNullException.ThrowIfNull(look);
         var set = look.Palette.View;
-        var outline = ColorMath.Mix(set.Background, set.Foreground, OutlineMix);
+        var outline = Mixed(set, OutlineMix);
         if (Has(state, ControlState.Disabled))
         {
             return Faded(new(set.Background, outline, look.Metrics.Line, set.InactiveForeground), look.Palette.Window.Background);
@@ -153,13 +153,13 @@ public static class Shades
     /// <param name="set">The set.</param>
     /// <returns>The colour.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static uint Separator(in ColorSet set) => ColorMath.Mix(set.Background, set.Foreground, FrameMix);
+    public static uint Separator(in ColorSet set) => Mixed(set, FrameMix);
 
     /// <summary>Gets the colour of a groove: a slider's track, a progress bar's empty part, a scroll bar's track.</summary>
     /// <param name="set">The set the groove stands on.</param>
     /// <returns>The colour.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static uint Groove(in ColorSet set) => ColorMath.Mix(set.Background, set.Foreground, GrooveMix);
+    public static uint Groove(in ColorSet set) => Mixed(set, GrooveMix);
 
     /// <summary>Gets the colour of a soft shadow for a palette: darker on a dark desktop, so it still shows.</summary>
     /// <param name="palette">The palette.</param>
@@ -192,6 +192,16 @@ public static class Shades
     /// <returns>The faded colour.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static uint Fade(uint argb, uint background) => ColorMath.Mix(argb, background, DisabledMix);
+
+    /// <summary>
+    /// Mixes a set's text into its background for a line or fill. A high contrast set takes the full text colour instead, so the line
+    /// keeps the contrast the scheme was made for.
+    /// </summary>
+    /// <param name="set">The set.</param>
+    /// <param name="soft">How much text to mix in for a normal scheme.</param>
+    /// <returns>The colour.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static uint Mixed(in ColorSet set, double soft) => ColorMath.Mix(set.Background, set.Foreground, set.IsHighContrast ? 1 : soft);
 
     /// <summary>Fades every colour of a frame, the text less, so it stays legible.</summary>
     /// <param name="colors">The colours.</param>

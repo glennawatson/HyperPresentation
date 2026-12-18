@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using HyperPresentation.Controls.Declarative;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -13,15 +12,18 @@ namespace HyperPresentation.Controls.Elements;
 /// a chevron parts them, and the place the user is in ends the trail in strong text. Left and Right move between the places, Enter
 /// goes to one.
 /// </summary>
-[GeneratedElement(ElementShape.Plain)]
 [DebuggerDisplay("Breadcrumb {Name}: {Items.Count} places")]
-public sealed partial class Breadcrumb
+public sealed partial class Breadcrumb : IKeyboardElement, IGenerated
 {
+    /// <summary>How far back from the end the last link is: the last place is where the user is, so it is no link.</summary>
+    /// <remarks>Internal: a public constant is copied into callers.</remarks>
+    internal const int LastLinkBack = 2;
+
     /// <summary>Signals each place the user goes back to.</summary>
     private readonly Signal<int> _activated = new();
 
     /// <summary>Gets or sets the places, outermost first; the last is where the user is.</summary>
-    [DisplayText]
+    [System.ComponentModel.Localizable(true)]
     public IReadOnlyList<string> Items
     {
         get;
@@ -29,7 +31,7 @@ public sealed partial class Breadcrumb
         {
             if (SetLayout(ref field, value ?? []))
             {
-                FocusCrumb = Math.Max(0, field.Count - (1 + 1));
+                FocusCrumb = Math.Max(0, field.Count - LastLinkBack);
             }
         }
     } = [];

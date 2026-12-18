@@ -13,13 +13,13 @@ namespace HyperPresentation.Controls.Painting;
 public static class RangeSliderPainter
 {
     /// <summary>The handle number of the lower handle.</summary>
-    internal const int LowerHandle = 0;
+    public static readonly int LowerHandle;
 
     /// <summary>The handle number of the upper handle.</summary>
-    internal const int UpperHandle = 1;
+    public static readonly int UpperHandle = 1;
 
     /// <summary>The handle number for neither handle.</summary>
-    internal const int NoHandle = -1;
+    public static readonly int NoHandle = -1;
 
     /// <summary>The states a handle takes only when it is the one hovered or the one the keyboard is on.</summary>
     private const ControlState HandleStates = ControlState.Hovered | ControlState.Pressed | ControlState.Focused | ControlState.Checked;

@@ -27,6 +27,8 @@ internal sealed record BindingLink(LayoutContext Context, ViewPlan Plan, Element
     internal string Shown(string value)
     {
         var converted = Converter is { } converter ? converter.Call(value) : value;
-        return Options.Invert ? $"!{converted}" : NumberConversions.Convert(Context, converted, Path.ValueType, Property.Type);
+        return Options.Invert
+            ? $"!{converted}"
+            : Nullness.Filled(NumberConversions.Convert(Context, converted, Path.ValueType, Property.Type), Path.ValueType, Property.Type);
     }
 }

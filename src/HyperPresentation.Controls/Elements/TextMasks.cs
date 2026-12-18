@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace HyperPresentation.Controls.Elements;
@@ -14,6 +15,7 @@ namespace HyperPresentation.Controls.Elements;
 public static class TextMasks
 {
     /// <summary>The character an empty place shows.</summary>
+    /// <remarks>Internal: a public constant is copied into callers.</remarks>
     internal const char Prompt = '_';
 
     /// <summary>The character that makes the next mask character a literal.</summary>
@@ -46,10 +48,19 @@ public static class TextMasks
     /// <param name="slots">The mask's places.</param>
     /// <param name="text">The text.</param>
     /// <returns>The text in the mask's shape.</returns>
-    public static string Apply(MaskSlot[] slots, string text)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string Apply(MaskSlot[] slots, string text) => Apply(slots, text, TextRules.None);
+
+    /// <summary>Puts text into a mask's places in order, as <see cref="Apply(MaskSlot[], string)"/> does, taking only the characters the rules allow, in the case they ask for.</summary>
+    /// <param name="slots">The mask's places.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="rules">The field's rules; a place takes a character only when the character passes them as well as the place.</param>
+    /// <returns>The text in the mask's shape.</returns>
+    public static string Apply(MaskSlot[] slots, string text, TextRules rules)
     {
         ArgumentNullException.ThrowIfNull(slots);
         ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(rules);
         var shaped = new char[slots.Length];
         var next = 0;
         for (var i = 0; i < slots.Length; i++)
@@ -65,9 +76,9 @@ public static class TextMasks
             shaped[i] = Prompt;
             while (next < text.Length)
             {
-                var character = text[next];
+                var character = TextInputRules.Cased(rules.Casing, text[next]);
                 next++;
-                if (character != Prompt && !Takes(slot.Kind, character))
+                if (character != Prompt && !Takes(slot.Kind, character, rules))
                 {
                     continue;
                 }
@@ -200,6 +211,14 @@ public static class TextMasks
         'C' => MaskSlotKind.OptionalAny,
         _ => MaskSlotKind.Literal,
     };
+
+    /// <summary>Gets whether a place takes a character.</summary>
+    /// <param name="kind">The place's kind.</param>
+    /// <param name="character">The character.</param>
+    /// <param name="rules">The field's rules. A place never takes half of a surrogate pair, so the character is always a whole rune when they are asked.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private static bool Takes(MaskSlotKind kind, char character, TextRules rules) =>
+        Takes(kind, character) && (!rules.IsActive || TextInputRules.Allows(rules, new(character)));
 
     /// <summary>Gets whether a place takes a character.</summary>
     /// <param name="kind">The place's kind.</param>

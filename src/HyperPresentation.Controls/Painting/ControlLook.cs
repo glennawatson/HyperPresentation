@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Icons;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Text;
@@ -22,6 +23,9 @@ public sealed record ControlLook(ControlPalette Palette, ControlMetrics Metrics,
 
     /// <summary>Gets the shared appearance of scroll bars, including contrast overrides.</summary>
     public ScrollBarStyle ScrollBars { get; init; }
+
+    /// <summary>Gets the icons of the screens that are open in the window, or <see langword="null"/> for a window that has none.</summary>
+    public IconSet? Icons { get; init; }
 
     /// <summary>Gets the style of regular interface text.</summary>
     public TextStyle Body => new(Metrics.TextSize, TextWeight.Normal);

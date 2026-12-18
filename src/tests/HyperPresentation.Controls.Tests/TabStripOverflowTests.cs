@@ -87,7 +87,7 @@ public sealed class TabStripOverflowTests
         var first = TabStrip.VisibleTabBounds(look, tabs, 0);
         var hit = reader.HitTest((int)last.X + 1, (int)last.Y + 1);
         var node = reader.Get(hit);
-        var focus = reader.Get(reader.RootId)?.Children[0] ?? -1;
+        var focus = WindowContents.Content(reader).Children[0];
         var focusedFirst = reader.Focus(focus);
 
         await Assert.That(strip.Right).IsEqualTo(Narrow - Reserved);
