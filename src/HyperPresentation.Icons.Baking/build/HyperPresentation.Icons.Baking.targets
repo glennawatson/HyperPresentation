@@ -156,6 +156,8 @@
     A macOS app is a bundle. One is written around the built program, and again around the published one, for an osx runtime
     identifier on any system and for a build on a Mac that names none. The .NET SDK signs the program itself ad hoc on every system,
     which is what Apple silicon needs to start it. Signing the bundle for release is left to the release pipeline.
+    A publish builds first without writing the program a Native AOT publish makes later, so no bundle is written around that build;
+    the one around the published program is what a publish is for.
   -->
   <Target Name="HyperPresentationBundleIcon" DependsOnTargets="HyperPresentationBakeAppIcon" AfterTargets="HyperPresentationBakeAppIcon" BeforeTargets="AssignTargetPaths;CoreCompile">
     <ItemGroup>
@@ -169,7 +171,7 @@
     </PropertyGroup>
   </Target>
 
-  <Target Name="HyperPresentationAppBundle" AfterTargets="Build" DependsOnTargets="_HyperPresentationChooseBundle" Condition="'$(OutputType)' != 'Library'">
+  <Target Name="HyperPresentationAppBundle" AfterTargets="Build" DependsOnTargets="_HyperPresentationChooseBundle" Condition="'$(OutputType)' != 'Library' and '$(_IsPublishing)' != 'true'">
     <WriteAppBundleTask IconFile="@(_HyperPresentationBundleIcon->'%(FullPath)')" PropertyListFile="$(_HyperPresentationPropertyList)" ApplicationId="$(_HyperPresentationAppId)" ApplicationName="$(_HyperPresentationMacName)" Executable="$(AssemblyName)" Version="$(Version)" ProgramDirectory="$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(OutDir)'))" Condition="'$(_HyperPresentationWritesBundle)' == 'true'">
       <Output TaskParameter="Bundle" PropertyName="_HyperPresentationBuiltBundle" />
     </WriteAppBundleTask>
