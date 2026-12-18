@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Imaging">
-    <PackageVersion Include="HyperCodecs" Version="3.6.0" />
+    <PackageVersion Include="HyperCodecs" Version="4.0.0" />
     <PackageVersion Include="HyperCodecs.Imaging" Version="3.6.0" />
   </ItemGroup>
 
