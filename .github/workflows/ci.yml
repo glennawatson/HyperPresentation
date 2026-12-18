@@ -35,7 +35,7 @@ jobs:
       # Every library counts. The benchmarks, the example apps, the file-based tools and the macOS window-run harness are tool
       # projects, not library code. The helpers in tests/Shared are test code that sits outside any test project, so Sonar would
       # otherwise count them as library code.
-      sonarCoverageExclusions: '**/benchmarks/**,**/examples/**,**/tools/**,**/HyperPresentation.CocoaWindowRun/**,**/tests/Shared/**'
+      sonarCoverageExclusions: '**/tests/**,**/benchmarks/**,**/examples/**,**/tools/**'
   # The branch ruleset requires only this check. It waits for every other job and fails when any of them
   # failed or was cancelled, so skipped jobs and matrix legs count correctly and a new job needs no ruleset change.
   ci-result:
