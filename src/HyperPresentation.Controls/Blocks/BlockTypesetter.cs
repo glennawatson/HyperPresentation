@@ -180,7 +180,7 @@ public static class BlockTypesetter
         var at = from;
         while (NextWord(run.Text, ref at, to, out var wordStart, out var wordEnd))
         {
-            var word = run.Look.Text.Measure(run.Text[wordStart..wordEnd], run.Style);
+            var word = run.Look.Text.Measure(run.Text.AsSpan(wordStart, wordEnd - wordStart), run.Style);
             if (lineStart >= 0 && used + run.Gap + word > run.Width)
             {
                 run.Emit(lineStart, lineEnd);
