@@ -24,6 +24,16 @@ public static class TabStrip
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static double Height(ControlLook look) => TabPainter.Measure(look, string.Empty).Height;
 
+    /// <summary>Gets the height a view gives its strip.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    /// <returns>The height, which is 0 when the view does not show its tabs.</returns>
+    public static double HeightOf(ControlLook look, TabView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        return view.ShowTabs ? Height(look) : 0;
+    }
+
     /// <summary>Gets the strip of a view.</summary>
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
@@ -483,7 +493,7 @@ public static class TabStrip
     private static LayoutRect WholeBounds(ControlLook look, TabView view)
     {
         var bounds = view.Bounds;
-        return bounds with { Width = Math.Max(0, bounds.Width - view.TabStripTrailingSpace), Height = Math.Min(bounds.Height, Height(look)) };
+        return bounds with { Width = Math.Max(0, bounds.Width - view.TabStripTrailingSpace), Height = Math.Min(bounds.Height, HeightOf(look, view)) };
     }
 
     /// <summary>Gets the width of all the tab headers.</summary>

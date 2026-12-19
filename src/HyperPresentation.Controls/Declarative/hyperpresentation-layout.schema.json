@@ -9061,6 +9061,10 @@
           "$ref": "#/$defs/signal",
           "description": "The pages the user opens, by their place."
         },
+        "showTabs": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the strip of tabs is shown; without it only the open page is, as in a presentation. The keys that change page still work."
+        },
         "spacing": {
           "$ref": "#/$defs/number",
           "minimum": 0,

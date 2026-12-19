@@ -5,6 +5,7 @@
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Shapes;
+using HyperPresentation.Core.Input;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -73,6 +74,37 @@ public sealed class ElementMenuRowsTests
 
         await Assert.That(Marked(driver, 0)).IsTrue();
         await Assert.That(Marked(driver, 1)).IsFalse();
+    }
+
+    /// <summary>Verifies the shortcuts of a hidden menu bar still work, and those of a hidden item or of a bar in a hidden panel do not.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task HiddenMenuBar_KeepsItsShortcuts()
+    {
+        var item = new MenuItem { Text = "Open", ShortcutKey = Key.O, ShortcutModifiers = KeyModifiers.Control };
+        var file = new MenuItem { Text = "_File" };
+        file.Add(item);
+        var bar = new MenuBar();
+        bar.Add(file);
+        var panel = new Column();
+        panel.Add(bar);
+        var root = new Column();
+        root.Add(panel);
+        using var driver = new ElementDriver(root, Side, Side);
+        bar.IsVisible = false;
+
+        var hiddenBar = ElementMenus.Shortcut(driver.Host, Key.O, KeyModifiers.Control);
+        var opened = ElementMenus.OpenFirst(driver.Host);
+        item.IsVisible = false;
+        var hiddenItem = ElementMenus.Shortcut(driver.Host, Key.O, KeyModifiers.Control);
+        item.IsVisible = true;
+        panel.IsVisible = false;
+        var hiddenPanel = ElementMenus.Shortcut(driver.Host, Key.O, KeyModifiers.Control);
+
+        await Assert.That(hiddenBar).IsTrue();
+        await Assert.That(opened).IsFalse();
+        await Assert.That(hiddenItem).IsFalse();
+        await Assert.That(hiddenPanel).IsFalse();
     }
 
     /// <summary>Gets whether anything is drawn down the middle of a row's first column.</summary>

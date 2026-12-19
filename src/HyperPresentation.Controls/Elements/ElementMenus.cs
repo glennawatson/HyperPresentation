@@ -946,13 +946,29 @@ public static class ElementMenus
 
         foreach (var child in panel.Children)
         {
-            if (FindBar(child) is { } found)
+            if (child.IsVisible && FindBar(child) is { } found)
             {
                 return found;
             }
         }
 
         return null;
+    }
+
+    /// <summary>Gets whether an item answers to its shortcut: it can be used, or only the menu bar it is on is hidden, as a window that covers the screen hides it.</summary>
+    /// <param name="item">The item.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private static bool AnswersKeys(MenuItem item)
+    {
+        for (IElement? at = item; at is not null; at = at.Parent)
+        {
+            if (!at.IsEnabled || (!at.IsVisible && at is not MenuBar))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Finds a usable item of a tree's menu bars whose shortcut is a key.</summary>
@@ -964,7 +980,7 @@ public static class ElementMenus
     {
         if (element is MenuItem { HasSubmenu: false } item)
         {
-            return !pressed.IsEmpty && ElementKeyBindings.Matches(host, item, pressed) && ElementInput.IsUsable(item) ? item : null;
+            return !pressed.IsEmpty && ElementKeyBindings.Matches(host, item, pressed) && AnswersKeys(item) ? item : null;
         }
 
         if (element is not IPanel panel)

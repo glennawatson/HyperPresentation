@@ -428,7 +428,7 @@ public static class ElementLayout
             height = Math.Max(height, page.Height + margin + margin);
         }
 
-        return new(Math.Max(strip, width), TabStrip.Height(look) + height);
+        return new(Math.Max(strip, width), TabStrip.HeightOf(look, tabs) + height);
     }
 
     /// <summary>Places a tab view's open page below its strip; the other pages are not placed and take no input.</summary>
@@ -445,7 +445,7 @@ public static class ElementLayout
             _ = TabStrip.Hover(look, tabs, tabs.HoverX, TabStrip.Bounds(look, tabs).Y);
         }
 
-        var strip = TabStrip.Height(look);
+        var strip = TabStrip.HeightOf(look, tabs);
         var margin = PaddingOf(look, tabs);
         var page = new LayoutRect(bounds.X + margin, bounds.Y + strip + margin, Math.Max(0, bounds.Width - margin - margin), Math.Max(0, bounds.Height - strip - margin - margin));
         for (var i = 0; i < tabs.Children.Count; i++)

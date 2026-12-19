@@ -46,6 +46,13 @@ public sealed partial class TabView : IGenerated, IPanel
         set => SetLayout(ref field, double.IsFinite(value) ? Math.Max(0, value) : 0);
     }
 
+    /// <summary>Gets or sets a value indicating whether the strip of tabs is shown; without it only the open page is, as in a presentation. The keys that change page still work.</summary>
+    public bool ShowTabs
+    {
+        get;
+        set => SetLayout(ref field, value);
+    } = true;
+
     /// <summary>
     /// Gets or sets a value indicating whether a button after the last tab asks for another page. It is for the pointer, so offer the same
     /// action from a menu or a shortcut as well.

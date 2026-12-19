@@ -1792,6 +1792,7 @@ Pages of controls of which one shows at a time, chosen from a strip of tabs. Add
 | `reorderRequested` | signal of TabReorderRequest | The tab moves the user requests, without changing the order until the app accepts. |
 | `selectedIndex` | whole number; at least -1 | The open page. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The pages the user opens, by their place. |
+| `showTabs` | true or false | Whether the strip of tabs is shown; without it only the open page is, as in a presentation. The keys that change page still work. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `stripOffset` | number | How far the tab strip has scrolled. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
