@@ -192,13 +192,7 @@ public static class MenuPainter
     private static void PaintMark(IFramePass pass, ControlLook look, in LayoutRect icon, in MenuRow row, ControlState state, uint ink)
     {
         var ticked = row.Checkable && Shades.Has(state, ControlState.Checked) && (row.Columns & MenuColumns.Checks) == 0;
-        if (!ticked && row.Icon is { } custom)
-        {
-            custom.Paint(pass, Square(icon), ink);
-            return;
-        }
-
-        if (!ticked && IconPainter.Find(look, row.IconName) is { } named && IconPainter.Draw(pass, look, named, Square(icon), ink))
+        if (!ticked && PaintPicture(pass, look, Square(icon), row, ink))
         {
             return;
         }
@@ -208,6 +202,31 @@ public static class MenuPainter
         {
             ShapePainter.Glyph(pass, look.Shapes, mark, Square(icon), ink);
         }
+    }
+
+    /// <summary>Draws the picture before a row's text: its colour, its custom icon or its named icon.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="square">Where it goes.</param>
+    /// <param name="row">The row.</param>
+    /// <param name="ink">The foreground colour.</param>
+    /// <returns><see langword="true"/> when the row had one.</returns>
+    private static bool PaintPicture(IFramePass pass, ControlLook look, in LayoutRect square, in MenuRow row, uint ink)
+    {
+        if (row.Swatch != 0)
+        {
+            // The edge keeps a colour like the menu's own visible.
+            ShapePainter.Box(pass, look.Shapes, square, look.Metrics.SmallRadius, row.Swatch, ColorMath.Mix(look.Palette.Window.Background, ink, Shades.CheckMix), look.Metrics.Line);
+            return true;
+        }
+
+        if (row.Icon is { } custom)
+        {
+            custom.Paint(pass, square, ink);
+            return true;
+        }
+
+        return IconPainter.Draw(pass, look, IconPainter.Find(look, row.IconName), square, ink);
     }
 
     /// <summary>Gets the mark before a row's text: a dot or a check when ticked, else its glyph.</summary>

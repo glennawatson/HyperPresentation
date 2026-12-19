@@ -22,7 +22,7 @@ public static class ElementPanels
     /// <returns><see langword="true"/> when the children show.</returns>
     public static bool IsOpen(IPanel panel) => panel is not (Expander { IsExpanded: false } or MenuButton);
 
-    /// <summary>Gets whether a child of an open panel shows: all do, but a navigation view shows only its list and the page chosen.</summary>
+    /// <summary>Gets whether a child of an open panel shows: all do, but a navigation view shows only its list and the page chosen, a switch view one child, and a tool bar what fits.</summary>
     /// <param name="panel">The panel.</param>
     /// <param name="child">The child.</param>
     /// <returns><see langword="true"/> when the child shows.</returns>
@@ -30,6 +30,8 @@ public static class ElementPanels
     {
         NavigationView navigation => navigation.Shows(child),
         Carousel carousel => carousel.Shows(child),
+        SwitchView view => view.ShownChild == child,
+        ToolBar bar => ElementToolBars.Shows(bar, child),
         _ => true,
     };
 
@@ -48,6 +50,8 @@ public static class ElementPanels
         Carousel carousel => ElementCarousels.Measure(look, carousel),
         SplitView split => MeasureSplit(look, split),
         ColorEditor editor => ElementColorEditors.Measure(look, editor),
+        InfoBar info => ElementInfoBars.Measure(look, info),
+        SwitchView view => MeasureSwitch(look, view),
         _ => null,
     };
 
@@ -108,14 +112,20 @@ public static class ElementPanels
                 return true;
             }
 
+            case InfoBar info:
+            {
+                ElementInfoBars.Arrange(look, info, bounds);
+                return true;
+            }
+
             default:
             {
-                return false;
+                return ArrangeShown(look, panel, bounds);
             }
         }
     }
 
-    /// <summary>Gets the part of a panel the panel itself takes the pointer on: an expander's heading or a split view's divider.</summary>
+    /// <summary>Gets the part of a panel the panel itself takes the pointer on: an expander's heading, a split view's divider or a notice's close button.</summary>
     /// <param name="look">The look.</param>
     /// <param name="element">The element.</param>
     /// <returns>The part, or an empty box.</returns>
@@ -124,6 +134,8 @@ public static class ElementPanels
         Expander expander => ExpanderPainter.HeaderBounds(look, expander.Bounds),
         SplitView split => split.Divider,
         Carousel carousel => ElementCarousels.StripOf(look, carousel),
+        InfoBar { IsClosable: true } info => InfoBarPainter.CloseBounds(look, info.Bounds),
+        ToolBar bar => bar.More,
         _ => default,
     };
 
@@ -343,6 +355,63 @@ public static class ElementPanels
 
             Panels.MoveChild(buttons, button, target);
             target--;
+        }
+    }
+
+    /// <summary>Places a panel that shows only some of its children: a tool bar what fits, and a switch view one child.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="panel">The panel.</param>
+    /// <param name="bounds">The panel's box.</param>
+    /// <returns><see langword="true"/> when the panel is one of them.</returns>
+    private static bool ArrangeShown(ControlLook look, IPanel panel, in LayoutRect bounds)
+    {
+        switch (panel)
+        {
+            case ToolBar { Wrap: false } bar:
+            {
+                ElementToolBars.Arrange(look, bar, ElementLayout.ContentOf(look, bar, bounds));
+                return true;
+            }
+
+            case SwitchView view:
+            {
+                ArrangeSwitch(look, view, bounds);
+                return true;
+            }
+
+            default:
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>Measures a switch view: the child it shows, or nothing.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    /// <returns>The size.</returns>
+    private static ControlSize MeasureSwitch(ControlLook look, SwitchView view)
+    {
+        if (view.ShownChild is not { } child)
+        {
+            return default;
+        }
+
+        var edge = ElementLayout.PaddingOf(look, view);
+        var size = ElementLayout.Measure(look, child);
+        return new(size.Width + edge + edge, size.Height + edge + edge);
+    }
+
+    /// <summary>Gives a switch view's whole box to the child it shows.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="bounds">The view's box.</param>
+    private static void ArrangeSwitch(ControlLook look, SwitchView view, in LayoutRect bounds)
+    {
+        Hide(view, 0);
+        if (view.ShownChild is { } child)
+        {
+            ElementLayout.Arrange(look, child, ElementLayout.ContentOf(look, view, bounds));
         }
     }
 

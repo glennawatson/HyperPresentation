@@ -654,9 +654,13 @@ A picture, fitted inside its box without stretching and never drawn larger than 
 
 ## InfoBar
 
-A notice across a window or form, such as "The file was saved" or "No connection", tinted by its kind with a stripe along its start, so its tone does not rest on colour alone, and with a close button when the user may dismiss it.
+A notice across a window or form, such as "The file was saved" or "No connection", tinted by its kind with a stripe along its start, and with a close button when the user may dismiss it. Its children, usually buttons such as "Reload", stand at its end. Across a whole window it is a flat band under the bars; inside a form it is a framed box.
 
 `contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
+`children`: The elements inside, in order; see the element's own description for what it expects.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -669,6 +673,8 @@ A notice across a window or form, such as "The file was saved" or "No connection
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `information`, `success`, `warning`, `error` | The kind of notice. |
 | `message` | text | The message. |
+| `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `title` | text | The heading, in strong text; empty for none. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -995,6 +1001,7 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 | `shortcutModifiers` | `none`, `shift`, `control`, `alt`, `meta`; several separated by commas | The modifiers held with ShortcutKey. Control is Command on macOS. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
+| `swatch` | colour | The colour shown before the label in place of an icon, as 0xAARRGGBB, for an item that chooses a colour; 0 for none. |
 | `text` | text | The label. An underscore before a character makes it the access key, shown underlined: in an open menu the key chooses the item, and with Alt it opens a menu bar's title. Two underscores write one. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1703,9 +1710,9 @@ An on or off setting that applies at once, drawn as a sliding switch with its la
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
-## TabPage
+## SwitchView
 
-One page of a TabView: a column of controls under a tab with its header.
+Shows the one child whose name is asked for, and takes no room when there is none. Bind Shown to what the person is doing, and give each child the name of a task, to show the tool bar of that task and no other.
 
 `contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
@@ -1717,12 +1724,40 @@ One page of a TabView: a column of controls under a tab with its header.
 | --- | --- | --- |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `shown` | text | The name of the child shown; empty, or a name no child has, shows nothing. |
+| `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
+
+## TabPage
+
+One page of a TabView: a column of controls under a tab with its header.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
+`children`: The elements inside, in order; see the element's own description for what it expects.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
+`iconSource`: declares an icon for this element alone, written like an entry of the layout's icons, and shows it as the element's icon. Elements that have an iconName take it.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `header` | text | The text of the page's tab. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `iconName` | text | The name of an icon in the window's icon sets, shown before the header. |
 | `isClosable` | true or false | Whether the page's tab has a close button, which asks the tab view to close it. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `showText` | true or false | Whether the tab shows its header. A tab with only an icon keeps its header as its tool tip and the name screen readers speak. The header always shows when the tab has no icon. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -1920,7 +1955,7 @@ A time of day as hours and minutes, in the culture's 12 or 24 hour form, with a 
 
 ## ToolBar
 
-A row of tool buttons and other controls across a window, on the header colours.
+A row of tool buttons and other controls across a window, on the header colours. Buttons that do not fit move into a menu at the bar's end, or onto another row when Wrap is on.
 
 `contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
@@ -1940,7 +1975,7 @@ A row of tool buttons and other controls across a window, on the header colours.
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
-| `wrap` | true or false | Whether commands flow to another row when the bar is too narrow. |
+| `wrap` | true or false | Whether commands flow to another row when the bar is too narrow, instead of into a menu. |
 
 ## ToolButton
 

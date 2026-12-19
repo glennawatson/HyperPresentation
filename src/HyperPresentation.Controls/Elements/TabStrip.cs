@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Icons;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
@@ -260,6 +261,21 @@ public static class TabStrip
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsClosable(IElement child) => child is TabPage { IsClosable: true };
 
+    /// <summary>Gets what the tab of a page shows.</summary>
+    /// <param name="look">The look, which carries the icons.</param>
+    /// <param name="child">The page.</param>
+    /// <returns>The face: the icon and the header, unless the page shows its icon alone.</returns>
+    public static TabFace FaceOf(ControlLook look, IElement child)
+    {
+        if (child is not TabPage page)
+        {
+            return new(string.Empty, null, false);
+        }
+
+        var image = IconPainter.Find(look, page.IconName);
+        return new(page.ShowText || image is null ? page.Header : string.Empty, image, page.IsClosable);
+    }
+
     /// <summary>Fits the selected header inside the current strip after layout or a tab drag.</summary>
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
@@ -450,7 +466,7 @@ public static class TabStrip
     /// <returns>The width.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static double Width(ControlLook look, IElement child, double available) =>
-        Math.Min(available, TabPainter.Measure(look, HeaderOf(child), IsClosable(child)).Width);
+        Math.Min(available, TabPainter.Measure(look, FaceOf(look, child)).Width);
 
     /// <summary>Gets the greatest horizontal offset that still shows the end of the strip.</summary>
     /// <param name="look">The look.</param>
@@ -512,7 +528,7 @@ public static class TabStrip
             var tab = state & ControlState.Disabled;
             tab |= i == selected ? ControlState.Checked | (state & ControlState.Focused) : ControlState.None;
             tab |= i == view.HoverTab ? ControlState.Hovered : ControlState.None;
-            TabPainter.Draw(pass, look, box, HeaderOf(child), IsClosable(child), tab);
+            TabPainter.Draw(pass, look, box, FaceOf(look, child), tab);
         }
     }
 

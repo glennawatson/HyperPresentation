@@ -18,6 +18,23 @@ public sealed partial class TabPage : IGenerated, IPanel
         set => SetLayout(ref field, value ?? string.Empty);
     } = string.Empty;
 
+    /// <summary>Gets or sets the name of an icon in the window's icon sets, shown before the header.</summary>
+    public string IconName
+    {
+        get;
+        set => SetLayout(ref field, value ?? string.Empty);
+    } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the tab shows its header. A tab with only an icon keeps its header as its tool tip and
+    /// the name screen readers speak. The header always shows when the tab has no icon.
+    /// </summary>
+    public bool ShowText
+    {
+        get;
+        set => SetLayout(ref field, value);
+    } = true;
+
     /// <summary>Gets or sets a value indicating whether the page's tab has a close button, which asks the tab view to close it.</summary>
     public bool IsClosable
     {

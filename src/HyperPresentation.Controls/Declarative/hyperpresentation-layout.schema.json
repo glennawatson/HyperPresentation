@@ -3740,7 +3740,7 @@
       }
     },
     "InfoBar": {
-      "description": "A notice across a window or form, such as \"The file was saved\" or \"No connection\", tinted by its kind with a stripe along its start, so its tone does not rest on colour alone, and with a close button when the user may dismiss it.",
+      "description": "A notice across a window or form, such as \"The file was saved\" or \"No connection\", tinted by its kind with a stripe along its start, and with a close button when the user may dismiss it. Its children, usually buttons such as \"Reload\", stand at its end. Across a whole window it is a flat band under the bars; inside a form it is a framed box.",
       "properties": {
         "contextMenu": {
           "type": "array",
@@ -3748,6 +3748,67 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "The elements inside, in order; see the element's own description for what it expects."
+        },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
         },
         "closed": {
           "$ref": "#/$defs/signal",
@@ -3811,6 +3872,16 @@
         "message": {
           "$ref": "#/$defs/text",
           "description": "The message."
+        },
+        "padding": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
+        },
+        "spacing": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -5431,6 +5502,10 @@
         "style": {
           "$ref": "#/$defs/text",
           "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
+        "swatch": {
+          "$ref": "#/$defs/color",
+          "description": "The colour shown before the label in place of an icon, as 0xAARRGGBB, for an item that chooses a colour; 0 for none."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -8535,8 +8610,8 @@
         }
       }
     },
-    "TabPage": {
-      "description": "One page of a TabView: a column of controls under a tab with its header.",
+    "SwitchView": {
+      "description": "Shows the one child whose name is asked for, and takes no room when there is none. Bind Shown to what the person is doing, and give each child the name of a task, to show the tool bar of that task and no other.",
       "properties": {
         "contextMenu": {
           "type": "array",
@@ -8628,6 +8703,145 @@
           "minimum": 0,
           "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
         },
+        "height": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "padding": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
+        },
+        "shown": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the child shown; empty, or a name no child has, shows nothing."
+        },
+        "spacing": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The space between children in device pixels, or NaN for the look's spacing."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
+    "TabPage": {
+      "description": "One page of a TabView: a column of controls under a tab with its header.",
+      "properties": {
+        "contextMenu": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "The elements inside, in order; see the element's own description for what it expects."
+        },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
+        "iconSource": {
+          "$ref": "#/$defs/icon",
+          "description": "declares an icon for this element alone, written like an entry of the layout's icons, and shows it as the element's icon. Elements that have an iconName take it."
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
         "header": {
           "$ref": "#/$defs/text",
           "description": "The text of the page's tab."
@@ -8636,6 +8850,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "iconName": {
+          "$ref": "#/$defs/text",
+          "description": "The name of an icon in the window's icon sets, shown before the header."
         },
         "isClosable": {
           "$ref": "#/$defs/flag",
@@ -8653,6 +8871,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
+        },
+        "showText": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the tab shows its header. A tab with only an icon keeps its header as its tool tip and the name screen readers speak. The header always shows when the tab has no icon."
         },
         "spacing": {
           "$ref": "#/$defs/number",
@@ -9582,7 +9804,7 @@
       }
     },
     "ToolBar": {
-      "description": "A row of tool buttons and other controls across a window, on the header colours.",
+      "description": "A row of tool buttons and other controls across a window, on the header colours. Buttons that do not fit move into a menu at the bar's end, or onto another row when Wrap is on.",
       "properties": {
         "contextMenu": {
           "type": "array",
@@ -9712,7 +9934,7 @@
         },
         "wrap": {
           "$ref": "#/$defs/flag",
-          "description": "Whether commands flow to another row when the bar is too narrow."
+          "description": "Whether commands flow to another row when the bar is too narrow, instead of into a menu."
         }
       }
     },
@@ -10196,6 +10418,7 @@
                 "StatusBar",
                 "StepIndicator",
                 "Switch",
+                "SwitchView",
                 "TabPage",
                 "TabView",
                 "Table",
@@ -11047,6 +11270,18 @@
           },
           "then": {
             "$ref": "#/$defs/Switch"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "SwitchView"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/SwitchView"
           }
         },
         {

@@ -426,7 +426,7 @@ public static class ElementLayout
         for (var i = 0; i < tabs.Children.Count; i++)
         {
             var page = MeasureWithin(look, tabs.Children[i], pageWidth);
-            strip += TabPainter.Measure(look, TabStrip.HeaderOf(tabs.Children[i]), TabStrip.IsClosable(tabs.Children[i])).Width;
+            strip += TabPainter.Measure(look, TabStrip.FaceOf(look, tabs.Children[i])).Width;
             width = Math.Max(width, page.Width + margin + margin);
             height = Math.Max(height, page.Height + margin + margin);
         }

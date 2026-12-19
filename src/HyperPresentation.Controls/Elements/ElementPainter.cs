@@ -44,9 +44,9 @@ public static class ElementPainter
             ElementToasts.Draw(pass, host, toast);
         }
 
-        if (host.ToolTipShown && host.Hovered is { ToolTip.Length: > 0 } tipped)
+        if (host.ToolTipShown && host.Hovered is { } tipped && ElementToolTips.TextOf(tipped) is { Length: > 0 } tip)
         {
-            DrawToolTip(pass, host, tipped);
+            ElementToolTips.Draw(pass, host, tipped, tip);
         }
 
         host.Painted();
@@ -167,6 +167,18 @@ public static class ElementPainter
             {
                 SurfacePainter.Bar(pass, host.Look, element.Bounds, ElementBars.EdgeOf(element));
                 DrawChildren(pass, host, (IPanel)element);
+                if (element is ToolBar { More: { Width: > 0 } more })
+                {
+                    ToolButtonPainter.Draw(pass, host.Look, more, Shapes.GlyphKind.ChevronDown, StateOf(host, element));
+                }
+
+                return true;
+            }
+
+            case InfoBar info:
+            {
+                InfoBarPainter.Draw(pass, host.Look, info.Bounds, ElementInfoBars.FaceOf(host.Look, info));
+                DrawChildren(pass, host, info);
                 return true;
             }
 
@@ -503,21 +515,6 @@ public static class ElementPainter
             var bounds = new LayoutRect(list.X + gap, list.Y + gap + (i * row), list.Width - gap - gap, row);
             MenuPainter.Row(pass, look, bounds, new(combo.Items[i], string.Empty, true, false), state);
         }
-    }
-
-    /// <summary>Draws the tool tip of the element under the pointer, below it and inside the viewport.</summary>
-    /// <param name="pass">The frame.</param>
-    /// <param name="host">The host.</param>
-    /// <param name="element">The element.</param>
-    private static void DrawToolTip(IFramePass pass, ElementHost host, IElement element)
-    {
-        var look = host.Look;
-        var size = TooltipPainter.Measure(look, element.ToolTip);
-        var viewport = host.Viewport;
-        var x = Math.Clamp(element.Bounds.X, viewport.X, Math.Max(viewport.X, viewport.Right - size.Width));
-        var below = element.Bounds.Bottom + look.Metrics.Spacing;
-        var y = below + size.Height > viewport.Bottom ? element.Bounds.Y - look.Metrics.Spacing - size.Height : below;
-        TooltipPainter.Draw(pass, look, new(x, y, size.Width, size.Height), element.ToolTip);
     }
 
     /// <summary>Draws every open dialog in stacking order.</summary>

@@ -424,7 +424,7 @@ public sealed class UiWindow : IDisposable
         _window.PumpEvents(Context.Waiting > 0 ? 0 : timeoutMilliseconds);
         _ = Context.Drain();
         _ = Host.ExpireToast();
-        if (!Host.ToolTipShown && Host.Hovered is { ToolTip.Length: > 0 } && _rest.ElapsedMilliseconds >= Options.ToolTipDelay)
+        if (!Host.ToolTipShown && ElementToolTips.TextOf(Host.Hovered).Length > 0 && _rest.ElapsedMilliseconds >= Options.ToolTipDelay)
         {
             Host.ToolTipShown = true;
         }

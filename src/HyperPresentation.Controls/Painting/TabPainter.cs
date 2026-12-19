@@ -2,6 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Icons;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Windowing.Rendering;
@@ -18,7 +20,7 @@ public static class TabPainter
     /// <param name="look">The look.</param>
     /// <param name="text">The label.</param>
     /// <returns>The size.</returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ControlSize Measure(ControlLook look, string text) => Measure(look, text, false);
 
     /// <summary>Measures a tab, with room for its close button when it has one.</summary>
@@ -26,12 +28,22 @@ public static class TabPainter
     /// <param name="text">The label.</param>
     /// <param name="closable">Whether it has a close button.</param>
     /// <returns>The size.</returns>
-    public static ControlSize Measure(ControlLook look, string text, bool closable)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ControlSize Measure(ControlLook look, string text, bool closable) => Measure(look, new TabFace(text, null, closable));
+
+    /// <summary>Measures a tab: one with only an icon is as narrow as a tool button, others have room for a short word.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="face">What it shows.</param>
+    /// <returns>The size.</returns>
+    public static ControlSize Measure(ControlLook look, in TabFace face)
     {
         ArgumentNullException.ThrowIfNull(look);
         var metrics = look.Metrics;
-        var width = Labels.Width(look, text, look.Strong) + metrics.Padding + metrics.Padding + (closable ? metrics.IconSize + metrics.Spacing : 0);
-        return new(Math.Max(metrics.ButtonMinWidth, Math.Ceiling(width)), metrics.ControlHeight + metrics.MarkLine);
+        var label = Labels.Width(look, face.Text, look.Strong);
+        var alone = label <= 0 && face.Image is not null;
+        var icon = face.Image is null ? 0 : metrics.IconSize + (alone ? 0 : metrics.Spacing);
+        var width = label + icon + metrics.Padding + metrics.Padding + (face.IsClosable ? metrics.IconSize + metrics.Spacing : 0);
+        return new(Math.Max(alone ? metrics.ControlHeight : metrics.ButtonMinWidth, Math.Ceiling(width)), metrics.ControlHeight + metrics.MarkLine);
     }
 
     /// <summary>Gets a closable tab's close button.</summary>
@@ -66,7 +78,7 @@ public static class TabPainter
     /// <param name="bounds">The tab.</param>
     /// <param name="text">The label.</param>
     /// <param name="state">The state; <see cref="ControlState.Checked"/> marks the open tab.</param>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, string text, ControlState state) => Draw(pass, look, bounds, text, false, state);
 
     /// <summary>Draws a tab, with a close button at its end when it has one.</summary>
@@ -76,7 +88,17 @@ public static class TabPainter
     /// <param name="text">The label.</param>
     /// <param name="closable">Whether it has a close button.</param>
     /// <param name="state">The state; <see cref="ControlState.Checked"/> marks the open tab.</param>
-    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, string text, bool closable, ControlState state)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, string text, bool closable, ControlState state) =>
+        Draw(pass, look, bounds, new TabFace(text, null, closable), state);
+
+    /// <summary>Draws a tab with what it shows.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The tab.</param>
+    /// <param name="face">The icon, label and close button.</param>
+    /// <param name="state">The state; <see cref="ControlState.Checked"/> marks the open tab.</param>
+    public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, in TabFace face, ControlState state)
     {
         ArgumentNullException.ThrowIfNull(pass);
         ArgumentNullException.ThrowIfNull(look);
@@ -102,13 +124,22 @@ public static class TabPainter
         var set = chosen ? palette.Window : palette.Header;
         var ink = Shades.Has(state, ControlState.Disabled) ? set.InactiveForeground : set.Foreground;
         var label = bounds with { Height = bounds.Height - mark };
-        if (closable)
+        if (face.IsClosable)
         {
             var close = CloseBounds(look, bounds);
             ShapePainter.Glyph(pass, look.Shapes, GlyphKind.Close, close, set.InactiveForeground);
             label = label with { Width = Math.Max(0, close.X - label.X) + look.Metrics.Padding };
         }
 
-        Labels.Centered(pass, look, label, text, ink, chosen ? look.Strong : look.Body);
+        if (face.Image is not null)
+        {
+            var side = look.Metrics.IconSize;
+            var alone = string.IsNullOrEmpty(face.Text);
+            var left = alone ? Math.Round(label.X + ((label.Width - side) * Ink.Half)) : label.X + look.Metrics.Padding;
+            _ = IconPainter.Draw(pass, look, face.Image, new(left, label.Y, side, label.Height), ink);
+            label = new(left + side, label.Y, Math.Max(0, label.Right - left - side), label.Height);
+        }
+
+        Labels.Centered(pass, look, label, face.Text, ink, chosen ? look.Strong : look.Body);
     }
 }

@@ -25,7 +25,7 @@ internal static class ElementMenuRows
             }
 
             columns |= IsOption(item) ? MenuColumns.Checks : MenuColumns.None;
-            columns |= item.Icon is not null || item.IconName.Length > 0 || item.Glyph != GlyphKind.None ? MenuColumns.Icons : MenuColumns.None;
+            columns |= item.Swatch != 0 || item.Icon is not null || item.IconName.Length > 0 || item.Glyph != GlyphKind.None ? MenuColumns.Icons : MenuColumns.None;
         }
 
         return columns;
@@ -42,6 +42,7 @@ internal static class ElementMenuRows
             Glyph = item.Glyph,
             Icon = item.Icon,
             IconName = item.IconName,
+            Swatch = item.Swatch,
             IsRadio = item.Group.Length > 0,
             IsHeading = item.IsHeading,
             Columns = columns,

@@ -34,7 +34,7 @@ public sealed class ToolBarMemberTests
         }
     }
 
-    /// <summary>Verifies that a wrapping bar puts commands that do not fit on a lower row, and one that does not wrap keeps one row.</summary>
+    /// <summary>Verifies that a wrapping bar puts commands that do not fit on a lower row, and one that does not wrap moves them into its menu.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Wrap_PutsCommandsThatDoNotFitOnALowerRow()
@@ -53,7 +53,8 @@ public sealed class ToolBarMemberTests
         using (Assert.Multiple())
         {
             await Assert.That(wrapping.Children[Commands - 1].Bounds.Y).IsGreaterThan(wrapping.Children[0].Bounds.Y);
-            await Assert.That(single.Children[Commands - 1].Bounds.Y).IsEqualTo(single.Children[0].Bounds.Y);
+            await Assert.That(single.Children[Commands - 1].Bounds.Width).IsEqualTo(0);
+            await Assert.That(single.More.Width).IsGreaterThan(0);
         }
     }
 
