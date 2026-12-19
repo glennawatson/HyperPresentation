@@ -1075,6 +1075,7 @@ Plain text.
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `body`, `heading`, `hint`, `title`, `error` | The kind of text: body, heading or hint. |
+| `maxLineChars` | whole number; at least 0 | The most characters a line of a label that wraps may hold, which keeps lines easy to follow in a wide window; 0 for the whole width. |
 | `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
@@ -1083,6 +1084,7 @@ Plain text.
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 | `widthTemplate` | text | The longest text the label will show, to keep its width from changing as the text does, such as the widest time of a clock. The label is as wide as this text with every digit as wide as the widest digit of the font, or as its own text when that is wider. |
+| `wraps` | true or false | Whether the text breaks onto more lines to fit the width, and at its own line ends. The text is shown as it is, so a name or a message from outside the app is safe in it; use a RichLabel for text with marks. |
 
 ## Link
 
@@ -1498,7 +1500,7 @@ A number typed or stepped: a field with arrows at its end. The arrow keys, the p
 | `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
-| `step` | number | The step of the arrows and arrow keys, and the step a value snaps to; 0 or less for none. |
+| `step` | number | The step of the arrows and arrow keys, which land on whole steps; 0 or less for none. A typed value is kept as it is. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number | The value, kept within the range. Setting it from code signals nothing. |

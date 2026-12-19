@@ -385,6 +385,12 @@ public static class ElementPainter
         var bounds = element.Bounds;
         switch (element)
         {
+            case Label { Wraps: true } wrapping:
+            {
+                ElementWrapping.DrawLabel(pass, look, wrapping, state);
+                break;
+            }
+
             case Label label:
             {
                 LabelPainter.Draw(pass, look, bounds, label.Text, label.Kind, state);

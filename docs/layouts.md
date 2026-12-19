@@ -321,6 +321,12 @@ Up, Down, Page Up, Page Down, Home and End move the current block, Enter chooses
 
 A `RichLabel` takes the same `fontFamily`, `fontSize`, `lineSpacing`, `maxLineChars`, `paper`, `ink` and `highlights`, set with the same rules, so a label beside a list can match its type.
 
+A plain `Label` draws one line and cuts it with an ellipsis when there is no room. Set `wraps` to true to break a long text at words, and `maxLineChars` to keep its lines easy to follow in a wide window. The text stays plain: nothing in it is read as a style or a link, so it is safe for text that comes from a file. A long `toolTip` wraps by itself.
+
+```json
+{ "type": "Label", "text": { "bind": "Question" }, "wraps": true, "maxLineChars": 70 }
+```
+
 ## Text field input rules
 
 A `TextField` can limit and shape what goes into it. The rules apply the same way to typing, pasting, edits from code (`Edit`) and text set from code (`Text`). A character that fails a rule is left out of what is typed or pasted, and the text keeps the caret and selection it had. If the whole edit is refused, nothing changes.

@@ -88,6 +88,33 @@ public sealed class InputElementsTests
         await Assert.That(number.Value).IsEqualTo(Typed);
     }
 
+    /// <summary>Verifies that Enter keeps a typed number that is not on a step and rounds it to the decimals shown, and so does a number from a screen reader.</summary>
+    /// <param name="typed">What is typed.</param>
+    /// <param name="kept">The number kept.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("42", 42)]
+    [Arguments("17.5", 17.5)]
+    [Arguments("17.54", 17.5)]
+    public async Task NumberBox_KeepsATypedNumberBetweenSteps(string typed, double kept)
+    {
+        using var window = new FakeWindow(Width, Height);
+        var number = new NumberBox { Value = Start, Step = Start, Decimals = 1 };
+        using var ui = Open(window, number);
+        ui.Host.Focus(number);
+        Press(window, Key.A, KeyModifiers.Control);
+        Type(window, typed);
+
+        Press(window, Key.Enter, KeyModifiers.None);
+        var entered = number.Value;
+        number.Value = Start;
+        _ = AccessibleValues.Set(number, kept);
+
+        await Assert.That(entered).IsEqualTo(kept);
+        await Assert.That(number.Value).IsEqualTo(kept);
+        await Assert.That(number.Editor.Text).IsEqualTo(kept.ToString("F1", System.Globalization.CultureInfo.CurrentCulture));
+    }
+
     /// <summary>Verifies that a segmented control chooses by click and by the arrows.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

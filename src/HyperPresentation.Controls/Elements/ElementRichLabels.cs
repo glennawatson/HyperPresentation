@@ -23,12 +23,6 @@ public static class ElementRichLabels
     /// <summary>The character a line ends at.</summary>
     private const char NewLine = '\n';
 
-    /// <summary>Gets whether an element is a rich label, which stretches across a column so it wraps to it.</summary>
-    /// <param name="element">The element.</param>
-    /// <returns><see langword="true"/> when it is.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Owns(IElement element) => element is RichLabel;
-
     /// <summary>Gets whether an element is a rich label with a link, which takes the keyboard.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it is.</returns>
@@ -275,6 +269,13 @@ public static class ElementRichLabels
     /// <returns>The value, or <see langword="null"/> for another kind or no link.</returns>
     public static object? ValueOf(IElement element) => element is RichLabel { FocusLink: >= 0 } label ? label.Runs[label.FocusLink].Target : null;
 
+    /// <summary>Gets whether two widths are the same, counting two infinite widths as the same.</summary>
+    /// <param name="placed">The width the words were placed in.</param>
+    /// <param name="width">The width asked for.</param>
+    /// <returns><see langword="true"/> when they are the same.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool SameWidth(double placed, double width) => double.IsInfinity(width) ? double.IsInfinity(placed) : Math.Abs(placed - width) <= double.Epsilon;
+
     /// <summary>Places one run's words after the words before it, starting a line at each line end and where a word will not fit.</summary>
     /// <param name="look">The look.</param>
     /// <param name="at">The run, how the text is set, the width to wrap to and where the run starts in the text without marks.</param>
@@ -351,13 +352,6 @@ public static class ElementRichLabels
     /// <returns><see langword="true"/> when they are.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool SameSpan(in RichPiece first, in RichPiece second) => first.Run == second.Run && first.Line == second.Line;
-
-    /// <summary>Gets whether two widths are the same, counting two infinite widths as the same.</summary>
-    /// <param name="placed">The width the words were placed in.</param>
-    /// <param name="width">The width asked for.</param>
-    /// <returns><see langword="true"/> when they are the same.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool SameWidth(double placed, double width) => double.IsInfinity(width) ? double.IsInfinity(placed) : Math.Abs(placed - width) <= double.Epsilon;
 
     /// <summary>Gets where a word, or the spaces after it, ends.</summary>
     /// <param name="text">The text.</param>

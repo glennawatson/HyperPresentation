@@ -62,7 +62,7 @@ public static class AccessibleValues
 
             case NumberBox number:
             {
-                number.Change(value);
+                number.Enter(value);
                 return true;
             }
 

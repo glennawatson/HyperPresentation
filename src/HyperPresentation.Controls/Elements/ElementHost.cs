@@ -339,6 +339,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets or sets how solid the painter is drawing, from 0 to 1, while it is inside an element that is not solid.</summary>
     internal double Opacity { get; set; } = 1;
 
+    /// <summary>Gets the lines the tool tip shown was last broken into.</summary>
+    internal WrapCache TipWrapping { get; } = new();
+
     /// <summary>Gets or sets where the open list is scrolled to.</summary>
     internal DropDownScroll ListScroll { get; set; }
 

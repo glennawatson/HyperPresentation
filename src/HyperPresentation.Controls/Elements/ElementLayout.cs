@@ -210,7 +210,7 @@ public static class ElementLayout
             }
 
             used += vertical ? child.ElementState.Desired.Height : child.ElementState.Desired.Width;
-            weights += child.Grow;
+            weights += GrowOf(panel, child);
             used += ElementBars.GapBefore(panel, spacing, ref last, child);
         }
 
@@ -227,7 +227,7 @@ public static class ElementLayout
             }
 
             at += ElementBars.GapBefore(panel, spacing, ref last, child);
-            at = Place(look, child, content, vertical, at, ExtraFor(child, vertical, spare, weights));
+            at = Place(look, child, content, vertical, at, ExtraFor(child, GrowOf(panel, child), vertical, spare, weights));
         }
     }
 
@@ -300,15 +300,31 @@ public static class ElementLayout
         var measured = element.IsVisible ? MeasureCore(look, element, available) : default;
         if (element is ScrollView scroll)
         {
-            // The view asks for a few rows of its content; a height or grow share can give it more.
-            scroll.Extent = measured.Height;
-            scroll.ExtentAcross = measured.Width;
-            measured = measured with { Height = Math.Min(measured.Height, look.Metrics.RowHeight * ScrollRows) };
+            measured = AskedByScroll(look, scroll, measured);
         }
 
         var size = element.IsVisible ? Asked(element, measured) : default;
         element.ElementState.Desired = size;
         return size;
+    }
+
+    /// <summary>
+    /// Keeps the size of a scroll view's content, and gets the size the view asks for. One that grows down a column asks for all of its
+    /// content, as it gives up what does not fit. Any other asks for a few rows, and a height can give it more.
+    /// </summary>
+    /// <param name="look">The look.</param>
+    /// <param name="scroll">The view.</param>
+    /// <param name="content">The size of its content.</param>
+    /// <returns>The size, with room for the scroll bar beside content that may scroll.</returns>
+    private static ControlSize AskedByScroll(ControlLook look, ScrollView scroll, in ControlSize content)
+    {
+        scroll.Extent = content.Height;
+        scroll.ExtentAcross = content.Width;
+        var grows = scroll.Grow > 0 && scroll.Parent is IPanel { Orientation: Orientation.Vertical };
+        var height = grows ? content.Height : Math.Min(content.Height, look.Metrics.RowHeight * ScrollRows);
+        var shown = double.IsNaN(scroll.Height) ? height : scroll.Height;
+        var bar = scroll.IsVisible && (grows || content.Height > shown) ? look.Metrics.ScrollBarWidth + look.Metrics.Spacing : 0;
+        return new(content.Width + bar, height);
     }
 
     /// <summary>Accounts for wrapping or headings after measuring a panel's children.</summary>
@@ -336,24 +352,34 @@ public static class ElementLayout
     }
 
     /// <summary>
+    /// Gets a child's grow weight. The only child of a dialog grows by itself, so in a window shorter than the dialog its content
+    /// shrinks and the buttons below stay in view.
+    /// </summary>
+    /// <param name="panel">The panel.</param>
+    /// <param name="child">The child.</param>
+    /// <returns>The weight.</returns>
+    private static double GrowOf(IPanel panel, IElement child) => child.Grow == 0 && panel is Dialog { Children.Count: 1 } ? 1 : child.Grow;
+
+    /// <summary>
     /// Gets a child's share of a panel's spare room by its grow weight. Short of room, the growing children give it up, down to
     /// nothing, so a list or a tab view shrinks and scrolls rather than pushing a bar out of the window.
     /// </summary>
     /// <param name="child">The child.</param>
+    /// <param name="grow">The child's grow weight.</param>
     /// <param name="vertical">Whether the panel runs down.</param>
     /// <param name="spare">The room left after every child's measured size; negative when short.</param>
     /// <param name="weights">The children's grow weights added up.</param>
     /// <returns>The room to add to the child, or take from it.</returns>
-    private static double ExtraFor(IElement child, bool vertical, double spare, double weights)
+    private static double ExtraFor(IElement child, double grow, bool vertical, double spare, double weights)
     {
         // Weights that add up past the largest double, or a weight that is not a number, give no room rather than infinity or NaN.
-        if (!double.IsFinite(weights) || weights <= 0 || !double.IsFinite(child.Grow))
+        if (!double.IsFinite(weights) || weights <= 0 || !double.IsFinite(grow))
         {
             return 0;
         }
 
         // The share is worked out first, so a huge weight times the spare room cannot overflow.
-        return Math.Max(spare * (child.Grow / weights), -(vertical ? child.ElementState.Desired.Height : child.ElementState.Desired.Width));
+        return Math.Max(spare * (grow / weights), -(vertical ? child.ElementState.Desired.Height : child.ElementState.Desired.Width));
     }
 
     /// <summary>Measures one element by its kind.</summary>
@@ -366,6 +392,7 @@ public static class ElementLayout
         TabView tabs => MeasureTabs(look, tabs, width),
         MenuItem item => ToolButtonPainter.Measure(look, item.Access.Shown),
         IPanel panel => ElementPanels.Measure(look, panel) ?? MeasurePanel(look, panel, width),
+        Label { Wraps: true } wrapping => ElementWrapping.MeasureLabel(look, wrapping, width),
         Label label => LabelPainter.Measure(look, label.Text, label.Kind, label.WidthTemplate),
         RichLabel rich => ElementRichLabels.Measure(look, rich, width),
         Button button => MeasureButton(look, button),
