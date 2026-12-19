@@ -5,6 +5,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Animation;
 using HyperPresentation.Controls.KeyBindings;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
@@ -344,6 +345,12 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets or sets the control the keyboard was on before it moved to the toast's action.</summary>
     public IElement? ToastReturn { get; set; }
 
+    /// <summary>Gets or sets how solid the painter is drawing, from 0 to 1, while it is inside an element that is not solid.</summary>
+    internal double Opacity { get; set; } = 1;
+
+    /// <summary>Gets the storyboards that are running, in the order they started.</summary>
+    internal List<Storyboard> Storyboards { get; } = [];
+
     /// <summary>Makes a host for a tree of elements.</summary>
     /// <param name="content">The top element, which must not be in a panel or another host.</param>
     /// <param name="look">What the tree is drawn with.</param>
@@ -367,6 +374,7 @@ public sealed class ElementHost : IDisposable
             ScreenIcons.Open(content, icons);
         }
 
+        StoryboardRuns.Joined(content);
         if (content.ElementState.WaitingTitle is { } title)
         {
             content.ElementState.WaitingTitle = null;
@@ -695,6 +703,7 @@ public sealed class ElementHost : IDisposable
 
         Popup = popup;
         ScreenIcons.OpenOver(this, popup);
+        StoryboardRuns.Joined(popup);
         Reader?.AttachBranch(popup, true);
         Hovered = null;
         Pressed = null;
@@ -940,6 +949,7 @@ public sealed class ElementHost : IDisposable
         Dialog = dialog;
         dialog.ElementState.Host = this;
         ScreenIcons.OpenOver(this, dialog);
+        StoryboardRuns.Joined(dialog);
         Reader?.AttachBranch(dialog, true);
         OpenList = null;
         Hovered = null;

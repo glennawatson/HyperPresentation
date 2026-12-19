@@ -56,6 +56,9 @@ internal sealed class ViewPlan : IDisposable
     /// <summary>Gets the statements of the bind method, as C#.</summary>
     internal ArrayBuilder<string> Bindings { get; } = new();
 
+    /// <summary>Gets the storyboards, in the order they are written.</summary>
+    internal ArrayBuilder<StoryboardSpec> Storyboards { get; } = new();
+
     /// <inheritdoc/>
     public void Dispose()
     {
@@ -68,5 +71,6 @@ internal sealed class ViewPlan : IDisposable
         Icons.Dispose();
         Setup.Dispose();
         Bindings.Dispose();
+        Storyboards.Dispose();
     }
 }

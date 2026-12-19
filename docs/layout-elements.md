@@ -26,6 +26,9 @@ A column of Expander sections of which only one is open at a time: opening one c
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -53,6 +56,9 @@ A person or account shown as a circle: their picture, or without one the initial
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The person's name, which gives the initials and the name a screen reader speaks. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -79,6 +85,9 @@ A small rounded mark with a count or a word, such as "3" unread or "New", in the
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `information`, `success`, `warning`, `error` | The kind, which gives the colour: the accent for information. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The count or word. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -118,6 +127,9 @@ A long run of text blocks, such as paragraphs and headings, shown for reading. B
 | `label` | text | What screen readers call the list, such as the open text's title. |
 | `lineSpacing` | number; at least 1 | The distance from one line to the next as a multiple of the text's own line height; below 1 is taken as 1. |
 | `maxLineChars` | whole number; at least 0 | The most characters a line may hold, which keeps lines easy to follow on a wide window; 0 for the whole width. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `paper` | colour | The background colour as 0xAARRGGBB, or 0 for the window's own. |
 | `paragraphSpacing` | number; at least 0 | The space after each block as a multiple of the line height; below 0 is taken as 0. |
@@ -153,6 +165,9 @@ The trail of places above the one the user is in, outermost first, such as folde
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `items` | list of text | The places, outermost first; the last is where the user is. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -178,6 +193,9 @@ Shows that work is under way with no known end: a ring of dots that turns while 
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What the work is, for screen readers, such as "Loading pages". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -210,6 +228,9 @@ A push button.
 | `isDefault` | true or false | Whether Enter presses this button wherever the keyboard is in the window. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -239,6 +260,9 @@ A month of days to choose a date from, its weeks starting on the culture's first
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `markedDates` | list of ISO date | The days drawn bold with a dot under them. |
 | `month` | ISO date | The month shown; any day in it will do. The first and last months there are show their neighbours, so the six-week grid fits. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `rangeChanged` | signal of DateSpan | Each run of days the user finishes choosing, earlier day first. |
 | `rangeEnd` | ISO date | The last day of the chosen run, or null while the run has no end. Used only when IsRange is on. |
 | `selectedDate` | ISO date | The chosen date, or null. Setting it from code signals nothing. |
@@ -272,6 +296,9 @@ A box an app draws in itself, such as a document viewer's pages, placed in a lay
 | `isFocusable` | true or false | Whether the canvas takes the keyboard in Tab order. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `label` | text | What screen readers call the canvas, such as the open document's title. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `role` | `unknown`, `application`, `window`, `dialog`, `panel`, `group`, `button`, `checkBox`, `radioButton`, `toggleButton`, `edit`, `label`, `list`, `listItem`, `menu`, `menuBar`, `menuItem`, `scrollBar`, `slider`, `spinButton`, `tabList`, `tabItem`, `tree`, `treeItem`, `table`, `tableRow`, `tableCell`, `columnHeader`, `heading`, `paragraph`, `document`, `image`, `link`, `separator`, `toolBar`, `statusBar`, `progressBar`, `comboBox`, `landmark`, `toolTip`, `scrollPane`, `section`, `splitPane`, `calendar` | What screen readers take the canvas to be. |
 | `scrollChanged` | signal of CanvasScrollState | Changes to the extent, viewport or clamped offset, reported on the UI thread. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -302,6 +329,9 @@ A raised box that holds one thing's details together, such as a recent document'
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -333,6 +363,9 @@ Shows one of its children at a time, as a flip view or a slide show does, with a
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isLooping` | true or false | Whether moving on from the last child goes to the first, and back from the first to the last. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `selectedIndex` | whole number; at least -1 | The child shown, from 0 and kept within the children there are. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The children the user moves to. |
@@ -372,6 +405,9 @@ A chart of one or more series as lines, areas or bars, with grid lines, value la
 | `minimum` | number | The value at the bottom of the chart, or NaN to follow the data. |
 | `noValueText` | text | What the read-out of a place with no value says. |
 | `noValuesText` | text | What the summary says of a series with no values. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `plot` | LayoutRect as an object of its members, or as text where it reads itself from text | Where the plot was last drawn, in the window's device pixels. |
 | `pointChosen` | signal of ChartPoint | The values the user chooses, with a press or the keyboard. |
 | `series` | list of ChartSeries as an object of its members, or as text where it reads itself from text | The series, each a name and its values. The chart reads the values where they are: after changing them in place, call Refresh or set a new list. |
@@ -406,6 +442,9 @@ An option that is on or off.
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isIndeterminate` | true or false | Whether the box shows a mixed state, as one that sums up several options does when only some are on. Only code sets it; the user's next click turns it on. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -435,6 +474,9 @@ Chooses any colour, apart from the swatches of a ColorPicker: an area that is a 
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `model` | `hsv`, `hsl`, `rgb` | How the colour is split into what the area and bar move: HSV (HSB), HSL or RGB. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `showAlpha` | true or false | Whether the editor shows a bar for the alpha. Without it every colour the user chooses is solid. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
@@ -466,6 +508,9 @@ A set of named colour swatches to choose one from, as a radio set: a click or th
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `selectedColor` | colour | The chosen colour, as ARGB; zero for none. Setting it from code signals nothing. |
 | `selectedColorChanged` | signal of uint | The colours the user chooses. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -496,6 +541,9 @@ A panel that lays its children out top to bottom.
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -525,6 +573,9 @@ A choice of one item from a list that opens below the box.
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `items` | list of text | The items. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `selectedIndex` | whole number; at least -1 | The chosen item, or -1 for none. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The choices the user makes, with the chosen item. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -557,6 +608,9 @@ A date shown in the culture's short form, which opens a calendar under itself on
 | `isRange` | true or false | Whether the picker takes a run of days: Date is its start and EndDate its end, shown as "start to end". |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `markedDates` | list of ISO date | The days the calendar draws bold with a dot under them. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `placeholder` | text | The text shown when there is no date. |
 | `rangeChanged` | signal of DateSpan | Each run of days the user chooses, earlier day first. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -589,6 +643,9 @@ A modal dialog: a framed column of controls under a heading, shown over the wind
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -620,6 +677,9 @@ A dialog's buttons, at the right of their row and all as wide as the widest. The
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `order` | `affirmativeFirst`, `affirmativeLast` | Where the default button goes; unset, where the window's platform puts it. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
@@ -651,6 +711,9 @@ A panel that docks its children to its edges in order, as a window docks its too
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -682,6 +745,9 @@ What a view shows when it has nothing yet, such as no documents open: a large gl
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `message` | text | The line of help under the title, such as "Drop a file here or press Ctrl+O". |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `title` | text | The title, such as "No documents open". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -714,6 +780,9 @@ A heading that shows or hides the controls under it, as a disclosure group does 
 | `isExpanded` | true or false | Whether the controls under the heading show. Setting it from code signals nothing. |
 | `isExpandedChanged` | signal of bool | The changes the user makes, with the new value. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -746,6 +815,9 @@ Children in rows of a fixed number of columns, filled across then down, as a set
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isUniform` | true or false | Whether every cell is the same size, as a uniform grid of tiles or buttons: each column as wide as the widest child and each row as tall as the tallest, sharing any room left evenly. Otherwise each column fits its widest child, each row its tallest, and the last column takes the room left, as a form of labels and fields does. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -776,6 +848,9 @@ A framed group of controls under a heading, laid out top to bottom, as a KDE gro
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -809,6 +884,9 @@ A glyph on its own, such as beside a heading, at the size of the interface text'
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isLarge` | true or false | Whether the icon is twice the usual size. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -837,6 +915,9 @@ A picture, fitted inside its box without stretching and never drawn larger than 
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -869,6 +950,9 @@ A notice across a window or form, such as "The file was saved" or "No connection
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `information`, `success`, `warning`, `error` | The kind of notice. |
 | `message` | text | The message. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -897,6 +981,9 @@ A box the user draws in with a mouse, pen or finger, such as a pad for a handwri
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `strokeDrawn` | signal of InkStroke | The strokes the user finishes, each as it is let go. |
 | `strokes` | list of InkStroke as an object of its members, or as text where it reads itself from text | The strokes shown, oldest first. Setting them from code signals nothing, so a binding never echoes. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -927,6 +1014,9 @@ One choice from a short ordered list, stepped through with up and down arrows, s
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `isWrapping` | true or false | Whether stepping past either end goes round to the other. |
 | `items` | list of text | The choices, in order. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `selectedIndex` | whole number; at least -1 | The chosen item, or -1 for none. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The choices the user makes. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -954,6 +1044,9 @@ Lets a person see and change the keys of every action in a KeyBindingRegistry. I
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `registry` | binding to KeyBindingRegistry | The registry whose actions the editor shows and changes, or null to show nothing. Setting it builds the editor's controls, and the editor then follows the registry's changes, including ones made on another thread. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
@@ -982,6 +1075,9 @@ Plain text.
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `body`, `heading`, `hint`, `title`, `error` | The kind of text: body, heading or hint. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The text. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -1009,6 +1105,9 @@ Text that acts when chosen, drawn in the link colour and underlined, as for "Lea
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `target` | text | The address the link stands for, which the app opens; HyperPresentation only passes it on. |
 | `text` | text | The text. |
@@ -1043,6 +1142,9 @@ A list of text rows of which one can be chosen. Only the rows in view are measur
 | `isMultiSelect` | true or false | Whether each row has a check box, so several can be chosen: a click or Space turns the row's check over. The current row is still SelectedIndex. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `items` | list of text | The items. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `scrollStep` | number; at least 0 | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
 | `selectedIndex` | whole number; at least -1 | The chosen row, or -1 for none. Setting it from code signals nothing and scrolls nothing. |
 | `selectedIndexChanged` | signal of int | The choices the user makes, with the chosen row. |
@@ -1079,6 +1181,9 @@ The play and seek bar of a video: a play or pause button, a seek bar and the tim
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `minuteText` | text | The word for a minute in SpokenTime; an "s" is added for any number but 1. |
 | `ofText` | text | The word between the two times, as the "of" of "1:23 of 4:56". |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `pauseText` | text | What the button is called while it plays. |
 | `playText` | text | What the button is called while it is paused. |
@@ -1125,6 +1230,9 @@ Plays a video or sound file: the picture, the sound and a MediaBar to play, paus
 | `loop` | true or false | Whether the media starts again when it ends. |
 | `marshal` | binding to SynchronizationContext | The context the worker's news is posted to, or null for the context of the thread that opens the media. |
 | `muted` | true or false | Whether the sound is silent. The volume is kept. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `pausedText` | text | The word for the state while the media is paused. |
 | `playingText` | text | The word for the state while the media plays. |
@@ -1162,6 +1270,9 @@ A menu of items and separators shown where it is asked for, such as under the po
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `opened` | signal of IElement | The element each time the menu opens as a context menu on it: the element under the pointer or with the keyboard, which may be a child of the element the menu is set on. The signal comes before the menu shows, so items can be changed. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
@@ -1193,6 +1304,9 @@ A row of menu titles across the top of a window, each a MenuItem whose children 
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -1230,6 +1344,9 @@ A button that opens a menu of its children, the menu items and separators, under
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isSplit` | true or false | Whether the button is a split button, with an action of its own beside the menu's arrow. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -1275,6 +1392,9 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 | `isSeparator` | true or false | Whether the item is drawn as a line between groups of items, which is never chosen or reached by the keys, as a Win32 separator item is. It lets a menu built from one kind of view model draw its separators. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `itemClicked` | signal of IElement | The items of the item's menu as each is chosen, after the item's own Clicked. With itemViews a layout gets the view model the chosen item shows, so one command can answer a menu of documents or recent files. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `shortcut` | text | The keys shown against the row's end, such as "Ctrl+S"; empty to write them from ShortcutKey the platform's way. |
 | `shortcutKey` | `other`, `left`, `right`, `up`, `down`, `pageUp`, `pageDown`, `home`, `end`, `enter`, `escape`, `delete`, `back`, `tab`, `space`, `f2`, `plus`, `minus`, `a`, `c`, `f`, `o`, `s`, `w`, `v`, `b`, `e`, `g`, `i`, `n`, `p`, `t`, `y`, `z`, `comma`, `period`, `digit0`, `digit1`, `digit2`, `digit4`, `f3`, `f4`, `f6`, `f7`, `f9`, `f10`, `menu`, `h`, `m`, `f5`, `f11`, `d`, `x`, `j`, `k`, `l`, `q`, `r`, `u`, `digit3`, `digit5`, `digit6`, `digit7`, `digit8`, `digit9`, `f1`, `f8`, `f12`, `insert` | The key that chooses the item from anywhere in the window, with ShortcutModifiers; Other for none. A function key, alone or with Shift, always chooses it. A key that writes no character, such as Delete or Escape, chooses it when the control with the keyboard, a popup and a dialog did not use the key, so a text field keeps Delete. Letters and digits need Control or Alt. A text input keeps the Control keys it edits with, such as Control+C and Control+Left. An item that is disabled does not use the key. |
@@ -1310,6 +1430,9 @@ A level within a range, such as storage used or reading time left, as a thick ba
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `maximum` | number; at least 0 | The most the level reaches; a lower most pulls the level down to it. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What the meter measures, for screen readers, such as "Storage used". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -1342,6 +1465,9 @@ Pages chosen from a list down the side, as a settings window or an app's main se
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isPaneOpen` | true or false | Whether the list of pages shows; off gives the page the whole room. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `selectedIndex` | whole number; at least -1 | The page shown, from 0 and kept within the pages; one set before the pages are added is kept within them once they are laid out. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The pages the user chooses. |
@@ -1374,6 +1500,9 @@ A number typed or stepped: a field with arrows at its end. The arrow keys, the p
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `maximum` | number | The most value. |
 | `minimum` | number | The least value. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `step` | number | The step of the arrows and arrow keys, and the step a value snaps to; 0 or less for none. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -1402,6 +1531,9 @@ Moves through numbered pages of results: a previous arrow, the first and last pa
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `page` | whole number; at least 1 | The current page, from 1 to PageCount. Setting it from code signals nothing. |
 | `pageChanged` | signal of int | The pages the user goes to. |
 | `pageCount` | whole number; at least 1 | The number of pages, at least 1. |
@@ -1438,6 +1570,9 @@ A small raised panel of controls opened under the element it belongs to, such as
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `leavesPointer` | true or false | Whether the popover leaves the pointer and the keyboard to what is beneath it, as a preview or a note beside the pointer does. Such a card does not stop the control under the pointer being hovered; Escape, a press anywhere or ClosePopover closes it, and a press also reaches what is under it. Put nothing in it that must be pressed, and nothing that is not available without it. Set it before the popover is shown. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `overAnchor` | true or false | Whether the popover opens directly over its anchor rather than below or above it. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
@@ -1466,6 +1601,9 @@ How far some work has gone.
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isIndeterminate` | true or false | Whether how far the work has gone is not known, so a segment slides along the bar instead, or rests in its middle with motion reduced. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number; at least 0, at most 1 | How far the work has gone, from 0 to 1. |
@@ -1491,6 +1629,9 @@ How far work has gone, as a ring of dots that fill clockwise, for a small space 
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What the work is, for screen readers, such as "Saving". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -1518,6 +1659,9 @@ Lists properties under their category headings with an editor beside each name, 
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `properties` | list of PropertyItem as an object of its members, or as text where it reads itself from text | The properties shown; setting a new list makes the editors again. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
@@ -1548,6 +1692,9 @@ One of a set of options of which one is chosen: the radio buttons of the same pa
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -1577,6 +1724,9 @@ A column of radio buttons that is one choice: its SelectedIndex is the chosen bu
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `selectedIndex` | whole number; at least -1 | The place of the chosen radio button among the group's radio buttons, or -1. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The choices the user makes. |
@@ -1611,6 +1761,9 @@ A span chosen along a groove with two handles, as for a page range or a price fi
 | `lowerChanged` | signal of double | The changes the user makes to the lower end. |
 | `maximum` | number | The most value; both ends are kept within the new range. |
 | `minimum` | number | The least value; both ends are kept within the new range. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `showTicks` | true or false | Whether a tick marks each step, when there are few enough to read. |
 | `step` | number | The step the arrow keys move by, and that the ends snap to; 0 or less for none. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -1642,6 +1795,9 @@ A score out of a few stars, such as a review. A click or the arrow keys choose t
 | `isReadOnly` | true or false | Whether the score is only shown, so the user cannot change it. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `maximum` | whole number; at least 1, at most 10 | The number of stars, from 1 to 10. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What is rated, for screen readers, such as "Your rating". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -1678,6 +1834,9 @@ A paragraph that wraps to its width, with **strong** text, `code` in the fixed-w
 | `lineSpacing` | number; at least 1 | The distance from one line to the next as a multiple of the text's own line height; below 1 is taken as 1. |
 | `linkActivated` | signal of string | The targets of the links the user opens. |
 | `maxLineChars` | whole number; at least 0 | The most characters a line may hold, which keeps lines easy to follow on a wide window; 0 for the whole width. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `paper` | colour | The background colour as 0xAARRGGBB drawn behind the text, or 0 for none. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The marked text. |
@@ -1708,6 +1867,9 @@ A panel that lays its children out start to end.
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -1737,6 +1899,9 @@ A scroll bar on its own, for content the app moves itself, such as a long list d
 | `isVertical` | true or false | Whether the bar runs down rather than across. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `maximum` | number; at least 0 | The size of the whole, at least 0. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `step` | number; at least 0 | How far an arrow key moves the view. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -1772,6 +1937,9 @@ A column of controls taller than the room it is given, scrolled with the wheel, 
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `scroll` | number | How far the content is scrolled up, in device pixels. |
 | `scrollAcross` | number | How far the content is scrolled across. |
@@ -1804,6 +1972,9 @@ A choice of one from a few, shown as a row of joined buttons, the chosen one fil
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `items` | list of text | The segments' text. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `selectedIndex` | whole number; at least -1 | The chosen segment. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The choices the user makes. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -1830,6 +2001,9 @@ A thin line that parts groups of controls, across a column or down a row.
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1858,6 +2032,9 @@ A plain shape to decorate a layout: a rectangle, a rounded rectangle, an ellipse
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `rectangle`, `roundedRectangle`, `ellipse`, `line` | What the shape draws. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `stroke` | colour | The outline colour as 0xAARRGGBB: 0 for the look's outline, and any colour with no alpha for no outline. |
 | `strokeWidth` | number; at least 0 | The outline thickness in device pixels; 0 or less draws no outline, and a line is drawn at least one pixel thick. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -1906,6 +2083,9 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `lastTop` | number | The top of the view at the last frame, to tell which way the reader scrolls. |
 | `lookAheadSettled` | true or false | Whether the last frame asked for nothing ahead. |
 | `marks` | list of SheetMark as an object of its members, or as text where it reads itself from text | The areas drawn over the sheets, such as the matches of a search, in any order. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `overlay` | binding to ISheetOverlay | What the app draws over the sheets and how it takes the pointer on them, or null. |
 | `pendingArea` | SheetArea as an object of its members, or as text where it reads itself from text | The area the next settle fills the view with, or null. |
 | `pendingSheet` | whole number | The sheet code asked to scroll to, or -1. |
@@ -1950,6 +2130,9 @@ A field that records a keyboard shortcut, as a settings page for key bindings ha
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `placeholder` | text | The hint shown while there is no shortcut, such as "Press a shortcut". |
 | `shortcut` | KeyChord as an object of its members, or as text where it reads itself from text | The shortcut. Setting it from code signals nothing. |
 | `shortcutChanged` | signal of KeyChord | The shortcuts the user records, including an empty one when they clear it. |
@@ -1981,6 +2164,9 @@ Still grey shapes where content will be while it loads: lines of text, a block o
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `lines` | whole number; at least 1, at most 20 | The lines of a text skeleton, from 1 to 20. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `shape` | `text`, `block`, `circle` | The shape of the content it stands in for. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What is loading, for screen readers, such as "Loading comments". |
@@ -2010,6 +2196,9 @@ A level chosen along a groove, between a least and a most value, in steps.
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `maximum` | number | The most value; the value is kept within the new range. |
 | `minimum` | number | The least value; the value is kept within the new range. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `showTicks` | true or false | Whether a tick marks each step, when there are few enough to read. |
 | `step` | number | The step the arrow keys move by, and that the value snaps to; 0 or less for none. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -2038,6 +2227,9 @@ Empty room that takes a share of a panel's spare space, to push what follows it 
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -2065,6 +2257,9 @@ A tiny chart of one series, a line of text high with no axes or labels, to sit b
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `line`, `area`, `bar` | How the values are drawn. |
 | `noValuesText` | text | What the summary says when there is no value to show. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `risingText` | text | What the summary says of values that ended higher than they began. |
 | `steadyText` | text | What the summary says of values that ended where they began. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -2100,6 +2295,9 @@ Two panes, its first two shown children, with a divider between them the user dr
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isStacked` | true or false | Whether the panes sit one above the other rather than side by side. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `position` | number; at least 0, at most 1 | Where the divider is, as the share of the room the first pane takes, from 0 to 1. Setting it from code signals nothing. |
 | `positionChanged` | signal of double | The moves the user makes, with the new position. |
@@ -2132,6 +2330,9 @@ A row of short facts along the foot of a window, such as the page shown or the z
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -2162,6 +2363,9 @@ Shows where the user is in a task of several steps, as a wizard's step list does
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isLinear` | true or false | Whether the user can go back only to steps done; off lets them go to any step. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `steps` | list of text | The names of the steps, in order; at most twenty are shown. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -2189,6 +2393,9 @@ An on or off setting that applies at once, drawn as a sliding switch with its la
 | `isOn` | true or false | Whether the setting is on. Setting it from code signals nothing. |
 | `isOnChanged` | signal of bool | The changes the user makes, with the new value. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -2218,6 +2425,9 @@ Shows the one child whose name is asked for, and takes no room when there is non
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `shown` | text | The name of the child shown; empty, or a name no child has, shows nothing. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
@@ -2254,6 +2464,9 @@ One page of a TabView: a column of controls under a tab with its header.
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `showText` | true or false | Whether the tab shows its header. A tab with only an icon keeps its header as its tool tip and the name screen readers speak. The header always shows when the tab has no icon. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
@@ -2292,6 +2505,9 @@ Pages of controls of which one shows at a time, chosen from a strip of tabs. Add
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `reorderRequested` | signal of TabReorderRequest | The tab moves the user requests, without changing the order until the app accepts. |
 | `selectedIndex` | whole number; at least -1 | The open page. Setting it from code signals nothing. |
@@ -2332,6 +2548,9 @@ Rows of text under column headings. Columns are as wide as their text needs, sam
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `naturalColumns` | list of text | The headings the natural widths were found for. |
 | `naturalRows` | list of list of text | The rows the natural widths were found for. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `resizeFrom` | number | Where the resize started. |
 | `resizeLeft` | number | The width of the column being resized when the drag started. |
 | `resizeRight` | number | The width of the column after it when the drag started. |
@@ -2375,6 +2594,9 @@ A short word in a rounded box, such as a label on a file or a filter. A checkabl
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isRemovable` | true or false | Whether the tag shows a cross that removes it. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `removed` | signal of RxVoid | A signal each time the user removes the tag. The app takes it away; the tag stays until then. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The word. |
@@ -2414,6 +2636,9 @@ A one-line text field.
 | `kind` | `text`, `password`, `search`, `multiLine` | What the field holds: plain text, a password, or a search. |
 | `mask` | text | The mask the text keeps to, as a masked text box's: 0 a digit and 9 an optional one, L a letter and ? an optional one, A a letter or digit and a an optional one, & any character and C an optional one, \ before a character to write it as it is, and any other character written as it is. Empty places show _. Empty for no mask. |
 | `maxLength` | whole number; at least 0 | The most text elements the text holds, a text element being what a reader sees as one character, such as a letter with its accents or a character outside the Basic Multilingual Plane. Typing and pasting stop at the limit, and text set from code is cut to it. 0 or less for no limit. A mask fixes the length itself, so the limit is not used while there is one. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `placeholder` | text | The hint shown while the field is empty. |
 | `refusalMessage` | text | The words a screen reader speaks when part of an edit is kept out, once for each run of refused edits. Empty uses plain words for the cause, such as "Only digits are allowed."; set it to speak in the reader's language. |
 | `rows` | whole number; at least 1 | The number of lines a multi-line field shows before it scrolls. |
@@ -2456,6 +2681,9 @@ Tiles in rows that fill the view's width, such as page thumbnails or file icons.
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isMultiSelect` | true or false | Whether each tile has a check box, so several can be chosen: a click on the box or Space turns the current tile's check over, and Shift checks the tiles from the last one turned over. The current tile is still SelectedIndex. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `scrollStep` | number | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
 | `selectedIndex` | whole number; at least -1 | The current tile, or -1. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The tiles the user makes current. |
@@ -2488,6 +2716,9 @@ A time of day as hours and minutes, in the culture's 12 or 24 hour form, with a 
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `minuteStep` | whole number; at least 1, at most 30 | The minutes Up and Down move. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `part` | whole number | The part the keyboard is on: 0 for the hours, 1 for the minutes. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `time` | time, such as 14:30 | The time, or null for none. Setting it from code signals nothing. |
@@ -2520,6 +2751,9 @@ A row of tool buttons and other controls across a window, on the header colours.
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -2556,6 +2790,9 @@ A flat button of a tool bar, with a glyph, a label or both; it can stay pressed 
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isToggle` | true or false | Whether the button stays pressed while on, as an option. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `showText` | true or false | Whether to draw the text beside the icon without changing the accessible name. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label; empty for a glyph alone, which then needs a tool tip. |
@@ -2587,6 +2824,9 @@ Nested items that open and close, such as folders or chapters. The arrows move t
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `roots` | list of TreeNode as an object of its members, or as text where it reads itself from text | The items at the top of the tree. |
 | `scrollStep` | number | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
 | `selectedNode` | TreeNode as an object of its members, or as text where it reads itself from text | The current item, or null. Setting it from code signals nothing. |
@@ -2621,6 +2861,9 @@ A panel that places its children left to right and starts a new row when the nex
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
+| `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |

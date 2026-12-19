@@ -104,12 +104,99 @@
       },
       "description": "The view model's interactions the view answers while bound, with a dialog or the file chooser."
     },
+    "storyboards": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/storyboard"
+      },
+      "description": "Named storyboards, after the root. The view has a property for each, with Start and Stop."
+    },
     "translate": {
       "type": "string",
       "description": "A public static method, as Namespace.Type.Method, that takes a text and gives IObservable<string> of it in the app's language; the layout's text people read follows it while bound. Empty turns off the project's HyperPresentationTranslate."
     }
   },
   "$defs": {
+    "storyboard": {
+      "type": "object",
+      "required": [
+        "tracks"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tracks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/track"
+          },
+          "description": "What moves. The tracks run together."
+        },
+        "repeats": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many times it runs, 1 if left out. 0 runs until it is stopped."
+        },
+        "autoReverse": {
+          "type": "boolean",
+          "description": "Whether each run goes back to where it started, taking as long again."
+        },
+        "startsShown": {
+          "type": "boolean",
+          "description": "Whether it starts when the layout is first in a window."
+        },
+        "startsWhen": {
+          "$ref": "#/$defs/binding",
+          "description": "A view model value that starts it each time the value becomes true. One with 0 repeats stops once the value is false."
+        }
+      }
+    },
+    "track": {
+      "type": "object",
+      "required": [
+        "element",
+        "property",
+        "to"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "element": {
+          "type": "string",
+          "description": "The name of the element that moves."
+        },
+        "property": {
+          "type": "string",
+          "description": "The property that moves: opacity, offsetX, offsetY, width, height, grow, or a number of the element itself, such as value."
+        },
+        "from": {
+          "type": "number",
+          "description": "The first value. Left out, it starts from the value the element has."
+        },
+        "to": {
+          "type": "number",
+          "description": "The last value."
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The time it takes in milliseconds, 150 if left out."
+        },
+        "delay": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The time it waits at its first value, in milliseconds."
+        },
+        "easing": {
+          "enum": [
+            "out",
+            "in",
+            "inOut",
+            "linear"
+          ],
+          "description": "How it gathers and loses speed. Left out, it starts fast and slows to a stop."
+        }
+      }
+    },
     "binding": {
       "type": "object",
       "required": [

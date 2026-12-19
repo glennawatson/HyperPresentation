@@ -62,36 +62,8 @@ public static class ElementLayout
     {
         ArgumentNullException.ThrowIfNull(look);
         ArgumentNullException.ThrowIfNull(element);
-        element.ElementState.Bounds = bounds;
-        if (element is ScrollView scroll)
-        {
-            ArrangeScroll(look, scroll, bounds);
-        }
-        else if (element is TabView tabs)
-        {
-            ArrangeTabs(look, tabs, bounds);
-        }
-        else if (element is Canvas canvas)
-        {
-            canvas.ScrollBarWidth = look.Metrics.ScrollBarWidth;
-            if (canvas.HasScrollExtent)
-            {
-                _ = ElementCanvasScrolling.Resize(canvas, canvas.Scroll.Extent);
-            }
-        }
-        else if (element is IPanel panel and not MenuItem and not MenuButton && !ElementPanels.Arrange(look, panel, bounds))
-        {
-            // An item's children are its menu, which opens on its own, so they are never placed in the tree.
-            var content = ContentOf(look, panel, bounds);
-            if (ElementFlows.Wraps(panel))
-            {
-                _ = ElementFlows.Flow(look, panel, content, true);
-            }
-            else
-            {
-                ArrangeChildren(look, panel, content);
-            }
-        }
+        var state = element.ElementState;
+        ArrangeAt(look, element, state is { OffsetX: 0, OffsetY: 0 } ? bounds : new(bounds.X + state.OffsetX, bounds.Y + state.OffsetY, bounds.Width, bounds.Height));
     }
 
     /// <summary>Gets the area a panel's children are laid out in, inside its padding and, for a group, below its heading.</summary>
@@ -284,6 +256,44 @@ public static class ElementLayout
     /// <param name="panel">The panel.</param>
     /// <returns>The space.</returns>
     public static double PaddingOf(ControlLook look, IPanel panel) => double.IsNaN(panel.Padding) ? DefaultPadding(look, panel) : panel.Padding;
+
+    /// <summary>Places an element and everything in it where it is drawn, which its offsets have already moved.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="bounds">Where the element is drawn.</param>
+    private static void ArrangeAt(ControlLook look, IElement element, in LayoutRect bounds)
+    {
+        element.ElementState.Bounds = bounds;
+        if (element is ScrollView scroll)
+        {
+            ArrangeScroll(look, scroll, bounds);
+        }
+        else if (element is TabView tabs)
+        {
+            ArrangeTabs(look, tabs, bounds);
+        }
+        else if (element is Canvas canvas)
+        {
+            canvas.ScrollBarWidth = look.Metrics.ScrollBarWidth;
+            if (canvas.HasScrollExtent)
+            {
+                _ = ElementCanvasScrolling.Resize(canvas, canvas.Scroll.Extent);
+            }
+        }
+        else if (element is IPanel panel and not MenuItem and not MenuButton && !ElementPanels.Arrange(look, panel, bounds))
+        {
+            // An item's children are its menu, which opens on its own, so they are never placed in the tree.
+            var content = ContentOf(look, panel, bounds);
+            if (ElementFlows.Wraps(panel))
+            {
+                _ = ElementFlows.Flow(look, panel, content, true);
+            }
+            else
+            {
+                ArrangeChildren(look, panel, content);
+            }
+        }
+    }
 
     /// <summary>Measures a tree with a width constraint for wrapping command bars.</summary>
     /// <param name="look">The look.</param>

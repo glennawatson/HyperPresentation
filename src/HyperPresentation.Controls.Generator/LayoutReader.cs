@@ -175,6 +175,12 @@ internal static class LayoutReader
             return;
         }
 
+        if (json.Is(StoryboardReader.StoryboardsKey))
+        {
+            ReadStoryboards(context, json, head, nameSpan);
+            return;
+        }
+
         if (json.Key(HeadKeys) is { } key)
         {
             ReadHeadMember(context, json, head, key, translate);
@@ -338,6 +344,28 @@ internal static class LayoutReader
         }
 
         IconReader.ReadSet(context, plan, json);
+    }
+
+    /// <summary>Reads the storyboards, which name elements of the root, so come after it.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="json">The stream, on the member's name.</param>
+    /// <param name="head">What has been found so far.</param>
+    /// <param name="nameSpan">The member name's place.</param>
+    private static void ReadStoryboards(LayoutContext context, LayoutStream json, LayoutHead head, TextSpan nameSpan)
+    {
+        _ = json.Read();
+        if (!head.RootSeen)
+        {
+            context.Report(Diagnostics.MemberOrder, nameSpan, RootKey, StoryboardReader.StoryboardsKey);
+        }
+
+        if (!head.RootSeen || head.Plan is not { } plan)
+        {
+            json.Skip();
+            return;
+        }
+
+        StoryboardReader.Read(context, plan, json);
     }
 
     /// <summary>Reads the root element, as it streams, once the class is known.</summary>

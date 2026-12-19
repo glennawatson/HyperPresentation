@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Animation;
 
 namespace HyperPresentation.Controls.Elements;
 
@@ -27,6 +28,7 @@ public static class Panels
         ElementChanges.Owner(panel)?.Reader?.AttachBranch(child, true);
         ElementChanges.Invalidate(panel, true);
         ScreenIcons.OpenAdded(panel, child);
+        StoryboardRuns.Joined(child);
         ShownFocus.Follow(child);
     }
 

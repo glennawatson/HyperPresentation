@@ -25,6 +25,7 @@ A layout is a `*.ui.json` file that the HyperPresentation source generator turns
 | `theme` | no | The built-in theme the window is drawn in: `light`, `dark`, `highContrast`, `highContrastDark` or `system` (the desktop's own scheme, where it can be read), or `{ "bind": "Path" }` to a `ThemeKind` on the view model. See [Themes](#themes). |
 | `icons` | no | Named icons the controls of the layout show by their `iconName`, each from a file that the build bakes and embeds. See [Icons](#icons). |
 | `interactions` | no | The view model's interactions the view answers, with a dialog, the file chooser, the clipboard or a static method. See [Interactions](#interactions). |
+| `storyboards` | no | Named storyboards that move elements of the root. See [animation](animation.md). |
 | `$schema` | no | Points editors at the schema. |
 
 Add layouts to a project as `AdditionalFiles`; the `HyperPresentation.Controls` package does this for every `*.ui.json` under the project.
@@ -34,6 +35,7 @@ Add layouts to a project as `AdditionalFiles`; the `HyperPresentation.Controls` 
 The generator reads a layout once, from start to end, with `Utf8JsonReader`, and keeps no copy of the JSON. So a member comes before the members that need it:
 
 - `class`, `viewModel`, `control` and `translate` come before `root`.
+- `storyboards` comes after `root`, whose elements it names.
 - `viewModel` comes before a bound `title`, `fullScreen`, `theme` and `interactions`, and `class` before all of them. `class` comes before `icons`, and `viewModel` before any icon that binds.
 - An element's `type` is its first member.
 - An element's `itemViews` comes before its signals, so a signal can hand on the item a child view shows.
@@ -55,7 +57,7 @@ The generator reads each element's members from its C# type, so a layout can set
 
 Naming a member the element does not have is an error (HUI004) whose message lists the members it does have, so a misspelling shows the right names at once.
 
-Every element takes `isEnabled`, `isVisible`, `width`, `height`, `grow` and `toolTip`, and the [hints for screen readers](accessibility.md#tell-readers-more-than-the-screen-shows). Panels also take `spacing` and `padding`, which default to the look's.
+Every element takes `isEnabled`, `isVisible`, `width`, `height`, `grow`, `opacity`, `offsetX`, `offsetY` and `toolTip`, and the [hints for screen readers](accessibility.md#tell-readers-more-than-the-screen-shows). Panels also take `spacing` and `padding`, which default to the look's.
 
 `contextMenu` lists the items of the menu a right click, the Menu key or Shift+F10 opens on the element. Its items are elements like a panel's children, usually `MenuItem` and `Separator`, and can be named and bound. An element with no menu of its own opens the nearest panel's above it, so one menu on a list or panel serves every child. The menu's `Opened` signal gives the element it opened on.
 
