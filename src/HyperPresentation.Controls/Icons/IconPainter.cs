@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Painting;
+using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Windowing.Rendering;
 
@@ -14,6 +15,12 @@ namespace HyperPresentation.Controls.Icons;
 /// </summary>
 public static class IconPainter
 {
+    /// <summary>The bits of a colour that say which colour it is.</summary>
+    private const uint ColourMask = 0x00FFFFFFU;
+
+    /// <summary>The bits of a colour that say how solid it is.</summary>
+    private const uint AlphaMask = 0xFF000000U;
+
     /// <summary>Finds the icon of a name among the icons of the screens that are open.</summary>
     /// <param name="look">The look, which carries the window's icons.</param>
     /// <param name="name">The icon's name; empty finds nothing.</param>
@@ -24,6 +31,18 @@ public static class IconPainter
         ArgumentNullException.ThrowIfNull(name);
         IconImage? image = null;
         return name.Length > 0 && look.Icons?.TryGet(name, out image) == true ? image : null;
+    }
+
+    /// <summary>Gets the colour an icon is drawn in: its tone's colour, unless the control draws it in the colour of a disabled one.</summary>
+    /// <param name="palette">The palette, which gives the tones their colours.</param>
+    /// <param name="image">The icon.</param>
+    /// <param name="argb">The control's text colour.</param>
+    /// <returns>The colour.</returns>
+    public static uint ToneInk(ControlPalette palette, IconImage image, uint argb)
+    {
+        ArgumentNullException.ThrowIfNull(palette);
+        ArgumentNullException.ThrowIfNull(image);
+        return image.Tone.Length > 0 && palette.Tones.TryFind(image.Tone, out var tone) && !Dimmed(palette, argb) ? (tone & ColourMask) | (argb & AlphaMask) : argb;
     }
 
     /// <summary>Draws an icon in a square, in a colour.</summary>
@@ -45,10 +64,19 @@ public static class IconPainter
 
         // A size the build did not bake is drawn from the next size up, scaled down, so nothing is converted here.
         var baked = image.LevelFor(side).Size;
-        var surface = look.Shapes.Icon(new(image, baked, image.ColorFor(argb)));
+        var surface = look.Shapes.Icon(new(image, baked, image.ColorFor(ToneInk(look.Palette, image, argb))));
         var x = Math.Round(area.X + ((area.Width - side) * Ink.Half));
         var y = Math.Round(area.Y + ((area.Height - side) * Ink.Half));
         pass.DrawSurface(surface, new(x, y, side, side), baked != side);
         return true;
     }
+
+    /// <summary>Tells whether a text colour is the one a scheme gives to what is switched off.</summary>
+    /// <param name="palette">The palette.</param>
+    /// <param name="argb">The text colour a control draws its icon in.</param>
+    /// <returns><see langword="true"/> when it is the inactive colour of one of the palette's colour sets.</returns>
+    private static bool Dimmed(ControlPalette palette, uint argb) =>
+        argb == palette.Window.InactiveForeground || argb == palette.Button.InactiveForeground || argb == palette.View.InactiveForeground
+        || argb == palette.Header.InactiveForeground || argb == palette.Selection.InactiveForeground || argb == palette.Tooltip.InactiveForeground
+        || argb == palette.Complementary.InactiveForeground;
 }

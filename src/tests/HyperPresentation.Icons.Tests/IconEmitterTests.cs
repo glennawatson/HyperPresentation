@@ -15,6 +15,9 @@ namespace HyperPresentation.Icons.Tests;
 /// <summary>Checks the C# the generator writes: the registration of a screen, and the literals that carry names.</summary>
 public sealed class IconEmitterTests
 {
+    /// <summary>The screen the tests write registrations for.</summary>
+    private const string HubScreen = "Sample.HubView";
+
     /// <summary>Verifies the registration of a screen with a namespace, and one without: names and identities only, in the screen's own assembly.</summary>
     /// <param name="screen">The screen's class.</param>
     /// <param name="space">Whether the registration is inside a namespace.</param>
@@ -38,6 +41,30 @@ public sealed class IconEmitterTests
         await Assert.That(CSharpSyntaxTree.ParseText(source).GetDiagnostics()).IsEmpty();
     }
 
+    /// <summary>Verifies that the tones of icons are written with the bake, once, together with the other formats, and that a screen with no tones writes none.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Screen_WritesTheTonesOnceBesideTheOtherFormats()
+    {
+        var toned = new EndPointGenerator::HyperPresentation.Icons.Generator.Needed[] { new("mark", "00ff", Nowhere()) { Tone = "green" }, new("save", "0100", Nowhere()) };
+        var bare = new EndPointGenerator::HyperPresentation.Icons.Generator.Needed[] { new("mark", "00ff", Nowhere()) };
+        var formats = new EndPointGenerator::HyperPresentation.Icons.Generator.BakedFormat[] { new(Target.Metal, toned), new(Target.Vulkan, toned) };
+
+        var one = Emitter.Screen(HubScreen, Target.Metal, toned);
+        var several = Emitter.Screen(HubScreen, formats);
+        var none = Emitter.Screen(HubScreen, Target.Metal, bare);
+
+        await Assert.That(one).Contains("Tones = new string[]");
+        await Assert.That(one).Contains("\"green\",");
+        await Assert.That(several).Contains("OtherFormats = new");
+        await Assert.That(several.Split("Tones = new string[]").Length).IsEqualTo(1 + 1 + 1);
+        await Assert.That(none.Contains("Tones", StringComparison.Ordinal)).IsFalse();
+        await Assert.That(none.Contains("OtherFormats", StringComparison.Ordinal)).IsFalse();
+        await Assert.That(CSharpSyntaxTree.ParseText(one).GetDiagnostics()).IsEmpty();
+        await Assert.That(CSharpSyntaxTree.ParseText(several).GetDiagnostics()).IsEmpty();
+        await Assert.That(CSharpSyntaxTree.ParseText(none).GetDiagnostics()).IsEmpty();
+    }
+
     /// <summary>
     /// Verifies the marks of a registration: the method it writes says a generator wrote it, with the name and version of the generator's
     /// assembly, and is left out of code coverage, while the class, which has a hand-written part, carries no attribute.
@@ -46,7 +73,7 @@ public sealed class IconEmitterTests
     [Test]
     public async Task Screen_MarksTheMethodAndNotTheClass()
     {
-        var source = Emitter.Screen("Sample.HubView", Target.Vulkan, []);
+        var source = Emitter.Screen(HubScreen, Target.Vulkan, []);
         var root = await CSharpSyntaxTree.ParseText(source).GetRootAsync();
         var type = root.DescendantNodes().OfType<ClassDeclarationSyntax>().Single();
         var method = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Single();

@@ -299,6 +299,10 @@
           "type": "boolean",
           "description": "true bakes the icon as a mask drawn in the control's text colour; false bakes it as it is, with currentColor in an SVG taking the text colour. Without it an SVG is a mask and a picture is drawn as it is."
         },
+        "tone": {
+          "type": "string",
+          "description": "A name the app chooses for the icon's colour. Where the app's theme gives the name a colour, a mask icon is drawn in it instead of the control's text colour, unless the control is disabled. The names mean nothing to the toolkit."
+        },
         "sizes": {
           "type": "array",
           "items": {

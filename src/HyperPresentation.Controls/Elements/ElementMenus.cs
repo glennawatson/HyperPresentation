@@ -56,7 +56,7 @@ public static class ElementMenus
             }
 
             var state = ElementPainter.StateOf(host, title) | (title == open ? ControlState.Checked : ControlState.None);
-            MenuPainter.Title(pass, host.Look, title.Bounds, title.Access, state);
+            MenuPainter.Title(pass, host.Look, title.Bounds, host.AccessKeysShown ? title.Access : title.Access with { Index = -1 }, state);
         }
     }
 
@@ -586,7 +586,7 @@ public static class ElementMenus
             IconName = item.IconName,
             IsRadio = item.Group.Length > 0,
             IsHeading = item.IsHeading,
-            AccessKeyAt = item.Access.Index < 0 ? null : item.Access.Index,
+            AccessKeyAt = !host.AccessKeysShown || item.Access.Index < 0 ? null : item.Access.Index,
         };
 
     /// <summary>Gets the innermost open menu under a point.</summary>

@@ -37,6 +37,9 @@ public static class LayoutIconReader
     /// <summary>The member of a declaration that says whether the icon is a mask.</summary>
     private const string TintKey = "tint";
 
+    /// <summary>The member of a declaration that names the icon's colour in the theme.</summary>
+    private const string ToneKey = "tone";
+
     /// <summary>The member of a declaration that lists the sizes to bake.</summary>
     private const string SizesKey = "sizes";
 
@@ -142,7 +145,7 @@ public static class LayoutIconReader
         var start = scan.CharAt(reader.TokenStartIndex);
         var draft = ReadDraft(ref reader);
         var end = scan.CharAt(reader.TokenStartIndex) + 1;
-        scan.Declared.Add(new(name, draft.File, draft.Kind, draft.Tint, draft.Sizes, start, end - start, new(draft.Platforms.ToArray())));
+        scan.Declared.Add(new(name, draft.File, draft.Kind, draft.Tint, draft.Sizes, start, end - start, new(draft.Platforms.ToArray())) { Tone = draft.Tone });
     }
 
     /// <summary>Reads the members of a declaration's object.</summary>
@@ -210,6 +213,12 @@ public static class LayoutIconReader
             case TintKey when reader.TokenType is JsonTokenType.True or JsonTokenType.False:
             {
                 draft.Tint = reader.TokenType == JsonTokenType.True ? "true" : "false";
+                break;
+            }
+
+            case ToneKey when reader.TokenType == JsonTokenType.String:
+            {
+                draft.Tone = reader.GetString()!.ToLowerInvariant();
                 break;
             }
 
@@ -327,6 +336,9 @@ public static class LayoutIconReader
 
         /// <summary>Gets or sets the tint.</summary>
         internal string Tint { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the tone.</summary>
+        internal string Tone { get; set; } = string.Empty;
 
         /// <summary>Gets or sets the sizes.</summary>
         internal string Sizes { get; set; } = string.Empty;

@@ -106,6 +106,7 @@ public static class ElementInput
             return true;
         }
 
+        ElementAccessKeys.Track(host, in windowEvent);
         var menus = host.IsMenuOpen ? MenuEvent(host, in windowEvent) : null;
         return menus ?? windowEvent.Kind switch
         {

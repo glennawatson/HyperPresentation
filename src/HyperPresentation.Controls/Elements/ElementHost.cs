@@ -113,6 +113,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets a value indicating whether the tree must be laid out before it is drawn.</summary>
     public bool NeedsLayout { get; private set; } = true;
 
+    /// <summary>Gets a value indicating whether access keys are underlined: while Alt is held, and while a menu opened from the keyboard stays open, as desktops show them.</summary>
+    public bool AccessKeysShown { get; internal set; }
+
     /// <summary>Gets the element under the pointer.</summary>
     public IElement? Hovered { get; internal set; }
 
@@ -468,6 +471,7 @@ public sealed class ElementHost : IDisposable
 
         Menus.Clear();
         MenuBarOpen = null;
+        AccessKeysShown = false;
         Invalidate(false);
     }
 

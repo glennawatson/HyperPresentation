@@ -224,7 +224,8 @@ public sealed class IconSet : IDisposable
     private void Take(BakedScreen screen, int index)
     {
         var name = screen.Names[index];
-        var image = IconImage.Open(name, Target, screen.Source, index);
+        var tone = index < screen.Tones.Length ? screen.Tones[index] : string.Empty;
+        var image = IconImage.Open(name, Target, screen.Source, index, tone);
         if (_names.TryGetValue(name, out var held))
         {
             if (held.Image.Id != image.Id)

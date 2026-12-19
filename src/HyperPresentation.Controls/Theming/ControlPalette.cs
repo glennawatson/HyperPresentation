@@ -41,6 +41,13 @@ public sealed record ControlPalette(
     /// <summary>Gets a value indicating whether the scheme is a high contrast one, whose frames and outlines are drawn in the full text colour.</summary>
     public bool IsHighContrast => Window.IsHighContrast;
 
+    /// <summary>Gets the colours the scheme gives icons by tone name, which an app chooses; none by default, so icons are drawn in the control's text colour.</summary>
+    public IconTones Tones
+    {
+        get;
+        init => field = value ?? throw new ArgumentNullException(nameof(value));
+    } = IconTones.None;
+
     /// <summary>Gets the accent: the focus decoration of the button set, which KDE uses for focus rings and checked controls.</summary>
     public uint Accent => Button.FocusDecoration;
 
