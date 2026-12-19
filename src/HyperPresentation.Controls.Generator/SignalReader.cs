@@ -258,7 +258,7 @@ internal static class SignalReader
         // A typed command gets the literal as its own type, so "hand" runs a command of an enum with its Hand value.
         if (TypedParameter(command) is { } taken)
         {
-            return ValueReader.Literal(context, written, taken) is { } typed ? $"static _ => (object?){typed}" : string.Empty;
+            return ValueReader.Literal(context, written, taken, false) is { } typed ? $"static _ => (object?){typed}" : string.Empty;
         }
 
         // A number, true or false is written as its own text.

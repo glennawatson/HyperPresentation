@@ -38,7 +38,7 @@ internal static class ConverterReader
     /// <param name="value">The type of the values the path gives.</param>
     /// <returns>The converter, or <see langword="null"/> after a problem.</returns>
     internal static Converter? Comparison(LayoutContext context, WrittenValue written, ITypeSymbol value) =>
-        ValueReader.Literal(context, written, value) is { } literal
+        ValueReader.Literal(context, written, value, written.IsString) is { } literal
             ? new(
                 $"global::System.Collections.Generic.EqualityComparer<{Names.Type(value)}>.Default.Equals",
                 context.Symbols.Compilation.GetSpecialType(SpecialType.System_Boolean)) { Rest = $", {literal}" }

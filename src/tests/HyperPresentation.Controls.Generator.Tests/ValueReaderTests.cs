@@ -467,7 +467,7 @@ public sealed class ValueReaderTests
         using var stream = new LayoutStream("5");
         _ = stream.Read();
 
-        await Assert.That(ValueReader.Literal(context, stream.Value(), Compilation.GetSpecialType(SpecialType.System_UInt32))).IsEqualTo("5u");
+        await Assert.That(ValueReader.Literal(context, stream.Value(), Compilation.GetSpecialType(SpecialType.System_UInt32), false)).IsEqualTo("5u");
     }
 
     /// <summary>Verifies that only a property, parameter or field can hold colours.</summary>

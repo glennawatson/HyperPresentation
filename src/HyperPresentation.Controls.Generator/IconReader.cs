@@ -36,6 +36,9 @@ internal static class IconReader
     /// <summary>The member that says whether the icon is drawn in the control's colour.</summary>
     internal const string TintKey = "tint";
 
+    /// <summary>The member that names the colour the icon is drawn in.</summary>
+    internal const string ToneKey = "tone";
+
     /// <summary>The member that lists the sizes to bake.</summary>
     internal const string SizesKey = "sizes";
 
@@ -43,7 +46,7 @@ internal static class IconReader
     internal const string PlatformsKey = "platforms";
 
     /// <summary>Gets the members an icon's object may have.</summary>
-    private static readonly string[] MemberKeys = [FileKey, KindKey, TintKey, SizesKey, PlatformsKey];
+    private static readonly string[] MemberKeys = [FileKey, KindKey, TintKey, ToneKey, SizesKey, PlatformsKey];
 
     /// <summary>Reads the <c>icons</c> member of a layout.</summary>
     /// <param name="context">The reading.</param>
@@ -90,7 +93,7 @@ internal static class IconReader
         }
     }
 
-    /// <summary>Reads one icon's file, kind, tint and sizes.</summary>
+    /// <summary>Reads one icon's file, kind, tint, tone and sizes.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="plan">The view's plan.</param>
     /// <param name="json">The stream, on the value's first token; left on its last.</param>
@@ -101,7 +104,7 @@ internal static class IconReader
         var start = json.Span;
         if (json.Token != JsonTokenType.StartObject)
         {
-            context.Report(Diagnostics.WrongValue, start, "An icon is an object with a \"file\", and optionally \"kind\", \"tint\" and \"sizes\"");
+            context.Report(Diagnostics.WrongValue, start, "An icon is an object with a \"file\", and optionally \"kind\", \"tint\", \"tone\" and \"sizes\"");
             json.Skip();
             return false;
         }

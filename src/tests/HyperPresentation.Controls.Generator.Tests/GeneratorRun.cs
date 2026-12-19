@@ -25,6 +25,7 @@ internal static class GeneratorRun
             public ReactiveUI.Primitives.Signals.Signal<bool> Dark { get; } = new();
             public string Title { get; set; } = "";
             public int Count { get; set; }
+            public uint Ink { get; set; }
             public double Size { get; set; }
             public void Save() { }
         }

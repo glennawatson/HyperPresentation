@@ -32,6 +32,8 @@ public sealed class BindingReaderTests
     [Arguments("""{ "type": "ComboBox", "selectedIndex": { "bind": "Sheet", "mode": "oneTime" } }""", "_element0!.SelectedIndex = global::System.Convert.ToInt32((byte)(viewModel.Sheet));")]
     [Arguments("""{ "type": "ComboBox", "selectedIndex": { "bind": "Sheets", "mode": "twoWay" } }""", "viewModel.Sheets.OnNext((global::Sample.Paper)global::System.Convert.ToByte(value))")]
     [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Count", "mode": "oneTime", "equals": 3 } }""", "EqualityComparer<int>.Default.Equals(viewModel.Count, 3);")]
+    [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Ink", "mode": "oneTime", "equals": "#3D6FB6" } }""", "EqualityComparer<uint>.Default.Equals(viewModel.Ink, 0xFF3D6FB6u);")]
+    [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Ink", "mode": "oneTime", "equals": 7 } }""", "EqualityComparer<uint>.Default.Equals(viewModel.Ink, 7u);")]
     [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Typed", "equals": "a\"b", "invert": true } }""", "EqualityComparer<string>.Default.Equals(value, \"a\\\"b\")")]
     [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Sheet", "mode": "oneTime", "equals": "a4" } }""", ".Default.Equals(viewModel.Sheet, global::Sample.Paper.A4)")]
     public async Task Binding_IsWritten(string root, string code)

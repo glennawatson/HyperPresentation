@@ -49,6 +49,12 @@ internal sealed class IconMembers
                 break;
             }
 
+            case IconReader.ToneKey:
+            {
+                Tone(context, value);
+                break;
+            }
+
             case IconReader.SizesKey:
             {
                 Sizes(context, value);
@@ -96,6 +102,20 @@ internal sealed class IconMembers
         }
 
         context.Report(Diagnostics.WrongValue, value.Span, "\"kind\" is \"auto\", \"svg\" or \"bitmap\"");
+        Failed = true;
+    }
+
+    /// <summary>Takes the tone member. Which tones there are is the app's own choice, so any name is.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="value">The value.</param>
+    private void Tone(LayoutContext context, WrittenValue value)
+    {
+        if (value.IsString && value.Text.Length > 0)
+        {
+            return;
+        }
+
+        context.Report(Diagnostics.WrongValue, value.Span, "\"tone\" is the name of a colour the theme gives, such as \"danger\"");
         Failed = true;
     }
 
