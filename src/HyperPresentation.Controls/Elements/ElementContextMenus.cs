@@ -139,7 +139,7 @@ public static class ElementContextMenus
             var children = panel.Children;
             for (var i = children.Count - 1; i >= 0; i--)
             {
-                if (ElementPanels.Shows(panel, children[i]) && Innermost(children[i], x, y) is { } inner)
+                if (IsShown(panel, children[i]) && Innermost(children[i], x, y) is { } inner)
                 {
                     return inner;
                 }
@@ -148,6 +148,13 @@ public static class ElementContextMenus
 
         return element;
     }
+
+    /// <summary>Gets whether a panel shows a child. A tab view's closed pages keep the box they had when they were last open, so they are left out by name.</summary>
+    /// <param name="panel">The panel.</param>
+    /// <param name="child">The child.</param>
+    /// <returns><see langword="true"/> when the child is on show.</returns>
+    private static bool IsShown(IPanel panel, IElement child) =>
+        panel is TabView tabs ? tabs.SelectedPage == child : ElementPanels.Shows(panel, child);
 
     /// <summary>Gets whether a menu has anything to show, so one a view model left empty does not open as a bare box.</summary>
     /// <param name="menu">The menu.</param>

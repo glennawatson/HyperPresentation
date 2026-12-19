@@ -137,6 +137,31 @@ public sealed class RowContextTests
         await Assert.That(asked).IsEquivalentTo([Second]);
     }
 
+    /// <summary>Checks a right press in the open page finds what that page shows, not what a closed page had at the same place.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ClosedPages_AreNotUnderThePointer()
+    {
+        using var tabs = new TabView { Grow = 1 };
+        var front = new ListView { Items = Texts, Grow = 1, ContextMenu = MenuOf("Front") };
+        var back = new ListView { Items = Texts, Grow = 1, ContextMenu = MenuOf("Back") };
+        var first = new TabPage { Header = "First" };
+        var second = new TabPage { Header = "Second" };
+        first.Add(front);
+        second.Add(back);
+        tabs.Add(first);
+        tabs.Add(second);
+        tabs.SelectedIndex = Second;
+        using var driver = new ElementDriver(tabs, Width, Height);
+        driver.Paint();
+        tabs.SelectedIndex = 0;
+        driver.Paint();
+
+        var under = ElementContextMenus.Innermost(tabs, ElementDriver.MiddleX(front), ElementDriver.MiddleY(front));
+
+        await Assert.That(under).IsSameReferenceAs(front);
+    }
+
     /// <summary>Checks the Menu key asks for the open tab's menu, under its header.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

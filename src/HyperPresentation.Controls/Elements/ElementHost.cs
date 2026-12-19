@@ -453,6 +453,7 @@ public sealed class ElementHost : IDisposable
 
         CloseMenus();
         menu.ElementState.Host = this;
+        ScreenIcons.OpenOver(this, menu);
         ElementMenus.Open(this, menu, x, y);
     }
 
@@ -467,6 +468,7 @@ public sealed class ElementHost : IDisposable
         if (Menus[0].Source is Menu shown)
         {
             shown.ElementState.Host = null;
+            ScreenIcons.Release(shown);
         }
 
         Menus.Clear();
@@ -589,6 +591,7 @@ public sealed class ElementHost : IDisposable
 
         HoverCard = null;
         Reader?.DetachBranch(card);
+        ScreenIcons.Release(card);
         Invalidate(true);
         card.SignalClosed();
     }
@@ -691,6 +694,7 @@ public sealed class ElementHost : IDisposable
         }
 
         Popup = popup;
+        ScreenIcons.OpenOver(this, popup);
         Reader?.AttachBranch(popup, true);
         Hovered = null;
         Pressed = null;
@@ -714,6 +718,7 @@ public sealed class ElementHost : IDisposable
         Hovered = null;
         Pressed = null;
         Reader?.DetachBranch(closed);
+        ScreenIcons.Release(closed);
         if (StackedPopups.Count > 0)
         {
             var previous = StackedPopups[^1];
@@ -877,6 +882,7 @@ public sealed class ElementHost : IDisposable
 
             StackedDialogs.RemoveAt(i);
             dialog.ElementState.Host = null;
+            ScreenIcons.Release(dialog);
             Invalidate(true);
             return true;
         }
@@ -933,6 +939,7 @@ public sealed class ElementHost : IDisposable
     {
         Dialog = dialog;
         dialog.ElementState.Host = this;
+        ScreenIcons.OpenOver(this, dialog);
         Reader?.AttachBranch(dialog, true);
         OpenList = null;
         Hovered = null;
@@ -947,6 +954,7 @@ public sealed class ElementHost : IDisposable
     {
         CloseAllPopups();
         dialog.ElementState.Host = null;
+        ScreenIcons.Release(dialog);
         OpenList = null;
         Hovered = null;
         Pressed = null;
@@ -992,6 +1000,7 @@ public sealed class ElementHost : IDisposable
         {
             CloseHoverCard();
             HoverCard = card;
+            ScreenIcons.OpenOver(this, card);
             Reader?.AttachBranch(card, true);
             ToolTipShown = false;
         }

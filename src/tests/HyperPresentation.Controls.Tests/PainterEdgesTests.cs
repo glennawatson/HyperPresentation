@@ -35,6 +35,36 @@ public sealed class PainterEdgesTests
         await Assert.That(ColorMath.AlphaOf(dark)).IsGreaterThan(ColorMath.AlphaOf(light));
     }
 
+    /// <summary>Verifies that a glyph in a box lower than an icon shrinks into the box, rather than being drawn over what is above and below it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task GlyphIn_ALowBox_StaysInsideIt()
+    {
+        const int Top = 40;
+        const int Low = 6;
+        using var frame = new CpuFrame(Side, Side);
+        using (var pass = frame.Backend.BeginFrame())
+        {
+            ButtonPainter.GlyphIn(pass, TestLook.For(frame.Shapes), new(0, Top, Side, Low), Shapes.GlyphKind.Plus, uint.MaxValue);
+        }
+
+        var inside = 0;
+        var outside = 0;
+        for (var y = 0; y < Top + Top; y++)
+        {
+            for (var x = 0; x < Side; x++)
+            {
+                var marked = frame.Pixel(x, y) != 0 ? 1 : 0;
+                var within = y is >= Top - 1 and <= Top + Low;
+                inside += within ? marked : 0;
+                outside += within ? 0 : marked;
+            }
+        }
+
+        await Assert.That(inside).IsGreaterThan(0);
+        await Assert.That(outside).IsEqualTo(0);
+    }
+
     /// <summary>Verifies that a point in a tall calendar below its last week is on no day.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
