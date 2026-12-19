@@ -1895,6 +1895,7 @@ A one-line text field.
 | `scrollTop` | number | How far a multi-line field is scrolled down its lines. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `suggestions` | list of text | The suggestions offered as the user types: those that hold the text open in a list under the field, as an auto-complete box or an editable combo box does. Empty offers none. |
+| `takesFocusWhenShown` | true or false | Whether the field takes the keyboard each time it comes into view in an open window, as the box of a find bar does. |
 | `text` | text | The text. Setting it from code signals nothing and puts the caret at the end. |
 | `textChanged` | signal of string | The edits the user makes, with the new text. Text set from code is not signalled, so a binding never echoes. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |

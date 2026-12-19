@@ -17,6 +17,41 @@ public sealed class TextFieldTests
     /// <summary>Two edits or characters.</summary>
     private const int Two = 2;
 
+    /// <summary>Verifies a field that asks for the keyboard gets it each time its bar is shown or added, and one that does not ask never does.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TakesFocusWhenShown_FollowsItsBar()
+    {
+        const int side = 300;
+        var root = new Column();
+        var plain = new Row { IsVisible = false };
+        plain.Add(new TextField());
+        var bar = new Row { IsVisible = false };
+        var box = new TextField { TakesFocusWhenShown = true };
+        bar.Add(new Label { Text = "Find" });
+        bar.Add(box);
+        root.Add(plain);
+        root.Add(bar);
+        using var driver = new ElementDriver(root, side, side);
+        plain.IsVisible = true;
+        var afterPlain = driver.Host.Focused;
+        bar.IsVisible = true;
+        var afterShown = driver.Host.Focused;
+        driver.Host.Focus(null);
+        _ = Panels.Remove(root, bar);
+        root.Add(bar);
+        var afterAdded = driver.Host.Focused;
+        driver.Host.Focus(null);
+        root.IsEnabled = false;
+        bar.IsVisible = false;
+        bar.IsVisible = true;
+
+        await Assert.That(afterPlain).IsNull();
+        await Assert.That(afterShown).IsSameReferenceAs(box);
+        await Assert.That(afterAdded).IsSameReferenceAs(box);
+        await Assert.That(driver.Host.Focused).IsNull();
+    }
+
     /// <summary>Verifies that null values become empty, setting the same text again changes nothing, and edits signal only changes.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

@@ -98,6 +98,9 @@ public sealed partial class TextField : IGenerated
         set => SetLayout(ref field, Math.Max(1, value));
     } = DefaultColumns;
 
+    /// <summary>Gets or sets a value indicating whether the field takes the keyboard each time it comes into view in an open window, as the box of a find bar does.</summary>
+    public bool TakesFocusWhenShown { get; set; }
+
     /// <summary>Gets or sets a value indicating whether the user can select and copy the text but not change it.</summary>
     public bool IsReadOnly
     {
