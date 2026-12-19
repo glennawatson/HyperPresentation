@@ -164,7 +164,7 @@ public static class IconPlanner
         }
 
         var id = header.Id.ToString("x16");
-        needs.Add(new(declared.Name, id, at));
+        needs.Add(new(declared.Name, id, at) { Tone = declared.Tone });
     }
 
     /// <summary>Finds the bake of a declaration.</summary>

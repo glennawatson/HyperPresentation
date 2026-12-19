@@ -129,6 +129,13 @@ public sealed class WaylandKeyboard
         Modifiers = (uint)X11.X11Input.ToModifiers(_held);
     }
 
+    /// <summary>Gets the modifiers held once a key has gone down or come up, which the compositor reports only after the key.</summary>
+    /// <param name="code">The kernel's key code.</param>
+    /// <param name="pressed">Whether the key went down.</param>
+    /// <returns>The modifiers.</returns>
+    public uint HeldAfter(uint code, bool pressed) =>
+        _keymap is { } keymap ? (uint)X11.X11Input.HeldAfter(keymap.Symbol(code + KeycodeOffset, _group, 0), (KeyModifiers)Modifiers, pressed) : Modifiers;
+
     /// <summary>Finds the app key of a key.</summary>
     /// <param name="code">The kernel's key code.</param>
     /// <returns>The key.</returns>

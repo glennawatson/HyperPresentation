@@ -17,7 +17,7 @@ namespace HyperPresentation.Platform.Linux;
 /// Opens the window of a Linux session. A Wayland session, one with <c>WAYLAND_DISPLAY</c> or <c>WAYLAND_SOCKET</c> set, gets Wayland and
 /// nothing else; X11 is used only without one, or when it is asked for by name.
 /// </summary>
-public static partial class LinuxWindows
+public static class LinuxWindows
 {
     /// <summary>The environment variable that forces a window system: <c>wayland</c> or <c>x11</c>.</summary>
     public static readonly string WindowSystemVariable = "HYPERPRESENTATION_WINDOW_SYSTEM";
@@ -59,7 +59,7 @@ public static partial class LinuxWindows
         ArgumentNullException.ThrowIfNull(logger);
         if (system == LinuxWindowSystem.X11)
         {
-            return new X11Window(preference, accessibility, X11Gpu(preference), null, logger, X11Patience.Standard, applicationId);
+            return new X11Window(preference, accessibility, X11Vulkan.ContextFor(preference, HasX11Display()), null, logger, X11Patience.Standard, applicationId);
         }
 
         // It draws with the GPU when the compositor takes dmabufs and the GPU can share them, and with the CPU otherwise.

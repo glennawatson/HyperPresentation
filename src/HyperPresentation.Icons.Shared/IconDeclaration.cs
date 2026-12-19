@@ -31,6 +31,9 @@ public sealed record IconDeclaration(string Name, string File, string Kind, stri
     {
     }
 
+    /// <summary>Gets the name of the icon's colour in the theme, or empty for none.</summary>
+    public string Tone { get; init; } = string.Empty;
+
     /// <summary>Gets the declaration an end point bakes: this one with what it changes for that end point put in.</summary>
     /// <param name="endPoint">The end point's name, not case sensitive.</param>
     /// <returns>The declaration with the end point's own file, kind, tint and sizes where it gives them.</returns>

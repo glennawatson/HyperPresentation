@@ -26,7 +26,7 @@ namespace HyperPresentation.Platform.Linux.X11;
 /// because closing it from a finalizer could free the display before the Vulkan surface that was made on it.
 /// </summary>
 [DebuggerDisplay("X11Window: {ClientSize}")]
-public sealed partial class X11Window : IPlatformWindow
+public sealed class X11Window : IPlatformWindow
 {
     /// <summary>The X11 event type for a changed property.</summary>
     private const int PropertyNotifyType = 28;
@@ -515,7 +515,7 @@ public sealed partial class X11Window : IPlatformWindow
 
         _reconnect?.Dispose();
         Backend.Dispose();
-        ReleaseGpu();
+        Interlocked.Exchange(ref _gpu, null)?.Dispose();
         Accessibility.Dispose();
         _systemMonitor?.Dispose();
         _events.Dispose();
@@ -564,16 +564,21 @@ public sealed partial class X11Window : IPlatformWindow
             return;
         }
 
-        Backend = _recovery.Replace(Backend, this, static window => window.StartVulkan(), static window => new CpuRenderBackend(window.Present));
+        Backend = _recovery.Replace(Backend, this, static window => window.StartGpu(), static window => new CpuRenderBackend(window.Present));
         Backend.Resize(_size);
         _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
     }
+
+    /// <summary>Starts the Vulkan backend on the context the window was given, or on a new one.</summary>
+    /// <returns>The backend, or <see langword="null"/> for the CPU.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private VulkanRenderBackend? StartGpu() => X11Vulkan.Start(Display, (nuint)_session.Ids.Window, Interlocked.Exchange(ref _gpu, null));
 
     /// <summary>Makes the render backend the settings ask for, on the current connection.</summary>
     /// <returns>The backend, sized to the window.</returns>
     private IRenderBackend MakeBackend()
     {
-        var backend = RenderBackendSelector.Choose(_preference, this, static window => window.StartVulkan(), static window => new CpuRenderBackend(window.Present)).Backend;
+        var backend = RenderBackendSelector.Choose(_preference, this, static window => window.StartGpu(), static window => new CpuRenderBackend(window.Present)).Backend;
         backend.Resize(_size);
         return backend;
     }

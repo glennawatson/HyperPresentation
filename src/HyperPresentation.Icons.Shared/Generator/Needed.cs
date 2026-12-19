@@ -11,4 +11,8 @@ namespace HyperPresentation.Icons.Generator;
 /// <param name="Id">The identity of the baked pixels as hexadecimal.</param>
 /// <param name="Where">Where the layout declares it.</param>
 [DebuggerDisplay("Needed: {Name} {Id}")]
-public sealed record Needed(string Name, string Id, Place Where);
+public sealed record Needed(string Name, string Id, Place Where)
+{
+    /// <summary>Gets the name of the icon's colour in the theme, or empty for none.</summary>
+    public string Tone { get; init; } = string.Empty;
+}

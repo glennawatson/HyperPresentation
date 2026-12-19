@@ -18,4 +18,7 @@ public enum SheetArrangement
 
     /// <summary>Every sheet side by side in one row, scrolling across.</summary>
     Row = 3,
+
+    /// <summary>As many sheets a row as fit across the view, then the next row, as tiles fill a window.</summary>
+    Wrapped = 4,
 }

@@ -72,6 +72,7 @@ public sealed partial class SheetView : IGenerated
             ScrollX = 0;
             ScrollY = 0;
             _sheet = 0;
+            PendingSheet = IsRightToLeft ? 0 : PendingSheet;
             Layout.Forget();
             _ = Client.Advance();
             Invalidate(true);
@@ -160,6 +161,22 @@ public sealed partial class SheetView : IGenerated
             {
                 Layout.Forget();
             }
+        }
+    }
+
+    /// <summary>Gets or sets a value indicating whether the sheets of a row run from right to left, as books in Arabic, Hebrew and Japanese do.</summary>
+    public bool IsRightToLeft
+    {
+        get;
+        set
+        {
+            if (!SetPaint(ref field, value) || Arrangement != SheetArrangement.Row)
+            {
+                return;
+            }
+
+            // The sheets change ends, so the view goes with the one it shows.
+            PendingSheet = Math.Max(PendingSheet, _sheet);
         }
     }
 

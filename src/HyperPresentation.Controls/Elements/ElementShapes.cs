@@ -80,9 +80,19 @@ public static class ElementShapes
     {
         var bounds = shape.Bounds;
         var line = (int)Math.Round(Math.Min(shape.StrokeWidth, Math.Max(0, Math.Min(bounds.Width, bounds.Height) * Half)));
-        var radius = shape.Kind == ShapeKind.RoundedRectangle ? look.Metrics.Radius : 0;
+        var radius = shape.Kind == ShapeKind.RoundedRectangle ? RadiusOf(look, shape) : 0;
         var border = line > 0 && ShapePainter.Visible(colors.Stroke) ? colors.Stroke : 0;
         ShapePainter.Box(pass, look.Shapes, bounds, radius, ShapePainter.Visible(colors.Fill) ? colors.Fill : 0, border, line);
+    }
+
+    /// <summary>Gets a rounded rectangle's radius: its own, else the look's.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="shape">The shape.</param>
+    /// <returns>The radius, no more than the shape has room for.</returns>
+    private static int RadiusOf(ControlLook look, Shape shape)
+    {
+        var most = Math.Min(shape.Bounds.Width, shape.Bounds.Height) * Half;
+        return double.IsNaN(shape.CornerRadius) ? look.Metrics.Radius : (int)Math.Round(Math.Min(shape.CornerRadius, most));
     }
 
     /// <summary>Shows the picture of an ellipse or a line, drawing it first when its size, settings or colours changed.</summary>

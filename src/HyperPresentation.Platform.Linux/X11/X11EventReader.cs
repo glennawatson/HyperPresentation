@@ -123,8 +123,8 @@ internal static class X11EventReader
     private static WindowEvent ReadKey(WindowEventKind kind, ReadOnlySpan<byte> raw)
     {
         var symbol = (uint)NativeMethods.XLookupKeysym(raw, 0);
-        var state = ReadUInt(raw, InputStateOffset);
-        return new(kind, ReadInt(raw, InputXOffset), ReadInt(raw, InputYOffset), (uint)X11Input.ToKey(symbol), (uint)X11Input.ToModifiers(state));
+        var held = X11Input.HeldAfter(symbol, X11Input.ToModifiers(ReadUInt(raw, InputStateOffset)), kind == WindowEventKind.KeyDown);
+        return new(kind, ReadInt(raw, InputXOffset), ReadInt(raw, InputYOffset), (uint)X11Input.ToKey(symbol), (uint)held);
     }
 
     /// <summary>Reads a button event. X11 reports the wheel as buttons, which become scroll events.</summary>

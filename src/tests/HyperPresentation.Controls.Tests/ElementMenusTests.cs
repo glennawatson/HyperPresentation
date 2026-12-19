@@ -125,6 +125,74 @@ public sealed class ElementMenusTests
         await Assert.That(quit).IsEqualTo(1);
     }
 
+    /// <summary>Verifies that access keys are underlined only when they are of use: not for a menu the pointer opened, and while Alt is held or a menu the keyboard opened is open.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AccessKeys_ShowOnlyForTheKeyboard()
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        var start = driver.Host.AccessKeysShown;
+
+        driver.Click(parts.File);
+        var byPointer = driver.Host.AccessKeysShown;
+        driver.Host.CloseMenus();
+        _ = driver.Key(Key.F10);
+        var byF10 = driver.Host.AccessKeysShown;
+        _ = driver.Key(Key.Down);
+        var stillOpen = driver.Host.AccessKeysShown;
+        _ = driver.Key(Key.Escape);
+        var closed = driver.Host.AccessKeysShown;
+        _ = driver.Key(Key.F, KeyModifiers.Alt);
+        var byAlt = driver.Host.AccessKeysShown;
+        driver.Host.CloseMenus();
+        _ = driver.Key(Key.Other);
+        var released = driver.Host.AccessKeysShown;
+
+        await Assert.That(start).IsFalse();
+        await Assert.That(byPointer).IsFalse();
+        await Assert.That(byF10).IsTrue();
+        await Assert.That(stillOpen).IsTrue();
+        await Assert.That(closed).IsFalse();
+        await Assert.That(byAlt).IsTrue();
+        await Assert.That(released).IsFalse();
+    }
+
+    /// <summary>Verifies that scrolling a menu moves the light with the rows: the row under the resting pointer is lit afterwards, not the row that was lit before.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Wheel_LightsTheRowUnderThePointerAfterScrolling()
+    {
+        var parts = Window();
+        using var driver = new ElementDriver(parts.Window, Width, Height);
+        driver.Host.Look = driver.Host.Look with { Metrics = ControlMetrics.For(1, LargeText) };
+        driver.Host.OpenMenusOnHover = false;
+        _ = driver.Key(Key.F10);
+        driver.Resize(Width, ShortWindow);
+        var open = driver.Host.Menus[^1];
+        _ = driver.Key(Key.Home);
+        var before = open.Highlight;
+        var x = open.Bounds.X + (open.Bounds.Width / Pair);
+        var y = open.Bounds.Y + (open.Bounds.Height / Pair);
+        _ = driver.Move(x, y);
+
+        _ = driver.Wheel(-LargeText);
+        var look = driver.Host.Look;
+        var lit = open.Highlight;
+        var under = -1;
+        for (var i = 0; i < open.Count; i++)
+        {
+            if (ElementMenus.RowBounds(look, open, i).Contains(x, y))
+            {
+                under = i;
+            }
+        }
+
+        await Assert.That(before).IsEqualTo(0);
+        await Assert.That(lit).IsEqualTo(under);
+        await Assert.That(lit).IsNotEqualTo(before);
+    }
+
     /// <summary>Verifies that pointing at rows lights them, pointing at a submenu row opens it, and pointing elsewhere closes it again.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

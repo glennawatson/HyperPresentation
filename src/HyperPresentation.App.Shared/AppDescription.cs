@@ -52,8 +52,17 @@ public sealed record AppDescription
     /// <summary>Gets or sets how the main window opens.</summary>
     public AppWindowSize Window { get; init; } = new(0, 0, 0, 0);
 
-    /// <summary>Gets or sets the theme: <c>system</c>, <c>light</c> or <c>dark</c>.</summary>
+    /// <summary>Gets or sets the theme: <c>system</c>, <c>light</c>, <c>dark</c>, <c>highContrast</c> or <c>highContrastDark</c>.</summary>
     public string Theme { get; init; } = "system";
+
+    /// <summary>Gets or sets how much room controls have: <c>compact</c> or <c>comfortable</c>.</summary>
+    public string Density { get; init; } = "compact";
+
+    /// <summary>Gets or sets the interface text size in points, or 0 for the usual size.</summary>
+    public int TextSize { get; init; }
+
+    /// <summary>Gets or sets what the app changes about the built-in themes.</summary>
+    public AppTheme[] Themes { get; init; } = [];
 
     /// <summary>Gets or sets the things the app asks the system to let it use.</summary>
     public string[] Permissions { get; init; } = [];

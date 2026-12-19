@@ -165,10 +165,10 @@ public sealed class ElementStackingTests
         await Assert.That(flipped.Bounds.Bottom).IsLessThanOrEqualTo(BottomAnchorY);
     }
 
-    /// <summary>Verifies that <see cref="MenuItem.Icon"/> draws when unchecked and yields to a check mark when ticked.</summary>
+    /// <summary>Verifies that <see cref="MenuItem.Icon"/> draws beside the check box of an option, so an option keeps its icon when it is on.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task MenuItemIcon_PaintsWhenUncheckedAndYieldsWhenChecked()
+    public async Task MenuItemIcon_PaintsBesideTheCheckOfAnOption()
     {
         var icon = new CountingToolIcon();
         var menu = new Menu();
@@ -181,7 +181,7 @@ public sealed class ElementStackingTests
         driver.Host.ShowMenu(menu, 1, 1);
         driver.Paint();
 
-        await Assert.That(icon.Paints).IsEqualTo(1);
+        await Assert.That(icon.Paints).IsEqualTo(menu.Children.Count);
     }
 
     /// <summary>Verifies hovered tab index, middle-click tab close and right-click tab context requests.</summary>

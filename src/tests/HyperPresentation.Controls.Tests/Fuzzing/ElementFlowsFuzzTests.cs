@@ -19,6 +19,9 @@ public sealed class ElementFlowsFuzzTests
     /// <summary>The largest size of a child or an area.</summary>
     private const double MostSize = 200;
 
+    /// <summary>The halves of a row, whose middle a child is centred on.</summary>
+    private const double Halves = 2;
+
     /// <summary>The side of the window.</summary>
     private const int Side = 100;
 
@@ -88,7 +91,7 @@ public sealed class ElementFlowsFuzzTests
         await Assert.That(checkedCases).IsGreaterThan(0);
     }
 
-    /// <summary>Lays children out the plain way: one at a time, on a new row when the next does not fit.</summary>
+    /// <summary>Lays children out the plain way: one at a time, on a new row when the next does not fit, each centred down its row.</summary>
     /// <param name="children">The children.</param>
     /// <param name="area">The area.</param>
     /// <param name="spacing">The gap between children and rows.</param>
@@ -96,9 +99,10 @@ public sealed class ElementFlowsFuzzTests
     private static FlowResult Plain(FlowChild[] children, in LayoutRect area, double spacing)
     {
         var places = new List<LayoutRect?>();
-        var x = area.X;
+        var used = 0.0;
         var y = area.Y;
         var rowHeight = 0.0;
+        var rowStart = 0;
         foreach (var child in children)
         {
             if (!child.Shown)
@@ -110,22 +114,35 @@ public sealed class ElementFlowsFuzzTests
             var width = Math.Min(child.Width, area.Width);
 
             // A row that holds nothing yet, or only children with no width, starts at the left edge.
-            var started = x > area.X;
-            if (started && x + spacing + width > area.Right)
+            if (used > 0 && used + spacing + width > area.Width)
             {
-                x = area.X;
+                Centre(places, rowStart, rowHeight);
+                rowStart = places.Count;
+                used = 0;
                 y += rowHeight + spacing;
                 rowHeight = 0;
-                started = false;
             }
 
-            var left = started ? x + spacing : x;
-            places.Add(new(left, y, width, child.Height));
-            x = left + width;
+            used += used > 0 ? spacing : 0;
+            places.Add(new(area.X + used, y, width, child.Height));
+            used += width;
             rowHeight = Math.Max(rowHeight, child.Height);
         }
 
+        Centre(places, rowStart, rowHeight);
         return new(y - area.Y + rowHeight, places);
+    }
+
+    /// <summary>Moves the children of a row down to its middle, by whole pixels.</summary>
+    /// <param name="places">The places so far.</param>
+    /// <param name="start">The row's first child.</param>
+    /// <param name="height">The row's height.</param>
+    private static void Centre(List<LayoutRect?> places, int start, double height)
+    {
+        for (var i = start; i < places.Count; i++)
+        {
+            places[i] = places[i] is { } place ? place with { Y = place.Y + Math.Round((height - place.Height) / Halves) } : null;
+        }
     }
 
     /// <summary>Checks the children of a panel sit where the plain version put them, and hidden ones have no place.</summary>

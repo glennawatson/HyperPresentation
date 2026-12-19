@@ -44,6 +44,16 @@ public interface IElement : IDisposable
     string ToolTip { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the style the element and everything in it are drawn with, one of the window's
+    /// <see cref="Theming.ControlPalette.Styles"/>; empty for none. A style inside another adds to it.
+    /// </summary>
+    string Style
+    {
+        get => ElementState.Style;
+        set => ElementState.Style = ElementChanges.Paint(this, ElementState.Style, ElementChanges.OrEmpty(value));
+    }
+
+    /// <summary>
     /// Gets or sets the menu a right click, the Menu key or Shift+F10 opens on the element, or <see langword="null"/> to use the
     /// nearest panel's above it. The element disposes the menu with itself, so elements share one by setting it on their panel.
     /// </summary>

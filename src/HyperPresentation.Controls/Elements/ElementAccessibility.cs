@@ -791,7 +791,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Speaks a tooltip as it appears under the pointer, once for each time it is shown.</summary>
     private void AnnounceToolTip()
     {
-        if (!_host.ToolTipShown || _host.Hovered is not { ToolTip.Length: > 0 } tipped)
+        if (!_host.ToolTipShown || _host.Hovered is not { } tipped || ElementToolTips.TextOf(tipped) is not { Length: > 0 } tip)
         {
             _toldTip = null;
             return;
@@ -803,7 +803,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         }
 
         _toldTip = tipped;
-        Announce(tipped.ToolTip);
+        Announce(tip);
     }
 
     /// <summary>Gets whether a menu item's submenu is open.</summary>

@@ -32,7 +32,28 @@ public static class SurfacePainter
     /// <param name="look">The look.</param>
     /// <param name="bounds">The bar.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void HeaderBar(IFramePass pass, ControlLook look, in LayoutRect bounds) => TabPainter.Strip(pass, look, bounds);
+    public static void HeaderBar(IFramePass pass, ControlLook look, in LayoutRect bounds) => Bar(pass, look, bounds, BarEdge.Bottom);
+
+    /// <summary>Draws a bar on the header colours, with a line along the edge that faces the window's content.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The bar.</param>
+    /// <param name="edge">The edge that faces the content, or none for a bar between others.</param>
+    public static void Bar(IFramePass pass, ControlLook look, in LayoutRect bounds, BarEdge edge)
+    {
+        ArgumentNullException.ThrowIfNull(pass);
+        ArgumentNullException.ThrowIfNull(look);
+        var header = look.Palette.Header;
+        pass.FillRect(bounds, header.Background);
+        if (edge == BarEdge.None)
+        {
+            return;
+        }
+
+        var line = look.Metrics.Line;
+        var y = edge == BarEdge.Top ? bounds.Y : bounds.Bottom - line;
+        pass.FillRect(new(bounds.X, y, bounds.Width, line), Shades.Separator(header));
+    }
 
     /// <summary>Draws a group frame: a faintly tinted rounded box with a thin outline.</summary>
     /// <param name="pass">The frame.</param>

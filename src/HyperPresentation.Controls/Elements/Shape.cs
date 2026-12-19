@@ -48,6 +48,14 @@ public sealed partial class Shape : IGenerated
         set => Changed(SetPaint(ref field, double.IsFinite(value) ? Math.Max(value, 0) : DefaultStrokeWidth));
     } = DefaultStrokeWidth;
 
+    /// <summary>Gets or sets the corner radius of a rounded rectangle in device pixels, or NaN for the look's.</summary>
+    [Range(0.0, double.PositiveInfinity)]
+    public double CornerRadius
+    {
+        get;
+        set => Changed(SetPaint(ref field, double.IsNaN(value) ? value : Math.Max(value, 0)));
+    } = double.NaN;
+
     /// <summary>Gets or sets what the shape means, for screen readers; empty marks it as decoration.</summary>
     [System.ComponentModel.Localizable(true)]
     public string Description

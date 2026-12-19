@@ -37,4 +37,7 @@ public enum ControlState
 
     /// <summary>Its value is not valid, and a message says why.</summary>
     Invalid = 1 << 8,
+
+    /// <summary>It stands on a bar or fills a docked pane, so it shows no frame until it is pointed at, pressed, checked or focused.</summary>
+    Flat = 1 << 9,
 }

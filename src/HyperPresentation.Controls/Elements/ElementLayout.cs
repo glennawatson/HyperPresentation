@@ -206,7 +206,7 @@ public static class ElementLayout
         var childWidth = vertical && panel is not ScrollView ? Math.Max(0, width - padding) : double.PositiveInfinity;
         var along = 0.0;
         var across = 0.0;
-        var shown = 0;
+        IElement? last = null;
         var children = panel.Children;
         for (var i = 0; i < children.Count; i++)
         {
@@ -218,10 +218,9 @@ public static class ElementLayout
 
             along += vertical ? child.Height : child.Width;
             across = Math.Max(across, vertical ? child.Width : child.Height);
-            shown++;
+            along += ElementBars.GapBefore(panel, spacing, ref last, children[i]);
         }
 
-        along += Math.Max(0, shown - 1) * spacing;
         var size = vertical ? new ControlSize(across + padding, along + padding) : new ControlSize(along + padding, across + padding);
         return MeasurePanelFrame(look, panel, size, width, padding);
     }
@@ -237,7 +236,7 @@ public static class ElementLayout
         var children = panel.Children;
         var used = 0.0;
         var weights = 0.0;
-        var shown = 0;
+        IElement? last = null;
         for (var i = 0; i < children.Count; i++)
         {
             var child = children[i];
@@ -248,12 +247,12 @@ public static class ElementLayout
 
             used += vertical ? child.ElementState.Desired.Height : child.ElementState.Desired.Width;
             weights += child.Grow;
-            shown++;
+            used += ElementBars.GapBefore(panel, spacing, ref last, child);
         }
 
-        used += Math.Max(0, shown - 1) * spacing;
         var spare = (vertical ? content.Height : content.Width) - used;
         var at = vertical ? content.Y : content.X;
+        last = null;
         for (var i = 0; i < children.Count; i++)
         {
             var child = children[i];
@@ -263,7 +262,8 @@ public static class ElementLayout
                 continue;
             }
 
-            at = Place(look, child, content, vertical, at, ExtraFor(child, vertical, spare, weights)) + spacing;
+            at += ElementBars.GapBefore(panel, spacing, ref last, child);
+            at = Place(look, child, content, vertical, at, ExtraFor(child, vertical, spare, weights));
         }
     }
 
@@ -277,7 +277,7 @@ public static class ElementLayout
     /// <param name="look">The look.</param>
     /// <param name="panel">The panel.</param>
     /// <returns>The space.</returns>
-    public static double SpacingOf(ControlLook look, IPanel panel) => double.IsNaN(panel.Spacing) ? look.Metrics.Spacing : panel.Spacing;
+    public static double SpacingOf(ControlLook look, IPanel panel) => double.IsNaN(panel.Spacing) ? ElementBars.DefaultSpacing(look, panel) : panel.Spacing;
 
     /// <summary>Gets the space inside a panel's edge: the look's margin for a group, none for other panels, unless asked.</summary>
     /// <param name="look">The look.</param>
@@ -366,11 +366,21 @@ public static class ElementLayout
         IPanel panel => ElementPanels.Measure(look, panel) ?? MeasurePanel(look, panel, width),
         Label label => LabelPainter.Measure(look, label.Text, label.Kind, label.WidthTemplate),
         RichLabel rich => ElementRichLabels.Measure(look, rich, width),
-        Button button => ButtonPainter.Measure(look, button.Text, !ButtonFace.Of(look, button.IconName, button.Glyph).IsEmpty),
+        Button button => MeasureButton(look, button),
         CheckBox check => CheckPainter.Measure(look, check.Text),
         RadioButton radio => CheckPainter.Measure(look, radio.Text),
         _ => MeasureField(look, element),
     };
+
+    /// <summary>Measures a push button, which on a bar is no wider than its icon and label.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="button">The button.</param>
+    /// <returns>The size.</returns>
+    private static ControlSize MeasureButton(ControlLook look, Button button)
+    {
+        var face = !ButtonFace.Of(look, button.IconName, button.Glyph).IsEmpty;
+        return ElementBars.IsOnBar(button) ? ToolButtonPainter.Measure(look, button.Text, face) : ButtonPainter.Measure(look, button.Text, face);
+    }
 
     /// <summary>Measures the elements that are not panels or text controls.</summary>
     /// <param name="look">The look.</param>
@@ -408,17 +418,17 @@ public static class ElementLayout
         var strip = 0.0;
         var width = 0.0;
         var height = 0.0;
-        var margin = look.Metrics.Margin;
+        var margin = PaddingOf(look, tabs);
         var pageWidth = Math.Max(0, available - margin - margin);
         for (var i = 0; i < tabs.Children.Count; i++)
         {
             var page = MeasureWithin(look, tabs.Children[i], pageWidth);
-            strip += TabPainter.Measure(look, TabStrip.HeaderOf(tabs.Children[i]), TabStrip.IsClosable(tabs.Children[i])).Width;
+            strip += TabPainter.Measure(look, TabStrip.FaceOf(look, tabs.Children[i])).Width;
             width = Math.Max(width, page.Width + margin + margin);
             height = Math.Max(height, page.Height + margin + margin);
         }
 
-        return new(Math.Max(strip, width), TabStrip.Height(look) + height);
+        return new(Math.Max(strip, width), TabStrip.HeightOf(look, tabs) + height);
     }
 
     /// <summary>Places a tab view's open page below its strip; the other pages are not placed and take no input.</summary>
@@ -435,8 +445,8 @@ public static class ElementLayout
             _ = TabStrip.Hover(look, tabs, tabs.HoverX, TabStrip.Bounds(look, tabs).Y);
         }
 
-        var strip = TabStrip.Height(look);
-        var margin = look.Metrics.Margin;
+        var strip = TabStrip.HeightOf(look, tabs);
+        var margin = PaddingOf(look, tabs);
         var page = new LayoutRect(bounds.X + margin, bounds.Y + strip + margin, Math.Max(0, bounds.Width - margin - margin), Math.Max(0, bounds.Height - strip - margin - margin));
         for (var i = 0; i < tabs.Children.Count; i++)
         {
@@ -596,14 +606,14 @@ public static class ElementLayout
     private static ControlSize Asked(IElement element, in ControlSize measured) =>
         new(double.IsNaN(element.Width) ? measured.Width : element.Width, double.IsNaN(element.Height) ? measured.Height : element.Height);
 
-    /// <summary>Gets the padding a panel has when none is asked: a dialog's and a group's margin, a bar's half spacing.</summary>
+    /// <summary>Gets the padding a panel has when none is asked: a dialog's, a group's and a tab page's margin, a bar's half spacing.</summary>
     /// <param name="look">The look.</param>
     /// <param name="panel">The panel.</param>
     /// <returns>The padding.</returns>
     private static double DefaultPadding(ControlLook look, IPanel panel) => panel switch
     {
         Dialog => look.Metrics.Margin + look.Metrics.Spacing,
-        Group or Popover or Card => look.Metrics.Margin,
+        Group or Popover or Card or TabView => look.Metrics.Margin,
         ToolBar or StatusBar => look.Metrics.Spacing >> 1,
         _ => 0,
     };

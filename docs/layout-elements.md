@@ -21,6 +21,7 @@ A column of Expander sections of which only one is open at a time: opening one c
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -38,6 +39,7 @@ A person or account shown as a circle: their picture, or without one the initial
 | `image` | ImagePixels as an object of its members, or as text where it reads itself from text | The person's picture, or null to show their initials. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The person's name, which gives the initials and the name a screen reader speaks. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -56,6 +58,7 @@ A small rounded mark with a count or a word, such as "3" unread or "New", in the
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `information`, `success`, `warning`, `error` | The kind, which gives the colour: the accent for information. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The count or word. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -94,6 +97,7 @@ A long run of text blocks, such as paragraphs and headings, shown for reading. B
 | `sentenceHighlightColor` | colour | The colour behind SentenceHighlight as 0xAARRGGBB, or 0 for the theme's. |
 | `source` | binding to IBlockSource | Where the blocks come from; changing it starts the list again from its top. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 | `wordHighlight` | TextHighlight as an object of its members, or as text where it reads itself from text | The word being read, drawn strongly over the sentence, or null. |
@@ -114,6 +118,7 @@ The trail of places above the one the user is in, outermost first, such as folde
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `items` | list of text | The places, outermost first; the last is where the user is. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -131,6 +136,7 @@ Shows that work is under way with no known end: a ring of dots that turns while 
 | `isActive` | true or false | Whether work is under way; an idle indicator draws nothing and asks for no frames. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What the work is, for screen readers, such as "Loading pages". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -155,6 +161,7 @@ A push button.
 | `isDefault` | true or false | Whether Enter presses this button wherever the keyboard is in the window. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -180,6 +187,7 @@ A month of days to choose a date from, its weeks starting on the culture's first
 | `rangeEnd` | ISO date | The last day of the chosen run, or null while the run has no end. Used only when IsRange is on. |
 | `selectedDate` | ISO date | The chosen date, or null. Setting it from code signals nothing. |
 | `selectedDateChanged` | signal of DateOnly | The dates the user chooses. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -203,6 +211,7 @@ A box an app draws in itself, such as a document viewer's pages, placed in a lay
 | `label` | text | What screen readers call the canvas, such as the open document's title. |
 | `role` | `unknown`, `application`, `window`, `dialog`, `panel`, `group`, `button`, `checkBox`, `radioButton`, `toggleButton`, `edit`, `label`, `list`, `listItem`, `menu`, `menuBar`, `menuItem`, `scrollBar`, `slider`, `spinButton`, `tabList`, `tabItem`, `tree`, `treeItem`, `table`, `tableRow`, `tableCell`, `columnHeader`, `heading`, `paragraph`, `document`, `image`, `link`, `separator`, `toolBar`, `statusBar`, `progressBar`, `comboBox`, `landmark`, `toolTip`, `scrollPane`, `section`, `splitPane`, `calendar` | What screen readers take the canvas to be. |
 | `scrollChanged` | signal of CanvasScrollState | Changes to the extent, viewport or clamped offset, reported on the UI thread. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -225,6 +234,7 @@ A raised box that holds one thing's details together, such as a recent document'
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -250,6 +260,7 @@ Shows one of its children at a time, as a flip view or a slide show does, with a
 | `selectedIndex` | whole number; at least -1 | The child shown, from 0 and kept within the children there are. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The children the user moves to. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -281,6 +292,7 @@ A chart of one or more series as lines, areas or bars, with grid lines, value la
 | `pointChosen` | signal of ChartPoint | The values the user chooses, with a press or the keyboard. |
 | `series` | list of ChartSeries as an object of its members, or as text where it reads itself from text | The series, each a name and its values. The chart reads the values where they are: after changing them in place, call Refresh or set a new list. |
 | `seriesText` | text | The word after the number of series in the summary, such as "series". |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `title` | text | The title, shown above the chart and spoken first by screen readers. |
 | `toText` | text | The word between the least and the most value of a series in the summary, such as "to". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -303,6 +315,7 @@ An option that is on or off.
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isIndeterminate` | true or false | Whether the box shows a mixed state, as one that sums up several options does when only some are on. Only code sets it; the user's next click turns it on. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -327,6 +340,7 @@ Chooses any colour, apart from the swatches of a ColorPicker: an area that is a 
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `showAlpha` | true or false | Whether the editor shows a bar for the alpha. Without it every colour the user chooses is solid. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -349,6 +363,7 @@ A set of named colour swatches to choose one from, as a radio set: a click or th
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `selectedColor` | colour | The chosen colour, as ARGB; zero for none. Setting it from code signals nothing. |
 | `selectedColorChanged` | signal of uint | The colours the user chooses. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -371,6 +386,7 @@ A panel that lays its children out top to bottom.
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -392,6 +408,7 @@ A choice of one item from a list that opens below the box.
 | `items` | list of text | The items. |
 | `selectedIndex` | whole number; at least -1 | The chosen item, or -1 for none. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The choices the user makes, with the chosen item. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -416,6 +433,7 @@ A date shown in the culture's short form, which opens a calendar under itself on
 | `markedDates` | list of ISO date | The days the calendar draws bold with a dot under them. |
 | `placeholder` | text | The text shown when there is no date. |
 | `rangeChanged` | signal of DateSpan | Each run of days the user chooses, earlier day first. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -440,6 +458,7 @@ A modal dialog: a framed column of controls under a heading, shown over the wind
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `title` | text | The heading. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -464,6 +483,7 @@ A dialog's buttons, at the right of their row and all as wide as the widest. The
 | `order` | `affirmativeFirst`, `affirmativeLast` | Where the default button goes; unset, where the window's platform puts it. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -486,6 +506,7 @@ A panel that docks its children to its edges in order, as a window docks its too
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -507,6 +528,7 @@ What a view shows when it has nothing yet, such as no documents open: a large gl
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `message` | text | The line of help under the title, such as "Drop a file here or press Ctrl+O". |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `title` | text | The title, such as "No documents open". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -533,6 +555,7 @@ A heading that shows or hides the controls under it, as a disclosure group does 
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -557,6 +580,7 @@ Children in rows of a fixed number of columns, filled across then down, as a set
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -579,6 +603,7 @@ A framed group of controls under a heading, laid out top to bottom, as a KDE gro
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `title` | text | The heading over the frame; empty for none. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -602,6 +627,7 @@ A glyph on its own, such as beside a heading, at the size of the interface text'
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isLarge` | true or false | Whether the icon is twice the usual size. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -622,14 +648,19 @@ A picture, fitted inside its box without stretching and never drawn larger than 
 | `image` | ImagePixels as an object of its members, or as text where it reads itself from text | The picture, or null for none. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
 ## InfoBar
 
-A notice across a window or form, such as "The file was saved" or "No connection", tinted by its kind with a stripe along its start, so its tone does not rest on colour alone, and with a close button when the user may dismiss it.
+A notice across a window or form, such as "The file was saved" or "No connection", tinted by its kind with a stripe along its start, and with a close button when the user may dismiss it. Its children, usually buttons such as "Reload", stand at its end. Across a whole window it is a flat band under the bars; inside a form it is a framed box.
 
 `contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
+`children`: The elements inside, in order; see the element's own description for what it expects.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
 
 | Member | Takes | Description |
 | --- | --- | --- |
@@ -642,6 +673,9 @@ A notice across a window or form, such as "The file was saved" or "No connection
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `information`, `success`, `warning`, `error` | The kind of notice. |
 | `message` | text | The message. |
+| `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `title` | text | The heading, in strong text; empty for none. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -662,6 +696,7 @@ A box the user draws in with a mouse, pen or finger, such as a pad for a handwri
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `strokeDrawn` | signal of InkStroke | The strokes the user finishes, each as it is let go. |
 | `strokes` | list of InkStroke as an object of its members, or as text where it reads itself from text | The strokes shown, oldest first. Setting them from code signals nothing, so a binding never echoes. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What the pad is for, for screen readers, such as "Draw your signature". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -684,6 +719,7 @@ One choice from a short ordered list, stepped through with up and down arrows, s
 | `items` | list of text | The choices, in order. |
 | `selectedIndex` | whole number; at least -1 | The chosen item, or -1 for none. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The choices the user makes. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label read to screen readers. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -704,6 +740,7 @@ Lets a person see and change the keys of every action in a KeyBindingRegistry. I
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `registry` | binding to KeyBindingRegistry | The registry whose actions the editor shows and changes, or null to show nothing. Setting it builds the editor's controls, and the editor then follows the registry's changes, including ones made on another thread. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -721,6 +758,7 @@ Plain text.
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `body`, `heading`, `hint`, `title`, `error` | The kind of text: body, heading or hint. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The text. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -740,6 +778,7 @@ Text that acts when chosen, drawn in the link colour and underlined, as for "Lea
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `target` | text | The address the link stands for, which the app opens; HyperPresentation only passes it on. |
 | `text` | text | The text. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -769,6 +808,7 @@ A list of text rows of which one can be chosen. Only the rows in view are measur
 | `scrollStep` | number; at least 0 | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
 | `selectedIndex` | whole number; at least -1 | The chosen row, or -1 for none. Setting it from code signals nothing and scrolls nothing. |
 | `selectedIndexChanged` | signal of int | The choices the user makes, with the chosen row. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `thumbSize` | number; at least 0 | The shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `visibleRows` | whole number; at least 1 | The rows shown when the list is measured. |
@@ -803,6 +843,7 @@ The play and seek bar of a video: a play or pause button, a seek bar and the tim
 | `seekText` | text | What screen readers call the seek bar. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `stepSeconds` | number | The seconds the arrow keys seek by; a value of 0 or less, or one that is not finite, seeks by 5. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -839,6 +880,7 @@ Plays a video or sound file: the picture, the sound and a MediaBar to play, paus
 | `positionChanged` | signal of TimeSpan | The seeks the user makes, with the new position. |
 | `source` | text | The path of the media file; empty for none. The file is opened when the player is first drawn, or at once when it already is. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `time` | binding to TimeProvider | Where delays and the clock come from; the tests give a clock they move by hand. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `volume` | number; at least 0, at most 1 | The volume from 0 to 1; a value outside that is kept inside it, and one that is not a number is 1. |
@@ -864,6 +906,7 @@ A menu of items and separators shown where it is asked for, such as under the po
 | `opened` | signal of IElement | The element each time the menu opens as a context menu on it: the element under the pointer or with the keyboard, which may be a child of the element the menu is set on. The signal comes before the menu shows, so items can be changed. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -886,6 +929,7 @@ A row of menu titles across the top of a window, each a MenuItem whose children 
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 | `wrap` | true or false | Whether menu titles flow to another row when the bar is too narrow. |
@@ -915,6 +959,7 @@ A button that opens a menu of its children, the menu items and separators, under
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -955,6 +1000,8 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 | `shortcutKey` | `other`, `left`, `right`, `up`, `down`, `pageUp`, `pageDown`, `home`, `end`, `enter`, `escape`, `delete`, `back`, `tab`, `space`, `f2`, `plus`, `minus`, `a`, `c`, `f`, `o`, `s`, `w`, `v`, `b`, `e`, `g`, `i`, `n`, `p`, `t`, `y`, `z`, `comma`, `period`, `digit0`, `digit1`, `digit2`, `digit4`, `f3`, `f4`, `f6`, `f7`, `f9`, `f10`, `menu`, `h`, `m`, `f5`, `f11`, `d`, `x`, `j`, `k`, `l`, `q`, `r`, `u`, `digit3`, `digit5`, `digit6`, `digit7`, `digit8`, `digit9`, `f1`, `f8`, `f12`, `insert` | The key that chooses the item from anywhere in the window, with ShortcutModifiers; Other for none. A function key, alone or with Shift, always chooses it. A key that writes no character, such as Delete or Escape, chooses it when the control with the keyboard, a popup and a dialog did not use the key, so a text field keeps Delete. Letters and digits need Control or Alt. A text input keeps the Control keys it edits with, such as Control+C and Control+Left. An item that is disabled does not use the key. |
 | `shortcutModifiers` | `none`, `shift`, `control`, `alt`, `meta`; several separated by commas | The modifiers held with ShortcutKey. Control is Command on macOS. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
+| `swatch` | colour | The colour shown before the label in place of an icon, as 0xAARRGGBB, for an item that chooses a colour; 0 for none. |
 | `text` | text | The label. An underscore before a character makes it the access key, shown underlined: in an open menu the key chooses the item, and with Alt it opens a menu bar's title. Two underscores write one. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -976,6 +1023,7 @@ A level within a range, such as storage used or reading time left, as a thick ba
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `maximum` | number; at least 0 | The most the level reaches; a lower most pulls the level down to it. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What the meter measures, for screen readers, such as "Storage used". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number; at least 0 | The level, kept between 0 and the most. |
@@ -1004,6 +1052,7 @@ Pages chosen from a list down the side, as a settings window or an app's main se
 | `selectedIndex` | whole number; at least -1 | The page shown, from 0 and kept within the pages; one set before the pages are added is kept within them once they are laid out. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The pages the user chooses. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1025,6 +1074,7 @@ A number typed or stepped: a field with arrows at its end. The arrow keys, the p
 | `maximum` | number | The most value. |
 | `minimum` | number | The least value. |
 | `step` | number | The step of the arrows and arrow keys, and the step a value snaps to; 0 or less for none. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number | The value, kept within the range. Setting it from code signals nothing. |
 | `valueChanged` | signal of double | The changes the user makes, with the new value. |
@@ -1047,6 +1097,7 @@ Moves through numbered pages of results: a previous arrow, the first and last pa
 | `page` | whole number; at least 1 | The current page, from 1 to PageCount. Setting it from code signals nothing. |
 | `pageChanged` | signal of int | The pages the user goes to. |
 | `pageCount` | whole number; at least 1 | The number of pages, at least 1. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What is paged, for screen readers, such as "Search results". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1075,6 +1126,7 @@ A small raised panel of controls opened under the element it belongs to, such as
 | `overAnchor` | true or false | Whether the popover opens directly over its anchor rather than below or above it. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1092,6 +1144,7 @@ How far some work has gone.
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isIndeterminate` | true or false | Whether how far the work has gone is not known, so a segment slides along the bar instead, or rests in its middle with motion reduced. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number; at least 0, at most 1 | How far the work has gone, from 0 to 1. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1109,6 +1162,7 @@ How far work has gone, as a ring of dots that fill clockwise, for a small space 
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What the work is, for screen readers, such as "Saving". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number; at least 0, at most 1 | How far the work has gone, from 0 to 1. |
@@ -1131,6 +1185,7 @@ Lists properties under their category headings with an editor beside each name, 
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `properties` | list of PropertyItem as an object of its members, or as text where it reads itself from text | The properties shown; setting a new list makes the editors again. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1150,6 +1205,7 @@ One of a set of options of which one is chosen: the radio buttons of the same pa
 | `isCheckedChanged` | signal of bool | The changes the user makes, with the new value; an option the user's choice turns off signals false. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1175,6 +1231,7 @@ A column of radio buttons that is one choice: its SelectedIndex is the chosen bu
 | `selectedIndex` | whole number; at least -1 | The place of the chosen radio button among the group's radio buttons, or -1. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The choices the user makes. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1199,6 +1256,7 @@ A span chosen along a groove with two handles, as for a page range or a price fi
 | `minimum` | number | The least value; both ends are kept within the new range. |
 | `showTicks` | true or false | Whether a tick marks each step, when there are few enough to read. |
 | `step` | number | The step the arrow keys move by, and that the ends snap to; 0 or less for none. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `upper` | number | The upper end, kept between the lower end and the most value. Setting it from code signals nothing. |
 | `upperChanged` | signal of double | The changes the user makes to the upper end. |
@@ -1220,6 +1278,7 @@ A score out of a few stars, such as a review. A click or the arrow keys choose t
 | `isReadOnly` | true or false | Whether the score is only shown, so the user cannot change it. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `maximum` | whole number; at least 1, at most 10 | The number of stars, from 1 to 10. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What is rated, for screen readers, such as "Your rating". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | whole number; at least 0 | The score, kept from 0 to Maximum. Setting it from code signals nothing. |
@@ -1249,6 +1308,7 @@ A paragraph that wraps to its width, with **strong** text, `code` in the fixed-w
 | `linkActivated` | signal of string | The targets of the links the user opens. |
 | `maxLineChars` | whole number; at least 0 | The most characters a line may hold, which keeps lines easy to follow on a wide window; 0 for the whole width. |
 | `paper` | colour | The background colour as 0xAARRGGBB drawn behind the text, or 0 for none. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The marked text. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1272,6 +1332,7 @@ A panel that lays its children out start to end.
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1292,6 +1353,7 @@ A scroll bar on its own, for content the app moves itself, such as a long list d
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `maximum` | number; at least 0 | The size of the whole, at least 0. |
 | `step` | number; at least 0 | How far an arrow key moves the view. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number; at least 0 | Where the view starts, kept from 0 to Maximum less ViewportSize. Setting it from code signals nothing. |
 | `valueChanged` | signal of double | The moves the user makes, with where the view now starts. |
@@ -1323,6 +1385,7 @@ A column of controls taller than the room it is given, scrolled with the wheel, 
 | `scrollAcross` | number | How far the content is scrolled across. |
 | `scrollStep` | number; at least 0 | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `thumbSize` | number; at least 0 | The shortest the scroll bar's thumb gets, in device pixels, so it stays easy to grab; 0 for the theme's handle size. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1344,6 +1407,7 @@ A choice of one from a few, shown as a row of joined buttons, the chosen one fil
 | `items` | list of text | The segments' text. |
 | `selectedIndex` | whole number; at least -1 | The chosen segment. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The choices the user makes. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1360,6 +1424,7 @@ A thin line that parts groups of controls, across a column or down a row.
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1371,6 +1436,7 @@ A plain shape to decorate a layout: a rectangle, a rounded rectangle, an ellipse
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `cornerRadius` | number; at least 0 | The corner radius of a rounded rectangle in device pixels, or NaN for the look's. |
 | `description` | text | What the shape means, for screen readers; empty marks it as decoration. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `fill` | colour | The inside colour as 0xAARRGGBB: 0 for the look's accent, and any colour with no alpha for no fill. |
@@ -1381,6 +1447,7 @@ A plain shape to decorate a layout: a rectangle, a rounded rectangle, an ellipse
 | `kind` | `rectangle`, `roundedRectangle`, `ellipse`, `line` | What the shape draws. |
 | `stroke` | colour | The outline colour as 0xAARRGGBB: 0 for the look's outline, and any colour with no alpha for no outline. |
 | `strokeWidth` | number; at least 0 | The outline thickness in device pixels; 0 or less draws no outline, and a line is drawn at least one pixel thick. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1394,7 +1461,7 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | --- | --- | --- |
 | `anchorX` | number | The point across the view held still when the layout changes, or NaN for the middle. |
 | `anchorY` | number | The point down the view held still when the layout changes, or NaN for the middle. |
-| `arrangement` | `column`, `spread`, `coveredSpread`, `row` | How the sheets are set out. |
+| `arrangement` | `column`, `spread`, `coveredSpread`, `row`, `wrapped` | How the sheets are set out. |
 | `chooseStart` | SheetPoint as an object of its members, or as text where it reads itself from text | The point a drag that chooses started on. |
 | `contextRequested` | signal of SheetPoint | The points a context menu is asked for, by a right click or from the keyboard at the middle of the view, signalled before the menu opens so a view model can fill the menu for what is under the point. A point beside the sheets is on no sheet. |
 | `currentSheet` | whole number; at least 0 | The sheet in the middle of the view. Setting it from code scrolls to the sheet and signals nothing. |
@@ -1412,6 +1479,7 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isRightToLeft` | true or false | Whether the sheets of a row run from right to left, as books in Arabic, Hebrew and Japanese do. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `label` | text | What screen readers call the view, such as the document's title. |
 | `lastLookAhead` | SheetFrameStamp as an object of its members, or as text where it reads itself from text | What the last frame's look-ahead depended on. |
@@ -1433,6 +1501,7 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `skipLookAhead` | true or false | Whether this frame skips the look-ahead. |
 | `source` | binding to ISheetSource | The sheets shown, or null for none. A new source starts at its first sheet. |
 | `spanChosen` | signal of SheetSpan | The spans the user drags while PointerMode chooses: one as the pointer moves, then a finished one when the button is let go. A press and release in one place is a click instead. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `tone` | SheetTone as an object of its members, or as text where it reads itself from text | The paper and ink the sheets are rendered in. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1457,6 +1526,7 @@ A field that records a keyboard shortcut, as a settings page for key bindings ha
 | `placeholder` | text | The hint shown while there is no shortcut, such as "Press a shortcut". |
 | `shortcut` | KeyChord as an object of its members, or as text where it reads itself from text | The shortcut. Setting it from code signals nothing. |
 | `shortcutChanged` | signal of KeyChord | The shortcuts the user records, including an empty one when they clear it. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What the shortcut does, for screen readers, such as "Save shortcut". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1478,6 +1548,7 @@ Still grey shapes where content will be while it loads: lines of text, a block o
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `lines` | whole number; at least 1, at most 20 | The lines of a text skeleton, from 1 to 20. |
 | `shape` | `text`, `block`, `circle` | The shape of the content it stands in for. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What is loading, for screen readers, such as "Loading comments". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1500,6 +1571,7 @@ A level chosen along a groove, between a least and a most value, in steps.
 | `minimum` | number | The least value; the value is kept within the new range. |
 | `showTicks` | true or false | Whether a tick marks each step, when there are few enough to read. |
 | `step` | number | The step the arrow keys move by, and that the value snaps to; 0 or less for none. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number | The value, kept between the least and the most. Setting it from code signals nothing. |
 | `valueChanged` | signal of double | The changes the user makes, with the new value. |
@@ -1518,6 +1590,7 @@ Empty room that takes a share of a panel's spare space, to push what follows it 
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1539,6 +1612,7 @@ A tiny chart of one series, a line of text high with no axes or labels, to sit b
 | `noValuesText` | text | What the summary says when there is no value to show. |
 | `risingText` | text | What the summary says of values that ended higher than they began. |
 | `steadyText` | text | What the summary says of values that ended where they began. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What the sparkline shows, for screen readers, such as "Daily visitors". |
 | `toText` | text | The word between the least and the most value in the summary, such as "to". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -1568,6 +1642,7 @@ Two panes, its first two shown children, with a divider between them the user dr
 | `position` | number; at least 0, at most 1 | Where the divider is, as the share of the room the first pane takes, from 0 to 1. Setting it from code signals nothing. |
 | `positionChanged` | signal of double | The moves the user makes, with the new position. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1590,6 +1665,7 @@ A row of short facts along the foot of a window, such as the page shown or the z
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1611,6 +1687,7 @@ Shows where the user is in a task of several steps, as a wizard's step list does
 | `isLinear` | true or false | Whether the user can go back only to steps done; off lets them go to any step. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `steps` | list of text | The names of the steps, in order; at most twenty are shown. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1629,7 +1706,32 @@ An on or off setting that applies at once, drawn as a sliding switch with its la
 | `isOn` | true or false | Whether the setting is on. Setting it from code signals nothing. |
 | `isOnChanged` | signal of bool | The changes the user makes, with the new value. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
+
+## SwitchView
+
+Shows the one child whose name is asked for, and takes no room when there is none. Bind Shown to what the person is doing, and give each child the name of a task, to show the tool bar of that task and no other.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
+`children`: The elements inside, in order; see the element's own description for what it expects.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `shown` | text | The name of the child shown; empty, or a name no child has, shows nothing. |
+| `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1643,17 +1745,22 @@ One page of a TabView: a column of controls under a tab with its header.
 
 `itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
 
+`iconSource`: declares an icon for this element alone, written like an entry of the layout's icons, and shows it as the element's icon. Elements that have an iconName take it.
+
 | Member | Takes | Description |
 | --- | --- | --- |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `header` | text | The text of the page's tab. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `iconName` | text | The name of an icon in the window's icon sets, shown before the header. |
 | `isClosable` | true or false | Whether the page's tab has a close button, which asks the tab view to close it. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `showText` | true or false | Whether the tab shows its header. A tab with only an icon keeps its header as its tool tip and the name screen readers speak. The header always shows when the tab has no icon. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1669,6 +1776,8 @@ Pages of controls of which one shows at a time, chosen from a strip of tabs. Add
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `addRequested` | signal of RxVoid | The times the user asks for another page with the button after the last tab. The app adds the page. |
+| `canAddTabs` | true or false | Whether a button after the last tab asks for another page. It is for the pointer, so offer the same action from a menu or a shortcut as well. |
 | `canReorderTabs` | true or false | Whether dragging a tab requests a reorder without selecting it. |
 | `closeRequested` | signal of TabPage | The pages the user asks to close, by their close button, middle click or Delete on the strip. The app removes the page, or keeps it. |
 | `contextRequested` | signal of TabContextRequest | Context requests on tab headers, such as right clicks. |
@@ -1683,8 +1792,10 @@ Pages of controls of which one shows at a time, chosen from a strip of tabs. Add
 | `reorderRequested` | signal of TabReorderRequest | The tab moves the user requests, without changing the order until the app accepts. |
 | `selectedIndex` | whole number; at least -1 | The open page. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The pages the user opens, by their place. |
+| `showTabs` | true or false | Whether the strip of tabs is shown; without it only the open page is, as in a presentation. The keys that change page still work. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `stripOffset` | number | How far the tab strip has scrolled. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `tabStripTrailingSpace` | number | The space reserved at the end of the tab strip, in device pixels. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1721,6 +1832,7 @@ Rows of text under column headings. Columns are as wide as their text needs, sam
 | `sortColumn` | whole number; at least -1 | The column the rows are ordered by, shown with an arrow on its heading, or -1. |
 | `sortDescending` | true or false | Whether the order runs from the largest down. |
 | `sorted` | signal of TableSort | The orders the user asks for by clicking a heading: the same heading again turns the order round. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `thumbSize` | number | The shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `userSized` | true or false | Whether the user has sized the columns, so a new width scales their sizes rather than fitting the text again. |
@@ -1746,6 +1858,7 @@ A short word in a rounded box, such as a label on a file or a filter. A checkabl
 | `isRemovable` | true or false | Whether the tag shows a cross that removes it. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `removed` | signal of RxVoid | A signal each time the user removes the tag. The app takes it away; the tag stays until then. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The word. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1781,7 +1894,10 @@ A one-line text field.
 | `rows` | whole number; at least 1 | The number of lines a multi-line field shows before it scrolls. |
 | `scroll` | number | How far the text is scrolled to keep the caret in view, in device pixels. |
 | `scrollTop` | number | How far a multi-line field is scrolled down its lines. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
+| `submitted` | signal of string | The text each time the user presses Enter in a field of one line, as a search box or a page number box needs. Enter does not press the window's default button while something follows this. |
 | `suggestions` | list of text | The suggestions offered as the user types: those that hold the text open in a list under the field, as an auto-complete box or an editable combo box does. Empty offers none. |
+| `takesFocusWhenShown` | true or false | Whether the field takes the keyboard each time it comes into view in an open window, as the box of a find bar does. |
 | `text` | text | The text. Setting it from code signals nothing and puts the caret at the end. |
 | `textChanged` | signal of string | The edits the user makes, with the new text. Text set from code is not signalled, so a binding never echoes. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -1811,6 +1927,7 @@ Tiles in rows that fill the view's width, such as page thumbnails or file icons.
 | `scrollStep` | number | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
 | `selectedIndex` | whole number; at least -1 | The current tile, or -1. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The tiles the user makes current. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `thumbSize` | number | The shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size. |
 | `tileSize` | whole number; at least 1 | The side of the square each picture is fitted into, in device pixels. |
 | `tiles` | list of Tile as an object of its members, or as text where it reads itself from text | The tiles. A list of the same length, such as one with a picture that has just arrived, keeps the current tile, the checks, the scroll and the keyboard; a shorter one drops the checks past its end. |
@@ -1833,6 +1950,7 @@ A time of day as hours and minutes, in the culture's 12 or 24 hour form, with a 
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `minuteStep` | whole number; at least 1, at most 30 | The minutes Up and Down move. |
 | `part` | whole number | The part the keyboard is on: 0 for the hours, 1 for the minutes. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `time` | time, such as 14:30 | The time, or null for none. Setting it from code signals nothing. |
 | `timeChanged` | signal of TimeOnly | The times the user sets. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -1841,7 +1959,7 @@ A time of day as hours and minutes, in the culture's 12 or 24 hour form, with a 
 
 ## ToolBar
 
-A row of tool buttons and other controls across a window, on the header colours.
+A row of tool buttons and other controls across a window, on the header colours. Buttons that do not fit move into a menu at the bar's end, or onto another row when Wrap is on.
 
 `contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
@@ -1858,9 +1976,10 @@ A row of tool buttons and other controls across a window, on the header colours.
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
-| `wrap` | true or false | Whether commands flow to another row when the bar is too narrow. |
+| `wrap` | true or false | Whether commands flow to another row when the bar is too narrow, instead of into a menu. |
 
 ## ToolButton
 
@@ -1886,6 +2005,7 @@ A flat button of a tool bar, with a glyph, a label or both; it can stay pressed 
 | `isToggle` | true or false | Whether the button stays pressed while on, as an option. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `showText` | true or false | Whether to draw the text beside the icon without changing the accessible name. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label; empty for a glyph alone, which then needs a tool tip. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1911,6 +2031,7 @@ Nested items that open and close, such as folders or chapters. The arrows move t
 | `scrollStep` | number | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
 | `selectedNode` | TreeNode as an object of its members, or as text where it reads itself from text | The current item, or null. Setting it from code signals nothing. |
 | `selectedNodeChanged` | signal of TreeNode | The items the user makes current. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `thumbSize` | number | The shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `visibleRows` | whole number | The number of rows the view asks room for. |
@@ -1935,5 +2056,6 @@ A panel that places its children left to right and starts a new row when the nex
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |

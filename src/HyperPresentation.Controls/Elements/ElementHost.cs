@@ -113,6 +113,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets a value indicating whether the tree must be laid out before it is drawn.</summary>
     public bool NeedsLayout { get; private set; } = true;
 
+    /// <summary>Gets a value indicating whether access keys are underlined: while Alt is held, and while a menu opened from the keyboard stays open, as desktops show them.</summary>
+    public bool AccessKeysShown { get; internal set; }
+
     /// <summary>Gets the element under the pointer.</summary>
     public IElement? Hovered { get; internal set; }
 
@@ -468,6 +471,7 @@ public sealed class ElementHost : IDisposable
 
         Menus.Clear();
         MenuBarOpen = null;
+        AccessKeysShown = false;
         Invalidate(false);
     }
 
@@ -786,6 +790,10 @@ public sealed class ElementHost : IDisposable
     /// <summary>Records that a frame was drawn, so the next change signals again.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Painted() => Volatile.Write(ref _pending, 0);
+
+    /// <summary>Sets what is drawn with while an element with a style is drawn. The tree is not laid out again, as a style moves nothing.</summary>
+    /// <param name="look">The look to draw with.</param>
+    internal void DrawWith(ControlLook look) => _look = look;
 
     /// <summary>Takes a shown or stacked dialog down and tells its subscribers it closed.</summary>
     /// <param name="dialog">The dialog to close.</param>

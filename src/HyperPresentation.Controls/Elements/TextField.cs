@@ -23,6 +23,9 @@ public sealed partial class TextField : IGenerated
     /// <summary>Signals each edit the user makes.</summary>
     private readonly Signal<string> _textChanged = new();
 
+    /// <summary>The signal of text finished with Enter.</summary>
+    private readonly Signal<string> _submitted = new();
+
     /// <summary>The text.</summary>
     private string _text = string.Empty;
 
@@ -97,6 +100,9 @@ public sealed partial class TextField : IGenerated
         get;
         set => SetLayout(ref field, Math.Max(1, value));
     } = DefaultColumns;
+
+    /// <summary>Gets or sets a value indicating whether the field takes the keyboard each time it comes into view in an open window, as the box of a find bar does.</summary>
+    public bool TakesFocusWhenShown { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the user can select and copy the text but not change it.</summary>
     public bool IsReadOnly
@@ -274,6 +280,12 @@ public sealed partial class TextField : IGenerated
     /// <summary>Gets the edits the user makes, with the new text. Text set from code is not signalled, so a binding never echoes.</summary>
     public IObservable<string> TextChanged => _textChanged;
 
+    /// <summary>
+    /// Gets the text each time the user presses Enter in a field of one line, as a search box or a page number box needs. Enter does
+    /// not press the window's default button while something follows this.
+    /// </summary>
+    public IObservable<string> Submitted => _submitted;
+
     /// <summary>Gets the text as drawn and measured: dots for a password, kept until the text changes so frames make no strings.</summary>
     public string Shown
     {
@@ -404,6 +416,19 @@ public sealed partial class TextField : IGenerated
         ElementChanges.Owner(this)?.Reader?.Announce(TextRefusals.MessageFor(this, cause));
     }
 
+    /// <summary>Signals the text as finished, as Enter does.</summary>
+    /// <returns><see langword="true"/> when something follows <see cref="Submitted"/>.</returns>
+    public bool Submit()
+    {
+        if (!IsEnabled || !_submitted.HasObservers)
+        {
+            return false;
+        }
+
+        _submitted.OnNext(_text);
+        return true;
+    }
+
     /// <summary>Puts text into the shape of the mask and the rules, when there are any.</summary>
     /// <param name="text">The text.</param>
     /// <returns>The text to keep.</returns>
@@ -428,5 +453,7 @@ public sealed partial class TextField : IGenerated
     {
         _textChanged.OnCompleted();
         _textChanged.Dispose();
+        _submitted.OnCompleted();
+        _submitted.Dispose();
     }
 }

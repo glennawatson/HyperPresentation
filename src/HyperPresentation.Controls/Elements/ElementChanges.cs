@@ -79,6 +79,7 @@ public static class ElementChanges
             // The setting is stored before the icons follow it, so they see what the element now is.
             element.ElementState.IsVisible = value;
             ScreenIcons.VisibilityChanged(element);
+            ShownFocus.Follow(element);
         }
 
         return value;

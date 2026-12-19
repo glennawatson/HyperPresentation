@@ -29,6 +29,9 @@ public static class Shades
     /// <summary>How much of the focus decoration tints the default button.</summary>
     public static readonly double DefaultMix = 0.1;
 
+    /// <summary>How much more text is mixed into the outline of a check box, which is all that shows one that is off.</summary>
+    public static readonly double CheckMix = 0.4;
+
     /// <summary>How much text is mixed into a background for a groove.</summary>
     public static readonly double GrooveMix = 0.12;
 
@@ -51,6 +54,11 @@ public static class Shades
     public static FrameColors Button(ControlLook look, ControlState state)
     {
         ArgumentNullException.ThrowIfNull(look);
+        if (Has(state, ControlState.Flat))
+        {
+            return ToolButton(look, state & ~ControlState.Flat);
+        }
+
         var set = look.Palette.Button;
         var metrics = look.Metrics;
         var fill = set.Background;
@@ -107,6 +115,11 @@ public static class Shades
     {
         ArgumentNullException.ThrowIfNull(look);
         var set = look.Palette.View;
+        if (Has(state, ControlState.Flat) && !Has(state, ControlState.Focused))
+        {
+            return new(set.Background, 0, 0, Has(state, ControlState.Disabled) ? set.InactiveForeground : set.Foreground);
+        }
+
         var outline = Mixed(set, OutlineMix);
         if (Has(state, ControlState.Disabled))
         {
@@ -135,6 +148,7 @@ public static class Shades
         var on = Has(state, ControlState.Checked) || Has(state, ControlState.Mixed);
         var selection = look.Palette.Selection;
         var view = View(look, state & ~ControlState.Focused);
+        view = view with { Outline = ColorMath.Mix(view.Outline, look.Palette.View.Foreground, CheckMix) };
         var colors = on ? view with { Fill = selection.Background, Outline = selection.Background, Text = selection.Foreground } : view;
         if (Has(state, ControlState.Disabled))
         {

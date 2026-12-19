@@ -159,6 +159,14 @@
         "convert": {
           "type": "string",
           "description": "The full name of a static method that turns each value into the one the element takes, such as MyApp.Views.Pictures.ToImage; one way only."
+        },
+        "equals": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "A value to compare with: the binding is true while the path gives it, so a button or menu item can show the choice in force; one way only."
         }
       }
     },
@@ -682,6 +690,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -748,6 +760,10 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -824,6 +840,10 @@
             }
           ],
           "description": "The kind, which gives the colour: the accent for information."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -1003,6 +1023,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -1082,6 +1106,10 @@
           "$ref": "#/$defs/textList",
           "description": "The places, outermost first; the last is where the user is."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -1141,6 +1169,10 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -1259,6 +1291,10 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "text": {
           "$ref": "#/$defs/text",
           "description": "The label."
@@ -1364,6 +1400,10 @@
         "selectedDateChanged": {
           "$ref": "#/$defs/signal",
           "description": "The dates the user chooses."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -1531,6 +1571,10 @@
           "$ref": "#/$defs/signal",
           "description": "Changes to the extent, viewport or clamped offset, reported on the UI thread."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -1657,6 +1701,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -1798,6 +1846,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -1925,6 +1977,10 @@
           "$ref": "#/$defs/text",
           "description": "The word after the number of series in the summary, such as \"series\"."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "title": {
           "$ref": "#/$defs/text",
           "description": "The title, shown above the chart and spoken first by screen readers."
@@ -2004,6 +2060,10 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -2116,6 +2176,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -2196,6 +2260,10 @@
         "selectedColorChanged": {
           "$ref": "#/$defs/signal",
           "description": "The colours the user chooses."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -2324,6 +2392,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -2414,6 +2486,10 @@
         "selectedIndexChanged": {
           "$ref": "#/$defs/signal",
           "description": "The choices the user makes, with the chosen item."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -2516,6 +2592,10 @@
         "rangeChanged": {
           "$ref": "#/$defs/signal",
           "description": "Each run of days the user chooses, earlier day first."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -2658,6 +2738,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "title": {
           "$ref": "#/$defs/text",
@@ -2804,6 +2888,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -2931,6 +3019,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -3024,6 +3116,10 @@
         "message": {
           "$ref": "#/$defs/text",
           "description": "The line of help under the title, such as \"Drop a file here or press Ctrl+O\"."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "title": {
           "$ref": "#/$defs/text",
@@ -3168,6 +3264,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -3305,6 +3405,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -3432,6 +3536,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "title": {
           "$ref": "#/$defs/text",
           "description": "The heading over the frame; empty for none."
@@ -3534,6 +3642,10 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -3620,6 +3732,10 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -3632,7 +3748,7 @@
       }
     },
     "InfoBar": {
-      "description": "A notice across a window or form, such as \"The file was saved\" or \"No connection\", tinted by its kind with a stripe along its start, so its tone does not rest on colour alone, and with a close button when the user may dismiss it.",
+      "description": "A notice across a window or form, such as \"The file was saved\" or \"No connection\", tinted by its kind with a stripe along its start, and with a close button when the user may dismiss it. Its children, usually buttons such as \"Reload\", stand at its end. Across a whole window it is a flat band under the bars; inside a form it is a framed box.",
       "properties": {
         "contextMenu": {
           "type": "array",
@@ -3640,6 +3756,67 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "The elements inside, in order; see the element's own description for what it expects."
+        },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
         },
         "closed": {
           "$ref": "#/$defs/signal",
@@ -3703,6 +3880,20 @@
         "message": {
           "$ref": "#/$defs/text",
           "description": "The message."
+        },
+        "padding": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
+        },
+        "spacing": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The space between children in device pixels, or NaN for the look's spacing."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "title": {
           "$ref": "#/$defs/text",
@@ -3777,6 +3968,10 @@
         "strokes": {
           "$ref": "#/$defs/objectList",
           "description": "The strokes shown, oldest first. Setting them from code signals nothing, so a binding never echoes."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -3860,6 +4055,10 @@
           "$ref": "#/$defs/signal",
           "description": "The choices the user makes."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "text": {
           "$ref": "#/$defs/text",
           "description": "The label read to screen readers."
@@ -3941,6 +4140,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -4014,6 +4217,10 @@
           ],
           "description": "The kind of text: body, heading or hint."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "text": {
           "$ref": "#/$defs/text",
           "description": "The text."
@@ -4081,6 +4288,10 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "target": {
           "$ref": "#/$defs/text",
@@ -4221,6 +4432,10 @@
           "$ref": "#/$defs/signal",
           "description": "The choices the user makes, with the chosen row."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "thumbSize": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -4352,6 +4567,10 @@
         "stepSeconds": {
           "$ref": "#/$defs/number",
           "description": "The seconds the arrow keys seek by; a value of 0 or less, or one that is not finite, seeks by 5."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -4509,6 +4728,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "time": {
           "$ref": "#/$defs/binding",
           "description": "Where delays and the clock come from; the tests give a clock they move by hand."
@@ -4650,6 +4873,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -4776,6 +5003,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -4949,6 +5180,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -5272,6 +5507,14 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
+        "swatch": {
+          "$ref": "#/$defs/color",
+          "description": "The colour shown before the label in place of an icon, as 0xAARRGGBB, for an item that chooses a colour; 0 for none."
+        },
         "text": {
           "$ref": "#/$defs/text",
           "description": "The label. An underscore before a character makes it the access key, shown underlined: in an open menu the key chooses the item, and with Alt it opens a menu bar's title. Two underscores write one."
@@ -5348,6 +5591,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The most the level reaches; a lower most pulls the level down to it."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -5502,6 +5749,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -5580,6 +5831,10 @@
         "step": {
           "$ref": "#/$defs/number",
           "description": "The step of the arrows and arrow keys, and the step a value snaps to; 0 or less for none."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -5662,6 +5917,10 @@
           "$ref": "#/$defs/integer",
           "minimum": 1,
           "description": "The number of pages, at least 1."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -5821,6 +6080,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -5880,6 +6143,10 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -5942,6 +6209,10 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -6027,6 +6298,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -6094,6 +6369,10 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -6235,6 +6514,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -6323,6 +6606,10 @@
           "$ref": "#/$defs/number",
           "description": "The step the arrow keys move by, and that the ends snap to; 0 or less for none."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -6400,6 +6687,10 @@
           "minimum": 1,
           "maximum": 10,
           "description": "The number of stars, from 1 to 10."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -6523,6 +6814,10 @@
         "paper": {
           "$ref": "#/$defs/color",
           "description": "The background colour as 0xAARRGGBB drawn behind the text, or 0 for none."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -6655,6 +6950,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -6728,6 +7027,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "How far an arrow key moves the view."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -6906,6 +7209,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "thumbSize": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -6984,6 +7291,10 @@
           "$ref": "#/$defs/signal",
           "description": "The choices the user makes."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -7040,6 +7351,10 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -7060,6 +7375,11 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "cornerRadius": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The corner radius of a rounded rectangle in device pixels, or NaN for the look's."
         },
         "description": {
           "$ref": "#/$defs/text",
@@ -7129,6 +7449,10 @@
           "minimum": 0,
           "description": "The outline thickness in device pixels; 0 or less draws no outline, and a line is drawn at least one pixel thick."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -7165,7 +7489,8 @@
                 "column",
                 "spread",
                 "coveredSpread",
-                "row"
+                "row",
+                "wrapped"
               ]
             },
             {
@@ -7281,6 +7606,10 @@
         "isEnabled": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isRightToLeft": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the sheets of a row run from right to left, as books in Arabic, Hebrew and Japanese do."
         },
         "isVisible": {
           "$ref": "#/$defs/flag",
@@ -7404,6 +7733,10 @@
           "$ref": "#/$defs/signal",
           "description": "The spans the user drags while PointerMode chooses: one as the pointer moves, then a finished one when the button is let go. A press and release in one place is a click instead."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "tone": {
           "$ref": "#/$defs/object",
           "description": "The paper and ink the sheets are rendered in."
@@ -7494,6 +7827,10 @@
           "$ref": "#/$defs/signal",
           "description": "The shortcuts the user records, including an empty one when they clear it."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "text": {
           "$ref": "#/$defs/text",
           "description": "What the shortcut does, for screen readers, such as \"Save shortcut\"."
@@ -7583,6 +7920,10 @@
           ],
           "description": "The shape of the content it stands in for."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "text": {
           "$ref": "#/$defs/text",
           "description": "What is loading, for screen readers, such as \"Loading comments\"."
@@ -7663,6 +8004,10 @@
           "$ref": "#/$defs/number",
           "description": "The step the arrow keys move by, and that the value snaps to; 0 or less for none."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -7726,6 +8071,10 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -7813,6 +8162,10 @@
         "steadyText": {
           "$ref": "#/$defs/text",
           "description": "What the summary says of values that ended where they began."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -7971,6 +8324,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -8098,6 +8455,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -8175,6 +8536,10 @@
           "$ref": "#/$defs/textList",
           "description": "The names of the steps, in order; at most twenty are shown."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -8239,9 +8604,148 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "text": {
           "$ref": "#/$defs/text",
           "description": "The label."
+        },
+        "toolTip": {
+          "$ref": "#/$defs/text",
+          "description": "The tip shown when the pointer rests on the element; empty for none."
+        },
+        "width": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The width asked for in device pixels, or NaN to take the measured width."
+        }
+      }
+    },
+    "SwitchView": {
+      "description": "Shows the one child whose name is asked for, and takes no room when there is none. Bind Shown to what the person is doing, and give each child the name of a task, to show the tool bar of that task and no other.",
+      "properties": {
+        "contextMenu": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          },
+          "description": "The elements inside, in order; see the element's own description for what it expects."
+        },
+        "itemViews": {
+          "description": "Shows a view of each item of the collection the path gives, following its changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                },
+                "selected": {
+                  "type": "string",
+                  "description": "A path to the selected item, kept in step with the panel's selection."
+                }
+              }
+            }
+          ]
+        },
+        "contentView": {
+          "description": "Shows a view of the view model the path gives, swapped when it changes.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "required": [
+                "bind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bind": {
+                  "type": "string",
+                  "description": "A path through the view model, such as Selected.Title. Observables and INotifyPropertyChanged steps are followed."
+                },
+                "view": {
+                  "type": "string",
+                  "description": "The class of the one layout to use; without it, the layout whose view model fits best."
+                }
+              }
+            }
+          ]
+        },
+        "dock": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
+        "grow": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The share of a panel's spare room along its direction the element takes; 0 takes none."
+        },
+        "height": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isEnabled": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isVisible": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element is shown and takes room."
+        },
+        "padding": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
+        },
+        "shown": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the child shown; empty, or a name no child has, shows nothing."
+        },
+        "spacing": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The space between children in device pixels, or NaN for the look's spacing."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -8325,6 +8829,10 @@
             }
           ]
         },
+        "iconSource": {
+          "$ref": "#/$defs/icon",
+          "description": "declares an icon for this element alone, written like an entry of the layout's icons, and shows it as the element's icon. Elements that have an iconName take it."
+        },
         "dock": {
           "oneOf": [
             {
@@ -8356,6 +8864,10 @@
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
+        "iconName": {
+          "$ref": "#/$defs/text",
+          "description": "The name of an icon in the window's icon sets, shown before the header."
+        },
         "isClosable": {
           "$ref": "#/$defs/flag",
           "description": "Whether the page's tab has a close button, which asks the tab view to close it."
@@ -8373,10 +8885,18 @@
           "minimum": 0,
           "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
         },
+        "showText": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the tab shows its header. A tab with only an icon keeps its header as its tool tip and the name screen readers speak. The header always shows when the tab has no icon."
+        },
         "spacing": {
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -8460,6 +8980,14 @@
             }
           ]
         },
+        "addRequested": {
+          "$ref": "#/$defs/signal",
+          "description": "The times the user asks for another page with the button after the last tab. The app adds the page."
+        },
+        "canAddTabs": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether a button after the last tab asks for another page. It is for the pointer, so offer the same action from a menu or a shortcut as well."
+        },
         "canReorderTabs": {
           "$ref": "#/$defs/flag",
           "description": "Whether dragging a tab requests a reorder without selecting it."
@@ -8533,6 +9061,10 @@
           "$ref": "#/$defs/signal",
           "description": "The pages the user opens, by their place."
         },
+        "showTabs": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the strip of tabs is shown; without it only the open page is, as in a presentation. The keys that change page still work."
+        },
         "spacing": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -8541,6 +9073,10 @@
         "stripOffset": {
           "$ref": "#/$defs/number",
           "description": "How far the tab strip has scrolled."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "tabStripTrailingSpace": {
           "$ref": "#/$defs/number",
@@ -8705,6 +9241,10 @@
           "$ref": "#/$defs/signal",
           "description": "The orders the user asks for by clicking a heading: the same heading again turns the order round."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "thumbSize": {
           "$ref": "#/$defs/number",
           "description": "The shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size."
@@ -8796,6 +9336,10 @@
         "removed": {
           "$ref": "#/$defs/signal",
           "description": "A signal each time the user removes the tag. The app takes it away; the tag stays until then."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -9026,9 +9570,21 @@
           "$ref": "#/$defs/number",
           "description": "How far a multi-line field is scrolled down its lines."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
+        "submitted": {
+          "$ref": "#/$defs/signal",
+          "description": "The text each time the user presses Enter in a field of one line, as a search box or a page number box needs. Enter does not press the window's default button while something follows this."
+        },
         "suggestions": {
           "$ref": "#/$defs/textList",
           "description": "The suggestions offered as the user types: those that hold the text open in a list under the field, as an auto-complete box or an editable combo box does. Empty offers none."
+        },
+        "takesFocusWhenShown": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the field takes the keyboard each time it comes into view in an open window, as the box of a find bar does."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -9151,6 +9707,10 @@
           "$ref": "#/$defs/signal",
           "description": "The tiles the user makes current."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "thumbSize": {
           "$ref": "#/$defs/number",
           "description": "The shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size."
@@ -9234,6 +9794,10 @@
           "$ref": "#/$defs/integer",
           "description": "The part the keyboard is on: 0 for the hours, 1 for the minutes."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "time": {
           "anyOf": [
             {
@@ -9265,7 +9829,7 @@
       }
     },
     "ToolBar": {
-      "description": "A row of tool buttons and other controls across a window, on the header colours.",
+      "description": "A row of tool buttons and other controls across a window, on the header colours. Buttons that do not fit move into a menu at the bar's end, or onto another row when Wrap is on.",
       "properties": {
         "contextMenu": {
           "type": "array",
@@ -9380,6 +9944,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -9391,7 +9959,7 @@
         },
         "wrap": {
           "$ref": "#/$defs/flag",
-          "description": "Whether commands flow to another row when the bar is too narrow."
+          "description": "Whether commands flow to another row when the bar is too narrow, instead of into a menu."
         }
       }
     },
@@ -9508,6 +10076,10 @@
         "showText": {
           "$ref": "#/$defs/flag",
           "description": "Whether to draw the text beside the icon without changing the accessible name."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "text": {
           "$ref": "#/$defs/text",
@@ -9636,6 +10208,10 @@
         "selectedNodeChanged": {
           "$ref": "#/$defs/signal",
           "description": "The items the user makes current."
+        },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
         "thumbSize": {
           "$ref": "#/$defs/number",
@@ -9772,6 +10348,10 @@
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
         },
+        "style": {
+          "$ref": "#/$defs/text",
+          "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
+        },
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
@@ -9863,6 +10443,7 @@
                 "StatusBar",
                 "StepIndicator",
                 "Switch",
+                "SwitchView",
                 "TabPage",
                 "TabView",
                 "Table",
@@ -10714,6 +11295,18 @@
           },
           "then": {
             "$ref": "#/$defs/Switch"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "SwitchView"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/SwitchView"
           }
         },
         {

@@ -26,7 +26,6 @@ public static class ElementKinds
         Switch toggle => SwitchPainter.Measure(look, toggle.Text),
         Link link => LinkPainter.Measure(look, link.Text),
         Breadcrumb crumbs => BreadcrumbPainter.Measure(look, crumbs.Items),
-        InfoBar info => InfoBarPainter.Measure(look, info.Title, info.Message, info.IsClosable),
         BusyIndicator => BusyPainter.Measure(look),
         _ => ElementFeedback.Measure(look, element) ?? MeasureInputs(look, element),
     };
@@ -66,7 +65,7 @@ public static class ElementKinds
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static bool TakesKeyboard(IElement element) => element is IKeyboardElement or Canvas { IsFocusable: true } or SheetView
+    public static bool TakesKeyboard(IElement element) => element is IKeyboardElement or Canvas { IsFocusable: true } or SheetView or ToolBar { More.Width: > 0 }
         || ElementChoices.Owns(element) || ElementTokens.TakesKeyboard(element) || ElementStepIndicators.Owns(element) || ElementRichLabels.TakesKeyboard(element);
 
     /// <summary>Draws an element of a kind kept here.</summary>
@@ -95,12 +94,6 @@ public static class ElementKinds
             case Breadcrumb crumbs:
             {
                 BreadcrumbPainter.Draw(pass, look, bounds, crumbs.Items, crumbs.HoverCrumb, crumbs.FocusCrumb, state);
-                break;
-            }
-
-            case InfoBar info:
-            {
-                InfoBarPainter.Draw(pass, look, bounds, (int)info.Kind, info.Title, info.Message, info.IsClosable);
                 break;
             }
 
@@ -255,6 +248,12 @@ public static class ElementKinds
                 break;
             }
 
+            case ToolBar bar:
+            {
+                ElementToolBars.Open(host, bar);
+                break;
+            }
+
             default:
             {
                 ClickChooser(host, element, x, y);
@@ -278,6 +277,7 @@ public static class ElementKinds
         SegmentedControl segments => SegmentKey(segments, key),
         Breadcrumb crumbs => ElementBreadcrumbs.Key(crumbs, key),
         MenuButton button => ElementPanels.MenuKey(host, button, key),
+        ToolBar bar => ElementToolBars.Key(host, bar, key),
         Expander or SplitView or Carousel => ElementPanels.Key(element, key),
         IRowView view => ElementRows.Key(host, view, key, held),
         CalendarView calendar => ElementDates.Key(host, calendar, key, held),

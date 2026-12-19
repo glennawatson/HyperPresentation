@@ -13,4 +13,8 @@ namespace HyperPresentation.Controls.Sheets;
 /// <param name="Margin">The space around the sheets, in device pixels.</param>
 /// <param name="ViewportWidth">The view's width, which narrower sheets are centred in.</param>
 [DebuggerDisplay("SheetLayoutOptions: {Arrangement} x{Scale}")]
-public readonly record struct SheetLayoutOptions(SheetArrangement Arrangement, float Scale, double Spacing, double Margin, double ViewportWidth);
+public readonly record struct SheetLayoutOptions(SheetArrangement Arrangement, float Scale, double Spacing, double Margin, double ViewportWidth)
+{
+    /// <summary>Gets a value indicating whether each row runs from right to left, as books in Arabic, Hebrew and Japanese do.</summary>
+    public bool IsRightToLeft { get; init; }
+}
