@@ -993,7 +993,8 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         var bounds = BoundsOf(element);
         var set = SetOf(element);
         var name = NameOf(element);
-        var description = ElementHints.DescriptionOf(element, ElementMediaBars.DescriptionOf(element) ?? ElementMediaPlayers.DescriptionOf(element) ?? element.ToolTip);
+        var ownDescription = ElementMediaBars.DescriptionOf(element) ?? ElementMediaPlayers.DescriptionOf(element) ?? SheetReadings.DescriptionOf(element);
+        var description = ElementHints.DescriptionOf(element, ownDescription ?? element.ToolTip);
         return new(
             IdOf(element),
             ParentIdOf(element),

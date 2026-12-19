@@ -480,7 +480,7 @@ public static class ElementKinds
         ColorEditor editor => ElementColors.Hex(editor.Color, editor.ShowAlpha),
         ImageView image => image.Description,
         Canvas canvas => canvas.Label,
-        SheetView sheets => sheets.Label,
+        SheetView sheets => SheetReadings.NameOf(sheets),
         _ => FamilyName(element),
     };
 

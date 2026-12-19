@@ -39,6 +39,16 @@ internal static class SheetReadings
     internal static SheetReading? Kept(SheetView view) =>
         view.LastReading is { } last && last.Key.Reader == view.Reader && last.Key.Sheet == view.CurrentSheet ? last.Reading : null;
 
+    /// <summary>Gets what a screen reader calls the view: the sheet shown, when the app names it, else the view's label.</summary>
+    /// <param name="view">The view.</param>
+    /// <returns>The name.</returns>
+    internal static string NameOf(SheetView view) => Kept(view) is { Name.Length: > 0 } reading ? reading.Name : view.Label;
+
+    /// <summary>Gets a longer note on the sheet shown.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The note, or <see langword="null"/> when there is none.</returns>
+    internal static string? DescriptionOf(IElement element) => element is SheetView view && Kept(view) is { Description.Length: > 0 } reading ? reading.Description : null;
+
     /// <summary>Gets the sheet's text for a screen reader.</summary>
     /// <param name="view">The view.</param>
     /// <returns>The text with its caret and selection, empty while it is not known, or <see langword="null"/> when the app gives none.</returns>

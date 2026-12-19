@@ -55,6 +55,8 @@ public sealed class SheetReadingsTests
         using (Assert.Multiple())
         {
             await Assert.That(document.Role).IsEqualTo(AccessibleRole.Document);
+            await Assert.That(document.Name).IsEqualTo("Sheet 1 of 3");
+            await Assert.That(document.Description).IsEqualTo("Nothing picked");
             await Assert.That(document.Text!.Value).IsEqualTo("Sheet 0");
             await Assert.That(document.Text.CaretOffset).IsEqualTo(Caret);
             await Assert.That(document.States & AccessibleStates.ReadOnly).IsEqualTo(AccessibleStates.ReadOnly);
@@ -202,6 +204,7 @@ public sealed class SheetReadingsTests
         var node = tree.Get(tree.IdOf(fixture.View))!;
 
         await Assert.That(node.Text!.Value).IsEmpty();
+        await Assert.That(node.Name).IsEqualTo(fixture.View.Label);
         await Assert.That(node.Children).IsEmpty();
         await Assert.That(reader.Reads).IsEqualTo(0);
     }
@@ -328,7 +331,7 @@ public sealed class SheetReadingsTests
                     new(AccessibleRole.Link, "A link", new LayoutRect(Start, Start + Height, Width, Height)) { IsUsable = true, Position = 1, SetSize = 1 },
                     new(AccessibleRole.Edit, "A field", new LayoutRect(Start, Start + Height + Height, Width, Height)) { IsUsable = true, Text = "typed" },
                 ])
-            { Caret = CaretAt, FocusedPart = FocusedPart };
+            { Caret = CaretAt, FocusedPart = FocusedPart, Name = $"Sheet {sheet + 1} of {Sheets}", Description = "Nothing picked" };
         }
 
         /// <inheritdoc/>

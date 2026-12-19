@@ -12,6 +12,12 @@ namespace HyperPresentation.Controls.Sheets;
 [DebuggerDisplay("SheetReading: {Text.Length} characters, {Parts.Count} parts")]
 public sealed record SheetReading(string Text, IReadOnlyList<SheetReadingPart> Parts)
 {
+    /// <summary>Gets what the sheet is called, such as "Page 5 of 40", or empty for the view's own name.</summary>
+    public string Name { get; init; } = string.Empty;
+
+    /// <summary>Gets a longer note, such as what is picked on it, or empty.</summary>
+    public string Description { get; init; } = string.Empty;
+
     /// <summary>Gets the caret's place in the text, or -1 for none.</summary>
     public int Caret { get; init; } = -1;
 

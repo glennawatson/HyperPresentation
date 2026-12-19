@@ -105,6 +105,7 @@ public sealed class PageReader(Document document) : ISheetReader
 
 | Part of a reading | What it does |
 | --- | --- |
+| `Name`, `Description` | What the sheet is called, such as "Page 5 of 40", and a longer note. Without a name, the view's `label` is spoken |
 | `Text` | The whole sheet, which people read by line, word and letter |
 | `Parts` | Headings, links, fields and the like, which people jump between |
 | `Caret`, `SelectionStart`, `SelectionEnd` | Where the text cursor and the selection are in `Text` |
