@@ -16,7 +16,10 @@ namespace HyperPresentation.Controls.Generator;
 internal static class PathReader
 {
     /// <summary>The helper that follows a property's change reports.</summary>
-    private const string Observe = "global::HyperPresentation.Controls.Binding.PropertyChanges.Observe";
+    private const string Observe = "properties.Observe";
+
+    /// <summary>The helper that follows a property of whichever object the path so far gives.</summary>
+    private const string FollowNext = "properties.Then";
 
     /// <summary>The helper that follows one more step of a path.</summary>
     private const string Then = "global::HyperPresentation.Controls.Binding.BindingPaths.Then";
@@ -87,8 +90,7 @@ internal static class PathReader
 
             owners = observable;
             follows = i < steps.Length - 1 || Follows(context, member, followLast, wanted);
-            var step = Step(context, owner, member, Source(member, i), follows, out value);
-            observable = $"{Then}<{Names.Type(owner)}, {Names.Annotated(value)}>({observable}, static o => {step}, default({Names.Type(value)})!)";
+            observable = Next(context, owner, member, follows, observable, Source(member, i), out value);
             last = member;
         }
 
@@ -156,6 +158,37 @@ internal static class PathReader
         return (!followLast || context.Symbols.ObservedBy(ViewModelMembers.TypeOf(last)) is null) && !context.Symbols.Notifies(context.Model);
     }
 
+    /// <summary>Writes the observable of one more step of a path.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="owner">The type of the objects the path so far gives.</param>
+    /// <param name="member">The step's member.</param>
+    /// <param name="follow">Whether a member that is an <c>IObservable&lt;T&gt;</c> gives its values rather than itself.</param>
+    /// <param name="owners">C# for the path so far.</param>
+    /// <param name="source">The C# that names one object.</param>
+    /// <param name="value">The type of the step's values.</param>
+    /// <returns>C# for an observable of the step's values.</returns>
+    private static string Next(LayoutContext context, ITypeSymbol owner, ISymbol member, bool follow, string owners, string source, out ITypeSymbol value)
+    {
+        value = ViewModelMembers.TypeOf(member);
+        if (!FollowsChanges(context, owner, member, follow))
+        {
+            var step = Step(context, owner, member, source, follow, out value);
+            return $"{Then}<{Names.Type(owner)}, {Names.Annotated(value)}>({owners}, static o => {step}, default({Names.Type(value)})!)";
+        }
+
+        var read = ViewModelMembers.Access(member, "s");
+        return $"{FollowNext}<{Names.Type(owner)}, {Names.Annotated(value)}>({owners}, {Names.Literal(member.Name)}, static s => {read}, default({Names.Type(value)})!)";
+    }
+
+    /// <summary>Gets whether a step is a property followed through the change reports of the object that has it. A static member has no such object.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="owner">The object's type.</param>
+    /// <param name="member">The step's member.</param>
+    /// <param name="follow">Whether a member that is an <c>IObservable&lt;T&gt;</c> gives its values rather than itself.</param>
+    /// <returns><see langword="true"/> when it is.</returns>
+    private static bool FollowsChanges(LayoutContext context, ITypeSymbol owner, ISymbol member, bool follow) =>
+        !member.IsStatic && context.Symbols.Notifies(owner) && !(follow && context.Symbols.ObservedBy(ViewModelMembers.TypeOf(member)) is not null);
+
     /// <summary>Writes the observable of one step from an object.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="owner">The object's type.</param>
@@ -175,8 +208,7 @@ internal static class PathReader
 
         value = type;
 
-        // A static member has no owner to report its changes, so it is read once.
-        return !member.IsStatic && context.Symbols.Notifies(owner)
+        return FollowsChanges(context, owner, member, follow)
             ? $"{Observe}<{Names.Type(owner)}, {Names.Annotated(type)}>({source}, {Names.Literal(member.Name)}, static s => {ViewModelMembers.Access(member, "s")})"
             : $"{Return}<{Names.Annotated(type)}>({ViewModelMembers.Access(member, source)})";
     }
