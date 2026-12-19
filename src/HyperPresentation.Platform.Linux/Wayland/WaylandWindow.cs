@@ -349,6 +349,18 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     public void Raise() => _activation.Request(_objects.Surface, _objects.Seat, _serial);
 
     /// <inheritdoc/>
+    public void Raise(string activationToken)
+    {
+        if (string.IsNullOrEmpty(activationToken))
+        {
+            Raise();
+            return;
+        }
+
+        _activation.Use(activationToken, _objects.Surface);
+    }
+
+    /// <inheritdoc/>
     public void SetCursor(PointerCursor cursor)
     {
         if (cursor == _cursor)

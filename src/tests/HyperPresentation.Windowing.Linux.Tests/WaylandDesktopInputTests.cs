@@ -215,6 +215,29 @@ public sealed class WaylandDesktopInputTests
         await Assert.That(Environment.GetEnvironmentVariable(WaylandActivation.TokenVariable)).IsNull();
     }
 
+    /// <summary>A token another launch passed on brings the window forward as it is, and without one Raise asks for its own.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task Raise_WithATokenPassedOn_UsesIt()
+    {
+        using var passed = new EnvironmentVariableScope(WaylandActivation.TokenVariable, null);
+        using var harness = WaylandWindowHarness.Start(new() { HasActivation = true });
+        var compositor = harness.Compositor;
+
+        harness.Window.Raise("from-a-second-launch");
+        var activated = harness.PumpUntil(() => compositor.Count(Activate) > 0);
+        var used = compositor.Last(Activate)!.Text;
+        var asked = compositor.Count("xdg_activation_token_v1.commit");
+        harness.Window.Raise(string.Empty);
+        var again = harness.PumpUntil(() => compositor.Count(Activate) > 1);
+
+        await Assert.That(activated).IsTrue();
+        await Assert.That(used).IsEqualTo("from-a-second-launch");
+        await Assert.That(asked).IsEqualTo(0);
+        await Assert.That(again).IsTrue();
+        await Assert.That(compositor.Last(Activate)!.Text).IsEqualTo(FakeWaylandCompositor.GrantedToken);
+    }
+
     /// <summary>With no launcher token and no seat, Raise asks for a token that names only the window.</summary>
     /// <returns>A task.</returns>
     [Test]
@@ -253,9 +276,11 @@ public sealed class WaylandDesktopInputTests
         using var harness = WaylandWindowHarness.Start();
 
         harness.Window.Raise();
+        harness.Window.Raise("a-token");
         _ = harness.Flush();
 
         await Assert.That(harness.Compositor.Count("xdg_activation_v1.get_activation_token")).IsEqualTo(0);
+        await Assert.That(harness.Compositor.Count(Activate)).IsEqualTo(0);
     }
 
     /// <summary>Names a key map uses give their symbols and characters, with no X11 library.</summary>

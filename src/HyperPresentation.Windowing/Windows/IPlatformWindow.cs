@@ -116,6 +116,14 @@ public interface IPlatformWindow : IDisposable
     }
 
     /// <summary>
+    /// Brings the window to the front with the token a launcher gave another program, as when a second launch hands its files and its token
+    /// to this window. On Wayland the compositor brings a window forward only for such a token; elsewhere there are none and this is the
+    /// same as <see cref="Raise()"/>.
+    /// </summary>
+    /// <param name="activationToken">The token, such as the second launch's <c>XDG_ACTIVATION_TOKEN</c>, or empty for none.</param>
+    void Raise(string activationToken) => Raise();
+
+    /// <summary>
     /// Asks for the drawing area to be a size, in logical units before the display scale, as when the window opens at the size it had when
     /// it was last closed. A system that sizes the window itself may keep its own size.
     /// </summary>

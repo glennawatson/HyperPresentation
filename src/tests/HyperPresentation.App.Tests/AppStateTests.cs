@@ -171,7 +171,7 @@ public async Task ReadAsync_AnyBytes_NeverThrows()
         await Assert.That(unscaled).IsEqualTo(new(Other, Another, false));
     }
 
-    /// <summary>Verifies a placement sizes and maximizes a window, and one nothing is known of leaves it.</summary>
+    /// <summary>Verifies a placement sizes a window in the units a window is sized in, whatever its scale, maximizes it, and leaves one nothing is known of.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Restore_PutsTheWindowAsItWas()
@@ -179,10 +179,9 @@ public async Task ReadAsync_AnyBytes_NeverThrows()
         using var window = new FakeWindow(Width, Height) { Scale = Doubled };
 
         new WindowPlacement(Width, Height, true).Restore(window);
-        await Assert.That(window.AskedSize).IsEqualTo(new(Width * Doubled, Height * Doubled));
+        await Assert.That(window.AskedSize).IsEqualTo(new(Width, Height));
         await Assert.That(window.MaximizedAsked).IsEquivalentTo([true]);
 
-        window.Scale = 0;
         WindowPlacement.Unknown.Restore(window);
         new WindowPlacement(Other, Another, false).Restore(window);
         await Assert.That(window.AskedSize).IsEqualTo(new(Other, Another));
