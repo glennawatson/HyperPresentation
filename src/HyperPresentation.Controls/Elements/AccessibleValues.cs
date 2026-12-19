@@ -96,12 +96,18 @@ public static class AccessibleValues
     /// <returns>The value.</returns>
     private static AccessibleValue Share(double share) => new(string.Empty, Math.Round(share * Percent), 0, Percent, 0);
 
+    /// <summary>Gets the item highlighted in a combo box's open list, so moving through the list is spoken before an item is chosen.</summary>
+    /// <param name="combo">The combo box.</param>
+    /// <returns>The item's text, or <see langword="null"/> when its list is closed.</returns>
+    private static string? Highlighted(ComboBox combo) =>
+        ElementChanges.Owner(combo) is { } host && host.OpenList == combo && (uint)host.ListHighlight < (uint)combo.Items.Count ? combo.Items[host.ListHighlight] : null;
+
     /// <summary>Gets the value of an element whose value is words: a choice, a date or a time.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The value, or <see langword="null"/>.</returns>
     private static AccessibleValue? Chosen(IElement element) => element switch
     {
-        ComboBox combo => AccessibleValue.Words(combo.SelectedText),
+        ComboBox combo => AccessibleValue.Words(Highlighted(combo) ?? combo.SelectedText),
         SegmentedControl segments => AccessibleValue.Words(segments.SelectedIndex < segments.Items.Count ? segments.Items[segments.SelectedIndex] : string.Empty),
         ItemSpinner spinner => AccessibleValue.Words(spinner.SelectedItem),
         Pager pager => AccessibleValue.Words(string.Create(CultureInfo.CurrentCulture, $"{pager.Page} / {pager.PageCount}")),

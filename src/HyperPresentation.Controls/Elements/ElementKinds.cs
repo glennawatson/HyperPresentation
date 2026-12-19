@@ -300,7 +300,7 @@ public static class ElementKinds
             return ElementTimes.Type(time, character);
         }
 
-        if (element is ItemSpinner)
+        if (element is ItemSpinner or ComboBox)
         {
             return ElementChoices.Type(element, character);
         }

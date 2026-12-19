@@ -107,8 +107,7 @@ public static class ElementInput
         }
 
         ElementAccessKeys.Track(host, in windowEvent);
-        var menus = host.IsMenuOpen ? MenuEvent(host, in windowEvent) : null;
-        return menus ?? windowEvent.Kind switch
+        return PopupEvent(host, in windowEvent) ?? windowEvent.Kind switch
         {
             WindowEventKind.PointerMoved => PointerMoved(host, windowEvent.X, windowEvent.Y),
             WindowEventKind.PointerDown when (windowEvent.Buttons & PointerButtons.Left) != 0 => PointerDown(host, windowEvent.X, windowEvent.Y, windowEvent.Held),
@@ -155,6 +154,20 @@ public static class ElementInput
                 break;
             }
         }
+    }
+
+    /// <summary>Gives the open menus, or else an open drop-down list, the pointer and the keyboard.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="windowEvent">The event.</param>
+    /// <returns>Whether they used it, or <see langword="null"/> for an event they leave to the tree.</returns>
+    private static bool? PopupEvent(ElementHost host, in WindowEvent windowEvent)
+    {
+        if (host.IsMenuOpen)
+        {
+            return MenuEvent(host, in windowEvent);
+        }
+
+        return host.OpenList is { } combo ? ElementDropDowns.Event(host, combo, in windowEvent) : null;
     }
 
     /// <summary>Gives the open menus the pointer and the keyboard.</summary>
@@ -243,11 +256,6 @@ public static class ElementInput
     private static bool PointerMoved(ElementHost host, double x, double y)
     {
         host.PointerAt = new(x, y, 0, 0);
-        if (host.OpenList is { } combo)
-        {
-            return HighlightRow(host, combo, x, y);
-        }
-
         if (host.Pressed is { } held && Drag(host, held, x, y))
         {
             return true;
@@ -277,11 +285,6 @@ public static class ElementInput
     /// <returns><see langword="true"/> when the tree used the press.</returns>
     private static bool PointerDown(ElementHost host, double x, double y, KeyModifiers held)
     {
-        if (host.OpenList is { } combo)
-        {
-            return PickRow(host, combo, x, y);
-        }
-
         host.CloseHoverCard();
         var hit = HitTest(host.Look, host.InputRoot, x, y);
         host.Hovered = hit;
@@ -512,11 +515,6 @@ public static class ElementInput
     /// <returns><see langword="true"/> when the tree used the key.</returns>
     private static bool KeyDown(ElementHost host, Key key, KeyModifiers held)
     {
-        if (host.OpenList is { } combo)
-        {
-            return ListKey(host, combo, key);
-        }
-
         if (FirstKey(host, key, held))
         {
             return true;
@@ -834,7 +832,7 @@ public static class ElementInput
     {
         if (key == Key.Space || (key == Key.Down && (held & KeyModifiers.Alt) != 0))
         {
-            OpenList(host, combo);
+            ElementDropDowns.Open(host, combo);
             return true;
         }
 
@@ -850,45 +848,6 @@ public static class ElementInput
         }
 
         combo.Choose(Math.Clamp(combo.SelectedIndex + step, 0, combo.Items.Count - 1));
-        return true;
-    }
-
-    /// <summary>Handles a key while a combo box's list is open.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="combo">The combo box.</param>
-    /// <param name="key">The key.</param>
-    /// <returns><see langword="true"/>, as an open list takes every key.</returns>
-    private static bool ListKey(ElementHost host, ComboBox combo, Key key)
-    {
-        switch (key)
-        {
-            case Key.Down or Key.Up:
-            {
-                // An empty list has no item to highlight.
-                host.ListHighlight = combo.Items.Count == 0 ? -1 : Math.Clamp(host.ListHighlight + (key == Key.Down ? 1 : -1), 0, combo.Items.Count - 1);
-                break;
-            }
-
-            case Key.Enter or Key.Space:
-            {
-                combo.Choose(host.ListHighlight);
-                CloseList(host);
-                break;
-            }
-
-            case Key.Escape or Key.Tab:
-            {
-                CloseList(host);
-                break;
-            }
-
-            default:
-            {
-                return true;
-            }
-        }
-
-        host.Invalidate(false);
         return true;
     }
 
@@ -942,7 +901,7 @@ public static class ElementInput
 
             case ComboBox combo:
             {
-                OpenList(host, combo);
+                ElementDropDowns.Open(host, combo);
                 break;
             }
 
@@ -952,86 +911,6 @@ public static class ElementInput
                 break;
             }
         }
-    }
-
-    /// <summary>Opens a combo box's list with its chosen item highlighted.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="combo">The combo box.</param>
-    private static void OpenList(ElementHost host, ComboBox combo)
-    {
-        if (combo.Items.Count == 0)
-        {
-            return;
-        }
-
-        host.OpenList = combo;
-        host.ListHighlight = Math.Max(0, combo.SelectedIndex);
-        host.Invalidate(false);
-    }
-
-    /// <summary>Closes the open list.</summary>
-    /// <param name="host">The host.</param>
-    private static void CloseList(ElementHost host)
-    {
-        host.OpenList = null;
-        host.ListHighlight = -1;
-        host.Invalidate(false);
-    }
-
-    /// <summary>Highlights the row of the open list under the pointer.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="combo">The combo box.</param>
-    /// <param name="x">The pointer's x.</param>
-    /// <param name="y">The pointer's y.</param>
-    /// <returns><see langword="true"/> when the highlight moved.</returns>
-    private static bool HighlightRow(ElementHost host, ComboBox combo, double x, double y)
-    {
-        var row = RowAt(host, combo, x, y);
-        if (row < 0 || row == host.ListHighlight)
-        {
-            return false;
-        }
-
-        host.ListHighlight = row;
-        host.Invalidate(false);
-        return true;
-    }
-
-    /// <summary>Picks the row of the open list under the pointer, or closes the list when the press is outside it.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="combo">The combo box.</param>
-    /// <param name="x">The pointer's x.</param>
-    /// <param name="y">The pointer's y.</param>
-    /// <returns><see langword="true"/>, as the press is used either way.</returns>
-    private static bool PickRow(ElementHost host, ComboBox combo, double x, double y)
-    {
-        var row = RowAt(host, combo, x, y);
-        if (row >= 0)
-        {
-            combo.Choose(row);
-        }
-
-        CloseList(host);
-        return true;
-    }
-
-    /// <summary>Gets the row of the open list under a point.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="combo">The combo box.</param>
-    /// <param name="x">The point's x.</param>
-    /// <param name="y">The point's y.</param>
-    /// <returns>The row, or -1 outside the rows.</returns>
-    private static int RowAt(ElementHost host, ComboBox combo, double x, double y)
-    {
-        var list = ElementLayout.ListOf(host, combo);
-        var gap = ElementLayout.ListGap(host.Look);
-        if (!list.Contains(x, y))
-        {
-            return -1;
-        }
-
-        var row = (int)Math.Floor((y - list.Y - gap) / host.Look.Metrics.RowHeight);
-        return row >= 0 && row < combo.Items.Count ? row : -1;
     }
 
     /// <summary>Presses the first usable default button of a tree.</summary>

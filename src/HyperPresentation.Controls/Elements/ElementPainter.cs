@@ -37,7 +37,7 @@ public static class ElementPainter
 
         if (host.OpenList is { } combo)
         {
-            DrawList(pass, host, combo);
+            ElementDropDowns.Draw(pass, host, combo);
         }
 
         _ = host.ExpireToast();
@@ -530,26 +530,6 @@ public static class ElementPainter
 
         // The least scroll wins when a field is narrower than the caret line, which would otherwise ask for a scroll past the caret.
         field.Scroll = Math.Max(least, Math.Min(field.Scroll, caret));
-    }
-
-    /// <summary>Draws the open list of a combo box.</summary>
-    /// <param name="pass">The frame.</param>
-    /// <param name="host">The host.</param>
-    /// <param name="combo">The combo box.</param>
-    private static void DrawList(IFramePass pass, ElementHost host, ComboBox combo)
-    {
-        var look = host.Look;
-        var list = ElementLayout.ListOf(host, combo);
-        var gap = ElementLayout.ListGap(look);
-        var row = look.Metrics.RowHeight;
-        MenuPainter.Popup(pass, look, list);
-        for (var i = 0; i < combo.Items.Count; i++)
-        {
-            var state = i == combo.SelectedIndex ? ControlState.Checked : ControlState.None;
-            state |= i == host.ListHighlight ? ControlState.Hovered : ControlState.None;
-            var bounds = new LayoutRect(list.X + gap, list.Y + gap + (i * row), list.Width - gap - gap, row);
-            MenuPainter.Row(pass, look, bounds, new(combo.Items[i], string.Empty, true, false), state);
-        }
     }
 
     /// <summary>Draws every open dialog in stacking order.</summary>

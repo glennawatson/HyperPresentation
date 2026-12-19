@@ -348,6 +348,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets or sets how solid the painter is drawing, from 0 to 1, while it is inside an element that is not solid.</summary>
     internal double Opacity { get; set; } = 1;
 
+    /// <summary>Gets or sets where the open list is scrolled to.</summary>
+    internal DropDownScroll ListScroll { get; set; }
+
     /// <summary>Gets the storyboards that are running, in the order they started.</summary>
     internal List<Storyboard> Storyboards { get; } = [];
 
