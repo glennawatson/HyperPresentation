@@ -100,7 +100,7 @@ public sealed class Direct3D12TileSurface : IPixelBackedSurface
         var previous = Interlocked.Exchange(ref _resources, new(texture, retired));
         if (previous is not null && !ReferenceEquals(previous.Texture, texture))
         {
-            Retire(previous);
+            Direct3D12TileRelease.Retire(previous);
         }
 
         if (!IsDisposed)
@@ -108,7 +108,7 @@ public sealed class Direct3D12TileSurface : IPixelBackedSurface
             return true;
         }
 
-        Retire(Interlocked.Exchange(ref _resources, null));
+        Direct3D12TileRelease.Retire(Interlocked.Exchange(ref _resources, null));
         return false;
     }
 
@@ -118,7 +118,7 @@ public sealed class Direct3D12TileSurface : IPixelBackedSurface
         // The pixels go first: a texture being attached on the render thread sees the tile is disposed after it stores the handle, so
         // whichever of the two threads reads the handle second is the one that retires it.
         _pixels.Dispose();
-        Retire(Interlocked.Exchange(ref _resources, null));
+        Direct3D12TileRelease.Retire(Interlocked.Exchange(ref _resources, null));
     }
 
     /// <summary>Gets whether the backend with a retired queue made the tile's GPU objects.</summary>
@@ -126,19 +126,4 @@ public sealed class Direct3D12TileSurface : IPixelBackedSurface
     /// <returns><see langword="true"/> when it can draw them.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal bool IsUploadedBy(ConcurrentQueue<Direct3D12Retired> retired) => Volatile.Read(ref _resources)?.Retired == retired;
-
-    /// <summary>Puts GPU objects taken from the tile on their backend's retired queue. Each was taken by an exchange, so it goes once.</summary>
-    /// <param name="resources">The objects, or <see langword="null"/>.</param>
-    private static void Retire(TileResources? resources)
-    {
-        if (resources is not null)
-        {
-            resources.Retired.Enqueue(new(resources.Texture));
-        }
-    }
-
-    /// <summary>The GPU objects of a tile, which change together so the tile always shows one consistent set.</summary>
-    /// <param name="Texture">The texture.</param>
-    /// <param name="Retired">The queue of the backend that made them.</param>
-    private sealed record TileResources(Direct3DObjectHandle Texture, ConcurrentQueue<Direct3D12Retired> Retired);
 }

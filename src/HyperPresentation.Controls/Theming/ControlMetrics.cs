@@ -100,30 +100,23 @@ public readonly record struct ControlMetrics(
         var text = scale * grow;
         var units = DensityUnits.Of(density);
         return new(
-            Scaled(points * PixelsPerPoint, scale),
-            Scaled(units.Control, text),
-            Scaled(units.Radius, scale),
-            Scaled(units.SmallRadius, scale),
-            Scaled(1, scale),
-            Scaled(FocusUnits, scale),
-            Scaled(units.Padding, text),
-            Scaled(units.Spacing, text),
-            Scaled(units.Margin, text),
-            Scaled(units.Check, text),
-            Scaled(units.Button, text),
-            Scaled(units.Groove, scale),
-            Scaled(units.Handle, text),
-            Scaled(units.Scroll, scale),
-            Scaled(units.Row, text),
-            Scaled(IconUnits, text),
-            Scaled(units.Shadow, scale),
-            Scaled(units.Mark, scale)) { DisplayScale = scale > 0 && double.IsFinite(scale) ? scale : 1 };
+            MetricScaling.Scaled(points * PixelsPerPoint, scale),
+            MetricScaling.Scaled(units.Control, text),
+            MetricScaling.Scaled(units.Radius, scale),
+            MetricScaling.Scaled(units.SmallRadius, scale),
+            MetricScaling.Scaled(1, scale),
+            MetricScaling.Scaled(FocusUnits, scale),
+            MetricScaling.Scaled(units.Padding, text),
+            MetricScaling.Scaled(units.Spacing, text),
+            MetricScaling.Scaled(units.Margin, text),
+            MetricScaling.Scaled(units.Check, text),
+            MetricScaling.Scaled(units.Button, text),
+            MetricScaling.Scaled(units.Groove, scale),
+            MetricScaling.Scaled(units.Handle, text),
+            MetricScaling.Scaled(units.Scroll, scale),
+            MetricScaling.Scaled(units.Row, text),
+            MetricScaling.Scaled(IconUnits, text),
+            MetricScaling.Scaled(units.Shadow, scale),
+            MetricScaling.Scaled(units.Mark, scale)) { DisplayScale = scale > 0 && double.IsFinite(scale) ? scale : 1 };
     }
-
-    /// <summary>Scales a size, never to less than one pixel.</summary>
-    /// <param name="units">The size at a scale of one.</param>
-    /// <param name="scale">The scale.</param>
-    /// <returns>The size in device pixels.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int Scaled(double units, double scale) => Math.Max(1, (int)Math.Round(units * scale));
 }

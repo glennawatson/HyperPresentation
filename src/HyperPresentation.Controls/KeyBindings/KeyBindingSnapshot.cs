@@ -19,6 +19,9 @@ namespace HyperPresentation.Controls.KeyBindings;
 [DebuggerDisplay("KeyBindingSnapshot: version {Version}, {Bindings.Length} bindings")]
 public sealed class KeyBindingSnapshot
 {
+    /// <summary>A table entry for a chord no control command uses, which passes through unchanged.</summary>
+    internal const int Pass = -1;
+
     /// <summary>The number of bits the modifiers take in a slot.</summary>
     private const int ModifierBits = 4;
 
@@ -27,12 +30,6 @@ public sealed class KeyBindingSnapshot
 
     /// <summary>The largest key number a slot holds.</summary>
     private const int KeyLimit = 128;
-
-    /// <summary>A table entry for a chord no control command uses, which passes through unchanged.</summary>
-    private const int Pass = -1;
-
-    /// <summary>A table entry for a chord that was a control command's key until someone rebound the command, which does nothing now.</summary>
-    private const int Suppressed = -2;
 
     /// <summary>The bindings, in the order they were defined.</summary>
     private readonly KeyBinding[] _bindings;
@@ -66,9 +63,9 @@ public sealed class KeyBindingSnapshot
         for (var i = 0; i < bindings.Length; i++)
         {
             _ids[bindings[i].Action.Id] = i;
-            if (scopes.IndexOf(ScopeOf(bindings[i])) < 0)
+            if (scopes.IndexOf(KeyBindingEntries.ScopeOf(bindings[i])) < 0)
             {
-                scopes.Add(ScopeOf(bindings[i]));
+                scopes.Add(KeyBindingEntries.ScopeOf(bindings[i]));
             }
         }
 
@@ -78,7 +75,7 @@ public sealed class KeyBindingSnapshot
         var controls = -1;
         for (var s = 0; s < _scopes.Length; s++)
         {
-            _tables[s] = Fill(bindings, _scopes[s]);
+            _tables[s] = KeyBindingEntries.Fill(bindings, _scopes[s]);
             if (string.Equals(_scopes[s], KeyScopes.Controls, StringComparison.Ordinal))
             {
                 controls = s;
@@ -90,7 +87,7 @@ public sealed class KeyBindingSnapshot
         }
 
         _hostScopes = [.. hosts];
-        _translation = controls < 0 ? [] : Translation(bindings, _tables[controls]);
+        _translation = controls < 0 ? [] : KeyBindingEntries.Translation(bindings, _tables[controls]);
     }
 
     /// <summary>Gets the number of chord slots in a table: a key of up to 7 bits and 4 modifier bits.</summary>
@@ -166,7 +163,7 @@ public sealed class KeyBindingSnapshot
         }
 
         var turned = _translation[slot];
-        return turned == Pass && (chord.Modifiers & KeyModifiers.Shift) != 0 ? TranslateShifted(chord, slot) : Apply(chord, turned, 0);
+        return turned == Pass && (chord.Modifiers & KeyModifiers.Shift) != 0 ? TranslateShifted(chord, slot) : KeyBindingEntries.Apply(chord, turned, 0);
     }
 
     /// <summary>Finds the action of a host scope a chord is bound to. This allocates nothing and takes no lock.</summary>
@@ -214,11 +211,11 @@ public sealed class KeyBindingSnapshot
             return [];
         }
 
-        var scope = ScopeOf(_bindings[own]);
+        var scope = KeyBindingEntries.ScopeOf(_bindings[own]);
         var found = ImmutableArray.CreateBuilder<KeyBinding>();
         for (var i = 0; i < _bindings.Length; i++)
         {
-            if (i != own && string.Equals(ScopeOf(_bindings[i]), scope, StringComparison.Ordinal) && _bindings[i].Chords.Contains(chord))
+            if (i != own && string.Equals(KeyBindingEntries.ScopeOf(_bindings[i]), scope, StringComparison.Ordinal) && _bindings[i].Chords.Contains(chord))
             {
                 found.Add(_bindings[i]);
             }
@@ -243,96 +240,12 @@ public sealed class KeyBindingSnapshot
         return found.ToImmutable();
     }
 
-    /// <summary>Applies a translation table entry.</summary>
-    /// <param name="chord">The chord pressed.</param>
-    /// <param name="turned">The table entry.</param>
-    /// <param name="extra">The modifier bits to add to a turned chord.</param>
-    /// <returns>The chord to act on.</returns>
-    private static KeyChord Apply(KeyChord chord, int turned, int extra) => turned switch
-    {
-        Pass => chord,
-        Suppressed => default,
-        _ => ChordOf(turned | extra),
-    };
-
-    /// <summary>Gets the scope of a binding, which is the host's for an action that names none.</summary>
-    /// <param name="binding">The binding.</param>
-    /// <returns>The scope.</returns>
-    private static string ScopeOf(KeyBinding binding) => string.IsNullOrEmpty(binding.Action.Scope) ? KeyScopes.App : binding.Action.Scope;
-
-    /// <summary>Fills a scope's table: for each slot, the first binding of the scope that holds the chord.</summary>
-    /// <param name="bindings">The bindings.</param>
-    /// <param name="scope">The scope.</param>
-    /// <returns>The table.</returns>
-    private static int[] Fill(KeyBinding[] bindings, string scope)
-    {
-        var table = new int[Slots];
-        Array.Fill(table, -1);
-        for (var i = 0; i < bindings.Length; i++)
-        {
-            if (!string.Equals(ScopeOf(bindings[i]), scope, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            foreach (var chord in bindings[i].Chords)
-            {
-                var slot = SlotOf(chord);
-                if (slot >= 0 && table[slot] < 0)
-                {
-                    table[slot] = i;
-                }
-            }
-        }
-
-        return table;
-    }
-
-    /// <summary>
-    /// Builds what each chord turns into for the controls: a chord bound to a command becomes the command's own first default chord,
-    /// and a default chord of a command that someone rebound, and that no command has now, does nothing.
-    /// </summary>
-    /// <param name="bindings">The bindings.</param>
-    /// <param name="table">The control scope's table of holders.</param>
-    /// <returns>The translation, by slot.</returns>
-    private static int[] Translation(KeyBinding[] bindings, int[] table)
-    {
-        var turned = new int[Slots];
-        Array.Fill(turned, Pass);
-        for (var slot = 0; slot < Slots; slot++)
-        {
-            if (table[slot] >= 0 && SlotOf(bindings[table[slot]].Action.Defaults.FirstOrDefault()) is var own and >= 0)
-            {
-                turned[slot] = own;
-            }
-        }
-
-        foreach (var binding in bindings)
-        {
-            if (!string.Equals(ScopeOf(binding), KeyScopes.Controls, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            foreach (var chord in binding.Action.Defaults)
-            {
-                var slot = SlotOf(chord);
-                if (slot >= 0 && turned[slot] == Pass)
-                {
-                    turned[slot] = Suppressed;
-                }
-            }
-        }
-
-        return turned;
-    }
-
     /// <summary>Turns a chord held with Shift whose own slot is not a command's by looking at the chord without Shift.</summary>
     /// <param name="chord">The chord, which has Shift.</param>
     /// <param name="slot">Its slot.</param>
     /// <returns>The chord to act on.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private KeyChord TranslateShifted(KeyChord chord, int slot) => Apply(chord, _translation[slot & ~(int)KeyModifiers.Shift], (int)KeyModifiers.Shift);
+    private KeyChord TranslateShifted(KeyChord chord, int slot) => KeyBindingEntries.Apply(chord, _translation[slot & ~(int)KeyModifiers.Shift], (int)KeyModifiers.Shift);
 
     /// <summary>Adds the conflicts of one chord of one binding with the bindings after it.</summary>
     /// <param name="found">The conflicts found so far.</param>
@@ -340,10 +253,10 @@ public sealed class KeyBindingSnapshot
     /// <param name="chord">The chord.</param>
     private void AddConflicts(ImmutableArray<KeyConflict>.Builder found, int index, KeyChord chord)
     {
-        var scope = ScopeOf(_bindings[index]);
+        var scope = KeyBindingEntries.ScopeOf(_bindings[index]);
         for (var other = index + 1; other < _bindings.Length; other++)
         {
-            if (string.Equals(ScopeOf(_bindings[other]), scope, StringComparison.Ordinal) && _bindings[other].Chords.Contains(chord))
+            if (string.Equals(KeyBindingEntries.ScopeOf(_bindings[other]), scope, StringComparison.Ordinal) && _bindings[other].Chords.Contains(chord))
             {
                 found.Add(new(_bindings[index], _bindings[other], chord));
             }

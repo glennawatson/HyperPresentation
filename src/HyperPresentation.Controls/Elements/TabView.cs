@@ -193,7 +193,7 @@ public sealed partial class TabView : IGenerated, IPanel
         }
 
         var selected = SelectedIndex;
-        _selectedIndex = from == selected ? index : selected + ShiftSelection(selected, from, index);
+        _selectedIndex = from == selected ? index : selected + TabSelection.ShiftSelection(selected, from, index);
         Panels.MoveChild(this, page, index);
         return true;
     }
@@ -212,21 +212,6 @@ public sealed partial class TabView : IGenerated, IPanel
     /// <param name="y">The pointer's y coordinate.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void RequestContext(TabPage page, int index, double x, double y) => _contextRequested.OnNext(new(page, index, x, y));
-
-    /// <summary>Gets the index shift when another page moves across the selected one.</summary>
-    /// <param name="selected">The selected index.</param>
-    /// <param name="from">The moved page's previous index.</param>
-    /// <param name="to">The moved page's new index.</param>
-    /// <returns>The shift to keep the selected page open.</returns>
-    private static int ShiftSelection(int selected, int from, int to)
-    {
-        if (from < selected && to >= selected)
-        {
-            return -1;
-        }
-
-        return from > selected && to <= selected ? 1 : 0;
-    }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()

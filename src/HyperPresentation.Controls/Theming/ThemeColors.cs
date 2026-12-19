@@ -46,7 +46,7 @@ public sealed record ThemeColors
     public ControlPalette ApplyTo(ControlPalette palette)
     {
         ArgumentNullException.ThrowIfNull(palette);
-        var accented = Accent is { } accent ? ControlStyle.WithAccent(palette, accent) : palette;
+        var accented = Accent is { } accent ? StyleLooks.WithAccent(palette, accent) : palette;
         return AddTo(accented with
         {
             Window = Window.ApplyTo(accented.Window),

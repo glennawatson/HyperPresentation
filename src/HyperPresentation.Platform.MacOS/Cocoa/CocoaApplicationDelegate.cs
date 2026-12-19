@@ -42,18 +42,18 @@ internal sealed class CocoaApplicationDelegate
     private CocoaApplicationDelegate(ObjectiveCObject application)
     {
         _termination = new(reply => ObjectiveCMessages.SendVoid(application, CocoaSelectors.ReplyToApplicationShouldTerminate, reply));
-        var made = ObjectiveCMessages.Send(ObjectiveCMessages.Send(ClassOf().Class.AsObject, CocoaSelectors.Alloc), CocoaSelectors.Init);
+        var made = ObjectiveCMessages.Send(ObjectiveCMessages.Send(ApplicationDelegateClass.ClassOf().Class.AsObject, CocoaSelectors.Alloc), CocoaSelectors.Init);
         _object = ObjectiveCReference.Adopt(new ObjectiveCRuntimeHolds(), made.ToPointer()) ?? throw new InvalidOperationException("The application delegate class made no object.");
     }
+
+    /// <summary>Gets the name of the delegate class.</summary>
+    internal static ReadOnlySpan<byte> ClassName => "HyperPresentationApplicationDelegate"u8;
 
     /// <summary>Gets the files and links the system asked the app to open, each batch as the paths of files and the text of links.</summary>
     internal CocoaOpenedItems Opened { get; } = new();
 
     /// <summary>Gets the number of open windows.</summary>
     internal int WindowCount => _windows.Count;
-
-    /// <summary>Gets the name of the delegate class.</summary>
-    private static ReadOnlySpan<byte> ClassName => "HyperPresentationApplicationDelegate"u8;
 
     /// <summary>Finds the delegate of the process's application, or installs it, for a caller that has no window yet. Use it on the main thread.</summary>
     /// <returns>The delegate, or <see langword="null"/> when the app set a delegate of its own.</returns>
@@ -76,7 +76,7 @@ internal sealed class CocoaApplicationDelegate
         }
 
         var made = new CocoaApplicationDelegate(application);
-        ClassOf().Owner.Attach(made._object.Object, made);
+        ApplicationDelegateClass.ClassOf().Owner.Attach(made._object.Object, made);
         ObjectiveCMessages.SendVoid(application, CocoaSelectors.SetDelegate, made._object.Object);
         return made;
     }
@@ -86,7 +86,7 @@ internal sealed class CocoaApplicationDelegate
     /// <returns>The delegate, or <see langword="null"/> for any other object.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static CocoaApplicationDelegate? OwnerOf(ObjectiveCObject instance) =>
-        ClassOf().OwnerOf(instance, CocoaSelectors.IsKindOfClass) as CocoaApplicationDelegate;
+        ApplicationDelegateClass.ClassOf().OwnerOf(instance, CocoaSelectors.IsKindOfClass) as CocoaApplicationDelegate;
 
     /// <summary>Adds a window, which a request to quit asks to close.</summary>
     /// <param name="window">The window.</param>
@@ -141,22 +141,9 @@ internal sealed class CocoaApplicationDelegate
         var items = new string[urls.IsNone ? 0 : (int)ObjectiveCMessages.SendUnsigned(urls, CocoaSelectors.Count)];
         for (var i = 0; i < items.Length; i++)
         {
-            items[i] = ItemOf(ObjectiveCMessages.Send(urls, CocoaSelectors.ObjectAtIndex, (nuint)i));
+            items[i] = ApplicationDelegateClass.ItemOf(ObjectiveCMessages.Send(urls, CocoaSelectors.ObjectAtIndex, (nuint)i));
         }
 
         Opened.Add(items);
     }
-
-    /// <summary>Finds the class of the delegate, or makes it the first time.</summary>
-    /// <returns>The class.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ObjectiveCOwnedClass ClassOf() =>
-        ObjectiveCOwnedClasses.Define(CocoaFrameworks.Class("NSObject"u8), ClassName, CocoaApplicationCallbacks.Methods());
-
-    /// <summary>Reads what an <c>NSURL</c> asks to open: a file's path, or a link's text.</summary>
-    /// <param name="url">The URL.</param>
-    /// <returns>The path or the text.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string ItemOf(ObjectiveCObject url) =>
-        FoundationStrings.Read(ObjectiveCMessages.Send(url, ObjectiveCMessages.SendBoolean(url, CocoaSelectors.IsFileUrl) ? CocoaSelectors.Path : CocoaSelectors.AbsoluteString));
 }

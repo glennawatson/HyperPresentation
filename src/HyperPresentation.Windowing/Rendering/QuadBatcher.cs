@@ -136,18 +136,8 @@ public sealed class QuadBatcher<TTile>
     /// <param name="argb">The colour as 0xAARRGGBB, white for a tile.</param>
     public void AddQuad(TTile? tile, bool smooth, in LayoutRect area, uint argb)
     {
-        var first = Write(area, PremultipliedColor.ToVertexColor(_opacity == OpaqueAlpha ? argb : Faded(argb, _opacity)));
+        var first = Write(area, PremultipliedColor.ToVertexColor(_opacity == OpaqueAlpha ? argb : QuadFading.Faded(argb, _opacity)));
         Join(tile, smooth, first);
-    }
-
-    /// <summary>Lowers the alpha of a colour by an opacity.</summary>
-    /// <param name="argb">The colour as 0xAARRGGBB.</param>
-    /// <param name="opacity">The opacity out of 255.</param>
-    /// <returns>The colour with its alpha scaled.</returns>
-    private static uint Faded(uint argb, uint opacity)
-    {
-        var alpha = (uint)PremultipliedColor.DivideBy255((int)((argb >> AlphaShift) * opacity));
-        return (argb & ColorMask) | (alpha << AlphaShift);
     }
 
     /// <summary>Writes the six vertices of one quad at the end of the vertex array.</summary>

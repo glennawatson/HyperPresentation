@@ -75,8 +75,8 @@ public sealed class Win32StandInTests
         var released = 0;
         var calls = Calls(Context, Text.Length * sizeof(char), () => released++);
 
-        var text = Win32InputMethod.ReadString(Window, Part, calls);
-        var cursor = Win32InputMethod.ReadCursor(Window, calls);
+        var text = Win32Composition.ReadString(Window, Part, calls);
+        var cursor = Win32Composition.ReadCursor(Window, calls);
 
         await Assert.That(text).IsEqualTo(Text);
         await Assert.That(cursor).IsEqualTo(Text.Length * sizeof(char));
@@ -92,9 +92,9 @@ public sealed class Win32StandInTests
         var missing = Calls(0, 0, () => released++);
         var empty = Calls(Context, 0, () => released++);
 
-        await Assert.That(Win32InputMethod.ReadString(Window, Part, missing)).IsNull();
-        await Assert.That(Win32InputMethod.ReadCursor(Window, missing)).IsEqualTo(-1);
-        await Assert.That(Win32InputMethod.ReadString(Window, Part, empty)).IsNull();
+        await Assert.That(Win32Composition.ReadString(Window, Part, missing)).IsNull();
+        await Assert.That(Win32Composition.ReadCursor(Window, missing)).IsEqualTo(-1);
+        await Assert.That(Win32Composition.ReadString(Window, Part, empty)).IsNull();
         await Assert.That(released).IsEqualTo(1);
     }
 

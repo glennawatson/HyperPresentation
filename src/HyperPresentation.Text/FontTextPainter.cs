@@ -59,7 +59,7 @@ public sealed class FontTextPainter : ITextPainter, IDisposable
         ArgumentNullException.ThrowIfNull(pass);
         if (!string.IsNullOrEmpty(text))
         {
-            Place(pass, _runs.Get(text, style, argb), x, top);
+            GlyphPlacing.Place(pass, _runs.Get(text, style, argb), x, top);
         }
     }
 
@@ -69,7 +69,7 @@ public sealed class FontTextPainter : ITextPainter, IDisposable
         ArgumentNullException.ThrowIfNull(pass);
         if (!text.IsEmpty)
         {
-            Place(pass, _runs.Get(text, style, argb), x, top);
+            GlyphPlacing.Place(pass, _runs.Get(text, style, argb), x, top);
         }
     }
 
@@ -84,17 +84,4 @@ public sealed class FontTextPainter : ITextPainter, IDisposable
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => _runs.Dispose();
-
-    /// <summary>Places a run's picture, when it has one.</summary>
-    /// <param name="pass">The frame.</param>
-    /// <param name="run">The run.</param>
-    /// <param name="x">The left edge of the run.</param>
-    /// <param name="top">The top of the line.</param>
-    private static void Place(IFramePass pass, TextRun run, double x, double top)
-    {
-        if (run.Surface is { } surface)
-        {
-            pass.DrawSurface(surface, new(Math.Round(x), Math.Round(top), run.Width, run.Height), false);
-        }
-    }
 }

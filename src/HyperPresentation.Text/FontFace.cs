@@ -26,13 +26,13 @@ namespace HyperPresentation.Text;
 public sealed class FontFace
 {
     /// <summary>The characters whose glyph is kept once looked up: Latin, Latin-1 and Latin Extended-A and -B.</summary>
-    private const int KeptCharacters = 0x250;
+    internal const int KeptCharacters = 0x250;
 
     /// <summary>A kept slot not looked up yet.</summary>
-    private const int Unknown = int.MinValue;
+    internal const int Unknown = int.MinValue;
 
     /// <summary>The kept glyph of each common character.</summary>
-    private readonly int[] _glyphs = CreateGlyphSlots();
+    private readonly int[] _glyphs = GlyphSlots.CreateGlyphSlots();
 
     /// <summary>The shaper of the face, made the first time text needs shaping.</summary>
     private OpenTypeShaper? _shaper;
@@ -199,15 +199,6 @@ public sealed class FontFace
         }
 
         pen.Close();
-    }
-
-    /// <summary>Makes the kept glyph slots, none looked up yet.</summary>
-    /// <returns>The slots.</returns>
-    private static int[] CreateGlyphSlots()
-    {
-        var slots = new int[KeptCharacters];
-        Array.Fill(slots, Unknown);
-        return slots;
     }
 
     /// <summary>Looks a character's glyph up, from the kept slots for common characters.</summary>

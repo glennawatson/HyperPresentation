@@ -30,5 +30,5 @@ internal static unsafe class Win32WindowCallbacks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static nint WindowProcedure(nint window, uint message, nuint primary, nint secondary) =>
-        Win32Window.WindowProcedure(window, message, primary, secondary);
+        Win32WindowClass.WindowProcedure(window, message, primary, secondary);
 }

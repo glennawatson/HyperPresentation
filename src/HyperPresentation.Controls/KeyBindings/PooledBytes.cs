@@ -13,9 +13,6 @@ internal sealed class PooledBytes : IDisposable
     /// <summary>The first size asked of the pool.</summary>
     private const int FirstSize = 4096;
 
-    /// <summary>How many times larger each new array is than the one before.</summary>
-    private const int GrowthFactor = 2;
-
     /// <summary>The pooled array.</summary>
     private byte[]? _array;
 
@@ -75,7 +72,7 @@ internal sealed class PooledBytes : IDisposable
 
                 if (length == array.Length)
                 {
-                    array = Grow(array, length);
+                    array = PooledByteBuffers.Grow(array, length);
                 }
             }
         }
@@ -84,17 +81,5 @@ internal sealed class PooledBytes : IDisposable
             ArrayPool<byte>.Shared.Return(array);
             throw;
         }
-    }
-
-    /// <summary>Swaps an array for one twice as large that holds the same bytes.</summary>
-    /// <param name="array">The array.</param>
-    /// <param name="length">The bytes in it.</param>
-    /// <returns>The larger array.</returns>
-    private static byte[] Grow(byte[] array, int length)
-    {
-        var larger = ArrayPool<byte>.Shared.Rent(array.Length * GrowthFactor);
-        array.AsSpan(0, length).CopyTo(larger);
-        ArrayPool<byte>.Shared.Return(array);
-        return larger;
     }
 }

@@ -37,9 +37,9 @@ public sealed class UiaWindowHookTests
 
             using (Assert.Multiple())
             {
-                await Assert.That(UiaWindowHook.LoggerOf(0)).IsSameReferenceAs(NullLogger.Instance);
-                await Assert.That(UiaWindowHook.LoggerOf(handle)).IsSameReferenceAs(NullLogger.Instance);
-                await Assert.That(UiaWindowHook.Handle(GetObjectMessage, 0, UiaRootObjectId, handle)).IsEqualTo(0);
+                await Assert.That(UiaWindowProcedure.LoggerOf(0)).IsSameReferenceAs(NullLogger.Instance);
+                await Assert.That(UiaWindowProcedure.LoggerOf(handle)).IsSameReferenceAs(NullLogger.Instance);
+                await Assert.That(UiaWindowProcedure.Handle(GetObjectMessage, 0, UiaRootObjectId, handle)).IsEqualTo(0);
             }
         }
         finally

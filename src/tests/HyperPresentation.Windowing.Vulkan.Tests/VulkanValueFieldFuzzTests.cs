@@ -102,7 +102,7 @@ public sealed class VulkanValueFieldFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
-    /// <summary>Verifies that <see cref="VulkanSwapchain.SurfaceFormat"/> from Vulkan reads every field back as given.</summary>
+    /// <summary>Verifies that <see cref="SurfaceFormat"/> from Vulkan reads every field back as given.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Category("Fuzz")]
@@ -120,7 +120,7 @@ public sealed class VulkanValueFieldFuzzTests
         await Assert.That(checkedCases).IsGreaterThanOrEqualTo(FuzzCounts.Iterations);
     }
 
-    /// <summary>Verifies that <see cref="VulkanSwapchain.SwapchainSettings"/> from Vulkan reads every field back as given.</summary>
+    /// <summary>Verifies that <see cref="SwapchainSettings"/> from Vulkan reads every field back as given.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Category("Fuzz")]
@@ -520,14 +520,14 @@ public sealed class VulkanValueFieldFuzzTests
     /// <summary>Builds a SurfaceFormat from the next fields.</summary>
     /// <param name="fields">The fields.</param>
     /// <returns>The value.</returns>
-    private static VulkanSwapchain.SurfaceFormat BuildSurfaceFormat(FieldValues fields) => new(
+    private static SurfaceFormat BuildSurfaceFormat(FieldValues fields) => new(
         Format: fields.UInt(),
         ColorSpace: fields.UInt());
 
     /// <summary>Builds a SwapchainSettings from the next fields.</summary>
     /// <param name="fields">The fields.</param>
     /// <returns>The value.</returns>
-    private static VulkanSwapchain.SwapchainSettings BuildSwapchainSettings(FieldValues fields) => new(
+    private static SwapchainSettings BuildSwapchainSettings(FieldValues fields) => new(
         Width: fields.UInt(),
         Height: fields.UInt(),
         ImageCount: fields.UInt(),
@@ -715,7 +715,7 @@ public sealed class VulkanValueFieldFuzzTests
     /// <param name="value">The value.</param>
     /// <param name="fields">The fields.</param>
     /// <returns>Whether every field matches.</returns>
-    private static bool ReadsSurfaceFormat(in VulkanSwapchain.SurfaceFormat value, FieldValues fields) => FieldValues.All(
+    private static bool ReadsSurfaceFormat(in SurfaceFormat value, FieldValues fields) => FieldValues.All(
         Equals(value.Format, fields.UInt()),
         Equals(value.ColorSpace, fields.UInt()));
 
@@ -723,7 +723,7 @@ public sealed class VulkanValueFieldFuzzTests
     /// <param name="value">The value.</param>
     /// <param name="fields">The fields.</param>
     /// <returns>Whether every field matches.</returns>
-    private static bool ReadsSwapchainSettings(in VulkanSwapchain.SwapchainSettings value, FieldValues fields) => FieldValues.All(
+    private static bool ReadsSwapchainSettings(in SwapchainSettings value, FieldValues fields) => FieldValues.All(
         Equals(value.Width, fields.UInt()),
         Equals(value.Height, fields.UInt()),
         Equals(value.ImageCount, fields.UInt()),

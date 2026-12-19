@@ -95,7 +95,7 @@ public sealed class DBusConnection : IDisposable
         }
 
         Run(socket);
-        UniqueName = await CallAsync(BusCall(HelloMethod, null), static reply => reply.GetBodyReader().ReadString(), cancellationToken).ConfigureAwait(false);
+        UniqueName = await CallAsync(DBusBusCalls.BusCall(HelloMethod, null), static reply => reply.GetBodyReader().ReadString(), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Calls a method and waits for its reply.</summary>
@@ -187,7 +187,7 @@ public sealed class DBusConnection : IDisposable
 
         try
         {
-            using var reply = await CallAsync(BusCall(AddMatchMethod, rule.Text()), cancellationToken).ConfigureAwait(false);
+            using var reply = await CallAsync(DBusBusCalls.BusCall(AddMatchMethod, rule.Text()), cancellationToken).ConfigureAwait(false);
             return subscription;
         }
         catch
@@ -214,30 +214,7 @@ public sealed class DBusConnection : IDisposable
     {
         ArgumentNullException.ThrowIfNull(subscription);
         Remove(subscription);
-        _ = TrySend(BusCall(RemoveMatchMethod, subscription.Rule.Text()));
-    }
-
-    /// <summary>Writes a call of a method of the bus itself, with one string argument or none.</summary>
-    /// <param name="member">The method.</param>
-    /// <param name="argument">The argument, or <see langword="null"/> for none.</param>
-    /// <returns>The call.</returns>
-    private static DBusOutgoingMessage BusCall(string member, string? argument)
-    {
-        var signature = argument is null ? null : DBusProtocol.StringSignature;
-        var writer = DBusMessageWriter.MethodCall(DBusProtocol.BusName, DBusProtocol.BusPath, DBusProtocol.BusInterface, member, signature);
-        try
-        {
-            if (argument is not null)
-            {
-                writer.WriteString(argument);
-            }
-
-            return writer.CreateMessage();
-        }
-        finally
-        {
-            writer.Dispose();
-        }
+        _ = TrySend(DBusBusCalls.BusCall(RemoveMatchMethod, subscription.Rule.Text()));
     }
 
     /// <summary>Keeps the connected socket, unless the connection was closed while it connected.</summary>

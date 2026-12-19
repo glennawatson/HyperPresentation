@@ -127,7 +127,7 @@ public sealed class OtGdefFuzzTests
     /// <param name="ranges">The ranges.</param>
     /// <param name="glyph">The glyph.</param>
     /// <returns>The group.</returns>
-    private static int GroupOf(OtTables.GlyphRange[] ranges, int glyph) => Array.Find(ranges, range => glyph >= range.First && glyph <= range.Last)?.Group ?? 0;
+    private static int GroupOf(GlyphRange[] ranges, int glyph) => Array.Find(ranges, range => glyph >= range.First && glyph <= range.Last)?.Group ?? 0;
 
     /// <summary>Writes a definition table.</summary>
     /// <param name="glyphRanges">The glyph class ranges; none leaves the glyph classes out.</param>
@@ -135,7 +135,7 @@ public sealed class OtGdefFuzzTests
     /// <param name="markSets">The glyphs of each mark set.</param>
     /// <param name="version12">Whether the table is version 1.2, which holds mark sets, instead of 1.0.</param>
     /// <returns>The bytes.</returns>
-    private static byte[] Build(OtTables.GlyphRange[] glyphRanges, OtTables.GlyphRange[] attachRanges, int[][] markSets, bool version12)
+    private static byte[] Build(GlyphRange[] glyphRanges, GlyphRange[] attachRanges, int[][] markSets, bool version12)
     {
         var header = version12 ? Version12Size : Version10Size;
         var glyphClasses = glyphRanges.Length == 0 ? [] : OtTables.ClassesOfRanges(glyphRanges, 0);

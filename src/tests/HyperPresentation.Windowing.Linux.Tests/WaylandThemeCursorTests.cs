@@ -146,7 +146,7 @@ public sealed class WaylandThemeCursorTests
             var file = File(side, side, HotSpot);
             BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(at % (file.Length - sizeof(uint))), damage);
             var cut = file.AsSpan(0, (int)(damage % (uint)(file.Length + 1)));
-            return IsSound(XcursorTheme.Parse(file, wanted)) && IsSound(XcursorTheme.Parse(cut, wanted));
+            return IsSound(XcursorFiles.Parse(file, wanted)) && IsSound(XcursorFiles.Parse(cut, wanted));
         });
 
     /// <summary>Tells whether a picture agrees with itself.</summary>

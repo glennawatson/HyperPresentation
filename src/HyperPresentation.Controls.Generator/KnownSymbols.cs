@@ -89,60 +89,22 @@ internal sealed class KnownSymbols
         return element is null || panel is null ? null : new KnownSymbols(compilation, element, panel);
     }
 
-    /// <summary>Gets whether a type implements an interface, or is that interface.</summary>
-    /// <param name="type">The type.</param>
-    /// <param name="face">The interface, or <see langword="null"/> for one that is not referenced, which nothing implements.</param>
-    /// <returns><see langword="true"/> when it is or implements it.</returns>
-    internal static bool Implements(ITypeSymbol type, ITypeSymbol? face)
-    {
-        if (SymbolEqualityComparer.Default.Equals(type, face))
-        {
-            return true;
-        }
-
-        foreach (var implemented in type.AllInterfaces)
-        {
-            if (SymbolEqualityComparer.Default.Equals(implemented, face))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>Gets the property of the part of a control that takes the children a layout gives it.</summary>
-    /// <param name="type">The type.</param>
-    /// <returns>The property, or empty when the control names none.</returns>
-    internal static string ContentPartOf(ITypeSymbol type)
-    {
-        foreach (var attribute in type.GetAttributes())
-        {
-            if (attribute.AttributeClass!.Name == "ContentElementAttribute" && attribute.ConstructorArguments.Length == 1 && attribute.ConstructorArguments[0].Value is string property)
-            {
-                return property;
-            }
-        }
-
-        return string.Empty;
-    }
-
     /// <summary>Gets whether a type is an element: it implements <c>IElement</c> or lists <c>IGenerated</c> to have it generated.</summary>
     /// <param name="type">The type.</param>
     /// <returns><see langword="true"/> for an element.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool IsElement(ITypeSymbol type) => Implements(type, Element) || GeneratedShapes.Of(type) != GeneratedShapes.None;
+    internal bool IsElement(ITypeSymbol type) => SymbolQueries.Implements(type, Element) || GeneratedShapes.Of(type) != GeneratedShapes.None;
 
     /// <summary>Gets whether a type is a panel: it implements <c>IPanel</c>, whether or not its members are generated.</summary>
     /// <param name="type">The type.</param>
     /// <returns><see langword="true"/> for a panel.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool IsPanel(ITypeSymbol type) => Implements(type, Panel);
+    internal bool IsPanel(ITypeSymbol type) => SymbolQueries.Implements(type, Panel);
 
     /// <summary>Gets whether a layout puts elements in a type: it is a panel whose children are not all parts of its own.</summary>
     /// <param name="type">The type.</param>
     /// <returns><see langword="true"/> for a panel that is not an <c>IComposedControl</c>.</returns>
-    internal bool TakesChildren(ITypeSymbol type) => IsPanel(type) && !Implements(type, ComposedControl);
+    internal bool TakesChildren(ITypeSymbol type) => IsPanel(type) && !SymbolQueries.Implements(type, ComposedControl);
 
     /// <summary>Gets whether a value of one type converts to another without a cast.</summary>
     /// <param name="from">The value's type.</param>
@@ -155,80 +117,53 @@ internal sealed class KnownSymbols
     /// <param name="type">The type.</param>
     /// <returns>The value type, or <see langword="null"/> when the type is not observable.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal ITypeSymbol? ObservedBy(ITypeSymbol type) => ArgumentOf(type, Observable);
+    internal ITypeSymbol? ObservedBy(ITypeSymbol type) => SymbolQueries.ArgumentOf(type, Observable);
 
     /// <summary>Gets the value type of an <c>IObserver&lt;T&gt;</c> a type is or implements.</summary>
     /// <param name="type">The type.</param>
     /// <returns>The value type, or <see langword="null"/> when the type is not an observer.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal ITypeSymbol? ObserverOf(ITypeSymbol type) => ArgumentOf(type, Observer);
+    internal ITypeSymbol? ObserverOf(ITypeSymbol type) => SymbolQueries.ArgumentOf(type, Observer);
 
     /// <summary>Gets whether a type reports changes to its properties.</summary>
     /// <param name="type">The type.</param>
     /// <returns><see langword="true"/> when it implements <c>INotifyPropertyChanged</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool Notifies(ITypeSymbol type) => Notifier is not null && Implements(type, Notifier);
+    internal bool Notifies(ITypeSymbol type) => Notifier is not null && SymbolQueries.Implements(type, Notifier);
 
     /// <summary>Gets whether a type shows rows of text a layout's <c>itemList</c> can fill.</summary>
     /// <param name="type">The type.</param>
     /// <returns><see langword="true"/> when it implements <c>ITextRows</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool ShowsRows(ITypeSymbol type) => TextRows is not null && Implements(type, TextRows);
+    internal bool ShowsRows(ITypeSymbol type) => TextRows is not null && SymbolQueries.Implements(type, TextRows);
 
     /// <summary>Gets whether a type shows a tree a layout's <c>itemTree</c> can fill.</summary>
     /// <param name="type">The type.</param>
     /// <returns><see langword="true"/> when it implements <c>ITreeRows</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool ShowsTree(ITypeSymbol type) => TreeRows is not null && Implements(type, TreeRows);
+    internal bool ShowsTree(ITypeSymbol type) => TreeRows is not null && SymbolQueries.Implements(type, TreeRows);
 
     /// <summary>Gets whether a type shows a tree whose nodes open and close.</summary>
     /// <param name="type">The type.</param>
     /// <returns><see langword="true"/> when it implements <c>IExpandableRows</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool OpensNodes(ITypeSymbol type) => ExpandableRows is not null && Implements(type, ExpandableRows);
+    internal bool OpensNodes(ITypeSymbol type) => ExpandableRows is not null && SymbolQueries.Implements(type, ExpandableRows);
 
     /// <summary>Gets whether a type shows rows the user can open, which an <c>itemList</c> can run a command for.</summary>
     /// <param name="type">The type.</param>
     /// <returns><see langword="true"/> when it implements <c>IActivatableRows</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool OpensRows(ITypeSymbol type) => ActivatableRows is not null && Implements(type, ActivatableRows);
+    internal bool OpensRows(ITypeSymbol type) => ActivatableRows is not null && SymbolQueries.Implements(type, ActivatableRows);
 
     /// <summary>Gets whether a type is a command.</summary>
     /// <param name="type">The type.</param>
     /// <returns><see langword="true"/> when it implements <c>ICommand</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool IsCommand(ITypeSymbol type) => Command is not null && Implements(type, Command);
+    internal bool IsCommand(ITypeSymbol type) => Command is not null && SymbolQueries.Implements(type, Command);
 
     /// <summary>Gets the item type of an <c>IEnumerable&lt;T&gt;</c> a type is or implements.</summary>
     /// <param name="type">The type.</param>
     /// <returns>The item type, or <see langword="null"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal ITypeSymbol? ItemsOf(ITypeSymbol type) => type.SpecialType == SpecialType.System_String ? null : ArgumentOf(type, Sequence);
-
-    /// <summary>Gets the type argument of a generic interface a type is or implements.</summary>
-    /// <param name="type">The type.</param>
-    /// <param name="generic">The generic interface.</param>
-    /// <returns>The argument, or <see langword="null"/>.</returns>
-    private static ITypeSymbol? ArgumentOf(ITypeSymbol type, INamedTypeSymbol? generic)
-    {
-        if (generic is null)
-        {
-            return null;
-        }
-
-        if (type is INamedTypeSymbol named && SymbolEqualityComparer.Default.Equals(named.OriginalDefinition, generic))
-        {
-            return named.TypeArguments[0];
-        }
-
-        foreach (var face in type.AllInterfaces)
-        {
-            if (SymbolEqualityComparer.Default.Equals(face.OriginalDefinition, generic))
-            {
-                return face.TypeArguments[0];
-            }
-        }
-
-        return null;
-    }
+    internal ITypeSymbol? ItemsOf(ITypeSymbol type) => type.SpecialType == SpecialType.System_String ? null : SymbolQueries.ArgumentOf(type, Sequence);
 }

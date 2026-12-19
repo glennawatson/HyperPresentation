@@ -13,10 +13,10 @@ namespace HyperPresentation.Rendering.Vulkan;
 public sealed class VulkanImage : IDisposable
 {
     /// <summary>A size that holds any structure built here.</summary>
-    private const int InfoSize = 96;
+    internal const int InfoSize = 96;
 
     /// <summary>The image type 2D.</summary>
-    private const uint Type2D = 1;
+    internal const uint Type2D = 1;
 
     /// <summary>The sample count of one sample per pixel.</summary>
     private const uint OneSample = 1;
@@ -60,8 +60,8 @@ public sealed class VulkanImage : IDisposable
         Handle = VkResults.Made(NativeMethods.CreateImage(context.Device, info, out var image), image, "The GPU could not create an image.");
 
         // What is made after the image has no other owner, so a failure frees it all.
-        _memory = DisposeOnFailure.Make(new OwnedImage(context, Handle, 0), static image => Back(image.Context, image.Handle));
-        View = DisposeOnFailure.Make(new OwnedImage(context, Handle, _memory), static image => CreateView(image.Context, image.Handle));
+        _memory = DisposeOnFailure.Make(new OwnedImage(context, Handle, 0), static image => VulkanImageMemory.Back(image.Context, image.Handle));
+        View = DisposeOnFailure.Make(new OwnedImage(context, Handle, _memory), static image => VulkanImageMemory.CreateView(image.Context, image.Handle));
     }
 
     /// <summary>Gets the width in pixels.</summary>
@@ -82,48 +82,5 @@ public sealed class VulkanImage : IDisposable
         NativeMethods.DestroyImageView(_context.Device, View);
         NativeMethods.DestroyImage(_context.Device, Handle);
         NativeMethods.FreeMemory(_context.Device, _memory);
-    }
-
-    /// <summary>Allocates device memory for an image and binds it.</summary>
-    /// <param name="context">The Vulkan context.</param>
-    /// <param name="image">The image.</param>
-    /// <returns>The memory, which the caller frees.</returns>
-    /// <exception cref="InvalidOperationException">The GPU could not allocate or bind the memory. The memory is freed when the bind fails.</exception>
-    private static ulong Back(VulkanContext context, ulong image)
-    {
-        Span<byte> requirements = stackalloc byte[VkEnums.MemoryRequirementsSize];
-        NativeMethods.GetImageMemoryRequirements(context.Device, image, requirements);
-        var memory = VulkanMemory.Allocate(context, requirements, VkEnums.MemoryDeviceLocal);
-        VkResults.CheckOrDispose(NativeMethods.BindImageMemory(context.Device, image, memory), new OwnedImage(context, 0, memory), "The GPU could not bind an image's memory.");
-        return memory;
-    }
-
-    /// <summary>Creates the view of an image.</summary>
-    /// <param name="context">The Vulkan context.</param>
-    /// <param name="image">The image.</param>
-    /// <returns>The view handle.</returns>
-    /// <exception cref="InvalidOperationException">The GPU could not create the view.</exception>
-    private static ulong CreateView(VulkanContext context, ulong image)
-    {
-        Span<byte> info = stackalloc byte[InfoSize];
-        var create = new VkWriter(info);
-        create.U32(VkEnums.ImageViewCreateInfoType);
-        create.Pointer(0);
-        create.U32(0);
-        create.U64(image);
-        create.U32(Type2D);
-        create.U32(VkEnums.FormatB8G8R8A8Unorm);
-
-        // The four component swizzles stay identity, which is zero.
-        create.U32(0);
-        create.U32(0);
-        create.U32(0);
-        create.U32(0);
-        create.U32(VkEnums.AspectColor);
-        create.U32(0);
-        create.U32(1);
-        create.U32(0);
-        create.U32(1);
-        return VkResults.Made(NativeMethods.CreateImageView(context.Device, info, out var view), view, "The GPU could not create an image view.");
     }
 }

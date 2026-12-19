@@ -83,26 +83,6 @@ public sealed class MediaSession : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Seek(double seconds, bool play) => Request(new(seconds, play, !play));
 
-    /// <summary>Says what follows a stretch. A loop never ends: a command given as a pass ran out is taken instead of the next pass.</summary>
-    /// <param name="ranOut">Whether the stretch was playing and reached the end of the media.</param>
-    /// <param name="loop">Whether the media is to loop.</param>
-    /// <param name="commandWaiting">Whether the user has given a command not yet taken.</param>
-    /// <returns>What to do.</returns>
-    internal static StretchEnd After(bool ranOut, bool loop, bool commandWaiting)
-    {
-        if (!ranOut)
-        {
-            return StretchEnd.Wait;
-        }
-
-        if (!loop)
-        {
-            return StretchEnd.Ended;
-        }
-
-        return commandWaiting ? StretchEnd.Wait : StretchEnd.StartOver;
-    }
-
     /// <summary>Gives the worker a command and stops the stretch that runs.</summary>
     /// <param name="request">The command.</param>
     private void Request(MediaRequest request)
@@ -159,7 +139,7 @@ public sealed class MediaSession : IDisposable
         while (true)
         {
             var ended = await RunStretchAsync(streams, request, cancellationToken).ConfigureAwait(false);
-            var after = After(ended && request.Play, _controls.Loop, _requests.Reader.TryPeek(out _));
+            var after = MediaOrder.After(ended && request.Play, _controls.Loop, _requests.Reader.TryPeek(out _));
             if (after == StretchEnd.StartOver)
             {
                 request = new(0, true, false);

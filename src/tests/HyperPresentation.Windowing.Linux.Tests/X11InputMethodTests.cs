@@ -70,7 +70,7 @@ public sealed class X11InputMethodTests
         List<WindowEvent> events = [];
         using var signal = new Signal<WindowEvent>();
         using var watch = signal.SubscribeSafe(events.Add);
-        X11InputMethod.Report(utf8, 0, 0, 0, signal);
+        X11InputMethods.Report(utf8, 0, 0, 0, signal);
         return events;
     }
 }

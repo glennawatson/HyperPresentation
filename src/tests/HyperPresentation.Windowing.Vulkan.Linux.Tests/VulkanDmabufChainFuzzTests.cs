@@ -103,7 +103,7 @@ public sealed class VulkanDmabufChainFuzzTests
                 var calls = new StandInDmabufCalls(step);
                 using var chain = new VulkanDmabufChain(context, window, calls);
                 chain.Resize(width, height);
-                var shares = VulkanDmabufChain.TrialShare(context, calls);
+                var shares = VulkanDmabufSharing.TrialShare(context, calls);
                 var exports = VulkanDmabufChain.Shares(context, calls);
                 return chain.IsUsable == (step is null) && window.Offers == (step is null ? 1 : 0) && shares == (step is null)
                     && exports == (VulkanDmabufChain.CanExportImages(context) && step is null) && VulkanDmabufChain.Shares(true, context, calls) == (step is null);

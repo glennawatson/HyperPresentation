@@ -7,7 +7,6 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Text;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Windowing.Windows;
 
@@ -40,9 +39,6 @@ public sealed class X11InputMethod : IDisposable
     /// <summary>The input style where the method uses a window of its own, and no status.</summary>
     private const nint RootWindow = 0x0008 | 0x0400;
 
-    /// <summary>The LC_CTYPE category of setlocale.</summary>
-    private const int LocaleCharacterType = 0;
-
     /// <summary>The status of a lookup whose text did not fit.</summary>
     private const int BufferOverflow = -1;
 
@@ -69,12 +65,6 @@ public sealed class X11InputMethod : IDisposable
 
     /// <summary>The offset of the modifier state in an XKeyEvent.</summary>
     private const int InputStateOffset = 80;
-
-    /// <summary>The first character that is text rather than a control code.</summary>
-    private const int FirstPrinting = 0x20;
-
-    /// <summary>The delete control code.</summary>
-    private const int Delete = 0x7F;
 
     /// <summary>The XEvent type of a key press.</summary>
     private const int KeyPressType = 2;
@@ -122,7 +112,7 @@ public sealed class X11InputMethod : IDisposable
     /// <param name="window">The window.</param>
     /// <param name="link">The window\x27s connection.</param>
     internal X11InputMethod(nint display, nint window, X11Link link)
-        : this(OpenMethod, display, window, link)
+        : this(X11InputMethods.OpenMethod, display, window, link)
     {
     }
 
@@ -214,25 +204,6 @@ public sealed class X11InputMethod : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool SetSpot(int x, int y) => TryMoveSpot(x, y);
 
-    /// <summary>Publishes each character of committed UTF-8 text, leaving out control codes.</summary>
-    /// <param name="utf8">The text.</param>
-    /// <param name="x">The pointer's left.</param>
-    /// <param name="y">The pointer's top.</param>
-    /// <param name="modifiers">The modifiers held.</param>
-    /// <param name="events">Receives the events.</param>
-    internal static void Report(ReadOnlySpan<byte> utf8, int x, int y, uint modifiers, IObserver<WindowEvent> events)
-    {
-        while (!utf8.IsEmpty)
-        {
-            _ = Rune.DecodeFromUtf8(utf8, out var rune, out var consumed);
-            utf8 = utf8[consumed..];
-            if (rune.Value >= FirstPrinting && rune.Value != Delete)
-            {
-                events.OnNext(new(WindowEventKind.TextInput, x, y, (uint)rune.Value, modifiers));
-            }
-        }
-    }
-
     /// <summary>Ends any composition, as its connection is going.</summary>
     internal void EndComposition()
     {
@@ -314,7 +285,7 @@ public sealed class X11InputMethod : IDisposable
             _link.EnterInput();
             var count = LookUp(raw, ref buffer);
             _link.LeaveInput();
-            Report(buffer.AsSpan(0, count), x, y, (uint)modifiers, events);
+            X11InputMethods.Report(buffer.AsSpan(0, count), x, y, (uint)modifiers, events);
         }
         finally
         {
@@ -322,21 +293,6 @@ public sealed class X11InputMethod : IDisposable
         }
 
         return true;
-    }
-
-    /// <summary>Opens the input method of a display with the locale of the environment.</summary>
-    /// <param name="display">The display.</param>
-    /// <returns>The method, or 0 when there is none.</returns>
-    [ExcludeFromCodeCoverage(Justification = "No test machine has a locale Xlib refuses, or a display without Xlib's built-in input method.")]
-    private static nint OpenMethod(nint display)
-    {
-        if (NativeMethods.SetLocale(LocaleCharacterType, "\0"u8) == 0 || NativeMethods.XSupportsLocale() == 0)
-        {
-            return 0;
-        }
-
-        _ = NativeMethods.XSetLocaleModifiers("\0"u8);
-        return NativeMethods.XOpenIM(display, 0, 0, 0);
     }
 
     /// <summary>Tells the method its context has or has not the keyboard.</summary>

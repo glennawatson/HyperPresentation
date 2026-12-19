@@ -211,8 +211,8 @@ public sealed class MetalDevice : IDisposable
         var library = ObjectiveCMessages.Send(device, Selectors.NewLibraryWithSource, ObjectiveCReference.ObjectOf(source), ObjectiveCReference.ObjectOf(options), out var error);
         using var ownedLibrary = ObjectiveCReference.Adopt(holds, library.ToPointer())
             ?? throw new InvalidOperationException($"Metal rejected the compositor shaders: {FoundationStrings.Read(ObjectiveCMessages.Send(error, Selectors.LocalizedDescription))}");
-        using var vertex = Function(holds, library, MetalShaderSource.VertexFunction);
-        using var fragment = Function(holds, library, MetalShaderSource.FragmentFunction);
+        using var vertex = MetalLibraries.Function(holds, library, MetalShaderSource.VertexFunction);
+        using var fragment = MetalLibraries.Function(holds, library, MetalShaderSource.FragmentFunction);
         using var descriptor = MetalRequired.Made(MetalObjects.New(holds, classes.RenderPipelineDescriptor), "pipeline descriptor");
         ObjectiveCMessages.SendVoid(descriptor.Object, Selectors.SetVertexFunction, ObjectiveCReference.ObjectOf(vertex));
         ObjectiveCMessages.SendVoid(descriptor.Object, Selectors.SetFragmentFunction, ObjectiveCReference.ObjectOf(fragment));
@@ -380,23 +380,6 @@ public sealed class MetalDevice : IDisposable
         MetalObjects.Read(_frameTexture.Object, destination, (nuint)(Width * BytesPerPixel), MetalRegion.Whole(Width, Height));
     }
 
-    /// <summary>Gets the handle of an object for a call that takes one, or 0 for none.</summary>
-    /// <param name="value">The object.</param>
-    /// <returns>The handle.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static nint HandleOf(ObjectiveCReference? value) => ObjectiveCReference.ObjectOf(value).ToPointer();
-
-    /// <summary>Makes a shader function.</summary>
-    /// <param name="holds">Gives the function back.</param>
-    /// <param name="library">The compiled library.</param>
-    /// <param name="name">The function's name.</param>
-    /// <returns>The function, or <see langword="null"/> when the library has none of that name.</returns>
-    private static ObjectiveCReference? Function(IObjectiveCHolds holds, ObjectiveCObject library, string name)
-    {
-        using var text = FoundationStrings.Create(holds, name);
-        return ObjectiveCReference.Adopt(holds, ObjectiveCMessages.Send(library, Selectors.NewFunctionWithName, ObjectiveCReference.ObjectOf(text)).ToPointer());
-    }
-
     /// <summary>Makes a BGRA texture on this device.</summary>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
@@ -427,8 +410,8 @@ public sealed class MetalDevice : IDisposable
         Span<float> scale = stackalloc float[FrameConstantsFloats];
         scale[0] = ClipSpan / Width;
         scale[1] = ClipSpan / Height;
-        NativeMethods.SendVoid(encoder, Selectors.SetRenderPipelineState.ToPointer(), HandleOf(_pipeline));
-        NativeMethods.SendVertexBuffer(encoder, Selectors.SetVertexBuffer.ToPointer(), HandleOf(_vertexBuffers[_ring.Slot]), 0, 0);
+        NativeMethods.SendVoid(encoder, Selectors.SetRenderPipelineState.ToPointer(), MetalLibraries.HandleOf(_pipeline));
+        NativeMethods.SendVertexBuffer(encoder, Selectors.SetVertexBuffer.ToPointer(), MetalLibraries.HandleOf(_vertexBuffers[_ring.Slot]), 0, 0);
         NativeMethods.SendVertexBytes(encoder, Selectors.SetVertexBytes.ToPointer(), scale, FrameConstantsFloats * sizeof(float), FrameConstantsIndex);
         _encoder = encoder;
         _boundTexture = 0;
@@ -466,7 +449,7 @@ public sealed class MetalDevice : IDisposable
             if (batch.Layer == QuadLayer.Begin)
             {
                 _fadeTexture ??= MadeLayer(CreateTexture(Width, Height, MetalTextureUsage.RenderTarget | MetalTextureUsage.ShaderRead));
-                current = HandleOf(_fadeTexture);
+                current = MetalLibraries.HandleOf(_fadeTexture);
                 NextPass(commands, current, 0U);
                 continue;
             }
@@ -504,7 +487,7 @@ public sealed class MetalDevice : IDisposable
             return;
         }
 
-        var target = drawable != 0 ? NativeMethods.Send(drawable, Selectors.Texture.ToPointer()) : HandleOf(_frameTexture);
+        var target = drawable != 0 ? NativeMethods.Send(drawable, Selectors.Texture.ToPointer()) : MetalLibraries.HandleOf(_frameTexture);
         Encode(commands, target, batches, drawable != 0);
         if (drawable != 0)
         {
@@ -660,7 +643,7 @@ public sealed class MetalDevice : IDisposable
             _boundTexture = texture;
         }
 
-        var sampler = HandleOf(batch.Smooth ? _linear : _nearest);
+        var sampler = MetalLibraries.HandleOf(batch.Smooth ? _linear : _nearest);
         if (sampler != _boundSampler)
         {
             NativeMethods.SendVoidAtIndex(_encoder, Selectors.SetFragmentSamplerState.ToPointer(), sampler, FragmentSlot);
@@ -677,9 +660,9 @@ public sealed class MetalDevice : IDisposable
     {
         if (batch.Layer == QuadLayer.End)
         {
-            return HandleOf(_fadeTexture);
+            return MetalLibraries.HandleOf(_fadeTexture);
         }
 
-        return batch.Tile is { } tile ? HandleOf(tile.Texture) : HandleOf(_white);
+        return batch.Tile is { } tile ? MetalLibraries.HandleOf(tile.Texture) : MetalLibraries.HandleOf(_white);
     }
 }

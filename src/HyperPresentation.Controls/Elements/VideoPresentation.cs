@@ -96,7 +96,7 @@ public sealed class VideoPresentation(Action requestFrame) : IDisposable
             _playback?.Cancel();
             _playback?.Dispose();
             _playback = null;
-            Return(_pixels);
+            VideoFrames.Return(_pixels);
             _pixels = null;
             _surface?.Dispose();
             _surface = null;
@@ -149,19 +149,19 @@ public sealed class VideoPresentation(Action requestFrame) : IDisposable
         {
             if (!source.TryCopyFrame(buffer.AsSpan(0, length)))
             {
-                Return(buffer);
+                VideoFrames.Return(buffer);
                 return false;
             }
         }
         catch
         {
-            Return(buffer);
+            VideoFrames.Return(buffer);
             throw;
         }
 
         // A presentation that is gone gives the buffer back, which is how a refused picture shows.
         var previous = Exchange(buffer, width, height);
-        Return(previous);
+        VideoFrames.Return(previous);
         return !ReferenceEquals(previous, buffer);
     }
 
@@ -218,16 +218,6 @@ public sealed class VideoPresentation(Action requestFrame) : IDisposable
             _changed = true;
             requestFrame();
             return previous;
-        }
-    }
-
-    /// <summary>Returns a picture buffer when there is one.</summary>
-    /// <param name="pixels">The buffer to release.</param>
-    private static void Return(byte[]? pixels)
-    {
-        if (pixels is not null)
-        {
-            ArrayPool<byte>.Shared.Return(pixels);
         }
     }
 

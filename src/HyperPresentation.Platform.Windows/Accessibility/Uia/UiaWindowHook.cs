@@ -5,10 +5,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Rendering.Direct3D;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 
@@ -20,23 +17,11 @@ namespace HyperPresentation.Platform.Windows.Accessibility.Uia;
 [SupportedOSPlatform("windows")]
 public sealed class UiaWindowHook : IDisposable
 {
-    /// <summary>The message a window gets when something asks for its accessible object.</summary>
-    private const uint GetObjectMessage = 0x003D;
-
-    /// <summary>The message a window gets as it is destroyed, last of all.</summary>
-    private const uint NcDestroyMessage = 0x0082;
-
-    /// <summary>The object identifier UI Automation sends to ask for the root provider (<c>UiaRootObjectId</c>).</summary>
-    private const int UiaRootObjectId = -25;
-
     /// <summary>The number that tells this subclass from any other on the window's procedure.</summary>
     private const nuint SubclassId = 0x48595044;
 
     /// <summary>The window's number; the hook borrows the window and does not own it.</summary>
     private readonly long _window;
-
-    /// <summary>The elements to answer with.</summary>
-    private readonly UiaElements _elements;
 
     /// <summary>Called once the window has gone, so the owner can forget the hook.</summary>
     private readonly Action<long> _gone;
@@ -54,9 +39,12 @@ public sealed class UiaWindowHook : IDisposable
     private UiaWindowHook(long window, UiaElements elements, Action<long> gone)
     {
         _window = window;
-        _elements = elements;
+        Elements = elements;
         _gone = gone;
     }
+
+    /// <summary>Gets the elements to answer with.</summary>
+    internal UiaElements Elements { get; }
 
     /// <summary>Puts the hook in front of a window's procedure. Call it on the window's own thread.</summary>
     /// <param name="window">The window's number.</param>
@@ -102,70 +90,13 @@ public sealed class UiaWindowHook : IDisposable
         }
     }
 
-    /// <summary>Gets the logger of the hook a subclass call carries, or one that writes nothing when the hook is gone.</summary>
-    /// <param name="referenceData">The hook's handle.</param>
-    /// <returns>The logger.</returns>
-    /// <remarks>Internal: it trusts a raw native handle value that only the hook's own subclass callback holds.</remarks>
-    internal static ILogger LoggerOf(nuint referenceData) =>
-        referenceData != 0 && GCHandle.FromIntPtr((nint)referenceData).Target is UiaWindowHook hook ? hook._elements.Logger : NullLogger.Instance;
-
-    /// <summary>Handles a message this hook cares about.</summary>
-    /// <param name="message">The message.</param>
-    /// <param name="wordParameter">The first parameter.</param>
-    /// <param name="longParameter">The second parameter.</param>
-    /// <param name="referenceData">The hook's handle.</param>
-    /// <returns>The result when the hook answered, or 0 to leave the message to the window's own procedure.</returns>
-    /// <remarks>Internal: it trusts a raw native handle value that only the hook's own subclass callback holds.</remarks>
-    internal static nint Handle(uint message, nuint wordParameter, nint longParameter, nuint referenceData)
-    {
-        if (GCHandle.FromIntPtr((nint)referenceData).Target is not UiaWindowHook hook)
-        {
-            return 0;
-        }
-
-        if (message == NcDestroyMessage)
-        {
-            hook.Forget();
-            return 0;
-        }
-
-        return message == GetObjectMessage && (int)longParameter == UiaRootObjectId ? hook.Answer(wordParameter, longParameter) : 0;
-    }
-
-    /// <summary>The window procedure that sees each message before the window's own.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="message">The message.</param>
-    /// <param name="wordParameter">The first parameter.</param>
-    /// <param name="longParameter">The second parameter.</param>
-    /// <param name="referenceData">The hook's handle.</param>
-    /// <returns>The result of the message.</returns>
-    /// <remarks>Internal so the native layer in <see cref="UiaSubclassCallbacks"/>, which Windows calls with the raw message, can reach it.</remarks>
-    internal static nint SubclassProcedure(nint window, uint message, nuint wordParameter, nint longParameter, nuint referenceData)
-    {
-        try
-        {
-            var answer = Handle(message, wordParameter, longParameter, referenceData);
-            if (answer != 0)
-            {
-                return answer;
-            }
-        }
-        catch (Exception ex)
-        {
-            // A failure must not escape into Windows; the window's own procedure answers instead.
-            LogMessages.Failed(LoggerOf(referenceData), ex, "Answering UI Automation for a window");
-        }
-
-        return NativeMethods.DefSubclassProc(window, message, wordParameter, longParameter);
-    }
-
     /// <summary>Answers a request for the window's root element.</summary>
     /// <param name="wordParameter">The message's first parameter.</param>
     /// <param name="longParameter">The message's second parameter.</param>
     /// <returns>The result to return from the message, or 0 when the tree has no element for the window.</returns>
-    private nint Answer(nuint wordParameter, nint longParameter)
+    internal nint Answer(nuint wordParameter, nint longParameter)
     {
-        if (_elements.RootOfWindow(_window) is not { } root)
+        if (Elements.RootOfWindow(_window) is not { } root)
         {
             return 0;
         }
@@ -182,7 +113,7 @@ public sealed class UiaWindowHook : IDisposable
     }
 
     /// <summary>Takes the hook off a window that is being destroyed.</summary>
-    private void Forget()
+    internal void Forget()
     {
         _ = NativeMethods.RemoveWindowSubclass((nint)_window, UiaSubclassCallbacks.ProcedureAddress(), SubclassId);
         _gone(_window);

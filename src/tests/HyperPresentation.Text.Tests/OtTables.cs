@@ -120,12 +120,6 @@ public static class OtTables
         return [.. ranges];
     }
 
-    /// <summary>A range of glyphs, and the group of the range, which a class table makes its class.</summary>
-    /// <param name="First">The first glyph.</param>
-    /// <param name="Last">The last glyph.</param>
-    /// <param name="Group">The group.</param>
-    public sealed record GlyphRange(int First, int Last, int Group);
-
     /// <summary>One step of placing ranges: a gap, a run of glyphs, and a group.</summary>
     /// <param name="Gap">The glyphs left out before the range.</param>
     /// <param name="Run">The glyphs in the range after its first.</param>

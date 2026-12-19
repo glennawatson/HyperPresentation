@@ -46,7 +46,7 @@ public sealed class AccessibleLiveRegions
             return;
         }
 
-        _words[element] = WordsOf(element);
+        _words[element] = LiveRegionWords.WordsOf(element);
     }
 
     /// <summary>Marks an element to be looked at after this frame, when it is in a live region.</summary>
@@ -88,7 +88,7 @@ public sealed class AccessibleLiveRegions
 
         foreach (var element in _touched)
         {
-            var words = WordsOf(element);
+            var words = LiveRegionWords.WordsOf(element);
             var changed = !_words.TryGetValue(element, out var before) || !string.Equals(before, words, StringComparison.Ordinal);
             _words[element] = words;
             if (changed && words.Length > 0)
@@ -99,15 +99,4 @@ public sealed class AccessibleLiveRegions
 
         _touched.Clear();
     }
-
-    /// <summary>Gets the words an element shows now: nothing while it is hidden.</summary>
-    /// <param name="element">The element.</param>
-    /// <returns>The words.</returns>
-    private static string WordsOf(IElement element) => element switch
-    {
-        { IsVisible: false } => string.Empty,
-        Label label => label.Text,
-        InfoBar info => ElementKinds.NameOf(info)!,
-        _ => string.Empty,
-    };
 }

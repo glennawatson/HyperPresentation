@@ -33,53 +33,16 @@ public sealed record Activation(IReadOnlyList<string> Arguments, IReadOnlyList<s
         for (var i = 0; i < arguments.Count; i++)
         {
             var argument = arguments[i];
-            if (IsLink(argument, schemes))
+            if (ActivationArguments.IsLink(argument, schemes))
             {
                 links.Add(argument);
             }
-            else if (FileOf(argument, workingDirectory) is { } file)
+            else if (ActivationArguments.FileOf(argument, workingDirectory) is { } file)
             {
                 files.Add(file);
             }
         }
 
         return new([.. arguments], files, links, isSecondLaunch);
-    }
-
-    /// <summary>Tells whether an argument is a link of a claimed scheme.</summary>
-    /// <param name="argument">The argument.</param>
-    /// <param name="schemes">The schemes.</param>
-    /// <returns><see langword="true"/> when it is.</returns>
-    private static bool IsLink(string argument, IReadOnlyList<string> schemes)
-    {
-        for (var i = 0; i < schemes.Count; i++)
-        {
-            var scheme = schemes[i];
-            if (argument.Length > scheme.Length && argument[scheme.Length] == ':' && argument.StartsWith(scheme, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>Gets the file an argument names.</summary>
-    /// <param name="argument">The argument.</param>
-    /// <param name="workingDirectory">The folder relative paths are from.</param>
-    /// <returns>The full path, or <see langword="null"/> when it names no file.</returns>
-    private static string? FileOf(string argument, string workingDirectory)
-    {
-        if (argument.Length == 0 || argument[0] == '-')
-        {
-            return null;
-        }
-
-        if (argument.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
-        {
-            return Uri.TryCreate(argument, UriKind.Absolute, out var uri) ? uri.LocalPath : null;
-        }
-
-        return argument.Contains('\0', StringComparison.Ordinal) ? null : Path.GetFullPath(argument, workingDirectory);
     }
 }

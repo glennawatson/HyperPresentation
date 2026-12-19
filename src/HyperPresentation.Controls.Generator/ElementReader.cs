@@ -73,7 +73,7 @@ internal static class ElementReader
         var element = new ElementPlan(plan.Elements.Count, type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), parent) { TypeSpan = typeSpan };
         plan.Elements.Add(element);
         _ = element.Written.Add(TypeKey);
-        element.ContentPart = KnownSymbols.ContentPartOf(type);
+        element.ContentPart = SymbolQueries.ContentPartOf(type);
         while (json.NextMember())
         {
             ReadMember(context, plan, json, element, type);

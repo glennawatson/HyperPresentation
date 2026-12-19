@@ -130,15 +130,6 @@ public sealed class WriteAppDescriptionTask : BuildTask
         }
     }
 
-    /// <summary>Writes a file in a folder made for it.</summary>
-    /// <param name="path">The file.</param>
-    /// <param name="bytes">The bytes.</param>
-    private static void Save(string path, byte[] bytes)
-    {
-        _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        AppIconBake.WriteChanged(path, bytes);
-    }
-
     /// <summary>Logs each problem at its place.</summary>
     /// <param name="text">The file's text.</param>
     /// <param name="problems">The problems.</param>
@@ -201,7 +192,7 @@ public sealed class WriteAppDescriptionTask : BuildTask
         else if (name == EndPoints.Apple)
         {
             PropertyList = Path.Combine(folder, "description.plist");
-            Save(PropertyList, MacAppFiles.Plist(app));
+            AppDescriptionFiles.Save(PropertyList, MacAppFiles.Plist(app));
         }
         else
         {
@@ -215,7 +206,7 @@ public sealed class WriteAppDescriptionTask : BuildTask
     private void WriteWindows(AppDescription app, string folder)
     {
         Manifest = Path.Combine(folder, "app.manifest");
-        Save(Manifest, WindowsAppFiles.Manifest(app));
+        AppDescriptionFiles.Save(Manifest, WindowsAppFiles.Manifest(app));
         var registration = WindowsAppFiles.Registration(app, $"{AssemblyName}.exe");
         if (registration.Length == 0)
         {
@@ -223,7 +214,7 @@ public sealed class WriteAppDescriptionTask : BuildTask
         }
 
         Registration = Path.Combine(folder, "install", $"{app.Id}.reg");
-        Save(Registration, [.. Encoding.Unicode.GetPreamble(), .. Encoding.Unicode.GetBytes(registration)]);
+        AppDescriptionFiles.Save(Registration, [.. Encoding.Unicode.GetPreamble(), .. Encoding.Unicode.GetBytes(registration)]);
     }
 
     /// <summary>Writes the files a Linux desktop reads, laid out as they are installed.</summary>
@@ -234,7 +225,7 @@ public sealed class WriteAppDescriptionTask : BuildTask
         InstallDirectory = Path.Combine(folder, "install");
         foreach (var file in LinuxAppFiles.Write(app, Program))
         {
-            Save(Path.Combine(InstallDirectory, file.Path), file.Bytes);
+            AppDescriptionFiles.Save(Path.Combine(InstallDirectory, file.Path), file.Bytes);
         }
     }
 }

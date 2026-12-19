@@ -26,27 +26,6 @@ public readonly record struct ChartScale(double Low, double High, double Step)
     /// <summary>The share of the gap a grid line may fall short of the top and still be drawn, for rounding in the gap's multiples.</summary>
     private const double Slack = 1e-9;
 
-    /// <summary>The largest mantissa that rounds down to 1 when choosing a gap.</summary>
-    private const double UpToOne = 1.5;
-
-    /// <summary>The largest mantissa that rounds to 2.</summary>
-    private const double UpToTwo = 3;
-
-    /// <summary>The largest mantissa that rounds to 5.</summary>
-    private const double UpToFive = 7;
-
-    /// <summary>The mantissa that rounds to 1.</summary>
-    private const double One = 1;
-
-    /// <summary>The mantissa that rounds to 2.</summary>
-    private const double Two = 2;
-
-    /// <summary>The mantissa that rounds to 5.</summary>
-    private const double Five = 5;
-
-    /// <summary>The mantissa that rounds to 10, and the base of the powers a gap is a multiple of.</summary>
-    private const double Ten = 10;
-
     /// <summary>Gets how many grid lines fall within the scale.</summary>
     public int TickCount => (int)Math.Clamp(Math.Floor(((High - Low) / Step) + Slack) + 1, 1, MostTicks);
 
@@ -79,8 +58,8 @@ public readonly record struct ChartScale(double Low, double High, double Step)
     {
         var autoLow = !double.IsFinite(minimum);
         var autoHigh = !double.IsFinite(maximum);
-        var low = autoLow ? FiniteOr(dataLow, 0) : minimum;
-        var high = autoHigh ? FiniteOr(dataHigh, EmptyHigh) : maximum;
+        var low = autoLow ? ChartSteps.FiniteOr(dataLow, 0) : minimum;
+        var high = autoHigh ? ChartSteps.FiniteOr(dataHigh, EmptyHigh) : maximum;
         if (fromZero)
         {
             low = autoLow ? Math.Min(low, 0) : low;
@@ -92,9 +71,9 @@ public readonly record struct ChartScale(double Low, double High, double Step)
             high = low + EmptyHigh;
         }
 
-        var step = NiceStep((high - low) / TargetGaps);
-        var roundedLow = autoLow ? RoundDown(low, step) : low;
-        var roundedHigh = autoHigh ? RoundUp(high, step) : high;
+        var step = ChartSteps.NiceStep((high - low) / TargetGaps);
+        var roundedLow = autoLow ? ChartSteps.RoundDown(low, step) : low;
+        var roundedHigh = autoHigh ? ChartSteps.RoundUp(high, step) : high;
         return Sound(roundedLow, roundedHigh > roundedLow ? roundedHigh : roundedLow + step, step);
     }
 
@@ -109,42 +88,6 @@ public readonly record struct ChartScale(double Low, double High, double Step)
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public double ShareOf(double value) => Math.Clamp((value - Low) / (High - Low), 0, 1);
 
-    /// <summary>Gets the nearest of 1, 2, 5 and 10 times a power of ten to a gap.</summary>
-    /// <param name="gap">The gap wanted; above zero and finite.</param>
-    /// <returns>The round gap.</returns>
-    private static double NiceStep(double gap)
-    {
-        var magnitude = Math.Pow(Ten, Math.Floor(Math.Log10(gap)));
-        var round = (gap / magnitude) switch
-        {
-            <= UpToOne => One,
-            <= UpToTwo => Two,
-            <= UpToFive => Five,
-            _ => Ten,
-        };
-        return round * magnitude;
-    }
-
-    /// <summary>Gets the biggest multiple of a gap that is no bigger than a value, allowing for rounding in the multiplication.</summary>
-    /// <param name="value">The value.</param>
-    /// <param name="step">The gap.</param>
-    /// <returns>The multiple.</returns>
-    private static double RoundDown(double value, double step)
-    {
-        var rounded = Math.Floor(value / step) * step;
-        return rounded > value ? rounded - step : rounded;
-    }
-
-    /// <summary>Gets the smallest multiple of a gap that is no smaller than a value, allowing for rounding in the multiplication.</summary>
-    /// <param name="value">The value.</param>
-    /// <param name="step">The gap.</param>
-    /// <returns>The multiple.</returns>
-    private static double RoundUp(double value, double step)
-    {
-        var rounded = Math.Ceiling(value / step) * step;
-        return rounded < value ? rounded + step : rounded;
-    }
-
     /// <summary>Gets a scale, or the unit scale when a limit or the gap overflowed or came out empty, so every later sum stays finite.</summary>
     /// <param name="low">The bottom.</param>
     /// <param name="high">The top.</param>
@@ -152,10 +95,4 @@ public readonly record struct ChartScale(double Low, double High, double Step)
     /// <returns>The scale.</returns>
     private static ChartScale Sound(double low, double high, double step) =>
         double.IsFinite(high - low) && high > low && double.IsFinite(step) && step > 0 ? new(low, high, step) : new(0, EmptyHigh, EmptyHigh);
-
-    /// <summary>Gets a number, or a stand-in when it is not finite.</summary>
-    /// <param name="value">The number.</param>
-    /// <param name="otherwise">The stand-in.</param>
-    /// <returns>The number or the stand-in.</returns>
-    private static double FiniteOr(double value, double otherwise) => double.IsFinite(value) ? value : otherwise;
 }

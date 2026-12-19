@@ -62,7 +62,7 @@ public sealed class CocoaMenuBar : IDisposable
     public ObjectiveCObject MainMenu => ObjectiveCReference.ObjectOf(_mainMenu);
 
     /// <summary>Gets the name of the menu item class.</summary>
-    private static ReadOnlySpan<byte> MenuItemClass => "NSMenuItem"u8;
+    internal static ReadOnlySpan<byte> MenuItemClass => "NSMenuItem"u8;
 
     /// <inheritdoc/>
     public void Dispose()
@@ -172,12 +172,6 @@ public sealed class CocoaMenuBar : IDisposable
         failure.Throw();
     }
 
-    /// <summary>Adds a separator line, an autoreleased item the menu takes its own hold on.</summary>
-    /// <param name="menu">The menu.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void AddSeparator(ObjectiveCObject menu) =>
-        ObjectiveCMessages.SendVoid(menu, CocoaSelectors.AddItem, ObjectiveCMessages.Send(CocoaFrameworks.Class(MenuItemClass).AsObject, CocoaSelectors.SeparatorItem));
-
     /// <summary>Adds a menu to another as an item that opens it.</summary>
     /// <param name="parent">The menu it goes in.</param>
     /// <param name="menu">The menu.</param>
@@ -226,7 +220,7 @@ public sealed class CocoaMenuBar : IDisposable
     {
         var menu = NewMenu(string.Empty);
         AddItem(menu.Object, words.About, CocoaSelectors.OrderFrontStandardAboutPanel, application);
-        AddSeparator(menu.Object);
+        CocoaMenuItems.AddSeparator(menu.Object);
 
         // AppKit fills the Services menu with what other applications offer once the application knows which menu it is.
         using (var services = NewMenu(words.Services))
@@ -235,11 +229,11 @@ public sealed class CocoaMenuBar : IDisposable
             ObjectiveCMessages.SendVoid(application, CocoaSelectors.SetServicesMenu, services.Object);
         }
 
-        AddSeparator(menu.Object);
+        CocoaMenuItems.AddSeparator(menu.Object);
         AddItem(menu.Object, words.Hide, CocoaSelectors.Hide, application);
         AddItem(menu.Object, words.HideOthers, CocoaSelectors.HideOtherApplications, application);
         AddItem(menu.Object, words.ShowAll, CocoaSelectors.UnhideAllApplications, application);
-        AddSeparator(menu.Object);
+        CocoaMenuItems.AddSeparator(menu.Object);
 
         // Command and Q is a key equivalent of this item, which the window offers the menu bar first, so the item runs it.
         using var quit = NewItem(words.Quit, CocoaSelectors.QuitChosen, new("q", CocoaShortcut.From("Ctrl+Q").Modifiers));
@@ -260,7 +254,7 @@ public sealed class CocoaMenuBar : IDisposable
         var menu = NewMenu(words.Window);
         AddResponderItem(menu.Object, words.Minimize, CocoaSelectors.PerformMiniaturize, new("m", CocoaShortcut.From("Ctrl+M").Modifiers));
         AddResponderItem(menu.Object, words.Zoom, CocoaSelectors.PerformZoom, CocoaShortcut.None);
-        AddSeparator(menu.Object);
+        CocoaMenuItems.AddSeparator(menu.Object);
         AddItem(menu.Object, words.BringAllToFront, CocoaSelectors.ArrangeInFront, application);
         ObjectiveCMessages.SendVoid(application, CocoaSelectors.SetWindowsMenu, menu.Object);
         return menu;
@@ -298,7 +292,7 @@ public sealed class CocoaMenuBar : IDisposable
         {
             if (entry.IsSeparator)
             {
-                AddSeparator(menu);
+                CocoaMenuItems.AddSeparator(menu);
                 continue;
             }
 

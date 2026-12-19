@@ -21,9 +21,6 @@ public sealed record SheetTone : IEquatable<SheetTone>
     /// <summary>The values per colour channel.</summary>
     private const int ChannelValues = 256;
 
-    /// <summary>The maximum channel value.</summary>
-    private const int ChannelMax = 255;
-
     /// <summary>The bytes per BGRA pixel.</summary>
     private const int BytesPerPixel = 4;
 
@@ -42,12 +39,6 @@ public sealed record SheetTone : IEquatable<SheetTone>
     /// <summary>The offset of red within a pixel.</summary>
     private const int RedByte = 2;
 
-    /// <summary>The bit offset of red in 0xRRGGBB.</summary>
-    private const int RedShift = 16;
-
-    /// <summary>The bit offset of green in 0xRRGGBB.</summary>
-    private const int GreenShift = 8;
-
     /// <summary>The mask of the colour bits.</summary>
     private const uint ColorMask = 0xFFFFFFU;
 
@@ -56,42 +47,6 @@ public sealed record SheetTone : IEquatable<SheetTone>
 
     /// <summary>The FNV prime used to derive identifiers.</summary>
     private const uint IdPrime = 16_777_619U;
-
-    /// <summary>The bias added before dividing by 255 so the result rounds to nearest.</summary>
-    private const ushort DivideBias = 128;
-
-    /// <summary>The shift used by the divide-by-255 approximation.</summary>
-    private const int DivideShift = 8;
-
-    /// <summary>The bit offset of a pixel's second 16 bit lane in its 64 bit lane.</summary>
-    private const int FirstLane = 16;
-
-    /// <summary>The bit offset of a pixel's third 16 bit lane.</summary>
-    private const int SecondLane = 32;
-
-    /// <summary>The bit offset of a pixel's fourth 16 bit lane.</summary>
-    private const int ThirdLane = 48;
-
-    /// <summary>The Rec. 601 weight of blue in brightness, out of 256.</summary>
-    private const ushort BlueWeight = 29;
-
-    /// <summary>The Rec. 601 weight of green in brightness, out of 256.</summary>
-    private const ushort GreenWeight = 150;
-
-    /// <summary>The Rec. 601 weight of red in brightness, out of 256.</summary>
-    private const ushort RedWeight = 77;
-
-    /// <summary>The brightness weights of two pixels' B, G, R, A lanes.</summary>
-    private static readonly Vector128<ushort> TwoPixelWeights = Vector128.Create<ushort>([BlueWeight, GreenWeight, RedWeight, 0, BlueWeight, GreenWeight, RedWeight, 0]);
-
-    /// <summary>The brightness weights of four pixels' B, G, R, A lanes.</summary>
-    private static readonly Vector256<ushort> LumaWeights = Vector256.Create(TwoPixelWeights, TwoPixelWeights);
-
-    /// <summary>Masks the low 16 bit lane of each 64 bit pixel.</summary>
-    private static readonly Vector256<ulong> LowLane = Vector256.Create((ulong)ushort.MaxValue);
-
-    /// <summary>Selects the alpha lanes, which are kept as they are.</summary>
-    private static readonly Vector256<ushort> AlphaLanes = Vector256.Create(0, 0, 0, ushort.MaxValue, 0, 0, 0, ushort.MaxValue, 0, 0, 0, ushort.MaxValue, 0, 0, 0, ushort.MaxValue);
 
     /// <summary>The blue, green and red lookup tables, in that order, used for the scalar tail.</summary>
     private readonly byte[] _table;
@@ -117,12 +72,12 @@ public sealed record SheetTone : IEquatable<SheetTone>
         // The multiply mixes the paper colour into a hash, so it wraps on purpose.
         Id = IsIdentity ? 0 : unchecked((int)(((Paper * IdPrime) ^ Ink) | 1U));
         _table = new byte[TableSize];
-        Fill(0, Paper & ChannelMax, Ink & ChannelMax);
-        Fill(GreenTable, (Paper >> GreenShift) & ChannelMax, (Ink >> GreenShift) & ChannelMax);
-        Fill(RedTable, (Paper >> RedShift) & ChannelMax, (Ink >> RedShift) & ChannelMax);
+        SheetToneLanes.Fill(_table.AsSpan(0, ChannelValues), (byte)Paper, (byte)Ink);
+        SheetToneLanes.Fill(_table.AsSpan(GreenTable, ChannelValues), (byte)(Paper >> SheetToneLanes.GreenShift), (byte)(Ink >> SheetToneLanes.GreenShift));
+        SheetToneLanes.Fill(_table.AsSpan(RedTable, ChannelValues), (byte)(Paper >> SheetToneLanes.RedShift), (byte)(Ink >> SheetToneLanes.RedShift));
         _paperBlock = Vector256.Create(OpaqueAlpha | Paper).AsByte();
-        _inkLanes = Lanes(Ink, 0);
-        _paperLanes = Lanes(Paper, ChannelMax);
+        _inkLanes = SheetToneLanes.Lanes(Ink, 0);
+        _paperLanes = SheetToneLanes.Lanes(Paper, SheetToneLanes.ChannelMax);
     }
 
     /// <summary>Gets the tone that leaves sheets as their source draws them.</summary>
@@ -187,51 +142,11 @@ public sealed record SheetTone : IEquatable<SheetTone>
             var b = pixels[i];
             var g = pixels[i + GreenByte];
             var r = pixels[i + RedByte];
-            var luma = ((b * BlueWeight) + (g * GreenWeight) + (r * RedWeight)) >> DivideShift;
-            pixels[i] = Shift(blue[luma], b, luma);
-            pixels[i + GreenByte] = Shift(green[luma], g, luma);
-            pixels[i + RedByte] = Shift(red[luma], r, luma);
+            var luma = SheetToneLanes.Brightness(b, g, r);
+            pixels[i] = SheetToneLanes.Shift(blue[luma], b, luma);
+            pixels[i + GreenByte] = SheetToneLanes.Shift(green[luma], g, luma);
+            pixels[i + RedByte] = SheetToneLanes.Shift(red[luma], r, luma);
         }
-    }
-
-    /// <summary>Adds a channel's offset from the pixel's brightness back onto the toned brightness, so hue survives.</summary>
-    /// <param name="toned">The toned brightness for this channel.</param>
-    /// <param name="value">The channel value.</param>
-    /// <param name="luma">The pixel's brightness.</param>
-    /// <returns>The toned channel.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static byte Shift(byte toned, byte value, int luma) => (byte)Math.Clamp(toned + value - luma, 0, ChannelMax);
-
-    /// <summary>Builds lane weights repeating B, G, R, A for one colour.</summary>
-    /// <param name="rgb">The colour as 0xRRGGBB.</param>
-    /// <param name="alpha">The alpha weight.</param>
-    /// <returns>The lanes.</returns>
-    private static Vector256<ushort> Lanes(uint rgb, ushort alpha)
-    {
-        var blue = (ushort)(rgb & ChannelMax);
-        var green = (ushort)((rgb >> GreenShift) & ChannelMax);
-        var red = (ushort)((rgb >> RedShift) & ChannelMax);
-        return Vector256.Create(blue, green, red, alpha, blue, green, red, alpha, blue, green, red, alpha, blue, green, red, alpha);
-    }
-
-    /// <summary>Tones two pixels held as eight 16 bit B, G, R, A lanes; the 128 bit form of <see cref="Blend(Vector256{ushort})"/>.</summary>
-    /// <param name="value">The channel values.</param>
-    /// <param name="inkLanes">The ink weight of each lane.</param>
-    /// <param name="paperLanes">The paper weight of each lane.</param>
-    /// <returns>The toned values.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Vector128<ushort> Blend(Vector128<ushort> value, Vector128<ushort> inkLanes, Vector128<ushort> paperLanes)
-    {
-        var weighted = (value * TwoPixelWeights).AsUInt64();
-        var total = (weighted + (weighted >>> FirstLane) + (weighted >>> SecondLane) + (weighted >>> ThirdLane)) & LowLane.GetLower();
-        var low = total >>> DivideShift;
-        var luma = (low | (low << FirstLane) | (low << SecondLane) | (low << ThirdLane)).AsUInt16();
-
-        var max = Vector128.Create((ushort)ChannelMax);
-        var sum = (inkLanes * (max - luma)) + (paperLanes * luma) + Vector128.Create(DivideBias);
-        var toned = (sum + (sum >>> DivideShift)) >>> DivideShift;
-        var shifted = Vector128.Min(Vector128.Max(toned.AsInt16() + value.AsInt16() - luma.AsInt16(), Vector128<short>.Zero), max.AsInt16()).AsUInt16();
-        return Vector128.ConditionalSelect(AlphaLanes.GetLower(), value, shifted);
     }
 
     /// <summary>
@@ -250,6 +165,8 @@ public sealed record SheetTone : IEquatable<SheetTone>
         {
             ref var start = ref MemoryMarshal.GetReference(pixels);
             var white = Vector256<byte>.AllBitsSet;
+            var ink = _inkLanes;
+            var paper = _paperLanes;
             for (; processed + Vector256<byte>.Count <= pixels.Length; processed += Vector256<byte>.Count)
             {
                 var source = Vector256.LoadUnsafe(ref start, (nuint)processed);
@@ -262,7 +179,7 @@ public sealed record SheetTone : IEquatable<SheetTone>
                 }
 
                 var (lower, upper) = Vector256.Widen(source);
-                Vector256.Narrow(Blend(lower), Blend(upper)).StoreUnsafe(ref start, (nuint)processed);
+                Vector256.Narrow(SheetToneLanes.Blend(lower, ink, paper), SheetToneLanes.Blend(upper, ink, paper)).StoreUnsafe(ref start, (nuint)processed);
             }
         }
 
@@ -278,56 +195,22 @@ public sealed record SheetTone : IEquatable<SheetTone>
     {
         ref var start = ref MemoryMarshal.GetReference(pixels);
         var white = Vector128<byte>.AllBitsSet;
-        var paper = _paperBlock.GetLower();
+        var blank = _paperBlock.GetLower();
         var ink = _inkLanes.GetLower();
-        var paperLanes = _paperLanes.GetLower();
+        var paper = _paperLanes.GetLower();
         for (; processed + Vector128<byte>.Count <= pixels.Length; processed += Vector128<byte>.Count)
         {
             var source = Vector128.LoadUnsafe(ref start, (nuint)processed);
             if (source == white)
             {
-                paper.StoreUnsafe(ref start, (nuint)processed);
+                blank.StoreUnsafe(ref start, (nuint)processed);
                 continue;
             }
 
             var (lower, upper) = Vector128.Widen(source);
-            Vector128.Narrow(Blend(lower, ink, paperLanes), Blend(upper, ink, paperLanes)).StoreUnsafe(ref start, (nuint)processed);
+            Vector128.Narrow(SheetToneLanes.Blend(lower, ink, paper), SheetToneLanes.Blend(upper, ink, paper)).StoreUnsafe(ref start, (nuint)processed);
         }
 
         return processed;
-    }
-
-    /// <summary>Tones four pixels held as sixteen 16 bit B, G, R, A lanes.</summary>
-    /// <param name="value">The channel values.</param>
-    /// <returns>The toned values.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private Vector256<ushort> Blend(Vector256<ushort> value)
-    {
-        // Brightness: a pixel's four weighted 16 bit lanes fill one 64 bit lane, so shifts sum them into the low 16 bits
-        // (carries only move upwards) and spread the result back to all four lanes, with no shuffles.
-        var weighted = (value * LumaWeights).AsUInt64();
-        var total = (weighted + (weighted >>> FirstLane) + (weighted >>> SecondLane) + (weighted >>> ThirdLane)) & LowLane;
-        var low = total >>> DivideShift;
-        var luma = (low | (low << FirstLane) | (low << SecondLane) | (low << ThirdLane)).AsUInt16();
-
-        var max = Vector256.Create((ushort)ChannelMax);
-        var sum = (_inkLanes * (max - luma)) + (_paperLanes * luma) + Vector256.Create(DivideBias);
-        var toned = (sum + (sum >>> DivideShift)) >>> DivideShift;
-        var shifted = Vector256.Min(Vector256.Max(toned.AsInt16() + value.AsInt16() - luma.AsInt16(), Vector256<short>.Zero), max.AsInt16()).AsUInt16();
-        return Vector256.ConditionalSelect(AlphaLanes, value, shifted);
-    }
-
-    /// <summary>Fills one channel's table with a linear ramp from ink (0) to paper (255).</summary>
-    /// <param name="offset">The table offset.</param>
-    /// <param name="paper">The paper channel value.</param>
-    /// <param name="ink">The ink channel value.</param>
-    private void Fill(int offset, uint paper, uint ink)
-    {
-        var span = _table.AsSpan(offset, ChannelValues);
-        for (var value = 0; value < ChannelValues; value++)
-        {
-            var sum = (int)((ink * (uint)(ChannelMax - value)) + (paper * (uint)value) + DivideBias);
-            span[value] = (byte)((sum + (sum >> DivideShift)) >> DivideShift);
-        }
     }
 }

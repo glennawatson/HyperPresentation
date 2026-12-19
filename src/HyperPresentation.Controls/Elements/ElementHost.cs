@@ -25,15 +25,6 @@ namespace HyperPresentation.Controls.Elements;
 [DebuggerDisplay("ElementHost: {Viewport}")]
 public sealed class ElementHost : IDisposable
 {
-    /// <summary>The least a toast stays, in milliseconds.</summary>
-    private const int ToastShortest = 4000;
-
-    /// <summary>The most a toast stays, in milliseconds.</summary>
-    private const int ToastLongest = 12_000;
-
-    /// <summary>The milliseconds a toast stays longer for each character.</summary>
-    private const int ToastPerCharacter = 60;
-
     /// <summary>The least a toast with an action stays, in milliseconds.</summary>
     private const int ActionToastShortest = 8000;
 
@@ -529,7 +520,7 @@ public sealed class ElementHost : IDisposable
     /// <param name="text">What it says, such as "Saved".</param>
     /// <param name="kind">Its kind.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public void ShowToast([StringLength(int.MaxValue, MinimumLength = 1)] string text, InfoKind kind) => ShowToast(text, kind, ReadingTime(text));
+    public void ShowToast([StringLength(int.MaxValue, MinimumLength = 1)] string text, InfoKind kind) => ShowToast(text, kind, HostBranches.ReadingTime(text));
 
     /// <summary>Shows a short notice over the bottom of the window for a while, and has screen readers speak it. A toast already shown is replaced.</summary>
     /// <param name="text">What it says.</param>
@@ -558,7 +549,7 @@ public sealed class ElementHost : IDisposable
         ArgumentException.ThrowIfNullOrEmpty(text);
         ArgumentException.ThrowIfNullOrEmpty(actionText);
         var action = new Button { Text = actionText };
-        Replace(ElementToasts.Make(this, text, kind, TimeSpan.FromMilliseconds(Math.Max(ActionToastShortest, ReadingTime(text).TotalMilliseconds)), action));
+        Replace(ElementToasts.Make(this, text, kind, TimeSpan.FromMilliseconds(Math.Max(ActionToastShortest, HostBranches.ReadingTime(text).TotalMilliseconds)), action));
         return action.Clicked;
     }
 
@@ -694,7 +685,7 @@ public sealed class ElementHost : IDisposable
             return;
         }
 
-        if (Popup is { } current && popup.Parent is not null && IsInBranch(popup.Parent, current))
+        if (Popup is { } current && popup.Parent is not null && HostBranches.IsInBranch(popup.Parent, current))
         {
             StackedPopups.Add(new(current, Focused));
         }
@@ -786,18 +777,18 @@ public sealed class ElementHost : IDisposable
     public void ForgetBranch(IElement branch)
     {
         ArgumentNullException.ThrowIfNull(branch);
-        if (IsInBranch(Focused, branch))
+        if (HostBranches.IsInBranch(Focused, branch))
         {
             Focused = null;
             FocusVisible = false;
         }
 
-        Hovered = IsInBranch(Hovered, branch) ? null : Hovered;
-        Pressed = IsInBranch(Pressed, branch) ? null : Pressed;
-        _returnFocus = IsInBranch(_returnFocus, branch) ? null : _returnFocus;
-        _popupReturn = IsInBranch(_popupReturn, branch) ? null : _popupReturn;
-        ScrubStack(StackedDialogs, branch);
-        ScrubStack(StackedPopups, branch);
+        Hovered = HostBranches.IsInBranch(Hovered, branch) ? null : Hovered;
+        Pressed = HostBranches.IsInBranch(Pressed, branch) ? null : Pressed;
+        _returnFocus = HostBranches.IsInBranch(_returnFocus, branch) ? null : _returnFocus;
+        _popupReturn = HostBranches.IsInBranch(_popupReturn, branch) ? null : _popupReturn;
+        HostBranches.ScrubStack(StackedDialogs, branch);
+        HostBranches.ScrubStack(StackedPopups, branch);
         Reader?.DetachBranch(branch);
     }
 
@@ -826,44 +817,6 @@ public sealed class ElementHost : IDisposable
         dialog.SignalClosed(accepted);
         return true;
     }
-
-    /// <summary>Clears any remembered focus in a suspended stack that pointed into a detached branch.</summary>
-    /// <param name="stack">The suspended layers.</param>
-    /// <param name="branch">The detached branch.</param>
-    private static void ScrubStack(List<StackedLayer> stack, IElement branch)
-    {
-        for (var i = 0; i < stack.Count; i++)
-        {
-            if (IsInBranch(stack[i].Focused, branch))
-            {
-                stack[i] = stack[i] with { Focused = null };
-            }
-        }
-    }
-
-    /// <summary>Checks whether an element belongs to a detached branch.</summary>
-    /// <param name="element">The element to check.</param>
-    /// <param name="branch">The branch root.</param>
-    /// <returns>Whether the element is in that branch.</returns>
-    private static bool IsInBranch(IElement? element, IElement branch)
-    {
-        for (var at = element; at is not null; at = at.Parent)
-        {
-            if (at == branch)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>Gets how long a toast stays: four seconds and a little more for each character, so a long one can be read, up to twelve.</summary>
-    /// <param name="text">What it says.</param>
-    /// <returns>The time.</returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private static TimeSpan ReadingTime(string text) =>
-        TimeSpan.FromMilliseconds(Math.Min(ToastLongest, ToastShortest + (text.Length * ToastPerCharacter)));
 
     /// <summary>Closes the shown dialog and every one under it, so whoever opened each is answered.</summary>
     private void CloseOpenDialogs()
@@ -995,7 +948,7 @@ public sealed class ElementHost : IDisposable
     /// <param name="remembered">The control that had focus before another dialog was pushed.</param>
     private void RestoreDialogFocus(Dialog dialog, IElement? remembered)
     {
-        if (remembered is not null && IsInBranch(remembered, dialog) && ElementInput.IsUsable(remembered))
+        if (remembered is not null && HostBranches.IsInBranch(remembered, dialog) && ElementInput.IsUsable(remembered))
         {
             Focused = remembered;
             return;

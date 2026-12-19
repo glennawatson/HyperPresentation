@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Globalization;
 using System.Text;
 using HyperPresentation.Text.Shaping;
 
@@ -57,13 +56,6 @@ public sealed class TextLayout
         return current is null ? width : Place(text[start..], current, size, width);
     }
 
-    /// <summary>Tells whether a character belongs with the one before it: a space, a joining mark or an invisible control.</summary>
-    /// <param name="rune">The character.</param>
-    /// <returns><see langword="true"/> when it takes the font of the text around it.</returns>
-    private static bool FollowsNeighbour(Rune rune) => Rune.GetUnicodeCategory(rune) is
-        UnicodeCategory.SpaceSeparator or UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark
-        or UnicodeCategory.Format or UnicodeCategory.Control;
-
     /// <summary>Picks the font for a character: the first font when it has the character, else a system font that has it.</summary>
     /// <param name="rune">The character.</param>
     /// <param name="first">The font tried first.</param>
@@ -72,7 +64,7 @@ public sealed class TextLayout
     private FontFace Pick(Rune rune, FontFace first, FontFace? current)
     {
         // A mark or a space between two characters of another script stays in their font, so the part is shaped as one.
-        if (current is not null && FollowsNeighbour(rune) && (current.Has(rune) || !first.Has(rune)))
+        if (current is not null && CaretNeighbours.FollowsNeighbour(rune) && (current.Has(rune) || !first.Has(rune)))
         {
             return current;
         }

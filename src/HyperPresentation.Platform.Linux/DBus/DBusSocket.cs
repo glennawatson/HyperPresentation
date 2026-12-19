@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers;
-using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
@@ -110,8 +109,8 @@ public sealed class DBusSocket : IDisposable
             DBusProtocol.BigEndian => true,
             _ => throw new InvalidDataException("The message has no known byte order."),
         };
-        var body = ReadUInt32(header[DBusProtocol.BodyLengthOffset..], bigEndian);
-        var fields = ReadUInt32(header[DBusProtocol.FieldsLengthOffset..], bigEndian);
+        var body = DBusFrames.ReadUInt32(header[DBusProtocol.BodyLengthOffset..], bigEndian);
+        var fields = DBusFrames.ReadUInt32(header[DBusProtocol.FieldsLengthOffset..], bigEndian);
         const long alignmentMask = DBusProtocol.StructAlignment - 1;
         var headerLength = (DBusProtocol.FixedHeaderLength + (long)fields + alignmentMask) & ~alignmentMask;
         var length = headerLength + body;
@@ -162,7 +161,7 @@ public sealed class DBusSocket : IDisposable
     {
         if (!await BufferAsync(DBusProtocol.FixedHeaderLength, cancellationToken).ConfigureAwait(false))
         {
-            return _start == _end ? null : throw ClosedInsideMessage();
+            return _start == _end ? null : throw DBusFrames.ClosedInsideMessage();
         }
 
         var length = MessageLength(_received.AsSpan(_start, DBusProtocol.FixedHeaderLength));
@@ -175,7 +174,7 @@ public sealed class DBusSocket : IDisposable
             while (filled < length)
             {
                 var count = await _socket.ReceiveAsync(buffer.AsMemory(filled, length - filled), SocketFlags.None, cancellationToken).ConfigureAwait(false);
-                filled += count > 0 ? count : throw ClosedInsideMessage();
+                filled += count > 0 ? count : throw DBusFrames.ClosedInsideMessage();
             }
         }
         catch
@@ -203,17 +202,6 @@ public sealed class DBusSocket : IDisposable
     /// <summary>Closes the socket, which ends a receive in progress, and leaves the buffer to the one reading.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Abort() => _socket.Dispose();
-
-    /// <summary>Reads a 32 bit number in a byte order.</summary>
-    /// <param name="bytes">The bytes.</param>
-    /// <param name="bigEndian">Whether they are big-endian.</param>
-    /// <returns>The number.</returns>
-    private static uint ReadUInt32(ReadOnlySpan<byte> bytes, bool bigEndian) =>
-        bigEndian ? BinaryPrimitives.ReadUInt32BigEndian(bytes) : BinaryPrimitives.ReadUInt32LittleEndian(bytes);
-
-    /// <summary>Makes the failure for a connection that closes inside a message.</summary>
-    /// <returns>The failure.</returns>
-    private static IOException ClosedInsideMessage() => new("The bus closed the connection inside a message.");
 
     /// <summary>Reads one line of the sign-in.</summary>
     /// <param name="cancellationToken">Stops reading.</param>

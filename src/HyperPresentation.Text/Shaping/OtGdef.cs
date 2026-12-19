@@ -15,20 +15,11 @@ namespace HyperPresentation.Text.Shaping;
 [System.Diagnostics.DebuggerDisplay("OtGdef: classes {GlyphClasses}, mark classes {MarkAttachClasses}, mark sets {MarkSets}")]
 public sealed record OtGdef(ReadOnlyMemory<byte> Data, int GlyphClasses, int MarkAttachClasses, int MarkSets)
 {
-    /// <summary>The offset of the minor version in the header.</summary>
-    private const int MinorVersionOffset = 2;
-
-    /// <summary>The first minor version whose header has mark glyph sets.</summary>
-    private const int MarkSetsMinorVersion = 2;
-
     /// <summary>The offset of the glyph class definitions in the header.</summary>
     private const int GlyphClassOffset = 4;
 
     /// <summary>The offset of the mark attachment class definitions in the header.</summary>
     private const int MarkAttachClassOffset = 10;
-
-    /// <summary>The offset of the mark glyph sets in a version 1.2 header.</summary>
-    private const int MarkGlyphSetsOffset = 12;
 
     /// <summary>The bytes of a version 1.0 header.</summary>
     private const int Version10Bytes = 12;
@@ -46,7 +37,7 @@ public sealed record OtGdef(ReadOnlyMemory<byte> Data, int GlyphClasses, int Mar
             data,
             data.Length < Version10Bytes ? 0 : FontBytes.U16(data.Span, GlyphClassOffset),
             data.Length < Version10Bytes ? 0 : FontBytes.U16(data.Span, MarkAttachClassOffset),
-            ReadMarkSets(data.Span))
+            OtMarkSets.ReadMarkSets(data.Span))
     {
     }
 
@@ -80,12 +71,4 @@ public sealed record OtGdef(ReadOnlyMemory<byte> Data, int GlyphClasses, int Mar
         var coverage = FontBytes.U32(table, MarkSets + SetOffsetsOffset + (setIndex * FontBytes.U32Size));
         return OtCoverage.IndexOf(table, FontBytes.AddOffset(table, MarkSets, coverage), glyph) >= 0;
     }
-
-    /// <summary>Reads the optional mark set offset from a version 1.2 or later header.</summary>
-    /// <param name="table">The GDEF table.</param>
-    /// <returns>The mark set offset, or zero when absent.</returns>
-    private static int ReadMarkSets(ReadOnlySpan<byte> table) =>
-        FontBytes.U16(table, MinorVersionOffset) >= MarkSetsMinorVersion && table.Length >= MarkGlyphSetsOffset + FontBytes.U16Size
-            ? FontBytes.U16(table, MarkGlyphSetsOffset)
-            : 0;
 }

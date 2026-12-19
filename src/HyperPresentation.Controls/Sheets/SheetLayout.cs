@@ -17,9 +17,6 @@ namespace HyperPresentation.Controls.Sheets;
 [DebuggerDisplay("SheetLayout: {Count} sheets, {ExtentWidth} x {ExtentHeight}")]
 public sealed class SheetLayout
 {
-    /// <summary>The sheets in a row of a spread.</summary>
-    private const int SpreadSheets = 2;
-
     /// <summary>Halves, to centre.</summary>
     private const double Half = 0.5;
 
@@ -114,15 +111,15 @@ public sealed class SheetLayout
         }
 
         Count = count;
-        RowCount = RowsOf(arrangement, count);
+        RowCount = SheetRows.RowsOf(arrangement, count);
         var widest = 0.0;
         var tallest = 0.0;
         var widestSheet = 0.0;
         var most = 0;
         for (var row = 0; row < RowCount; row++)
         {
-            var first = FirstOf(arrangement, row);
-            var end = row + 1 < RowCount ? FirstOf(arrangement, row + 1) : count;
+            var first = SheetRows.FirstOf(arrangement, row);
+            var end = row + 1 < RowCount ? SheetRows.FirstOf(arrangement, row + 1) : count;
             var width = 0.0;
             for (var i = first; i < end; i++)
             {
@@ -364,31 +361,6 @@ public sealed class SheetLayout
     /// <param name="sheet">The sheet, which must be one of the layout's.</param>
     /// <returns>The place.</returns>
     internal SheetPlace PlaceOf(int sheet) => new(sheet, _sheets[sheet], Options.Scale) { Rotation = Options.Rotation };
-
-    /// <summary>Gets the rows an arrangement makes of a number of sheets.</summary>
-    /// <param name="arrangement">The arrangement.</param>
-    /// <param name="count">The sheets.</param>
-    /// <returns>The rows.</returns>
-    private static int RowsOf(SheetArrangement arrangement, int count) => arrangement switch
-    {
-        _ when count == 0 => 0,
-        SheetArrangement.Spread => (count + 1) / SpreadSheets,
-        SheetArrangement.CoveredSpread => 1 + (count / SpreadSheets),
-        SheetArrangement.Row => 1,
-        _ => count,
-    };
-
-    /// <summary>Gets the first sheet of a row.</summary>
-    /// <param name="arrangement">The arrangement.</param>
-    /// <param name="row">The row.</param>
-    /// <returns>The sheet.</returns>
-    private static int FirstOf(SheetArrangement arrangement, int row) => arrangement switch
-    {
-        SheetArrangement.Spread => row * SpreadSheets,
-        SheetArrangement.CoveredSpread => Math.Max(0, (row * SpreadSheets) - 1),
-        SheetArrangement.Row => 0,
-        _ => row,
-    };
 
     /// <summary>Gets the sheet of a single row nearest a point across.</summary>
     /// <param name="x">The point's x.</param>

@@ -94,7 +94,7 @@ internal static unsafe class CocoaSystemCallbacks
             return;
         }
 
-        if (CocoaSystemObserver.MonitorOf(new(observer)) is not { } monitor)
+        if (SystemObserverClass.MonitorOf(new(observer)) is not { } monitor)
         {
             return;
         }

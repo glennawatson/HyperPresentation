@@ -11,6 +11,12 @@ namespace HyperPresentation.Text.Fonts;
 [System.Diagnostics.DebuggerDisplay("Type2Interpreter: {_data.Length} bytes, width only {_widthOnly}")]
 public ref struct Type2Interpreter
 {
+    /// <summary>The and operator.</summary>
+    internal const int OpAnd = 3;
+
+    /// <summary>The or operator.</summary>
+    internal const int OpOr = 4;
+
     /// <summary>The first byte that starts an operand.</summary>
     private const int FirstOperandByte = 32;
 
@@ -65,23 +71,11 @@ public ref struct Type2Interpreter
     /// <summary>The largest count that uses the medium bias.</summary>
     private const int MediumBiasLimit = 33_900;
 
-    /// <summary>The and operator.</summary>
-    private const int OpAnd = 3;
-
-    /// <summary>The or operator.</summary>
-    private const int OpOr = 4;
-
     /// <summary>The not operator.</summary>
     private const int OpNot = 5;
 
     /// <summary>The abs operator.</summary>
     private const int OpAbs = 9;
-
-    /// <summary>The add operator.</summary>
-    private const int OpAdd = 10;
-
-    /// <summary>The sub operator.</summary>
-    private const int OpSub = 11;
 
     /// <summary>The neg operator.</summary>
     private const int OpNeg = 14;
@@ -103,9 +97,6 @@ public ref struct Type2Interpreter
 
     /// <summary>The random operator.</summary>
     private const int OpRandom = 23;
-
-    /// <summary>The mul operator.</summary>
-    private const int OpMul = 24;
 
     /// <summary>The dup operator.</summary>
     private const int OpDup = 27;
@@ -160,9 +151,6 @@ public ref struct Type2Interpreter
 
     /// <summary>The index of the eleventh argument.</summary>
     private const int Eleventh = 10;
-
-    /// <summary>The largest difference eq treats as equal: half the step of a 16.16 fixed-point number.</summary>
-    private const float EqualTolerance = 1F / 131_072F;
 
     /// <summary>The rmoveto operator.</summary>
     private const int RMoveTo = 21;
@@ -396,36 +384,6 @@ public ref struct Type2Interpreter
         _y = startY;
         _ = Execute(charstring, 0, ref sink);
         ClosePath(ref sink);
-    }
-
-    /// <summary>Computes add, sub, mul or div.</summary>
-    /// <param name="op">The operator.</param>
-    /// <param name="a">The first operand.</param>
-    /// <param name="b">The second operand.</param>
-    /// <returns>The result; division by zero gives zero.</returns>
-    private static float Calculate(int op, float a, float b) => op switch
-    {
-        OpAdd => a + b,
-        OpSub => a - b,
-        OpMul => a * b,
-        _ => b is 0F ? 0F : a / b,
-    };
-
-    /// <summary>Computes the logical operators and eq, which give one for true and zero for false.</summary>
-    /// <param name="op">The operator.</param>
-    /// <param name="a">The first operand.</param>
-    /// <param name="b">The second operand.</param>
-    /// <returns>The result.</returns>
-    private static float CompareValues(int op, float a, float b)
-    {
-        var truth = op switch
-        {
-            OpAnd => a is not 0F && b is not 0F,
-            OpOr => a is not 0F || b is not 0F,
-            _ => MathF.Abs(a - b) <= EqualTolerance,
-        };
-
-        return truth ? 1F : 0F;
     }
 
     /// <summary>Executes a charstring or subroutine.</summary>
@@ -766,7 +724,7 @@ public ref struct Type2Interpreter
         }
 
         _count--;
-        _stack[_count - 1] = op is OpAnd or OpOr or OpEq ? CompareValues(op, a, b) : Calculate(op, a, b);
+        _stack[_count - 1] = op is OpAnd or OpOr or OpEq ? Type2Arithmetic.CompareValues(op, a, b) : Type2Arithmetic.Calculate(op, a, b);
     }
 
     /// <summary>Runs a stack or storage operator.</summary>

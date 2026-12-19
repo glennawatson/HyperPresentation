@@ -135,11 +135,11 @@ public sealed class Win32SystemNoticeTests
             {
                 _ = which switch
                 {
-                    0 => Win32Window.WindowProcedure(handle, PowerBroadcast, Suspend, 0),
-                    1 => Win32Window.WindowProcedure(handle, PowerBroadcast, Resume, 0),
-                    1 + 1 => Win32Window.WindowProcedure(handle, QueryEndSession, 0, 0),
-                    1 + 1 + 1 => Win32Window.WindowProcedure(handle, DisplayChange, 0, 0),
-                    _ => Win32Window.WindowProcedure(handle, SettingChange, 0, 0),
+                    0 => Win32WindowClass.WindowProcedure(handle, PowerBroadcast, Suspend, 0),
+                    1 => Win32WindowClass.WindowProcedure(handle, PowerBroadcast, Resume, 0),
+                    1 + 1 => Win32WindowClass.WindowProcedure(handle, QueryEndSession, 0, 0),
+                    1 + 1 + 1 => Win32WindowClass.WindowProcedure(handle, DisplayChange, 0, 0),
+                    _ => Win32WindowClass.WindowProcedure(handle, SettingChange, 0, 0),
                 };
                 if (which < sent.Length)
                 {
@@ -207,12 +207,12 @@ public sealed class Win32SystemNoticeTests
         using var subscription = window.Events.Subscribe(value => events.Add(value.Kind));
         var handle = (nint)window.NativeHandle;
 
-        _ = Win32Window.WindowProcedure(handle, PowerBroadcast, Suspend, 0);
-        _ = Win32Window.WindowProcedure(handle, PowerBroadcast, Resume, 0);
-        _ = Win32Window.WindowProcedure(handle, DisplayChange, 0, 0);
-        var may = Win32Window.WindowProcedure(handle, QueryEndSession, 0, 0);
+        _ = Win32WindowClass.WindowProcedure(handle, PowerBroadcast, Suspend, 0);
+        _ = Win32WindowClass.WindowProcedure(handle, PowerBroadcast, Resume, 0);
+        _ = Win32WindowClass.WindowProcedure(handle, DisplayChange, 0, 0);
+        var may = Win32WindowClass.WindowProcedure(handle, QueryEndSession, 0, 0);
         refuse = true;
-        var mayNot = Win32Window.WindowProcedure(handle, QueryEndSession, 0, 0);
+        var mayNot = Win32WindowClass.WindowProcedure(handle, QueryEndSession, 0, 0);
 
         await Assert.That(may).IsEqualTo(1);
         await Assert.That(mayNot).IsEqualTo(0);
@@ -221,7 +221,7 @@ public sealed class Win32SystemNoticeTests
         await Assert.That(kinds).Contains(SystemNoticeKind.Resumed);
         await Assert.That(kinds).Contains(SystemNoticeKind.SessionEnding);
 
-        _ = Win32Window.WindowProcedure(handle, SettingChange, 0, 0);
+        _ = Win32WindowClass.WindowProcedure(handle, SettingChange, 0, 0);
         await Assert.That(window.SystemMonitor!.Preferences.Locale).IsNotEmpty();
     }
 
@@ -233,10 +233,10 @@ public sealed class Win32SystemNoticeTests
         using var window = new Win32Window(RenderBackendPreference.Cpu, new RecordingAccessibilityBridge());
         var handle = (nint)window.NativeHandle;
 
-        _ = Win32Window.WindowProcedure(handle, SettingChange, 0, 0);
-        var suspend = Win32Window.WindowProcedure(handle, PowerBroadcast, Suspend, 0);
-        var resume = Win32Window.WindowProcedure(handle, PowerBroadcast, Resume, 0);
-        var may = Win32Window.WindowProcedure(handle, QueryEndSession, 0, 0);
+        _ = Win32WindowClass.WindowProcedure(handle, SettingChange, 0, 0);
+        var suspend = Win32WindowClass.WindowProcedure(handle, PowerBroadcast, Suspend, 0);
+        var resume = Win32WindowClass.WindowProcedure(handle, PowerBroadcast, Resume, 0);
+        var may = Win32WindowClass.WindowProcedure(handle, QueryEndSession, 0, 0);
 
         await Assert.That(suspend).IsEqualTo(1);
         await Assert.That(resume).IsEqualTo(1);

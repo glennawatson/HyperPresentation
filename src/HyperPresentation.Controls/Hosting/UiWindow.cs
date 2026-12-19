@@ -323,7 +323,7 @@ public sealed class UiWindow : IDisposable
         _ when !ElementInput.IsUsable(under) => PointerCursor.Arrow,
         TextField => PointerCursor.Text,
         RichLabel { HoverLink: >= 0 } => PointerCursor.Hand,
-        Canvas canvas => CanvasCursor(host, canvas),
+        Canvas canvas => WindowRequests.CanvasCursor(host, canvas),
         SheetView sheets => SheetPointer.CursorOf(host, sheets),
         SplitView { IsStacked: true } => PointerCursor.ResizeDown,
         SplitView or Table { Resizing: >= 0 } or Table { HoverEdge: >= 0 } => PointerCursor.ResizeAcross,
@@ -353,7 +353,7 @@ public sealed class UiWindow : IDisposable
         IsOpen = false;
         foreach (var pair in _videoViews)
         {
-            ReleaseVideo(pair.Key, pair.Value);
+            WindowRequests.ReleaseVideo(pair.Key, pair.Value);
         }
 
         _videoViews.Clear();
@@ -467,13 +467,13 @@ public sealed class UiWindow : IDisposable
 
         Close();
         _subscriptions.Dispose();
-        Complete(_closeRequested);
-        Complete(_activeChanged);
-        Complete(_scaleChanged);
-        Complete(_systemNotices);
-        Complete(_preferencesChanged);
-        Complete(_hiddenChanged);
-        Complete(_displaysChanged);
+        WindowRequests.Complete(_closeRequested);
+        WindowRequests.Complete(_activeChanged);
+        WindowRequests.Complete(_scaleChanged);
+        WindowRequests.Complete(_systemNotices);
+        WindowRequests.Complete(_preferencesChanged);
+        WindowRequests.Complete(_hiddenChanged);
+        WindowRequests.Complete(_displaysChanged);
         Context.Leave(_window);
 
         // The window unpublishes the tree through its bridge as it closes, so it goes before the tree and the surfaces it drew.
@@ -482,47 +482,6 @@ public sealed class UiWindow : IDisposable
         Host.Dispose();
         _icons.Dispose();
         _resources.Dispose();
-    }
-
-    /// <summary>Ends a signal.</summary>
-    /// <typeparam name="T">What it carries.</typeparam>
-    /// <param name="signal">The signal.</param>
-    private static void Complete<T>(Signal<T> signal)
-    {
-        signal.OnCompleted();
-        signal.Dispose();
-    }
-
-    /// <summary>Releases this window's video without disturbing newer playback started in another window.</summary>
-    /// <param name="view">The video view.</param>
-    /// <param name="video">The playback this window owns.</param>
-    private static void ReleaseVideo(ImageView view, VideoPresentation video)
-    {
-        if (ReferenceEquals(view.Video, video))
-        {
-            view.ReleaseVideo();
-        }
-        else
-        {
-            video.Dispose();
-        }
-    }
-
-    /// <summary>Keeps the app's cursor over its content or during its drag, and uses the arrow over the bars.</summary>
-    /// <param name="host">The element host.</param>
-    /// <param name="canvas">The canvas under the pointer or held.</param>
-    /// <returns>The pointer shape.</returns>
-    private static PointerCursor CanvasCursor(ElementHost host, Canvas canvas)
-    {
-        if (!canvas.HasScrollExtent)
-        {
-            return canvas.Cursor;
-        }
-
-        var content = host.Pressed == canvas
-            ? canvas.BarPress is null
-            : ElementCanvasScrolling.VisibleBox(canvas).Contains(host.PointerAt.X, host.PointerAt.Y);
-        return content ? canvas.Cursor : PointerCursor.Arrow;
     }
 
     /// <summary>
@@ -563,7 +522,7 @@ public sealed class UiWindow : IDisposable
         {
             if (!ReferenceEquals(view.Video, video) || !ReferenceEquals(ElementChanges.Owner(view), Host))
             {
-                ReleaseVideo(view, video);
+                WindowRequests.ReleaseVideo(view, video);
                 _ = _videoViews.Remove(view);
                 continue;
             }

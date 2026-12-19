@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace HyperPresentation.Platform.Linux.X11;
@@ -54,7 +53,7 @@ public sealed class X11IncrementalSends(nint display, nint window)
             if (field == 0)
             {
                 var units = NativeMethods.XExtendedMaxRequestSize(display);
-                units = (nint)Units(units, NativeMethods.XMaxRequestSize(display));
+                units = (nint)X11PropertyUnits.Units(units, NativeMethods.XMaxRequestSize(display));
                 field = (int)Math.Min(MostPieceBytes, (units * UnitBytes) - RequestOverhead);
             }
 
@@ -119,13 +118,6 @@ public sealed class X11IncrementalSends(nint display, nint window)
         _ = NativeMethods.XFlush(display);
         return true;
     }
-
-    /// <summary>Picks the longest request the server takes, in units of four bytes.</summary>
-    /// <param name="extended">The length with big requests, or 0 when the server has none.</param>
-    /// <param name="core">The length every server takes.</param>
-    /// <returns>The units.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static long Units(long extended, long core) => extended > 0 ? extended : core;
 
     /// <summary>Forgets transfers the other program stopped moving.</summary>
     /// <param name="now">The time in milliseconds since the system started.</param>

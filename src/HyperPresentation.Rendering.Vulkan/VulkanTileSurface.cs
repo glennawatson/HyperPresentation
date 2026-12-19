@@ -104,13 +104,13 @@ public sealed class VulkanTileSurface : IPixelBackedSurface
     public bool TryAttach(VulkanImage image, ulong nearestSet, ulong linearSet, ConcurrentQueue<VulkanRetired> retired)
     {
         // The exchange is a full barrier, so the disposed check below cannot move before the store.
-        Retire(Interlocked.Exchange(ref _resources, new(image, nearestSet, linearSet, retired)));
+        VulkanTileRelease.Retire(Interlocked.Exchange(ref _resources, new(image, nearestSet, linearSet, retired)));
         if (!IsDisposed)
         {
             return true;
         }
 
-        Retire(Interlocked.Exchange(ref _resources, null));
+        VulkanTileRelease.Retire(Interlocked.Exchange(ref _resources, null));
         return false;
     }
 
@@ -120,7 +120,7 @@ public sealed class VulkanTileSurface : IPixelBackedSurface
         // The pixels go first: GPU objects being attached on the render thread see the tile is disposed after they are stored, so
         // whichever of the two threads reads them second is the one that retires them.
         _pixels.Dispose();
-        Retire(Interlocked.Exchange(ref _resources, null));
+        VulkanTileRelease.Retire(Interlocked.Exchange(ref _resources, null));
     }
 
     /// <summary>Gets whether the backend with a retired queue made the tile\x27s GPU objects.</summary>
@@ -128,21 +128,4 @@ public sealed class VulkanTileSurface : IPixelBackedSurface
     /// <returns><see langword="true"/> when it can draw them.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal bool IsUploadedBy(ConcurrentQueue<VulkanRetired> retired) => Volatile.Read(ref _resources)?.Retired == retired;
-
-    /// <summary>Puts GPU objects taken from the tile on their backend\x27s retired queue. Each was taken by an exchange, so it goes once.</summary>
-    /// <param name="resources">The objects, or <see langword="null"/>.</param>
-    private static void Retire(TileResources? resources)
-    {
-        if (resources is not null)
-        {
-            resources.Retired.Enqueue(new(resources.Image, resources.NearestSet, resources.LinearSet));
-        }
-    }
-
-    /// <summary>The GPU objects of a tile, which change together so the tile always shows one consistent set.</summary>
-    /// <param name="Image">The GPU image.</param>
-    /// <param name="NearestSet">The descriptor set that samples the image with the nearest filter.</param>
-    /// <param name="LinearSet">The descriptor set that samples the image with the linear filter.</param>
-    /// <param name="Retired">The queue of the backend that made them.</param>
-    private sealed record TileResources(VulkanImage Image, ulong NearestSet, ulong LinearSet, ConcurrentQueue<VulkanRetired> Retired);
 }

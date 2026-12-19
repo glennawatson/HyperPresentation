@@ -40,12 +40,12 @@ public sealed class MediaSessionTests
     {
         using (Assert.Multiple())
         {
-            await Assert.That(MediaSession.After(true, true, true)).IsEqualTo(StretchEnd.Wait);
-            await Assert.That(MediaSession.After(true, true, false)).IsEqualTo(StretchEnd.StartOver);
-            await Assert.That(MediaSession.After(true, false, true)).IsEqualTo(StretchEnd.Ended);
-            await Assert.That(MediaSession.After(true, false, false)).IsEqualTo(StretchEnd.Ended);
-            await Assert.That(MediaSession.After(false, true, false)).IsEqualTo(StretchEnd.Wait);
-            await Assert.That(MediaSession.After(false, false, false)).IsEqualTo(StretchEnd.Wait);
+            await Assert.That(MediaOrder.After(true, true, true)).IsEqualTo(StretchEnd.Wait);
+            await Assert.That(MediaOrder.After(true, true, false)).IsEqualTo(StretchEnd.StartOver);
+            await Assert.That(MediaOrder.After(true, false, true)).IsEqualTo(StretchEnd.Ended);
+            await Assert.That(MediaOrder.After(true, false, false)).IsEqualTo(StretchEnd.Ended);
+            await Assert.That(MediaOrder.After(false, true, false)).IsEqualTo(StretchEnd.Wait);
+            await Assert.That(MediaOrder.After(false, false, false)).IsEqualTo(StretchEnd.Wait);
         }
     }
 

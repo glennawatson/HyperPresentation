@@ -19,9 +19,6 @@ public ref struct DBusMessageReader
     /// <summary>The deepest variants may nest, from the specification.</summary>
     private const int MaxVariantDepth = 64;
 
-    /// <summary>The number of ASCII codes, the only characters a signature holds.</summary>
-    private const int AsciiCount = 128;
-
     /// <summary>The bytes after a string and a signature: the terminating zero.</summary>
     private const int Terminator = 1;
 
@@ -29,10 +26,10 @@ public ref struct DBusMessageReader
     private const int LongestSignature = 255;
 
     /// <summary>The size of each fixed-size type, by its signature code; zero for every other code.</summary>
-    private static readonly byte[] FixedSizes = FixedSizeTable();
+    private static readonly byte[] FixedSizes = DBusTypeCodes.FixedSizeTable();
 
     /// <summary>The alignment of each type, by its signature code; zero for a code that names no type.</summary>
-    private static readonly byte[] Alignments = AlignmentTable();
+    private static readonly byte[] Alignments = DBusTypeCodes.AlignmentTable();
 
     /// <summary>The whole message.</summary>
     private readonly ReadOnlySpan<byte> _message;
@@ -204,83 +201,8 @@ public ref struct DBusMessageReader
         SkipType(signature, ref index);
         if (index != signature.Length)
         {
-            throw new InvalidDataException($"The signature \"{Text(signature)}\" is not one type.");
+            throw new InvalidDataException($"The signature \"{DBusTypeCodes.Text(signature)}\" is not one type.");
         }
-    }
-
-    /// <summary>Finds where the type that starts at a place in a signature ends.</summary>
-    /// <param name="signature">The signature.</param>
-    /// <param name="index">Where the type starts.</param>
-    /// <returns>The place after it.</returns>
-    private static int EndOfType(ReadOnlySpan<byte> signature, int index)
-    {
-        var code = Code(signature, index);
-        index++;
-        if (code == 'a')
-        {
-            return EndOfType(signature, index);
-        }
-
-        if (code is not ('(' or '{'))
-        {
-            return index;
-        }
-
-        while (Code(signature, index) is not (')' or '}'))
-        {
-            index = EndOfType(signature, index);
-        }
-
-        return index + 1;
-    }
-
-    /// <summary>Gets the code at a place in a signature.</summary>
-    /// <param name="signature">The signature.</param>
-    /// <param name="index">The place.</param>
-    /// <returns>The code.</returns>
-    /// <exception cref="InvalidDataException">The signature ends there, or the character is not ASCII.</exception>
-    private static char Code(ReadOnlySpan<byte> signature, int index) =>
-        index < signature.Length && signature[index] < AsciiCount
-            ? (char)signature[index]
-            : throw new InvalidDataException($"The signature \"{Text(signature)}\" ends inside a type.");
-
-    /// <summary>Writes a signature for an error message.</summary>
-    /// <param name="signature">The signature.</param>
-    /// <returns>The text.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string Text(ReadOnlySpan<byte> signature) => Encoding.ASCII.GetString(signature);
-
-    /// <summary>Builds the table of the size of each fixed-size type.</summary>
-    /// <returns>The table.</returns>
-    private static byte[] FixedSizeTable()
-    {
-        var sizes = new byte[AsciiCount];
-        sizes['y'] = sizeof(byte);
-        sizes['n'] = sizeof(short);
-        sizes['q'] = sizeof(ushort);
-        sizes['b'] = sizeof(uint);
-        sizes['i'] = sizeof(int);
-        sizes['u'] = sizeof(uint);
-        sizes['h'] = sizeof(uint);
-        sizes['x'] = sizeof(long);
-        sizes['t'] = sizeof(ulong);
-        sizes['d'] = sizeof(double);
-        return sizes;
-    }
-
-    /// <summary>Builds the table of the alignment of each type.</summary>
-    /// <returns>The table.</returns>
-    private static byte[] AlignmentTable()
-    {
-        var alignments = FixedSizeTable();
-        alignments['s'] = DBusProtocol.IntAlignment;
-        alignments['o'] = DBusProtocol.IntAlignment;
-        alignments['a'] = DBusProtocol.IntAlignment;
-        alignments['g'] = sizeof(byte);
-        alignments['v'] = sizeof(byte);
-        alignments['('] = DBusProtocol.StructAlignment;
-        alignments['{'] = DBusProtocol.StructAlignment;
-        return alignments;
     }
 
     /// <summary>Passes over the value of the type that starts at a place in a signature.</summary>
@@ -288,7 +210,7 @@ public ref struct DBusMessageReader
     /// <param name="index">Where the type starts; moved past it.</param>
     private void SkipType(scoped ReadOnlySpan<byte> signature, ref int index)
     {
-        var code = Code(signature, index);
+        var code = DBusTypeCodes.Code(signature, index);
         index++;
         var size = FixedSizes[code];
         if (size == 0)
@@ -368,14 +290,14 @@ public ref struct DBusMessageReader
     /// <exception cref="InvalidDataException">The item type names no type.</exception>
     private void SkipArray(scoped ReadOnlySpan<byte> signature, ref int index)
     {
-        var alignment = Alignments[Code(signature, index)];
+        var alignment = Alignments[DBusTypeCodes.Code(signature, index)];
         if (alignment == 0)
         {
-            throw new InvalidDataException($"The signature \"{Text(signature)}\" has an array of no type.");
+            throw new InvalidDataException($"The signature \"{DBusTypeCodes.Text(signature)}\" has an array of no type.");
         }
 
         _position = ReadArrayStart(alignment);
-        index = EndOfType(signature, index);
+        index = DBusTypeCodes.EndOfType(signature, index);
     }
 
     /// <summary>Passes over a structure, one member after another.</summary>
@@ -384,7 +306,7 @@ public ref struct DBusMessageReader
     private void SkipStructure(scoped ReadOnlySpan<byte> signature, ref int index)
     {
         AlignStruct();
-        while (Code(signature, index) != ')')
+        while (DBusTypeCodes.Code(signature, index) != ')')
         {
             SkipType(signature, ref index);
         }

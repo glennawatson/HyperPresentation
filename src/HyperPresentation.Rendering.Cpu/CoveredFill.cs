@@ -70,7 +70,7 @@ public sealed class CoveredFill
             return false;
         }
 
-        var inside = Shared(_area, rows);
+        var inside = CoveredAreas.Shared(_area, rows);
         if (inside.IsEmpty)
         {
             return false;
@@ -132,30 +132,6 @@ public sealed class CoveredFill
         _count = 0;
     }
 
-    /// <summary>Gets the pixels two rectangles share.</summary>
-    /// <param name="first">One rectangle.</param>
-    /// <param name="second">The other.</param>
-    /// <returns>The shared pixels, empty when there are none.</returns>
-    private static BlitRows Shared(in BlitRows first, in BlitRows second) =>
-        new(Math.Max(first.Left, second.Left), Math.Max(first.Top, second.Top), Math.Min(first.Right, second.Right), Math.Min(first.Bottom, second.Bottom));
-
-    /// <summary>Tells whether a rectangle shares a pixel with any of the rectangles before it.</summary>
-    /// <param name="parts">The rectangles before it.</param>
-    /// <param name="part">The rectangle.</param>
-    /// <returns><see langword="true"/> when it does.</returns>
-    private static bool Overlaps(ReadOnlySpan<BlitRows> parts, in BlitRows part)
-    {
-        foreach (ref readonly var other in parts)
-        {
-            if (!Shared(other, part).IsEmpty)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /// <summary>Finds the rectangle of the fill the pictures cover, when they cover one rectangle exactly.</summary>
     /// <param name="frame">The frame's width, height and bytes per row.</param>
     /// <param name="cover">Receives the rectangle.</param>
@@ -168,13 +144,13 @@ public sealed class CoveredFill
         long area = 0;
         for (var i = 0; i < _count; i++)
         {
-            var part = Shared(BlitRows.Clip(_blits[i].Request, frame), _area);
+            var part = CoveredAreas.Shared(BlitRows.Clip(_blits[i].Request, frame), _area);
             if (part.IsEmpty)
             {
                 continue;
             }
 
-            if (Overlaps(parts[..used], part))
+            if (CoveredAreas.Overlaps(parts[..used], part))
             {
                 return false;
             }

@@ -45,20 +45,6 @@ public readonly record struct KeyChordWords(string Control, string Alt, string S
             return string.Empty;
         }
 
-        return Names == KeyNameStyle.Spoken ? SpokenName(key) : ShortcutLabels.NameOf(key);
+        return Names == KeyNameStyle.Spoken ? KeySpeech.SpokenName(key) : ShortcutLabels.NameOf(key);
     }
-
-    /// <summary>Names a key the way a screen reader says it clearly.</summary>
-    /// <param name="key">The key.</param>
-    /// <returns>The name.</returns>
-    private static string SpokenName(Key key) => key switch
-    {
-        Key.Plus => "Plus sign",
-        Key.Minus => "Minus sign",
-        Key.Comma => "Comma",
-        Key.Period => "Period",
-        Key.Escape => "Escape",
-        Key.Delete => "Delete",
-        _ => ShortcutLabels.NameOf(key),
-    };
 }

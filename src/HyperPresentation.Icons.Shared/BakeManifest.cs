@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace HyperPresentation.Icons;
@@ -24,9 +23,6 @@ public sealed record BakeManifest(string Layout, string EndPoint, EquatableArray
     /// <summary>The number of lines a manifest has before its icons.</summary>
     private const int HeadLines = 3;
 
-    /// <summary>The number of parts on the line of an icon.</summary>
-    private const int Parts = 4;
-
     /// <summary>Reads a manifest.</summary>
     /// <param name="text">The manifest's text.</param>
     /// <returns>The manifest, or <see langword="null"/> when the text is not one.</returns>
@@ -46,7 +42,7 @@ public sealed record BakeManifest(string Layout, string EndPoint, EquatableArray
                 continue;
             }
 
-            if (ReadEntry(lines[i]) is not { } entry)
+            if (BakeManifestLines.ReadEntry(lines[i]) is not { } entry)
             {
                 return null;
             }
@@ -54,7 +50,7 @@ public sealed record BakeManifest(string Layout, string EndPoint, EquatableArray
             entries.Add(entry);
         }
 
-        return Decode(lines[1]) is { } layout && Decode(lines[2]) is { } endPoint ? new(layout, endPoint, new(entries.ToArray())) : null;
+        return BakeManifestLines.Decode(lines[1]) is { } layout && BakeManifestLines.Decode(lines[2]) is { } endPoint ? new(layout, endPoint, new(entries.ToArray())) : null;
     }
 
     /// <summary>Writes a manifest as text: a header, the layout and the end point, then one line for each icon. Text that could hold line breaks is in Base64.</summary>
@@ -62,53 +58,14 @@ public sealed record BakeManifest(string Layout, string EndPoint, EquatableArray
     public string Write()
     {
         var text = new StringBuilder();
-        _ = text.Append(Header).Append('\n').Append(Encode(Layout)).Append('\n').Append(Encode(EndPoint)).Append('\n');
+        _ = text.Append(Header).Append('\n').Append(BakeManifestLines.Encode(Layout)).Append('\n').Append(BakeManifestLines.Encode(EndPoint)).Append('\n');
         foreach (var entry in Entries)
         {
-            var payload = entry.Status == BakeStatus.Baked ? entry.Text : Encode(entry.Text);
-            _ = text.Append(Encode(entry.Name)).Append(' ').Append(Encode(entry.File)).Append(' ').Append((int)entry.Status).Append(' ').Append(payload).Append('\n');
+            var payload = entry.Status == BakeStatus.Baked ? entry.Text : BakeManifestLines.Encode(entry.Text);
+            _ = text.Append(BakeManifestLines.Encode(entry.Name)).Append(' ').Append(BakeManifestLines.Encode(entry.File)).Append(' ')
+                .Append((int)entry.Status).Append(' ').Append(payload).Append('\n');
         }
 
         return text.ToString();
-    }
-
-    /// <summary>Encodes text as Base64 of its UTF-8, so it never holds a space or a line break.</summary>
-    /// <param name="text">The text.</param>
-    /// <returns>The Base64.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string Encode(string text) => Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
-
-    /// <summary>Decodes text <see cref="Encode"/> made.</summary>
-    /// <param name="encoded">The Base64.</param>
-    /// <returns>The text, or <see langword="null"/> when it is not Base64 of UTF-8.</returns>
-    private static string? Decode(string encoded)
-    {
-        try
-        {
-            return new UTF8Encoding(false, true).GetString(Convert.FromBase64String(encoded));
-        }
-        catch (FormatException)
-        {
-            return null;
-        }
-        catch (DecoderFallbackException)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>Reads one line of icon.</summary>
-    /// <param name="line">The line.</param>
-    /// <returns>The entry, or <see langword="null"/> when the line is not one.</returns>
-    private static ManifestEntry? ReadEntry(string line)
-    {
-        var parts = line.Split(' ');
-        if (parts.Length != Parts || !int.TryParse(parts[2], out var status) || status < 0 || status > (int)BakeStatus.Refused)
-        {
-            return null;
-        }
-
-        var text = (BakeStatus)status == BakeStatus.Baked ? parts[3] : Decode(parts[3]);
-        return Decode(parts[0]) is { } name && Decode(parts[1]) is { } file && text is not null ? new(name, file, (BakeStatus)status, text) : null;
     }
 }

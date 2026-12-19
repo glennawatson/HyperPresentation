@@ -38,9 +38,9 @@ public ref struct XkbTokens(ReadOnlySpan<byte> text)
             _at++;
             _at = EndAfter((byte)'"');
         }
-        else if (IsWord(first))
+        else if (XkbCharacters.IsWord(first))
         {
-            while (_at < _text.Length && IsWord(_text[_at]))
+            while (_at < _text.Length && XkbCharacters.IsWord(_text[_at]))
             {
                 _at++;
             }
@@ -53,11 +53,6 @@ public ref struct XkbTokens(ReadOnlySpan<byte> text)
         word = _text[start.._at];
         return true;
     }
-
-    /// <summary>Tells whether a byte is part of a word: a name, a number or a key symbol.</summary>
-    /// <param name="value">The byte.</param>
-    /// <returns><see langword="true"/> for letters, digits and the marks names contain.</returns>
-    private static bool IsWord(byte value) => char.IsAsciiLetterOrDigit((char)value) || value is (byte)'_' or (byte)'+' or (byte)'-' or (byte)'.';
 
     /// <summary>Finds the place after the next occurrence of a byte.</summary>
     /// <param name="end">The byte.</param>

@@ -111,14 +111,14 @@ public sealed class X11WatchTests
     public async Task Shut_TakesASocketAlreadyGone()
     {
         using var unconnected = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
-        X11Watch.Shut(unconnected);
+        X11ServerState.Shut(unconnected);
         var gone = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
         gone.Dispose();
 
-        await Assert.That(() => X11Watch.Shut(gone)).ThrowsNothing();
-        await Assert.That(X11Watch.IsGone(new SocketException())).IsTrue();
-        await Assert.That(X11Watch.IsGone(new ObjectDisposedException(nameof(Socket)))).IsTrue();
-        await Assert.That(X11Watch.IsGone(new InvalidOperationException())).IsFalse();
+        await Assert.That(() => X11ServerState.Shut(gone)).ThrowsNothing();
+        await Assert.That(X11ServerState.IsGone(new SocketException())).IsTrue();
+        await Assert.That(X11ServerState.IsGone(new ObjectDisposedException(nameof(Socket)))).IsTrue();
+        await Assert.That(X11ServerState.IsGone(new InvalidOperationException())).IsFalse();
     }
 
     /// <summary>A lost connection is left with the refusals as its queued events, however many waited.</summary>

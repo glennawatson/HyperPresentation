@@ -37,7 +37,7 @@ public sealed class CocoaTextClient : IDisposable
     public CocoaTextClient(IObjectiveCHolds holds, CocoaTextComposer composer)
     {
         ArgumentNullException.ThrowIfNull(composer);
-        _class = ClassOf();
+        _class = TextClientClass.ClassOf();
         var made = ObjectiveCMessages.Send(ObjectiveCMessages.Send(_class.Class.AsObject, CocoaSelectors.Alloc), CocoaSelectors.Init);
         _client = ObjectiveCReference.Adopt(holds, made.ToPointer()) ?? throw new InvalidOperationException("The text client class made no object.");
         _class.Owner.Attach(_client.Object, composer);
@@ -50,13 +50,13 @@ public sealed class CocoaTextClient : IDisposable
     }
 
     /// <summary>Gets the name of the client class.</summary>
-    private static ReadOnlySpan<byte> ClassName => "HyperPresentationTextClient"u8;
+    internal static ReadOnlySpan<byte> ClassName => "HyperPresentationTextClient"u8;
 
     /// <summary>Finds the composer of a client object.</summary>
     /// <param name="client">The object AppKit called.</param>
     /// <returns>The composer, or <see langword="null"/> once the client is detached.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static CocoaTextComposer? ComposerOf(ObjectiveCObject client) => ClassOf().Owner.OwnerOf(client) as CocoaTextComposer;
+    public static CocoaTextComposer? ComposerOf(ObjectiveCObject client) => TextClientClass.ClassOf().Owner.OwnerOf(client) as CocoaTextComposer;
 
     /// <summary>Commits the text AppKit passed.</summary>
     /// <param name="client">The object AppKit called.</param>
@@ -77,7 +77,7 @@ public sealed class CocoaTextClient : IDisposable
 
         try
         {
-            composer.Insert(Read(text), replacement);
+            composer.Insert(TextClientClass.Read(text), replacement);
         }
         catch (Exception failure)
         {
@@ -106,7 +106,7 @@ public sealed class CocoaTextClient : IDisposable
 
         try
         {
-            composer.Mark(Read(text), selected, replacement);
+            composer.Mark(TextClientClass.Read(text), selected, replacement);
         }
         catch (Exception failure)
         {
@@ -182,25 +182,5 @@ public sealed class CocoaTextClient : IDisposable
         _class.Owner.Detach(_client.Object);
         _context.Dispose();
         _client.Dispose();
-    }
-
-    /// <summary>Reads the text of a string or an attributed string.</summary>
-    /// <param name="text">The object.</param>
-    /// <returns>The text.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string Read(ObjectiveCObject text)
-    {
-        ObjectiveCObject stringSelector = new(CocoaSelectors.String.ToPointer());
-        var attributed = ObjectiveCMessages.SendBoolean(text, CocoaSelectors.RespondsToSelector, stringSelector);
-        return FoundationStrings.Read(attributed ? ObjectiveCMessages.Send(text, CocoaSelectors.String) : text);
-    }
-
-    /// <summary>Finds the client class, or makes it the first time.</summary>
-    /// <returns>The class.</returns>
-    private static ObjectiveCOwnedClass ClassOf()
-    {
-        var made = ObjectiveCOwnedClasses.Define(CocoaFrameworks.Class("NSObject"u8), ClassName, CocoaTextCallbacks.Methods());
-        _ = NativeMethods.AddProtocol(made.Class.ToPointer(), NativeMethods.GetProtocol("NSTextInputClient\0"u8));
-        return made;
     }
 }

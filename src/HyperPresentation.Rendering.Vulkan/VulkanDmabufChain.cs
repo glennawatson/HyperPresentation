@@ -19,20 +19,17 @@ namespace HyperPresentation.Rendering.Vulkan;
 [DebuggerDisplay("VulkanDmabufChain: {_width}x{_height}, usable {_usable}")]
 public sealed class VulkanDmabufChain(VulkanContext gpu, IDmabufWindow window, IDmabufCalls calls) : IVulkanFrameOutput
 {
-    /// <summary>The images in the chain: one on screen, one waiting and one to draw into.</summary>
-    private const int ImageCount = 3;
-
     /// <summary>A size that holds any structure built here.</summary>
-    private const int InfoSize = 96;
+    internal const int InfoSize = 96;
 
     /// <summary>The size of the small structures chained to a request.</summary>
-    private const int ChainedSize = 32;
+    internal const int ChainedSize = 32;
 
-    /// <summary>The size of a VkSubresourceLayout.</summary>
-    private const int LayoutSize = 40;
+    /// <summary>The external memory handle type of a dmabuf.</summary>
+    internal const uint DmabufHandle = 0x200;
 
-    /// <summary>The offset of the row pitch in a VkSubresourceLayout.</summary>
-    private const int RowPitchOffset = 16;
+    /// <summary>The images in the chain: one on screen, one waiting and one to draw into.</summary>
+    private const int ImageCount = 3;
 
     /// <summary>The size of VkImageFormatProperties2 and the structure chained to it.</summary>
     private const int FormatPropertiesSize = 64;
@@ -43,12 +40,6 @@ public sealed class VulkanDmabufChain(VulkanContext gpu, IDmabufWindow window, I
     /// <summary>The image type 2D.</summary>
     private const uint Type2D = 1;
 
-    /// <summary>The tiling whose lines are laid out one after another, which any consumer of the dmabuf can read.</summary>
-    private const uint TilingLinear = 1;
-
-    /// <summary>The tiling whose layout a DRM format modifier names.</summary>
-    private const uint TilingDrmFormatModifier = 1_000_158_000;
-
     /// <summary>The DRM format modifier of lines laid out one after another.</summary>
     private const ulong LinearModifier = 0;
 
@@ -58,17 +49,8 @@ public sealed class VulkanDmabufChain(VulkanContext gpu, IDmabufWindow window, I
     /// <summary>The structure type of VkImageDrmFormatModifierListCreateInfoEXT.</summary>
     private const uint ImageDrmFormatModifierListType = 1_000_158_003;
 
-    /// <summary>The image aspect that names the first memory plane of an image laid out by a DRM format modifier.</summary>
-    private const uint AspectMemoryPlane0 = 0x80;
-
     /// <summary>The structure type of VkExternalMemoryImageCreateInfo.</summary>
     private const uint ExternalMemoryImageType = 1_000_072_001;
-
-    /// <summary>The structure type of VkExportMemoryAllocateInfo.</summary>
-    private const uint ExportMemoryAllocateType = 1_000_072_002;
-
-    /// <summary>The structure type of VkMemoryDedicatedAllocateInfo.</summary>
-    private const uint MemoryDedicatedAllocateType = 1_000_127_001;
 
     /// <summary>The structure type of VkPhysicalDeviceImageFormatInfo2.</summary>
     private const uint ImageFormatInfoType = 1_000_059_004;
@@ -81,12 +63,6 @@ public sealed class VulkanDmabufChain(VulkanContext gpu, IDmabufWindow window, I
 
     /// <summary>The structure type of VkExternalImageFormatProperties.</summary>
     private const uint ExternalImageFormatPropertiesType = 1_000_071_001;
-
-    /// <summary>The structure type of VkMemoryGetFdInfoKHR.</summary>
-    private const uint MemoryGetFdType = 1_000_074_002;
-
-    /// <summary>The external memory handle type of a dmabuf.</summary>
-    private const uint DmabufHandle = 0x200;
 
     /// <summary>The external memory feature bit that says memory of the type can be exported.</summary>
     private const uint FeatureExportable = 2;
@@ -292,25 +268,7 @@ public sealed class VulkanDmabufChain(VulkanContext gpu, IDmabufWindow window, I
     /// <param name="calls">The device calls that make and share the image.</param>
     /// <returns><see langword="true"/> when both hold.</returns>
     /// <remarks>Internal so the tests can reach Shares on a GPU that cannot export.</remarks>
-    internal static bool Shares(bool exportable, VulkanContext context, IDmabufCalls calls) => exportable && TrialShare(context, calls);
-
-    /// <summary>Makes, exports and frees one image, to learn whether sharing works.</summary>
-    /// <param name="context">The Vulkan context.</param>
-    /// <param name="calls">The device calls that make and share the image.</param>
-    /// <returns><see langword="true"/> when every step succeeded.</returns>
-    internal static bool TrialShare(VulkanContext context, IDmabufCalls calls)
-    {
-        ulong image = 0;
-        ulong memory = 0;
-        var shared = TryCreate(new(context, calls, 1, 1), ref image, ref memory, out var frame);
-        if (shared)
-        {
-            CloseAll([frame]);
-        }
-
-        Free(context, ref image, ref memory);
-        return shared;
-    }
+    internal static bool Shares(bool exportable, VulkanContext context, IDmabufCalls calls) => exportable && VulkanDmabufSharing.TrialShare(context, calls);
 
     /// <summary>Asks a GPU whether a linear image can be exported as a dmabuf.</summary>
     /// <param name="physicalDevice">The GPU.</param>
@@ -345,7 +303,7 @@ public sealed class VulkanDmabufChain(VulkanContext gpu, IDmabufWindow window, I
         Span<byte> external = stackalloc byte[ChainedSize];
         var externalWriter = new VkWriter(external);
         externalWriter.U32(ExternalImageFormatInfoType);
-        externalWriter.Pointer(ModifierChain(drmFormatModifier, modifier));
+        externalWriter.Pointer(VulkanDmabufSharing.ModifierChain(drmFormatModifier, modifier));
         externalWriter.U32(DmabufHandle);
 
         Span<byte> info = stackalloc byte[InfoSize];
@@ -354,7 +312,7 @@ public sealed class VulkanDmabufChain(VulkanContext gpu, IDmabufWindow window, I
         infoWriter.Pointer(VkWriter.AddressOf(external));
         infoWriter.U32(VkEnums.FormatB8G8R8A8Unorm);
         infoWriter.U32(Type2D);
-        infoWriter.U32(Tiling(drmFormatModifier));
+        infoWriter.U32(VulkanDmabufSharing.Tiling(drmFormatModifier));
         infoWriter.U32(VkEnums.ImageUsageTransferDestination);
         infoWriter.U32(0);
 
@@ -369,32 +327,13 @@ public sealed class VulkanDmabufChain(VulkanContext gpu, IDmabufWindow window, I
         return Exportable(NativeMethods.GetPhysicalDeviceImageFormatProperties2(physicalDevice, info, properties), externalProperties);
     }
 
-    /// <summary>Gives the address of the list of modifiers an image may use, or none when the image is not laid out by a modifier.</summary>
-    /// <param name="drmFormatModifier">Whether the image is laid out by a DRM format modifier.</param>
-    /// <param name="modifiers">The list's structure.</param>
-    /// <returns>The address of the list, or 0.</returns>
-    /// <remarks>Internal: it returns a raw native pointer.</remarks>
-    internal static nint ModifierChain(bool drmFormatModifier, ReadOnlySpan<byte> modifiers) => drmFormatModifier ? VkWriter.AddressOf(modifiers) : 0;
-
-    /// <summary>Gives the tiling of a shared image.</summary>
-    /// <param name="drmFormatModifier">Whether the image is laid out by a DRM format modifier.</param>
-    /// <returns>The VkImageTiling.</returns>
-    /// <remarks>Internal: it is a Vulkan constant that outside code has no use for.</remarks>
-    internal static uint Tiling(bool drmFormatModifier) => drmFormatModifier ? TilingDrmFormatModifier : TilingLinear;
-
-    /// <summary>Gives the aspect whose layout is read to tell where the pixels of an exported image start.</summary>
-    /// <param name="drmFormatModifier">Whether the image is laid out by a DRM format modifier.</param>
-    /// <returns>The VkImageAspectFlagBits.</returns>
-    /// <remarks>Internal: it is a Vulkan constant that outside code has no use for.</remarks>
-    internal static uint ExportedAspect(bool drmFormatModifier) => drmFormatModifier ? AspectMemoryPlane0 : VkEnums.AspectColor;
-
     /// <summary>Makes one shared image and its dmabuf.</summary>
     /// <param name="request">The GPU, the calls and the size.</param>
     /// <param name="image">Receives the image, which the caller frees even when this fails.</param>
     /// <param name="memory">Receives the image's memory, which the caller frees even when this fails.</param>
     /// <param name="frame">Receives what the window system needs to read the image.</param>
     /// <returns><see langword="true"/> when the image was made and shared.</returns>
-    private static bool TryCreate(in DmabufRequest request, ref ulong image, ref ulong memory, out DmabufFrame frame)
+    internal static bool TryCreate(in DmabufRequest request, ref ulong image, ref ulong memory, out DmabufFrame frame)
     {
         frame = default;
         var drmFormatModifier = request.Context.UsesDrmFormatModifier;
@@ -409,7 +348,7 @@ public sealed class VulkanDmabufChain(VulkanContext gpu, IDmabufWindow window, I
         Span<byte> external = stackalloc byte[ChainedSize];
         var chained = new VkWriter(external);
         chained.U32(ExternalMemoryImageType);
-        chained.Pointer(ModifierChain(drmFormatModifier, modifiers));
+        chained.Pointer(VulkanDmabufSharing.ModifierChain(drmFormatModifier, modifiers));
         chained.U32(DmabufHandle);
 
         Span<byte> info = stackalloc byte[InfoSize];
@@ -425,7 +364,7 @@ public sealed class VulkanDmabufChain(VulkanContext gpu, IDmabufWindow window, I
         create.U32(1);
         create.U32(1);
         create.U32(1);
-        create.U32(Tiling(drmFormatModifier));
+        create.U32(VulkanDmabufSharing.Tiling(drmFormatModifier));
         create.U32(VkEnums.ImageUsageTransferDestination);
         create.U32(0);
         create.U32(0);
@@ -437,90 +376,7 @@ public sealed class VulkanDmabufChain(VulkanContext gpu, IDmabufWindow window, I
         }
 
         image = made.Value;
-        return TryShare(request, image, ref memory, out frame);
-    }
-
-    /// <summary>Backs an image with memory that can be shared and gets its dmabuf.</summary>
-    /// <param name="request">The GPU, the calls and the size.</param>
-    /// <param name="image">The image.</param>
-    /// <param name="memory">Receives the image's memory, which the caller frees even when this fails.</param>
-    /// <param name="frame">Receives what the window system needs to read the image.</param>
-    /// <returns><see langword="true"/> when the memory was made and shared.</returns>
-    private static bool TryShare(in DmabufRequest request, ulong image, ref ulong memory, out DmabufFrame frame)
-    {
-        frame = default;
-        var device = request.Context.Device;
-        Span<byte> export = stackalloc byte[ChainedSize];
-        var chained = new VkWriter(export);
-        chained.U32(ExportMemoryAllocateType);
-        chained.Pointer(0);
-        chained.U32(DmabufHandle);
-
-        // A dmabuf export can need memory of its own for the image. Giving every image its own is always allowed and never costs more,
-        // because each one is a full frame.
-        Span<byte> dedicated = stackalloc byte[ChainedSize];
-        var dedicatedWriter = new VkWriter(dedicated);
-        dedicatedWriter.U32(MemoryDedicatedAllocateType);
-        dedicatedWriter.Pointer(VkWriter.AddressOf(export));
-        dedicatedWriter.U64(image);
-        dedicatedWriter.U64(0);
-
-        Span<byte> requirements = stackalloc byte[VkEnums.MemoryRequirementsSize];
-        NativeMethods.GetImageMemoryRequirements(device, image, requirements);
-        try
-        {
-            memory = request.Calls.Allocate(request.Context, requirements, VkWriter.AddressOf(dedicated)).Value;
-        }
-        catch (InvalidOperationException)
-        {
-            return false;
-        }
-
-        if (request.Calls.BindImageMemory(request.Context.LogicalDevice, new(image), new(memory)) != VkConstants.Success)
-        {
-            return false;
-        }
-
-        Span<byte> get = stackalloc byte[InfoSize];
-        var writer = new VkWriter(get);
-        writer.U32(MemoryGetFdType);
-        writer.Pointer(0);
-        writer.U64(memory);
-        writer.U32(DmabufHandle);
-        if (request.Calls.GetMemoryFd(request.Context.LogicalDevice, get, out var descriptor) != VkConstants.Success)
-        {
-            return false;
-        }
-
-        // A linear image has one plane; the driver says where its first line starts and how far apart its lines are.
-        Span<byte> subresource = stackalloc byte[ChainedSize];
-        var which = new VkWriter(subresource);
-        which.U32(ExportedAspect(request.Context.UsesDrmFormatModifier));
-        Span<byte> layout = stackalloc byte[LayoutSize];
-        NativeMethods.GetImageSubresourceLayout(device, image, subresource, layout);
-        frame = new(descriptor, request.Width, request.Height, (int)MemoryMarshal.Read<ulong>(layout[RowPitchOffset..]), (int)MemoryMarshal.Read<ulong>(layout));
-        return true;
-    }
-
-    /// <summary>Destroys an image and frees its memory, each where it was made.</summary>
-    /// <param name="context">The Vulkan context.</param>
-    /// <param name="image">The image, or 0; set to 0.</param>
-    /// <param name="memory">The memory, or 0; set to 0.</param>
-    private static void Free(VulkanContext context, ref ulong image, ref ulong memory)
-    {
-        if (image != 0)
-        {
-            NativeMethods.DestroyImage(context.Device, image);
-            image = 0;
-        }
-
-        if (memory == 0)
-        {
-            return;
-        }
-
-        NativeMethods.FreeMemory(context.Device, memory);
-        memory = 0;
+        return VulkanDmabufSharing.TryShare(request, image, ref memory, out frame);
     }
 
     /// <summary>Destroys the images and frees their memory.</summary>
@@ -530,7 +386,7 @@ public sealed class VulkanDmabufChain(VulkanContext gpu, IDmabufWindow window, I
         _current = -1;
         for (var i = 0; i < ImageCount; i++)
         {
-            Free(gpu, ref _images[i], ref _memories[i]);
+            VulkanDmabufSharing.Free(gpu, ref _images[i], ref _memories[i]);
         }
     }
 }

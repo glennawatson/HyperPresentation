@@ -92,7 +92,7 @@ public sealed class WaylandClipboardFailureFuzzTests
         var sent = Encoding.ASCII.GetBytes(new string('p', length));
         var written = length == 0 ? 0 : (int)WaylandNative.Write(ends[1], sent, (nuint)length);
         _ = WaylandNative.Close(ends[1]);
-        var read = WaylandClipboard.ReadPipe(ends[0], most);
+        var read = WaylandPipes.ReadPipe(ends[0], most);
         _ = WaylandNative.Close(ends[0]);
         return new(written, read?.Length ?? 0);
     }

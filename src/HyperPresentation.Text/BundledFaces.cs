@@ -17,11 +17,8 @@ namespace HyperPresentation.Text;
 [DebuggerDisplay("BundledFaces: {_opened.Length} faces")]
 public sealed class BundledFaces
 {
-    /// <summary>The prefix of the faces' file names.</summary>
-    private const string ResourcePrefix = "HyperPresentation.Text.Faces.";
-
     /// <summary>The styles of one family: regular, bold, italic, bold italic.</summary>
-    private const int Styles = 4;
+    internal const int Styles = 4;
 
     /// <summary>The style index of bold.</summary>
     private const int BoldStyle = 1;
@@ -30,13 +27,13 @@ public sealed class BundledFaces
     private const int ItalicStyle = 2;
 
     /// <summary>The faces opened so far, a slot per family and style.</summary>
-    private readonly Lazy<FontFace?>[] _opened = CreateSlots();
+    private readonly Lazy<FontFace?>[] _opened = BundledFaceSlots.CreateSlots();
 
     /// <summary>Gets the families, in the order of <see cref="TextFamily"/>.</summary>
-    private static string[] Families { get; } = ["Arimo", "Tinos", "Cousine"];
+    internal static string[] Families { get; } = ["Arimo", "Tinos", "Cousine"];
 
     /// <summary>Gets the style suffixes, in style index order.</summary>
-    private static string[] Suffixes { get; } = ["Regular", "Bold", "Italic", "BoldItalic"];
+    internal static string[] Suffixes { get; } = ["Regular", "Bold", "Italic", "BoldItalic"];
 
     /// <summary>Unpacks a bundled font file.</summary>
     /// <param name="name">The file's name.</param>
@@ -86,19 +83,5 @@ public sealed class BundledFaces
 
         var index = ((int)family * Styles) + (bold ? BoldStyle : 0) + (italic ? ItalicStyle : 0);
         return _opened[index].Value;
-    }
-
-    /// <summary>Makes the lazy slot of every family and style.</summary>
-    /// <returns>The slots.</returns>
-    private static Lazy<FontFace?>[] CreateSlots()
-    {
-        var slots = new Lazy<FontFace?>[Families.Length * Styles];
-        for (var i = 0; i < slots.Length; i++)
-        {
-            var name = $"{ResourcePrefix}{Families[i / Styles]}-{Suffixes[i % Styles]}.ttf.z";
-            slots[i] = new(() => OpenResource(name), LazyThreadSafetyMode.ExecutionAndPublication);
-        }
-
-        return slots;
     }
 }
