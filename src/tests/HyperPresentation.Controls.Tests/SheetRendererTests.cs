@@ -67,6 +67,41 @@ public sealed class SheetRendererTests
         await Assert.That(renderer.Cache.Count).IsEqualTo(0);
     }
 
+    /// <summary>Verifies that forgetting a source prepares the sheets beside the one read again, as their old preparation is stale.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Forget_PreparesTheNeighboursAgain()
+    {
+        using var source = new ScriptedSource(Sheets);
+        using var renderer = new SheetRenderer(new CpuSurfaceFactory(), Budget, Workers);
+
+        renderer.Neighbours.Visit(source, Visited, Scale);
+        var prepared = await Condition.MetAsync(() => source.Prepares > 1);
+        renderer.Forget(source.Id);
+        var before = source.Prepares;
+        renderer.Neighbours.Visit(source, Visited, Scale);
+        var again = await Condition.MetAsync(() => source.Prepares > before);
+
+        await Assert.That(prepared).IsTrue();
+        await Assert.That(again).IsTrue();
+    }
+
+    /// <summary>Verifies that a closed renderer ends its signal, and a source closed after it changes nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Dispose_EndsTheSignalAndForgettingAfterItIsHarmless()
+    {
+        var ended = new List<string>();
+        var renderer = new SheetRenderer(new CpuSurfaceFactory(), Budget, Workers);
+        using var watch = renderer.Forgotten.SubscribeSafe(_ => ended.Add("forgotten"), static _ => { }, () => ended.Add("completed"));
+
+        renderer.Dispose();
+        renderer.Forget(Visited);
+        renderer.Forget(Visited, 0);
+
+        await Assert.That(ended).IsEquivalentTo(["completed"]);
+    }
+
     /// <summary>Verifies that visible work cancels neighbour preparation, which resumes once nothing visible is left.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

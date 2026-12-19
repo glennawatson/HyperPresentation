@@ -10971,6 +10971,26 @@
           "$ref": "#/$defs/signal",
           "description": "The sheets the user scrolls to."
         },
+        "cursor": {
+          "oneOf": [
+            {
+              "enum": [
+                "inherit",
+                "arrow",
+                "hand",
+                "cross",
+                "text",
+                "move",
+                "resizeAcross",
+                "resizeDown"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The pointer's shape over the sheets, which the app changes for what is under the pointer, such as a text beam over text or a hand over a link. Over the scroll bars, and while the sheets are moved, the view shows its own."
+        },
         "dock": {
           "oneOf": [
             {
@@ -11003,6 +11023,11 @@
           ],
           "description": "What the zoom follows as the view changes size. Zooming by hand lets go of a fit."
         },
+        "gridSpacing": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "The sheet units between the lines of a grid drawn over the sheets, or 0 for none."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -11013,6 +11038,10 @@
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
+        "hovered": {
+          "$ref": "#/$defs/signal",
+          "description": "The points the pointer moves over while nothing is dragged and the overlay does not take the move, so the app can show what a click there would do. A point beside the sheets is on no sheet."
+        },
         "isDecorative": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
@@ -11020,6 +11049,10 @@
         "isEnabled": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isPaged": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether one row shows at a time, as slides do: the wheel and the keys move within a row taller than the view and then turn to the next, the way Turn says."
         },
         "isRightToLeft": {
           "$ref": "#/$defs/flag",
@@ -11087,6 +11120,26 @@
           ],
           "description": "The renderer whose threads and cache the view's tiles come from. The app owns it and disposes it after the view."
         },
+        "ruler": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rulers along the top and left edges, or null for none."
+        },
+        "scrollSpeed": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "description": "How fast the view scrolls down by itself, in pixels a second at a display scale of one; 0 stands still. While motion is reduced it steps a line at a time at the same speed. At the end of the sheets the view sets it to 0 and signals that."
+        },
+        "scrollSpeedChanged": {
+          "$ref": "#/$defs/signal",
+          "description": "The scroll speeds the view sets itself: 0 at the end of the sheets."
+        },
         "sheetClicked": {
           "$ref": "#/$defs/signal",
           "description": "The points on sheets the user clicks without dragging, in sheet units from the sheet's top left corner."
@@ -11122,6 +11175,10 @@
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
         },
+        "turn": {
+          "$ref": "#/$defs/object",
+          "description": "How the view turns from one row to the next while one shows at a time. The default turns at once."
+        },
         "width": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -11129,9 +11186,9 @@
         },
         "zoom": {
           "$ref": "#/$defs/number",
-          "minimum": 0.1,
-          "maximum": 16,
-          "description": "The zoom, where 1 shows sheet units at 96 to the inch, between a tenth and sixteen times. Setting it from code holds the middle of the view and signals nothing."
+          "minimum": 0.05,
+          "maximum": 64,
+          "description": "The zoom, where 1 shows sheet units at 96 to the inch, from a twentieth to 64 times. Setting it from code holds the middle of the view and signals nothing."
         },
         "zoomChanged": {
           "$ref": "#/$defs/signal",

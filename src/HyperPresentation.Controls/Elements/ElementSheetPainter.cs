@@ -34,15 +34,6 @@ public static class ElementSheetPainter
     /// <summary>Makes a colour opaque.</summary>
     private const uint Opaque = 0xFF000000U;
 
-    /// <summary>The bit offset of a colour's opacity.</summary>
-    private const int AlphaShift = 24;
-
-    /// <summary>The opacity of a found mark's fill, so the text under it stays readable.</summary>
-    private const uint FoundAlpha = 0x60;
-
-    /// <summary>The opacity of the current mark's fill.</summary>
-    private const uint CurrentAlpha = 0x99;
-
     /// <summary>How much of the text colour the space around the sheets takes.</summary>
     private const double BackdropMix = 0.08;
 
@@ -68,7 +59,8 @@ public static class ElementSheetPainter
 
         var window = look.Palette.Window;
         pass.SetClip(clip);
-        pass.FillRect(clip, ColorMath.Mix(window.Background, window.Foreground, BackdropMix));
+        var backdrop = ColorMath.Mix(window.Background, window.Foreground, BackdropMix);
+        pass.FillRect(clip, backdrop);
         if (view.Source is { IsDisposed: false } source && view.Layout.Count > 0)
         {
             var viewport = new LayoutRect(view.ScrollX, view.ScrollY, bounds.Width, bounds.Height);
@@ -79,7 +71,8 @@ public static class ElementSheetPainter
                 var generation = stamp == view.Requested ? view.Client.Generation : view.Client.Advance();
                 view.Requested = stamp;
                 var frame = new SheetFrame(pass, source, renderer, viewport, bounds.X - Math.Round(view.ScrollX), bounds.Y - Math.Round(view.ScrollY), generation, view.Tone);
-                DrawSheets(look, view, frame);
+                SheetTurns.Step(host, view);
+                SheetTurns.Draw(look, view, frame, clip, backdrop);
             }
             else
             {
@@ -87,6 +80,7 @@ public static class ElementSheetPainter
             }
         }
 
+        SheetRulerPainter.Draw(pass, look, view);
         DrawBars(pass, host, view);
         Clipping.Restore(pass, in outer);
         if (!Shades.Has(state, ControlState.Focused) || !host.FocusVisible)
@@ -101,7 +95,7 @@ public static class ElementSheetPainter
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
     /// <param name="frame">The frame.</param>
-    private static void DrawSheets(ControlLook look, SheetView view, in SheetFrame frame)
+    internal static void DrawSheets(ControlLook look, SheetView view, in SheetFrame frame)
     {
         var viewport = frame.Viewport;
         view.Layout.Within(viewport.Inflate(viewport.Width * AheadViews, viewport.Height * AheadViews), out var first, out var last);
@@ -143,6 +137,19 @@ public static class ElementSheetPainter
         }
     }
 
+    /// <summary>Draws the sheets in a frame's view and nothing around it, as the row a turn leaves is drawn.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="frame">The frame.</param>
+    internal static void DrawShown(ControlLook look, SheetView view, in SheetFrame frame)
+    {
+        view.Layout.Within(frame.Viewport, out var first, out var last);
+        for (var sheet = first; sheet <= last && sheet >= 0; sheet++)
+        {
+            DrawSheet(look, view, frame, sheet);
+        }
+    }
+
     /// <summary>Draws the paper of the sheets in view, when there is no renderer to give their content.</summary>
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
@@ -155,7 +162,9 @@ public static class ElementSheetPainter
         for (var sheet = first; sheet <= last && sheet >= 0; sheet++)
         {
             var box = view.Layout.BoundsOf(sheet);
-            Paper(look, pass, box with { X = box.X + bounds.X - Math.Round(view.ScrollX), Y = box.Y + bounds.Y - Math.Round(view.ScrollY) }, view.Tone);
+            var placed = box with { X = box.X + bounds.X - Math.Round(view.ScrollX), Y = box.Y + bounds.Y - Math.Round(view.ScrollY) };
+            Paper(look, pass, placed, view.Tone);
+            Above(look, view, pass, new(sheet, placed, view.Layout.Options.Scale));
         }
     }
 
@@ -193,72 +202,21 @@ public static class ElementSheetPainter
             return;
         }
 
-        var place = new SheetPlace(sheet, frame.ToWindow(box), view.Layout.Options.Scale);
-        DrawMarks(look, frame.Pass, view.Marks, place);
-        view.Overlay?.Paint(frame.Pass, place);
+        var place = new SheetPlace(sheet, frame.ToWindow(box), (float)(view.Layout.Options.Scale * (1 + frame.Shift.Grown)));
+        Above(look, view, frame.Pass, place);
     }
 
-    /// <summary>Draws the marks over one sheet in the selection and focus colours.</summary>
+    /// <summary>Draws what lies over a sheet: the grid, the marks and what the overlay adds.</summary>
     /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
     /// <param name="pass">The frame.</param>
-    /// <param name="marks">Every mark of the view.</param>
     /// <param name="place">Where the sheet is.</param>
-    private static void DrawMarks(ControlLook look, IFramePass pass, IReadOnlyList<SheetMark> marks, in SheetPlace place)
+    private static void Above(ControlLook look, SheetView view, IFramePass pass, in SheetPlace place)
     {
-        if (marks.Count == 0)
-        {
-            return;
-        }
-
-        var selection = look.Palette.Selection.Background;
-        var edge = look.Palette.Window.FocusDecoration;
-        var line = look.Metrics.FocusLine;
-        var scale = place.Scale;
-        for (var at = 0; at < marks.Count; at++)
-        {
-            var mark = marks[at];
-            var wide = mark.Kind == SheetMarkKind.Caret || mark.Width > 0;
-            if (mark.Sheet != place.Sheet || !wide || !(mark.Height > 0))
-            {
-                continue;
-            }
-
-            var area = new LayoutRect(place.Bounds.X + (mark.X * scale), place.Bounds.Y + (mark.Y * scale), mark.Width * scale, mark.Height * scale);
-            switch (mark.Kind)
-            {
-                case SheetMarkKind.Caret:
-                {
-                    pass.FillRect(new(Math.Round(area.X), area.Y, Math.Max(1D, Math.Round((double)line)), area.Height), edge);
-                    break;
-                }
-
-                case SheetMarkKind.Found:
-                {
-                    pass.FillRect(area, Translucent(selection, FoundAlpha));
-                    break;
-                }
-
-                case SheetMarkKind.Current:
-                {
-                    pass.FillRect(area, Translucent(selection, CurrentAlpha));
-                    ShapePainter.Box(pass, look.Shapes, area, 0, 0, edge, line);
-                    break;
-                }
-
-                default:
-                {
-                    ShapePainter.Box(pass, look.Shapes, area, 0, 0, edge, line);
-                    break;
-                }
-            }
-        }
+        SheetRulerPainter.Grid(pass, look, view.GridSpacing, place);
+        SheetMarkPainter.Draw(look, pass, view.Marks, place);
+        view.Overlay?.Paint(pass, place);
     }
-
-    /// <summary>Gives a colour the opacity asked for.</summary>
-    /// <param name="argb">The colour.</param>
-    /// <param name="alpha">The opacity, out of 255.</param>
-    /// <returns>The colour with that opacity.</returns>
-    private static uint Translucent(uint argb, uint alpha) => (argb & ~Opaque) | (alpha << AlphaShift);
 
     /// <summary>Draws a sheet's preview, stand-in tiles and tiles, and asks for those missing.</summary>
     /// <param name="view">The view.</param>
@@ -412,7 +370,7 @@ public static class ElementSheetPainter
         var box = new LayoutRect(grid.OriginX + (column * size), grid.OriginY + (row * size), width, height);
         if (visible && box.Intersects(frame.Viewport))
         {
-            frame.Pass.DrawSurface(surface, frame.ToWindow(box), false);
+            frame.Pass.DrawSurface(surface, frame.ToWindow(box), frame.Shift.IsScaled);
         }
     }
 

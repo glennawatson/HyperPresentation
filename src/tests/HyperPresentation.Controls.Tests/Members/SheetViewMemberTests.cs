@@ -14,10 +14,10 @@ namespace HyperPresentation.Controls.Tests.Members;
 public sealed class SheetViewMemberTests
 {
     /// <summary>The least zoom.</summary>
-    private const double LeastZoom = 0.1;
+    private const double LeastZoom = 0.05;
 
     /// <summary>The most zoom.</summary>
-    private const double MostZoom = 16;
+    private const double MostZoom = 64;
 
     /// <summary>The most steps in one fuzz case.</summary>
     private const int MostSteps = 16;

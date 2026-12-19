@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Core.Input;
 
 namespace HyperPresentation.Controls.Sheets;
 
@@ -15,4 +16,10 @@ public readonly record struct SheetPoint(int Sheet, double X, double Y)
 {
     /// <summary>Gets a value indicating whether the point is on a sheet.</summary>
     public bool IsOnSheet => Sheet >= 0;
+
+    /// <summary>Gets how many presses in the same place came just before the one that made the point: 0 for a click, 1 for a double click, 2 for a triple.</summary>
+    public int Repeats { get; init; }
+
+    /// <summary>Gets the modifier keys held when the point was pressed.</summary>
+    public KeyModifiers Held { get; init; }
 }

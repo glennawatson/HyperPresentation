@@ -390,6 +390,44 @@ public sealed class SheetViewTests
         await Assert.That(view.Zoom).IsEqualTo(Large);
     }
 
+    /// <summary>Verifies that a view draws a sheet again when the renderer forgets it, lays out again when all are forgotten, and ignores other sources.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Renderer_WhatItForgetsIsDrawnAgain()
+    {
+        using var fixture = new SheetViewFixture(ManySheets, true);
+        var view = fixture.View;
+        var renderer = view.Renderer!;
+        var id = view.Source!.Id;
+        var painted = await fixture.PaintUntilAsync(() => renderer.Cache.Count > 0);
+        var generation = view.Client.Generation;
+
+        renderer.Forget(~id);
+        var other = view.Client.Generation;
+        var before = renderer.Cache.Count;
+        renderer.Forget(id, 0);
+        var sheet = view.Client.Generation;
+        var left = renderer.Cache.Count;
+        var keptLayout = !view.Layout.IsStale;
+        var again = await fixture.PaintUntilAsync(() => renderer.Cache.Count >= before);
+        renderer.Forget(id);
+        var all = view.Client.Generation;
+        view.Source = null;
+        var without = view.Client.Generation;
+        renderer.Forget(id);
+
+        await Assert.That(all).IsGreaterThan(sheet);
+        await Assert.That(view.Client.Generation).IsEqualTo(without);
+        await Assert.That(painted).IsTrue();
+        await Assert.That(other).IsEqualTo(generation);
+        await Assert.That(sheet).IsGreaterThan(generation);
+        await Assert.That(left).IsLessThan(before);
+        await Assert.That(keptLayout).IsTrue();
+        await Assert.That(again).IsTrue();
+        await Assert.That(renderer.Cache.Count).IsEqualTo(0);
+        await Assert.That(view.Layout.IsStale).IsTrue();
+    }
+
     /// <summary>Verifies that refreshing forgets the layout and the source's tiles, with a renderer or without one or a source.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

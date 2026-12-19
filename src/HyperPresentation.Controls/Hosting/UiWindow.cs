@@ -9,7 +9,6 @@ using HyperPresentation.Controls.Declarative;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Icons;
 using HyperPresentation.Controls.Painting;
-using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Core.Input;
@@ -313,7 +312,7 @@ public sealed class UiWindow : IDisposable
         return ui;
     }
 
-    /// <summary>Gets the pointer shape for what is under the pointer or held: the text beam over a usable field, the two-headed arrow over a divider, otherwise the arrow.</summary>
+    /// <summary>Gets the pointer shape for what is under the pointer or held, such as the text beam over a usable field or what the app set over its sheets.</summary>
     /// <param name="under">The element under the pointer, or held.</param>
     /// <param name="host">The element host.</param>
     /// <returns>The shape.</returns>
@@ -324,7 +323,7 @@ public sealed class UiWindow : IDisposable
         TextField => PointerCursor.Text,
         RichLabel { HoverLink: >= 0 } => PointerCursor.Hand,
         Canvas canvas => CanvasCursor(host, canvas),
-        SheetView { Dragging: SheetDrag.Sheets } => PointerCursor.Move,
+        SheetView sheets => SheetPointer.CursorOf(host, sheets),
         SplitView { IsStacked: true } => PointerCursor.ResizeDown,
         SplitView or Table { Resizing: >= 0 } or Table { HoverEdge: >= 0 } => PointerCursor.ResizeAcross,
         _ => PointerCursor.Arrow,

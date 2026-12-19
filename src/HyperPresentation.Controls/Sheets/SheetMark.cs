@@ -14,4 +14,14 @@ namespace HyperPresentation.Controls.Sheets;
 /// <param name="Height">The height.</param>
 /// <param name="Kind">How it is drawn.</param>
 [DebuggerDisplay("SheetMark: {Kind} on {Sheet} at ({X}, {Y}) {Width}x{Height}")]
-public readonly record struct SheetMark(int Sheet, double X, double Y, double Width, double Height, SheetMarkKind Kind);
+public readonly record struct SheetMark(int Sheet, double X, double Y, double Width, double Height, SheetMarkKind Kind)
+{
+    /// <summary>Gets the colour as 0xAARRGGBB, or 0 for the theme's. A mark must not say something by its colour alone.</summary>
+    public uint Color { get; init; }
+
+    /// <summary>Gets the thickness of its lines at a display scale of one, or 0 for the theme's.</summary>
+    public double Thickness { get; init; }
+
+    /// <summary>Gets the text of a label.</summary>
+    public string? Text { get; init; }
+}

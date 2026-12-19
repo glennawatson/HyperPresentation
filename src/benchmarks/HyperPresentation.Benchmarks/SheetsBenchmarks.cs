@@ -84,6 +84,12 @@ public class SheetsBenchmarks
     /// <summary>Word-sized marks of a search over the first sheets, one of them the match in hand.</summary>
     private SheetMark[] _marks = [];
 
+    /// <summary>Shapes being drawn on the first sheet.</summary>
+    private SheetMark[] _shapeMarks = [];
+
+    /// <summary>The rulers.</summary>
+    private SheetRuler _ruler = null!;
+
     /// <summary>Renders the sheets around the start of the source, both before and after a notch down.</summary>
     [GlobalSetup]
     public void Setup()
@@ -103,6 +109,13 @@ public class SheetsBenchmarks
         Settle();
         _ = ElementInput.Handle(_host, new(WindowEventKind.Scrolled, 0, WindowEvent.ScrollNotch, 0, 0));
         Settle();
+        _shapeMarks =
+        [
+            new(0, MarkLeft, MarkTop, MarkStep, MarkStep, SheetMarkKind.Ellipse),
+            new(0, MarkLeft, MarkTop, MarkStep, MarkWidth, SheetMarkKind.Line),
+            new(0, MarkLeft, MarkTop, MarkStep, MarkStep, SheetMarkKind.Handles),
+        ];
+        _ruler = new(MarkStep, MarksPerRow, ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]);
         _marks = new SheetMark[MarkCount];
         for (var i = 0; i < _marks.Length; i++)
         {
@@ -135,6 +148,31 @@ public class SheetsBenchmarks
         Paint();
         _view.Marks = [];
     }
+
+    /// <summary>Draws the view with an ellipse, a slanted line and a chosen object's grips, as each move of a drag that draws does, then takes them away.</summary>
+    [Benchmark]
+    public void DrawnFrame()
+    {
+        _view.Marks = _shapeMarks;
+        Paint();
+        _view.Marks = [];
+    }
+
+    /// <summary>Draws the view with rulers and a grid, then takes them away.</summary>
+    [Benchmark]
+    public void RuledFrame()
+    {
+        _view.Ruler = _ruler;
+        _view.GridSpacing = MarkStep;
+        Paint();
+        _view.GridSpacing = 0;
+        _view.Ruler = null;
+    }
+
+    /// <summary>Moves the pointer over the sheets, which signals the point under it.</summary>
+    /// <returns>Whether the tree used the move.</returns>
+    [Benchmark]
+    public bool HoverMove() => ElementInput.Handle(_host, new(WindowEventKind.PointerMoved, FrameWidth >> 1, FrameHeight >> 1, 0, 0));
 
     /// <summary>Scrolls a notch down and draws, then back and draws.</summary>
     /// <returns>Whether both notches scrolled.</returns>

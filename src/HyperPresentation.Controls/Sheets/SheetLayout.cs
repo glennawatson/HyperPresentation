@@ -38,6 +38,9 @@ public sealed class SheetLayout
     /// <summary>The first sheet of each row.</summary>
     private int[] _rowFirst = [];
 
+    /// <summary>The top of each row's slot while one row shows at a time.</summary>
+    private double[] _slotTops = [];
+
     /// <summary>Gets the source laid out, or <see langword="null"/>.</summary>
     public ISheetSource? Source { get; private set; }
 
@@ -64,6 +67,9 @@ public sealed class SheetLayout
 
     /// <summary>Gets a value indicating whether the sheets run in one row, scrolling across.</summary>
     public bool IsRow => Options.Arrangement == SheetArrangement.Row;
+
+    /// <summary>Gets a value indicating whether one row shows at a time.</summary>
+    public bool IsPaged => Options.IsPaged;
 
     /// <summary>Gets the most sheets in a row.</summary>
     public int MostInRow { get; private set; }
@@ -164,24 +170,21 @@ public sealed class SheetLayout
 
         ExtentWidth = Math.Max(content + options.Margin + options.Margin, options.ViewportWidth);
         var y = options.Margin;
+        var slot = 0.0;
         var rightmost = 0.0;
         for (var row = 0; row < RowCount; row++)
         {
-            var width = _rowTops[row];
             var height = _rowBottoms[row];
-            var x = Math.Round((ExtentWidth - width) * Half);
-            var first = _rowFirst[row];
-            var end = EndOf(row);
-            for (var place = first; place < end; place++)
+            if (options.IsPaged)
             {
-                // From right to left, the row's last sheet is the first across.
-                var i = options.IsRightToLeft ? end - 1 - (place - first) : place;
-                var box = _sheets[i];
-                _sheets[i] = box with { X = x, Y = y + Math.Round((height - box.Height) * Half) };
-                rightmost = Math.Max(rightmost, x + box.Width);
-                x += box.Width + options.Spacing;
+                // The row sits in the middle of a slot no shorter than the view, so no other row shows beside it.
+                var tall = Math.Max(options.ViewportHeight, height + options.Margin + options.Margin);
+                _slotTops[row] = slot;
+                y = slot + Math.Round((tall - height) * Half);
+                slot += tall;
             }
 
+            rightmost = Math.Max(rightmost, PlaceRow(row, y));
             _rowTops[row] = y;
             _rowBottoms[row] = y + height;
             y += height + options.Spacing;
@@ -190,7 +193,9 @@ public sealed class SheetLayout
         // Both are measured from where the sheets landed: the widths were summed in another order than the places, and adding the
         // gap after the last row and taking it away again, so the sums can differ from the edges in their last bit.
         ExtentWidth = Math.Max(ExtentWidth, rightmost + options.Margin);
-        ExtentHeight = RowCount == 0 ? 0 : _rowBottoms[RowCount - 1] + options.Margin;
+
+        // Slots add up to the whole height; with no rows both are nothing.
+        ExtentHeight = options.IsPaged || RowCount == 0 ? slot : _rowBottoms[RowCount - 1] + options.Margin;
     }
 
     /// <summary>Gets a sheet's box.</summary>
@@ -211,6 +216,30 @@ public sealed class SheetLayout
     /// <param name="sheet">The sheet.</param>
     /// <returns>The row's top.</returns>
     public double RowTopOf(int sheet) => RowCount == 0 ? 0 : _rowTops[RowOf(sheet)];
+
+    /// <summary>Gets the row a sheet is in.</summary>
+    /// <param name="sheet">The sheet.</param>
+    /// <returns>The row.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="sheet"/> is not a sheet of the layout.</exception>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public int RowOfSheet([Range(0, int.MaxValue)] int sheet) => RowOf(Checked(sheet));
+
+    /// <summary>Gets the row whose slot holds a height, while one row shows at a time.</summary>
+    /// <param name="y">The height.</param>
+    /// <returns>The row, the first or last when the height is past either end, or -1 when there are none.</returns>
+    public int SlotAt(double y) => !IsPaged || RowCount == 0 ? -1 : Math.Max(0, FirstAbove(_slotTops, y) - 1);
+
+    /// <summary>Gets the part of the layout a row has to itself while one row shows at a time.</summary>
+    /// <param name="row">The row.</param>
+    /// <returns>The slot, as wide as the layout.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="row"/> is not a row of a layout that shows one at a time.</exception>
+    public LayoutRect SlotOf([Range(0, int.MaxValue)] int row)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(row);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(row, IsPaged ? RowCount : 0);
+        var top = _slotTops[row];
+        return new(0, top, ExtentWidth, (row + 1 < RowCount ? _slotTops[row + 1] : ExtentHeight) - top);
+    }
 
     /// <summary>Gets where a sheet starts along the way the sheets scroll: its row's top, or its left when they run in one row.</summary>
     /// <param name="sheet">The sheet.</param>
@@ -509,6 +538,30 @@ public sealed class SheetLayout
         return sheet;
     }
 
+    /// <summary>Puts a row's sheets side by side in the middle of the layout, each centred down the row.</summary>
+    /// <param name="row">The row, whose width waits in its top and height in its bottom.</param>
+    /// <param name="y">Where the row starts.</param>
+    /// <returns>The right edge of the last sheet across.</returns>
+    private double PlaceRow(int row, double y)
+    {
+        var height = _rowBottoms[row];
+        var x = Math.Round((ExtentWidth - _rowTops[row]) * Half);
+        var right = 0.0;
+        var first = _rowFirst[row];
+        var end = EndOf(row);
+        for (var place = first; place < end; place++)
+        {
+            // From right to left, the row's last sheet is the first across.
+            var i = Options.IsRightToLeft ? end - 1 - (place - first) : place;
+            var box = _sheets[i];
+            _sheets[i] = box with { X = x, Y = y + Math.Round((height - box.Height) * Half) };
+            right = x + box.Width;
+            x = right + Options.Spacing;
+        }
+
+        return right;
+    }
+
     /// <summary>Gets the sheet after a row's last.</summary>
     /// <param name="row">The row.</param>
     /// <returns>The sheet.</returns>
@@ -528,6 +581,7 @@ public sealed class SheetLayout
         _rowTops = new double[count];
         _rowBottoms = new double[count];
         _rowFirst = new int[count];
+        _slotTops = new double[count];
     }
 
     /// <summary>Gets the row a sheet is in.</summary>

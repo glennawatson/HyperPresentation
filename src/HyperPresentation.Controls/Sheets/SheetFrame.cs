@@ -20,8 +20,15 @@ namespace HyperPresentation.Controls.Sheets;
 [DebuggerDisplay("SheetFrame: generation {Generation}")]
 public readonly record struct SheetFrame(IFramePass Pass, ISheetSource Source, SheetRenderer Renderer, LayoutRect Viewport, double OffsetX, double OffsetY, int Generation, SheetTone Tone)
 {
+    /// <summary>Gets how far from their place the sheets are drawn while a turn moves them.</summary>
+    public SheetShift Shift { get; init; }
+
     /// <summary>Gets a layout box in the window.</summary>
     /// <param name="box">The box in the layout.</param>
     /// <returns>The box in the window.</returns>
-    public LayoutRect ToWindow(in LayoutRect box) => box with { X = box.X + OffsetX, Y = box.Y + OffsetY };
+    public LayoutRect ToWindow(in LayoutRect box)
+    {
+        var placed = box with { X = box.X + OffsetX, Y = box.Y + OffsetY };
+        return Shift == default ? placed : Shift.Apply(placed);
+    }
 }
