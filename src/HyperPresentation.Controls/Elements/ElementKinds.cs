@@ -519,6 +519,7 @@ public static class ElementKinds
         Expander or MenuButton => AccessibleStates.Expandable,
         SplitView { IsStacked: true } => AccessibleStates.Vertical,
         SplitView or RangeSlider => AccessibleStates.Horizontal,
+        SheetView { Reader: not null } => AccessibleStates.ReadOnly | AccessibleStates.MultiLine,
         TileView { IsMultiSelect: true } tiles => tiles.IsChecked(tiles.SelectedIndex) ? AccessibleStates.Selectable | AccessibleStates.Checked : AccessibleStates.Selectable,
         _ => ElementChoices.StatesOf(element) | ElementTokens.StatesOf(element) | ElementShortcuts.StatesOf(element),
     };

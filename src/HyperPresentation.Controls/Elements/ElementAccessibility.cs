@@ -109,6 +109,12 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets the menu item, tab header, or control that currently owns focus.</summary>
     private IElement? FocusElement => _host.MenuFocus ?? (_host.Focused is TabView { SelectedPage: { } page } ? page : _host.Focused);
 
+    /// <summary>
+    /// Gets a value indicating whether something reads the window, so an app is not asked to read its sheets for nothing. A tree that is
+    /// not on a window's bridge is read by whoever made it.
+    /// </summary>
+    private bool IsRead => _host.Platform is not { } window || window.Accessibility is { IsAssistiveTechnologyActive: true };
+
     /// <summary>Publishes a host's tree. The host's frames tell readers what changed from then on.</summary>
     /// <param name="host">The host.</param>
     /// <returns>The tree to attach to the window's accessibility bridge.</returns>
@@ -208,7 +214,13 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             return ElementInput.IsUsable(address.Mount.Canvas) && address.Mount.Tree.SetCaret(address.Id, offset);
         }
 
-        if (ElementOf(id) is not TextField field)
+        var element = ElementOf(id);
+        if (element is SheetView { Reader: { } reader } sheets)
+        {
+            return reader.MoveCaret(sheets.CurrentSheet, offset);
+        }
+
+        if (element is not TextField field)
         {
             return false;
         }
@@ -220,12 +232,11 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <inheritdoc/>
     public AccessibleBounds? CaretBoundsOf(int id)
     {
-        if (ElementOf(id) is not TextField field)
+        if (CaretPlaceOf(ElementOf(id)) is not { } caret)
         {
             return null;
         }
 
-        var caret = ElementInputMethod.CaretBoundsOf(_host.Look, field);
         var origin = _host.Platform?.ScreenOrigin ?? default;
         return new(
             (int)Math.Round(caret.X) + origin.X,
@@ -568,11 +579,41 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         return true;
     }
 
+    /// <summary>Gets the states of a part, but for whether the keyboard is on it.</summary>
+    /// <param name="owner">The element.</param>
+    /// <param name="part">The part.</param>
+    /// <returns>The states.</returns>
+    private static AccessibleStates PartStatesOf(IAccessibleParts owner, in AccessiblePart part)
+    {
+        var states = part.States;
+        states |= owner.IsVisible ? AccessibleStates.Showing : AccessibleStates.None;
+        states |= part.IsSelected ? AccessibleStates.Selected : AccessibleStates.None;
+        if (!ElementInput.IsUsable(owner) || part.IsDisabled)
+        {
+            return states;
+        }
+
+        states |= AccessibleStates.Enabled;
+        if (part.IsStatic)
+        {
+            return states;
+        }
+
+        // A part of a list can be chosen; one with a role of its own, such as a link, is pressed.
+        states |= AccessibleStates.Focusable;
+        return part.Role == AccessibleRole.Unknown ? states | AccessibleStates.Selectable : states;
+    }
+
     /// <summary>Gets the actions a part offers.</summary>
     /// <param name="part">The part.</param>
     /// <returns>Opening or closing first for one that holds others, then choosing it.</returns>
     private static string[] PartActionsOf(in AccessiblePart part)
     {
+        if (part.IsStatic)
+        {
+            return ActionSets.None;
+        }
+
         if ((part.States & AccessibleStates.Expandable) != 0)
         {
             return (part.States & AccessibleStates.Expanded) != 0 ? ActionSets.CollapseOrClick : ActionSets.ExpandOrClick;
@@ -894,6 +935,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     private int SubFocusOf(IElement? focused) => focused switch
     {
         Canvas canvas => _canvases.FocusOf(canvas),
+        SheetView sheets when !IsRead || SheetReadings.Now(sheets) is not { FocusedPart: >= 0 } => -1,
         IAccessibleParts parts => _parts.IdOf(this, parts, parts.FocusedPart),
         _ => -1,
     };
@@ -958,7 +1000,12 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             set.Size,
             ElementHints.LandmarkOf(element),
             ActionsOf(element),
-            element is TextField field ? TextOf(field.Composed) : null,
+            element switch
+            {
+                TextField field => TextOf(field.Composed),
+                SheetView sheets when IsRead => SheetReadings.TextOf(sheets),
+                _ => null,
+            },
             0)
         {
             Value = AccessibleValues.Of(element),
@@ -969,6 +1016,16 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             LabelFor = ElementHints.NamedBy(element) is { } named && NamingLabel(named) == element ? IdOf(named) : -1,
         };
     }
+
+    /// <summary>Gets the box of an element's caret.</summary>
+    /// <param name="element">The element, if it still exists.</param>
+    /// <returns>The box in the window, or <see langword="null"/> when it has no caret.</returns>
+    private LayoutRect? CaretPlaceOf(IElement? element) => element switch
+    {
+        TextField field => ElementInputMethod.CaretBoundsOf(_host.Look, field),
+        SheetView sheets => SheetReadings.CaretOf(sheets),
+        _ => null,
+    };
 
     /// <summary>Gets an element's visible box, using header bounds for tab pages.</summary>
     /// <param name="element">The element.</param>
@@ -989,6 +1046,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         Canvas canvas => _canvases.RootOf(canvas) is >= 0 and var root ? [root] : [],
         DatePicker picker => _host.Popup == picker.Picker ? [IdOf(picker.Picker)] : [],
         TextField { Suggestions.Count: > 0 } field => _host.Popup == field.SuggestionList ? [IdOf(field.SuggestionList)] : [],
+        SheetView when !IsRead => [],
         IAccessibleParts parts => _parts.IdsOf(this, parts),
         _ => null,
     };
@@ -1001,28 +1059,25 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     {
         var owner = address.Owner;
         var part = owner.DescribePart(_host.Look, address.Index);
-        var usable = ElementInput.IsUsable(owner) && !part.IsDisabled;
-        var states = usable ? AccessibleStates.Enabled | AccessibleStates.Focusable | AccessibleStates.Selectable : AccessibleStates.None;
-        states |= owner.IsVisible ? AccessibleStates.Showing : AccessibleStates.None;
-        states |= part.IsSelected ? AccessibleStates.Selected : AccessibleStates.None;
-        states |= part.States;
+        var hasOwnRole = part.Role != AccessibleRole.Unknown;
+        var states = PartStatesOf(owner, part);
         states |= FocusElement == owner && owner.FocusedPart == address.Index ? AccessibleStates.Focused : AccessibleStates.None;
         var bounds = part.Bounds;
         return new(
             id,
             IdOf(owner),
-            owner.PartRole,
+            hasOwnRole ? part.Role : owner.PartRole,
             part.Name,
             part.Description,
             states,
             new((int)Math.Round(bounds.X), (int)Math.Round(bounds.Y), (int)Math.Round(bounds.Width), (int)Math.Round(bounds.Height)),
             [],
-            0,
-            address.Index + 1,
-            owner.PartCount,
+            part.HeadingLevel,
+            hasOwnRole ? part.Position : address.Index + 1,
+            hasOwnRole ? part.SetSize : owner.PartCount,
             string.Empty,
-            usable ? PartActionsOf(part) : ActionSets.None,
-            null,
+            (states & AccessibleStates.Enabled) != 0 ? PartActionsOf(part) : ActionSets.None,
+            part.Text,
             0);
     }
 

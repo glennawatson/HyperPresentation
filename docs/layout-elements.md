@@ -2062,6 +2062,8 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `overlay` | binding to ISheetOverlay | What the app draws over the sheets and how it takes the pointer on them, or null. |
 | `pointerMode` | `pan`, `choose` | What a drag with the main button does: move the sheets, or choose a span over them. |
+| `reader` | binding to ISheetReader | What tells a screen reader what is on the sheets, or null when they only have pictures. |
+| `readingVersion` | whole number | A number the app changes when Reader would read the sheet shown differently: its text was found, the caret or the selection moved, or a field was filled in. A screen reader is then told what differs. |
 | `renderer` | SheetRenderer as an object of its members, or as text where it reads itself from text | The renderer whose threads and cache the view's tiles come from. The app owns it and disposes it after the view. |
 | `rotation` | `none`, `clockwise`, `upsideDown`, `counterClockwise` | How far round the sheets are shown. Points, marks and areas stay in the units of the sheet the way up its source has it, so an app does not turn anything itself; the source draws what Rotation asks for. |
 | `ruler` | SheetRuler as an object of its members, or as text where it reads itself from text | The rulers along the top and left edges, or null for none. |

@@ -4,7 +4,9 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Sheets;
+using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Diagnostics;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
@@ -20,7 +22,7 @@ namespace HyperPresentation.Controls.Elements;
 /// <see cref="ISheetOverlay"/>.
 /// </summary>
 [DebuggerDisplay("SheetView {Name}: sheet {CurrentSheet} at {Zoom}")]
-public sealed partial class SheetView : IGenerated
+public sealed partial class SheetView : IAccessibleParts, IGenerated
 {
     /// <summary>The least zoom.</summary>
     private const double LeastZoom = 0.05;
@@ -109,6 +111,23 @@ public sealed partial class SheetView : IGenerated
 
     /// <summary>Gets or sets what the app draws over the sheets and how it takes the pointer on them, or <see langword="null"/>.</summary>
     public ISheetOverlay? Overlay
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
+    /// <summary>Gets or sets what tells a screen reader what is on the sheets, or <see langword="null"/> when they only have pictures.</summary>
+    public ISheetReader? Reader
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
+    /// <summary>
+    /// Gets or sets a number the app changes when <see cref="Reader"/> would read the sheet shown differently: its text was found, the
+    /// caret or the selection moved, or a field was filled in. A screen reader is then told what differs.
+    /// </summary>
+    public long ReadingVersion
     {
         get;
         set => SetPaint(ref field, value);
@@ -476,6 +495,18 @@ public sealed partial class SheetView : IGenerated
     /// <summary>Gets the place at the top of the view.</summary>
     internal SheetSpot Spot { get; private set; } = new(-1, 0);
 
+    /// <inheritdoc/>
+    int IAccessibleParts.PartCount => SheetReadings.Now(this)?.Parts.Count ?? 0;
+
+    /// <inheritdoc/>
+    AccessibleRole IAccessibleParts.PartRole => AccessibleRole.Paragraph;
+
+    /// <inheritdoc/>
+    int IAccessibleParts.FocusedPart => SheetReadings.Now(this)?.FocusedPart ?? -1;
+
+    /// <summary>Gets or sets the last sheet read for a screen reader.</summary>
+    internal KeptSheetReading? LastReading { get; set; }
+
     /// <summary>Gets the pictures of the marks that the render backend holds.</summary>
     internal List<SheetPicture> Pictures { get; } = [];
 
@@ -613,6 +644,20 @@ public sealed partial class SheetView : IGenerated
     /// <summary>Sets the zoom the layout follows, as a fit or an easing step does, without signalling.</summary>
     /// <param name="zoom">The zoom.</param>
     public void Follow(double zoom) => _zoom = Math.Clamp(zoom, LeastZoom, MostZoom);
+
+    /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    AccessiblePart IAccessibleParts.DescribePart(ControlLook look, int index) => SheetReadings.Describe(this, index);
+
+    /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    int IAccessibleParts.PartAt(ControlLook look, double x, double y) => SheetReadings.At(this, x, y);
+
+    /// <inheritdoc/>
+    bool IAccessibleParts.ChoosePart(ElementHost host, int index) => Reader is { } reader && reader.Press(CurrentSheet, index);
+
+    /// <inheritdoc/>
+    bool IAccessibleParts.FocusPart(int index) => Reader is { } reader && reader.Focus(CurrentSheet, index);
 
     /// <summary>Records the place at the top of the view, and signals it when it is another; a view with no sheets is at no place.</summary>
     /// <param name="spot">The place.</param>

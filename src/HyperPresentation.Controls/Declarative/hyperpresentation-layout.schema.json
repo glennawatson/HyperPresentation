@@ -11113,6 +11113,21 @@
           ],
           "description": "What a drag with the main button does: move the sheets, or choose a span over them."
         },
+        "reader": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/binding"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What tells a screen reader what is on the sheets, or null when they only have pictures."
+        },
+        "readingVersion": {
+          "$ref": "#/$defs/integer",
+          "description": "A number the app changes when Reader would read the sheet shown differently: its text was found, the caret or the selection moved, or a field was filled in. A screen reader is then told what differs."
+        },
         "renderer": {
           "anyOf": [
             {

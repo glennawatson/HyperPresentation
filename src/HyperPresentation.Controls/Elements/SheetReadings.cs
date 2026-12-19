@@ -1,0 +1,107 @@
+// Copyright (c) Glenn Watson and Contributors. All rights reserved.
+// Glenn Watson and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using HyperPresentation.Controls.Sheets;
+using HyperPresentation.Core.Accessibility;
+using HyperPresentation.Core.Layout;
+
+namespace HyperPresentation.Controls.Elements;
+
+/// <summary>Describes the sheet shown by a <see cref="SheetView"/> to screen readers, from what its reader says is on it.</summary>
+internal static class SheetReadings
+{
+    /// <summary>Gets what is on the sheet shown, reading it the first time.</summary>
+    /// <param name="view">The view.</param>
+    /// <returns>The sheet's text and parts, or <see langword="null"/> when the app gives none.</returns>
+    internal static SheetReading? Now(SheetView view)
+    {
+        if (view.Reader is not { } reader || (uint)view.CurrentSheet >= (uint)view.Layout.Count)
+        {
+            return null;
+        }
+
+        // Kept as one value, as readers ask from threads of their own.
+        var key = new SheetReadingKey(reader, view.CurrentSheet, view.ReadingVersion);
+        if (view.LastReading is { } last && last.Key == key)
+        {
+            return last.Reading;
+        }
+
+        var reading = reader.Read(key.Sheet);
+        view.LastReading = new(key, reading);
+        return reading;
+    }
+
+    /// <summary>Gets the sheet's text for a screen reader.</summary>
+    /// <param name="view">The view.</param>
+    /// <returns>The text with its caret and selection, or <see langword="null"/> when the app gives none.</returns>
+    internal static AccessibleText? TextOf(SheetView view) =>
+        Now(view) is { } reading ? new(reading.Text, reading.Caret, reading.SelectionStart, reading.SelectionEnd) : null;
+
+    /// <summary>Describes a part of the sheet.</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="index">The part.</param>
+    /// <returns>The part, which has no name when the sheet has changed since it was asked for.</returns>
+    internal static AccessiblePart Describe(SheetView view, int index)
+    {
+        if (Now(view) is not { } reading || (uint)index >= (uint)reading.Parts.Count)
+        {
+            return new(string.Empty, string.Empty, false, true, default);
+        }
+
+        var part = reading.Parts[index];
+        return new(part.Name, part.Description, false, false, ElementSheets.PlaceOf(view, view.CurrentSheet).ToWindow(part.Area))
+        {
+            Role = part.Role,
+            States = part.States,
+            HeadingLevel = part.HeadingLevel,
+            Position = part.Position,
+            SetSize = part.SetSize,
+            Text = part.Text is { } text ? AccessibleText.Plain(text) : null,
+            IsStatic = !part.IsUsable,
+        };
+    }
+
+    /// <summary>Finds the part under a window point, the last one where they overlap.</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="x">The point's x.</param>
+    /// <param name="y">The point's y.</param>
+    /// <returns>The part, or -1.</returns>
+    internal static int At(SheetView view, double x, double y)
+    {
+        var point = ElementSheets.PointAt(view, x, y);
+        if (point.Sheet != view.CurrentSheet || Now(view) is not { } reading)
+        {
+            return -1;
+        }
+
+        for (var at = reading.Parts.Count - 1; at >= 0; at--)
+        {
+            if (reading.Parts[at].Area.Contains(point.X, point.Y))
+            {
+                return at;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Gets the box of the caret drawn on the sheets, which a magnifier follows.</summary>
+    /// <param name="view">The view.</param>
+    /// <returns>The box in the window, or <see langword="null"/> when no caret is shown.</returns>
+    internal static LayoutRect? CaretOf(SheetView view)
+    {
+        var marks = view.Marks;
+        for (var at = 0; at < marks.Count; at++)
+        {
+            var mark = marks[at];
+            if (mark.Kind == SheetMarkKind.Caret && (uint)mark.Sheet < (uint)view.Layout.Count)
+            {
+                return ElementSheets.PlaceOf(view, mark.Sheet).ToWindow(new(mark.X, mark.Y, mark.Width, mark.Height));
+            }
+        }
+
+        return null;
+    }
+}

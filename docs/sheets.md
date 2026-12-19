@@ -87,6 +87,33 @@ Change `Version` each time, so asking twice for the same place goes there twice.
 
 `goal` never changes the zoom. Use `shownArea` to zoom in until an area fills the view.
 
+## Let screen readers read the sheets
+
+Sheets are pictures to a screen reader until you say what is on them. Give the view an `ISheetReader`:
+
+```csharp
+public sealed class PageReader(Document document) : ISheetReader
+{
+    public SheetReading? Read(int sheet) => new(
+        document.TextOf(sheet),
+        [.. document.BlocksOf(sheet).Select(block => new SheetReadingPart(block.IsHeading ? AccessibleRole.Heading : AccessibleRole.Paragraph, block.Text, block.Area)
+        {
+            HeadingLevel = block.Level,
+        })]);
+}
+```
+
+| Part of a reading | What it does |
+| --- | --- |
+| `Text` | The whole sheet, which people read by line, word and letter |
+| `Parts` | Headings, links, fields and the like, which people jump between |
+| `Caret`, `SelectionStart`, `SelectionEnd` | Where the text cursor and the selection are in `Text` |
+| `FocusedPart` | The part with the keyboard, such as a field being filled in |
+
+Set `IsUsable` on a part that can be pressed, then answer `Press` and `Focus`. Answer `MoveCaret` when your app has a text cursor. A magnifier follows a `caret` mark by itself.
+
+Change `readingVersion` when the same sheet would read differently, such as when the caret moves or a field is filled in. `Read` is called only while a screen reader is running, and once for each sheet and version. A system may call these from a thread of its own.
+
 ## Take clicks and drags
 
 | Signal | What it tells |
