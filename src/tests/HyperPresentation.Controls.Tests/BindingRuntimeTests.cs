@@ -70,29 +70,31 @@ public sealed class BindingRuntimeTests
         await Assert.That(failures.Count).IsEqualTo(afterRun + 1);
     }
 
-    /// <summary>Verifies that with no command a button is disabled but a menu item keeps the state its layout gives it, and a command decides for both.</summary>
+    /// <summary>Verifies that with no command a button and a menu item are disabled but the title of a submenu keeps the state its layout gives it, and a command that comes or goes decides.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task NoCommand_DisablesButtonsButLeavesMenuItems()
+    public async Task NoCommand_DisablesAllButTheTitlesOfSubmenus()
     {
         using var button = new Button();
         using var item = new MenuItem { IsEnabled = true };
-        using var heading = new MenuItem { IsEnabled = false };
+        using var submenu = new MenuItem { IsEnabled = true };
+        submenu.Add(new MenuItem());
         using var buttonLink = new CommandLink(button, static _ => { });
         using var itemLink = new CommandLink(item, static _ => { });
-        using var headingLink = new CommandLink(heading, static _ => { });
+        using var submenuLink = new CommandLink(submenu, static _ => { });
 
         buttonLink.Follow(null);
         itemLink.Follow(null);
-        headingLink.Follow(null);
-        var states = new[] { button.IsEnabled, item.IsEnabled, heading.IsEnabled };
+        submenuLink.Follow(null);
+        var states = new[] { button.IsEnabled, item.IsEnabled, submenu.IsEnabled };
         var command = new FaultyCommand();
         itemLink.Follow(command);
-        headingLink.Follow(command);
+        var followed = item.IsEnabled;
+        itemLink.Follow(null);
 
-        await Assert.That(states).IsEquivalentTo([false, true, false], TUnit.Assertions.Enums.CollectionOrdering.Matching);
-        await Assert.That(item.IsEnabled).IsTrue();
-        await Assert.That(heading.IsEnabled).IsTrue();
+        await Assert.That(states).IsEquivalentTo([false, false, true], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(followed).IsTrue();
+        await Assert.That(item.IsEnabled).IsFalse();
     }
 
     /// <summary>Verifies that a content view that fails to build is reported and shows nothing, and the slot shows its root otherwise.</summary>

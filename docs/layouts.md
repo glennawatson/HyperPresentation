@@ -208,7 +208,7 @@ While the view is bound, each text the layout writes for a property that holds t
 { "type": "MenuItem", "text": "Zoom in", "activated": { "command": "Zoom", "parameter": 1.25 } }
 ```
 
-The element is enabled only while `CanExecute` says the command can run, and follows `CanExecuteChanged`. Each signal runs the command when it can. `parameter` is a string, number or bool, or `{ "bind": "Path" }` for the path's latest value. A command with a typed `Execute`, as a ReactiveUI command has, gets a written value as the type it takes: `"hand"` names the `Hand` value of an enum, and `2` is a `double` for a command of `double`. A value that does not fit is reported. Without one, the command takes the signal's value when it has a typed `Execute` that takes it, as a ReactiveUI command does, and `null` otherwise.
+The element is enabled only while `CanExecute` says the command can run, and follows `CanExecuteChanged`. It is disabled while the path gives no command, such as `SelectedTab.SaveCommand` with no tab open; only the title of a submenu stays as the layout sets it, so its menu still opens. Each signal runs the command when it can. `parameter` is a string, number or bool, or `{ "bind": "Path" }` for the path's latest value. A command with a typed `Execute`, as a ReactiveUI command has, gets a written value as the type it takes: `"hand"` names the `Hand` value of an enum, and `2` is a `double` for a command of `double`. A value that does not fit is reported. Without one, the command takes the signal's value when it has a typed `Execute` that takes it, as a ReactiveUI command does, and `null` otherwise.
 
 ## Icons
 
