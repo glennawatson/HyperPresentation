@@ -558,7 +558,7 @@ public sealed class Win32Window : IPlatformWindow
         _droppedFiles.Dispose();
         _inputMethod.Dispose();
         _ = NativeMethods.SetWindowLongPtr((nint)_window, UserDataSlot, 0);
-        _ = NativeMethods.DestroyWindow((nint)_window);
+        Win32WindowEnd.End((nint)_window);
         _self.Free();
     }
 
