@@ -210,7 +210,7 @@ public static class ElementLayout
             }
 
             used += vertical ? child.ElementState.Desired.Height : child.ElementState.Desired.Width;
-            weights += child.Grow;
+            weights += GrowOf(panel, child);
             used += ElementBars.GapBefore(panel, spacing, ref last, child);
         }
 
@@ -227,7 +227,7 @@ public static class ElementLayout
             }
 
             at += ElementBars.GapBefore(panel, spacing, ref last, child);
-            at = Place(look, child, content, vertical, at, ExtraFor(child, vertical, spare, weights));
+            at = Place(look, child, content, vertical, at, ExtraFor(child, GrowOf(panel, child), vertical, spare, weights));
         }
     }
 
@@ -336,24 +336,34 @@ public static class ElementLayout
     }
 
     /// <summary>
+    /// Gets a child's grow weight. The only child of a dialog grows by itself, so in a window shorter than the dialog its content
+    /// shrinks and the buttons below stay in view.
+    /// </summary>
+    /// <param name="panel">The panel.</param>
+    /// <param name="child">The child.</param>
+    /// <returns>The weight.</returns>
+    private static double GrowOf(IPanel panel, IElement child) => child.Grow == 0 && panel is Dialog { Children.Count: 1 } ? 1 : child.Grow;
+
+    /// <summary>
     /// Gets a child's share of a panel's spare room by its grow weight. Short of room, the growing children give it up, down to
     /// nothing, so a list or a tab view shrinks and scrolls rather than pushing a bar out of the window.
     /// </summary>
     /// <param name="child">The child.</param>
+    /// <param name="grow">The child's grow weight.</param>
     /// <param name="vertical">Whether the panel runs down.</param>
     /// <param name="spare">The room left after every child's measured size; negative when short.</param>
     /// <param name="weights">The children's grow weights added up.</param>
     /// <returns>The room to add to the child, or take from it.</returns>
-    private static double ExtraFor(IElement child, bool vertical, double spare, double weights)
+    private static double ExtraFor(IElement child, double grow, bool vertical, double spare, double weights)
     {
         // Weights that add up past the largest double, or a weight that is not a number, give no room rather than infinity or NaN.
-        if (!double.IsFinite(weights) || weights <= 0 || !double.IsFinite(child.Grow))
+        if (!double.IsFinite(weights) || weights <= 0 || !double.IsFinite(grow))
         {
             return 0;
         }
 
         // The share is worked out first, so a huge weight times the spare room cannot overflow.
-        return Math.Max(spare * (child.Grow / weights), -(vertical ? child.ElementState.Desired.Height : child.ElementState.Desired.Width));
+        return Math.Max(spare * (grow / weights), -(vertical ? child.ElementState.Desired.Height : child.ElementState.Desired.Width));
     }
 
     /// <summary>Measures one element by its kind.</summary>

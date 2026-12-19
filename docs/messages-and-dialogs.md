@@ -119,6 +119,8 @@ The view is a layout whose view model is the question. A button with a `dialogAc
 }
 ```
 
+A dialog is never taller than its window. When there is too little room, the parts with a `grow`, such as a list, a tab view or a `ScrollView`, give theirs up and scroll, and the buttons stay in view. So put a long form in a `ScrollView` with `"grow": 1`, above the buttons.
+
 Name buttons after what they do. "Delete" and "Keep it" are easier to choose between than "Yes" and "No".
 
 ### Get a value back
