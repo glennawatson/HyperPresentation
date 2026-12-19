@@ -88,6 +88,9 @@ public sealed class X11ReconnectTests
         await PumpUntil(window, () => seen.Reconnects > 0);
         await PumpUntil(window, () => peer.ReadText((nint)window.NativeHandle, "WM_NAME") == Title);
 
+        // The rebuilt window takes the clipboard again after it sets its title, so wait for the server to say who owns it.
+        await PumpUntil(window, () => peer.SelectionOwner("CLIPBOARD") == (nint)window.NativeHandle);
+
         await Assert.That(seen.Reconnects).IsEqualTo(1);
         await Assert.That(seen.Closes).IsEqualTo(0);
         await Assert.That(window.Backend).IsNotSameReferenceAs(backend);
