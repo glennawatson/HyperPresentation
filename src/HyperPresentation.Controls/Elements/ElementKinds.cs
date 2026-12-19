@@ -59,7 +59,7 @@ public static class ElementKinds
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     public static bool Stretches(IElement element) => element is InfoBar or IRowView or Canvas or SheetView or Meter or EmptyState
-        || ElementChoices.Stretches(element) || ElementTokens.Stretches(element) || ElementRangeSliders.Owns(element) || ElementRichLabels.Owns(element);
+        || ElementChoices.Stretches(element) || ElementTokens.Stretches(element) || ElementRangeSliders.Owns(element) || ElementWrapping.Owns(element);
 
     /// <summary>Gets whether an element of a kind kept here takes the keyboard.</summary>
     /// <param name="element">The element.</param>

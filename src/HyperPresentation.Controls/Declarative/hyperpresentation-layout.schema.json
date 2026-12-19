@@ -6146,6 +6146,11 @@
           ],
           "description": "The kind of text: body, heading or hint."
         },
+        "maxLineChars": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "description": "The most characters a line of a label that wraps may hold, which keeps lines easy to follow in a wide window; 0 for the whole width."
+        },
         "offsetX": {
           "$ref": "#/$defs/number",
           "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
@@ -6180,6 +6185,10 @@
         "widthTemplate": {
           "$ref": "#/$defs/text",
           "description": "The longest text the label will show, to keep its width from changing as the text does, such as the widest time of a clock. The label is as wide as this text with every digit as wide as the widest digit of the font, or as its own text when that is wider."
+        },
+        "wraps": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the text breaks onto more lines to fit the width, and at its own line ends. The text is shown as it is, so a name or a message from outside the app is safe in it; use a RichLabel for text with marks."
         }
       }
     },

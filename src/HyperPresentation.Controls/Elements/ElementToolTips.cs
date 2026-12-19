@@ -34,17 +34,9 @@ internal static class ElementToolTips
     /// <param name="host">The host.</param>
     /// <param name="element">The element.</param>
     /// <param name="text">The tool tip.</param>
-    internal static void Draw(IFramePass pass, ElementHost host, IElement element, string text)
-    {
-        var look = host.Look;
-        var anchor = AnchorOf(look, element);
-        var size = TooltipPainter.Measure(look, text);
-        var viewport = host.Viewport;
-        var x = Math.Clamp(anchor.X, viewport.X, Math.Max(viewport.X, viewport.Right - size.Width));
-        var below = anchor.Bottom + look.Metrics.Spacing;
-        var y = below + size.Height > viewport.Bottom ? anchor.Y - look.Metrics.Spacing - size.Height : below;
-        TooltipPainter.Draw(pass, look, new(x, y, size.Width, size.Height), text);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static void Draw(IFramePass pass, ElementHost host, IElement element, string text) =>
+        ElementWrapping.DrawTip(pass, host, AnchorOf(host.Look, element), text);
 
     /// <summary>Gets an element's tool tip, or the name a button does not show, or the whole text of a label that is cut short.</summary>
     /// <param name="element">The element.</param>

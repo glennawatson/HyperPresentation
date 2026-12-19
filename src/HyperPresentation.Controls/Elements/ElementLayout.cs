@@ -366,6 +366,7 @@ public static class ElementLayout
         TabView tabs => MeasureTabs(look, tabs, width),
         MenuItem item => ToolButtonPainter.Measure(look, item.Access.Shown),
         IPanel panel => ElementPanels.Measure(look, panel) ?? MeasurePanel(look, panel, width),
+        Label { Wraps: true } wrapping => ElementWrapping.MeasureLabel(look, wrapping, width),
         Label label => LabelPainter.Measure(look, label.Text, label.Kind, label.WidthTemplate),
         RichLabel rich => ElementRichLabels.Measure(look, rich, width),
         Button button => MeasureButton(look, button),

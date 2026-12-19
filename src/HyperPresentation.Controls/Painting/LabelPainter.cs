@@ -53,16 +53,36 @@ public static class LabelPainter
     public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, string text, LabelKind kind, ControlState state)
     {
         ArgumentNullException.ThrowIfNull(look);
+        Labels.Fitted(pass, look, bounds, text, InkOf(look, kind, state), StyleOf(look, kind));
+    }
+
+    /// <summary>Gets the colour of a kind of label.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="kind">The kind.</param>
+    /// <param name="state">The state.</param>
+    /// <returns>The colour as 0xAARRGGBB.</returns>
+    internal static uint InkOf(ControlLook look, LabelKind kind, ControlState state)
+    {
         var window = look.Palette.Window;
-        var ink = kind switch
+        return kind switch
         {
             _ when Shades.Has(state, ControlState.Disabled) => window.InactiveForeground,
             LabelKind.Hint => window.InactiveForeground,
             LabelKind.Error => window.NegativeForeground,
             _ => window.Foreground,
         };
-        Labels.Fitted(pass, look, bounds, text, ink, StyleOf(look, kind));
     }
+
+    /// <summary>Gets the text style of a kind of label.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="kind">The kind.</param>
+    /// <returns>The style.</returns>
+    internal static TextStyle StyleOf(ControlLook look, LabelKind kind) => kind switch
+    {
+        LabelKind.Heading => look.Strong,
+        LabelKind.Title => look.Strong with { Size = (int)Math.Round(look.Strong.Size * TitleGrowth) },
+        _ => look.Body,
+    };
 
     /// <summary>Measures text as if every digit were the widest digit of the font, so any digits of the same count are as wide.</summary>
     /// <param name="look">The look.</param>
@@ -88,15 +108,4 @@ public static class LabelPainter
 
         return width;
     }
-
-    /// <summary>Gets the text style of a kind of label.</summary>
-    /// <param name="look">The look.</param>
-    /// <param name="kind">The kind.</param>
-    /// <returns>The style.</returns>
-    private static TextStyle StyleOf(ControlLook look, LabelKind kind) => kind switch
-    {
-        LabelKind.Heading => look.Strong,
-        LabelKind.Title => look.Strong with { Size = (int)Math.Round(look.Strong.Size * TitleGrowth) },
-        _ => look.Body,
-    };
 }
