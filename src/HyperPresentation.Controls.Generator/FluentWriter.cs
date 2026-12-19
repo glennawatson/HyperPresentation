@@ -317,7 +317,7 @@ internal static class FluentWriter
     private static int Panels(PooledStringBuilder code, INamedTypeSymbol type, FluentTarget target)
     {
         const string Parameters = "params global::System.ReadOnlySpan<global::HyperPresentation.Controls.Elements.IElement> children";
-        var part = type.TypeKind == TypeKind.Class ? KnownSymbols.ContentPartOf(type) : string.Empty;
+        var part = type.TypeKind == TypeKind.Class ? SymbolQueries.ContentPartOf(type) : string.Empty;
         var panel = Names.Type(type) == "global::HyperPresentation.Controls.Elements.IPanel";
         var refusal = type.TypeKind == TypeKind.Class && part.Length == 0 && Lists(type, "IComposedControl")
             ? $"    [global::System.Obsolete({Names.Literal($"{type.Name} is made of its own parts and takes no children.")}, true)]\n"

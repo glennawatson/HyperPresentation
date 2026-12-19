@@ -28,12 +28,6 @@ public readonly record struct VulkanDrawOp(VulkanDrawKind Kind, VulkanTileSurfac
     /// <returns>The hash.</returns>
     public override int GetHashCode() => HashCode.Combine(Kind, Tile, X, Y, Smooth);
 
-    /// <summary>Tells whether two numbers hold the same bits.</summary>
-    /// <param name="first">One number.</param>
-    /// <param name="second">The other.</param>
-    /// <returns><see langword="true"/> when the bits are the same.</returns>
-    private static bool Same(float first, float second) => BitConverter.SingleToInt32Bits(first) == BitConverter.SingleToInt32Bits(second);
-
     /// <summary>Tells whether another operation is the same kind of draw, of the same tile, in the same place.</summary>
     /// <param name="other">The other operation.</param>
     /// <returns><see langword="true"/> when they are.</returns>
@@ -41,17 +35,17 @@ public readonly record struct VulkanDrawOp(VulkanDrawKind Kind, VulkanTileSurfac
         Kind == other.Kind
         && Smooth == other.Smooth
         && ReferenceEquals(Tile, other.Tile)
-        && Same(X, other.X)
-        && Same(Y, other.Y)
-        && Same(Width, other.Width)
-        && Same(Height, other.Height);
+        && VulkanDrawOpBits.Same(X, other.X)
+        && VulkanDrawOpBits.Same(Y, other.Y)
+        && VulkanDrawOpBits.Same(Width, other.Width)
+        && VulkanDrawOpBits.Same(Height, other.Height);
 
     /// <summary>Tells whether another operation has the same colour.</summary>
     /// <param name="other">The other operation.</param>
     /// <returns><see langword="true"/> when it has.</returns>
     private bool SameColor(in VulkanDrawOp other) =>
-        Same(Color.Red, other.Color.Red)
-        && Same(Color.Green, other.Color.Green)
-        && Same(Color.Blue, other.Color.Blue)
-        && Same(Color.Alpha, other.Color.Alpha);
+        VulkanDrawOpBits.Same(Color.Red, other.Color.Red)
+        && VulkanDrawOpBits.Same(Color.Green, other.Color.Green)
+        && VulkanDrawOpBits.Same(Color.Blue, other.Color.Blue)
+        && VulkanDrawOpBits.Same(Color.Alpha, other.Color.Alpha);
 }

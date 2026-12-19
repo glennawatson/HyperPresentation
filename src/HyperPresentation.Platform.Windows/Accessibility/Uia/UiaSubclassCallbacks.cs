@@ -32,5 +32,5 @@ internal static unsafe class UiaSubclassCallbacks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [UnmanagedCallersOnly]
     private static nint SubclassProcedure(nint window, uint message, nuint wordParameter, nint longParameter, nuint subclassId, nuint referenceData) =>
-        UiaWindowHook.SubclassProcedure(window, message, wordParameter, longParameter, referenceData);
+        UiaWindowProcedure.SubclassProcedure(window, message, wordParameter, longParameter, referenceData);
 }

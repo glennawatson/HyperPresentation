@@ -54,7 +54,7 @@ public sealed class KeyBindingDraft
         if (at >= 0)
         {
             var before = _bindings[at];
-            var kept = Normalise(before.User, action.Defaults);
+            var kept = DraftChords.Normalise(before.User, action.Defaults);
             _bindings[at] = new(action, action.Defaults, kept);
             return _bindings[at] != before;
         }
@@ -63,7 +63,7 @@ public sealed class KeyBindingDraft
         ImmutableArray<KeyChord>? user = null;
         if (pending >= 0)
         {
-            user = Normalise(_pending[pending].Chords, action.Defaults);
+            user = DraftChords.Normalise(_pending[pending].Chords, action.Defaults);
             _pending.RemoveAt(pending);
         }
 
@@ -84,7 +84,7 @@ public sealed class KeyBindingDraft
         }
 
         var before = _bindings[at];
-        var after = before with { User = Normalise(Distinct(chords), before.Standard) };
+        var after = before with { User = DraftChords.Normalise(DraftChords.Distinct(chords), before.Standard) };
         if (after.IsChanged == before.IsChanged && after.Chords.AsSpan().SequenceEqual(before.Chords.AsSpan()))
         {
             return false;
@@ -138,7 +138,7 @@ public sealed class KeyBindingDraft
             var at = IndexOf(entry.Action);
             if (at < 0)
             {
-                _ = Define(Made(entry));
+                _ = Define(DraftChords.Made(entry));
                 continue;
             }
 
@@ -149,8 +149,8 @@ public sealed class KeyBindingDraft
                 Category = entry.Category ?? before.Action.Category,
                 Description = entry.Description ?? before.Action.Description,
             };
-            var standard = entry.Chords is { } chords ? Distinct(chords) : before.Standard;
-            _bindings[at] = new(action, standard, Normalise(before.User, standard));
+            var standard = entry.Chords is { } chords ? DraftChords.Distinct(chords) : before.Standard;
+            _bindings[at] = new(action, standard, DraftChords.Normalise(before.User, standard));
         }
     }
 
@@ -167,7 +167,7 @@ public sealed class KeyBindingDraft
 
             if (!SetChords(entry.Action, chords))
             {
-                Keep(entry.Action, Distinct(chords));
+                Keep(entry.Action, DraftChords.Distinct(chords));
             }
         }
     }
@@ -197,41 +197,6 @@ public sealed class KeyBindingDraft
     /// <param name="version">The snapshot's number.</param>
     /// <returns>The snapshot.</returns>
     public KeyBindingSnapshot Build(int version) => new([.. _bindings], [.. _pending], version);
-
-    /// <summary>Gets the chords without any that repeat or are empty.</summary>
-    /// <param name="chords">The chords.</param>
-    /// <returns>The chords, in their order.</returns>
-    private static ImmutableArray<KeyChord> Distinct(ImmutableArray<KeyChord> chords)
-    {
-        if (chords.IsDefaultOrEmpty)
-        {
-            return [];
-        }
-
-        var kept = ImmutableArray.CreateBuilder<KeyChord>(chords.Length);
-        foreach (var chord in chords)
-        {
-            if (!chord.IsEmpty && !kept.Contains(chord))
-            {
-                kept.Add(chord);
-            }
-        }
-
-        return kept.ToImmutable();
-    }
-
-    /// <summary>Gives the chords a person chose, or <see langword="null"/> when they are the standard chords, so only differences are kept.</summary>
-    /// <param name="user">The chords a person chose, or <see langword="null"/>.</param>
-    /// <param name="standard">The standard chords.</param>
-    /// <returns>The chords to keep.</returns>
-    private static ImmutableArray<KeyChord>? Normalise(ImmutableArray<KeyChord>? user, ImmutableArray<KeyChord> standard) =>
-        user is { } chosen && !chosen.AsSpan().SequenceEqual(standard.AsSpan()) ? chosen : null;
-
-    /// <summary>Makes an action from a default file's entry.</summary>
-    /// <param name="entry">The entry.</param>
-    /// <returns>The action.</returns>
-    private static KeyAction Made(KeyBindingEntry entry) =>
-        new(entry.Action, entry.Label ?? entry.Action, entry.Category ?? string.Empty, entry.Description ?? string.Empty, entry.Scope ?? KeyScopes.App, Distinct(entry.Chords ?? []));
 
     /// <summary>Keeps the chords chosen for an action that is not defined yet.</summary>
     /// <param name="action">The action's id.</param>

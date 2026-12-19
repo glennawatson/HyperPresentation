@@ -495,7 +495,7 @@ public sealed class X11Window : IPlatformWindow
     public void SetClipboardText(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        Offer(X11Clipboard.TextPayload(text));
+        Offer(X11ClipboardText.TextPayload(text));
     }
 
     /// <inheritdoc/>

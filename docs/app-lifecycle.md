@@ -23,6 +23,8 @@ await using (instance)
 
 The first launch holds a lock file in the app's state folder and listens on a named pipe that only the same person can open. `Launches` signals on a pool thread. The paths of a second launch are read against the running app's working directory, so pass full paths where that matters.
 
+Bring the window forward with `window.Platform.Raise(token)`. On Wayland only a launcher's token can do that, so let the second launch hand over its `XDG_ACTIVATION_TOKEN` with its arguments. Elsewhere the token is not needed and may be empty.
+
 On macOS, Finder hands files and links to a running app through Apple events rather than arguments. Those are not read yet.
 
 ## Closing, focus and scale

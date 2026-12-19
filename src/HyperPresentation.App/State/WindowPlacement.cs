@@ -45,10 +45,9 @@ public sealed record WindowPlacement(int Width, int Height, bool Maximized)
     public void Restore(IPlatformWindow window)
     {
         ArgumentNullException.ThrowIfNull(window);
-        var scale = window.Scale > 0 ? window.Scale : 1;
         if (Width > 0 && Height > 0)
         {
-            window.SetSize((int)Math.Round(Width * scale), (int)Math.Round(Height * scale));
+            window.SetSize(Width, Height);
         }
 
         if (Maximized)

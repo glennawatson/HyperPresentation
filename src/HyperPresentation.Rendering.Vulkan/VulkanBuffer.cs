@@ -44,11 +44,11 @@ public sealed class VulkanBuffer : IDisposable
         Handle = VkResults.Made(NativeMethods.CreateBuffer(context.Device, info, out var buffer), buffer, "The GPU could not create a buffer.");
 
         // What is made after the buffer has no other owner, so a failure frees it all.
-        _memory = DisposeOnFailure.Make(new OwnedBuffer(context, Handle, 0), Allocate);
+        _memory = DisposeOnFailure.Make(new OwnedBuffer(context, Handle, 0), VulkanBufferMemory.Allocate);
         _mapped = DisposeOnFailure.Make(
             new OwnedBuffer(context, Handle, _memory),
             size,
-            static (buffer, length) => BindAndMap(buffer.Context, buffer.Handle, buffer.Memory, length));
+            static (buffer, length) => VulkanBufferMemory.BindAndMap(buffer.Context, buffer.Handle, buffer.Memory, length));
     }
 
     /// <summary>Gets the size in bytes.</summary>
@@ -70,29 +70,5 @@ public sealed class VulkanBuffer : IDisposable
         NativeMethods.UnmapMemory(_context.Device, _memory);
         NativeMethods.DestroyBuffer(_context.Device, Handle);
         NativeMethods.FreeMemory(_context.Device, _memory);
-    }
-
-    /// <summary>Allocates a buffer's memory.</summary>
-    /// <param name="buffer">The buffer.</param>
-    /// <returns>The memory.</returns>
-    /// <exception cref="InvalidOperationException">The GPU could not allocate the memory.</exception>
-    private static ulong Allocate(OwnedBuffer buffer)
-    {
-        Span<byte> requirements = stackalloc byte[VkEnums.MemoryRequirementsSize];
-        NativeMethods.GetBufferMemoryRequirements(buffer.Context.Device, buffer.Handle, requirements);
-        return VulkanMemory.Allocate(buffer.Context, requirements, VkEnums.MemoryHostVisible | VkEnums.MemoryHostCoherent);
-    }
-
-    /// <summary>Binds memory to a buffer and maps it.</summary>
-    /// <param name="context">The Vulkan context.</param>
-    /// <param name="buffer">The buffer.</param>
-    /// <param name="memory">The memory.</param>
-    /// <param name="size">The number of bytes to map.</param>
-    /// <returns>The address of the first mapped byte.</returns>
-    /// <exception cref="InvalidOperationException">The GPU could not bind or map the memory.</exception>
-    private static nint BindAndMap(VulkanContext context, ulong buffer, ulong memory, int size)
-    {
-        VkResults.Check(NativeMethods.BindBufferMemory(context.Device, buffer, memory), "The GPU could not bind a buffer's memory.");
-        return VkResults.Made(NativeMethods.MapMemory(context.Device, memory, (ulong)size, out var mapped), mapped, "The GPU could not map a buffer's memory.");
     }
 }

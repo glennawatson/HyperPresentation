@@ -2042,12 +2042,17 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `contextRequested` | signal of SheetPoint | The points a context menu is asked for, by a right click or from the keyboard at the middle of the view, signalled before the menu opens so a view model can fill the menu for what is under the point. A point beside the sheets is on no sheet. |
 | `currentSheet` | whole number; at least 0 | The sheet in the middle of the view. Setting it from code scrolls to the sheet and signals nothing. |
 | `currentSheetChanged` | signal of int | The sheets the user scrolls to. |
+| `cursor` | `inherit`, `arrow`, `hand`, `cross`, `text`, `move`, `resizeAcross`, `resizeDown` | The pointer's shape over the sheets, which the app changes for what is under the pointer, such as a text beam over text or a hand over a link. Over the scroll bars, and while the sheets are moved, the view shows its own. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `fit` | `none`, `width`, `page` | What the zoom follows as the view changes size. Zooming by hand lets go of a fit. |
+| `goal` | SheetGoal as an object of its members, or as text where it reads itself from text | A place to go to, such as a search match or where someone stopped reading. Setting a new one scrolls there and leaves the zoom alone; a goal with another Version goes to the same place again. |
+| `gridSpacing` | number; at least 0 | The sheet units between the lines of a grid drawn over the sheets, or 0 for none. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `hovered` | signal of SheetPoint | The points the pointer moves over while nothing is dragged and the overlay does not take the move, so the app can show what a click there would do. A point beside the sheets is on no sheet. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isPaged` | true or false | Whether one row shows at a time, as slides do: the wheel and the keys move within a row taller than the view and then turn to the next, the way Turn says. |
 | `isRightToLeft` | true or false | Whether the sheets of a row run from right to left, as books in Arabic, Hebrew and Japanese do. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `label` | text | What screen readers call the view, such as the document's title. |
@@ -2057,16 +2062,24 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `overlay` | binding to ISheetOverlay | What the app draws over the sheets and how it takes the pointer on them, or null. |
 | `pointerMode` | `pan`, `choose` | What a drag with the main button does: move the sheets, or choose a span over them. |
+| `reader` | binding to ISheetReader | What tells a screen reader what is on the sheets, or null when they only have pictures. |
+| `readingVersion` | whole number | A number the app changes when Reader would read the sheet shown differently: its text was found, the caret or the selection moved, or a field was filled in. A screen reader is then told what differs. |
 | `renderer` | SheetRenderer as an object of its members, or as text where it reads itself from text | The renderer whose threads and cache the view's tiles come from. The app owns it and disposes it after the view. |
+| `rotation` | `none`, `clockwise`, `upsideDown`, `counterClockwise` | How far round the sheets are shown. Points, marks and areas stay in the units of the sheet the way up its source has it, so an app does not turn anything itself; the source draws what Rotation asks for. |
+| `ruler` | SheetRuler as an object of its members, or as text where it reads itself from text | The rulers along the top and left edges, or null for none. |
+| `scrollSpeed` | number; at least 0 | How fast the view scrolls down by itself, in pixels a second at a display scale of one; 0 stands still. While motion is reduced it steps a line at a time at the same speed. At the end of the sheets the view sets it to 0 and signals that. |
+| `scrollSpeedChanged` | signal of double | The scroll speeds the view sets itself: 0 at the end of the sheets. |
 | `sheetClicked` | signal of SheetPoint | The points on sheets the user clicks without dragging, in sheet units from the sheet's top left corner. |
 | `shownArea` | SheetArea as an object of its members, or as text where it reads itself from text | An area the view zooms and scrolls to fill itself with, as a zoom to area tool asks; the view lets go of a fit and signals the zoom as the user's. An area on no sheet or with no room does nothing. |
 | `source` | binding to ISheetSource | The sheets shown, or null for none. A new source starts at its first sheet. |
 | `spanChosen` | signal of SheetSpan | The spans the user drags while PointerMode chooses: one as the pointer moves, then a finished one when the button is let go. A press and release in one place is a click instead. |
+| `spotChanged` | signal of SheetSpot | The places at the top of the view as it scrolls, however it got there, so the app can keep the reader's place. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `tone` | SheetTone as an object of its members, or as text where it reads itself from text | The paper and ink the sheets are rendered in. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `turn` | SheetTurn as an object of its members, or as text where it reads itself from text | How the view turns from one row to the next while one shows at a time. The default turns at once. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
-| `zoom` | number; at least 0.1, at most 16 | The zoom, where 1 shows sheet units at 96 to the inch, between a tenth and sixteen times. Setting it from code holds the middle of the view and signals nothing. |
+| `zoom` | number; at least 0.05, at most 64 | The zoom, where 1 shows sheet units at 96 to the inch, from a twentieth to 64 times. Setting it from code holds the middle of the view and signals nothing. |
 | `zoomChanged` | signal of double | The zooms the user makes. |
 
 ## ShortcutField

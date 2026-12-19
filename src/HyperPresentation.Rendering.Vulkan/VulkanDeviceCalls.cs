@@ -26,23 +26,20 @@ public sealed class VulkanDeviceCalls
     /// <summary>The device the commands belong to.</summary>
     private readonly VkDevice _device;
 
-    /// <summary>Whether the device was made with the swapchain extension, which the swapchain commands need.</summary>
-    private readonly bool _hasSwapchain;
-
     /// <summary>Initializes a new instance of the <see cref="VulkanDeviceCalls"/> class.</summary>
     /// <param name="device">The device.</param>
     /// <param name="hasSwapchain">Whether the device was made with the swapchain extension.</param>
     internal VulkanDeviceCalls(VkDevice device, bool hasSwapchain)
     {
         _device = device;
-        _hasSwapchain = hasSwapchain;
+        HasSwapchain = hasSwapchain;
     }
 
     /// <summary>Gets the device the commands belong to.</summary>
     public VkDevice Device => _device;
 
     /// <summary>Gets a value indicating whether the device was made with the swapchain extension, so the swapchain commands may be called.</summary>
-    public bool HasSwapchain => _hasSwapchain;
+    public bool HasSwapchain { get; }
 
     /// <summary>Calls <c>vkResetCommandPool</c>, which returns every command buffer of the pool to the initial state and keeps the pool's memory.</summary>
     /// <param name="pool">The pool. None of its command buffers may be pending on the GPU (Vulkan specification, vkResetCommandPool).</param>
@@ -228,7 +225,7 @@ public sealed class VulkanDeviceCalls
     /// <exception cref="PlatformNotSupportedException">The device has no swapchain extension, so the loader has no function to call for it.</exception>
     public int AcquireNextImage(VkSwapchain swapchain, ulong timeout, VkSemaphore semaphore, VkFence fence, out uint index)
     {
-        RequireSwapchain();
+        VulkanRequirements.RequireSwapchain(HasSwapchain);
         return NativeMethods.AcquireNextImage(_device.Value, swapchain.Value, timeout, semaphore.Value, fence.Value, out index);
     }
 
@@ -239,24 +236,7 @@ public sealed class VulkanDeviceCalls
     /// <exception cref="PlatformNotSupportedException">The device has no swapchain extension, so the loader has no function to call for it.</exception>
     public int QueuePresent(VkQueue queue, ReadOnlySpan<byte> info)
     {
-        RequireSwapchain();
+        VulkanRequirements.RequireSwapchain(HasSwapchain);
         return NativeMethods.QueuePresent(queue.Value, info);
     }
-
-    /// <summary>Checks a device has the swapchain extension. The loader's swapchain exports jump through a table that holds nothing for a device without it.</summary>
-    /// <param name="hasSwapchain">Whether the device was made with the swapchain extension.</param>
-    /// <exception cref="PlatformNotSupportedException">The device has no swapchain extension.</exception>
-    /// <remarks>Internal: tests call it with each answer, which a device made for the test cannot give.</remarks>
-    internal static void RequireSwapchain(bool hasSwapchain)
-    {
-        if (!hasSwapchain)
-        {
-            throw new PlatformNotSupportedException("The Vulkan device has no swapchain extension.");
-        }
-    }
-
-    /// <summary>Checks this device has the swapchain extension.</summary>
-    /// <exception cref="PlatformNotSupportedException">The device has no swapchain extension.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void RequireSwapchain() => RequireSwapchain(_hasSwapchain);
 }

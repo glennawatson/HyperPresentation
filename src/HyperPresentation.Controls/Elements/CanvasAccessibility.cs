@@ -180,17 +180,6 @@ public sealed class CanvasAccessibility : IDisposable
         }
     }
 
-    /// <summary>Moves local pixels into the window and clips them to the canvas viewport.</summary>
-    /// <param name="viewport">The canvas viewport.</param>
-    /// <param name="local">The local bounds.</param>
-    /// <returns>The visible bounds in window coordinates.</returns>
-    private static AccessibleBounds TranslateBounds(in LayoutRect viewport, in AccessibleBounds local)
-    {
-        var translated = new LayoutRect(viewport.X + local.X, viewport.Y + local.Y, local.Width, local.Height);
-        var clipped = viewport.Intersect(translated);
-        return new((int)Math.Round(clipped.X), (int)Math.Round(clipped.Y), (int)Math.Round(clipped.Width), (int)Math.Round(clipped.Height));
-    }
-
     /// <summary>Registers a source and starts its subscription after publishing the new root.</summary>
     /// <param name="canvas">The canvas.</param>
     /// <param name="tree">The source tree.</param>
@@ -321,7 +310,7 @@ public sealed class CanvasAccessibility : IDisposable
             }
 
             var parent = node.Id == mount.Root || node.ParentId < 0 ? mount.OwnerId : MapCurrent(mount, node.ParentId);
-            var bounds = TranslateBounds(mount.Viewport, node.Bounds);
+            var bounds = CanvasAccessibleBounds.TranslateBounds(mount.Viewport, node.Bounds);
             return node with
             {
                 Id = MapCurrent(mount, node.Id),

@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace HyperPresentation.Text;
@@ -17,12 +16,6 @@ namespace HyperPresentation.Text;
 [DebuggerDisplay("BundledScriptFonts: {_opened.Length} scripts")]
 public sealed class BundledScriptFonts
 {
-    /// <summary>The start of the resource names.</summary>
-    private const string ResourcePrefix = "HyperPresentation.Text.ScriptFaces.";
-
-    /// <summary>The end of the resource names.</summary>
-    private const string ResourceSuffix = "-Regular.ttf.z";
-
     /// <summary>The first code point of each range, in rising order.</summary>
     private static readonly int[] Starts =
     [
@@ -123,7 +116,7 @@ public sealed class BundledScriptFonts
             }
 
             _tried[index] = true;
-            var face = OpenPacked(Unpack(Families[index]));
+            var face = OpenPacked(BundledFontUnpacking.Unpack(Families[index]));
             Volatile.Write(ref _opened[index], face);
             return face;
         }
@@ -146,30 +139,6 @@ public sealed class BundledScriptFonts
             face = Open(rune.Value);
         }
 
-        return face is not null && Covers(face, text) ? face : null;
+        return face is not null && BundledFontUnpacking.Covers(face, text) ? face : null;
     }
-
-    /// <summary>Tells whether a font has every character of a text that is not a space or a control.</summary>
-    /// <param name="face">The font.</param>
-    /// <param name="text">The text.</param>
-    /// <returns>Whether it does.</returns>
-    private static bool Covers(FontFace face, string text)
-    {
-        foreach (var rune in text.EnumerateRunes())
-        {
-            if (!Rune.IsWhiteSpace(rune) && !Rune.IsControl(rune) && face.GlyphOfCodePoint(rune.Value) <= 0)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /// <summary>Reads the font of a script from the assembly.</summary>
-    /// <param name="family">The font's family name.</param>
-    /// <returns>The font file, or <see langword="null"/> when the assembly has none for the script.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static byte[]? Unpack(string family) =>
-        BundledFaces.Unpack($"{ResourcePrefix}{family.Replace(" ", string.Empty, StringComparison.Ordinal)}{ResourceSuffix}");
 }

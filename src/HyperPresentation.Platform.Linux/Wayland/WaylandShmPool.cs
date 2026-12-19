@@ -67,7 +67,7 @@ public sealed class WaylandShmPool : IDisposable
         Stride = width * BytesPerPixel;
         _bufferBytes = Stride * height;
         var total = _bufferBytes * BufferCount;
-        var descriptor = CreateMemoryFile();
+        var descriptor = SharedMemoryFiles.CreateMemoryFile();
 
         _file = new(descriptor, ownsHandle: true);
         RandomAccess.SetLength(_file, total);
@@ -161,15 +161,5 @@ public sealed class WaylandShmPool : IDisposable
 
         _busy[index] = false;
         return true;
-    }
-
-    /// <summary>Makes the memory file behind a pool. It is closed in programs this one starts, which have no use for its frames.</summary>
-    /// <returns>The descriptor, which the caller closes.</returns>
-    /// <exception cref="IOException">The system could not create the shared memory file.</exception>
-    /// <remarks>Internal: only a pool makes these files.</remarks>
-    internal static int CreateMemoryFile()
-    {
-        const uint closeOnExec = 1;
-        return NativeResult.Descriptor(NativeMethods.MemfdCreate("hyperpresentation-frame", closeOnExec), "The system could not create a shared memory file.");
     }
 }

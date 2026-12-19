@@ -32,7 +32,7 @@ public sealed class CocoaMenuTarget : IDisposable
     public CocoaMenuTarget(IObjectiveCHolds holds, CocoaMenuActions actions)
     {
         ArgumentNullException.ThrowIfNull(actions);
-        _class = ClassOf();
+        _class = MenuTargetClass.ClassOf();
         var made = ObjectiveCMessages.Send(ObjectiveCMessages.Send(_class.Class.AsObject, CocoaSelectors.Alloc), CocoaSelectors.Init);
         _target = ObjectiveCReference.Adopt(holds, made.ToPointer()) ?? throw new InvalidOperationException("The menu target class made no object.");
         _class.Owner.Attach(_target.Object, actions);
@@ -42,32 +42,32 @@ public sealed class CocoaMenuTarget : IDisposable
     public ObjectiveCObject Object => _target.Object;
 
     /// <summary>Gets the name of the target class.</summary>
-    private static ReadOnlySpan<byte> ClassName => "HyperPresentationMenuTarget"u8;
+    internal static ReadOnlySpan<byte> ClassName => "HyperPresentationMenuTarget"u8;
 
     /// <summary>Finds the actions of a target object.</summary>
     /// <param name="target">The object AppKit called.</param>
     /// <returns>The actions, or <see langword="null"/> once the target is detached.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static CocoaMenuActions? ActionsOf(ObjectiveCObject target) => ClassOf().Owner.OwnerOf(target) as CocoaMenuActions;
+    public static CocoaMenuActions? ActionsOf(ObjectiveCObject target) => MenuTargetClass.ClassOf().Owner.OwnerOf(target) as CocoaMenuActions;
 
     /// <summary>Fills a menu just before it opens.</summary>
     /// <param name="target">The object AppKit called.</param>
     /// <param name="menu">The menu.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void MenuNeedsUpdate(ObjectiveCObject target, ObjectiveCObject menu) =>
-        Run(target, menu, static (actions, opening) => actions.Fill(opening));
+        MenuTargetClass.Run(target, menu, static (actions, opening) => actions.Fill(opening));
 
     /// <summary>Runs the item chosen.</summary>
     /// <param name="target">The object AppKit called.</param>
     /// <param name="item">The menu item, whose tag says which action it runs.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void ItemChosen(ObjectiveCObject target, ObjectiveCObject item) =>
-        Run(target, item, static (actions, chosen) => actions.Choose(ObjectiveCMessages.SendInteger(chosen, CocoaSelectors.Tag)));
+        MenuTargetClass.Run(target, item, static (actions, chosen) => actions.Choose(ObjectiveCMessages.SendInteger(chosen, CocoaSelectors.Tag)));
 
     /// <summary>Asks the window to close, as Quit does.</summary>
     /// <param name="target">The object AppKit called.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void QuitChosen(ObjectiveCObject target) => Run(target, ObjectiveCObject.None, static (actions, _) => actions.Quit());
+    public static void QuitChosen(ObjectiveCObject target) => MenuTargetClass.Run(target, ObjectiveCObject.None, static (actions, _) => actions.Quit());
 
     /// <summary>Lets go of the menu bar, after which AppKit's late calls do nothing.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -79,34 +79,4 @@ public sealed class CocoaMenuTarget : IDisposable
         Detach();
         _target.Dispose();
     }
-
-    /// <summary>
-    /// Makes one of AppKit's calls on the menu bar. An exception cannot leave the call, as AppKit's native frames are below it, so it
-    /// is handed to the menu bar, which throws it from the event pump once AppKit has returned.
-    /// </summary>
-    /// <param name="target">The object AppKit called.</param>
-    /// <param name="argument">The menu or item AppKit passed.</param>
-    /// <param name="call">What to do with the menu bar's actions.</param>
-    private static void Run(ObjectiveCObject target, ObjectiveCObject argument, Action<CocoaMenuActions, ObjectiveCObject> call)
-    {
-        if (ActionsOf(target) is not { } actions)
-        {
-            return;
-        }
-
-        try
-        {
-            call(actions, argument);
-        }
-        catch (Exception failure)
-        {
-            actions.Fail(failure);
-        }
-    }
-
-    /// <summary>Finds the target class, or makes it the first time.</summary>
-    /// <returns>The class.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ObjectiveCOwnedClass ClassOf() =>
-        ObjectiveCOwnedClasses.Define(CocoaFrameworks.Class("NSObject"u8), ClassName, CocoaMenuCallbacks.Methods());
 }

@@ -71,10 +71,10 @@ internal sealed class PatternTable
     {
         _steps = pattern.Steps;
         _sets = pattern.Sets;
-        _words = AsksBoundaries(_steps);
+        _words = PatternQuestions.AsksBoundaries(_steps);
         var width = Math.Min(MostWidth, (takers.Length * (1 + 1)) + 1 + 1);
         Kinds = new(takers, _sets, _words, width);
-        _states = new(_steps, _words, Asks(_steps, PatternAnchor.Start), Math.Min(MostStates, MostCells / width));
+        _states = new(_steps, _words, PatternQuestions.Asks(_steps, PatternAnchor.Start), Math.Min(MostStates, MostCells / width));
         _ = _states.Add([0], true, false);
         _rows = new(new int[FirstStates * width], new bool[FirstStates], new PatternScan?[FirstStates]);
         _rows.Accepts[0] = _states.Accepts(0);
@@ -86,8 +86,8 @@ internal sealed class PatternTable
     {
         _steps = made.Steps;
         _sets = made.Sets;
-        _words = AsksBoundaries(_steps);
-        Kinds = new(PatternKinds.Takers(_steps), _sets, _words, made.Kinds, made.Masks);
+        _words = PatternQuestions.AsksBoundaries(_steps);
+        Kinds = new(PatternTakers.Takers(_steps), _sets, _words, made.Kinds, made.Masks);
         _rows = new(made.Next, made.Accepts, new PatternScan?[made.Accepts.Length]);
     }
 
@@ -102,7 +102,7 @@ internal sealed class PatternTable
     /// <returns>The table, or <see langword="null"/> for a pattern that tells more characters apart than a table can.</returns>
     internal static PatternTable? Create(TextPattern pattern)
     {
-        var takers = PatternKinds.Takers(pattern.Steps);
+        var takers = PatternTakers.Takers(pattern.Steps);
         return takers.Length > MostTakers ? null : new(pattern, takers);
     }
 
@@ -216,28 +216,6 @@ internal sealed class PatternTable
     /// <summary>Gives up the claim.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void Release() => Volatile.Write(ref _claimed, 0);
-
-    /// <summary>Gets whether a pattern has an anchor of a kind.</summary>
-    /// <param name="steps">The instructions.</param>
-    /// <param name="anchor">The kind.</param>
-    /// <returns><see langword="true"/> when it has.</returns>
-    private static bool Asks(PatternStep[] steps, PatternAnchor anchor)
-    {
-        foreach (var step in steps)
-        {
-            if (step.Op == PatternOp.Anchor && step.Value == (int)anchor)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>Gets whether a pattern asks about word boundaries.</summary>
-    /// <param name="steps">The instructions.</param>
-    /// <returns><see langword="true"/> when it does.</returns>
-    private static bool AsksBoundaries(PatternStep[] steps) => Asks(steps, PatternAnchor.Boundary) || Asks(steps, PatternAnchor.NotBoundary);
 
     /// <summary>Packs the states into rows as wide as the kinds found.</summary>
     /// <param name="count">The number of states.</param>

@@ -65,9 +65,9 @@ public sealed class AppDescriptionAnalyzerTests
     [Test]
     public async Task Description_IsNotALayout()
     {
-        await Assert.That(LayoutGenerator.IsLayout(Path)).IsFalse();
-        await Assert.That(LayoutGenerator.IsLayout("/project/Views/Main.ui.json")).IsTrue();
-        await Assert.That(LayoutGenerator.IsLayout("/project/Views/Main.json")).IsFalse();
+        await Assert.That(LayoutSources.IsLayout(Path)).IsFalse();
+        await Assert.That(LayoutSources.IsLayout("/project/Views/Main.ui.json")).IsTrue();
+        await Assert.That(LayoutSources.IsLayout("/project/Views/Main.json")).IsFalse();
     }
 
     /// <summary>Runs the analyzer over a project's files.</summary>

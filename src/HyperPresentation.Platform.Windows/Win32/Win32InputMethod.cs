@@ -2,10 +2,8 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Buffers;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using HyperPresentation.Windowing.Windows;
 using ReactiveUI.Primitives.Signals;
@@ -58,9 +56,6 @@ public sealed class Win32InputMethod(IObserver<WindowEvent> events, Func<nint, u
     /// <summary>The most bytes of surrounding text given, as much as Wayland takes.</summary>
     private const int SurroundingBytes = 4000;
 
-    /// <summary>The GCS_CURSORPOS index: the cursor in the text being built.</summary>
-    private const uint CursorPosition = 0x0080;
-
     /// <summary>The bit of WM_IME_SETCONTEXT that shows the system's composition window.</summary>
     private const long ShowCompositionWindow = 0x80000000L;
 
@@ -75,9 +70,6 @@ public sealed class Win32InputMethod(IObserver<WindowEvent> events, Func<nint, u
 
     /// <summary>The number of ints in a COMPOSITIONFORM.</summary>
     private const int CompositionInts = 7;
-
-    /// <summary>The calls IMM32 answers.</summary>
-    private static readonly Win32CompositionCalls Imm32 = new(NativeMethods.ImmGetContext, NativeMethods.ImmGetCompositionString, NativeMethods.ImmReleaseContext);
 
     /// <summary>Carries the text being built.</summary>
     private readonly Signal<TextComposition> _compositions = new();
@@ -98,7 +90,7 @@ public sealed class Win32InputMethod(IObserver<WindowEvent> events, Func<nint, u
     /// <param name="events">Receives the committed text.</param>
     /// <returns>The input method.</returns>
     [SupportedOSPlatform("windows")]
-    public static Win32InputMethod ForWindows(IObserver<WindowEvent> events) => new(events, ReadString, ReadCursor);
+    public static Win32InputMethod ForWindows(IObserver<WindowEvent> events) => new(events, Win32Composition.ReadString, Win32Composition.ReadCursor);
 
     /// <summary>Places the input method's candidate window beside the text cursor.</summary>
     /// <param name="window">The window.</param>
@@ -219,67 +211,6 @@ public sealed class Win32InputMethod(IObserver<WindowEvent> events, Func<nint, u
 
         return true;
     }
-
-    /// <summary>Reads the cursor place in the composition string.</summary>
-    /// <param name="window">The window.</param>
-    /// <returns>The place in characters, or -1.</returns>
-    [SupportedOSPlatform("windows")]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static int ReadCursor(nint window) => ReadCursor(window, Imm32);
-
-    /// <summary>Reads the cursor place through the given calls.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="calls">The input context calls.</param>
-    /// <returns>The place in characters, or -1.</returns>
-    internal static int ReadCursor(nint window, Win32CompositionCalls calls)
-    {
-        var context = calls.GetContext(window);
-        if (context == 0)
-        {
-            return -1;
-        }
-
-        var cursor = calls.Read(context, CursorPosition, default, 0);
-        _ = calls.Release(window, context);
-        return cursor;
-    }
-
-    /// <summary>Reads a composition string of a window through the given calls.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="index">Which string.</param>
-    /// <param name="calls">The input context calls.</param>
-    /// <returns>The string, or <see langword="null"/>.</returns>
-    internal static string? ReadString(nint window, uint index, Win32CompositionCalls calls)
-    {
-        var context = calls.GetContext(window);
-        if (context == 0)
-        {
-            return null;
-        }
-
-        var bytes = calls.Read(context, index, default, 0);
-        string? text = null;
-        if (bytes > 0)
-        {
-            var buffer = ArrayPool<byte>.Shared.Rent(bytes);
-            var written = calls.Read(context, index, buffer, (uint)bytes);
-
-            // A failed read gives a negative count, which reads as no text.
-            text = new(MemoryMarshal.Cast<byte, char>(buffer.AsSpan(0, Math.Max(0, written))));
-            ArrayPool<byte>.Shared.Return(buffer);
-        }
-
-        _ = calls.Release(window, context);
-        return text;
-    }
-
-    /// <summary>Reads a composition string of a window through IMM32.</summary>
-    /// <param name="window">The window.</param>
-    /// <param name="index">Which string.</param>
-    /// <returns>The string, or <see langword="null"/>.</returns>
-    [SupportedOSPlatform("windows")]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string? ReadString(nint window, uint index) => ReadString(window, index, Imm32);
 
     /// <summary>Selects the range the input method is about to convert again, when it lies within what it was given.</summary>
     /// <param name="data">The RECONVERTSTRING naming the range.</param>

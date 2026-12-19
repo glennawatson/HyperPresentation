@@ -192,8 +192,8 @@ public sealed class Win32PiecesFuzzTests
                 var other = ComVariant.FromInt32(second);
                 var target = GCHandle.Alloc(kind);
                 var pointer = (nuint)GCHandle.ToIntPtr(target);
-                var ignored = UiaWindowHook.Handle(color, (nuint)first, second, pointer) == 0
-                    && ReferenceEquals(UiaWindowHook.LoggerOf(pointer), NullLogger.Instance) && ReferenceEquals(UiaWindowHook.LoggerOf(0), NullLogger.Instance);
+                var ignored = UiaWindowProcedure.Handle(color, (nuint)first, second, pointer) == 0
+                    && ReferenceEquals(UiaWindowProcedure.LoggerOf(pointer), NullLogger.Instance) && ReferenceEquals(UiaWindowProcedure.LoggerOf(0), NullLogger.Instance);
                 target.Free();
                 return ignored && choice.Owner == (nint)window && choice.Result == color && choice.Size != 0 && track.Window == (nint)window && track.Size != 0
                     && (one == other) == (first == second) && (one != other) == (first != second) && one.Equals((object)other) == (first == second)

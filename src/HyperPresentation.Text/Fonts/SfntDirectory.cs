@@ -51,6 +51,12 @@ public readonly record struct SfntDirectory(int Offset, int TableCount)
     /// <summary>The size of the directory header; constant for the offsets built from it.</summary>
     public static readonly int HeaderSize = 12;
 
+    /// <summary>The offset of a table's offset within its record.</summary>
+    internal const int RecordOffset = 8;
+
+    /// <summary>The offset of a table's length within its record.</summary>
+    internal const int RecordLength = 12;
+
     /// <summary>The TrueType version 1.0 sfnt tag.</summary>
     private const uint VersionOne = 0x00010000;
 
@@ -68,12 +74,6 @@ public readonly record struct SfntDirectory(int Offset, int TableCount)
 
     /// <summary>The offset of the first face's offset in a collection header.</summary>
     private const int CollectionFirstFace = 12;
-
-    /// <summary>The offset of a table's offset within its record.</summary>
-    private const int RecordOffset = 8;
-
-    /// <summary>The offset of a table's length within its record.</summary>
-    private const int RecordLength = 12;
 
     /// <summary>Gets the number of faces in font data: the count of a collection, or 1 for a single font.</summary>
     /// <param name="data">The font data.</param>
@@ -156,7 +156,7 @@ public readonly record struct SfntDirectory(int Offset, int TableCount)
         var count = FontBytes.U16(data, offset + TableCountOffset);
         var available = (data.Length - offset - HeaderSize) / RecordSize;
         directory = new(offset, Math.Min(count, Math.Max(available, 0)));
-        CheckRanges(data, directory);
+        SfntRanges.CheckRanges(data, directory);
         return directory.TableCount > 0;
     }
 
@@ -166,25 +166,4 @@ public readonly record struct SfntDirectory(int Offset, int TableCount)
     /// <returns>The table's range, which <see cref="TryRead"/> checked lies within the data; empty when missing.</returns>
     public TableRange Find(ReadOnlySpan<byte> data, uint tag) =>
         Offset + HeaderSize <= data.Length ? FindRecord(data[(Offset + HeaderSize)..], TableCount, tag) : default;
-
-    /// <summary>
-    /// Checks every table of a directory lies within the data, so a damaged font is refused when it is opened rather than failing the
-    /// first time a table is looked up, which for the shaping tables is while text is drawn.
-    /// </summary>
-    /// <param name="data">The font data.</param>
-    /// <param name="directory">The directory.</param>
-    /// <exception cref="FontFormatException">A table's range exceeds the data.</exception>
-    private static void CheckRanges(ReadOnlySpan<byte> data, SfntDirectory directory)
-    {
-        for (var i = 0; i < directory.TableCount; i++)
-        {
-            var record = directory.Offset + HeaderSize + (i * RecordSize);
-            var offset = FontBytes.U32(data, record + RecordOffset);
-            var length = FontBytes.U32(data, record + RecordLength);
-            if (offset > data.Length || length > data.Length - offset)
-            {
-                throw new FontFormatException("The font table range exceeds its data.");
-            }
-        }
-    }
 }

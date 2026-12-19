@@ -52,17 +52,17 @@ public class Win32SignalBenchmarks
     /// <summary>The size message of a resize step.</summary>
     /// <returns>The window's answer.</returns>
     [Benchmark]
-    public nint Resized() => Win32Window.WindowProcedure(_handle, Size, 0, 0);
+    public nint Resized() => Win32WindowClass.WindowProcedure(_handle, Size, 0, 0);
 
     /// <summary>A setting changes that is not one of the preferences.</summary>
     /// <returns>The window's answer.</returns>
     [Benchmark]
-    public nint UnchangedSettings() => Win32Window.WindowProcedure(_handle, SettingChange, 0, 0);
+    public nint UnchangedSettings() => Win32WindowClass.WindowProcedure(_handle, SettingChange, 0, 0);
 
     /// <summary>The system wakes.</summary>
     /// <returns>The window's answer.</returns>
     [Benchmark]
-    public nint Resumed() => Win32Window.WindowProcedure(_handle, PowerBroadcast, Resume, 0);
+    public nint Resumed() => Win32WindowClass.WindowProcedure(_handle, PowerBroadcast, Resume, 0);
 
     /// <summary>A bridge for a window no screen reader asks about.</summary>
     private sealed class NoAccessibility : IAccessibilityBridge

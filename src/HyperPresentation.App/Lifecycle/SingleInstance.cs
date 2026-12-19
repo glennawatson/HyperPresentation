@@ -6,8 +6,6 @@ using System.Diagnostics;
 using System.IO.Pipes;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
-using HyperPresentation.App.State;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.App.Lifecycle;
@@ -46,7 +44,7 @@ public sealed class SingleInstance : IAsyncDisposable
     private SingleInstance(FileStream held, string pipeName)
     {
         _lock = held;
-        _listening = ListenAsync(CreatePipe(pipeName), _ended.Token);
+        _listening = ListenAsync(InstancePipes.CreatePipe(pipeName), _ended.Token);
     }
 
     /// <summary>
@@ -77,7 +75,7 @@ public sealed class SingleInstance : IAsyncDisposable
         }
         catch (IOException) when (File.Exists(path))
         {
-            await SendAsync(name, arguments, cancellationToken).ConfigureAwait(false);
+            await InstancePipes.SendAsync(name, arguments, cancellationToken).ConfigureAwait(false);
             return null;
         }
 
@@ -102,50 +100,6 @@ public sealed class SingleInstance : IAsyncDisposable
         await _lock.DisposeAsync().ConfigureAwait(false);
     }
 
-    /// <summary>Makes the pipe later launches connect to.</summary>
-    /// <param name="name">Its name.</param>
-    /// <returns>The pipe.</returns>
-    private static NamedPipeServerStream CreatePipe(string name) =>
-        new(name, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
-
-    /// <summary>Hands the arguments to the running launch.</summary>
-    /// <param name="name">The pipe's name.</param>
-    /// <param name="arguments">The arguments.</param>
-    /// <param name="cancellationToken">Cancels the hand over.</param>
-    /// <returns>A task that ends when they are sent.</returns>
-    private static async Task SendAsync(string name, string[] arguments, CancellationToken cancellationToken)
-    {
-        var pipe = new NamedPipeClientStream(".", name, PipeDirection.Out, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
-        await using (pipe.ConfigureAwait(false))
-        {
-            await pipe.ConnectAsync(cancellationToken).ConfigureAwait(false);
-            await JsonSerializer.SerializeAsync(pipe, arguments, AppStateJson.Default.StringArray, cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>Takes one later launch's arguments.</summary>
-    /// <param name="pipe">The connected pipe.</param>
-    /// <param name="buffer">Where the bytes are gathered.</param>
-    /// <param name="cancellationToken">Ends the read.</param>
-    /// <returns>The arguments, or <see langword="null"/> when what arrived is not them.</returns>
-    private static async Task<string[]?> ReadAsync(Stream pipe, byte[] buffer, CancellationToken cancellationToken)
-    {
-        var read = await pipe.ReadAtLeastAsync(buffer, buffer.Length, false, cancellationToken).ConfigureAwait(false);
-        if (read == buffer.Length)
-        {
-            return null;
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize(buffer.AsSpan(0, read), AppStateJson.Default.StringArray);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
-
     /// <summary>Takes later launches until the instance ends.</summary>
     /// <param name="pipe">The pipe made before the constructor returned, so a launch never finds none.</param>
     /// <param name="cancellationToken">Ends the listening.</param>
@@ -160,7 +114,7 @@ public sealed class SingleInstance : IAsyncDisposable
                 await pipe.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);
                 try
                 {
-                    if (await ReadAsync(pipe, buffer, cancellationToken).ConfigureAwait(false) is { } arguments)
+                    if (await InstancePipes.ReadAsync(pipe, buffer, cancellationToken).ConfigureAwait(false) is { } arguments)
                     {
                         _launches.OnNext(arguments);
                     }

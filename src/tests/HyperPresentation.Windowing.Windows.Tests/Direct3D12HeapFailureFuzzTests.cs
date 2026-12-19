@@ -95,7 +95,7 @@ public sealed class Direct3D12HeapFailureFuzzTests
         {
             try
             {
-                Direct3D12Pipeline.Replace(ref held, failing, static refuse => refuse ? throw new InvalidOperationException("No memory.") : new StandIn());
+                Direct3D12PipelineParts.Replace(ref held, failing, static refuse => refuse ? throw new InvalidOperationException("No memory.") : new StandIn());
                 made.Add(held!);
             }
             catch (InvalidOperationException)

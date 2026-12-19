@@ -61,7 +61,7 @@ internal sealed partial class UiaTextRange : ITextRangeProvider
     {
         var other = Other(targetRange);
         var text = _element.Text.Value;
-        order = Endpoint(Current(text), endpoint).CompareTo(Endpoint(other.Current(text), targetEndpoint));
+        order = UiaTextEndpoints.Endpoint(Current(text), endpoint).CompareTo(UiaTextEndpoints.Endpoint(other.Current(text), targetEndpoint));
     }
 
     /// <inheritdoc/>
@@ -151,7 +151,7 @@ internal sealed partial class UiaTextRange : ITextRangeProvider
     {
         var text = _element.Text.Value;
         var range = Current(text);
-        var offset = Endpoint(Other(targetRange).Current(text), targetEndpoint);
+        var offset = UiaTextEndpoints.Endpoint(Other(targetRange).Current(text), targetEndpoint);
         Set(endpoint == TextPatternRangeEndpoint.End ? new(Math.Min(range.Start, offset), offset) : new(offset, Math.Max(range.End, offset)));
     }
 
@@ -173,12 +173,6 @@ internal sealed partial class UiaTextRange : ITextRangeProvider
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public nint GetChildren() => SafeArrays.FromUnknowns([]);
-
-    /// <summary>Gets the offset of one end of a range.</summary>
-    /// <param name="range">The range.</param>
-    /// <param name="endpoint">The end.</param>
-    /// <returns>The offset.</returns>
-    private static int Endpoint(TextSpan range, TextPatternRangeEndpoint endpoint) => endpoint == TextPatternRangeEndpoint.Start ? range.Start : range.End;
 
     /// <summary>Gets the range as one of this app's, which is the only kind a client can pass back.</summary>
     /// <param name="range">The range a client passed.</param>

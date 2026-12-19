@@ -18,22 +18,22 @@ namespace HyperPresentation.Platform.Linux;
 public sealed class LinuxSystemMonitor : ISystemMonitor
 {
     /// <summary>The desktop portal's bus name.</summary>
-    private const string PortalName = "org.freedesktop.portal.Desktop";
+    internal const string PortalName = "org.freedesktop.portal.Desktop";
 
     /// <summary>The desktop portal's object.</summary>
-    private const string PortalPath = "/org/freedesktop/portal/desktop";
+    internal const string PortalPath = "/org/freedesktop/portal/desktop";
 
     /// <summary>The settings portal.</summary>
-    private const string SettingsInterface = "org.freedesktop.portal.Settings";
+    internal const string SettingsInterface = "org.freedesktop.portal.Settings";
 
     /// <summary>The inhibit portal.</summary>
-    private const string InhibitInterface = "org.freedesktop.portal.Inhibit";
-
-    /// <summary>The power profile monitor portal.</summary>
-    private const string PowerInterface = "org.freedesktop.portal.PowerProfileMonitor";
+    internal const string InhibitInterface = "org.freedesktop.portal.Inhibit";
 
     /// <summary>The properties interface.</summary>
-    private const string PropertiesInterface = "org.freedesktop.DBus.Properties";
+    internal const string PropertiesInterface = "org.freedesktop.DBus.Properties";
+
+    /// <summary>The end of the path of the request that refuses a log out.</summary>
+    internal const string InhibitToken = "hyperpresentation_inhibit";
 
     /// <summary>The login manager's bus name.</summary>
     private const string LoginName = "org.freedesktop.login1";
@@ -44,17 +44,11 @@ public sealed class LinuxSystemMonitor : ISystemMonitor
     /// <summary>The login manager's interface.</summary>
     private const string LoginInterface = "org.freedesktop.login1.Manager";
 
-    /// <summary>The end of the path of the request that refuses a log out.</summary>
-    private const string InhibitToken = "hyperpresentation_inhibit";
-
     /// <summary>The session state of a session that carries on.</summary>
     private const uint Running = 1;
 
     /// <summary>The session state of a session asking apps whether it may end.</summary>
     private const uint QueryEnd = 2;
-
-    /// <summary>The inhibit flag that refuses a log out.</summary>
-    private const uint InhibitLogOut = 1;
 
     /// <summary>Holds the preferences and sends the notices.</summary>
     private readonly SystemNotices _notices;
@@ -131,95 +125,6 @@ public sealed class LinuxSystemMonitor : ISystemMonitor
         _notices.Dispose();
     }
 
-    /// <summary>Runs a step that a desktop may not offer.</summary>
-    /// <param name="step">The step.</param>
-    /// <param name="cancellationToken">Stops the work.</param>
-    /// <returns>A task that ends when it is done.</returns>
-    private static async Task TryAsync(Func<CancellationToken, Task> step, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await step(cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is DBusErrorException or InvalidDataException)
-        {
-            // The desktop does not offer this part, so the preference stays unknown.
-        }
-    }
-
-    /// <summary>Makes the call that reads every setting.</summary>
-    /// <returns>The call.</returns>
-    private static DBusOutgoingMessage ReadAllCall()
-    {
-        using var writer = DBusMessageWriter.MethodCall(PortalName, PortalPath, SettingsInterface, "ReadAll", "as");
-        writer.WriteStringArray([LinuxSettingsReader.Appearance, LinuxSettingsReader.Interface]);
-        return writer.CreateMessage();
-    }
-
-    /// <summary>Makes the call that reads whether the power saver is on.</summary>
-    /// <returns>The call.</returns>
-    private static DBusOutgoingMessage PowerSavingCall()
-    {
-        using var writer = DBusMessageWriter.MethodCall(PortalName, PortalPath, PropertiesInterface, "Get", "ss");
-        writer.WriteString(PowerInterface);
-        writer.WriteString("power-saver-enabled");
-        return writer.CreateMessage();
-    }
-
-    /// <summary>Makes the call that asks to be told of the session's state.</summary>
-    /// <returns>The call.</returns>
-    private static DBusOutgoingMessage CreateMonitorCall()
-    {
-        using var writer = DBusMessageWriter.MethodCall(PortalName, PortalPath, InhibitInterface, "CreateMonitor", "sa{sv}");
-        writer.WriteString(string.Empty);
-        var options = writer.WriteDictionaryStart();
-        writer.WriteDictionaryEntryStart();
-        writer.WriteString("handle_token");
-        writer.WriteVariantString("hyperpresentation_monitor");
-        writer.WriteDictionaryEntryStart();
-        writer.WriteString("session_handle_token");
-        writer.WriteVariantString("hyperpresentation_session");
-        writer.WriteDictionaryEnd(options);
-        return writer.CreateMessage();
-    }
-
-    /// <summary>Makes the call that refuses a log out.</summary>
-    /// <returns>The call.</returns>
-    private static DBusOutgoingMessage InhibitCall()
-    {
-        using var writer = DBusMessageWriter.MethodCall(PortalName, PortalPath, InhibitInterface, "Inhibit", "sua{sv}");
-        writer.WriteString(string.Empty);
-        writer.WriteUInt32(InhibitLogOut);
-        var options = writer.WriteDictionaryStart();
-        writer.WriteDictionaryEntryStart();
-        writer.WriteString("handle_token");
-        writer.WriteVariantString(InhibitToken);
-        writer.WriteDictionaryEntryStart();
-        writer.WriteString("reason");
-        writer.WriteVariantString("There is work that is not saved.");
-        writer.WriteDictionaryEnd(options);
-        return writer.CreateMessage();
-    }
-
-    /// <summary>Makes the call that says this app has had its say.</summary>
-    /// <param name="session">The monitor session's path.</param>
-    /// <returns>The call.</returns>
-    private static DBusOutgoingMessage QueryEndResponseCall(string session)
-    {
-        using var writer = DBusMessageWriter.MethodCall(PortalName, PortalPath, InhibitInterface, "QueryEndResponse", "o");
-        writer.WriteObjectPath(session);
-        return writer.CreateMessage();
-    }
-
-    /// <summary>Makes the call that lifts a refusal.</summary>
-    /// <param name="request">The request's path.</param>
-    /// <returns>The call.</returns>
-    private static DBusOutgoingMessage CloseRequestCall(string request)
-    {
-        using var writer = DBusMessageWriter.MethodCall(PortalName, request, "org.freedesktop.portal.Request", "Close", null);
-        return writer.CreateMessage();
-    }
-
     /// <summary>Connects to a bus and watches it, or gives up.</summary>
     /// <param name="address">The bus's address, or <see langword="null"/> when there is none.</param>
     /// <param name="watch">Subscribes on the connection.</param>
@@ -265,9 +170,9 @@ public sealed class LinuxSystemMonitor : ISystemMonitor
     /// <returns>A task that ends when it is done.</returns>
     private async Task WatchSessionAsync(DBusConnection connection, CancellationToken cancellationToken)
     {
-        await TryAsync(token => WatchSettingsAsync(connection, token), cancellationToken).ConfigureAwait(false);
-        await TryAsync(token => WatchPowerAsync(connection, token), cancellationToken).ConfigureAwait(false);
-        await TryAsync(token => WatchSessionEndAsync(connection, token), cancellationToken).ConfigureAwait(false);
+        await SystemMonitorCalls.TryAsync(token => WatchSettingsAsync(connection, token), cancellationToken).ConfigureAwait(false);
+        await SystemMonitorCalls.TryAsync(token => WatchPowerAsync(connection, token), cancellationToken).ConfigureAwait(false);
+        await SystemMonitorCalls.TryAsync(token => WatchSessionEndAsync(connection, token), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Watches the preferences.</summary>
@@ -281,7 +186,7 @@ public sealed class LinuxSystemMonitor : ISystemMonitor
             OnSettingChanged,
             static _ => { },
             cancellationToken).ConfigureAwait(false);
-        using var reply = await connection.CallAsync(ReadAllCall(), cancellationToken).ConfigureAwait(false);
+        using var reply = await connection.CallAsync(SystemMonitorCalls.ReadAllCall(), cancellationToken).ConfigureAwait(false);
         OnAllSettings(reply);
     }
 
@@ -296,7 +201,7 @@ public sealed class LinuxSystemMonitor : ISystemMonitor
             OnPropertiesChanged,
             static _ => { },
             cancellationToken).ConfigureAwait(false);
-        using var reply = await connection.CallAsync(PowerSavingCall(), cancellationToken).ConfigureAwait(false);
+        using var reply = await connection.CallAsync(SystemMonitorCalls.PowerSavingCall(), cancellationToken).ConfigureAwait(false);
         OnPowerSaving(reply);
     }
 
@@ -311,7 +216,7 @@ public sealed class LinuxSystemMonitor : ISystemMonitor
             signal => OnSessionState(connection, signal),
             static _ => { },
             cancellationToken).ConfigureAwait(false);
-        using var reply = await connection.CallAsync(CreateMonitorCall(), cancellationToken).ConfigureAwait(false);
+        using var reply = await connection.CallAsync(SystemMonitorCalls.CreateMonitorCall(), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Takes new settings.</summary>
@@ -436,11 +341,11 @@ public sealed class LinuxSystemMonitor : ISystemMonitor
         {
             // Signals come only once the bus has given the connection its name.
             var name = connection.UniqueName!;
-            _ = connection.TrySend(InhibitCall());
+            _ = connection.TrySend(SystemMonitorCalls.InhibitCall());
             Volatile.Write(ref _inhibit, $"{PortalPath}/request/{name[1..].Replace('.', '_')}/{InhibitToken}");
         }
 
-        _ = connection.TrySend(QueryEndResponseCall(session));
+        _ = connection.TrySend(SystemMonitorCalls.QueryEndResponseCall(session));
     }
 
     /// <summary>Lifts a refusal once the session carries on.</summary>
@@ -449,7 +354,7 @@ public sealed class LinuxSystemMonitor : ISystemMonitor
     {
         if (Interlocked.Exchange(ref _inhibit, null) is { } request)
         {
-            _ = connection.TrySend(CloseRequestCall(request));
+            _ = connection.TrySend(SystemMonitorCalls.CloseRequestCall(request));
         }
     }
 }

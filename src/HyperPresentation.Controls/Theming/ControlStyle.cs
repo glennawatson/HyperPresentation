@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 
 namespace HyperPresentation.Controls.Theming;
 
@@ -14,9 +13,6 @@ namespace HyperPresentation.Controls.Theming;
 [DebuggerDisplay("ControlStyle: background {Background}, text {Foreground}, accent {Accent}")]
 public sealed record ControlStyle
 {
-    /// <summary>The contrast text on the accent keeps, the 4.5 to 1 that WCAG asks of text.</summary>
-    private const double ReadableRatio = 4.5;
-
     /// <summary>Gets the background of every surface, as 0xAARRGGBB, or <see langword="null"/> for the theme's.</summary>
     public uint? Background { get; init; }
 
@@ -43,7 +39,7 @@ public sealed record ControlStyle
             View = surface.ApplyTo(palette.View),
             Header = surface.ApplyTo(palette.Header),
         };
-        return Accent is { } accent ? WithAccent(styled, accent) : styled;
+        return Accent is { } accent ? StyleLooks.WithAccent(styled, accent) : styled;
     }
 
     /// <summary>Makes sizes with this style's corner radius.</summary>
@@ -59,24 +55,4 @@ public sealed record ControlStyle
         var radius = (int)Math.Round(Math.Max(0, units) * metrics.DisplayScale);
         return metrics with { Radius = radius, SmallRadius = Math.Min(radius, metrics.SmallRadius) };
     }
-
-    /// <summary>Gives a palette another accent, with text on it that stands out from it.</summary>
-    /// <param name="palette">The palette whose accent changes.</param>
-    /// <param name="accent">The accent.</param>
-    /// <returns>The palette with the accent.</returns>
-    internal static ControlPalette WithAccent(ControlPalette palette, uint accent) => palette with
-    {
-        Window = Decorated(palette.Window, accent),
-        Button = Decorated(palette.Button, accent),
-        View = Decorated(palette.View, accent),
-        Header = Decorated(palette.Header, accent),
-        Selection = palette.Selection with { Background = accent, Foreground = ColorMath.Readable(palette.Selection.Foreground, accent, ReadableRatio) },
-    };
-
-    /// <summary>Gives the focus ring and hover outline of a colour set another colour.</summary>
-    /// <param name="set">The set whose decorations change.</param>
-    /// <param name="accent">The colour.</param>
-    /// <returns>The set with the decorations.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ColorSet Decorated(in ColorSet set, uint accent) => set with { FocusDecoration = accent, HoverDecoration = accent };
 }

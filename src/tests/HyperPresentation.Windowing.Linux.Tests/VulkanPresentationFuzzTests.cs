@@ -197,11 +197,11 @@ public sealed class VulkanPresentationFuzzTests
                 try
                 {
                     using var swapchain = VulkanSwapchain.TryCreateForXlib(context!, display, (nuint)window)!;
-                    var unbuilt = VulkanSwapchain.Renew(swapchain);
+                    var unbuilt = VulkanSwapchainSettings.Renew(swapchain);
                     swapchain.Resize(width, height);
                     var kept = swapchain.Settle(true);
                     var discarded = !swapchain.Settle(false) && !swapchain.Settle(false);
-                    var renewed = VulkanSwapchain.Renew(swapchain);
+                    var renewed = VulkanSwapchainSettings.Renew(swapchain);
                     return unbuilt == VkEnums.OutOfDate && kept && discarded && ((width > 0 && height > 0) || renewed == VkEnums.OutOfDate);
                 }
                 finally

@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Elements;
 
 namespace HyperPresentation.Controls.KeyBindings;
@@ -29,13 +28,6 @@ public readonly record struct KeyBindingFilter(string Text, KeyChord Chord, stri
             && ContainsWords(binding.Action);
     }
 
-    /// <summary>Gets whether a word is inside a text, ignoring case.</summary>
-    /// <param name="word">The word.</param>
-    /// <param name="text">The text.</param>
-    /// <returns><see langword="true"/> when it is.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool Found(string word, string text) => text.Contains(word, StringComparison.OrdinalIgnoreCase);
-
     /// <summary>Gets whether every word of the filter's text is somewhere in an action's names.</summary>
     /// <param name="action">The action.</param>
     /// <returns><see langword="true"/> when the text is empty or every word is found.</returns>
@@ -48,7 +40,10 @@ public readonly record struct KeyBindingFilter(string Text, KeyChord Chord, stri
 
         foreach (var word in Text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            if (!Found(word, action.Label) && !Found(word, action.Description) && !Found(word, action.Category) && !Found(word, action.Id))
+            if (!KeyBindingMatches.Found(word, action.Label)
+                && !KeyBindingMatches.Found(word, action.Description)
+                && !KeyBindingMatches.Found(word, action.Category)
+                && !KeyBindingMatches.Found(word, action.Id))
             {
                 return false;
             }

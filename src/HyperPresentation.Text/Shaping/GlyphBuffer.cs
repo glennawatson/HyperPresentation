@@ -51,7 +51,7 @@ public sealed class GlyphBuffer : IDisposable
     {
         ArrayPool<GlyphRecord>.Shared.Return(_items);
         _items = [];
-        Return(ref _positions);
+        GlyphBufferPool.Return(ref _positions);
         Count = 0;
     }
 
@@ -103,7 +103,7 @@ public sealed class GlyphBuffer : IDisposable
     {
         if (_positions.Length < _items.Length)
         {
-            Return(ref _positions);
+            GlyphBufferPool.Return(ref _positions);
             _positions = ArrayPool<GlyphPosition>.Shared.Rent(_items.Length);
         }
 
@@ -134,18 +134,6 @@ public sealed class GlyphBuffer : IDisposable
         }
 
         _items[to] = glyph;
-    }
-
-    /// <summary>Returns the position array to the pool.</summary>
-    /// <param name="positions">The array, which is emptied.</param>
-    private static void Return(ref GlyphPosition[] positions)
-    {
-        if (positions.Length > 0)
-        {
-            ArrayPool<GlyphPosition>.Shared.Return(positions);
-        }
-
-        positions = [];
     }
 
     /// <summary>Makes room for some glyphs.</summary>

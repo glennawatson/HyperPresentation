@@ -109,7 +109,7 @@ public sealed class Direct3D12SerialiserTests
     /// <returns>The size in bytes.</returns>
     private static int SerialisedSize()
     {
-        using var blob = Direct3D12Pipeline.Serialise(default(RootSignatureDescription), FirstVersion);
+        using var blob = Direct3D12PipelineParts.Serialise(default(RootSignatureDescription), FirstVersion);
         return (int)blob.Value.BufferSize();
     }
 
@@ -119,7 +119,7 @@ public sealed class Direct3D12SerialiserTests
     {
         try
         {
-            Direct3D12Pipeline.Serialise(default(RootSignatureDescription), UnknownVersion).Dispose();
+            Direct3D12PipelineParts.Serialise(default(RootSignatureDescription), UnknownVersion).Dispose();
             return string.Empty;
         }
         catch (InvalidOperationException ex)

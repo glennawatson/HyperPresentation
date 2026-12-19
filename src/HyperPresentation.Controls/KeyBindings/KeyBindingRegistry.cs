@@ -150,7 +150,7 @@ public sealed class KeyBindingRegistry : IDisposable
     public void ApplyDefaults(KeyBindingFile file)
     {
         ArgumentNullException.ThrowIfNull(file);
-        _ = Commit(KeyBindingChangeKind.Loaded, string.Empty, false, file, static (draft, state) => Done(draft, state, true));
+        _ = Commit(KeyBindingChangeKind.Loaded, string.Empty, false, file, static (draft, state) => KeyBindingTasks.Done(draft, state, true));
     }
 
     /// <summary>Applies a person's override file on top of the defaults. Chords for actions not defined yet are kept until they are.</summary>
@@ -158,7 +158,7 @@ public sealed class KeyBindingRegistry : IDisposable
     public void ApplyOverrides(KeyBindingFile file)
     {
         ArgumentNullException.ThrowIfNull(file);
-        _ = Commit(KeyBindingChangeKind.Loaded, string.Empty, false, file, static (draft, state) => Done(draft, state, false));
+        _ = Commit(KeyBindingChangeKind.Loaded, string.Empty, false, file, static (draft, state) => KeyBindingTasks.Done(draft, state, false));
     }
 
     /// <summary>Loads the host's default <c>.key.json</c>, which the host ships. A problem in it is the host's mistake, so it throws.</summary>
@@ -269,25 +269,6 @@ public sealed class KeyBindingRegistry : IDisposable
         _changes.Dispose();
         _invoked.OnCompleted();
         _invoked.Dispose();
-    }
-
-    /// <summary>Applies a file to a draft.</summary>
-    /// <param name="draft">The draft.</param>
-    /// <param name="file">The file.</param>
-    /// <param name="defaults">Whether the file is a host's defaults rather than a person's overrides.</param>
-    /// <returns><see langword="true"/>, as loading always counts as a change.</returns>
-    private static bool Done(KeyBindingDraft draft, KeyBindingFile file, bool defaults)
-    {
-        if (defaults)
-        {
-            draft.ApplyDefaults(file);
-        }
-        else
-        {
-            draft.ApplyOverrides(file);
-        }
-
-        return true;
     }
 
     /// <summary>Changes a draft of the bindings and, when it changed, swaps in the snapshot built from it and tells observers.</summary>

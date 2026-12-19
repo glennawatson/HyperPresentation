@@ -17,7 +17,7 @@ namespace HyperPresentation.Controls.Blocks;
 public sealed record BlockListSnapshot(BlockListKey Key, AccessibleNode List, AccessibleNode[] Items, int FocusedId)
 {
     /// <summary>Gets the view of a list that has nothing on the screen.</summary>
-    public static BlockListSnapshot Empty { get; } = new(default, ListOf(string.Empty, default, []), [], -1);
+    public static BlockListSnapshot Empty { get; } = new(default, BlockListItems.ListOf(string.Empty, default, []), [], -1);
 
     /// <summary>Builds the view from the blocks in hand.</summary>
     /// <param name="content">The list.</param>
@@ -38,7 +38,7 @@ public sealed record BlockListSnapshot(BlockListKey Key, AccessibleNode List, Ac
                 continue;
             }
 
-            items.Add(ItemOf(content, view, i, block));
+            items.Add(BlockListItems.ItemOf(content, view, i, block));
             focused = i == content.Current ? BlockListTree.FirstItem + i : focused;
         }
 
@@ -49,7 +49,7 @@ public sealed record BlockListSnapshot(BlockListKey Key, AccessibleNode List, Ac
         }
 
         var bounds = new AccessibleBounds(0, 0, (int)Math.Round(view.Width), (int)Math.Round(view.Height));
-        return new(key, ListOf(label, bounds, ids), [.. items], focused);
+        return new(key, BlockListItems.ListOf(label, bounds, ids), [.. items], focused);
     }
 
     /// <summary>Gets a node by number.</summary>
@@ -63,61 +63,11 @@ public sealed record BlockListSnapshot(BlockListKey Key, AccessibleNode List, Ac
     /// <returns>The node's number, or -1.</returns>
     public int HitTest(int x, int y)
     {
-        if (Array.Find(Items, node => Covers(node.Bounds, x, y)) is { } item)
+        if (Array.Find(Items, node => BlockListItems.Covers(node.Bounds, x, y)) is { } item)
         {
             return item.Id;
         }
 
-        return Covers(List.Bounds, x, y) ? BlockListTree.Root : -1;
-    }
-
-    /// <summary>Gets whether bounds cover a point.</summary>
-    /// <param name="bounds">The bounds.</param>
-    /// <param name="x">The point's x.</param>
-    /// <param name="y">The point's y.</param>
-    /// <returns><see langword="true"/> when they do.</returns>
-    private static bool Covers(AccessibleBounds bounds, int x, int y) => x >= bounds.X && x < bounds.X + bounds.Width && y >= bounds.Y && y < bounds.Y + bounds.Height;
-
-    /// <summary>Makes the node of the list.</summary>
-    /// <param name="label">The list's name.</param>
-    /// <param name="bounds">The list's bounds.</param>
-    /// <param name="children">The numbers of the blocks on the screen.</param>
-    /// <returns>The node.</returns>
-    private static AccessibleNode ListOf(string label, AccessibleBounds bounds, int[] children)
-    {
-        const AccessibleStates states = AccessibleStates.Enabled | AccessibleStates.Showing | AccessibleStates.Vertical;
-        return new(BlockListTree.Root, -1, AccessibleRole.List, label, string.Empty, states, bounds, children, 0, 0, 0, string.Empty, [], null, 0);
-    }
-
-    /// <summary>Makes the node of a block.</summary>
-    /// <param name="content">The list.</param>
-    /// <param name="view">The part of the canvas the blocks are shown in.</param>
-    /// <param name="index">The block's place in the list.</param>
-    /// <param name="block">The block.</param>
-    /// <returns>The node.</returns>
-    private static AccessibleNode ItemOf(BlockListContent content, in LayoutRect view, int index, TextBlock block)
-    {
-        var bounds = new AccessibleBounds(
-            (int)Math.Round(content.ColumnX - view.X),
-            (int)Math.Round(content.Flow.TopOf(index) - content.Pane.Scroll.Y),
-            (int)Math.Round(content.ColumnWidth),
-            (int)Math.Round(content.Flow.HeightOf(index)));
-        var states = AccessibleStates.Enabled | AccessibleStates.Showing | AccessibleStates.Selectable | (index == content.Current ? AccessibleStates.Selected : AccessibleStates.None);
-        return new(
-            BlockListTree.FirstItem + index,
-            BlockListTree.Root,
-            block.HeadingLevel > 0 ? AccessibleRole.Heading : AccessibleRole.ListItem,
-            block.Text,
-            string.Empty,
-            states,
-            bounds,
-            [],
-            block.HeadingLevel,
-            index + 1,
-            content.Store.Count,
-            string.Empty,
-            [AccessibleActions.Click],
-            null,
-            0);
+        return BlockListItems.Covers(List.Bounds, x, y) ? BlockListTree.Root : -1;
     }
 }

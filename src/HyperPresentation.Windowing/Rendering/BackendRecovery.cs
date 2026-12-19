@@ -67,23 +67,8 @@ public sealed class BackendRecovery
         return RenderBackendSelector.Choose(
             preference,
             new Attempt<TState>(state, kind, gpu, cpu),
-            static attempt => OfKind(attempt.Gpu(attempt.State), attempt.Kind),
+            static attempt => BackendFailures.OfKind(attempt.Gpu(attempt.State), attempt.Kind),
             static attempt => attempt.Cpu(attempt.State)).Backend;
-    }
-
-    /// <summary>Keeps a backend only when it is of the kind the lost one was.</summary>
-    /// <param name="made">The backend, or <see langword="null"/>.</param>
-    /// <param name="kind">The kind.</param>
-    /// <returns>The backend, or <see langword="null"/> after disposing one of another kind.</returns>
-    private static IRenderBackend? OfKind(IRenderBackend? made, RenderBackendKind kind)
-    {
-        if (made is null || made.Kind == kind)
-        {
-            return made;
-        }
-
-        made.Dispose();
-        return null;
     }
 
     /// <summary>Counts a loss.</summary>

@@ -34,6 +34,7 @@ Each guide does one job, with layouts and C# you can copy. The build checks ever
 | Give the app its own colours, or style one control | [Change how an app looks](docs/theming.md) |
 | Make my own control | [Your own controls](docs/custom-controls.md) |
 | Build in C# instead of JSON | [Build controls in code](docs/fluent-builders.md) |
+| Show pages, slides or large pictures | [Pages, slides and large pictures](docs/sheets.md) |
 | Fade or slide something | [Animation](docs/animation.md) |
 | Let people change the keys | [Key bindings](docs/key-bindings.md) |
 | Work well with screen readers | [Accessibility](docs/accessibility.md) |
@@ -450,8 +451,12 @@ using var turned = pages.CurrentSheetChanged.SubscribeSafe(page => status.Text =
 | Type | Responsibility |
 | --- | --- |
 | `ISheetSource` | Implemented by the app to report sheet count, sheet sizes, and render a requested pixel tile on a background thread. |
-| `ISheetOverlay` | Optional layer for drawing selections, highlights or links in sheet coordinates and handling pointer events over sheets. |
-| `SheetRenderer` | Shared worker pool and tile cache across all `SheetView` instances in the application. |
+| `ISheetOverlay` | Optional layer that takes keys and the pointer over sheets before the view does, and can draw in sheet coordinates. |
+| `SheetMark` | Something marked on a sheet in the theme's colours: a match, a shape, resize grips, a caret, a label, a text, a picture or the line being read. |
+| `SheetGoal`, `SheetSpot` | A place for the view to go to, and the place it is at, so an app can show a match or go back to where someone stopped. |
+| `SheetRotation` | Turns every sheet a quarter or half way round. Points and marks stay in the units of the sheet as its source has it. |
+| `SheetTurn` | How one sheet takes the place of the next while `IsPaged` shows one at a time. |
+| `SheetRenderer` | Shared worker pool and tile cache across all `SheetView` instances in the application. Call `Forget(id, sheet)` when what is on a sheet changes, or `Forget(id)` when sheets are added, removed or resized, or the source closes. Every view showing it draws again. |
 | `ElementSheets` | Helpers to scroll a point into view (`Reveal`) and convert coordinates between the window and a sheet (`PointAt`, `PlaceOf`). |
 
 ### Self-contained text (`HyperPresentation.Text`)

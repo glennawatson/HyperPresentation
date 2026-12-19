@@ -5,8 +5,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Threading;
-using HyperPresentation.Controls.Generator.Pooling;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 
@@ -68,94 +66,24 @@ public sealed class LayoutAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(static start =>
         {
-            var catalog = Catalog(start.Options.AdditionalFiles, start.CancellationToken);
+            var catalog = LayoutChecks.Catalog(start.Options.AdditionalFiles, start.CancellationToken);
             if (catalog is null)
             {
                 return;
             }
 
-            var controls = Controls(start.Options.AdditionalFiles, start.CancellationToken);
+            var controls = LayoutChecks.Controls(start.Options.AdditionalFiles, start.CancellationToken);
             var compilation = ControlCompilation.With(start.Compilation, controls, start.CancellationToken);
             var symbols = KnownSymbols.From(compilation);
             var translate = TranslateReader.ProjectMethod(start.Options.AnalyzerConfigOptionsProvider);
             start.RegisterAdditionalFileAction(file =>
             {
-                Check(in file, symbols, catalog, translate);
-                if (symbols is not null && IsLayout(file.AdditionalFile))
+                LayoutChecks.Check(in file, symbols, catalog, translate);
+                if (symbols is not null && LayoutChecks.IsLayout(file.AdditionalFile))
                 {
-                    ControlAnalysis.Check(Open(file.AdditionalFile, file.CancellationToken), compilation, controls, file.ReportDiagnostic);
+                    ControlAnalysis.Check(LayoutChecks.Open(file.AdditionalFile, file.CancellationToken), compilation, controls, file.ReportDiagnostic);
                 }
             });
         });
     }
-
-    /// <summary>Reads the head of every layout, in file order, as the generator does.</summary>
-    /// <param name="files">The additional files.</param>
-    /// <param name="token">Cancels the read.</param>
-    /// <returns>The views, or <see langword="null"/> when the project has no layouts.</returns>
-    private static LayoutView[]? Catalog(ImmutableArray<AdditionalText> files, CancellationToken token)
-    {
-        using var views = new ArrayBuilder<LayoutView>();
-        var layouts = 0;
-        foreach (var file in files)
-        {
-            if (!IsLayout(file))
-            {
-                continue;
-            }
-
-            layouts++;
-            if (LayoutCatalog.Read(Open(file, token)) is { } view)
-            {
-                views.Add(view);
-            }
-        }
-
-        return layouts == 0 ? null : views.ToArray();
-    }
-
-    /// <summary>Reads the controls the layouts declare.</summary>
-    /// <param name="files">The additional files.</param>
-    /// <param name="token">Cancels the read.</param>
-    /// <returns>The controls.</returns>
-    private static List<ControlDeclaration> Controls(ImmutableArray<AdditionalText> files, CancellationToken token)
-    {
-        var controls = new List<ControlDeclaration>();
-        foreach (var file in files)
-        {
-            if (IsLayout(file) && ControlReader.Read(Open(file, token), null) is { } control)
-            {
-                controls.Add(control);
-            }
-        }
-
-        return controls;
-    }
-
-    /// <summary>Checks one additional file when it is a layout.</summary>
-    /// <param name="context">The file and where its problems go.</param>
-    /// <param name="symbols">The known types, or <see langword="null"/> when HyperPresentation.Controls is not referenced.</param>
-    /// <param name="catalog">The views of every layout in the compilation.</param>
-    /// <param name="translate">The translation the project names for every layout, or empty for none.</param>
-    private static void Check(in AdditionalFileAnalysisContext context, KnownSymbols? symbols, LayoutView[] catalog, string translate)
-    {
-        if (!IsLayout(context.AdditionalFile))
-        {
-            return;
-        }
-
-        _ = LayoutReader.Read(Open(context.AdditionalFile, context.CancellationToken), symbols, catalog, translate, context.ReportDiagnostic, context.CancellationToken);
-    }
-
-    /// <summary>Gets whether an additional file is a layout.</summary>
-    /// <param name="file">The file.</param>
-    /// <returns><see langword="true"/> for a <c>*.ui.json</c> file.</returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private static bool IsLayout(AdditionalText file) => LayoutGenerator.IsLayout(file.Path);
-
-    /// <summary>Reads a layout file's text.</summary>
-    /// <param name="file">The file.</param>
-    /// <param name="token">Cancels the read.</param>
-    /// <returns>The layout file.</returns>
-    private static LayoutFile Open(AdditionalText file, CancellationToken token) => new(file.Path, file.GetText(token)?.ToString() ?? string.Empty);
 }

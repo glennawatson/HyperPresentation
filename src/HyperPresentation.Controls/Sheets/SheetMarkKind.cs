@@ -21,4 +21,31 @@ public enum SheetMarkKind
     /// is not used, so a caret of no width is drawn. A reader blinks it by taking the mark away and putting it back.
     /// </summary>
     Caret = 3,
+
+    /// <summary>A line from the mark's corner, as far across and down as the mark is wide and high; either may be nothing or run back.</summary>
+    Line = 4,
+
+    /// <summary>The edge of an ellipse that fills the mark.</summary>
+    Ellipse = 5,
+
+    /// <summary>An edge with a grip at each corner and in the middle of each side, such as a chosen object that can be resized. <see cref="SheetGrips"/> finds the grip under a point.</summary>
+    Handles = 6,
+
+    /// <summary>A line along the foot of the mark, such as under the line being read.</summary>
+    Underline = 7,
+
+    /// <summary>A cover over every sheet but the mark, such as a reading guide that dims the lines not being read.</summary>
+    Surround = 8,
+
+    /// <summary>A plain fill, such as a dot of ink being drawn.</summary>
+    Fill = 9,
+
+    /// <summary>The mark's text in a small box with its corner at the mark's, such as a length being measured.</summary>
+    Label = 10,
+
+    /// <summary>The mark's text as tall as the mark, so it grows and shrinks with the sheet, such as a name being placed on it.</summary>
+    Text = 11,
+
+    /// <summary>The mark's picture, stretched to fill the mark, such as a stamp being placed.</summary>
+    Picture = 12,
 }

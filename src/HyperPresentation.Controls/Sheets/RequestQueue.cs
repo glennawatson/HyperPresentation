@@ -14,14 +14,14 @@ namespace HyperPresentation.Controls.Sheets;
 [DebuggerDisplay("RequestQueue: {Count} queued")]
 public sealed class RequestQueue
 {
+    /// <summary>The shift that doubles a heap index; a node's children are at twice its index plus one and two.</summary>
+    internal const int ChildShift = 1;
+
     /// <summary>The number of requests the queue holds before it grows.</summary>
     private const int InitialCapacity = 8;
 
     /// <summary>The factor the array grows by when a burst fills it.</summary>
     private const int GrowthFactor = 2;
-
-    /// <summary>The shift that doubles a heap index; a node's children are at twice its index plus one and two.</summary>
-    private const int ChildShift = 1;
 
     /// <summary>The heap, with the smallest stamp at index 0.</summary>
     private QueuedRequest[] _items = new QueuedRequest[InitialCapacity];
@@ -77,37 +77,9 @@ public sealed class RequestQueue
         items[last] = default;
         if (last > 0)
         {
-            SiftDown(items, last, moved);
+            RequestHeap.SiftDown(items, last, moved);
         }
 
         return true;
-    }
-
-    /// <summary>Places a request at the root and moves it down to its position.</summary>
-    /// <param name="items">The heap.</param>
-    /// <param name="count">The number of requests in the heap.</param>
-    /// <param name="moved">The request to place.</param>
-    private static void SiftDown(QueuedRequest[] items, int count, in QueuedRequest moved)
-    {
-        var index = 0;
-        var child = 1;
-        while (child < count)
-        {
-            if (child + 1 < count && items[child + 1].Stamp < items[child].Stamp)
-            {
-                child++;
-            }
-
-            if (moved.Stamp <= items[child].Stamp)
-            {
-                break;
-            }
-
-            items[index] = items[child];
-            index = child;
-            child = (index << ChildShift) + 1;
-        }
-
-        items[index] = moved;
     }
 }

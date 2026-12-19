@@ -12,4 +12,11 @@ namespace HyperPresentation.Controls.Sheets;
 /// <param name="OffsetX">The pixels left of the part on the scaled sheet.</param>
 /// <param name="OffsetY">The pixels above the part on the scaled sheet.</param>
 [DebuggerDisplay("SheetRender: sheet {Sheet} x{Scale} at {OffsetX},{OffsetY}")]
-public readonly record struct SheetRender(int Sheet, float Scale, int OffsetX, int OffsetY);
+public readonly record struct SheetRender(int Sheet, float Scale, int OffsetX, int OffsetY)
+{
+    /// <summary>
+    /// Gets how the view turns the sheet. The source draws the sheet turned this way, and the scaled sheet the offsets are measured on is
+    /// the turned one.
+    /// </summary>
+    public SheetRotation Rotation { get; init; }
+}

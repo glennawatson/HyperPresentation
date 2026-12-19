@@ -33,9 +33,6 @@ internal sealed class X11Watch : IDisposable
     /// <summary>The bytes of an XEvent.</summary>
     private const int EventSize = 192;
 
-    /// <summary>The bits of a resource id a client numbers itself, as the smallest any X server gives a client.</summary>
-    private const int ClientIdBits = 18;
-
     /// <summary>Stops the asking thread.</summary>
     private readonly ManualResetEventSlim _stop = new();
 
@@ -119,8 +116,8 @@ internal sealed class X11Watch : IDisposable
         _inputMessage = Intern(InputMessage);
         _connectMessage = Intern(ConnectMessage);
         _noReply = Intern(NoReplyName);
-        _watched = SocketOf(display);
-        _askingSocket = SocketOf(_asking.Value);
+        _watched = X11ServerState.SocketOf(display);
+        _askingSocket = X11ServerState.SocketOf(_asking.Value);
         _watchedData = X11IOErrors.Watch(display, window, Link, _inputMessage, _connectMessage, _noReply);
         _askingData = X11IOErrors.Watch(_asking.Value, window, _askingLink, _inputMessage, _connectMessage, _noReply);
         _thread = new(Ask) { IsBackground = true, Name = "X11 watch" };
@@ -142,7 +139,7 @@ internal sealed class X11Watch : IDisposable
         // A question still waiting after an interval ends only when its connection is shut down. An answered one leaves it to be closed.
         if (_thread.IsAlive && !_thread.Join(_interval))
         {
-            Shut(_askingSocket);
+            X11ServerState.Shut(_askingSocket);
             _thread.Join();
         }
 
@@ -158,31 +155,6 @@ internal sealed class X11Watch : IDisposable
         {
             _asking.LetGo();
             X11IOErrors.Release(_askingData);
-        }
-    }
-
-    /// <summary>Tells whether two resource ids were numbered by the same client.</summary>
-    /// <param name="other">The id in question.</param>
-    /// <param name="window">A window of the client.</param>
-    /// <returns><see langword="true"/> when they were.</returns>
-    internal static bool IsOwn(nint other, nint window) => (other ^ window) >> ClientIdBits == 0;
-
-    /// <summary>Tells whether a shutdown failed only because there is nothing left to shut.</summary>
-    /// <param name="error">The error.</param>
-    /// <returns>Whether it has gone.</returns>
-    internal static bool IsGone(Exception error) => error is SocketException or ObjectDisposedException;
-
-    /// <summary>Shuts a socket down, which ends every wait on it.</summary>
-    /// <param name="socket">The socket.</param>
-    internal static void Shut(Socket socket)
-    {
-        try
-        {
-            socket.Shutdown(SocketShutdown.Both);
-        }
-        catch (Exception error) when (IsGone(error))
-        {
-            // The server closed it first.
         }
     }
 
@@ -211,14 +183,9 @@ internal sealed class X11Watch : IDisposable
         }
 
         Link.Lose();
-        Shut(_watched);
-        Shut(_askingSocket);
+        X11ServerState.Shut(_watched);
+        X11ServerState.Shut(_askingSocket);
     }
-
-    /// <summary>Gives a display's socket without taking it over.</summary>
-    /// <param name="display">The display.</param>
-    /// <returns>The socket.</returns>
-    private static Socket SocketOf(nint display) => new(new SafeSocketHandle(NativeMethods.XConnectionNumber(display), false));
 
     /// <summary>Finds an atom on the second connection.</summary>
     /// <param name="name">Its name, ending in a zero.</param>
@@ -278,7 +245,7 @@ internal sealed class X11Watch : IDisposable
         for (var at = 0; at < (int)count; at++)
         {
             var child = Marshal.ReadIntPtr(children, at * nint.Size);
-            if (child == _window || !IsOwn(child, _window))
+            if (child == _window || !X11ServerState.IsOwn(child, _window))
             {
                 continue;
             }

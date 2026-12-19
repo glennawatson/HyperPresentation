@@ -4,7 +4,6 @@
 
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Text;
 
 namespace HyperPresentation.Text.Shaping;
 
@@ -56,28 +55,9 @@ public sealed class OtFontLayout
     /// <returns>The plan.</returns>
     public ShapePlan PlanFor(ShapingScript script, uint language, bool rightToLeft, bool vertical, IReadOnlyList<FontFeature>? features)
     {
-        var key = new PlanKey(script.Name, language, rightToLeft, vertical, Signature(features));
+        var key = new PlanKey(script.Name, language, rightToLeft, vertical, OtLayoutSignatures.Signature(features));
         return _plans.TryGetValue(key, out var plan)
             ? plan
             : _plans.GetOrAdd(key, PlanBuilder.Build(this, script, language, rightToLeft, vertical, features));
-    }
-
-    /// <summary>Writes the caller's feature settings as text, so plans made with different settings are kept apart.</summary>
-    /// <param name="features">The settings, or <see langword="null"/>.</param>
-    /// <returns>The text; empty when there are no settings.</returns>
-    private static string Signature(IReadOnlyList<FontFeature>? features)
-    {
-        if (features is not { Count: > 0 })
-        {
-            return string.Empty;
-        }
-
-        var text = new StringBuilder();
-        foreach (var feature in features)
-        {
-            _ = text.Append(feature.Tag).Append('=').Append(feature.Value).Append(',');
-        }
-
-        return text.ToString();
     }
 }

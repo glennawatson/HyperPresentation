@@ -119,7 +119,7 @@ public sealed partial class CalendarView : IKeyboardElement, IAccessibleParts, I
         {
             if (SetPaint(ref field, value ?? []))
             {
-                Fill(_marked, field);
+                CalendarCells.Fill(_marked, field);
             }
         }
     } = [];
@@ -132,7 +132,7 @@ public sealed partial class CalendarView : IKeyboardElement, IAccessibleParts, I
         {
             if (SetPaint(ref field, value ?? []))
             {
-                Fill(_blocked, field);
+                CalendarCells.Fill(_blocked, field);
             }
         }
     } = [];
@@ -326,18 +326,6 @@ public sealed partial class CalendarView : IKeyboardElement, IAccessibleParts, I
         SelectedDate = start;
         RangeEnd = end;
         IsPending = false;
-    }
-
-    /// <summary>Fills a set with the days of a list.</summary>
-    /// <param name="set">The set, emptied first.</param>
-    /// <param name="dates">The days.</param>
-    private static void Fill(HashSet<DateOnly> set, IReadOnlyList<DateOnly> dates)
-    {
-        set.Clear();
-        for (var i = 0; i < dates.Count; i++)
-        {
-            _ = set.Add(dates[i]);
-        }
     }
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>

@@ -88,6 +88,7 @@ public sealed class IPlatformWindowTests
     private static void Command(IPlatformWindow window)
     {
         window.Raise();
+        window.Raise("token");
         window.SetSize(1, 1);
         window.SetMaximized(true);
         window.BeginMove();

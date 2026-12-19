@@ -97,8 +97,8 @@ public sealed class VulkanValuesFuzzTests
                 var blit = new BlitSize(number, number, number, number);
                 var push = new QuadPush(first, second, first, second, first, second, default);
                 var sync = new VulkanSubmitSync(first, second);
-                var format = new VulkanSwapchain.SurfaceFormat(first, second);
-                var settings = new VulkanSwapchain.SwapchainSettings(first, second, first, second, first, second);
+                var format = new SurfaceFormat(first, second);
+                var settings = new SwapchainSettings(first, second, first, second, first, second);
                 var retired = new VulkanRetired(null!, first, second);
                 return moved.SourceQueueFamily == VkEnums.QueueFamilyIgnored && moved.DestinationQueueFamily == VkEnums.QueueFamilyIgnored
                     && moved with { OldLayout = second } == moved with { OldLayout = second } && extensions.Dmabuf == flag && extensions.Swapchain != flag
@@ -128,9 +128,9 @@ public sealed class VulkanValuesFuzzTests
                 BinaryPrimitives.WriteUInt32LittleEndian(capabilities.AsSpan(UsageOffset), usage);
                 var succeeded = queried == VkConstants.Success;
                 var copies = succeeded && (usage & VkEnums.ImageUsageTransferDestination) != 0;
-                var settings = VulkanSwapchain.ChooseSettings(queried, capabilities, width, height);
-                var rebuild = VulkanSwapchain.NeedsRebuild(queried, VkEnums.OutOfDate, capabilities, new(width, height));
-                return VulkanSwapchain.TakesCopies(queried, capabilities) == copies && (succeeded || settings is null) && rebuild;
+                var settings = VulkanSurfaceAnswers.SettingsFrom(queried, capabilities, width, height);
+                var rebuild = VulkanSurfaceAnswers.RebuildFrom(queried, VkEnums.OutOfDate, capabilities, new(width, height));
+                return VulkanSwapchainSettings.TakesCopies(queried, capabilities) == copies && (succeeded || settings is null) && rebuild;
             },
             iter: FuzzCounts.Iterations);
 
@@ -154,7 +154,7 @@ public sealed class VulkanValuesFuzzTests
                     all &= images.Semaphores[i] != 0;
                 }
 
-                return VulkanSwapchain.AllMade(images.Count, images.Semaphores) == all;
+                return VulkanSwapchainSettings.AllMade(images.Count, images.Semaphores) == all;
             },
             iter: FuzzCounts.Iterations);
 
@@ -176,9 +176,9 @@ public sealed class VulkanValuesFuzzTests
                 var ok = first == VkConstants.Success;
                 return VkResults.FirstFailure(first, second) == (ok ? second : first)
                     && VkResults.WaitWhenTaken(first, second, static next => next) == (ok ? second : first)
-                    && VulkanSwapchain.RetryWhenStale(first, second, static next => next) == (first == VkEnums.OutOfDate ? second : first)
-                    && VulkanSwapchain.AcquireWhenBuilt(swapchain, second, static next => next) == (swapchain == 0 ? VkEnums.OutOfDate : second)
-                    && VulkanSwapchain.Both(flag, second, static next => next == VkConstants.Success) == (flag && second == VkConstants.Success)
+                    && VulkanSwapchainSettings.RetryWhenStale(first, second, static next => next) == (first == VkEnums.OutOfDate ? second : first)
+                    && VulkanSwapchainSettings.AcquireWhenBuilt(swapchain, second, static next => next) == (swapchain == 0 ? VkEnums.OutOfDate : second)
+                    && VulkanSwapchainSettings.Both(flag, second, static next => next == VkConstants.Success) == (flag && second == VkConstants.Success)
                     && VkResults.IsDeviceLost(first) == (first == VkResultNames.DeviceLost)
                     && VulkanDescriptors.IsPoolFull(first) == (first is VkResultNames.OutOfPoolMemory or VkResultNames.FragmentedPool)
                     && BitOperations.PopCount(VulkanSwapchain.ChooseCompositeAlpha((uint)first)) == 1;
@@ -209,7 +209,7 @@ public sealed class VulkanValuesFuzzTests
                 var made = context is null || MakesAChainOnlyWithAnExportCall(context, flag);
                 return made && release.SourceQueueFamily == family && release.DestinationQueueFamily != family
                     && (!VulkanDmabufChain.Exportable(result, properties) || (result == VkConstants.Success && (features & ExportableFeature) != 0))
-                    && !VulkanDmabufChain.Shares(false, null!, null!);
+                    && !VulkanDmabufImages.SharesWhenExportable(false, null!, null!);
             },
             iter: FuzzCounts.CostlyIterations,
             threads: 1);

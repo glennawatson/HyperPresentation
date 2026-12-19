@@ -65,7 +65,7 @@ public sealed class ComposedText
                 _at = at;
                 _over = over;
                 _kind = _field.Kind;
-                _text = string.Concat(shown.AsSpan(0, at), Safe(composition.Text, _field.Kind), shown.AsSpan(at + over));
+                _text = string.Concat(shown.AsSpan(0, at), ComposedOffsets.Safe(composition.Text, _field.Kind), shown.AsSpan(at + over));
             }
 
             return _text;
@@ -133,30 +133,4 @@ public sealed class ComposedText
         _text = null;
         return true;
     }
-
-    /// <summary>Makes composed text safe to show: dots in a password field, and no control characters but a multi-line field's breaks.</summary>
-    /// <param name="composed">The composed text, which another program gave.</param>
-    /// <param name="kind">The field's kind.</param>
-    /// <returns>Text of the same length, so positions in it still hold.</returns>
-    private static string Safe(string composed, TextFieldKind kind)
-    {
-        if (kind == TextFieldKind.Password)
-        {
-            return new(MaskCharacter, composed.Length);
-        }
-
-        return string.Create(composed.Length, new ComposedSource(composed, kind == TextFieldKind.MultiLine), static (shown, source) =>
-        {
-            for (var i = 0; i < shown.Length; i++)
-            {
-                var character = source.Text[i];
-                shown[i] = char.IsControl(character) && !(source.Lines && character == '\n') ? ' ' : character;
-            }
-        });
-    }
-
-    /// <summary>What composed text is made safe from.</summary>
-    /// <param name="Text">The composed text.</param>
-    /// <param name="Lines">Whether line breaks are kept.</param>
-    private readonly record struct ComposedSource(string Text, bool Lines);
 }

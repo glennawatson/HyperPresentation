@@ -40,7 +40,7 @@ public sealed class ClipboardTransferLimitTests
     {
         var ends = OpenPipe();
 
-        await Task.Run(() => WaylandClipboard.Write(ends[1], new byte[MoreThanAPipe], LimitMilliseconds), cancellationToken)
+        await Task.Run(() => WaylandPipes.Write(ends[1], new byte[MoreThanAPipe], LimitMilliseconds), cancellationToken)
             .WaitAsync(TimeSpan.FromMilliseconds(PatienceMilliseconds), cancellationToken);
 
         _ = WaylandNative.Close(ends[0]);
@@ -56,7 +56,7 @@ public sealed class ClipboardTransferLimitTests
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var writing = DripAsync(ends[1], stop.Token);
 
-        var read = await Task.Run(() => WaylandClipboard.ReadPipe(ends[0], MoreThanAPipe, LimitMilliseconds), cancellationToken)
+        var read = await Task.Run(() => WaylandPipes.ReadPipe(ends[0], MoreThanAPipe, LimitMilliseconds), cancellationToken)
             .WaitAsync(TimeSpan.FromMilliseconds(PatienceMilliseconds), cancellationToken);
         await stop.CancelAsync();
         await writing;

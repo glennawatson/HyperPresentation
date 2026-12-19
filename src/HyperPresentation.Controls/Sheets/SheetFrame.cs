@@ -20,8 +20,31 @@ namespace HyperPresentation.Controls.Sheets;
 [DebuggerDisplay("SheetFrame: generation {Generation}")]
 public readonly record struct SheetFrame(IFramePass Pass, ISheetSource Source, SheetRenderer Renderer, LayoutRect Viewport, double OffsetX, double OffsetY, int Generation, SheetTone Tone)
 {
+    /// <summary>Gets how far from their place the sheets are drawn while a turn moves them.</summary>
+    public SheetShift Shift { get; init; }
+
+    /// <summary>Gets how the sheets are turned.</summary>
+    public SheetRotation Rotation { get; init; }
+
     /// <summary>Gets a layout box in the window.</summary>
     /// <param name="box">The box in the layout.</param>
     /// <returns>The box in the window.</returns>
-    public LayoutRect ToWindow(in LayoutRect box) => box with { X = box.X + OffsetX, Y = box.Y + OffsetY };
+    public LayoutRect ToWindow(in LayoutRect box)
+    {
+        var placed = box with { X = box.X + OffsetX, Y = box.Y + OffsetY };
+        return Shift == default ? placed : Shift.Apply(placed);
+    }
+
+    /// <summary>Gets the key of one of the frame's tiles.</summary>
+    /// <param name="sheet">The sheet.</param>
+    /// <param name="scaleKey">The quantised scale.</param>
+    /// <param name="column">The tile's column.</param>
+    /// <param name="row">The tile's row.</param>
+    /// <returns>The key.</returns>
+    internal TileKey KeyOf(int sheet, int scaleKey, int column, int row) => new(Source.Id, sheet, scaleKey, Tone.Id, (short)column, (short)row) { Rotation = Rotation };
+
+    /// <summary>Gets the key of a sheet's preview.</summary>
+    /// <param name="sheet">The sheet.</param>
+    /// <returns>The key.</returns>
+    internal TileKey PreviewKeyOf(int sheet) => TileKey.Preview(Source.Id, sheet, Tone.Id) with { Rotation = Rotation };
 }

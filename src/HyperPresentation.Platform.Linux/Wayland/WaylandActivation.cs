@@ -89,7 +89,7 @@ internal sealed class WaylandActivation(WaylandConnection connection)
     /// <param name="surface">The surface.</param>
     internal void Use(string token, uint surface)
     {
-        if (token.Length == 0)
+        if (token.Length == 0 || _manager == 0)
         {
             return;
         }

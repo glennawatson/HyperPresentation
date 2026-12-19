@@ -119,7 +119,7 @@ public sealed class OtCoverageFuzzTests
     /// <param name="ranges">The ranges.</param>
     /// <param name="glyph">The glyph.</param>
     /// <returns>The index, or -1.</returns>
-    private static int Expected(OtTables.GlyphRange[] ranges, int glyph)
+    private static int Expected(GlyphRange[] ranges, int glyph)
     {
         var index = 0;
         foreach (var range in ranges)

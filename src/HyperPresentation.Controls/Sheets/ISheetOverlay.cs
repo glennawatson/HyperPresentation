@@ -13,10 +13,13 @@ namespace HyperPresentation.Controls.Sheets;
 /// </summary>
 public interface ISheetOverlay
 {
-    /// <summary>Draws over one sheet in view once its tiles are down. Runs on the UI thread in the frame, so it must not allocate.</summary>
+    /// <summary>Draws over one sheet in view once its tiles are down; an overlay that only takes input leaves it out. Runs on the UI thread in the frame, so it must not allocate.</summary>
     /// <param name="pass">The frame, clipped to the view.</param>
     /// <param name="place">Where the sheet is.</param>
-    void Paint(IFramePass pass, in SheetPlace place);
+    void Paint(IFramePass pass, in SheetPlace place)
+    {
+        // What an app marks through the view needs no drawing of its own.
+    }
 
     /// <summary>Offers an input event before the view scrolls with it: a press, move or release with the point under the pointer, or a key with no point.</summary>
     /// <param name="windowEvent">The event.</param>

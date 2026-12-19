@@ -21,7 +21,7 @@ public sealed class WaylandShmFileTests
     [Test]
     public async Task MemoryFile_IsClosedOnExec()
     {
-        var descriptor = WaylandShmPool.CreateMemoryFile();
+        var descriptor = SharedMemoryFiles.CreateMemoryFile();
         using var file = new SafeFileHandle(descriptor, ownsHandle: true);
         var lines = await File.ReadAllLinesAsync($"/proc/self/fdinfo/{descriptor}", CancellationToken.None);
         var flags = lines.Single(static line => line.StartsWith("flags:", StringComparison.Ordinal)).Split(':')[1].Trim();

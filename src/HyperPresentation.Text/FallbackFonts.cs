@@ -3,9 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Text;
-using HyperPresentation.Text.Fonts;
 
 namespace HyperPresentation.Text;
 
@@ -26,36 +24,8 @@ public sealed class FallbackFonts
     /// <summary>The most font files read in all, so a system with thousands of fonts cannot stall the window again and again.</summary>
     private const int FilesInAll = 320;
 
-    /// <summary>The largest font file read, in bytes.</summary>
-    private const long LargestFile = 64L << 20;
-
-    /// <summary>The most faces of one font collection tried.</summary>
-    private const int FacesPerFile = 4;
-
     /// <summary>The most characters remembered as having no font, before the memory is cleared.</summary>
     private const int MissingLimit = 4096;
-
-    /// <summary>The score of a font with no preferred name, before style penalties.</summary>
-    private const int PlainScore = 100;
-
-    /// <summary>The score added for each style word in a name, so the regular face of a family is read before its bold or condensed ones.</summary>
-    private const int StylePenalty = 30;
-
-    /// <summary>The file endings of the font formats the library reads.</summary>
-    private static readonly string[] Endings = [".ttf", ".otf", ".ttc", ".otc"];
-
-    /// <summary>Parts of font file names that cover many scripts, the broadest first. Fonts named so are read before the rest.</summary>
-    private static readonly string[] Preferred =
-    [
-        "NotoSansCJK", "NotoSans", "DejaVuSans", "msyh", "meiryo", "YuGoth", "malgun", "segoeui", "Nirmala", "seguisym", "PingFang",
-        "Hiragino", "AppleSDGothic", "Arial Unicode", "GeezaPro", "Kohinoor", "Thonburi", "Noto", "Droid", "WenQuanYi", "wqy", "unifont", "FreeSans",
-    ];
-
-    /// <summary>Words in a font file name that mark a face other than the regular one.</summary>
-    private static readonly string[] StyleWords =
-    [
-        "Bold", "Italic", "Oblique", "Light", "Thin", "Black", "Heavy", "Medium", "Condensed", "Narrow", "Mono", "Serif", "Display",
-    ];
 
     /// <summary>The fonts that ship with the app, for scripts no installed font has.</summary>
     private readonly BundledScriptFonts _scripts = new();
@@ -83,7 +53,7 @@ public sealed class FallbackFonts
 
     /// <summary>Initializes a new instance of the <see cref="FallbackFonts"/> class that searches the system's font folders.</summary>
     public FallbackFonts()
-        : this(FontFolders())
+        : this(SystemFontFolders.ListFolders())
     {
     }
 
@@ -163,97 +133,6 @@ public sealed class FallbackFonts
         return found;
     }
 
-    /// <summary>Scores a font file by its name: fonts known to cover many scripts first, and regular faces before styled ones.</summary>
-    /// <param name="path">The font file.</param>
-    /// <returns>The score, lower for a likelier font.</returns>
-    private static int Score(string path)
-    {
-        var name = Path.GetFileNameWithoutExtension(path);
-        var preferred = Array.FindIndex(Preferred, part => name.Contains(part, StringComparison.OrdinalIgnoreCase));
-        var score = preferred >= 0 ? preferred : PlainScore;
-        foreach (var word in StyleWords)
-        {
-            if (name.Contains(word, StringComparison.OrdinalIgnoreCase))
-            {
-                score += StylePenalty;
-            }
-        }
-
-        return score;
-    }
-
-    /// <summary>Lists the folders the system keeps fonts in.</summary>
-    /// <returns>The folders, which may not all exist.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string[] FontFolders() =>
-        FontFolders(new(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            Environment.GetFolderPath(Environment.SpecialFolder.Fonts),
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
-
-    /// <summary>Lists the font files in some folders, likeliest first.</summary>
-    /// <param name="folders">The folders, which may not all exist.</param>
-    /// <returns>The files.</returns>
-    private static string[] ListFiles(string[] folders)
-    {
-        var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
-        var files = new List<string>();
-        foreach (var folder in folders)
-        {
-            if (!Directory.Exists(folder))
-            {
-                continue;
-            }
-
-            foreach (var file in Directory.EnumerateFiles(folder, "*", options))
-            {
-                if (!Array.Exists(Endings, ending => file.EndsWith(ending, StringComparison.OrdinalIgnoreCase)))
-                {
-                    continue;
-                }
-
-                files.Add(file);
-            }
-        }
-
-        string[] sorted = [.. files];
-        var scores = Array.ConvertAll(sorted, Score);
-        Array.Sort(scores, sorted);
-        return sorted;
-    }
-
-    /// <summary>
-    /// Opens the first face of a font file that has a character. Whether a face has it is read from the file's directory and
-    /// 'cmap' table, so the whole file is read only for the face that is kept.
-    /// </summary>
-    /// <param name="path">The font file.</param>
-    /// <param name="rune">The character.</param>
-    /// <returns>The face, or <see langword="null"/> when the file cannot be read or no face tried has the character.</returns>
-    private static FontFace? OpenFor(string path, Rune rune)
-    {
-        try
-        {
-            using var file = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read, FileOptions.RandomAccess);
-            var length = RandomAccess.GetLength(file);
-            var face = length > LargestFile ? -1 : SfntFileCmap.FaceWith(file, rune, FacesPerFile);
-            if (face < 0)
-            {
-                return null;
-            }
-
-            var bytes = new byte[length];
-            return SfntFileCmap.Read(file, bytes, 0) == bytes.Length && FontFace.Open(bytes, face) is { } font && font.Has(rune) ? font : null;
-        }
-        catch (IOException)
-        {
-            return null;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return null;
-        }
-    }
-
     /// <summary>Finds the font that ships with the app for a character, when no installed font has it, and keeps it.</summary>
     /// <param name="rune">The character.</param>
     /// <returns>The font, or <see langword="null"/> when none has the character.</returns>
@@ -289,7 +168,7 @@ public sealed class FallbackFonts
     /// <returns>The font, or <see langword="null"/>.</returns>
     private FontFace? Search(Rune rune)
     {
-        var files = _files ??= ListFiles(_folders);
+        var files = _files ??= InstalledFontFiles.ListFiles(_folders);
         var budget = FilesPerSearch;
 
         // Fonts named for the character's script come first, so the general search rarely has to run.
@@ -326,7 +205,7 @@ public sealed class FallbackFonts
 
             budget--;
             _read++;
-            if (OpenFor(file, rune) is not { } font)
+            if (InstalledFontFiles.OpenFor(file, rune) is not { } font)
             {
                 continue;
             }

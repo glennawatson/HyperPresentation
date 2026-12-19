@@ -24,9 +24,6 @@ public sealed class CffProgram
     /// <summary>The smallest valid header.</summary>
     private const int MinHeaderSize = 4;
 
-    /// <summary>The largest number of Font DICTs read from an FDArray.</summary>
-    private const int MaxFontDicts = 256;
-
     /// <summary>The smallest em a font has.</summary>
     private const int MinUnitsPerEm = 16;
 
@@ -63,7 +60,7 @@ public sealed class CffProgram
         var matrix = top.Matrix ?? FontMatrix.Default;
         if (top.IsCid)
         {
-            (_privates, var fontMatrix) = ReadFontDicts(span, top.FdArray);
+            (_privates, var fontMatrix) = CffFontDictReading.ReadFontDicts(span, top.FdArray);
             matrix = fontMatrix is { } inner && top.Matrix is { } outer ? inner.Multiply(outer) : fontMatrix ?? matrix;
             _fontDictSelect = CffFdSelect.Read(span, top.FdSelect, GlyphCount, _privates.Length);
         }
@@ -144,26 +141,6 @@ public sealed class CffProgram
     {
         var sink = default(NullOutlineSink);
         return RunCharstring(glyph, 0, 0, true, ref sink).Width;
-    }
-
-    /// <summary>Reads the Font DICTs of a CID-keyed font.</summary>
-    /// <param name="data">The CFF data.</param>
-    /// <param name="fontDictArray">The offset of the FDArray INDEX.</param>
-    /// <returns>The Private DICT of each Font DICT, and the first Font DICT's matrix.</returns>
-    private static CffFontDicts ReadFontDicts(ReadOnlySpan<byte> data, int fontDictArray)
-    {
-        var index = fontDictArray > 0 ? CffIndex.Read(data, fontDictArray, out _) : default;
-        var count = Math.Clamp(index.Count, 1, MaxFontDicts);
-        var privates = new CffPrivate[count];
-        FontMatrix? matrix = null;
-        for (var i = 0; i < count; i++)
-        {
-            var fontDict = CffTopDict.Read(index.Get(data, i));
-            privates[i] = CffPrivate.Read(data, fontDict.PrivateSize, fontDict.PrivateOffset);
-            matrix ??= fontDict.Matrix;
-        }
-
-        return new(privates, matrix);
     }
 
     /// <summary>Gets the Private DICT values that apply to a glyph.</summary>

@@ -41,15 +41,6 @@ public sealed class WaylandKeyboard
     /// <summary>The level of a key with AltGr held.</summary>
     private const int ThirdLevel = 2;
 
-    /// <summary>The first key symbol of the number pad keys that type a character.</summary>
-    private const uint FirstPadSymbol = 0xFFAA;
-
-    /// <summary>The last key symbol of the number pad keys that type a character.</summary>
-    private const uint LastPadSymbol = 0xFFB9;
-
-    /// <summary>What a number pad key symbol is larger than its character by.</summary>
-    private const uint PadSymbolOffset = 0xFF80;
-
     /// <summary>The first lower case Latin letter key symbol.</summary>
     private const uint FirstLetter = 0x61;
 
@@ -167,22 +158,12 @@ public sealed class WaylandKeyboard
 
         var keycode = code + KeycodeOffset;
         var third = (_held & LevelThreeMask) != 0 ? ThirdLevel : 0;
-        var plain = ToCharacter(keymap.Symbol(keycode, _group, third));
-        var shifted = ToCharacter(keymap.Symbol(keycode, _group, third + 1));
+        var plain = WaylandKeyText.ToCharacter(keymap.Symbol(keycode, _group, third));
+        var shifted = WaylandKeyText.ToCharacter(keymap.Symbol(keycode, _group, third + 1));
 
         // Num Lock chooses the digit of a number pad key, and Caps Lock the capital of a letter. Shift undoes either.
-        var locks = ((_locked & NumLockMask) != 0 && IsPad(keymap.Symbol(keycode, _group, 1)))
+        var locks = ((_locked & NumLockMask) != 0 && WaylandKeyText.IsPad(keymap.Symbol(keycode, _group, 1)))
             || ((_locked & LockMask) != 0 && Rune.IsValid(plain) && Rune.IsLetter(new(plain)));
         return shift != locks && shifted != 0 ? shifted : plain;
     }
-
-    /// <summary>Tells whether a key symbol is a number pad key that types a character.</summary>
-    /// <param name="symbol">The key symbol.</param>
-    /// <returns><see langword="true"/> when it is.</returns>
-    private static bool IsPad(uint symbol) => symbol is >= FirstPadSymbol and <= LastPadSymbol;
-
-    /// <summary>Finds the character a key symbol types.</summary>
-    /// <param name="symbol">The key symbol.</param>
-    /// <returns>The Unicode scalar value, or 0.</returns>
-    private static uint ToCharacter(uint symbol) => IsPad(symbol) ? symbol - PadSymbolOffset : X11.X11Input.ToScalar(symbol);
 }

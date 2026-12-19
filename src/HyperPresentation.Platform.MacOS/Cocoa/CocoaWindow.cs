@@ -36,18 +36,6 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
     /// <summary>The NSWindowOcclusionStateVisible flag.</summary>
     private const nuint OcclusionVisible = 1 << 1;
 
-    /// <summary>The first window width in points.</summary>
-    private const double InitialWidth = 1024;
-
-    /// <summary>The first window height in points.</summary>
-    private const double InitialHeight = 768;
-
-    /// <summary>The style of a window with a title, a close button, a minimise button and a resizable frame.</summary>
-    private const CocoaWindowStyle WindowStyle = CocoaWindowStyle.Titled | CocoaWindowStyle.Closable | CocoaWindowStyle.Miniaturizable | CocoaWindowStyle.Resizable;
-
-    /// <summary>The <c>NSBackingStoreBuffered</c> backing every window uses.</summary>
-    private const nuint BufferedBacking = 2;
-
     /// <summary>The <c>NSApplicationActivationPolicyRegular</c> policy of an app with a Dock icon and a menu bar.</summary>
     private const nint RegularActivation = 0;
 
@@ -198,7 +186,7 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
         ObjectiveCMessages.SendVoid(_application, CocoaSelectors.FinishLaunching);
         CocoaDockIcon.Show(_application, AppIconResources.Read(Assembly.GetEntryAssembly(), AppIconResources.IconFile));
         _hostedClass = ObjectiveCOwnedClasses.Define(CocoaFrameworks.Class("NSWindow"u8), HostedWindowClassName, []);
-        _window = Made(MakeWindow(_hostedClass.Class), "window");
+        _window = Made(CocoaWindowParts.MakeWindow(_hostedClass.Class), "window");
         var window = _window.Object;
         ObjectiveCMessages.SendVoid(window, CocoaSelectors.SetAcceptsMouseMovedEvents, true);
 
@@ -211,9 +199,9 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
             throw new InvalidOperationException("AppKit gave the window no content view.");
         }
 
-        _trackingArea = Made(MakeTrackingArea(_view), "tracking area");
+        _trackingArea = Made(CocoaWindowParts.MakeTrackingArea(_view), "tracking area");
         ObjectiveCMessages.SendVoid(_view, CocoaSelectors.AddTrackingArea, _trackingArea.Object);
-        _wakeEvent = Kept(MakeWakeEvent(), "wake event");
+        _wakeEvent = Kept(CocoaWindowParts.MakeWakeEvent(), "wake event");
         var date = CocoaFrameworks.Class("NSDate"u8).AsObject;
         _distantPast = Kept(ObjectiveCMessages.Send(date, CocoaSelectors.DistantPast), "date");
         _distantFuture = Kept(ObjectiveCMessages.Send(date, CocoaSelectors.DistantFuture), "date");
@@ -429,7 +417,7 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
     public void SetClipboardText(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        var pasteboard = GeneralPasteboard();
+        var pasteboard = CocoaWindowParts.GeneralPasteboard();
         _ = ObjectiveCMessages.SendInteger(pasteboard, CocoaSelectors.ClearContents);
         using var value = FoundationStrings.Create(_holds, text);
         using var type = FoundationStrings.Create(_holds, PlainTextType);
@@ -444,7 +432,7 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
     public string? GetClipboardText()
     {
         using var pool = AutoreleasePoolScope.Push();
-        var text = FoundationStrings.Send(_holds, GeneralPasteboard(), CocoaSelectors.StringForType, PlainTextType);
+        var text = FoundationStrings.Send(_holds, CocoaWindowParts.GeneralPasteboard(), CocoaSelectors.StringForType, PlainTextType);
         return text.IsNone ? null : FoundationStrings.Read(text);
     }
 
@@ -637,58 +625,6 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
             owned.Dispose();
         }
     }
-
-    /// <summary>Makes the native window, an instance of the hosted window class.</summary>
-    /// <param name="hostedClass">The class.</param>
-    /// <returns>The window, which the caller owns, or none.</returns>
-    private static ObjectiveCObject MakeWindow(ObjectiveCClass hostedClass) =>
-        new(NativeMethods.SendInitWindow(
-            ObjectiveCMessages.Send(hostedClass.AsObject, CocoaSelectors.Alloc).ToPointer(),
-            CocoaSelectors.InitWindow.ToPointer(),
-            new(0, 0, InitialWidth, InitialHeight),
-            (nuint)WindowStyle,
-            BufferedBacking,
-            0));
-
-    /// <summary>Makes the tracking area that follows the view's visible area and reports the pointer leaving it.</summary>
-    /// <param name="view">The view, which the area reports to.</param>
-    /// <returns>The tracking area, which the caller owns, or none.</returns>
-    private static ObjectiveCObject MakeTrackingArea(ObjectiveCObject view) =>
-        new(NativeMethods.SendInitTrackingArea(
-            ObjectiveCMessages.Send(CocoaFrameworks.Class("NSTrackingArea"u8).AsObject, CocoaSelectors.Alloc).ToPointer(),
-            CocoaSelectors.InitTrackingArea.ToPointer(),
-            default,
-            (nuint)(CocoaTrackingAreaOptions.MouseEnteredAndExited | CocoaTrackingAreaOptions.ActiveAlways | CocoaTrackingAreaOptions.InVisibleRect),
-            view.ToPointer(),
-            0));
-
-    /// <summary>Makes the application defined event that wakes the window.</summary>
-    /// <returns>The autoreleased event, or none.</returns>
-    private static ObjectiveCObject MakeWakeEvent() =>
-        new(NativeMethods.SendOtherEvent(
-            CocoaFrameworks.Class("NSEvent"u8).ToPointer(),
-            CocoaSelectors.OtherEvent.ToPointer(),
-            (nuint)CocoaEventType.ApplicationDefined,
-            default,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0));
-
-    /// <summary>Gets the general pasteboard, which AppKit keeps.</summary>
-    /// <returns>The pasteboard.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ObjectiveCObject GeneralPasteboard() =>
-        ObjectiveCMessages.Send(CocoaFrameworks.Class("NSPasteboard"u8).AsObject, CocoaSelectors.GeneralPasteboard);
-
-    /// <summary>Reads an event's button number.</summary>
-    /// <param name="cocoaEvent">The event.</param>
-    /// <returns>The button number.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static nint ButtonNumberOf(ObjectiveCObject cocoaEvent) => ObjectiveCMessages.SendInteger(cocoaEvent, CocoaSelectors.ButtonNumber);
 
     /// <summary>Makes a Core Graphics image over a frame's pixels, which the image keeps.</summary>
     /// <param name="size">The frame size.</param>
@@ -991,7 +927,7 @@ public sealed class CocoaWindow : IPlatformWindow, INativeMenuBar, ICocoaClosabl
         var location = CocoaMessages.SendPoint(next, CocoaSelectors.LocationInWindow);
         var x = (int)Math.Round(location.X * Scale);
         var y = (int)Math.Round((_heightInPoints - location.Y) * Scale);
-        var change = PointerChangeOf(type, next, ButtonNumberOf);
+        var change = PointerChangeOf(type, next, CocoaWindowParts.ButtonNumberOf);
         if (change.Kind == WindowEventKind.PointerMoved)
         {
             return new(WindowEventKind.PointerMoved, x, y, (uint)_held, modifiers);

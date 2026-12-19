@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Concurrency;
+using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Sheets;
 
@@ -23,6 +24,9 @@ public sealed class SheetRenderer : IDisposable
 {
     /// <summary>The memory the cache keeps by default: 384 MiB.</summary>
     private const long DefaultBudget = 384L << 20;
+
+    /// <summary>Tells the views what was forgotten.</summary>
+    private readonly Signal<ForgottenSheets> _forgotten = new();
 
     /// <summary>Lets preparation stand aside while something on screen is drawn.</summary>
     private readonly IDisposable _preempt;
@@ -72,6 +76,9 @@ public sealed class SheetRenderer : IDisposable
     /// <summary>Gets the preparation of the sheets either side of the one being read, which sources that prepare ahead use.</summary>
     public NeighbourPagePreparer Neighbours { get; }
 
+    /// <summary>Gets what was forgotten, each time something is, on the thread that asked. Sheet views follow it, so they draw a changed sheet again.</summary>
+    public IObservable<ForgottenSheets> Forgotten => _forgotten;
+
     /// <summary>Moves the tiles the render threads have finished into the cache. Runs on the UI thread at the start of a frame.</summary>
     /// <returns><see langword="true"/> when any arrived.</returns>
     public bool Collect()
@@ -86,21 +93,54 @@ public sealed class SheetRenderer : IDisposable
         return any;
     }
 
-    /// <summary>Forgets everything rendered for a source, as when its sheets change.</summary>
+    /// <summary>
+    /// Forgets everything rendered for a source, as when its sheets are added, removed or resized, or it closes. Every view showing
+    /// the source lays it out and draws it again. Runs on the UI thread.
+    /// </summary>
     /// <param name="sourceId">The source.</param>
     public void Forget(int sourceId)
     {
+        Neighbours.Reset();
         Scheduler.Invalidate(sourceId);
         Cache.RemoveDocument(sourceId);
+        Tell(new(sourceId, ForgottenSheets.AllSheets));
+    }
+
+    /// <summary>
+    /// Forgets what was rendered of one sheet, as when what is on it changes but not its size. Every view showing the source draws
+    /// the sheet again and keeps the others. Runs on the UI thread.
+    /// </summary>
+    /// <param name="sourceId">The source.</param>
+    /// <param name="sheet">The sheet.</param>
+    public void Forget(int sourceId, int sheet)
+    {
+        // A tile rendered before the change may still be on its way; dropping the requests keeps it out of the cache.
+        Scheduler.Invalidate(sourceId);
+        Cache.RemovePage(sourceId, sheet);
+        Tell(new(sourceId, sheet));
     }
 
     /// <inheritdoc/>
     public void Dispose()
     {
+        _forgotten.OnCompleted();
+        _forgotten.Dispose();
         _preempt.Dispose();
         Neighbours.Dispose();
         Scheduler.Dispose();
         Cache.Dispose();
+    }
+
+    /// <summary>Tells the views what was forgotten. An app may close its documents after the renderer, when no view is left to tell.</summary>
+    /// <param name="forgotten">What was forgotten.</param>
+    private void Tell(ForgottenSheets forgotten)
+    {
+        if (_forgotten.IsDisposed)
+        {
+            return;
+        }
+
+        _forgotten.OnNext(forgotten);
     }
 
     /// <summary>Gets whether something on screen is queued or rendering.</summary>

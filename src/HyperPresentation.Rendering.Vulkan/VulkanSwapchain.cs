@@ -3,11 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using HyperPresentation.Rendering.Vulkan.Interop;
-using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Rendering.Vulkan;
 
@@ -19,19 +17,16 @@ namespace HyperPresentation.Rendering.Vulkan;
 public sealed class VulkanSwapchain : IVulkanFrameOutput
 {
     /// <summary>A size that holds any structure built here.</summary>
-    private const int StructSize = 112;
+    internal const int StructSize = 112;
+
+    /// <summary>The size of VkSurfaceCapabilitiesKHR.</summary>
+    internal const int CapabilitiesSize = 52;
+
+    /// <summary>The size of a VkSurfaceFormatKHR.</summary>
+    internal const int SurfaceFormatSize = 8;
 
     /// <summary>The most window images the swapchain keeps.</summary>
     private const int MaxImages = 8;
-
-    /// <summary>The most surface formats read from the driver.</summary>
-    private const int MaxFormats = 64;
-
-    /// <summary>The size of a VkSurfaceFormatKHR.</summary>
-    private const int SurfaceFormatSize = 8;
-
-    /// <summary>The size of VkSurfaceCapabilitiesKHR.</summary>
-    private const int CapabilitiesSize = 52;
 
     /// <summary>The offset of the fewest images in the capabilities.</summary>
     private const int MinImageCountOffset = 0;
@@ -57,14 +52,8 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
     /// <summary>The offset of the supported usage bits in the capabilities.</summary>
     private const int SupportedUsageOffset = 48;
 
-    /// <summary>The size of one side of an extent in the capabilities.</summary>
-    private const int ExtentSideSize = 4;
-
     /// <summary>The offset of the optimal tiling features in VkFormatProperties.</summary>
     private const int OptimalTilingFeaturesOffset = 4;
-
-    /// <summary>The size of VkFormatProperties.</summary>
-    private const int FormatPropertiesSize = 12;
 
     /// <summary>The window images asked for: one shown and one being drawn.</summary>
     private const uint WantedImages = 2;
@@ -105,9 +94,6 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
     /// <summary>The format and colour space of the window images.</summary>
     private readonly SurfaceFormat _format;
 
-    /// <summary>The swapchain handle, or 0 while the window has no size.</summary>
-    private ulong _swapchain;
-
     /// <summary>The number of window images.</summary>
     private uint _imageCount;
 
@@ -141,11 +127,14 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
         _context = context;
         _surface = surface;
         _acquired = acquired;
-        _format = ChooseSurfaceFormat(context, surface);
+        _format = VulkanSurfaceAnswers.ReadFormat(context, surface);
     }
 
     /// <inheritdoc/>
     public VulkanSubmitSync Sync => _hasImage ? new(_acquired, _finished[_current]) : default;
+
+    /// <summary>Gets or sets the swapchain handle, or 0 while the window has no size.</summary>
+    internal ulong Swapchain { get; set; }
 
     /// <summary>Makes a swapchain for an X11 window.</summary>
     /// <param name="context">The Vulkan context, made for a window.</param>
@@ -162,7 +151,7 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
     /// <returns>The swapchain, or <see langword="null"/> when the GPU cannot present to the window.</returns>
     /// <exception cref="EntryPointNotFoundException">The Vulkan loader is not the Windows one.</exception>
     public static VulkanSwapchain? TryCreateForWin32(VulkanContext context, nint instance, nint window) =>
-        context.CanPresent ? FromSurface(context, CreateWin32Surface(context, instance, window)) : null;
+        context.CanPresent ? FromSurface(context, VulkanSwapchainSettings.CreateWin32Surface(context, instance, window)) : null;
 
     /// <summary>Makes a surface for an X11 window.</summary>
     /// <param name="context">The Vulkan context, made for a window.</param>
@@ -208,7 +197,7 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
         var asked = NativeMethods.GetSurfaceSupport(context.PhysicalDevice, context.QueueFamily, surface, out var supported);
 
         // A surface the queue family cannot present to must not be asked for its capabilities.
-        var usable = Both(IsSupported(asked, supported), new SurfaceQuery(context, surface), static query => CanBlitTo(query.Context, query.Surface));
+        var usable = VulkanSwapchainSettings.Both(IsSupported(asked, supported), new SurfaceQuery(context, surface), static query => VulkanSwapchainSettings.CanBlitTo(query.Context, query.Surface));
         return Finish(context, surface, CreateSemaphoreIf(context, usable));
     }
 
@@ -304,13 +293,15 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
             return null;
         }
 
-        var current = ReadExtent(capabilities, CurrentExtentOffset);
+        var current = VulkanSwapchainSettings.ReadExtent(capabilities, CurrentExtentOffset);
+        var least = VulkanSwapchainSettings.ReadExtent(capabilities, MinImageExtentOffset);
+        var most = VulkanSwapchainSettings.ReadExtent(capabilities, MaxImageExtentOffset);
 
         // A surface that sets its own size reports it; one that takes the window's size reports a size no window has.
         var extent = current.Width == VkEnums.UndefinedExtent
             ? new SurfaceExtent(
-                Fit((uint)Math.Max(width, 0), ReadExtent(capabilities, MinImageExtentOffset).Width, ReadExtent(capabilities, MaxImageExtentOffset).Width),
-                Fit((uint)Math.Max(height, 0), ReadExtent(capabilities, MinImageExtentOffset).Height, ReadExtent(capabilities, MaxImageExtentOffset).Height))
+                VulkanSwapchainSettings.Fit((uint)Math.Max(width, 0), least.Width, most.Width),
+                VulkanSwapchainSettings.Fit((uint)Math.Max(height, 0), least.Height, most.Height))
             : current;
         return extent.Width == 0 || extent.Height == 0
             ? null
@@ -372,7 +363,7 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
             return false;
         }
 
-        var current = ReadExtent(capabilities, CurrentExtentOffset);
+        var current = VulkanSwapchainSettings.ReadExtent(capabilities, CurrentExtentOffset);
         return current.Width != VkEnums.UndefinedExtent && (current.Width != (uint)width || current.Height != (uint)height);
     }
 
@@ -396,7 +387,7 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
     public void RecordCopy(VulkanCommandBuffer commandBuffer, VulkanFrameTarget frame)
     {
         _hasImage = false;
-        if (_swapchain == 0 || !Acquire())
+        if (Swapchain == 0 || !Acquire())
         {
             return;
         }
@@ -419,7 +410,7 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
         }
 
         _hasImage = false;
-        var swapchain = _swapchain;
+        var swapchain = Swapchain;
         var index = _current;
         var finished = _finished[index];
         Span<byte> info = stackalloc byte[StructSize];
@@ -456,77 +447,6 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
         return Math.Min(count, MaxImages);
     }
 
-    /// <summary>Makes a swapchain again and asks it for an image.</summary>
-    /// <param name="swapchain">The swapchain.</param>
-    /// <returns>The VkResult, or out of date when no swapchain could be made.</returns>
-    /// <remarks>Internal so the tests can reach Renew without a surface going out of date.</remarks>
-    internal static int Renew(VulkanSwapchain swapchain)
-    {
-        swapchain.Rebuild();
-        return AcquireWhenBuilt(swapchain._swapchain, swapchain, static built => built.AcquireImage());
-    }
-
-    /// <summary>Checks a condition, and only when it holds, a second one that would be invalid to check otherwise.</summary>
-    /// <typeparam name="TState">The type of the state.</typeparam>
-    /// <param name="first">The first condition.</param>
-    /// <param name="state">What the second check needs.</param>
-    /// <param name="second">The second check.</param>
-    /// <returns>Whether both hold.</returns>
-    /// <remarks>Internal so the tests can reach Both without a driver that fails.</remarks>
-    internal static bool Both<TState>(bool first, TState state, Func<TState, bool> second) => first && second(state);
-
-    /// <summary>Determines whether a capabilities query succeeded and the surface's images can be copied into.</summary>
-    /// <param name="queried">The VkResult of the query.</param>
-    /// <param name="capabilities">The VkSurfaceCapabilitiesKHR it filled.</param>
-    /// <returns>Whether they can.</returns>
-    /// <remarks>Internal so the tests can reach TakesCopies without a driver that fails.</remarks>
-    internal static bool TakesCopies(int queried, ReadOnlySpan<byte> capabilities) => queried == VkConstants.Success && SupportsTransferDestination(capabilities);
-
-    /// <summary>Works out a swapchain's settings from a capabilities query.</summary>
-    /// <param name="queried">The VkResult of the query.</param>
-    /// <param name="capabilities">The VkSurfaceCapabilitiesKHR it filled.</param>
-    /// <param name="width">The width the window asked for.</param>
-    /// <param name="height">The height the window asked for.</param>
-    /// <returns>The settings, or <see langword="null"/> when the query failed or the surface cannot have a swapchain.</returns>
-    /// <remarks>Internal so the tests can reach ChooseSettings without a driver that fails.</remarks>
-    internal static SwapchainSettings? ChooseSettings(int queried, ReadOnlySpan<byte> capabilities, int width, int height) =>
-        queried == VkConstants.Success ? ChooseSettings(capabilities, width, height) : null;
-
-    /// <summary>Tells whether a swapchain has to be made again, taking a failed capabilities query as a reason to.</summary>
-    /// <param name="queried">The VkResult of the query.</param>
-    /// <param name="result">The VkResult of presenting.</param>
-    /// <param name="capabilities">The VkSurfaceCapabilitiesKHR the query filled.</param>
-    /// <param name="images">The size of the swapchain's images.</param>
-    /// <returns>Whether it has to.</returns>
-    /// <remarks>Internal so the tests can reach NeedsRebuild without a driver that fails.</remarks>
-    internal static bool NeedsRebuild(int queried, int result, ReadOnlySpan<byte> capabilities, SurfaceSize images) =>
-        queried != VkConstants.Success || NeedsRebuild(result, capabilities, images.Width, images.Height);
-
-    /// <summary>Determines whether a swapchain got images and every image got its semaphore.</summary>
-    /// <param name="count">The number of images.</param>
-    /// <param name="semaphores">The semaphores, zero where one could not be made.</param>
-    /// <returns>Whether all were made.</returns>
-    /// <remarks>Internal so the tests can reach AllMade without a driver that fails.</remarks>
-    internal static bool AllMade(uint count, ReadOnlySpan<ulong> semaphores) => count != 0 && !semaphores[..(int)count].Contains(0UL);
-
-    /// <summary>Tries a call once more when the swapchain is out of date.</summary>
-    /// <typeparam name="TState">The type of the state.</typeparam>
-    /// <param name="result">The VkResult of the first try.</param>
-    /// <param name="state">What the retry needs.</param>
-    /// <param name="retry">Makes the swapchain again and calls once more.</param>
-    /// <returns>The result of the last try.</returns>
-    /// <remarks>Internal so the tests can reach RetryWhenStale without a surface going out of date.</remarks>
-    internal static int RetryWhenStale<TState>(int result, TState state, Func<TState, int> retry) => result == VkEnums.OutOfDate ? retry(state) : result;
-
-    /// <summary>Calls on a swapchain only when one was made.</summary>
-    /// <typeparam name="TState">The type of the state.</typeparam>
-    /// <param name="swapchain">The swapchain, or zero.</param>
-    /// <param name="state">What the call needs.</param>
-    /// <param name="call">The call.</param>
-    /// <returns>The call's result, or out of date when there is no swapchain.</returns>
-    /// <remarks>Internal so the tests can reach AcquireWhenBuilt without a driver that fails.</remarks>
-    internal static int AcquireWhenBuilt<TState>(ulong swapchain, TState state, Func<TState, int> call) => swapchain != 0 ? call(state) : VkEnums.OutOfDate;
-
     /// <summary>Keeps a complete swapchain, and destroys one that cannot show frames so that frames are skipped.</summary>
     /// <param name="complete">Whether it has images and each has its semaphore.</param>
     /// <returns>Whether it was kept.</returns>
@@ -543,80 +463,17 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
         return false;
     }
 
-    /// <summary>Makes a surface for a Windows window.</summary>
-    /// <param name="context">The Vulkan context, made for a window.</param>
-    /// <param name="instance">The module handle of the program that owns the window.</param>
-    /// <param name="window">The window handle.</param>
-    /// <returns>The surface, or 0 when the driver refused.</returns>
-    /// <exception cref="EntryPointNotFoundException">The Vulkan loader is not the Windows one.</exception>
-    /// <remarks>
-    /// Only the Windows Vulkan loader has <c>vkCreateWin32Surface</c>, and the Windows CI runners have no Vulkan driver, so no test
-    /// machine can run this. It holds only the native call: <see cref="WriteWindowSurfaceInfo"/> writes its create info and <see cref="FromSurface"/>
-    /// does the rest, and both are tested.
-    /// </remarks>
-    [ExcludeFromCodeCoverage]
-    private static ulong CreateWin32Surface(VulkanContext context, nint instance, nint window)
-    {
-        Span<byte> info = stackalloc byte[StructSize];
-        WriteWindowSurfaceInfo(info, VkEnums.Win32SurfaceCreateInfoType, instance, window);
-        return VkResults.MadeOrNone(NativeMethods.CreateWin32Surface(context.Instance, info, out var surface), surface);
-    }
-
-    /// <summary>Reads the formats a surface offers and picks one.</summary>
-    /// <param name="context">The Vulkan context.</param>
-    /// <param name="surface">The surface.</param>
-    /// <returns>The format and its colour space.</returns>
-    private static SurfaceFormat ChooseSurfaceFormat(VulkanContext context, ulong surface)
-    {
-        var count = (uint)MaxFormats;
-        Span<byte> formats = stackalloc byte[MaxFormats * SurfaceFormatSize];
-        _ = NativeMethods.GetSurfaceFormats(context.PhysicalDevice, surface, ref count, formats);
-        return ChooseSurfaceFormat(formats[..((int)Math.Min(count, MaxFormats) * SurfaceFormatSize)]);
-    }
-
-    /// <summary>Tells whether frames can be copied into the images of a surface: they can be the destination of a copy and of a blit in the format that will be chosen.</summary>
-    /// <param name="context">The Vulkan context.</param>
-    /// <param name="surface">The surface.</param>
-    /// <returns><see langword="true"/> when they can.</returns>
-    private static bool CanBlitTo(VulkanContext context, ulong surface)
-    {
-        Span<byte> capabilities = stackalloc byte[CapabilitiesSize];
-        var queried = NativeMethods.GetSurfaceCapabilities(context.PhysicalDevice, surface, capabilities);
-        return Both(TakesCopies(queried, capabilities), new SurfaceQuery(context, surface), static query => FormatTakesBlits(query.Context, query.Surface));
-    }
-
-    /// <summary>Determines whether the format chosen for a surface can be blitted into.</summary>
-    /// <param name="context">The Vulkan context.</param>
-    /// <param name="surface">The surface.</param>
-    /// <returns>Whether it can.</returns>
-    private static bool FormatTakesBlits(VulkanContext context, ulong surface)
-    {
-        Span<byte> properties = stackalloc byte[FormatPropertiesSize];
-        NativeMethods.GetPhysicalDeviceFormatProperties(context.PhysicalDevice, ChooseSurfaceFormat(context, surface).Format, properties);
-        return SupportsBlitDestination(properties);
-    }
-
-    /// <summary>Keeps a side between the smallest and largest a surface allows, letting the largest win when a driver reports them the wrong way round.</summary>
-    /// <param name="side">The side the window asked for.</param>
-    /// <param name="smallest">The smallest side the surface allows.</param>
-    /// <param name="largest">The largest side the surface allows.</param>
-    /// <returns>The side to use.</returns>
+    /// <summary>Asks the swapchain for its next image and keeps the image's index.</summary>
+    /// <returns>The VkResult.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint Fit(uint side, uint smallest, uint largest) => Math.Min(Math.Max(side, smallest), largest);
-
-    /// <summary>Reads a width and height from the capabilities.</summary>
-    /// <param name="capabilities">The VkSurfaceCapabilitiesKHR.</param>
-    /// <param name="offset">The offset of the width, which the height follows.</param>
-    /// <returns>The extent.</returns>
-    private static SurfaceExtent ReadExtent(ReadOnlySpan<byte> capabilities, int offset) =>
-        new(MemoryMarshal.Read<uint>(capabilities[offset..]), MemoryMarshal.Read<uint>(capabilities[(offset + ExtentSideSize)..]));
+    internal int AcquireImage() => _context.Calls.AcquireNextImage(new(Swapchain), VkEnums.FenceTimeout, new(_acquired), default, out _acquiredIndex);
 
     /// <summary>Makes the swapchain again for the size the window asked for, and destroys the one it replaces.</summary>
-    private void Rebuild()
+    internal void Rebuild()
     {
         _ = NativeMethods.DeviceWaitIdle(_context.Device);
-        var old = _swapchain;
-        _swapchain = 0;
+        var old = Swapchain;
+        Swapchain = 0;
         _imageCount = 0;
         _extentWidth = 0;
         _extentHeight = 0;
@@ -641,7 +498,7 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
 
         // A window that is gone, or a surface the driver has lost, has no swapchain until the platform layer makes a new one.
         var queried = NativeMethods.GetSurfaceCapabilities(_context.PhysicalDevice, _surface, capabilities);
-        if (ChooseSettings(queried, capabilities, _width, _height) is not { } settings)
+        if (VulkanSurfaceAnswers.SettingsFrom(queried, capabilities, _width, _height) is not { } settings)
         {
             return;
         }
@@ -667,11 +524,11 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
         writer.U32(VkEnums.PresentModeFifo);
         writer.U32(1);
         writer.U64(old);
-        _swapchain = VkResults.MadeOrNone(NativeMethods.CreateSwapchain(_context.Device, info, out var swapchain), swapchain);
-        _imageCount = ReadImages(_swapchain);
+        Swapchain = VkResults.MadeOrNone(NativeMethods.CreateSwapchain(_context.Device, info, out var swapchain), swapchain);
+        _imageCount = ReadImages(Swapchain);
 
         // A discarded swapchain leaves no handle, so the extent set below is never read.
-        _ = Settle(AllMade(_imageCount, CreateFinished(_imageCount)));
+        _ = Settle(VulkanSwapchainSettings.AllMade(_imageCount, CreateFinished(_imageCount)));
 
         _extentWidth = (int)settings.Width;
         _extentHeight = (int)settings.Height;
@@ -710,10 +567,10 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
     private bool Acquire()
     {
         // A surface can go out of date with no change of the window's size, such as when the monitor or its mode changes.
-        var result = RetryWhenStale(
+        var result = VulkanSwapchainSettings.RetryWhenStale(
             AcquireImage(),
             this,
-            Renew);
+            VulkanSwapchainSettings.Renew);
 
         _ = _context.NoteResult(result);
         if (!IsImageReady(result))
@@ -725,11 +582,6 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
         return _current < _imageCount;
     }
 
-    /// <summary>Asks the swapchain for its next image and keeps the image's index.</summary>
-    /// <returns>The VkResult.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private int AcquireImage() => _context.Calls.AcquireNextImage(new(_swapchain), VkEnums.FenceTimeout, new(_acquired), default, out _acquiredIndex);
-
     /// <summary>Tells whether the result of presenting means the swapchain must be made again, looking at the surface as it is now.</summary>
     /// <param name="result">The VkResult of presenting.</param>
     /// <returns><see langword="true"/> when the swapchain must be made again.</returns>
@@ -737,7 +589,7 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
     {
         Span<byte> capabilities = stackalloc byte[CapabilitiesSize];
         return (result is VkEnums.OutOfDate or VkEnums.Suboptimal)
-            && NeedsRebuild(
+            && VulkanSurfaceAnswers.RebuildFrom(
                 NativeMethods.GetSurfaceCapabilities(_context.PhysicalDevice, _surface, capabilities),
                 result,
                 capabilities,
@@ -747,40 +599,14 @@ public sealed class VulkanSwapchain : IVulkanFrameOutput
     /// <summary>Destroys the swapchain, if there is one.</summary>
     private void DestroySwapchain()
     {
-        if (_swapchain == 0)
+        if (Swapchain == 0)
         {
             return;
         }
 
         _ = NativeMethods.DeviceWaitIdle(_context.Device);
         DestroyFinished();
-        NativeMethods.DestroySwapchain(_context.Device, _swapchain);
-        _swapchain = 0;
+        NativeMethods.DestroySwapchain(_context.Device, Swapchain);
+        Swapchain = 0;
     }
-
-    /// <summary>The format and colour space of a surface's images.</summary>
-    /// <param name="Format">The VkFormat.</param>
-    /// <param name="ColorSpace">The VkColorSpaceKHR.</param>
-    [DebuggerDisplay("SurfaceFormat {Format}, colour space {ColorSpace}")]
-    public readonly record struct SurfaceFormat(uint Format, uint ColorSpace);
-
-    /// <summary>What a swapchain is made with.</summary>
-    /// <param name="Width">The width of the images.</param>
-    /// <param name="Height">The height of the images.</param>
-    /// <param name="ImageCount">The number of images.</param>
-    /// <param name="Transform">The pre-transform, which is the surface's current one.</param>
-    /// <param name="CompositeAlpha">The composite alpha bit.</param>
-    /// <param name="Usage">The image usage bits.</param>
-    [DebuggerDisplay("SwapchainSettings {Width} x {Height}, {ImageCount} images")]
-    public readonly record struct SwapchainSettings(uint Width, uint Height, uint ImageCount, uint Transform, uint CompositeAlpha, uint Usage);
-
-    /// <summary>A width and height read from the capabilities.</summary>
-    /// <param name="Width">The width.</param>
-    /// <param name="Height">The height.</param>
-    private readonly record struct SurfaceExtent(uint Width, uint Height);
-
-    /// <summary>A surface to ask about.</summary>
-    /// <param name="Context">The Vulkan context.</param>
-    /// <param name="Surface">The surface.</param>
-    private readonly record struct SurfaceQuery(VulkanContext Context, ulong Surface);
 }

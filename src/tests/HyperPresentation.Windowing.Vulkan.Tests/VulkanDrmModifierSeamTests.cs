@@ -107,8 +107,8 @@ public sealed class VulkanDrmModifierSeamTests
     {
         var list = new byte[ListSize];
 
-        await Assert.That(VulkanDmabufChain.ModifierChain(false, list)).IsEqualTo(0);
-        await Assert.That(VulkanDmabufChain.ModifierChain(true, list)).IsNotEqualTo(0);
+        await Assert.That(VulkanDmabufSharing.ModifierChain(false, list)).IsEqualTo(0);
+        await Assert.That(VulkanDmabufSharing.ModifierChain(true, list)).IsNotEqualTo(0);
     }
 
     /// <summary>Verifies a modifier lays an image out in its own tiling, and the aspect read for the pixels' start follows.</summary>
@@ -116,8 +116,8 @@ public sealed class VulkanDrmModifierSeamTests
     [Test]
     public async Task Tiling_AndTheAspectRead_FollowTheModifier()
     {
-        await Assert.That(VulkanDmabufChain.Tiling(true)).IsNotEqualTo(VulkanDmabufChain.Tiling(false));
-        await Assert.That(VulkanDmabufChain.ExportedAspect(true)).IsNotEqualTo(VulkanDmabufChain.ExportedAspect(false));
+        await Assert.That(VulkanDmabufSharing.Tiling(true)).IsNotEqualTo(VulkanDmabufSharing.Tiling(false));
+        await Assert.That(VulkanDmabufSharing.ExportedAspect(true)).IsNotEqualTo(VulkanDmabufSharing.ExportedAspect(false));
     }
 
     /// <summary>Verifies a swapchain call on a device made without the extension is refused, and one with it is not.</summary>
@@ -125,9 +125,9 @@ public sealed class VulkanDrmModifierSeamTests
     [Test]
     public async Task RequireSwapchain_RefusesADeviceWithoutTheExtension()
     {
-        VulkanDeviceCalls.RequireSwapchain(true);
+        VulkanRequirements.RequireSwapchain(true);
 
-        await Assert.That(static () => VulkanDeviceCalls.RequireSwapchain(false)).Throws<PlatformNotSupportedException>();
+        await Assert.That(static () => VulkanRequirements.RequireSwapchain(false)).Throws<PlatformNotSupportedException>();
     }
 
     /// <summary>Verifies a Windows context finds no descriptor function, whatever its device, as a Windows handle is not a Linux descriptor.</summary>

@@ -349,6 +349,18 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     public void Raise() => _activation.Request(_objects.Surface, _objects.Seat, _serial);
 
     /// <inheritdoc/>
+    public void Raise(string activationToken)
+    {
+        if (string.IsNullOrEmpty(activationToken))
+        {
+            Raise();
+            return;
+        }
+
+        _activation.Use(activationToken, _objects.Surface);
+    }
+
+    /// <inheritdoc/>
     public void SetCursor(PointerCursor cursor)
     {
         if (cursor == _cursor)
@@ -393,13 +405,13 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <inheritdoc/>
     public void SetTextInputArea(in TextInputArea area)
     {
-        var logical = ToSurface(area, Scale);
+        var logical = WaylandCoordinates.ToSurface(area, Scale);
         _textInput.SetArea(logical.X, logical.Y, logical.Width, logical.Height);
     }
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void StartTextInput(in TextInputState state) => _textInput.Start(state with { Caret = ToSurface(state.Caret, Scale) });
+    public void StartTextInput(in TextInputState state) => _textInput.Start(state with { Caret = WaylandCoordinates.ToSurface(state.Caret, Scale) });
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -547,29 +559,6 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
         _objects.Callback = _connection.NewId();
         Send(DisplayId, WaylandProtocol.DisplaySync, _objects.Callback);
         WaitUntil(() => _synced);
-    }
-
-    /// <summary>Converts a rectangle in device pixels to the surface's logical units, which the compositor takes.</summary>
-    /// <param name="area">The rectangle in device pixels.</param>
-    /// <param name="scale">Device pixels to a logical unit.</param>
-    /// <returns>The rectangle on the surface.</returns>
-    private static TextInputArea ToSurface(in TextInputArea area, double scale) =>
-        new((int)Math.Round(area.X / scale), (int)Math.Round(area.Y / scale), (int)Math.Round(area.Width / scale), (int)Math.Round(area.Height / scale));
-
-    /// <summary>Handles wl_display events, where an error ends the connection.</summary>
-    /// <param name="opcode">The event.</param>
-    /// <param name="reader">The event arguments.</param>
-    /// <exception cref="IOException">The compositor reported a protocol error.</exception>
-    private static void HandleDisplay(int opcode, ref WaylandMessageReader reader)
-    {
-        if (opcode != 0)
-        {
-            return;
-        }
-
-        var objectId = reader.ReadUInt();
-        var code = reader.ReadUInt();
-        throw new IOException($"The Wayland compositor reported error {code} on object {objectId}: {reader.ReadString()}");
     }
 
     /// <summary>Starts the Vulkan backend when the compositor takes dmabufs; no GPU is looked for without them.</summary>
@@ -929,7 +918,7 @@ public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
 
         if (objectId == DisplayId)
         {
-            HandleDisplay(opcode, ref reader);
+            WaylandCoordinates.HandleDisplay(opcode, ref reader);
         }
         else if (objectId == _objects.Registry)
         {

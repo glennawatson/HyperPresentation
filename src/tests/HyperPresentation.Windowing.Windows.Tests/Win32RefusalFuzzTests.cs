@@ -280,7 +280,7 @@ public sealed class Win32RefusalFuzzTests
     private static void ReadAnswers() =>
         Gen.OneOf(Gen.Int, Gen.OneOf(Win32DropSource.Drop, Win32DropSource.Cancel)).Sample(
             static result => Win32FileDrag.Ran(result) == (result is Win32DropSource.Drop or Win32DropSource.Cancel)
-                && Win32InputMethod.ReadCursor(0) == -1,
+                && Win32Composition.ReadCursor(0) == -1,
             iter: FuzzCounts.Iterations,
             threads: 1);
 
@@ -468,9 +468,9 @@ public sealed class Win32RefusalFuzzTests
                 // Windows refuses a window of another thread. Wine accepts it, so the hook is only asked to be disposable.
                 var refused = hook is null || Win32DialogDriver.CanShowDialogs;
                 var other = GCHandle.Alloc(elements);
-                var unanswered = UiaWindowHook.Handle(0, 0, 0, (nuint)GCHandle.ToIntPtr(other)) == 0;
+                var unanswered = UiaWindowProcedure.Handle(0, 0, 0, (nuint)GCHandle.ToIntPtr(other)) == 0;
                 other.Free();
-                return refused && unanswered && UiaWindowHook.LoggerOf(0) is not null;
+                return refused && unanswered && UiaWindowProcedure.LoggerOf(0) is not null;
             },
             iter: FuzzCounts.Common,
             threads: 1);

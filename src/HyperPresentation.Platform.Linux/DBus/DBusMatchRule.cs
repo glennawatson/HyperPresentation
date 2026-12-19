@@ -19,10 +19,10 @@ public sealed record DBusMatchRule(string? Sender, string? Path, string? Interfa
     public string Text()
     {
         var text = new StringBuilder("type='signal'");
-        Append(text, "sender", Sender);
-        Append(text, "path", Path);
-        Append(text, "interface", Interface);
-        Append(text, "member", Member);
+        DBusMatchText.Append(text, "sender", Sender);
+        DBusMatchText.Append(text, "path", Path);
+        DBusMatchText.Append(text, "interface", Interface);
+        DBusMatchText.Append(text, "member", Member);
         return text.ToString();
     }
 
@@ -37,26 +37,6 @@ public sealed record DBusMatchRule(string? Sender, string? Path, string? Interfa
     {
         ArgumentNullException.ThrowIfNull(signal);
         var senderFits = Sender is null || !Sender.StartsWith(':') || Sender == signal.Sender;
-        return senderFits && Fits(Path, signal.Path) && Fits(Interface, signal.Interface) && Fits(Member, signal.Member);
-    }
-
-    /// <summary>Gets whether a part of the rule fits a signal's.</summary>
-    /// <param name="wanted">The rule's part, or <see langword="null"/> for any.</param>
-    /// <param name="actual">The signal's.</param>
-    /// <returns><see langword="true"/> when it fits.</returns>
-    private static bool Fits(string? wanted, string? actual) => wanted is null || wanted == actual;
-
-    /// <summary>Adds one part of the rule, unless it is <see langword="null"/>.</summary>
-    /// <param name="text">The rule so far.</param>
-    /// <param name="key">The part's key.</param>
-    /// <param name="value">The part's value, which never holds a quote: bus names, paths and member names cannot.</param>
-    private static void Append(StringBuilder text, string key, string? value)
-    {
-        if (value is null)
-        {
-            return;
-        }
-
-        _ = text.Append(',').Append(key).Append("='").Append(value).Append('\'');
+        return senderFits && DBusMatchText.Fits(Path, signal.Path) && DBusMatchText.Fits(Interface, signal.Interface) && DBusMatchText.Fits(Member, signal.Member);
     }
 }

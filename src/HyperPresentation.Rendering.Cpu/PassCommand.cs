@@ -30,19 +30,13 @@ public readonly record struct PassCommand(PassCommandKind Kind, LayoutRect Area,
         && Version == other.Version
         && Smooth == other.Smooth
         && ReferenceEquals(Surface, other.Surface)
-        && Same(Area.X, other.Area.X)
-        && Same(Area.Y, other.Area.Y)
-        && Same(Area.Width, other.Area.Width)
-        && Same(Area.Height, other.Area.Height)
-        && Same(Opacity, other.Opacity);
+        && PassCommandBits.Same(Area.X, other.Area.X)
+        && PassCommandBits.Same(Area.Y, other.Area.Y)
+        && PassCommandBits.Same(Area.Width, other.Area.Width)
+        && PassCommandBits.Same(Area.Height, other.Area.Height)
+        && PassCommandBits.Same(Opacity, other.Opacity);
 
     /// <summary>Gets a hash that agrees with <see cref="Equals(PassCommand)"/>.</summary>
     /// <returns>The hash.</returns>
     public override int GetHashCode() => HashCode.Combine(Kind, Argb, Version, Area.X, Area.Y, Surface);
-
-    /// <summary>Tells whether two numbers hold the same bits, which is stricter than being equal: a frame is only left undrawn when nothing could differ.</summary>
-    /// <param name="first">One number.</param>
-    /// <param name="second">The other.</param>
-    /// <returns><see langword="true"/> when the bits are the same.</returns>
-    private static bool Same(double first, double second) => BitConverter.DoubleToInt64Bits(first) == BitConverter.DoubleToInt64Bits(second);
 }

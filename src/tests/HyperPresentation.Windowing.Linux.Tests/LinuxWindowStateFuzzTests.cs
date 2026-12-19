@@ -61,7 +61,7 @@ public sealed class LinuxWindowStateFuzzTests
     public void RequestUnits_PreferTheExtendedLength() =>
         Gen.Select(Gen.OneOf(Gen.Const(0L), Gen.Long[1, int.MaxValue]), Gen.Long[1, ushort.MaxValue], static (extended, core) => new Lengths(extended, core))
             .Sample(
-                static lengths => X11IncrementalSends.Units(lengths.Extended, lengths.Core) == (lengths.Extended == 0 ? lengths.Core : lengths.Extended),
+                static lengths => X11PropertyUnits.Units(lengths.Extended, lengths.Core) == (lengths.Extended == 0 ? lengths.Core : lengths.Extended),
                 iter: FuzzCounts.Iterations);
 
     /// <summary>Verifies transfers another program stopped taking are forgotten once they are old, and kept until then.</summary>

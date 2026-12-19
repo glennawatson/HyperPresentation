@@ -4,7 +4,6 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using HyperPresentation.Core.Diagnostics;
 using HyperPresentation.Core.Reactive;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -127,7 +126,7 @@ public sealed class NeighbourPagePreparer : IDisposable
             var finished = new ReplaySignal<RxVoid>();
             _latest = finished;
             _run = Run(document, new(page, scale, 0, 0), movedBackward)
-                .Finally(() => Finish(finished))
+                .Finally(() => NeighbourPageTasks.Finish(finished))
                 .SubscribeSafe(static _ => { }, static _ => { });
         }
     }
@@ -169,31 +168,6 @@ public sealed class NeighbourPagePreparer : IDisposable
         }
     }
 
-    /// <summary>Tells a run's watchers that it has ended.</summary>
-    /// <param name="finished">The run's end marker.</param>
-    private static void Finish(ReplaySignal<RxVoid> finished)
-    {
-        finished.OnNext(RxVoid.Default);
-        finished.OnCompleted();
-    }
-
-    /// <summary>Notes a failed run, which is not worth a failure the reader would see.</summary>
-    /// <param name="exception">The failure.</param>
-    /// <param name="page">The page the run was for.</param>
-    /// <param name="logger">The logger the failure is reported to.</param>
-    /// <returns>A signal that ends, or fails with the same error when it is one that must not be hidden.</returns>
-    private static IObservable<RxVoid> Failed(Exception exception, int page, ILogger logger)
-    {
-        if (exception is OutOfMemoryException or AccessViolationException)
-        {
-            return Signal.Throw<RxVoid>(exception);
-        }
-
-        // A damaged page is drawn, and reported, when the reader reaches it.
-        LogMessages.CarriedOn(logger, exception, $"Neighbour preparation failed for page {page}.");
-        return Signal.Empty<RxVoid>();
-    }
-
     /// <summary>Waits for the reader to settle, then prepares each neighbour in turn.</summary>
     /// <param name="document">The document.</param>
     /// <param name="template">The current page's render information; each neighbour reuses its scale, rotation and flags.</param>
@@ -203,7 +177,7 @@ public sealed class NeighbourPagePreparer : IDisposable
     private IObservable<RxVoid> Run(ISheetSource document, SheetRender template, bool movedBackward) =>
         Signal.Timer(_debounce, _sequencer)
             .SwitchMap(_ => LazySequence.Concat(Neighbours(document, template, movedBackward)).Count().Select(static _ => RxVoid.Default))
-            .Catch<RxVoid, Exception>(exception => Failed(exception, template.Sheet, Logger));
+            .Catch<RxVoid, Exception>(exception => NeighbourPageTasks.Failed(exception, template.Sheet, Logger));
 
     /// <summary>Makes the preparation of each neighbour, one at a time as the run moves along, stopping at memory pressure or a closed document.</summary>
     /// <param name="document">The document.</param>

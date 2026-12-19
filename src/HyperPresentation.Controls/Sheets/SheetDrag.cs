@@ -21,4 +21,7 @@ public enum SheetDrag
 
     /// <summary>The end of a span chosen over the sheets, such as selected text or an area to zoom to.</summary>
     Choose = 4,
+
+    /// <summary>The sheets, by the middle button or with Space held, whatever the main button does; letting go where it was pressed is no click.</summary>
+    Grab = 5,
 }

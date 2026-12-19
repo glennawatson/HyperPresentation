@@ -4,7 +4,6 @@
 
 using System.Buffers;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using HyperCodecs.Images;
 
@@ -21,14 +20,7 @@ namespace HyperPresentation.Rendering.Cpu;
 public sealed class ScaledCopyCache : IDisposable
 {
     /// <summary>The bytes of one BGRA pixel.</summary>
-    private const int BytesPerPixel = 4;
-
-    /// <summary>
-    /// The most pixels a kept scaling may have. A page picture of the side panel stays under it at twice the usual scale. The picture
-    /// that stands in for a whole page while its tiles are made does not at the usual zoom, and must not be kept: it is shown for a
-    /// few frames only, so keeping it costs a copy as large as the page for nothing.
-    /// </summary>
-    private const long MaxPixels = 1L << 18;
+    internal const int BytesPerPixel = 4;
 
     /// <summary>
     /// The most bytes the scalings no frame is drawing may hold together with the ones in use. It covers the page pictures of the
@@ -53,7 +45,7 @@ public sealed class ScaledCopyCache : IDisposable
     {
         foreach (var pair in _copies)
         {
-            Return(pair.Value.Pixels);
+            ScaledCopies.Return(pair.Value.Pixels);
         }
 
         _copies.Clear();
@@ -67,7 +59,7 @@ public sealed class ScaledCopyCache : IDisposable
     /// <returns><see langword="true"/> when the surface was drawn; <see langword="false"/> when the caller must scale it itself.</returns>
     public bool TryDraw(Span<byte> frame, in PixelGrid frameGrid, CpuPixelSurface surface, in BlitRequest request)
     {
-        if (!IsKept(surface, request))
+        if (!ScaledCopies.IsKept(surface, request))
         {
             return false;
         }
@@ -95,7 +87,7 @@ public sealed class ScaledCopyCache : IDisposable
             catch
             {
                 // Every kept scaling has its pixels, so one that failed is not kept at all.
-                Return(pixels);
+                ScaledCopies.Return(pixels);
                 _ = _copies.Remove(key);
                 throw;
             }
@@ -127,12 +119,12 @@ public sealed class ScaledCopyCache : IDisposable
             if (idle != 0 && (!copy.Confirmed || idle > MaxIdleFrames || copy.Version != pair.Key.Surface.Version))
             {
                 // A scaling drawn in one frame only is not kept either, so a picture whose size changes every frame never is.
-                Return(copy.Pixels);
+                ScaledCopies.Return(copy.Pixels);
                 _ = _copies.Remove(pair.Key);
                 continue;
             }
 
-            kept += SizeOf(pair.Key);
+            kept += ScaledCopies.SizeOf(pair.Key);
         }
 
         while (kept > MaxKeptBytes && TryDropOldest(out var freed))
@@ -142,28 +134,6 @@ public sealed class ScaledCopyCache : IDisposable
 
         _frame++;
     }
-
-    /// <summary>Says whether a draw is one whose scaling may be kept: smooth, scaled, and small.</summary>
-    /// <param name="surface">The surface.</param>
-    /// <param name="request">Where the surface goes and how.</param>
-    /// <returns><see langword="true"/> when its scaling may be kept.</returns>
-    private static bool IsKept(CpuPixelSurface surface, in BlitRequest request) =>
-        request.Smooth
-        && request.Width > 0
-        && request.Height > 0
-        && (request.Width != surface.Width || request.Height != surface.Height)
-        && (long)request.Width * request.Height <= MaxPixels;
-
-    /// <summary>Gets the bytes a kept scaling holds.</summary>
-    /// <param name="key">The scaling.</param>
-    /// <returns>The bytes of its pixels.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static long SizeOf(in ScaledCopyKey key) => (long)key.Width * key.Height * BytesPerPixel;
-
-    /// <summary>Gives scaled pixels back to the pool.</summary>
-    /// <param name="pixels">The pixels.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Return(byte[] pixels) => ArrayPool<byte>.Shared.Return(pixels);
 
     /// <summary>Drops the kept scaling that has gone longest without being drawn, leaving the ones the frame drew.</summary>
     /// <param name="freed">The bytes it held.</param>
@@ -189,8 +159,8 @@ public sealed class ScaledCopyCache : IDisposable
             return false;
         }
 
-        Return(copy.Pixels);
-        freed = SizeOf(oldest);
+        ScaledCopies.Return(copy.Pixels);
+        freed = ScaledCopies.SizeOf(oldest);
         return true;
     }
 }

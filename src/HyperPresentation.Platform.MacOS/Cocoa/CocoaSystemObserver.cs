@@ -41,7 +41,7 @@ internal sealed class CocoaSystemObserver : IDisposable
     /// <exception cref="InvalidOperationException">The runtime made no object.</exception>
     internal CocoaSystemObserver(IObjectiveCHolds holds, CocoaSystemMonitor monitor)
     {
-        _class = ClassOf();
+        _class = SystemObserverClass.ClassOf();
         var made = ObjectiveCMessages.Send(ObjectiveCMessages.Send(_class.Class.AsObject, CocoaSelectors.Alloc), CocoaSelectors.Init);
         _observer = ObjectiveCReference.Adopt(holds, made.ToPointer()) ?? throw new InvalidOperationException("The system observer class made no object.");
         _class.Owner.Attach(_observer.Object, monitor);
@@ -59,11 +59,11 @@ internal sealed class CocoaSystemObserver : IDisposable
         Observe(_center, CocoaSelectors.PreferencesChanged, CocoaFrameworks.FoundationConstant("NSProcessInfoPowerStateDidChangeNotification"));
     }
 
+    /// <summary>Gets the name of the observer class.</summary>
+    internal static ReadOnlySpan<byte> ClassName => "HyperPresentationSystemObserver"u8;
+
     /// <summary>Gets the observer object.</summary>
     internal ObjectiveCObject Object => _observer.Object;
-
-    /// <summary>Gets the name of the observer class.</summary>
-    private static ReadOnlySpan<byte> ClassName => "HyperPresentationSystemObserver"u8;
 
     /// <inheritdoc/>
     public void Dispose()
@@ -73,18 +73,6 @@ internal sealed class CocoaSystemObserver : IDisposable
         _class.Owner.Detach(_observer.Object);
         _observer.Dispose();
     }
-
-    /// <summary>Finds the monitor of an observer object.</summary>
-    /// <param name="observer">The object AppKit called.</param>
-    /// <returns>The monitor, or <see langword="null"/> once the observer is disposed.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static CocoaSystemMonitor? MonitorOf(ObjectiveCObject observer) => ClassOf().Owner.OwnerOf(observer) as CocoaSystemMonitor;
-
-    /// <summary>Finds the observer class, or makes it the first time.</summary>
-    /// <returns>The class.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ObjectiveCOwnedClass ClassOf() =>
-        ObjectiveCOwnedClasses.Define(CocoaFrameworks.Class("NSObject"u8), ClassName, CocoaSystemCallbacks.Methods());
 
     /// <summary>Asks a notification center to call a method for a notification.</summary>
     /// <param name="center">The center.</param>

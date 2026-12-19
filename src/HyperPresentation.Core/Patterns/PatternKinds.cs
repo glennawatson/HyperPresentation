@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -89,23 +88,6 @@ internal sealed class PatternKinds
 
     /// <summary>Gets the number of kinds found.</summary>
     internal int Count => Volatile.Read(ref _count);
-
-    /// <summary>Gets the different instructions that take a character.</summary>
-    /// <param name="steps">The instructions.</param>
-    /// <returns>One of each.</returns>
-    internal static PatternStep[] Takers(PatternStep[] steps)
-    {
-        var takers = new List<PatternStep>();
-        foreach (var step in steps)
-        {
-            if (step.Op is PatternOp.Character or PatternOp.Set or PatternOp.Any && !takers.Contains(step))
-            {
-                takers.Add(step);
-            }
-        }
-
-        return [.. takers];
-    }
 
     /// <summary>Gets the mask of a kind.</summary>
     /// <param name="kind">The kind.</param>

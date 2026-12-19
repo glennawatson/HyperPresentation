@@ -20,11 +20,11 @@ namespace HyperPresentation.Controls.Generator;
 [DebuggerDisplay("LayoutStream: {Token} at {Span}")]
 internal sealed class LayoutStream : IDisposable
 {
+    /// <summary>The most bytes one character takes in UTF-8; a surrogate pair takes four for its two.</summary>
+    internal const int MaxBytesPerChar = 3;
+
     /// <summary>The bytes the buffer starts with.</summary>
     private const int BufferBytes = 4096;
-
-    /// <summary>The most bytes one character takes in UTF-8; a surrogate pair takes four for its two.</summary>
-    private const int MaxBytesPerChar = 3;
 
     /// <summary>The fewest free bytes worth encoding into: two characters at their widest.</summary>
     private const int LeastFree = MaxBytesPerChar + MaxBytesPerChar;
@@ -41,9 +41,6 @@ internal sealed class LayoutStream : IDisposable
     /// <summary>The lowest first byte of a four byte character, which is a surrogate pair of two characters.</summary>
     private const int FourByteLead = 0xF0;
 
-    /// <summary>The bytes of a two byte character, which is also what a surrogate takes counted as half of a pair's four.</summary>
-    private const int TwoBytes = 2;
-
     /// <summary>The characters of a surrogate pair, which one four byte character is read as.</summary>
     private const int SurrogatePairChars = 2;
 
@@ -52,12 +49,6 @@ internal sealed class LayoutStream : IDisposable
 
     /// <summary>How many times larger a full buffer is made.</summary>
     private const int GrowthFactor = 2;
-
-    /// <summary>The highest character that takes one byte.</summary>
-    private const char LastOneByte = '\u007F';
-
-    /// <summary>The highest character that takes two bytes.</summary>
-    private const char LastTwoBytes = '߿';
 
     /// <summary>A layout is written by hand, so comments are passed over; nothing else beyond plain JSON is allowed.</summary>
     private static readonly JsonReaderOptions Options = new() { CommentHandling = JsonCommentHandling.Skip };
@@ -197,7 +188,7 @@ internal sealed class LayoutStream : IDisposable
     /// <returns>The name, or empty for an object with no members.</returns>
     internal string FirstMemberName()
     {
-        var at = PastBlank(_text, Span.Start + 1);
+        var at = LayoutStreamText.PastBlank(_text, Span.Start + 1);
         if (at >= _text.Length || _text[at] != '"')
         {
             return string.Empty;
@@ -356,52 +347,10 @@ internal sealed class LayoutStream : IDisposable
 
         for (var bytes = failure.BytePositionInLine ?? 0; bytes > 0 && at < _text.Length; at++)
         {
-            bytes -= Utf8Length(_text[at]);
+            bytes -= LayoutStreamText.Utf8Length(_text[at]);
         }
 
         return new(Math.Min(at, _text.Length), 0);
-    }
-
-    /// <summary>Gets the first character at or after a place that is no white space and no part of a comment.</summary>
-    /// <param name="text">The text.</param>
-    /// <param name="at">The place.</param>
-    /// <returns>The place of the character, or the text's length.</returns>
-    private static int PastBlank(string text, int at)
-    {
-        while (at < text.Length)
-        {
-            if (char.IsWhiteSpace(text[at]))
-            {
-                at++;
-                continue;
-            }
-
-            var next = at + 1;
-            if (text[at] != '/' || next >= text.Length)
-            {
-                return at;
-            }
-
-            var block = text[next] == '*';
-            var close = block ? "*/" : "\n";
-            var end = text.IndexOf(close, next + 1, StringComparison.Ordinal);
-            at = end < 0 ? text.Length : end + close.Length;
-        }
-
-        return text.Length;
-    }
-
-    /// <summary>Gets the bytes a character takes in UTF-8, counting a surrogate as half of a pair's four.</summary>
-    /// <param name="character">The character.</param>
-    /// <returns>The bytes.</returns>
-    private static int Utf8Length(char character)
-    {
-        if (character <= LastOneByte)
-        {
-            return 1;
-        }
-
-        return character <= LastTwoBytes || char.IsSurrogate(character) ? TwoBytes : MaxBytesPerChar;
     }
 
     /// <summary>Notes the token a reader is on and moves past it.</summary>

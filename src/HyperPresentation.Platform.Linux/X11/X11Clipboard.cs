@@ -25,6 +25,9 @@ public sealed class X11Clipboard(nint display, nint window, X11ClipboardAtoms at
     /// <summary>The XEvent type of a request for the selection.</summary>
     public static readonly int SelectionRequestType = 30;
 
+    /// <summary>The kind text is offered and asked for as.</summary>
+    internal const string TextType = "UTF8_STRING";
+
     /// <summary>The offset of the property in XSelectionEvent.</summary>
     private const int NotifyPropertyOffset = 56;
 
@@ -43,9 +46,6 @@ public sealed class X11Clipboard(nint display, nint window, X11ClipboardAtoms at
     /// <summary>How long each look waits for the server, in milliseconds. Together the tries give the owner half a second.</summary>
     private const int PasteWaitMilliseconds = 20;
 
-    /// <summary>The kind text is offered and asked for as.</summary>
-    private const string TextType = "UTF8_STRING";
-
     /// <summary>Hands over data too large for one request.</summary>
     private readonly X11IncrementalSends _sends = new(display, window);
 
@@ -58,7 +58,7 @@ public sealed class X11Clipboard(nint display, nint window, X11ClipboardAtoms at
     /// <summary>Takes the clipboard with new text.</summary>
     /// <param name="text">The text.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void SetText(string text) => SetPayload(TextPayload(text));
+    public void SetText(string text) => SetPayload(X11ClipboardText.TextPayload(text));
 
     /// <summary>Takes the clipboard with data of one or more kinds.</summary>
     /// <param name="payload">The data.</param>
@@ -111,12 +111,6 @@ public sealed class X11Clipboard(nint display, nint window, X11ClipboardAtoms at
     /// <returns><see langword="true"/> when the property belonged to an answer under way.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Continue(nint requestor, nint property) => _sends.Continue(requestor, property);
-
-    /// <summary>Makes the offer of a piece of text.</summary>
-    /// <param name="text">The text.</param>
-    /// <returns>The offer.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static SelectionPayload TextPayload(string text) => new([new(TextType, Encoding.UTF8.GetBytes(text))]);
 
     /// <summary>Keeps data to offer on the next connection, as this one has gone.</summary>
     /// <param name="payload">The data.</param>

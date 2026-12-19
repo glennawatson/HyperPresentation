@@ -169,6 +169,26 @@ var options = new UiWindowOptions("Notes", 900, 600)
 var delete = new Button { Text = "Delete", Style = "careful" };
 ```
 
+### Make a colour from other numbers
+
+Every colour in C# is one number, `0xAARRGGBB`. `Argb` makes it from the numbers design tools and graphics code use:
+
+```csharp
+var blue = Argb.FromRgb(0.11F, 0.44F, 0.65F);
+var seeThrough = Argb.FromRgba(0.11F, 0.44F, 0.65F, 0.5F);
+var green = Argb.FromHsl(140, 0.6F, 0.3F);
+var shade = Argb.FromHsva(140, 0.6F, 0.3F, 0.5F);
+```
+
+| You have | Use | To read it back |
+| --- | --- | --- |
+| Red, green, blue and alpha from 0 to 1 | `FromRgb`, `FromRgba` | `ToRgba` |
+| Red, green, blue and alpha from 0 to 255 | `FromBytes` | |
+| Hue, saturation and value, also called HSB | `FromHsv`, `FromHsva` | `ToHsv` |
+| Hue, saturation and lightness, as in CSS | `FromHsl`, `FromHsla` | `ToHsl` |
+
+A hue is in degrees. Saturation, value, lightness and alpha go from 0 to 1, so divide a percentage by 100. A number outside its range is kept within it. `FromRgb` and `FromRgba` also take a `Vector3` or `Vector4`.
+
 ## Related pages
 
 - [Describe your app](app-description.md): every member of `app.ui.json`.
