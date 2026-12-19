@@ -167,10 +167,10 @@ public sealed class ElementLayoutTests
         await Assert.That(host.NeedsLayout).IsTrue();
     }
 
-    /// <summary>Verifies that a combo box's list opens above it when only that side has room, and below it when neither has.</summary>
+    /// <summary>Verifies that a combo box's list opens above it when only that side has room, and a list too long for either side keeps inside the window.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task ListOf_OpensAboveOnlyWhenItFitsThere()
+    public async Task ListOf_OpensWhereThereIsRoom_InsideTheWindow()
     {
         const int many = 40;
         var combo = new ComboBox { Items = ["a", "b"] };
@@ -181,10 +181,11 @@ public sealed class ElementLayoutTests
 
         var above = ElementLayout.ListOf(driver.Host, combo);
         combo.Items = [.. Enumerable.Range(0, many).Select(static item => item.ToString(System.Globalization.CultureInfo.InvariantCulture))];
-        var below = ElementLayout.ListOf(driver.Host, combo);
+        var tall = ElementLayout.ListOf(driver.Host, combo);
 
         await Assert.That(above.Bottom).IsLessThanOrEqualTo(combo.Bounds.Y);
-        await Assert.That(below.Y).IsGreaterThanOrEqualTo(combo.Bounds.Bottom);
+        await Assert.That(tall.Bottom).IsLessThanOrEqualTo(combo.Bounds.Y);
+        await Assert.That(tall.Y).IsGreaterThanOrEqualTo(0);
     }
 
     /// <summary>Verifies that a popup with no element to open under sits at the top of the viewport.</summary>

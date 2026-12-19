@@ -131,6 +131,11 @@ public static class ElementChanges
     /// <returns>The logger.</returns>
     public static ILogger LoggerOf(IElement element) => Owner(element)?.Logger ?? NullLogger.Instance;
 
+    /// <summary>Keeps a share between 0 and 1; one that is no number counts as the whole.</summary>
+    /// <param name="value">The share.</param>
+    /// <returns>The share kept.</returns>
+    public static double Share(double value) => double.IsNaN(value) ? 1 : Math.Clamp(value, 0, 1);
+
     /// <summary>Turns a missing text into empty text.</summary>
     /// <param name="value">The text, or <see langword="null"/>.</param>
     /// <returns>The text, or empty.</returns>

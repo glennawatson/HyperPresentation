@@ -34,11 +34,11 @@ internal sealed class ElementPlan : IDisposable
     /// <summary>Gets or sets where the layout names the element's type, or starts its object.</summary>
     internal TextSpan TypeSpan { get; set; }
 
-    /// <summary>Gets the place of the panel that holds it, or -1 for the root and for a context menu.</summary>
+    /// <summary>Gets the place of the panel that holds it, or -1 for the root and for an element a property holds.</summary>
     internal int Parent { get; }
 
-    /// <summary>Gets or sets the place of the element whose context menu it is, or -1.</summary>
-    internal int MenuOf { get; set; } = -1;
+    /// <summary>Gets or sets the property of another element that holds it.</summary>
+    internal ElementSlot Slot { get; set; } = ElementSlot.None;
 
     /// <summary>Gets the local the build method keeps it in.</summary>
     internal string Variable => FormattableString.Invariant($"element{Index}");

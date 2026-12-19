@@ -111,9 +111,34 @@ internal static class FluentWriter
                 Binding(code, target, type, property);
                 written++;
             }
+            else if (AddedTo(property) is { } held)
+            {
+                Adder(code, target, property.Name, held);
+                written++;
+            }
         }
 
         return written;
+    }
+
+    /// <summary>Gets the type of the elements a read-only panel or collection of a control takes.</summary>
+    /// <param name="property">The property.</param>
+    /// <returns>The type's name, or <see langword="null"/> when elements are not added to the property.</returns>
+    private static string? AddedTo(IPropertySymbol property)
+    {
+        if (!SlotReader.IsAddedTo(property))
+        {
+            return null;
+        }
+
+        var panel = property.Type.AllInterfaces.Any(static face => face.Name == "IPanel") && !property.Type.AllInterfaces.Any(static face => face.Name == "IComposedControl");
+        if (panel)
+        {
+            return ElementInterface;
+        }
+
+        var held = SlotReader.CollectedIn(property.Type, static type => type is INamedTypeSymbol named && IsElement(named));
+        return held is null ? null : Names.Type(held);
     }
 
     /// <summary>Gets whether a property takes fluent methods of this type.</summary>
@@ -209,6 +234,22 @@ internal static class FluentWriter
         var value = $"{Limits(property)}{Names.Annotated(property.Type)} value";
         Open(code, target, $"Sets <c>{property.Name}</c>.", SetterName(property), value);
         _ = code.Append("        element.").Append(property.Name).AppendLine(" = value;");
+        Close(code);
+    }
+
+    /// <summary>Writes the method that adds elements to a panel or collection a control has.</summary>
+    /// <param name="code">The source.</param>
+    /// <param name="target">How the element is taken.</param>
+    /// <param name="name">The property.</param>
+    /// <param name="held">The type of element it takes.</param>
+    private static void Adder(PooledStringBuilder code, FluentTarget target, string name, string held)
+    {
+        Open(code, target, $"Adds to <c>{name}</c>, in order.", name, $"params global::System.ReadOnlySpan<{held}> elements");
+        _ = code.AppendLine("        foreach (var added in elements)")
+            .AppendLine("        {")
+            .Append("            element.").Append(name).AppendLine(".Add(added);")
+            .AppendLine("        }")
+            .AppendLine();
         Close(code);
     }
 

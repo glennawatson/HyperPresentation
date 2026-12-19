@@ -127,7 +127,7 @@ internal static class BindingReader
         if (path.IsSingle && (path.ReadOnce || link.Options.Mode == BindingMode.OneTime) && context.Symbols.ObservedBy(path.LastType) is null)
         {
             link.Plan.Bindings.Add($"{target} = {link.Shown(ViewModelMembers.Access(path.Last, path.Root))};");
-            if (link.Options.Mode == BindingMode.OneWay)
+            if (link.Options.Mode == BindingMode.OneWay && !ViewModelMembers.IsFixed(path.Last))
             {
                 context.Report(Diagnostics.ReadOnce, link.Options.Span, context.Model.ToDisplayString(), path.Last.Name);
             }

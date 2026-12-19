@@ -40,6 +40,31 @@ public interface IElement : IDisposable
     /// <summary>Gets or sets the edge of a dock panel the element keeps to; <see cref="DockSide.None"/> takes the room the docked elements leave.</summary>
     DockSide Dock { get; set; }
 
+    /// <summary>
+    /// Gets or sets how solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can
+    /// still be used and read, so hide an element nobody should use with <see cref="IsVisible"/>.
+    /// </summary>
+    [Range(0.0, 1.0)]
+    double Opacity
+    {
+        get => ElementState.Opacity;
+        set => ElementState.Opacity = ElementChanges.Paint(this, ElementState.Opacity, ElementChanges.Share(value));
+    }
+
+    /// <summary>Gets or sets how far right of its place the element is drawn and used, in device pixels; what is around it stays put.</summary>
+    double OffsetX
+    {
+        get => ElementState.OffsetX;
+        set => ElementState.OffsetX = ElementChanges.Layout(this, ElementState.OffsetX, double.IsFinite(value) ? value : 0);
+    }
+
+    /// <summary>Gets or sets how far below its place the element is drawn and used, in device pixels; what is around it stays put.</summary>
+    double OffsetY
+    {
+        get => ElementState.OffsetY;
+        set => ElementState.OffsetY = ElementChanges.Layout(this, ElementState.OffsetY, double.IsFinite(value) ? value : 0);
+    }
+
     /// <summary>Gets or sets the tip shown when the pointer rests on the element; empty for none.</summary>
     string ToolTip { get; set; }
 

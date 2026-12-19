@@ -38,6 +38,7 @@ internal static class ControlReader
     [
         with(StringComparer.Ordinal),
         "Name", "IsEnabled", "IsVisible", "Width", "Height", "Grow", "Dock", "ToolTip", "Style", "ContextMenu", "Parent", "Bounds",
+        "Opacity", "OffsetX", "OffsetY",
         "AccessibleName", "AccessibleDescription", "AccessibleHint", "AccessibleHeadingLevel", "AccessibleLandmark", "IsDecorative", "AnnouncesChanges",
         "ElementState", "PanelState", "Orientation", "Children", "Spacing", "Padding", "Invalidate", "Dispose", "Add", "Remove",
         "Content", "Build", "Bind", "Link", "Assemble", "Unlink", "Release", "PropertyChanged", "OnBuilt", "OnBound", "Equals",
@@ -139,20 +140,24 @@ internal static class ControlReader
             reading.Report(viewModel, "A control binds to its own properties, so it takes no viewModel");
         }
 
-        if (reading.Content.Length > 0 && !reading.PartNames.Contains(reading.Content))
+        if (reading.Content.Length > 0 && !reading.Parts.ContainsKey(reading.Content))
         {
             reading.Report(reading.ContentSpan, $"\"content\" names no element of the root: {reading.Content}");
         }
 
-        foreach (var part in reading.PartNames)
+        var parts = new List<ControlPart>();
+        foreach (var part in reading.Parts)
         {
-            if (reading.MemberNames.Contains(part))
+            if (reading.MemberNames.Contains(part.Key))
             {
-                reading.Report(reading.ClassSpan, $"An element and a declared member are both named {part}");
+                reading.Report(reading.ClassSpan, $"An element and a declared member are both named {part.Key}");
+                continue;
             }
+
+            parts.Add(new(part.Key, part.Value));
         }
 
-        return new(path, space, type, [.. reading.Members], reading.Content, [.. reading.Uses]);
+        return new(path, space, type, [.. reading.Members], reading.Content, [.. parts], [.. reading.Uses]);
     }
 
     /// <summary>Reads the <c>control</c> object.</summary>
@@ -351,14 +356,20 @@ internal static class ControlReader
             return;
         }
 
+        var type = string.Empty;
         while (json.NextMember())
         {
             var isType = json.Is(TypeKey);
             var isName = json.Is("name");
             _ = json.Read();
-            if ((isType || isName) && json.Token == JsonTokenType.String)
+            if (isType && json.Token == JsonTokenType.String)
             {
-                Note(reading, json.Text(), isType);
+                type = json.Text();
+                _ = reading.Uses.Add(type);
+            }
+            else if (isName && json.Token == JsonTokenType.String)
+            {
+                reading.Parts[Names.Pascal(json.Text())] = type;
             }
             else
             {
@@ -366,11 +377,4 @@ internal static class ControlReader
             }
         }
     }
-
-    /// <summary>Notes an element's type or its name.</summary>
-    /// <param name="reading">What has been read.</param>
-    /// <param name="text">The text written.</param>
-    /// <param name="isType">Whether it is the type.</param>
-    private static void Note(ControlReading reading, string text, bool isType) =>
-        _ = isType ? reading.Uses.Add(text) : reading.PartNames.Add(Names.Pascal(text));
 }

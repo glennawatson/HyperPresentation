@@ -2,7 +2,9 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Generator.Pooling;
 using HyperPresentation.Icons;
 
@@ -44,6 +46,9 @@ internal static class LayoutEmitter
 
     /// <summary>The disposable the bind method gathers subscriptions in.</summary>
     private const string Bag = "global::ReactiveUI.Primitives.Disposables.MultipleDisposable";
+
+    /// <summary>The type of a storyboard.</summary>
+    private const string StoryboardType = "global::HyperPresentation.Controls.Animation.Storyboard";
 
     /// <summary>The interface every view that binds a view model implements.</summary>
     private const string ViewInterface = "global::HyperPresentation.Controls.Declarative.IView";
@@ -102,6 +107,11 @@ internal static class LayoutEmitter
                 _ = code.Append(GeneratedMarks.FieldLines(Indent)).Append(PrivateMember).Append(element.TypeName).Append("? ").Append(element.Field).AppendLine(";").AppendLine();
             }
         }
+
+        for (var i = 0; i < plan.Storyboards.Length; i++)
+        {
+            _ = code.Append(GeneratedMarks.FieldLines(Indent)).Append(PrivateMember).Append(StoryboardType).Append("? ").Append(StoryboardField(i)).AppendLine(";").AppendLine();
+        }
     }
 
     /// <summary>Writes the property of the tree and of each named element.</summary>
@@ -128,17 +138,65 @@ internal static class LayoutEmitter
                 continue;
             }
 
-            _ = code.Append("    /// <summary>Gets the element named ").Append(Names.Literal(Names.Camel(element.Property))).AppendLine(" in the layout.</summary>")
-                .Append(GeneratedMarks.MemberLines(Indent))
-                .Append(PublicMember).Append(element.TypeName).Append(' ').AppendLine(element.Property)
-                .AppendLine(OpenMember)
-                .AppendLine("        get")
-                .AppendLine(OpenBlock)
-                .AppendLine("            _ = Content;")
-                .Append("            return ").Append(element.Field).AppendLine(" ?? throw new global::System.InvalidOperationException(\"The layout did not build this element.\");")
-                .AppendLine(CloseBlock)
-                .AppendLine(CloseMember)
-                .AppendLine();
+            Named(code, "element", element.TypeName, element.Property, element.Field);
+        }
+
+        for (var i = 0; i < plan.Storyboards.Length; i++)
+        {
+            Named(code, "storyboard", StoryboardType, plan.Storyboards[i].Property, StoryboardField(i));
+        }
+    }
+
+    /// <summary>Writes the property that gives something the layout names, building the tree first.</summary>
+    /// <param name="code">The source.</param>
+    /// <param name="what">What it is.</param>
+    /// <param name="type">Its type.</param>
+    /// <param name="property">The property.</param>
+    /// <param name="field">The field the class keeps it in.</param>
+    private static void Named(PooledStringBuilder code, string what, string type, string property, string field) =>
+        _ = code.Append("    /// <summary>Gets the ").Append(what).Append(" named ").Append(Names.Literal(Names.Camel(property))).AppendLine(" in the layout.</summary>")
+            .Append(GeneratedMarks.MemberLines(Indent))
+            .Append(PublicMember).Append(type).Append(' ').AppendLine(property)
+            .AppendLine(OpenMember)
+            .AppendLine("        get")
+            .AppendLine(OpenBlock)
+            .AppendLine("            _ = Content;")
+            .Append("            return ").Append(field).Append(" ?? throw new global::System.InvalidOperationException(\"The layout did not build this ").Append(what).AppendLine(".\");")
+            .AppendLine(CloseBlock)
+            .AppendLine(CloseMember)
+            .AppendLine();
+
+    /// <summary>Gets the field the class keeps a storyboard in.</summary>
+    /// <param name="index">The storyboard's place in the layout.</param>
+    /// <returns>The field.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static string StoryboardField(int index) => FormattableString.Invariant($"_storyboard{index}");
+
+    /// <summary>Writes the statements that make the storyboards, give them to the top element, and start those that start as it is shown.</summary>
+    /// <param name="code">The source.</param>
+    /// <param name="plan">The plan.</param>
+    /// <param name="root">The root element.</param>
+    private static void Storyboards(PooledStringBuilder code, ViewSpec plan, ElementSpec root)
+    {
+        if (plan.Storyboards.Length == 0)
+        {
+            return;
+        }
+
+        var fields = new string[plan.Storyboards.Length];
+        for (var i = 0; i < fields.Length; i++)
+        {
+            fields[i] = StoryboardField(i);
+            _ = code.Append("        ").Append(fields[i]).Append(" = ").Append(plan.Storyboards[i].Creation).AppendLine(";");
+        }
+
+        _ = code.Append("        ").Append(root.Variable).Append(".ElementState.Storyboards = new ").Append(StoryboardType).Append("[] { ").AppendJoined(", ", fields).AppendLine(" };");
+        for (var i = 0; i < fields.Length; i++)
+        {
+            if (plan.Storyboards[i].StartsShown)
+            {
+                _ = code.Append("        ").Append(fields[i]).AppendLine(".Start();");
+            }
         }
     }
 
@@ -167,9 +225,9 @@ internal static class LayoutEmitter
             {
                 Put(code, plan.Elements[element.Parent], element);
             }
-            else if (element.MenuOf >= 0)
+            else if (element.Slot.Owner >= 0)
             {
-                _ = code.Append("        ").Append(plan.Elements[element.MenuOf].Variable).Append(".ContextMenu = ").Append(element.Variable).AppendLine(";");
+                _ = code.Append("        ").Append(plan.Elements[element.Slot.Owner].Variable).Append(element.Slot.Put(element.Variable)).AppendLine(";");
             }
 
             if (element.Kept)
@@ -179,6 +237,7 @@ internal static class LayoutEmitter
         }
 
         AssignToPanels(code, plan, parents);
+        Storyboards(code, plan, root);
         if (plan.Icons.Length > 0)
         {
             _ = code.Append("        ").Append(root.Variable).AppendLine(".ElementState.Screen = BakedIcons();");

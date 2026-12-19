@@ -43,7 +43,10 @@ The file may hold `//` and `/* */` comments. It is checked as you type and when 
 | `mainLayout` | The main window's layout, relative to this file. | None. |
 | `class` | The full name of your app class. The build writes half of it: see [The app class](#the-app-class). | No class is written. |
 | `window` | `width`, `height`, `minimumWidth`, `minimumHeight` in device independent pixels. | The system chooses. |
-| `theme` | `system`, `light` or `dark`. | `system`. |
+| `theme` | `system`, `light`, `dark`, `highContrast` or `highContrastDark`. | `system`. |
+| `themes` | What the app changes about each built-in theme: colours, icon tones and styles. See [change how an app looks](theming.md). | The themes as they come. |
+| `density` | `compact` or `comfortable`: how much room controls have. | `compact`. |
+| `textSize` | The interface text size in points, from 8 to 28. | 10. |
 | `permissions` | Any of `camera`, `location`, `microphone`, `network`, `notifications`. | None. |
 
 ## Settings for one system

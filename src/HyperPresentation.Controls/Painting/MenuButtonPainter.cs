@@ -74,7 +74,7 @@ public static class MenuButtonPainter
         var left = main.X + metrics.Padding;
         if (!face.IsEmpty)
         {
-            ButtonPainter.GlyphIn(pass, look, new(left, main.Y, metrics.IconSize, main.Height), face, colors.Text);
+            ButtonPainter.GlyphIn(pass, look, new(left, main.Y, metrics.IconSize, main.Height), face, colors.Text, state);
             left += metrics.IconSize + metrics.Spacing;
         }
 

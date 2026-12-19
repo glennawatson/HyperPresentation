@@ -22,6 +22,26 @@ Use the low-level windowing layer to draw your own pixels, or add `HyperPresenta
 - **Compile-time JSON layouts:** A Roslyn source generator turns `*.ui.json` files into strongly typed C# views with zero runtime parsing.
 - **Zero-allocation hot paths:** Trim and Native AOT safe, targeting `net10.0` and `net11.0`, with zero allocations on steady frames.
 
+## Guides
+
+Each guide does one job, with layouts and C# you can copy. The build checks every example.
+
+| I want to | Read |
+| --- | --- |
+| Lay out a window with menus, tool bars and bars that change with the task | [Menus, tool bars and modes](docs/menus-and-tool-bars.md) |
+| Ask a question, show a notice or pick a file | [Messages and dialogs](docs/messages-and-dialogs.md) |
+| Collect and check what people type | [Forms](docs/forms.md) |
+| Show a list, a table or a tree | [Lists, tables and trees](docs/lists-and-data.md) |
+| Give the app its own colours, or style one control | [Change how an app looks](docs/theming.md) |
+| Make my own control | [Your own controls](docs/custom-controls.md) |
+| Build in C# instead of JSON | [Build controls in code](docs/fluent-builders.md) |
+| Fade or slide something | [Animation](docs/animation.md) |
+| Let people change the keys | [Key bindings](docs/key-bindings.md) |
+| Work well with screen readers | [Accessibility](docs/accessibility.md) |
+| Name the app, its icon and its file types | [Describe your app](docs/app-description.md) |
+| Keep settings, recent files and window places | [Saved app state](docs/app-state.md) |
+| Look up a layout member | [Layouts](docs/layouts.md) and [layout elements](docs/layout-elements.md) |
+
 ## How the framework fits together
 
 Pick the level your application needs. Every upper layer builds cleanly on the contracts below it.
@@ -256,7 +276,7 @@ Every element below works both in C# (`HyperPresentation.Controls.Elements`) and
 | `Group` | Wraps controls inside a titled frame. |
 | `Card` | Groups related details inside a softly raised surface box. |
 | `ScrollView` | Scrolls content with the mouse wheel or scroll bar, skips off-screen drawing, and keeps focused controls in view. |
-| `SplitView` | Places two panes side by side (or stacked) with a divider resized by pointer drag or arrow keys. |
+| `SplitView` | Places two panes side by side (or stacked) with a divider resized by pointer drag or arrow keys. `fixedPane` keeps one pane, such as a sidebar, at its size as the window grows. |
 | `Expander` | Shows or hides child controls under a collapsible disclosure heading. |
 | `Accordion` | Stacks `Expander` sections so opening one automatically closes the previous one. |
 | `Spacer` | Absorbs spare space along a `Row` or `Column` to push following elements to the far edge. |
@@ -352,7 +372,7 @@ Every element below works both in C# (`HyperPresentation.Controls.Elements`) and
 - **App icons:** Name one picture in [`app.ui.json`](docs/app-description.md) and the build makes the Windows, macOS and Linux icons. See [app icons](docs/app-icons.md).
 - **One running app:** `SingleInstance` hands a second launch's files and links to the running app. See [app lifecycle](docs/app-lifecycle.md).
 - **Window and system signals:** the generated app class tells of the window being hidden, display changes, theme, contrast, motion, text size, language, power saving, sleep and log out. See [app lifecycle](docs/app-lifecycle.md#the-window-and-the-system).
-- **Window and system signals:** the generated app class tells of the window being hidden, display changes, theme, contrast, motion, text size, language, power saving, sleep and log out. See [app lifecycle](docs/app-lifecycle.md#the-window-and-the-system).
+- **Animation:** A `Storyboard` fades, slides and resizes elements, from a layout's `storyboards` or from C#. It goes straight to the end for people who want less motion. See [animation](docs/animation.md).
 - **Saved state:** `AppFolders`, `AppStateFile`, `WindowPlacement` and `RecentFiles` keep settings, window size and recent files in each system's standard folders. See [saved app state](docs/app-state.md).
 - **Popup menus:** Set `window.Host.OpenMenusOnHover = false` to make clicks and keys open menus and replace the list when entering a submenu. Choose **Back** or press Left or Escape to return. Long menus fit inside the window and scroll with the wheel and arrow keys in either mode.
 - **Previews and notes:** Set `LeavesPointer` on a `Popover` (`"leavesPointer": true` in a layout) and show it with `ShowPopover`. It takes no pointer or keyboard, so the tab or text under the pointer stays hovered and nothing flickers. Escape, a press or `ClosePopover` closes it.

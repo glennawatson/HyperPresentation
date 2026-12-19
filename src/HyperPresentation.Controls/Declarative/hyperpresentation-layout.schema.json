@@ -127,12 +127,99 @@
       },
       "description": "The view model's interactions the view answers while bound, with a dialog or the file chooser."
     },
+    "storyboards": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/storyboard"
+      },
+      "description": "Named storyboards, after the root. The view has a property for each, with Start and Stop."
+    },
     "translate": {
       "type": "string",
       "description": "A public static method, as Namespace.Type.Method, that takes a text and gives IObservable<string> of it in the app's language; the layout's text people read follows it while bound. Empty turns off the project's HyperPresentationTranslate."
     }
   },
   "$defs": {
+    "storyboard": {
+      "type": "object",
+      "required": [
+        "tracks"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tracks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/track"
+          },
+          "description": "What moves. The tracks run together."
+        },
+        "repeats": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many times it runs, 1 if left out. 0 runs until it is stopped."
+        },
+        "autoReverse": {
+          "type": "boolean",
+          "description": "Whether each run goes back to where it started, taking as long again."
+        },
+        "startsShown": {
+          "type": "boolean",
+          "description": "Whether it starts when the layout is first in a window."
+        },
+        "startsWhen": {
+          "$ref": "#/$defs/binding",
+          "description": "A view model value that starts it each time the value becomes true. One with 0 repeats stops once the value is false."
+        }
+      }
+    },
+    "track": {
+      "type": "object",
+      "required": [
+        "element",
+        "property",
+        "to"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "element": {
+          "type": "string",
+          "description": "The name of the element that moves."
+        },
+        "property": {
+          "type": "string",
+          "description": "The property that moves: opacity, offsetX, offsetY, width, height, grow, or a number of the element itself, such as value."
+        },
+        "from": {
+          "type": "number",
+          "description": "The first value. Left out, it starts from the value the element has."
+        },
+        "to": {
+          "type": "number",
+          "description": "The last value."
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The time it takes in milliseconds, 150 if left out."
+        },
+        "delay": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The time it waits at its first value, in milliseconds."
+        },
+        "easing": {
+          "enum": [
+            "out",
+            "in",
+            "inOut",
+            "linear"
+          ],
+          "description": "How it gathers and loses speed. Left out, it starts fast and slows to a stop."
+        }
+      }
+    },
     "binding": {
       "type": "object",
       "required": [
@@ -724,6 +811,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -849,6 +950,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "style": {
           "$ref": "#/$defs/text",
           "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
@@ -972,6 +1087,20 @@
             }
           ],
           "description": "The kind, which gives the colour: the accent for information."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -1154,6 +1283,20 @@
           "minimum": 0,
           "description": "The most characters a line may hold, which keeps lines easy to follow on a wide window; 0 for the whole width."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -1326,6 +1469,20 @@
           "$ref": "#/$defs/textList",
           "description": "The places, outermost first; the last is where the user is."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "style": {
           "$ref": "#/$defs/text",
           "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
@@ -1433,6 +1590,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -1599,6 +1770,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "style": {
           "$ref": "#/$defs/text",
           "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
@@ -1722,6 +1907,20 @@
         "month": {
           "$ref": "#/$defs/date",
           "description": "The month shown; any day in it will do. The first and last months there are show their neighbours, so the six-week grid fits."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "rangeChanged": {
           "$ref": "#/$defs/signal",
@@ -1906,6 +2105,20 @@
         "label": {
           "$ref": "#/$defs/text",
           "description": "What screen readers call the canvas, such as the open document's title."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "role": {
           "oneOf": [
@@ -2132,6 +2345,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -2311,6 +2538,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -2489,6 +2730,20 @@
           "$ref": "#/$defs/text",
           "description": "What the summary says of a series with no values."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "plot": {
           "$ref": "#/$defs/object",
           "description": "Where the plot was last drawn, in the window's device pixels."
@@ -2632,6 +2887,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -2778,6 +3047,20 @@
           ],
           "description": "How the colour is split into what the area and bar move: HSV (HSB), HSL or RGB."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -2912,6 +3195,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "selectedColor": {
           "$ref": "#/$defs/color",
@@ -3086,6 +3383,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -3225,6 +3536,20 @@
         "items": {
           "$ref": "#/$defs/textList",
           "description": "The items."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "selectedIndex": {
           "$ref": "#/$defs/integer",
@@ -3376,6 +3701,20 @@
         "markedDates": {
           "$ref": "#/$defs/dateList",
           "description": "The days the calendar draws bold with a dot under them."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "placeholder": {
           "$ref": "#/$defs/text",
@@ -3565,6 +3904,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -3743,6 +4096,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "order": {
           "oneOf": [
@@ -3933,6 +4300,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -4084,6 +4465,20 @@
         "message": {
           "$ref": "#/$defs/text",
           "description": "The line of help under the title, such as \"Drop a file here or press Ctrl+O\"."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -4265,6 +4660,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "padding": {
           "$ref": "#/$defs/number",
@@ -4451,6 +4860,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -4626,6 +5049,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -4786,6 +5223,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "style": {
           "$ref": "#/$defs/text",
           "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
@@ -4919,6 +5370,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -5113,6 +5578,20 @@
           "$ref": "#/$defs/text",
           "description": "The message."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -5236,6 +5715,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "strokeDrawn": {
           "$ref": "#/$defs/signal",
@@ -5366,6 +5859,20 @@
           "$ref": "#/$defs/textList",
           "description": "The choices, in order."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "selectedIndex": {
           "$ref": "#/$defs/integer",
           "minimum": -1,
@@ -5482,6 +5989,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "padding": {
           "$ref": "#/$defs/number",
@@ -5625,6 +6146,20 @@
           ],
           "description": "The kind of text: body, heading or hint."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "style": {
           "$ref": "#/$defs/text",
           "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
@@ -5740,6 +6275,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -5914,6 +6463,20 @@
           "$ref": "#/$defs/textList",
           "description": "The items."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "scrollStep": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -6054,10 +6617,6 @@
           "$ref": "#/$defs/signal",
           "description": "The changes of play and pause the user asks for, with whether to play."
         },
-        "isSeeking": {
-          "$ref": "#/$defs/flag",
-          "description": "Whether the pointer holds the seek bar."
-        },
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
@@ -6069,6 +6628,20 @@
         "ofText": {
           "$ref": "#/$defs/text",
           "description": "The word between the two times, as the \"of\" of \"1:23 of 4:56\"."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "padding": {
           "$ref": "#/$defs/number",
@@ -6267,20 +6840,23 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the media starts again when it ends."
         },
-        "marshal": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/binding"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The context the worker's news is posted to, or null for the context of the thread that opens the media."
-        },
         "muted": {
           "$ref": "#/$defs/flag",
           "description": "Whether the sound is silent. The volume is kept."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "padding": {
           "$ref": "#/$defs/number",
@@ -6315,10 +6891,6 @@
         "style": {
           "$ref": "#/$defs/text",
           "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
-        },
-        "time": {
-          "$ref": "#/$defs/binding",
-          "description": "Where delays and the clock come from; the tests give a clock they move by hand."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -6486,6 +7058,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "opened": {
           "$ref": "#/$defs/signal",
@@ -6665,6 +7251,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "padding": {
           "$ref": "#/$defs/number",
@@ -6886,6 +7486,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "padding": {
           "$ref": "#/$defs/number",
@@ -7147,6 +7761,20 @@
           "$ref": "#/$defs/signal",
           "description": "The items of the item's menu as each is chosen, after the item's own Clicked. With itemViews a layout gets the view model the chosen item shows, so one command can answer a menu of documents or recent files."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -7287,14 +7915,6 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The width asked for in device pixels, or NaN to take the measured width."
-        },
-        "writtenFor": {
-          "$ref": "#/$defs/object",
-          "description": "What WrittenShortcut was written for."
-        },
-        "writtenShortcut": {
-          "$ref": "#/$defs/text",
-          "description": "The shortcut label written from the key, kept until the key or the platform's way of writing it changes."
         }
       }
     },
@@ -7395,6 +8015,20 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The most the level reaches; a lower most pulls the level down to it."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -7578,6 +8212,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -7720,6 +8368,20 @@
           "$ref": "#/$defs/number",
           "description": "The least value."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "step": {
           "$ref": "#/$defs/number",
           "description": "The step of the arrows and arrow keys, and the step a value snaps to; 0 or less for none."
@@ -7824,10 +8486,6 @@
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
-        "hoverSlot": {
-          "$ref": "#/$defs/integer",
-          "description": "The slot under the pointer, counted from the previous arrow, or -1 for none."
-        },
         "isDecorative": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
@@ -7839,6 +8497,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "page": {
           "$ref": "#/$defs/integer",
@@ -7980,17 +8652,6 @@
           "$ref": "#/$defs/text",
           "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
         },
-        "anchorRect": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The explicit window rectangle the popover is anchored to when it has no anchor element."
-        },
         "announcesChanges": {
           "$ref": "#/$defs/flag",
           "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
@@ -8045,6 +8706,20 @@
         "leavesPointer": {
           "$ref": "#/$defs/flag",
           "description": "Whether the popover leaves the pointer and the keyboard to what is beneath it, as a preview or a note beside the pointer does. Such a card does not stop the control under the pointer being hovered; Escape, a press anywhere or ClosePopover closes it, and a press also reaches what is under it. Put nothing in it that must be pressed, and nothing that is not available without it. Set it before the popover is shown."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "overAnchor": {
           "$ref": "#/$defs/flag",
@@ -8168,6 +8843,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "style": {
           "$ref": "#/$defs/text",
           "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
@@ -8277,6 +8966,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -8395,6 +9098,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "padding": {
           "$ref": "#/$defs/number",
@@ -8525,6 +9242,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -8695,6 +9426,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -8806,10 +9551,6 @@
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
-        "hoverHandle": {
-          "$ref": "#/$defs/integer",
-          "description": "The handle under the pointer: 0 for the lower, 1 for the upper, -1 for neither."
-        },
         "isDecorative": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
@@ -8841,6 +9582,20 @@
         "minimum": {
           "$ref": "#/$defs/number",
           "description": "The least value; both ends are kept within the new range."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "showTicks": {
           "$ref": "#/$defs/flag",
@@ -8950,10 +9705,6 @@
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
-        "hoverStar": {
-          "$ref": "#/$defs/integer",
-          "description": "The star under the pointer, from 1, or 0 for none."
-        },
         "isDecorative": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
@@ -8975,6 +9726,20 @@
           "minimum": 1,
           "maximum": 10,
           "description": "The number of stars, from 1 to 10."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -9071,10 +9836,6 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
-        "focusLink": {
-          "$ref": "#/$defs/integer",
-          "description": "The run of the link the keyboard is on, or -1; a number that is no run is taken as -1."
-        },
         "fontFamily": {
           "oneOf": [
             {
@@ -9109,10 +9870,6 @@
           "$ref": "#/$defs/objectList",
           "description": "The runs of characters drawn with a highlight behind them, such as search matches. Characters are counted in the PlainText and a label has one block, number 0, so a run with another block is ignored."
         },
-        "hoverLink": {
-          "$ref": "#/$defs/integer",
-          "description": "The run of the link under the pointer, or -1; a number that is no run is taken as -1."
-        },
         "ink": {
           "$ref": "#/$defs/color",
           "description": "The colour of text that is not a link as 0xAARRGGBB, or 0 for the window's own."
@@ -9142,6 +9899,20 @@
           "$ref": "#/$defs/integer",
           "minimum": 0,
           "description": "The most characters a line may hold, which keeps lines easy to follow on a wide window; 0 for the whole width."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "paper": {
           "$ref": "#/$defs/color",
@@ -9316,6 +10087,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -9408,10 +10193,6 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
-        "grip": {
-          "$ref": "#/$defs/number",
-          "description": "Where on the thumb the pointer took it, as a distance from the thumb's start, while it is dragged."
-        },
         "grow": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -9442,6 +10223,20 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The size of the whole, at least 0."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "step": {
           "$ref": "#/$defs/number",
@@ -9620,14 +10415,6 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
-        "extent": {
-          "$ref": "#/$defs/number",
-          "description": "The height of the content, as last laid out."
-        },
-        "extentAcross": {
-          "$ref": "#/$defs/number",
-          "description": "The content's width."
-        },
         "grow": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -9650,18 +10437,24 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
-        },
-        "scroll": {
-          "$ref": "#/$defs/number",
-          "description": "How far the content is scrolled up, in device pixels."
-        },
-        "scrollAcross": {
-          "$ref": "#/$defs/number",
-          "description": "How far the content is scrolled across."
         },
         "scrollStep": {
           "$ref": "#/$defs/number",
@@ -9770,10 +10563,6 @@
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
-        "hoverSegment": {
-          "$ref": "#/$defs/integer",
-          "description": "The segment under the pointer, or -1."
-        },
         "isDecorative": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
@@ -9789,6 +10578,20 @@
         "items": {
           "$ref": "#/$defs/textList",
           "description": "The segments' text."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "selectedIndex": {
           "$ref": "#/$defs/integer",
@@ -9902,6 +10705,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -10036,6 +10853,20 @@
           ],
           "description": "What the shape draws."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "stroke": {
           "$ref": "#/$defs/color",
           "description": "The outline colour as 0xAARRGGBB: 0 for the look's outline, and any colour with no alpha for no outline."
@@ -10106,14 +10937,6 @@
           "$ref": "#/$defs/text",
           "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
         },
-        "anchorX": {
-          "$ref": "#/$defs/number",
-          "description": "The point across the view held still when the layout changes, or NaN for the middle."
-        },
-        "anchorY": {
-          "$ref": "#/$defs/number",
-          "description": "The point down the view held still when the layout changes, or NaN for the middle."
-        },
         "announcesChanges": {
           "$ref": "#/$defs/flag",
           "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
@@ -10134,10 +10957,6 @@
             }
           ],
           "description": "How the sheets are set out."
-        },
-        "chooseStart": {
-          "$ref": "#/$defs/object",
-          "description": "The point a drag that chooses started on."
         },
         "contextRequested": {
           "$ref": "#/$defs/signal",
@@ -10169,47 +10988,6 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
-        "dragScrollX": {
-          "$ref": "#/$defs/number",
-          "description": "The scroll across when the drag started."
-        },
-        "dragScrollY": {
-          "$ref": "#/$defs/number",
-          "description": "The scroll down when the drag started."
-        },
-        "dragX": {
-          "$ref": "#/$defs/number",
-          "description": "Where the drag started, across."
-        },
-        "dragY": {
-          "$ref": "#/$defs/number",
-          "description": "Where the drag started, down."
-        },
-        "dragging": {
-          "oneOf": [
-            {
-              "enum": [
-                "none",
-                "down",
-                "across",
-                "sheets",
-                "choose"
-              ]
-            },
-            {
-              "$ref": "#/$defs/binding"
-            }
-          ],
-          "description": "What a drag on the view moves."
-        },
-        "ease": {
-          "$ref": "#/$defs/object",
-          "description": "The zoom easing now, or the last one."
-        },
-        "fallbackScale": {
-          "$ref": "#/$defs/number",
-          "description": "The scale of the last frame whose sheets in view were all sharp, drawn while newer tiles render."
-        },
         "fit": {
           "oneOf": [
             {
@@ -10224,10 +11002,6 @@
             }
           ],
           "description": "What the zoom follows as the view changes size. Zooming by hand lets go of a fit."
-        },
-        "frameComplete": {
-          "$ref": "#/$defs/flag",
-          "description": "Whether every sheet in view had its sharp tiles in the frame being drawn."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -10259,21 +11033,23 @@
           "$ref": "#/$defs/text",
           "description": "What screen readers call the view, such as the document's title."
         },
-        "lastLookAhead": {
-          "$ref": "#/$defs/object",
-          "description": "What the last frame's look-ahead depended on."
-        },
-        "lastTop": {
-          "$ref": "#/$defs/number",
-          "description": "The top of the view at the last frame, to tell which way the reader scrolls."
-        },
-        "lookAheadSettled": {
-          "$ref": "#/$defs/flag",
-          "description": "Whether the last frame asked for nothing ahead."
-        },
         "marks": {
           "$ref": "#/$defs/objectList",
           "description": "The areas drawn over the sheets, such as the matches of a search, in any order."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "overlay": {
           "anyOf": [
@@ -10285,21 +11061,6 @@
             }
           ],
           "description": "What the app draws over the sheets and how it takes the pointer on them, or null."
-        },
-        "pendingArea": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The area the next settle fills the view with, or null."
-        },
-        "pendingSheet": {
-          "$ref": "#/$defs/integer",
-          "description": "The sheet code asked to scroll to, or -1."
         },
         "pointerMode": {
           "oneOf": [
@@ -10326,26 +11087,6 @@
           ],
           "description": "The renderer whose threads and cache the view's tiles come from. The app owns it and disposes it after the view."
         },
-        "requested": {
-          "$ref": "#/$defs/object",
-          "description": "What the last frame's render requests were made for."
-        },
-        "requests": {
-          "$ref": "#/$defs/integer",
-          "description": "The render requests made in the frame."
-        },
-        "scrollX": {
-          "$ref": "#/$defs/number",
-          "description": "How far the layout is scrolled across, in device pixels."
-        },
-        "scrollY": {
-          "$ref": "#/$defs/number",
-          "description": "How far the layout is scrolled down, in device pixels."
-        },
-        "scrollingDown": {
-          "$ref": "#/$defs/flag",
-          "description": "Whether the reader last scrolled towards the end."
-        },
         "sheetClicked": {
           "$ref": "#/$defs/signal",
           "description": "The points on sheets the user clicks without dragging, in sheet units from the sheet's top left corner."
@@ -10353,10 +11094,6 @@
         "shownArea": {
           "$ref": "#/$defs/object",
           "description": "An area the view zooms and scrolls to fill itself with, as a zoom to area tool asks; the view lets go of a fit and signals the zoom as the user's. An area on no sheet or with no room does nothing."
-        },
-        "skipLookAhead": {
-          "$ref": "#/$defs/flag",
-          "description": "Whether this frame skips the look-ahead."
         },
         "source": {
           "anyOf": [
@@ -10499,6 +11236,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "placeholder": {
           "$ref": "#/$defs/text",
           "description": "The hint shown while there is no shortcut, such as \"Press a shortcut\"."
@@ -10527,14 +11278,6 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The width asked for in device pixels, or NaN to take the measured width."
-        },
-        "written": {
-          "$ref": "#/$defs/text",
-          "description": "The shortcut as last written, kept until the shortcut or the platform's way of writing changes."
-        },
-        "writtenFor": {
-          "$ref": "#/$defs/object",
-          "description": "The shortcut and the way of writing Written was made for."
         }
       }
     },
@@ -10632,6 +11375,20 @@
           "minimum": 1,
           "maximum": 20,
           "description": "The lines of a text skeleton, from 1 to 20."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "shape": {
           "oneOf": [
@@ -10768,6 +11525,20 @@
           "$ref": "#/$defs/number",
           "description": "The least value; the value is kept within the new range."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "showTicks": {
           "$ref": "#/$defs/flag",
           "description": "Whether a tick marks each step, when there are few enough to read."
@@ -10887,6 +11658,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -11014,6 +11799,20 @@
         "noValuesText": {
           "$ref": "#/$defs/text",
           "description": "What the summary says when there is no value to show."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "risingText": {
           "$ref": "#/$defs/text",
@@ -11161,10 +11960,6 @@
           "$ref": "#/$defs/flag",
           "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
-        "divider": {
-          "$ref": "#/$defs/object",
-          "description": "The divider's grab area, placed by layout."
-        },
         "dock": {
           "oneOf": [
             {
@@ -11181,6 +11976,21 @@
             }
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
+        "fixedPane": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "first",
+                "second"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The pane that keeps its size as the split view grows or shrinks, as a sidebar does. The other pane takes the change, and Position follows without a signal. With None both panes keep their share."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -11207,6 +12017,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "padding": {
           "$ref": "#/$defs/number",
@@ -11393,6 +12217,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -11504,10 +12342,6 @@
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
-        "hoverStep": {
-          "$ref": "#/$defs/integer",
-          "description": "The step under the pointer, or -1."
-        },
         "isDecorative": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
@@ -11523,6 +12357,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "steps": {
           "$ref": "#/$defs/textList",
@@ -11639,6 +12487,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -11808,6 +12670,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "padding": {
           "$ref": "#/$defs/number",
@@ -12004,6 +12880,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "padding": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -12191,10 +13081,6 @@
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
-        "hoverTab": {
-          "$ref": "#/$defs/integer",
-          "description": "The tab under the pointer, or -1."
-        },
         "hoveredTabChanged": {
           "$ref": "#/$defs/signal",
           "description": "Each change of HoveredTab: the pointer reaching or leaving a tab header, or a header moving under it. An app shows a preview from this; the keyboard opens a tab directly, so the preview needs to add nothing a tab's page does not show."
@@ -12210,6 +13096,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "padding": {
           "$ref": "#/$defs/number",
@@ -12237,10 +13137,6 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
-        },
-        "stripOffset": {
-          "$ref": "#/$defs/number",
-          "description": "How far the tab strip has scrolled."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -12351,10 +13247,6 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
-        "fittedTo": {
-          "$ref": "#/$defs/number",
-          "description": "The width the column widths were fitted to, or -1."
-        },
         "grow": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -12364,14 +13256,6 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
-        },
-        "hoverColumn": {
-          "$ref": "#/$defs/integer",
-          "description": "The heading under the pointer, or -1."
-        },
-        "hoverEdge": {
-          "$ref": "#/$defs/integer",
-          "description": "The column whose right edge is under the pointer, which a drag resizes, or -1."
         },
         "isDecorative": {
           "$ref": "#/$defs/flag",
@@ -12385,43 +13269,19 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
-        "naturalColumns": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/textList"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The headings the natural widths were found for."
-        },
-        "naturalRows": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/textListList"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The rows the natural widths were found for."
-        },
-        "resizeFrom": {
+        "offsetX": {
           "$ref": "#/$defs/number",
-          "description": "Where the resize started."
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
         },
-        "resizeLeft": {
+        "offsetY": {
           "$ref": "#/$defs/number",
-          "description": "The width of the column being resized when the drag started."
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
         },
-        "resizeRight": {
+        "opacity": {
           "$ref": "#/$defs/number",
-          "description": "The width of the column after it when the drag started."
-        },
-        "resizing": {
-          "$ref": "#/$defs/integer",
-          "description": "The column being resized, or -1."
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "rows": {
           "$ref": "#/$defs/textListList",
@@ -12464,10 +13324,6 @@
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
-        },
-        "userSized": {
-          "$ref": "#/$defs/flag",
-          "description": "Whether the user has sized the columns, so a new width scales their sizes rather than fitting the text again."
         },
         "visibleRows": {
           "$ref": "#/$defs/integer",
@@ -12557,10 +13413,6 @@
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
-        "hoverRemove": {
-          "$ref": "#/$defs/flag",
-          "description": "Whether the pointer is over the cross."
-        },
         "isCheckable": {
           "$ref": "#/$defs/flag",
           "description": "Whether a click turns the tag on and off."
@@ -12588,6 +13440,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "removed": {
           "$ref": "#/$defs/signal",
@@ -12820,10 +13686,6 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
-        "keptCaret": {
-          "$ref": "#/$defs/integer",
-          "description": "The caret position a multi-line field last scrolled into view, so the wheel can scroll away from a caret that has not moved."
-        },
         "kind": {
           "oneOf": [
             {
@@ -12849,6 +13711,20 @@
           "minimum": 0,
           "description": "The most text elements the text holds, a text element being what a reader sees as one character, such as a letter with its accents or a character outside the Basic Multilingual Plane. Typing and pasting stop at the limit, and text set from code is cut to it. 0 or less for no limit. A mask fixes the length itself, so the limit is not used while there is one."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "placeholder": {
           "$ref": "#/$defs/text",
           "description": "The hint shown while the field is empty."
@@ -12861,14 +13737,6 @@
           "$ref": "#/$defs/integer",
           "minimum": 1,
           "description": "The number of lines a multi-line field shows before it scrolls."
-        },
-        "scroll": {
-          "$ref": "#/$defs/number",
-          "description": "How far the text is scrolled to keep the caret in view, in device pixels."
-        },
-        "scrollTop": {
-          "$ref": "#/$defs/number",
-          "description": "How far a multi-line field is scrolled down its lines."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -12897,10 +13765,6 @@
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
-        },
-        "underlines": {
-          "$ref": "#/$defs/objectList",
-          "description": "The runs of text drawn underlined in the error colour, as a spell checker marks the words it does not know. The field draws them under its text as it is, a single line or many; it does not check anything itself, so a checker sets the runs again whenever the text changes. A run outside the text is cut to it. Empty draws none."
         },
         "width": {
           "$ref": "#/$defs/number",
@@ -12986,11 +13850,6 @@
           "$ref": "#/$defs/signal",
           "description": "The checked tiles each time the user checks or clears some."
         },
-        "columns": {
-          "$ref": "#/$defs/integer",
-          "minimum": 1,
-          "description": "The tiles in a row, found from the view's width; below 1 is taken as 1."
-        },
         "dock": {
           "oneOf": [
             {
@@ -13018,10 +13877,6 @@
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
-        "hoverTile": {
-          "$ref": "#/$defs/integer",
-          "description": "The tile under the pointer, or -1."
-        },
         "isDecorative": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
@@ -13037,6 +13892,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "scrollStep": {
           "$ref": "#/$defs/number",
@@ -13178,9 +14047,19 @@
           "maximum": 30,
           "description": "The minutes Up and Down move."
         },
-        "part": {
-          "$ref": "#/$defs/integer",
-          "description": "The part the keyboard is on: 0 for the hours, 1 for the minutes."
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -13204,10 +14083,6 @@
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
-        },
-        "typed": {
-          "$ref": "#/$defs/integer",
-          "description": "The digits typed into the part so far."
         },
         "width": {
           "$ref": "#/$defs/number",
@@ -13365,6 +14240,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "padding": {
           "$ref": "#/$defs/number",
@@ -13545,6 +14434,20 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
+        },
         "showText": {
           "$ref": "#/$defs/flag",
           "description": "Whether to draw the text beside the icon without changing the accessible name."
@@ -13709,6 +14612,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "roots": {
           "$ref": "#/$defs/objectList",
@@ -13905,6 +14822,20 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
+        },
+        "offsetX": {
+          "$ref": "#/$defs/number",
+          "description": "How far right of its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "offsetY": {
+          "$ref": "#/$defs/number",
+          "description": "How far below its place the element is drawn and used, in device pixels; what is around it stays put."
+        },
+        "opacity": {
+          "$ref": "#/$defs/number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
         "padding": {
           "$ref": "#/$defs/number",

@@ -2,14 +2,37 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
 
 namespace HyperPresentation.Controls.Elements;
 
-/// <summary>Measures and places a notice and the actions at its end.</summary>
+/// <summary>Measures and places a notice and the actions at its end, and closes it from the keyboard.</summary>
 internal static class ElementInfoBars
 {
+    /// <summary>Gets whether a notice takes the keyboard, which it does for its close button.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns><see langword="true"/> when it is a notice that can be closed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool TakesKeyboard(IElement element) => element is InfoBar { IsClosable: true };
+
+    /// <summary>Closes a notice with Space, Enter or Escape.</summary>
+    /// <param name="element">The element the keyboard is on.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> when the key was used.</returns>
+    internal static bool Key(IElement element, Key key)
+    {
+        if (element is not InfoBar { IsClosable: true } info || key is not (Core.Input.Key.Space or Core.Input.Key.Enter or Core.Input.Key.Escape))
+        {
+            return false;
+        }
+
+        info.Close();
+        return true;
+    }
+
     /// <summary>Measures a notice: its text, then its actions and close button.</summary>
     /// <param name="look">The look.</param>
     /// <param name="info">The notice.</param>
@@ -36,11 +59,19 @@ internal static class ElementInfoBars
     /// <param name="look">The look.</param>
     /// <param name="info">The notice.</param>
     /// <returns>The face.</returns>
-    internal static InfoBarFace FaceOf(ControlLook look, InfoBar info)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static InfoBarFace FaceOf(ControlLook look, InfoBar info) => FaceOf(look, info, ControlState.None);
+
+    /// <summary>Gets what a notice shows in a state.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="info">The notice.</param>
+    /// <param name="state">Its state; the focus shows on its close button.</param>
+    /// <returns>The face.</returns>
+    internal static InfoBarFace FaceOf(ControlLook look, InfoBar info, ControlState state)
     {
         var width = ActionsWidth(look, info);
         var actions = width > 0 ? width + look.Metrics.Spacing : 0;
-        return new((int)info.Kind, info.Title, info.Message, info.IsClosable) { Actions = actions, IsBand = ElementBars.IsBand(info) };
+        return new((int)info.Kind, info.Title, info.Message, info.IsClosable) { Actions = actions, IsBand = ElementBars.IsBand(info), Close = ControlState.Flat | (state & ControlState.Focused) };
     }
 
     /// <summary>Gets the width of a notice's shown actions, from the sizes measured.</summary>

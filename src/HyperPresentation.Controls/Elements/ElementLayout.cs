@@ -62,36 +62,8 @@ public static class ElementLayout
     {
         ArgumentNullException.ThrowIfNull(look);
         ArgumentNullException.ThrowIfNull(element);
-        element.ElementState.Bounds = bounds;
-        if (element is ScrollView scroll)
-        {
-            ArrangeScroll(look, scroll, bounds);
-        }
-        else if (element is TabView tabs)
-        {
-            ArrangeTabs(look, tabs, bounds);
-        }
-        else if (element is Canvas canvas)
-        {
-            canvas.ScrollBarWidth = look.Metrics.ScrollBarWidth;
-            if (canvas.HasScrollExtent)
-            {
-                _ = ElementCanvasScrolling.Resize(canvas, canvas.Scroll.Extent);
-            }
-        }
-        else if (element is IPanel panel and not MenuItem and not MenuButton && !ElementPanels.Arrange(look, panel, bounds))
-        {
-            // An item's children are its menu, which opens on its own, so they are never placed in the tree.
-            var content = ContentOf(look, panel, bounds);
-            if (ElementFlows.Wraps(panel))
-            {
-                _ = ElementFlows.Flow(look, panel, content, true);
-            }
-            else
-            {
-                ArrangeChildren(look, panel, content);
-            }
-        }
+        var state = element.ElementState;
+        ArrangeAt(look, element, state is { OffsetX: 0, OffsetY: 0 } ? bounds : new(bounds.X + state.OffsetX, bounds.Y + state.OffsetY, bounds.Width, bounds.Height));
     }
 
     /// <summary>Gets the area a panel's children are laid out in, inside its padding and, for a group, below its heading.</summary>
@@ -121,7 +93,10 @@ public static class ElementLayout
         return new(bounds.X, bounds.Y + heading, bounds.Width, Math.Max(0, bounds.Height - heading));
     }
 
-    /// <summary>Gets the box of a combo box's open list: below the box, or above it when the viewport has no room below.</summary>
+    /// <summary>
+    /// Gets the box of a combo box's open list: below the box, or above it when there is more room there. It shows as many rows as fit,
+    /// up to a dozen, and scrolls through the rest.
+    /// </summary>
     /// <param name="host">The host.</param>
     /// <param name="combo">The combo box.</param>
     /// <returns>The list's box, rows inset by a gap at top and bottom.</returns>
@@ -129,18 +104,7 @@ public static class ElementLayout
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(combo);
-        var look = host.Look;
-        var gap = ListGap(look);
-        var height = (combo.Items.Count * look.Metrics.RowHeight) + gap + gap;
-        var width = combo.Bounds.Width;
-        for (var i = 0; i < combo.Items.Count; i++)
-        {
-            width = Math.Max(width, MenuPainter.MeasureRow(look, new(combo.Items[i], string.Empty, true, false)).Width + gap + gap);
-        }
-
-        var below = combo.Bounds.Bottom + gap;
-        var top = below + height > host.Viewport.Bottom && combo.Bounds.Y - gap - height >= host.Viewport.Y ? combo.Bounds.Y - gap - height : below;
-        return new(combo.Bounds.X, top, Math.Ceiling(width), height);
+        return ElementDropDowns.BoundsOf(host, combo);
     }
 
     /// <summary>Gets the most a scrolled view can be scrolled.</summary>
@@ -284,6 +248,44 @@ public static class ElementLayout
     /// <param name="panel">The panel.</param>
     /// <returns>The space.</returns>
     public static double PaddingOf(ControlLook look, IPanel panel) => double.IsNaN(panel.Padding) ? DefaultPadding(look, panel) : panel.Padding;
+
+    /// <summary>Places an element and everything in it where it is drawn, which its offsets have already moved.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="bounds">Where the element is drawn.</param>
+    private static void ArrangeAt(ControlLook look, IElement element, in LayoutRect bounds)
+    {
+        element.ElementState.Bounds = bounds;
+        if (element is ScrollView scroll)
+        {
+            ArrangeScroll(look, scroll, bounds);
+        }
+        else if (element is TabView tabs)
+        {
+            ArrangeTabs(look, tabs, bounds);
+        }
+        else if (element is Canvas canvas)
+        {
+            canvas.ScrollBarWidth = look.Metrics.ScrollBarWidth;
+            if (canvas.HasScrollExtent)
+            {
+                _ = ElementCanvasScrolling.Resize(canvas, canvas.Scroll.Extent);
+            }
+        }
+        else if (element is IPanel panel and not MenuItem and not MenuButton && !ElementPanels.Arrange(look, panel, bounds))
+        {
+            // An item's children are its menu, which opens on its own, so they are never placed in the tree.
+            var content = ContentOf(look, panel, bounds);
+            if (ElementFlows.Wraps(panel))
+            {
+                _ = ElementFlows.Flow(look, panel, content, true);
+            }
+            else
+            {
+                ArrangeChildren(look, panel, content);
+            }
+        }
+    }
 
     /// <summary>Measures a tree with a width constraint for wrapping command bars.</summary>
     /// <param name="look">The look.</param>

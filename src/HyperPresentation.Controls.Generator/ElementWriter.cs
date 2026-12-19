@@ -89,6 +89,28 @@ internal static class ElementWriter
             }
 
             /// <inheritdoc/>
+            [global::System.ComponentModel.DataAnnotations.Range(0.0, 1.0)]
+            public double Opacity
+            {
+                get => _elementState.Opacity;
+                set => _elementState.Opacity = ElementChanges.Paint(this, _elementState.Opacity, ElementChanges.Share(value));
+            }
+
+            /// <inheritdoc/>
+            public double OffsetX
+            {
+                get => _elementState.OffsetX;
+                set => _elementState.OffsetX = ElementChanges.Layout(this, _elementState.OffsetX, double.IsFinite(value) ? value : 0);
+            }
+
+            /// <inheritdoc/>
+            public double OffsetY
+            {
+                get => _elementState.OffsetY;
+                set => _elementState.OffsetY = ElementChanges.Layout(this, _elementState.OffsetY, double.IsFinite(value) ? value : 0);
+            }
+
+            /// <inheritdoc/>
             [global::System.ComponentModel.Localizable(true)]
             public string ToolTip
             {

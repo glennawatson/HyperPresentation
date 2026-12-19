@@ -39,6 +39,11 @@ internal static class MemberReader
             return;
         }
 
+        if (SlotReader.Read(context, plan, element, property, json))
+        {
+            return;
+        }
+
         if (!IsSettable(property))
         {
             ReadSignal(context, plan, element, type, property, member, json);
@@ -104,7 +109,10 @@ internal static class MemberReader
     internal static void ReportUnknown(LayoutContext context, INamedTypeSymbol type, MemberName member) =>
         context.Report(Diagnostics.UnknownProperty, member.Span, member.Name, type.ToDisplayString(), string.Join(", ", Offered(context.Symbols, type)));
 
-    /// <summary>Lists the members a layout can write for an element: its settable properties and its signals, in camel case.</summary>
+    /// <summary>
+    /// Lists the members a layout is offered for an element: its settable properties, its signals and the properties that hold elements,
+    /// in camel case, apart from those marked <c>Browsable(false)</c>.
+    /// </summary>
     /// <param name="symbols">The known types.</param>
     /// <param name="type">The element's type.</param>
     /// <returns>The names, in order, each once.</returns>
@@ -116,7 +124,8 @@ internal static class MemberReader
             foreach (var symbol in at.GetMembers())
             {
                 if (symbol is IPropertySymbol { IsStatic: false, IsIndexer: false, DeclaredAccessibility: Accessibility.Public } property
-                    && (IsSettable(property) || symbols.ObservedBy(property.Type) is not null))
+                    && (IsSettable(property) || symbols.ObservedBy(property.Type) is not null || SlotReader.Held(symbols, property) is not null)
+                    && !FrameworkMetadata.IsForCode(property))
                 {
                     names.Add(Names.Camel(property.Name));
                 }

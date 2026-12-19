@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using HyperPresentation.Controls.Animation;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Layout;
 using HyperPresentation.Windowing.Rendering;
@@ -21,9 +22,10 @@ public static class ElementPainter
     {
         ArgumentNullException.ThrowIfNull(pass);
         ArgumentNullException.ThrowIfNull(host);
+        var moving = StoryboardRuns.Advance(host);
         _ = ElementLayout.Update(host);
         host.Clip = default;
-        host.IsAnimating = false;
+        host.IsAnimating = moving;
         Draw(pass, host, host.Content);
         DrawDialogs(pass, host);
         DrawPopups(pass, host);
@@ -35,7 +37,7 @@ public static class ElementPainter
 
         if (host.OpenList is { } combo)
         {
-            DrawList(pass, host, combo);
+            ElementDropDowns.Draw(pass, host, combo);
         }
 
         _ = host.ExpireToast();
@@ -91,6 +93,39 @@ public static class ElementPainter
             return;
         }
 
+        if (element.ElementState.Opacity >= 1)
+        {
+            DrawStyled(pass, host, element);
+            return;
+        }
+
+        // A layer holds no other, so one inside another ends it, is drawn at both strengths together, and lets it go on after.
+        var around = host.Opacity;
+        var within = around * element.ElementState.Opacity;
+        if (within <= 0)
+        {
+            return;
+        }
+
+        host.Opacity = within;
+        pass.SetOpacity(within);
+        try
+        {
+            DrawStyled(pass, host, element);
+        }
+        finally
+        {
+            host.Opacity = around;
+            pass.SetOpacity(around);
+        }
+    }
+
+    /// <summary>Draws an element and what is in it, with the look its style gives it.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="element">The element.</param>
+    private static void DrawStyled(IFramePass pass, ElementHost host, IElement element)
+    {
         var around = host.Look;
         host.DrawWith(ElementStyles.LookOf(around, element.ElementState));
         try
@@ -177,7 +212,7 @@ public static class ElementPainter
 
             case InfoBar info:
             {
-                InfoBarPainter.Draw(pass, host.Look, info.Bounds, ElementInfoBars.FaceOf(host.Look, info));
+                InfoBarPainter.Draw(pass, host.Look, info.Bounds, ElementInfoBars.FaceOf(host.Look, info, StateOf(host, info)));
                 DrawChildren(pass, host, info);
                 return true;
             }
@@ -495,26 +530,6 @@ public static class ElementPainter
 
         // The least scroll wins when a field is narrower than the caret line, which would otherwise ask for a scroll past the caret.
         field.Scroll = Math.Max(least, Math.Min(field.Scroll, caret));
-    }
-
-    /// <summary>Draws the open list of a combo box.</summary>
-    /// <param name="pass">The frame.</param>
-    /// <param name="host">The host.</param>
-    /// <param name="combo">The combo box.</param>
-    private static void DrawList(IFramePass pass, ElementHost host, ComboBox combo)
-    {
-        var look = host.Look;
-        var list = ElementLayout.ListOf(host, combo);
-        var gap = ElementLayout.ListGap(look);
-        var row = look.Metrics.RowHeight;
-        MenuPainter.Popup(pass, look, list);
-        for (var i = 0; i < combo.Items.Count; i++)
-        {
-            var state = i == combo.SelectedIndex ? ControlState.Checked : ControlState.None;
-            state |= i == host.ListHighlight ? ControlState.Hovered : ControlState.None;
-            var bounds = new LayoutRect(list.X + gap, list.Y + gap + (i * row), list.Width - gap - gap, row);
-            MenuPainter.Row(pass, look, bounds, new(combo.Items[i], string.Empty, true, false), state);
-        }
     }
 
     /// <summary>Draws every open dialog in stacking order.</summary>

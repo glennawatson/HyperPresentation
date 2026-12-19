@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Icons;
+using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Testing;
 
@@ -106,6 +107,21 @@ public sealed class IconTonesTests
         }
 
         await Assert.That(frame.Pixel(Middle, Middle)).IsEqualTo(GreenColour);
+    }
+
+    /// <summary>Verifies that a disabled control's icon takes the colour of its text, so a button that cannot be pressed never looks ready.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Draw_ATonedIconOfADisabledControl_IsInTheTextColour()
+    {
+        using var frame = new CpuFrame(Side, Side);
+        var look = TestLook.For(frame.Shapes) with { Palette = SoftPalettes.Light with { Tones = Custom } };
+        using (var pass = frame.Backend.BeginFrame())
+        {
+            _ = IconPainter.Draw(pass, look, Toned(Green), new(0, 0, BakedSamples.Medium, BakedSamples.Medium), Ink, ControlState.Disabled);
+        }
+
+        await Assert.That(frame.Pixel(Middle, Middle)).IsEqualTo(Ink);
     }
 
     /// <summary>Verifies that the tones of a baked screen reach the icons its set loads, and an icon past the end of the tones has none.</summary>

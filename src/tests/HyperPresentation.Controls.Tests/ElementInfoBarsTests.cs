@@ -4,6 +4,7 @@
 
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Controls.Painting;
+using HyperPresentation.Core.Input;
 using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
@@ -43,6 +44,54 @@ public sealed class ElementInfoBarsTests
         await Assert.That(reload.Bounds.Right).IsLessThan(ignore.Bounds.X);
         await Assert.That(reloaded).IsEqualTo(1);
         await Assert.That(stillShown).IsTrue();
+        await Assert.That(info.IsVisible).IsFalse();
+    }
+
+    /// <summary>Verifies the keyboard reaches a notice that can be closed, shows where it is, and closes it.</summary>
+    /// <param name="key">The key.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(Key.Space)]
+    [Arguments(Key.Enter)]
+    [Arguments(Key.Escape)]
+    public async Task Keyboard_ClosesTheNotice(Key key)
+    {
+        var root = new Column();
+        root.Add(new InfoBar { Message = "fixed", IsClosable = false });
+        var info = new InfoBar { Message = "saved" };
+        root.Add(info);
+        using var driver = new ElementDriver(root, Width, Height);
+        var closed = 0;
+        using var watch = info.Closed.SubscribeSafe(_ => closed++);
+        var close = InfoBarPainter.CloseBounds(driver.Host.Look, info.Bounds);
+        driver.Paint();
+        var before = driver.Frame.Pixel((int)close.X + (int)(close.Width / (1 + 1)), (int)close.Y);
+        _ = driver.Key(Key.Tab);
+        driver.Paint();
+        var after = driver.Frame.Pixel((int)close.X + (int)(close.Width / (1 + 1)), (int)close.Y);
+        var reached = driver.Host.Focused;
+        var ignored = driver.Key(Key.Home);
+        _ = driver.Key(key);
+
+        await Assert.That(reached).IsSameReferenceAs(info);
+        await Assert.That(after).IsNotEqualTo(before);
+        await Assert.That(ignored).IsFalse();
+        await Assert.That(info.IsVisible).IsFalse();
+        await Assert.That(closed).IsEqualTo(1);
+    }
+
+    /// <summary>Verifies a screen reader can close a notice that can be closed, and is offered nothing on one that cannot.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ScreenReader_ClosesTheNotice()
+    {
+        using var info = new InfoBar { Message = "saved" };
+        using var kept = new InfoBar { Message = "fixed", IsClosable = false };
+
+        await Assert.That(ElementKinds.Actions(info)).IsNotNull();
+        await Assert.That(ElementKinds.Actions(kept)).IsNull();
+        await Assert.That(ElementKinds.Act(kept)).IsFalse();
+        await Assert.That(ElementKinds.Act(info)).IsTrue();
         await Assert.That(info.IsVisible).IsFalse();
     }
 

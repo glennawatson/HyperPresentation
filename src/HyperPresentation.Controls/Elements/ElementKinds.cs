@@ -67,6 +67,7 @@ public static class ElementKinds
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static bool TakesKeyboard(IElement element) =>
         element is (IKeyboardElement and not SplitView { Divider.Width: <= 0 }) or Canvas { IsFocusable: true } or SheetView or ToolBar { More.Width: > 0 }
+        || ElementInfoBars.TakesKeyboard(element)
         || ElementChoices.Owns(element) || ElementTokens.TakesKeyboard(element) || ElementStepIndicators.Owns(element) || ElementRichLabels.TakesKeyboard(element);
 
     /// <summary>Draws an element of a kind kept here.</summary>
@@ -299,7 +300,7 @@ public static class ElementKinds
             return ElementTimes.Type(time, character);
         }
 
-        if (element is ItemSpinner)
+        if (element is ItemSpinner or ComboBox)
         {
             return ElementChoices.Type(element, character);
         }
@@ -528,7 +529,7 @@ public static class ElementKinds
     public static string[]? Actions(IElement element) => element switch
     {
         Switch or Tag { IsCheckable: true } or TileView { IsMultiSelect: true } => ActionSets.Toggle,
-        Link or ToolButton or Tag { IsRemovable: true } => ActionSets.Click,
+        Link or ToolButton or Tag { IsRemovable: true } or InfoBar { IsClosable: true } => ActionSets.Click,
         Expander { IsExpanded: true } => ActionSets.Collapse,
         Expander => ActionSets.Expand,
         _ => null,
@@ -546,6 +547,7 @@ public static class ElementKinds
         Tag { IsCheckable: true } tag => Do(tag.Toggle),
         TileView { IsMultiSelect: true } tiles => Do(tiles.ToggleCurrent),
         Tag { IsRemovable: true } tag => Do(tag.Remove),
+        InfoBar { IsClosable: true } info => Do(info.Close),
         _ => false,
     };
 
@@ -555,7 +557,7 @@ public static class ElementKinds
     /// <returns><see langword="true"/> when the key was used.</returns>
     private static bool FamilyKey(IElement element, Key key) =>
         ElementChoices.Key(element, key) || ElementTokens.Key(element, key) || ElementStepIndicators.Key(element, key) || ElementRangeSliders.Key(element, key)
-        || ElementRichLabels.Key(element, key) || ElementCharts.Key(element, key);
+        || ElementRichLabels.Key(element, key) || ElementCharts.Key(element, key) || ElementInfoBars.Key(element, key);
 
     /// <summary>Draws a chart, sparkline or shape.</summary>
     /// <param name="pass">The frame.</param>

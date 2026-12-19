@@ -4,6 +4,7 @@
 
 using System.Collections.Generic;
 using System.Threading;
+using HyperPresentation.Controls.Generator.Pooling;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -39,9 +40,29 @@ internal static class ControlCompilation
 
             trees.Add(CSharpSyntaxTree.ParseText(ControlWriter.Write(control, compilation), options, hint, cancellationToken: token));
             trees.Add(CSharpSyntaxTree.ParseText(ElementWriter.Write(ControlWriter.Element(control)), options, $"{control.FullName}.Element.cs", cancellationToken: token));
+            trees.Add(CSharpSyntaxTree.ParseText(Parts(control), options, $"{control.FullName}.Parts.cs", cancellationToken: token));
         }
 
         return trees.Count == 0 ? compilation : compilation.AddSyntaxTrees(trees);
+    }
+
+    /// <summary>Declares the properties the control's named elements become, so a layout can put elements in the panels among them.</summary>
+    /// <param name="control">The control.</param>
+    /// <returns>The source.</returns>
+    private static string Parts(ControlDeclaration control)
+    {
+        using var code = new PooledStringBuilder(PooledStringBuilder.SourceCapacity);
+        _ = code.Append("namespace ").Append(control.Namespace).AppendLine(";").Append("partial class ").AppendLine(control.ClassName).AppendLine("{");
+        foreach (var part in control.Parts)
+        {
+            if (Names.IsIdentifier(part.Name) && part.TypeName.Length > 0)
+            {
+                _ = code.Append("    public global::").Append(part.TypeName.IndexOf('.') < 0 ? KnownSymbols.ElementsNamespace : string.Empty).Append(part.TypeName)
+                    .Append(' ').Append(part.Name).AppendLine(" => null!;");
+            }
+        }
+
+        return code.AppendLine("}").ToString();
     }
 
     /// <summary>Gets whether a compilation holds a file the generator writes, as an analyzer's compilation does.</summary>

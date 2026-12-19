@@ -37,6 +37,9 @@ internal sealed record ViewSpec(
     /// <summary>Gets a value indicating whether the class is a control the layout declares.</summary>
     internal bool IsControl { get; init; }
 
+    /// <summary>Gets the storyboards, in the order they are written.</summary>
+    internal StoryboardSpec[] Storyboards { get; init; } = [];
+
     /// <summary>Gets the class's full name.</summary>
     internal string FullName => Namespace.Length == 0 ? ClassName : $"{Namespace}.{ClassName}";
 
@@ -62,6 +65,7 @@ internal sealed record ViewSpec(
         hash = ArrayEquality.Combine(hash, ArrayEquality.Hash(Elements));
         hash = ArrayEquality.Combine(hash, ArrayEquality.Hash(Icons));
         hash = ArrayEquality.Combine(hash, ArrayEquality.Hash(Setup));
+        hash = ArrayEquality.Combine(hash, ArrayEquality.Hash(Storyboards));
         return ArrayEquality.Combine(hash, ArrayEquality.Hash(Bindings));
     }
 
@@ -86,12 +90,15 @@ internal sealed record ViewSpec(
             elements,
             plan.Icons.ToArray(),
             plan.Bindings.ToArray(),
-            plan.Setup.ToArray()) { IsControl = plan.IsControl };
+            plan.Setup.ToArray()) { IsControl = plan.IsControl, Storyboards = plan.Storyboards.ToArray() };
     }
 
-    /// <summary>Gets whether another spec has the same icons, setup and bindings.</summary>
+    /// <summary>Gets whether another spec has the same icons, setup, bindings and storyboards.</summary>
     /// <param name="other">The other spec.</param>
     /// <returns><see langword="true"/> when they match.</returns>
     private bool SameStatements(ViewSpec other) =>
-        ArrayEquality.Equal(Icons, other.Icons) && ArrayEquality.Equal(Setup, other.Setup) && ArrayEquality.Equal(Bindings, other.Bindings);
+        ArrayEquality.Equal(Icons, other.Icons)
+        && ArrayEquality.Equal(Setup, other.Setup)
+        && ArrayEquality.Equal(Bindings, other.Bindings)
+        && ArrayEquality.Equal(Storyboards, other.Storyboards);
 }

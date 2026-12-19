@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Layout;
@@ -52,7 +53,19 @@ public static class IconPainter
     /// <param name="area">The square in device pixels.</param>
     /// <param name="argb">The control's text colour as 0xAARRGGBB.</param>
     /// <returns><see langword="true"/> when the icon was drawn.</returns>
-    public static bool Draw(IFramePass pass, ControlLook look, IconImage? image, in LayoutRect area, uint argb)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool Draw(IFramePass pass, ControlLook look, IconImage? image, in LayoutRect area, uint argb) =>
+        Draw(pass, look, image, area, argb, ControlState.None);
+
+    /// <summary>Draws an icon in a square, in a colour, for a control in a state. A disabled control's icon takes the colour of its text, whatever its tone.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look, whose shape cache keeps the icon's surface.</param>
+    /// <param name="image">The icon, or <see langword="null"/> for none, which draws nothing.</param>
+    /// <param name="area">The square in device pixels.</param>
+    /// <param name="argb">The control's text colour as 0xAARRGGBB.</param>
+    /// <param name="state">The control's state.</param>
+    /// <returns><see langword="true"/> when the icon was drawn.</returns>
+    public static bool Draw(IFramePass pass, ControlLook look, IconImage? image, in LayoutRect area, uint argb, ControlState state)
     {
         ArgumentNullException.ThrowIfNull(pass);
         ArgumentNullException.ThrowIfNull(look);
@@ -64,7 +77,8 @@ public static class IconPainter
 
         // A size the build did not bake is drawn from the next size up, scaled down, so nothing is converted here.
         var baked = image.LevelFor(side).Size;
-        var surface = look.Shapes.Icon(new(image, baked, image.ColorFor(ToneInk(look.Palette, image, argb))));
+        var ink = (state & ControlState.Disabled) != 0 ? argb : ToneInk(look.Palette, image, argb);
+        var surface = look.Shapes.Icon(new(image, baked, image.ColorFor(ink)));
         var x = Math.Round(area.X + ((area.Width - side) * Ink.Half));
         var y = Math.Round(area.Y + ((area.Height - side) * Ink.Half));
         pass.DrawSurface(surface, new(x, y, side, side), baked != side);

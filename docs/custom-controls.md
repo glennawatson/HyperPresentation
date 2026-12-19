@@ -56,6 +56,10 @@ The class is `public partial`, so you can add members in a C# file of the same n
 Another source generator, such as ReactiveUI.Binding with its `WhenChanged`, reads your project without what this build writes. For it to see a declared property, declare the property and the interface in your half; the build writes the property's body:
 
 ```csharp
+using System.ComponentModel;
+
+namespace Acme.Controls;
+
 public partial class SearchBox : INotifyPropertyChanged
 {
     public partial string Text { get; set; }
@@ -79,6 +83,13 @@ A control is a `sealed partial` class in a namespace, with a public constructor 
 | `IComposedControl`, with or without `IHorizontal` | A single control made of parts. A layout cannot give it `children`, `itemViews` or `contentView`. |
 
 ```csharp
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+using HyperPresentation.Controls.Elements;
+using ReactiveUI.Primitives.Signals;
+
+namespace Acme.Controls;
+
 public sealed partial class LevelPicker : IGenerated, IHorizontal, IComposedControl
 {
     private readonly Signal<int> _levelChanged = new();
@@ -115,6 +126,82 @@ public sealed partial class LevelPicker : IGenerated, IHorizontal, IComposedCont
 `Release`, when you declare it, runs once when the control is disposed. The parts are disposed for you.
 
 The project that declares controls needs the HyperPresentation.Controls package, which brings the build step.
+
+## Named places for other controls
+
+`children` is one place for elements. A control can have more, such as a header, pages or actions. You register nothing: the build finds each place from the type of a public property.
+
+| Declare | A layout writes | C# writes |
+| --- | --- | --- |
+| A settable property of an element type, such as `IElement? Header { get; set; }` | One element | `.Header(new Label())` |
+| A read-only panel, such as `Column Sections { get; } = new();` | A list of elements | `.Sections(first, second)` |
+| A read-only collection of an element type, such as `Collection<WizardPage> Pages { get; } = [];` | A list of elements of that type | `.Pages(first, second)` |
+
+```csharp
+using HyperPresentation.Controls.Elements;
+
+namespace Acme.Controls;
+
+public sealed partial class SectionedPage : IGenerated, IComposedControl
+{
+    private readonly Row _top = new();
+    private IElement? _header;
+
+    public SectionedPage()
+    {
+        Add(_top);
+        Add(Sections);
+        Add(Actions);
+    }
+
+    public IElement? Header
+    {
+        get => _header;
+        set => Panels.Swap(_top, ref _header, value);
+    }
+
+    public Column Sections { get; } = new() { Grow = 1 };
+
+    public Row Actions { get; } = new();
+}
+```
+
+```json
+{
+  "class": "Acme.Views.SoundView",
+  "root": { "type": "Acme.Controls.SectionedPage",
+    "header": { "type": "Label", "kind": "heading", "text": "Sound" },
+    "sections": [ { "type": "Label", "text": "Volume" }, { "type": "Slider", "accessibleName": "Volume" } ],
+    "actions": [ { "type": "Button", "text": "Done", "isDefault": true } ] }
+}
+```
+
+`Panels.Swap` takes the old element out and puts the new one in its place.
+
+A panel you put in the tree is the simplest choice: it draws and disposes what it holds. A plain collection only keeps the elements. Your control must put them in its tree itself, and they are added after the control is made, so use a collection that tells you of changes.
+
+An element of the wrong type fails the build at its line in the layout.
+
+In a control written as a layout, every panel with a `name` is a place. `content` picks the one that `children` fills.
+
+## What names and attributes mean
+
+The build works from your class alone. These names and framework attributes tell it more:
+
+| In your class | What it does |
+| --- | --- |
+| `IObservable<T>` property | A signal that layouts wire to a method or a command, and C# handles with `On<Name>`. |
+| `<Property>Changed` signal beside a property | Lets the property bind two ways. Send only the changes the person makes. |
+| `Release()` | Runs once when the control is disposed. |
+| `IconName` property | Layouts can give the control an `iconSource`. |
+| `ITextRows`, `ITreeRows`, `IActivatableRows`, `IExpandableRows` | Layouts can fill the control with `itemList` or `itemTree`, and open its rows. |
+| `[Localizable(true)]` | Text people read, so a layout's translation reaches it. |
+| `[Required]` | A layout must give it, and not an empty text. |
+| `[Range]`, `[StringLength]`, `[MinLength]`, `[MaxLength]`, `[Length]`, `[AllowedValues]`, `[DeniedValues]`, `[RegularExpression]`, `[EmailAddress]`, `[Url]`, `[Phone]` | Wrong values in a layout, and wrong constants in C#, fail the build. |
+| `[Browsable(false)]` | A public property that is for code only. It is left out of the members layouts are offered. |
+| `[Obsolete]` | The C# compiler's own warning, in layouts too. No fluent method is written. |
+
+The attributes come from `System.ComponentModel` and `System.ComponentModel.DataAnnotations`. The same ones work on a WinForms or WPF control.
 
 ## Use it in a layout
 

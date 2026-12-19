@@ -28,6 +28,9 @@ public sealed class ItemTree<TItem> : IDisposable
     /// <summary>The row of each item, the first where an item shows more than once.</summary>
     private readonly Dictionary<object, TreeNode> _nodes = [];
 
+    /// <summary>The row above each row that is not at the top.</summary>
+    private readonly Dictionary<TreeNode, TreeNode> _parents = [with(ReferenceEqualityComparer.Instance)];
+
     /// <summary>Keeps the open rows in step with the items, or <see langword="null"/>.</summary>
     private ItemExpansion<TItem>? _expansion;
 
@@ -97,12 +100,23 @@ public sealed class ItemTree<TItem> : IDisposable
         return _expansion;
     }
 
-    /// <summary>Makes an item's row the current one, or clears the current row when no row shows it.</summary>
+    /// <summary>
+    /// Makes an item's row the current one and opens the rows above it, so it shows. Clears the current row when no row shows the item.
+    /// </summary>
     /// <param name="item">The item, or <see langword="null"/>.</param>
     public void Select(TItem? item)
     {
         _selected = item;
-        _tree.SelectedNode = NodeOf(item);
+        var node = NodeOf(item);
+        if (_tree is IExpandableRows rows)
+        {
+            for (var above = node is null ? null : _parents.GetValueOrDefault(node); above is not null; above = _parents.GetValueOrDefault(above))
+            {
+                rows.Expand(above, true);
+            }
+        }
+
+        _tree.SelectedNode = node;
     }
 
     /// <summary>Replaces every row with the rows of a new tree of items, keeping the selected item's row current.</summary>
@@ -111,9 +125,12 @@ public sealed class ItemTree<TItem> : IDisposable
     {
         _items.Clear();
         _nodes.Clear();
+        _parents.Clear();
         _tree.Roots = Build(roots, [with(ReferenceEqualityComparer.Instance)]);
         _expansion?.Apply(_items);
-        Select(_selected);
+
+        // The rows the user closed stay closed: only a new choice opens the rows above it.
+        _tree.SelectedNode = NodeOf(_selected);
     }
 
     /// <inheritdoc/>
@@ -125,6 +142,7 @@ public sealed class ItemTree<TItem> : IDisposable
         _expansion = null;
         _items.Clear();
         _nodes.Clear();
+        _parents.Clear();
         _tree.Roots = [];
     }
 
@@ -153,6 +171,11 @@ public sealed class ItemTree<TItem> : IDisposable
             }
 
             children.AddRange(Build(_children(item), path));
+            foreach (var child in children)
+            {
+                _parents[child] = node;
+            }
+
             _ = path.Remove(item);
         }
 

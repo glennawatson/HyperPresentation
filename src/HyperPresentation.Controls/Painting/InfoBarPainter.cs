@@ -97,7 +97,7 @@ public static class InfoBarPainter
         Labels.Fitted(pass, look, bounds with { X = messageLeft, Width = Math.Max(0, end - messageLeft) }, face.Message, window.Foreground, look.Body);
         if (face.IsClosable)
         {
-            ButtonPainter.GlyphIn(pass, look, CloseBounds(look, bounds), GlyphKind.Close, window.Foreground);
+            ToolButtonPainter.Draw(pass, look, CloseBounds(look, bounds), GlyphKind.Close, face.Close);
         }
     }
 

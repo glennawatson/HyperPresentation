@@ -40,6 +40,27 @@ internal static class ViewModelMembers
             : !((IFieldSymbol)member).IsReadOnly;
     }
 
+    /// <summary>
+    /// Gets whether a property or field keeps the value it was made with, as a record's properties do, so nothing is missed by reading
+    /// it once. Only a text or a value type counts, as what another object holds can still change.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns><see langword="true"/> when it cannot change.</returns>
+    internal static bool IsFixed(ISymbol member)
+    {
+        if (TypeOf(member) is not { } type || !(type.IsValueType || type.SpecialType == SpecialType.System_String))
+        {
+            return false;
+        }
+
+        return member switch
+        {
+            IFieldSymbol field => field.IsReadOnly || field.IsConst,
+            IPropertySymbol { SetMethod: { } setter } => setter.IsInitOnly,
+            _ => HasOwnField((IPropertySymbol)member),
+        };
+    }
+
     /// <summary>Finds a property or field of any type by name, its bases' and interfaces' included.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="type">The type.</param>
@@ -118,6 +139,22 @@ internal static class ViewModelMembers
                 yield return symbol;
             }
         }
+    }
+
+    /// <summary>Gets whether a property without a setter gives a field of its own rather than working its value out.</summary>
+    /// <param name="property">The property.</param>
+    /// <returns><see langword="true"/> when it has a field; a property of a built assembly does not say, so it has none.</returns>
+    private static bool HasOwnField(IPropertySymbol property)
+    {
+        foreach (var symbol in property.ContainingType.GetMembers())
+        {
+            if (symbol is IFieldSymbol field && SymbolEqualityComparer.Default.Equals(field.AssociatedSymbol, property))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Gets the reachable instance members of one type with a name.</summary>

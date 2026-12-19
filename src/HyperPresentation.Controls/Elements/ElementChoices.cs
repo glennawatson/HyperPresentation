@@ -169,33 +169,32 @@ public static class ElementChoices
         _ => false,
     };
 
-    /// <summary>Lets an item spinner take a typed letter: it goes to the next item that starts with it.</summary>
+    /// <summary>Lets an item spinner or a closed combo box take a typed letter: it goes to the next item that starts with it.</summary>
     /// <param name="element">The element the keyboard is on.</param>
     /// <param name="character">The character.</param>
     /// <returns><see langword="true"/> when an item starts with it.</returns>
     public static bool Type(IElement element, System.Text.Rune character)
     {
-        if (element is not ItemSpinner spinner || spinner.Items.Count == 0)
+        if (element is ComboBox combo)
+        {
+            var row = ElementDropDowns.FindStart(combo.Items, combo.SelectedIndex, character);
+            combo.Choose(row);
+            return row >= 0;
+        }
+
+        if (element is not ItemSpinner spinner)
         {
             return false;
         }
 
-        Span<char> typed = stackalloc char[2];
-        var length = character.EncodeToUtf16(typed);
-        var count = spinner.Items.Count;
-        for (var i = 1; i <= count; i++)
+        var index = ElementDropDowns.FindStart(spinner.Items, spinner.SelectedIndex, character);
+        if (index < 0)
         {
-            var index = (Math.Max(spinner.SelectedIndex, 0) + i) % count;
-            if (!spinner.Items[index].AsSpan().StartsWith(typed[..length], StringComparison.CurrentCultureIgnoreCase))
-            {
-                continue;
-            }
-
-            spinner.Choose(index);
-            return true;
+            return false;
         }
 
-        return false;
+        spinner.Choose(index);
+        return true;
     }
 
     /// <summary>Lights the part of a control kept here under the pointer.</summary>

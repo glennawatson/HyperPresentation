@@ -17,6 +17,9 @@ public readonly record struct InfoBarFace(int Tone, string Title, string Message
     /// <summary>Gets the width kept at the notice's end, before its close button, for its actions.</summary>
     public double Actions { get; init; }
 
+    /// <summary>Gets the state of the close button.</summary>
+    public ControlState Close { get; init; } = ControlState.Flat;
+
     /// <summary>Gets a value indicating whether the notice is a band across the window, with square corners and one line under it.</summary>
     public bool IsBand { get; init; }
 }

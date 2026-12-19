@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using HyperPresentation.Controls.Animation;
 using HyperPresentation.Controls.Icons;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Layout;
@@ -36,6 +37,15 @@ public sealed class ElementState
 
     /// <summary>Gets or sets the edge of a dock panel the element keeps to.</summary>
     public DockSide Dock { get; set; }
+
+    /// <summary>Gets or sets how solid the element and what is in it are drawn, from 0 to 1.</summary>
+    public double Opacity { get; set; } = 1;
+
+    /// <summary>Gets or sets how far right of its place the element is, in device pixels.</summary>
+    public double OffsetX { get; set; }
+
+    /// <summary>Gets or sets how far below its place the element is, in device pixels.</summary>
+    public double OffsetY { get; set; }
 
     /// <summary>Gets or sets the tip shown when the pointer rests on the element.</summary>
     public string ToolTip { get; set; } = string.Empty;
@@ -85,6 +95,12 @@ public sealed class ElementState
     /// <summary>Gets or sets the hold the element has on its screen's loaded icons, or <see langword="null"/> before they are loaded and after they are let go.</summary>
     public IconLease? IconLease { get; set; }
 
+    /// <summary>
+    /// Gets or sets the storyboards of the layout the element is the top of, which are disposed with the element; <see langword="null"/>
+    /// when it has none.
+    /// </summary>
+    public IReadOnlyList<Storyboard>? Storyboards { get; set; }
+
     /// <summary>Gets or sets the size the element asked for when last measured.</summary>
     public ControlSize Desired { get; set; }
 
@@ -92,12 +108,24 @@ public sealed class ElementState
     /// <remarks>Internal: it is a cache of the painter's, and only right for the look it was made from.</remarks>
     internal StyledLook? StyledLook { get; set; }
 
+    /// <summary>Gets or sets the storyboards started in the tree the element is the top of, while the tree is in no window.</summary>
+    internal WaitingStoryboards? Started { get; set; }
+
     /// <summary>Marks the element disposed.</summary>
     /// <returns><see langword="true"/> the first time only, so the element's signals are completed once.</returns>
     public bool Retire()
     {
         var first = Interlocked.Exchange(ref _disposed, 1) == 0;
         ReleaseIcons();
+        if (Storyboards is { } boards)
+        {
+            Storyboards = null;
+            for (var i = 0; i < boards.Count; i++)
+            {
+                boards[i].Dispose();
+            }
+        }
+
         return first;
     }
 
