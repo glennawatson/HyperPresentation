@@ -65,6 +65,35 @@ public sealed class ItemExpansionTests
         await Assert.That(view.RowCount).IsEqualTo(shown);
     }
 
+    /// <summary>Verifies choosing an item opens the rows above it, and new items do not open again what the user closed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ChosenItem_IsShown()
+    {
+        var deep = new Chapter("Deep");
+        var inner = new Chapter(Inner, deep);
+        var top = new Chapter("Top", inner);
+        using var view = new TreeView();
+        using var sources = new Signal<IEnumerable<Chapter?>?>();
+        using var rows = Bind(view, sources);
+        using var following = Follow(rows, view);
+        sources.OnNext([top]);
+        rows.Select(deep);
+        var shown = view.RowCount;
+        var current = rows.ItemOf(view.SelectedNode);
+        var told = top.IsExpanded && inner.IsExpanded;
+        view.Expand(rows.NodeOf(top)!, false);
+        sources.OnNext([top]);
+        var after = view.RowCount;
+        rows.Select(null);
+
+        await Assert.That(shown).IsEqualTo(1 + 1 + 1);
+        await Assert.That(current).IsSameReferenceAs(deep);
+        await Assert.That(told).IsTrue();
+        await Assert.That(after).IsEqualTo(1);
+        await Assert.That(view.SelectedNode).IsNull();
+    }
+
     /// <summary>Verifies a member that cannot be written only opens rows, and items that report nothing are read once.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

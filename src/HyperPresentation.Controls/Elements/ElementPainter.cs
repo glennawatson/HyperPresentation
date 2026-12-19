@@ -212,7 +212,7 @@ public static class ElementPainter
 
             case InfoBar info:
             {
-                InfoBarPainter.Draw(pass, host.Look, info.Bounds, ElementInfoBars.FaceOf(host.Look, info));
+                InfoBarPainter.Draw(pass, host.Look, info.Bounds, ElementInfoBars.FaceOf(host.Look, info, StateOf(host, info)));
                 DrawChildren(pass, host, info);
                 return true;
             }
