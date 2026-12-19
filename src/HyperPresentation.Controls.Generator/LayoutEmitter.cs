@@ -225,9 +225,9 @@ internal static class LayoutEmitter
             {
                 Put(code, plan.Elements[element.Parent], element);
             }
-            else if (element.MenuOf >= 0)
+            else if (element.Slot.Owner >= 0)
             {
-                _ = code.Append("        ").Append(plan.Elements[element.MenuOf].Variable).Append(".ContextMenu = ").Append(element.Variable).AppendLine(";");
+                _ = code.Append("        ").Append(plan.Elements[element.Slot.Owner].Variable).Append(element.Slot.Put(element.Variable)).AppendLine(";");
             }
 
             if (element.Kept)

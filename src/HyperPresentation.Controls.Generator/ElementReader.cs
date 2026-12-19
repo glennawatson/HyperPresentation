@@ -34,21 +34,22 @@ internal static class ElementReader
     /// <param name="context">The reading.</param>
     /// <param name="plan">The view's plan.</param>
     /// <param name="json">The stream, on the element's first token; left on its last.</param>
-    /// <param name="parent">The parent element's index, or -1 for the root.</param>
-    internal static void Read(LayoutContext context, ViewPlan plan, LayoutStream json, int parent)
+    /// <param name="parent">The parent element's index, or -1 for the root and for an element a property holds.</param>
+    /// <returns>The element's type, or <see langword="null"/> when it was not read.</returns>
+    internal static INamedTypeSymbol? Read(LayoutContext context, ViewPlan plan, LayoutStream json, int parent)
     {
         if (json.Token != JsonTokenType.StartObject)
         {
             context.Report(Diagnostics.WrongValue, json.Span, "An element is a JSON object with a \"type\"");
             json.Skip();
-            return;
+            return null;
         }
 
         var start = json.Span;
         if (!json.NextMember())
         {
             context.Report(Diagnostics.UnknownElement, start, string.Empty);
-            return;
+            return null;
         }
 
         if (!json.Is(TypeKey))
@@ -57,14 +58,14 @@ internal static class ElementReader
             _ = json.Read();
             json.Skip();
             json.SkipMembers();
-            return;
+            return null;
         }
 
         _ = json.Read();
         if (TypeOf(context, json.Value()) is not { } type)
         {
             json.SkipMembers();
-            return;
+            return null;
         }
 
         // The stream is still on the type's name.
@@ -79,6 +80,7 @@ internal static class ElementReader
         }
 
         LayoutRules.Relations(context, plan, element, type);
+        return type;
     }
 
     /// <summary>Reads one member of an element as it streams.</summary>
@@ -240,10 +242,9 @@ internal static class ElementReader
         {
             var start = json.Span;
             var index = plan.Elements.Count;
-            Read(context, plan, json, -1);
-            if (index < plan.Elements.Count && plan.Elements[index].TypeName == MenuType)
+            if (Read(context, plan, json, -1) is not null && plan.Elements[index].TypeName == MenuType)
             {
-                plan.Elements[index].MenuOf = element.Index;
+                plan.Elements[index].Slot = ElementSlot.MenuOf(element.Index);
                 return;
             }
 
@@ -258,11 +259,11 @@ internal static class ElementReader
             return;
         }
 
-        var menu = new ElementPlan(plan.Elements.Count, MenuType, -1) { MenuOf = element.Index };
+        var menu = new ElementPlan(plan.Elements.Count, MenuType, -1) { Slot = ElementSlot.MenuOf(element.Index) };
         plan.Elements.Add(menu);
         while (json.NextItem())
         {
-            Read(context, plan, json, menu.Index);
+            _ = Read(context, plan, json, menu.Index);
         }
     }
 
@@ -299,7 +300,7 @@ internal static class ElementReader
 
         while (json.NextItem())
         {
-            Read(context, plan, json, element.Index);
+            _ = Read(context, plan, json, element.Index);
         }
     }
 }

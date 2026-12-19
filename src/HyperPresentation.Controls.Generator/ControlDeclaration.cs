@@ -14,9 +14,10 @@ namespace HyperPresentation.Controls.Generator;
 /// <param name="ClassName">The class's name.</param>
 /// <param name="Members">The properties, services and signals, in the order written.</param>
 /// <param name="Content">The property of the part that takes children, or empty.</param>
+/// <param name="Parts">The named elements, which the class has as properties.</param>
 /// <param name="Uses">Every element type name the layout's text mentions, which finds controls that hold themselves.</param>
 [DebuggerDisplay("ControlDeclaration: {Namespace}.{ClassName}")]
-internal sealed record ControlDeclaration(string Path, string Namespace, string ClassName, ControlMember[] Members, string Content, string[] Uses)
+internal sealed record ControlDeclaration(string Path, string Namespace, string ClassName, ControlMember[] Members, string Content, ControlPart[] Parts, string[] Uses)
 {
     /// <summary>Gets the class's full name.</summary>
     internal string FullName => $"{Namespace}.{ClassName}";
@@ -31,9 +32,12 @@ internal sealed record ControlDeclaration(string Path, string Namespace, string 
         && ClassName == other.ClassName
         && Content == other.Content
         && ArrayEquality.Equal(Members, other.Members)
+        && ArrayEquality.Equal(Parts, other.Parts)
         && ArrayEquality.Equal(Uses, other.Uses);
 
     /// <inheritdoc/>
     public override int GetHashCode() =>
-        ArrayEquality.Combine(ArrayEquality.Combine(StringComparer.Ordinal.GetHashCode(FullName), ArrayEquality.Hash(Members)), ArrayEquality.Hash(Uses));
+        ArrayEquality.Combine(
+            ArrayEquality.Combine(StringComparer.Ordinal.GetHashCode(FullName), ArrayEquality.Hash(Members)),
+            ArrayEquality.Combine(ArrayEquality.Hash(Parts), ArrayEquality.Hash(Uses)));
 }

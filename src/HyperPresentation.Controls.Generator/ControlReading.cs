@@ -39,8 +39,8 @@ internal sealed class ControlReading(List<ControlProblem>? problems)
     /// <summary>Gets the names the members take.</summary>
     internal HashSet<string> MemberNames { get; } = [with(StringComparer.Ordinal)];
 
-    /// <summary>Gets the names of the tree's elements.</summary>
-    internal HashSet<string> PartNames { get; } = [with(StringComparer.Ordinal)];
+    /// <summary>Gets the types of the tree's named elements, by the properties they become.</summary>
+    internal Dictionary<string, string> Parts { get; } = [with(StringComparer.Ordinal)];
 
     /// <summary>Gets the element types the tree mentions.</summary>
     internal HashSet<string> Uses { get; } = [with(StringComparer.Ordinal)];

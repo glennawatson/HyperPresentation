@@ -12,7 +12,7 @@ public sealed class SpecEqualityFuzzTests
     /// <summary>The longest list of initializers or bindings made.</summary>
     private const int MaxItems = 3;
 
-    /// <summary>The largest place a parent or menu has.</summary>
+    /// <summary>The largest place a parent or owner has.</summary>
     private const int MaxPlace = 3;
 
     /// <summary>Gets a short text, from few letters so two are often alike.</summary>
@@ -21,9 +21,13 @@ public sealed class SpecEqualityFuzzTests
     /// <summary>Gets a list of short texts.</summary>
     private static Gen<string[]> Texts { get; } = Text.Array[0, MaxItems];
 
+    /// <summary>Gets the property that holds an element.</summary>
+    private static Gen<ElementSlot> Slots { get; } =
+        Gen.Select(Gen.Int[-1, MaxPlace], Text, Gen.Bool, static (owner, member, adds) => new ElementSlot(owner, member, adds));
+
     /// <summary>Gets an element spec.</summary>
     private static Gen<ElementSpec> Elements { get; } = Gen.Select(
-        Gen.Select(Text, Gen.Int[-1, MaxPlace], Gen.Int[-1, MaxPlace], Text),
+        Gen.Select(Text, Gen.Int[-1, MaxPlace], Slots, Text),
         Gen.Select(Text, Text, Gen.Bool, Texts, Texts),
         static (first, second) => new ElementSpec(first.Item1, first.Item2, first.Item3, first.Item4, second.Item1, second.Item2, second.Item3, second.Item4, second.Item5));
 
@@ -42,7 +46,7 @@ public sealed class SpecEqualityFuzzTests
         Elements.Equality(static fields => fields
             .Compared(static (spec, value) => spec with { TypeName = value }, Text)
             .Compared(static (spec, value) => spec with { Parent = value }, Gen.Int)
-            .Compared(static (spec, value) => spec with { MenuOf = value }, Gen.Int)
+            .Compared(static (spec, value) => spec with { Slot = value }, Slots)
             .Compared(static (spec, value) => spec with { Variable = value }, Text)
             .Compared(static (spec, value) => spec with { Field = value }, Text)
             .Compared(static (spec, value) => spec with { Property = value }, Text)
@@ -50,7 +54,7 @@ public sealed class SpecEqualityFuzzTests
             .Compared(static (spec, value) => spec with { Initializers = [value] }, Text)
             .Compared(static (spec, value) => spec with { Assignments = [value] }, Text));
 
-        await Assert.That(new ElementSpec("a", 0, 0, "b", "c", "d", true, [], []).Equals((ElementSpec?)null)).IsFalse();
+        await Assert.That(new ElementSpec("a", 0, ElementSlot.None, "b", "c", "d", true, [], []).Equals((ElementSpec?)null)).IsFalse();
     }
 
     /// <summary>Verifies view specs are equal exactly when every part is, and equal ones hash alike.</summary>

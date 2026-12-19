@@ -44,6 +44,34 @@ public sealed class MemberReaderTests
         await Assert.That(message).DoesNotContain("label, label");
     }
 
+    /// <summary>Verifies that a property marked as not for an editor is left out of what a layout is offered.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Offered_LeavesOutWhatIsForCode()
+    {
+        const string source = """
+            namespace Sample;
+
+            public sealed partial class Gauge : HyperPresentation.Controls.Elements.IGenerated, HyperPresentation.Controls.Elements.IPanel
+            {
+                public int Level { get; set; }
+
+                [System.ComponentModel.Browsable(false)]
+                public int PointedAt { get; set; }
+
+                [System.ComponentModel.Browsable(true)]
+                public int Limit { get; set; }
+            }
+            """;
+
+        var outcome = await GeneratorRun.Run(WideModel.Layout("""{ "type": "Sample.Gauge", "missing": "x" }"""), WideModel.Source, source);
+        var message = outcome.Problems.Single(static problem => problem.Id == Diagnostics.UnknownProperty.Id).GetMessage(System.Globalization.CultureInfo.InvariantCulture);
+
+        await Assert.That(message).Contains("level");
+        await Assert.That(message).Contains("limit");
+        await Assert.That(message).DoesNotContain("pointedAt");
+    }
+
     /// <summary>Verifies that a two-way binding on a property whose attribute does not name a usable signal is refused.</summary>
     /// <param name="member">The property.</param>
     /// <returns>A task representing the asynchronous test.</returns>

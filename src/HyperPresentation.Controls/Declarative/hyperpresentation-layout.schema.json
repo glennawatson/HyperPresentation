@@ -6617,10 +6617,6 @@
           "$ref": "#/$defs/signal",
           "description": "The changes of play and pause the user asks for, with whether to play."
         },
-        "isSeeking": {
-          "$ref": "#/$defs/flag",
-          "description": "Whether the pointer holds the seek bar."
-        },
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
@@ -6844,17 +6840,6 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the media starts again when it ends."
         },
-        "marshal": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/binding"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The context the worker's news is posted to, or null for the context of the thread that opens the media."
-        },
         "muted": {
           "$ref": "#/$defs/flag",
           "description": "Whether the sound is silent. The volume is kept."
@@ -6906,10 +6891,6 @@
         "style": {
           "$ref": "#/$defs/text",
           "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
-        },
-        "time": {
-          "$ref": "#/$defs/binding",
-          "description": "Where delays and the clock come from; the tests give a clock they move by hand."
         },
         "toolTip": {
           "$ref": "#/$defs/text",
@@ -7934,14 +7915,6 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The width asked for in device pixels, or NaN to take the measured width."
-        },
-        "writtenFor": {
-          "$ref": "#/$defs/object",
-          "description": "What WrittenShortcut was written for."
-        },
-        "writtenShortcut": {
-          "$ref": "#/$defs/text",
-          "description": "The shortcut label written from the key, kept until the key or the platform's way of writing it changes."
         }
       }
     },
@@ -8513,10 +8486,6 @@
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
-        "hoverSlot": {
-          "$ref": "#/$defs/integer",
-          "description": "The slot under the pointer, counted from the previous arrow, or -1 for none."
-        },
         "isDecorative": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
@@ -8682,17 +8651,6 @@
         "accessibleName": {
           "$ref": "#/$defs/text",
           "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
-        },
-        "anchorRect": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The explicit window rectangle the popover is anchored to when it has no anchor element."
         },
         "announcesChanges": {
           "$ref": "#/$defs/flag",
@@ -9593,10 +9551,6 @@
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
-        "hoverHandle": {
-          "$ref": "#/$defs/integer",
-          "description": "The handle under the pointer: 0 for the lower, 1 for the upper, -1 for neither."
-        },
         "isDecorative": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
@@ -9751,10 +9705,6 @@
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
-        "hoverStar": {
-          "$ref": "#/$defs/integer",
-          "description": "The star under the pointer, from 1, or 0 for none."
-        },
         "isDecorative": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
@@ -9886,10 +9836,6 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
-        "focusLink": {
-          "$ref": "#/$defs/integer",
-          "description": "The run of the link the keyboard is on, or -1; a number that is no run is taken as -1."
-        },
         "fontFamily": {
           "oneOf": [
             {
@@ -9923,10 +9869,6 @@
         "highlights": {
           "$ref": "#/$defs/objectList",
           "description": "The runs of characters drawn with a highlight behind them, such as search matches. Characters are counted in the PlainText and a label has one block, number 0, so a run with another block is ignored."
-        },
-        "hoverLink": {
-          "$ref": "#/$defs/integer",
-          "description": "The run of the link under the pointer, or -1; a number that is no run is taken as -1."
         },
         "ink": {
           "$ref": "#/$defs/color",
@@ -10251,10 +10193,6 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
-        "grip": {
-          "$ref": "#/$defs/number",
-          "description": "Where on the thumb the pointer took it, as a distance from the thumb's start, while it is dragged."
-        },
         "grow": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -10477,14 +10415,6 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
-        "extent": {
-          "$ref": "#/$defs/number",
-          "description": "The height of the content, as last laid out."
-        },
-        "extentAcross": {
-          "$ref": "#/$defs/number",
-          "description": "The content's width."
-        },
         "grow": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -10525,14 +10455,6 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The space inside the panel's edge in device pixels, or NaN for the panel's own default."
-        },
-        "scroll": {
-          "$ref": "#/$defs/number",
-          "description": "How far the content is scrolled up, in device pixels."
-        },
-        "scrollAcross": {
-          "$ref": "#/$defs/number",
-          "description": "How far the content is scrolled across."
         },
         "scrollStep": {
           "$ref": "#/$defs/number",
@@ -10640,10 +10562,6 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
-        },
-        "hoverSegment": {
-          "$ref": "#/$defs/integer",
-          "description": "The segment under the pointer, or -1."
         },
         "isDecorative": {
           "$ref": "#/$defs/flag",
@@ -11019,14 +10937,6 @@
           "$ref": "#/$defs/text",
           "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
         },
-        "anchorX": {
-          "$ref": "#/$defs/number",
-          "description": "The point across the view held still when the layout changes, or NaN for the middle."
-        },
-        "anchorY": {
-          "$ref": "#/$defs/number",
-          "description": "The point down the view held still when the layout changes, or NaN for the middle."
-        },
         "announcesChanges": {
           "$ref": "#/$defs/flag",
           "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
@@ -11047,10 +10957,6 @@
             }
           ],
           "description": "How the sheets are set out."
-        },
-        "chooseStart": {
-          "$ref": "#/$defs/object",
-          "description": "The point a drag that chooses started on."
         },
         "contextRequested": {
           "$ref": "#/$defs/signal",
@@ -11082,47 +10988,6 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
-        "dragScrollX": {
-          "$ref": "#/$defs/number",
-          "description": "The scroll across when the drag started."
-        },
-        "dragScrollY": {
-          "$ref": "#/$defs/number",
-          "description": "The scroll down when the drag started."
-        },
-        "dragX": {
-          "$ref": "#/$defs/number",
-          "description": "Where the drag started, across."
-        },
-        "dragY": {
-          "$ref": "#/$defs/number",
-          "description": "Where the drag started, down."
-        },
-        "dragging": {
-          "oneOf": [
-            {
-              "enum": [
-                "none",
-                "down",
-                "across",
-                "sheets",
-                "choose"
-              ]
-            },
-            {
-              "$ref": "#/$defs/binding"
-            }
-          ],
-          "description": "What a drag on the view moves."
-        },
-        "ease": {
-          "$ref": "#/$defs/object",
-          "description": "The zoom easing now, or the last one."
-        },
-        "fallbackScale": {
-          "$ref": "#/$defs/number",
-          "description": "The scale of the last frame whose sheets in view were all sharp, drawn while newer tiles render."
-        },
         "fit": {
           "oneOf": [
             {
@@ -11137,10 +11002,6 @@
             }
           ],
           "description": "What the zoom follows as the view changes size. Zooming by hand lets go of a fit."
-        },
-        "frameComplete": {
-          "$ref": "#/$defs/flag",
-          "description": "Whether every sheet in view had its sharp tiles in the frame being drawn."
         },
         "grow": {
           "$ref": "#/$defs/number",
@@ -11172,18 +11033,6 @@
           "$ref": "#/$defs/text",
           "description": "What screen readers call the view, such as the document's title."
         },
-        "lastLookAhead": {
-          "$ref": "#/$defs/object",
-          "description": "What the last frame's look-ahead depended on."
-        },
-        "lastTop": {
-          "$ref": "#/$defs/number",
-          "description": "The top of the view at the last frame, to tell which way the reader scrolls."
-        },
-        "lookAheadSettled": {
-          "$ref": "#/$defs/flag",
-          "description": "Whether the last frame asked for nothing ahead."
-        },
         "marks": {
           "$ref": "#/$defs/objectList",
           "description": "The areas drawn over the sheets, such as the matches of a search, in any order."
@@ -11213,21 +11062,6 @@
           ],
           "description": "What the app draws over the sheets and how it takes the pointer on them, or null."
         },
-        "pendingArea": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The area the next settle fills the view with, or null."
-        },
-        "pendingSheet": {
-          "$ref": "#/$defs/integer",
-          "description": "The sheet code asked to scroll to, or -1."
-        },
         "pointerMode": {
           "oneOf": [
             {
@@ -11253,26 +11087,6 @@
           ],
           "description": "The renderer whose threads and cache the view's tiles come from. The app owns it and disposes it after the view."
         },
-        "requested": {
-          "$ref": "#/$defs/object",
-          "description": "What the last frame's render requests were made for."
-        },
-        "requests": {
-          "$ref": "#/$defs/integer",
-          "description": "The render requests made in the frame."
-        },
-        "scrollX": {
-          "$ref": "#/$defs/number",
-          "description": "How far the layout is scrolled across, in device pixels."
-        },
-        "scrollY": {
-          "$ref": "#/$defs/number",
-          "description": "How far the layout is scrolled down, in device pixels."
-        },
-        "scrollingDown": {
-          "$ref": "#/$defs/flag",
-          "description": "Whether the reader last scrolled towards the end."
-        },
         "sheetClicked": {
           "$ref": "#/$defs/signal",
           "description": "The points on sheets the user clicks without dragging, in sheet units from the sheet's top left corner."
@@ -11280,10 +11094,6 @@
         "shownArea": {
           "$ref": "#/$defs/object",
           "description": "An area the view zooms and scrolls to fill itself with, as a zoom to area tool asks; the view lets go of a fit and signals the zoom as the user's. An area on no sheet or with no room does nothing."
-        },
-        "skipLookAhead": {
-          "$ref": "#/$defs/flag",
-          "description": "Whether this frame skips the look-ahead."
         },
         "source": {
           "anyOf": [
@@ -11468,14 +11278,6 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The width asked for in device pixels, or NaN to take the measured width."
-        },
-        "written": {
-          "$ref": "#/$defs/text",
-          "description": "The shortcut as last written, kept until the shortcut or the platform's way of writing changes."
-        },
-        "writtenFor": {
-          "$ref": "#/$defs/object",
-          "description": "The shortcut and the way of writing Written was made for."
         }
       }
     },
@@ -12158,10 +11960,6 @@
           "$ref": "#/$defs/flag",
           "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
-        "divider": {
-          "$ref": "#/$defs/object",
-          "description": "The divider's grab area, placed by layout."
-        },
         "dock": {
           "oneOf": [
             {
@@ -12528,10 +12326,6 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
-        },
-        "hoverStep": {
-          "$ref": "#/$defs/integer",
-          "description": "The step under the pointer, or -1."
         },
         "isDecorative": {
           "$ref": "#/$defs/flag",
@@ -13272,10 +13066,6 @@
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
-        "hoverTab": {
-          "$ref": "#/$defs/integer",
-          "description": "The tab under the pointer, or -1."
-        },
         "hoveredTabChanged": {
           "$ref": "#/$defs/signal",
           "description": "Each change of HoveredTab: the pointer reaching or leaving a tab header, or a header moving under it. An app shows a preview from this; the keyboard opens a tab directly, so the preview needs to add nothing a tab's page does not show."
@@ -13332,10 +13122,6 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The space between children in device pixels, or NaN for the look's spacing."
-        },
-        "stripOffset": {
-          "$ref": "#/$defs/number",
-          "description": "How far the tab strip has scrolled."
         },
         "style": {
           "$ref": "#/$defs/text",
@@ -13446,10 +13232,6 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
-        "fittedTo": {
-          "$ref": "#/$defs/number",
-          "description": "The width the column widths were fitted to, or -1."
-        },
         "grow": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -13459,14 +13241,6 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
-        },
-        "hoverColumn": {
-          "$ref": "#/$defs/integer",
-          "description": "The heading under the pointer, or -1."
-        },
-        "hoverEdge": {
-          "$ref": "#/$defs/integer",
-          "description": "The column whose right edge is under the pointer, which a drag resizes, or -1."
         },
         "isDecorative": {
           "$ref": "#/$defs/flag",
@@ -13479,28 +13253,6 @@
         "isVisible": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
-        },
-        "naturalColumns": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/textList"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The headings the natural widths were found for."
-        },
-        "naturalRows": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/textListList"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The rows the natural widths were found for."
         },
         "offsetX": {
           "$ref": "#/$defs/number",
@@ -13515,22 +13267,6 @@
           "minimum": 0,
           "maximum": 1,
           "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
-        },
-        "resizeFrom": {
-          "$ref": "#/$defs/number",
-          "description": "Where the resize started."
-        },
-        "resizeLeft": {
-          "$ref": "#/$defs/number",
-          "description": "The width of the column being resized when the drag started."
-        },
-        "resizeRight": {
-          "$ref": "#/$defs/number",
-          "description": "The width of the column after it when the drag started."
-        },
-        "resizing": {
-          "$ref": "#/$defs/integer",
-          "description": "The column being resized, or -1."
         },
         "rows": {
           "$ref": "#/$defs/textListList",
@@ -13573,10 +13309,6 @@
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
-        },
-        "userSized": {
-          "$ref": "#/$defs/flag",
-          "description": "Whether the user has sized the columns, so a new width scales their sizes rather than fitting the text again."
         },
         "visibleRows": {
           "$ref": "#/$defs/integer",
@@ -13665,10 +13397,6 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
-        },
-        "hoverRemove": {
-          "$ref": "#/$defs/flag",
-          "description": "Whether the pointer is over the cross."
         },
         "isCheckable": {
           "$ref": "#/$defs/flag",
@@ -13943,10 +13671,6 @@
           "$ref": "#/$defs/flag",
           "description": "Whether the element is shown and takes room."
         },
-        "keptCaret": {
-          "$ref": "#/$defs/integer",
-          "description": "The caret position a multi-line field last scrolled into view, so the wheel can scroll away from a caret that has not moved."
-        },
         "kind": {
           "oneOf": [
             {
@@ -13999,14 +13723,6 @@
           "minimum": 1,
           "description": "The number of lines a multi-line field shows before it scrolls."
         },
-        "scroll": {
-          "$ref": "#/$defs/number",
-          "description": "How far the text is scrolled to keep the caret in view, in device pixels."
-        },
-        "scrollTop": {
-          "$ref": "#/$defs/number",
-          "description": "How far a multi-line field is scrolled down its lines."
-        },
         "style": {
           "$ref": "#/$defs/text",
           "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
@@ -14034,10 +13750,6 @@
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
-        },
-        "underlines": {
-          "$ref": "#/$defs/objectList",
-          "description": "The runs of text drawn underlined in the error colour, as a spell checker marks the words it does not know. The field draws them under its text as it is, a single line or many; it does not check anything itself, so a checker sets the runs again whenever the text changes. A run outside the text is cut to it. Empty draws none."
         },
         "width": {
           "$ref": "#/$defs/number",
@@ -14123,11 +13835,6 @@
           "$ref": "#/$defs/signal",
           "description": "The checked tiles each time the user checks or clears some."
         },
-        "columns": {
-          "$ref": "#/$defs/integer",
-          "minimum": 1,
-          "description": "The tiles in a row, found from the view's width; below 1 is taken as 1."
-        },
         "dock": {
           "oneOf": [
             {
@@ -14154,10 +13861,6 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
-        },
-        "hoverTile": {
-          "$ref": "#/$defs/integer",
-          "description": "The tile under the pointer, or -1."
         },
         "isDecorative": {
           "$ref": "#/$defs/flag",
@@ -14343,10 +14046,6 @@
           "maximum": 1,
           "description": "How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible."
         },
-        "part": {
-          "$ref": "#/$defs/integer",
-          "description": "The part the keyboard is on: 0 for the hours, 1 for the minutes."
-        },
         "style": {
           "$ref": "#/$defs/text",
           "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
@@ -14369,10 +14068,6 @@
         "toolTip": {
           "$ref": "#/$defs/text",
           "description": "The tip shown when the pointer rests on the element; empty for none."
-        },
-        "typed": {
-          "$ref": "#/$defs/integer",
-          "description": "The digits typed into the part so far."
         },
         "width": {
           "$ref": "#/$defs/number",

@@ -98,6 +98,42 @@ public sealed class BindingReaderTests
         await Assert.That(oneTime.Ids).IsEmpty();
     }
 
+    /// <summary>Verifies that a value that cannot change is read once with nothing to report, and one that may change is reported.</summary>
+    /// <param name="member">The member.</param>
+    /// <param name="isReported">Whether it is reported.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("Name", false)]
+    [Arguments("Made", false)]
+    [Arguments("Kept", false)]
+    [Arguments("Constant", false)]
+    [Arguments("Worked", true)]
+    [Arguments("Set", true)]
+    [Arguments("Free", true)]
+    public async Task ValueThatCannotChange_IsReadOnceQuietly(string member, bool isReported)
+    {
+        const string source = """
+            namespace Sample;
+
+            public sealed record Question(string Name)
+            {
+                public const string Constant = "c";
+                public readonly string Kept = "k";
+                public string Free = "f";
+                public string Made { get; } = "m";
+                public string Worked => Free;
+                public string Set { get; set; } = "s";
+            }
+            """;
+
+        var outcome = await GeneratorRun.Run(
+            $$"""{ "class": "Sample.View", "viewModel": "Sample.Question", "root": { "type": "Label", "text": { "bind": "{{member}}" } } }""",
+            source);
+
+        await Assert.That(outcome.Errors).IsEmpty();
+        await Assert.That(outcome.Ids.Contains(Diagnostics.ReadOnce.Id)).IsEqualTo(isReported);
+    }
+
     /// <summary>Verifies that a binding in a layout with no view model is reported.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

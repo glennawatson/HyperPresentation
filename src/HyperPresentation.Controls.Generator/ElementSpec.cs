@@ -9,8 +9,8 @@ namespace HyperPresentation.Controls.Generator;
 
 /// <summary>How the generated code builds one element, frozen into plain values.</summary>
 /// <param name="TypeName">The element's type, fully qualified.</param>
-/// <param name="Parent">The place of the panel that holds it, or -1 for the root and for a context menu.</param>
-/// <param name="MenuOf">The place of the element whose context menu it is, or -1.</param>
+/// <param name="Parent">The place of the panel that holds it, or -1 for the root and for an element a property holds.</param>
+/// <param name="Slot">The property of another element that holds it.</param>
 /// <param name="Variable">The local the build method keeps it in.</param>
 /// <param name="Field">The field the class keeps it in.</param>
 /// <param name="Property">The property the class exposes it as, or empty.</param>
@@ -18,7 +18,7 @@ namespace HyperPresentation.Controls.Generator;
 /// <param name="Initializers">The assignments to its init-only properties, as C#.</param>
 /// <param name="Assignments">The assignments to its settable properties, as C#.</param>
 [DebuggerDisplay("ElementSpec: {Variable} {TypeName}")]
-internal sealed record ElementSpec(string TypeName, int Parent, int MenuOf, string Variable, string Field, string Property, bool Kept, string[] Initializers, string[] Assignments)
+internal sealed record ElementSpec(string TypeName, int Parent, in ElementSlot Slot, string Variable, string Field, string Property, bool Kept, string[] Initializers, string[] Assignments)
 {
     /// <summary>Gets the property of the part that takes the element's children, or empty when it takes them itself.</summary>
     internal string ContentPart { get; init; } = string.Empty;
@@ -40,7 +40,7 @@ internal sealed record ElementSpec(string TypeName, int Parent, int MenuOf, stri
     /// <inheritdoc/>
     public override int GetHashCode()
     {
-        var hash = ArrayEquality.Combine(ArrayEquality.Combine(TypeName.GetHashCode(), Parent), MenuOf);
+        var hash = ArrayEquality.Combine(ArrayEquality.Combine(TypeName.GetHashCode(), Parent), Slot.Owner);
         hash = ArrayEquality.Combine(hash, Variable.GetHashCode());
         hash = ArrayEquality.Combine(hash, Property.GetHashCode());
         hash = ArrayEquality.Combine(hash, Kept ? 1 : 0);
@@ -52,7 +52,7 @@ internal sealed record ElementSpec(string TypeName, int Parent, int MenuOf, stri
     /// <param name="plan">The plan.</param>
     /// <returns>The spec.</returns>
     internal static ElementSpec From(ElementPlan plan) =>
-        new(plan.TypeName, plan.Parent, plan.MenuOf, plan.Variable, plan.Field, plan.Property, plan.Property.Length > 0 || plan.Bound, plan.Initializers.ToArray(), plan.Assignments.ToArray())
+        new(plan.TypeName, plan.Parent, plan.Slot, plan.Variable, plan.Field, plan.Property, plan.Property.Length > 0 || plan.Bound, plan.Initializers.ToArray(), plan.Assignments.ToArray())
         {
             ContentPart = plan.ContentPart,
         };
@@ -60,5 +60,5 @@ internal sealed record ElementSpec(string TypeName, int Parent, int MenuOf, stri
     /// <summary>Gets whether another spec sits in the same place of the tree.</summary>
     /// <param name="other">The other spec.</param>
     /// <returns><see langword="true"/> when it does.</returns>
-    private bool SamePlace(ElementSpec other) => Parent == other.Parent && MenuOf == other.MenuOf && ContentPart == other.ContentPart;
+    private bool SamePlace(ElementSpec other) => Parent == other.Parent && Slot == other.Slot && ContentPart == other.ContentPart;
 }

@@ -1,0 +1,18 @@
+{
+  "class": "HyperPresentation.Controls.Tests.Layouts.SectionedView",
+  "root": {
+    "type": "HyperPresentation.SampleControls.SectionedPage",
+    "name": "page",
+    "header": { "type": "Label", "name": "title", "kind": "heading", "text": "Sound" },
+    "sections": [
+      { "type": "Label", "name": "first", "text": "Volume" },
+      { "type": "Label", "text": "Balance" }
+    ],
+    "actions": [
+      { "type": "Button", "name": "done", "text": "Done" }
+    ],
+    "levels": [
+      { "type": "HyperPresentation.SampleControls.LevelPicker", "caption": "Volume", "level": 2 }
+    ]
+  }
+}

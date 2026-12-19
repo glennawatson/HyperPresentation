@@ -23,22 +23,22 @@ public sealed class LayoutSchemaTests
     [Test]
     public async Task Schema_MatchesElements()
     {
-        var built = LayoutSchema.Build(await File.ReadAllTextAsync(Find(Format)));
+        var built = LayoutSchema.Build(await File.ReadAllTextAsync(Repository.Find(Format)));
 
-        await Matches(Find(Schema), built);
+        await Matches(Repository.Find(Schema), built);
     }
 
     /// <summary>Verifies that the checked-in element reference is up to date.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public Task Reference_MatchesElements() => Matches(Find("docs/layout-elements.md"), LayoutElementReference.Build());
+    public Task Reference_MatchesElements() => Matches(Repository.Find("docs/layout-elements.md"), LayoutElementReference.Build());
 
     /// <summary>Verifies that every element and member is described, and every definition referred to exists.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Schema_IsDescribedAndComplete()
     {
-        var schema = JsonNode.Parse(LayoutSchema.Build(await File.ReadAllTextAsync(Find(Format))))!;
+        var schema = JsonNode.Parse(LayoutSchema.Build(await File.ReadAllTextAsync(Repository.Find(Format))))!;
         var undescribed = new List<string>();
         var missing = new List<string>();
         foreach (var element in LayoutElements.All())
@@ -110,23 +110,5 @@ public sealed class LayoutSchemaTests
         var kept = (await File.ReadAllTextAsync(path)).ReplaceLineEndings("\n");
 
         await Assert.That(kept).IsEqualTo(built);
-    }
-
-    /// <summary>Finds a checked-in file by walking up from the test binaries to the repository's root.</summary>
-    /// <param name="relative">The file's place under the root.</param>
-    /// <returns>Its path.</returns>
-    /// <exception cref="FileNotFoundException">The file is not above the test binaries.</exception>
-    private static string Find(string relative)
-    {
-        for (var at = new DirectoryInfo(AppContext.BaseDirectory); at is not null; at = at.Parent)
-        {
-            var candidate = Path.Combine(at.FullName, relative);
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        throw new FileNotFoundException($"{relative} is not above the test binaries.");
     }
 }

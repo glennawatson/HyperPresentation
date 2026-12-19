@@ -22,6 +22,26 @@ Use the low-level windowing layer to draw your own pixels, or add `HyperPresenta
 - **Compile-time JSON layouts:** A Roslyn source generator turns `*.ui.json` files into strongly typed C# views with zero runtime parsing.
 - **Zero-allocation hot paths:** Trim and Native AOT safe, targeting `net10.0` and `net11.0`, with zero allocations on steady frames.
 
+## Guides
+
+Each guide does one job, with layouts and C# you can copy. The build checks every example.
+
+| I want to | Read |
+| --- | --- |
+| Lay out a window with menus, tool bars and bars that change with the task | [Menus, tool bars and modes](docs/menus-and-tool-bars.md) |
+| Ask a question, show a notice or pick a file | [Messages and dialogs](docs/messages-and-dialogs.md) |
+| Collect and check what people type | [Forms](docs/forms.md) |
+| Show a list, a table or a tree | [Lists, tables and trees](docs/lists-and-data.md) |
+| Give the app its own colours, or style one control | [Change how an app looks](docs/theming.md) |
+| Make my own control | [Your own controls](docs/custom-controls.md) |
+| Build in C# instead of JSON | [Build controls in code](docs/fluent-builders.md) |
+| Fade or slide something | [Animation](docs/animation.md) |
+| Let people change the keys | [Key bindings](docs/key-bindings.md) |
+| Work well with screen readers | [Accessibility](docs/accessibility.md) |
+| Name the app, its icon and its file types | [Describe your app](docs/app-description.md) |
+| Keep settings, recent files and window places | [Saved app state](docs/app-state.md) |
+| Look up a layout member | [Layouts](docs/layouts.md) and [layout elements](docs/layout-elements.md) |
+
 ## How the framework fits together
 
 Pick the level your application needs. Every upper layer builds cleanly on the contracts below it.

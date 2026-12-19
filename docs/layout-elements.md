@@ -1177,7 +1177,6 @@ The play and seek bar of a video: a play or pause button, a seek bar and the tim
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isPlaying` | true or false | Whether the media is playing, which the button shows as pause. Setting it from code signals nothing. |
 | `isPlayingChanged` | signal of bool | The changes of play and pause the user asks for, with whether to play. |
-| `isSeeking` | true or false | Whether the pointer holds the seek bar. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `minuteText` | text | The word for a minute in SpokenTime; an "s" is added for any number but 1. |
 | `ofText` | text | The word between the two times, as the "of" of "1:23 of 4:56". |
@@ -1228,7 +1227,6 @@ Plays a video or sound file: the picture, the sound and a MediaBar to play, paus
 | `isPlayingChanged` | signal of bool | The changes of play and pause the user asks for, with whether to play. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `loop` | true or false | Whether the media starts again when it ends. |
-| `marshal` | binding to SynchronizationContext | The context the worker's news is posted to, or null for the context of the thread that opens the media. |
 | `muted` | true or false | Whether the sound is silent. The volume is kept. |
 | `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
@@ -1241,7 +1239,6 @@ Plays a video or sound file: the picture, the sound and a MediaBar to play, paus
 | `source` | text | The path of the media file; empty for none. The file is opened when the player is first drawn, or at once when it already is. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
-| `time` | binding to TimeProvider | Where delays and the clock come from; the tests give a clock they move by hand. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `volume` | number; at least 0, at most 1 | The volume from 0 to 1; a value outside that is kept inside it, and one that is not a number is 1. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1405,8 +1402,6 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 | `text` | text | The label. An underscore before a character makes it the access key, shown underlined: in an open menu the key chooses the item, and with Alt it opens a menu bar's title. Two underscores write one. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
-| `writtenFor` | ShortcutWritten as an object of its members, or as text where it reads itself from text | What WrittenShortcut was written for. |
-| `writtenShortcut` | text | The shortcut label written from the key, kept until the key or the platform's way of writing it changes. |
 
 ## Meter
 
@@ -1527,7 +1522,6 @@ Moves through numbered pages of results: a previous arrow, the first and last pa
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
-| `hoverSlot` | whole number | The slot under the pointer, counted from the previous arrow, or -1 for none. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
@@ -1559,7 +1553,6 @@ A small raised panel of controls opened under the element it belongs to, such as
 | `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
 | `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
 | `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
-| `anchorRect` | LayoutRect as an object of its members, or as text where it reads itself from text | The explicit window rectangle the popover is anchored to when it has no anchor element. |
 | `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `closed` | signal of RxVoid | The times the popover closes, by the user or from code. |
 | `dismissed` | signal of PopupDismissal | The times the popover closes with why: Escape, a press outside it, or code. |
@@ -1752,7 +1745,6 @@ A span chosen along a groove with two handles, as for a page range or a price fi
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
-| `hoverHandle` | whole number | The handle under the pointer: 0 for the lower, 1 for the upper, -1 for neither. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isUpperActive` | true or false | Whether the keyboard moves the upper handle rather than the lower. |
@@ -1789,7 +1781,6 @@ A score out of a few stars, such as a review. A click or the arrow keys choose t
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
-| `hoverStar` | whole number | The star under the pointer, from 1, or 0 for none. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isReadOnly` | true or false | Whether the score is only shown, so the user cannot change it. |
@@ -1820,13 +1811,11 @@ A paragraph that wraps to its width, with **strong** text, `code` in the fixed-w
 | `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
-| `focusLink` | whole number | The run of the link the keyboard is on, or -1; a number that is no run is taken as -1. |
 | `fontFamily` | `sans`, `serif`, `mono` | The kind of face the text is set in; strong text is bold in it and code stays fixed-width. |
 | `fontSize` | number; at least 0 | The text size, in the unit of the window's body text; 0 uses the window's own size. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `highlights` | list of TextHighlight as an object of its members, or as text where it reads itself from text | The runs of characters drawn with a highlight behind them, such as search matches. Characters are counted in the PlainText and a label has one block, number 0, so a run with another block is ignored. |
-| `hoverLink` | whole number | The run of the link under the pointer, or -1; a number that is no run is taken as -1. |
 | `ink` | colour | The colour of text that is not a link as 0xAARRGGBB, or 0 for the window's own. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -1891,7 +1880,6 @@ A scroll bar on its own, for content the app moves itself, such as a long list d
 | `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
-| `grip` | number | Where on the thumb the pointer took it, as a distance from the thumb's start, while it is dragged. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
@@ -1930,8 +1918,6 @@ A column of controls taller than the room it is given, scrolled with the wheel, 
 | `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `barVisibility` | `auto`, `always`, `hidden` | When the scroll bars show: when the content overflows, always, or never. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
-| `extent` | number | The height of the content, as last laid out. |
-| `extentAcross` | number | The content's width. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
@@ -1941,8 +1927,6 @@ A column of controls taller than the room it is given, scrolled with the wheel, 
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
-| `scroll` | number | How far the content is scrolled up, in device pixels. |
-| `scrollAcross` | number | How far the content is scrolled across. |
 | `scrollStep` | number; at least 0 | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -1967,7 +1951,6 @@ A choice of one from a few, shown as a row of joined buttons, the chosen one fil
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
-| `hoverSegment` | whole number | The segment under the pointer, or -1. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
@@ -2054,24 +2037,13 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
 | `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
 | `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
-| `anchorX` | number | The point across the view held still when the layout changes, or NaN for the middle. |
-| `anchorY` | number | The point down the view held still when the layout changes, or NaN for the middle. |
 | `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `arrangement` | `column`, `spread`, `coveredSpread`, `row`, `wrapped` | How the sheets are set out. |
-| `chooseStart` | SheetPoint as an object of its members, or as text where it reads itself from text | The point a drag that chooses started on. |
 | `contextRequested` | signal of SheetPoint | The points a context menu is asked for, by a right click or from the keyboard at the middle of the view, signalled before the menu opens so a view model can fill the menu for what is under the point. A point beside the sheets is on no sheet. |
 | `currentSheet` | whole number; at least 0 | The sheet in the middle of the view. Setting it from code scrolls to the sheet and signals nothing. |
 | `currentSheetChanged` | signal of int | The sheets the user scrolls to. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
-| `dragScrollX` | number | The scroll across when the drag started. |
-| `dragScrollY` | number | The scroll down when the drag started. |
-| `dragX` | number | Where the drag started, across. |
-| `dragY` | number | Where the drag started, down. |
-| `dragging` | `none`, `down`, `across`, `sheets`, `choose` | What a drag on the view moves. |
-| `ease` | SheetZoomEase as an object of its members, or as text where it reads itself from text | The zoom easing now, or the last one. |
-| `fallbackScale` | number | The scale of the last frame whose sheets in view were all sharp, drawn while newer tiles render. |
 | `fit` | `none`, `width`, `page` | What the zoom follows as the view changes size. Zooming by hand lets go of a fit. |
-| `frameComplete` | true or false | Whether every sheet in view had its sharp tiles in the frame being drawn. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
@@ -2079,26 +2051,15 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `isRightToLeft` | true or false | Whether the sheets of a row run from right to left, as books in Arabic, Hebrew and Japanese do. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `label` | text | What screen readers call the view, such as the document's title. |
-| `lastLookAhead` | SheetFrameStamp as an object of its members, or as text where it reads itself from text | What the last frame's look-ahead depended on. |
-| `lastTop` | number | The top of the view at the last frame, to tell which way the reader scrolls. |
-| `lookAheadSettled` | true or false | Whether the last frame asked for nothing ahead. |
 | `marks` | list of SheetMark as an object of its members, or as text where it reads itself from text | The areas drawn over the sheets, such as the matches of a search, in any order. |
 | `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
 | `overlay` | binding to ISheetOverlay | What the app draws over the sheets and how it takes the pointer on them, or null. |
-| `pendingArea` | SheetArea as an object of its members, or as text where it reads itself from text | The area the next settle fills the view with, or null. |
-| `pendingSheet` | whole number | The sheet code asked to scroll to, or -1. |
 | `pointerMode` | `pan`, `choose` | What a drag with the main button does: move the sheets, or choose a span over them. |
 | `renderer` | SheetRenderer as an object of its members, or as text where it reads itself from text | The renderer whose threads and cache the view's tiles come from. The app owns it and disposes it after the view. |
-| `requested` | SheetViewStamp as an object of its members, or as text where it reads itself from text | What the last frame's render requests were made for. |
-| `requests` | whole number | The render requests made in the frame. |
-| `scrollX` | number | How far the layout is scrolled across, in device pixels. |
-| `scrollY` | number | How far the layout is scrolled down, in device pixels. |
-| `scrollingDown` | true or false | Whether the reader last scrolled towards the end. |
 | `sheetClicked` | signal of SheetPoint | The points on sheets the user clicks without dragging, in sheet units from the sheet's top left corner. |
 | `shownArea` | SheetArea as an object of its members, or as text where it reads itself from text | An area the view zooms and scrolls to fill itself with, as a zoom to area tool asks; the view lets go of a fit and signals the zoom as the user's. An area on no sheet or with no room does nothing. |
-| `skipLookAhead` | true or false | Whether this frame skips the look-ahead. |
 | `source` | binding to ISheetSource | The sheets shown, or null for none. A new source starts at its first sheet. |
 | `spanChosen` | signal of SheetSpan | The spans the user drags while PointerMode chooses: one as the pointer moves, then a finished one when the button is let go. A press and release in one place is a click instead. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
@@ -2140,8 +2101,6 @@ A field that records a keyboard shortcut, as a settings page for key bindings ha
 | `text` | text | What the shortcut does, for screen readers, such as "Save shortcut". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
-| `written` | text | The shortcut as last written, kept until the shortcut or the platform's way of writing changes. |
-| `writtenFor` | ShortcutWritten as an object of its members, or as text where it reads itself from text | The shortcut and the way of writing Written was made for. |
 
 ## Skeleton
 
@@ -2287,7 +2246,6 @@ Two panes, its first two shown children, with a divider between them the user dr
 | `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
 | `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
-| `divider` | LayoutRect as an object of its members, or as text where it reads itself from text | The divider's grab area, placed by layout. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
@@ -2358,7 +2316,6 @@ Shows where the user is in a task of several steps, as a wizard's step list does
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
-| `hoverStep` | whole number | The step under the pointer, or -1. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isLinear` | true or false | Whether the user can go back only to steps done; off lets them go to any step. |
@@ -2500,7 +2457,6 @@ Pages of controls of which one shows at a time, chosen from a strip of tabs. Add
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
-| `hoverTab` | whole number | The tab under the pointer, or -1. |
 | `hoveredTabChanged` | signal of TabHover | Each change of HoveredTab: the pointer reaching or leaving a tab header, or a header moving under it. An app shows a preview from this; the keyboard opens a tab directly, so the preview needs to add nothing a tab's page does not show. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
@@ -2514,7 +2470,6 @@ Pages of controls of which one shows at a time, chosen from a strip of tabs. Add
 | `selectedIndexChanged` | signal of int | The pages the user opens, by their place. |
 | `showTabs` | true or false | Whether the strip of tabs is shown; without it only the open page is, as in a presentation. The keys that change page still work. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
-| `stripOffset` | number | How far the tab strip has scrolled. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `tabStripTrailingSpace` | number | The space reserved at the end of the tab strip, in device pixels. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -2538,23 +2493,14 @@ Rows of text under column headings. Columns are as wide as their text needs, sam
 | `barVisibility` | `auto`, `always`, `hidden` | When the scroll bar shows: when the rows overflow, always, or never. |
 | `columns` | list of text | The column headings. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
-| `fittedTo` | number | The width the column widths were fitted to, or -1. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
-| `hoverColumn` | whole number | The heading under the pointer, or -1. |
-| `hoverEdge` | whole number | The column whose right edge is under the pointer, which a drag resizes, or -1. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
-| `naturalColumns` | list of text | The headings the natural widths were found for. |
-| `naturalRows` | list of list of text | The rows the natural widths were found for. |
 | `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
-| `resizeFrom` | number | Where the resize started. |
-| `resizeLeft` | number | The width of the column being resized when the drag started. |
-| `resizeRight` | number | The width of the column after it when the drag started. |
-| `resizing` | whole number | The column being resized, or -1. |
 | `rows` | list of list of text | The rows, each a list of its cells' text in column order. |
 | `scrollStep` | number | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
 | `selectedIndex` | whole number; at least -1 | The current row, or -1. Setting it from code signals nothing. |
@@ -2565,7 +2511,6 @@ Rows of text under column headings. Columns are as wide as their text needs, sam
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `thumbSize` | number | The shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
-| `userSized` | true or false | Whether the user has sized the columns, so a new width scales their sizes rather than fitting the text again. |
 | `visibleRows` | whole number | The number of rows the view asks room for. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -2586,7 +2531,6 @@ A short word in a rounded box, such as a label on a file or a filter. A checkabl
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
-| `hoverRemove` | true or false | Whether the pointer is over the cross. |
 | `isCheckable` | true or false | Whether a click turns the tag on and off. |
 | `isChecked` | true or false | Whether a checkable tag is on. Setting it from code signals nothing. |
 | `isCheckedChanged` | signal of bool | The changes the user makes to a checkable tag, with the new value. |
@@ -2632,7 +2576,6 @@ A one-line text field.
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isReadOnly` | true or false | Whether the user can select and copy the text but not change it. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
-| `keptCaret` | whole number | The caret position a multi-line field last scrolled into view, so the wheel can scroll away from a caret that has not moved. |
 | `kind` | `text`, `password`, `search`, `multiLine` | What the field holds: plain text, a password, or a search. |
 | `mask` | text | The mask the text keeps to, as a masked text box's: 0 a digit and 9 an optional one, L a letter and ? an optional one, A a letter or digit and a an optional one, & any character and C an optional one, \ before a character to write it as it is, and any other character written as it is. Empty places show _. Empty for no mask. |
 | `maxLength` | whole number; at least 0 | The most text elements the text holds, a text element being what a reader sees as one character, such as a letter with its accents or a character outside the Basic Multilingual Plane. Typing and pasting stop at the limit, and text set from code is cut to it. 0 or less for no limit. A mask fixes the length itself, so the limit is not used while there is one. |
@@ -2642,8 +2585,6 @@ A one-line text field.
 | `placeholder` | text | The hint shown while the field is empty. |
 | `refusalMessage` | text | The words a screen reader speaks when part of an edit is kept out, once for each run of refused edits. Empty uses plain words for the cause, such as "Only digits are allowed."; set it to speak in the reader's language. |
 | `rows` | whole number; at least 1 | The number of lines a multi-line field shows before it scrolls. |
-| `scroll` | number | How far the text is scrolled to keep the caret in view, in device pixels. |
-| `scrollTop` | number | How far a multi-line field is scrolled down its lines. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `submitted` | signal of string | The text each time the user presses Enter in a field of one line, as a search box or a page number box needs. Enter does not press the window's default button while something follows this. |
 | `suggestions` | list of text | The suggestions offered as the user types: those that hold the text open in a list under the field, as an auto-complete box or an editable combo box does. Empty offers none. |
@@ -2651,7 +2592,6 @@ A one-line text field.
 | `text` | text | The text. Setting it from code signals nothing and puts the caret at the end. |
 | `textChanged` | signal of string | The edits the user makes, with the new text. Text set from code is not signalled, so a binding never echoes. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
-| `underlines` | list of TextUnderline as an object of its members, or as text where it reads itself from text | The runs of text drawn underlined in the error colour, as a spell checker marks the words it does not know. The field draws them under its text as it is, a single line or many; it does not check anything itself, so a checker sets the runs again whenever the text changes. A run outside the text is cut to it. Empty draws none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
 ## TileView
@@ -2672,11 +2612,9 @@ Tiles in rows that fill the view's width, such as page thumbnails or file icons.
 | `barVisibility` | `auto`, `always`, `hidden` | When the scroll bar shows: when the rows overflow, always, or never. |
 | `checkedIndices` | list of whole number | The checked tiles, in order. Setting them from code signals nothing. |
 | `checkedIndicesChanged` | signal of IReadOnlyList<int> | The checked tiles each time the user checks or clears some. |
-| `columns` | whole number; at least 1 | The tiles in a row, found from the view's width; below 1 is taken as 1. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
-| `hoverTile` | whole number | The tile under the pointer, or -1. |
 | `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isMultiSelect` | true or false | Whether each tile has a check box, so several can be chosen: a click on the box or Space turns the current tile's check over, and Shift checks the tiles from the last one turned over. The current tile is still SelectedIndex. |
@@ -2719,12 +2657,10 @@ A time of day as hours and minutes, in the culture's 12 or 24 hour form, with a 
 | `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
-| `part` | whole number | The part the keyboard is on: 0 for the hours, 1 for the minutes. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `time` | time, such as 14:30 | The time, or null for none. Setting it from code signals nothing. |
 | `timeChanged` | signal of TimeOnly | The times the user sets. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
-| `typed` | whole number | The digits typed into the part so far. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
 ## ToolBar

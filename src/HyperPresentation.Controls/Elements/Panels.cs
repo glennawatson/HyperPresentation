@@ -50,6 +50,38 @@ public static class Panels
         return true;
     }
 
+    /// <summary>
+    /// Puts an element in the place of another in a panel, for the setter of a control's property that holds one element. The element
+    /// taken out is not disposed. With none before, the element goes at the end.
+    /// </summary>
+    /// <typeparam name="TElement">The type of element the property holds.</typeparam>
+    /// <param name="panel">The panel.</param>
+    /// <param name="held">The element held now, which becomes <paramref name="next"/>.</param>
+    /// <param name="next">The element to hold, or <see langword="null"/> for none.</param>
+    /// <exception cref="InvalidOperationException">The element to hold is already in a panel or a tree; nothing has changed.</exception>
+    public static void Swap<TElement>(IPanel panel, ref TElement? held, TElement? next)
+        where TElement : class, IElement
+    {
+        ArgumentNullException.ThrowIfNull(panel);
+        if (ReferenceEquals(held, next))
+        {
+            return;
+        }
+
+        var place = held is null ? panel.PanelState.Children.Count : panel.PanelState.Children.IndexOf(held);
+        if (next is not null)
+        {
+            Add(panel, next);
+        }
+
+        _ = Remove(panel, held);
+        held = next;
+        if (next is not null)
+        {
+            MoveChild(panel, next, place);
+        }
+    }
+
     /// <summary>Checks whether a panel owns a child, not just its popup placement.</summary>
     /// <param name="panel">The panel.</param>
     /// <param name="child">The element.</param>

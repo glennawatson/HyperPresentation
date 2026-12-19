@@ -48,12 +48,13 @@ Each element is an object whose first member is its `type`: a bare name from `Hy
 
 ### Where the members come from
 
-The generator reads each element's members from its C# type, so a layout can set every public property that has a setter, and every observable the element exposes as a signal. Nothing is listed by hand: add a public property to a control, or add a new control, and a layout can use it with no change to the generator. That includes the state a control also writes itself, such as the hovered tab, so a layout can set where a view starts. The generator also reads the element's other abilities from the interfaces its type implements:
+The generator reads each element's members from its C# type, so a layout can set every public property that has a setter, and every observable the element exposes as a signal. Nothing is listed by hand: add a public property to a control, or add a new control, and a layout can use it with no change to the generator. A property marked `[Browsable(false)]`, such as the tab under the pointer, is for code and is not offered. The generator also reads the element's other abilities from the interfaces its type implements:
 
 - An element that implements `IElement` and is a panel (it has `Children`) takes `children`.
 - An element that implements `ITextRows` takes `itemList`; one that also implements `IActivatableRows` can have its rows opened, by an `activated` command or method.
 - An element that implements `ITreeRows` takes `itemTree`.
 - An element with an `IconName` property takes `iconSource`.
+- An element with a property that holds other elements takes them under that property's name: see [named places](custom-controls.md#named-places-for-other-controls).
 
 Naming a member the element does not have is an error (HUI004) whose message lists the members it does have, so a misspelling shows the right names at once.
 
@@ -466,7 +467,7 @@ Mistakes are reported at their line and column in the layout:
 | HUI012 | error | A signal cannot reach its method or observer. |
 | HUI013 | error | `children` on an element that is not a panel. |
 | HUI014 | error | A binding in a layout with no `viewModel`. |
-| HUI015 | warning | A bound member is not observable, so it is read once. |
+| HUI015 | warning | A bound member is not observable, so it is read once. A text or a value that cannot change, such as a record's property, is not reported. |
 | HUI016 | error | An enum has no member of that name. |
 | HUI017 | error | The element type is abstract or has no constructor without parameters. |
 | HUI018 | error | The layout has no `root`. |

@@ -393,7 +393,7 @@ internal static class LayoutReader
             TranslateReader.Read(context, null, translate);
         }
 
-        ElementReader.Read(context, plan, json, -1);
+        _ = ElementReader.Read(context, plan, json, -1);
     }
 
     /// <summary>Reads the class the layout builds.</summary>
