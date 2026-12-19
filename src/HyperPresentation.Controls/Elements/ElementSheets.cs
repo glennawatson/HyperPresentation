@@ -459,7 +459,7 @@ public static class ElementSheets
         }
 
         var metrics = look.Metrics;
-        var options = new SheetLayoutOptions(view.Arrangement, ScaleOf(look, view.Zoom), metrics.Spacing, metrics.Margin, bounds.Width);
+        var options = new SheetLayoutOptions(view.Arrangement, ScaleOf(look, view.Zoom), metrics.Spacing, metrics.Margin, bounds.Width) { IsRightToLeft = view.IsRightToLeft };
         if (layout.Matches(source, options))
         {
             return;
@@ -516,9 +516,11 @@ public static class ElementSheets
         var layout = view.Layout;
         var metrics = look.Metrics;
         var unit = PixelsPerPoint * metrics.DisplayScale;
-        var row = view.Arrangement == SheetArrangement.Row;
-        var gaps = row ? 0 : metrics.Spacing * Math.Max(0, layout.MostInRow - 1);
-        var widest = row ? layout.WidestSheet : layout.WidestRow;
+
+        // A row that scrolls across, or that breaks where the view ends, has no width of its own to fit, so one sheet is fitted.
+        var single = view.Arrangement is SheetArrangement.Row or SheetArrangement.Wrapped;
+        var gaps = single ? 0 : metrics.Spacing * Math.Max(0, layout.MostInRow - 1);
+        var widest = single ? layout.WidestSheet : layout.WidestRow;
         var room = bounds.Width - metrics.Margin - metrics.Margin - gaps - metrics.ScrollBarWidth;
         var across = widest > 0 ? room / (widest * unit) : view.Zoom;
         return view.Fit == SheetFit.Width || layout.TallestSheet <= 0
@@ -535,7 +537,7 @@ public static class ElementSheets
         var lead = layout.LeadOf(sheet) - layout.Options.Margin;
         if (layout.IsRow)
         {
-            view.ScrollX = lead;
+            view.ScrollX = layout.Options.IsRightToLeft ? layout.BoundsOf(sheet).Right + layout.Options.Margin - view.Bounds.Width : lead;
             return;
         }
 

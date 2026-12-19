@@ -7481,7 +7481,8 @@
                 "column",
                 "spread",
                 "coveredSpread",
-                "row"
+                "row",
+                "wrapped"
               ]
             },
             {
@@ -7597,6 +7598,10 @@
         "isEnabled": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element can be used. A disabled element keeps its place and fades."
+        },
+        "isRightToLeft": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the sheets of a row run from right to left, as books in Arabic, Hebrew and Japanese do."
         },
         "isVisible": {
           "$ref": "#/$defs/flag",

@@ -1461,7 +1461,7 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | --- | --- | --- |
 | `anchorX` | number | The point across the view held still when the layout changes, or NaN for the middle. |
 | `anchorY` | number | The point down the view held still when the layout changes, or NaN for the middle. |
-| `arrangement` | `column`, `spread`, `coveredSpread`, `row` | How the sheets are set out. |
+| `arrangement` | `column`, `spread`, `coveredSpread`, `row`, `wrapped` | How the sheets are set out. |
 | `chooseStart` | SheetPoint as an object of its members, or as text where it reads itself from text | The point a drag that chooses started on. |
 | `contextRequested` | signal of SheetPoint | The points a context menu is asked for, by a right click or from the keyboard at the middle of the view, signalled before the menu opens so a view model can fill the menu for what is under the point. A point beside the sheets is on no sheet. |
 | `currentSheet` | whole number; at least 0 | The sheet in the middle of the view. Setting it from code scrolls to the sheet and signals nothing. |
@@ -1479,6 +1479,7 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isRightToLeft` | true or false | Whether the sheets of a row run from right to left, as books in Arabic, Hebrew and Japanese do. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `label` | text | What screen readers call the view, such as the document's title. |
 | `lastLookAhead` | SheetFrameStamp as an object of its members, or as text where it reads itself from text | What the last frame's look-ahead depended on. |

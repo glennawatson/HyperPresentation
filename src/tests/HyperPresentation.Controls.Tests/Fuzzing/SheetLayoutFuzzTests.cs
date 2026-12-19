@@ -47,8 +47,9 @@ public sealed class SheetLayoutFuzzTests
         from spacing in Gen.Frequency((FuzzCounts.Rare, Gen.Const(0D)), (FuzzCounts.Common, Gen.Double[0, LargestGap]))
         from margin in Gen.Double[0, LargestGap]
         from viewport in Gen.Double[0, WidestViewport]
+        from mirrored in Gen.Bool
         from points in Gen.Select(Gen.Double.Unit, Gen.Double.Unit, Gen.Double.Unit, Gen.Double.Unit).Array[Points]
-        select Lay(sizes, new(arrangement, scale, spacing, margin, viewport), points);
+        select Lay(sizes, new(arrangement, scale, spacing, margin, viewport) { IsRightToLeft = mirrored }, points);
 
     /// <summary>Verifies that the sheets do not overlap, stay inside the extent, and come in reading order.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -66,8 +67,10 @@ public sealed class SheetLayoutFuzzTests
                 var inside = Array.TrueForAll(boxes, box => box.X >= 0 && box.Y >= 0 && box.Right <= layout.ExtentWidth && box.Bottom <= layout.ExtentHeight);
                 var apart = boxes.Select((box, index) => boxes.Skip(index + 1).All(other => !box.Intersects(other))).All(static ok => ok);
 
-                // In reading order each sheet is to the right of the one before it in its row, or wholly below it in a later row.
-                var ordered = boxes.Zip(boxes.Skip(1)).All(static pair => pair.Second.X >= pair.First.Right || pair.Second.Y >= pair.First.Bottom);
+                // In reading order each sheet is past the one before it in its row, or wholly below it in a later row.
+                var mirrored = laid.Options.IsRightToLeft;
+                var ordered = boxes.Zip(boxes.Skip(1)).All(pair =>
+                    (mirrored ? pair.Second.Right <= pair.First.X : pair.Second.X >= pair.First.Right) || pair.Second.Y >= pair.First.Bottom);
                 return layout.Count == laid.Sizes.Length && inside && apart && ordered;
             },
             iter: FuzzCounts.CostlyIterations,
