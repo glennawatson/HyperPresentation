@@ -14,7 +14,7 @@ namespace HyperPresentation.Windowing.Windows;
 [DebuggerDisplay("NativeAppMenu: {Quit}")]
 public sealed record NativeAppMenu(string Hide, string HideOthers, string ShowAll, string Quit)
 {
-    /// <summary>Gets the entry that shows the about panel, such as "About HyperPDF".</summary>
+    /// <summary>Gets the entry that shows the about panel, such as "About Notes".</summary>
     public string About { get; init; } = "About";
 
     /// <summary>Gets the name of the submenu of the services other applications offer.</summary>
