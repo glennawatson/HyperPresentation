@@ -47,4 +47,19 @@ public sealed record AccessibleNode(
 {
     /// <summary>Gets what the element is set to, or <see langword="null"/> for an element with no value.</summary>
     public AccessibleValue? Value { get; init; }
+
+    /// <summary>Gets what happens when the element is used, or empty.</summary>
+    public string Hint { get; init; } = string.Empty;
+
+    /// <summary>Gets the name code gives the element, which is the same each time the app runs, or empty.</summary>
+    public string Identifier { get; init; } = string.Empty;
+
+    /// <summary>Gets the keys that use the element.</summary>
+    public AccessibleKeys Keys { get; init; } = AccessibleKeys.None;
+
+    /// <summary>Gets the number of the label that names the element, or -1.</summary>
+    public int LabelledBy { get; init; } = -1;
+
+    /// <summary>Gets the number of the element this label names, or -1.</summary>
+    public int LabelFor { get; init; } = -1;
 }

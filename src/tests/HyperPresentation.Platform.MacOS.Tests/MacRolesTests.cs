@@ -66,4 +66,17 @@ public sealed class MacRolesTests
         await Assert.That(MacRoles.SubroleOf(AccessibleRole.Dialog)).IsEqualTo("AXDialog");
         await Assert.That(MacRoles.SubroleOf(AccessibleRole.Button)).IsNull();
     }
+
+    /// <summary>Landmarks have the subrole VoiceOver's rotor finds them by; one of no kind has none.</summary>
+    /// <param name="landmark">The kind.</param>
+    /// <param name="subrole">The subrole.</param>
+    /// <returns>A task.</returns>
+    [Test]
+    [Arguments("main", "AXLandmarkMain")]
+    [Arguments("navigation", "AXLandmarkNavigation")]
+    [Arguments("search", "AXLandmarkSearch")]
+    [Arguments("form", "AXLandmarkRegion")]
+    [Arguments("", null)]
+    public async Task SubrolesNameLandmarks(string landmark, string? subrole) =>
+        await Assert.That(MacRoles.SubroleOf(AccessibleRole.Landmark, landmark)).IsEqualTo(subrole);
 }

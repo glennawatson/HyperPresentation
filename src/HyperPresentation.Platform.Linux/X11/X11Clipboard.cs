@@ -58,7 +58,7 @@ public sealed class X11Clipboard(nint display, nint window, X11ClipboardAtoms at
     /// <summary>Takes the clipboard with new text.</summary>
     /// <param name="text">The text.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void SetText(string text) => SetPayload(new([new(TextType, Encoding.UTF8.GetBytes(text))]));
+    public void SetText(string text) => SetPayload(TextPayload(text));
 
     /// <summary>Takes the clipboard with data of one or more kinds.</summary>
     /// <param name="payload">The data.</param>
@@ -111,6 +111,17 @@ public sealed class X11Clipboard(nint display, nint window, X11ClipboardAtoms at
     /// <returns><see langword="true"/> when the property belonged to an answer under way.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Continue(nint requestor, nint property) => _sends.Continue(requestor, property);
+
+    /// <summary>Makes the offer of a piece of text.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The offer.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static SelectionPayload TextPayload(string text) => new([new(TextType, Encoding.UTF8.GetBytes(text))]);
+
+    /// <summary>Keeps data to offer on the next connection, as this one has gone.</summary>
+    /// <param name="payload">The data.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void Keep(SelectionPayload payload) => _payload = payload;
 
     /// <summary>Offers again what was offered on an earlier connection, unless another application has the clipboard since.</summary>
     /// <param name="payload">The data, or <see langword="null"/>.</param>

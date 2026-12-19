@@ -287,22 +287,48 @@ public sealed class MacAccessibilityBridge : IAccessibilityBridge
     /// <param name="node">The node.</param>
     private static void Describe(ObjectiveCRuntimeHolds holds, ObjectiveCObject element, AccessibleNode node)
     {
-        if (MacRoles.SubroleOf(node.Role) is { } subrole)
+        if (MacRoles.SubroleOf(node.Role, node.LandmarkType) is { } subrole)
         {
             FoundationStrings.SendVoid(holds, element, CocoaSelectors.SetAccessibilitySubrole, subrole);
         }
 
         // The element's actions and text questions find their node by this.
         FoundationStrings.SendVoid(holds, element, CocoaSelectors.SetAccessibilityIdentifier, MacElementActions.IdentifierOf(node.Id));
+        DescribeValue(holds, element, node);
         var states = node.States;
+        if (HelpOf(node) is { Length: > 0 } help)
+        {
+            FoundationStrings.SendVoid(holds, element, CocoaSelectors.SetAccessibilityHelp, help);
+        }
+
+        ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityEnabled, IsSet(states, AccessibleStates.Enabled));
+        ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityFocused, IsSet(states, AccessibleStates.Focused));
+        ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilitySelected, IsSet(states, AccessibleStates.Selected));
+        if (IsSet(states, AccessibleStates.Expandable))
+        {
+            ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityExpanded, IsSet(states, AccessibleStates.Expanded));
+        }
+    }
+
+    /// <summary>Gives an element its node's value: its text, its heading level, whether it is on, or its place in a range.</summary>
+    /// <param name="holds">Gives back the strings made for the calls.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="node">The node.</param>
+    private static void DescribeValue(ObjectiveCRuntimeHolds holds, ObjectiveCObject element, AccessibleNode node)
+    {
         if (node.Text is { } text)
         {
             FoundationStrings.SendVoid(holds, element, CocoaSelectors.SetAccessibilityValue, text.Value);
         }
+        else if (node.HeadingLevel > 0)
+        {
+            // A heading's value is its level, as it is for the headings of a web page.
+            ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityValue, ObjectiveCMessages.Send(Numbers, CocoaSelectors.NumberWithInteger, (nuint)node.HeadingLevel));
+        }
         else if (node.Role is AccessibleRole.CheckBox or AccessibleRole.RadioButton or AccessibleRole.ToggleButton)
         {
             // AppKit reads a check box's, radio button's or switch's value as a number: 1 when on.
-            var number = ObjectiveCMessages.Send(Numbers, CocoaSelectors.NumberWithInteger, IsSet(states, AccessibleStates.Checked) ? On : Off);
+            var number = ObjectiveCMessages.Send(Numbers, CocoaSelectors.NumberWithInteger, IsSet(node.States, AccessibleStates.Checked) ? On : Off);
             ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityValue, number);
         }
         else if (node.Value is { IsRange: true } range)
@@ -313,19 +339,19 @@ public sealed class MacAccessibilityBridge : IAccessibilityBridge
             ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityMinValue, NumberOf(numbers, range.Minimum));
             ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityMaxValue, NumberOf(numbers, range.Maximum));
         }
+    }
 
-        if (node.Description.Length > 0)
+    /// <summary>Gets the help VoiceOver speaks: what the element is, then what it does, as AppKit has one text for both.</summary>
+    /// <param name="node">The node.</param>
+    /// <returns>The help, or empty.</returns>
+    private static string HelpOf(AccessibleNode node)
+    {
+        if (node.Hint.Length == 0)
         {
-            FoundationStrings.SendVoid(holds, element, CocoaSelectors.SetAccessibilityHelp, node.Description);
+            return node.Description;
         }
 
-        ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityEnabled, IsSet(states, AccessibleStates.Enabled));
-        ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityFocused, IsSet(states, AccessibleStates.Focused));
-        ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilitySelected, IsSet(states, AccessibleStates.Selected));
-        if (IsSet(states, AccessibleStates.Expandable))
-        {
-            ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityExpanded, IsSet(states, AccessibleStates.Expanded));
-        }
+        return node.Description.Length == 0 ? node.Hint : $"{node.Description} {node.Hint}";
     }
 
     /// <summary>Makes an autoreleased <c>NSNumber</c> of a double.</summary>

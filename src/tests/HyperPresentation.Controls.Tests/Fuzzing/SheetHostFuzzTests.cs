@@ -217,24 +217,30 @@ public sealed class SheetHostFuzzTests
     /// <param name="sizes">The sheets.</param>
     /// <param name="arrangement">The arrangement.</param>
     /// <returns>Whether they do.</returns>
-    private static bool RowsFollow(SheetLayout layout, SheetSize[] sizes, SheetArrangement arrangement)
-    {
-        if (sizes.Length == 0)
-        {
-            return layout.RowCount == 0 && layout.MostInRow == 0;
-        }
+    private static bool RowsFollow(SheetLayout layout, SheetSize[] sizes, SheetArrangement arrangement) =>
+        sizes.Length == 0 ? layout.RowCount == 0 && layout.MostInRow == 0 : RowsHold(layout, sizes, MostOf(arrangement, sizes.Length));
 
-        var most = arrangement switch
-        {
-            SheetArrangement.Column => 1,
-            SheetArrangement.Row => sizes.Length,
-            _ => Math.Min(InSpread, sizes.Length),
-        };
-        return layout.RowCount >= 1 && layout.RowCount <= sizes.Length && layout.MostInRow >= 1 && layout.MostInRow <= most
-            && layout.WidestSheet.CompareTo(sizes.Max(static one => (double)one.Width)) == 0
-            && layout.TallestSheet.CompareTo(sizes.Max(static one => (double)one.Height)) == 0
-            && layout.WidestRow >= layout.WidestSheet;
-    }
+    /// <summary>Tells whether a layout's rows hold its sheets, with no row longer than allowed.</summary>
+    /// <param name="layout">The layout.</param>
+    /// <param name="sizes">The sheets, at least one.</param>
+    /// <param name="most">The most sheets a row may have.</param>
+    /// <returns>Whether they do.</returns>
+    private static bool RowsHold(SheetLayout layout, SheetSize[] sizes, int most) =>
+        layout.RowCount >= 1 && layout.RowCount <= sizes.Length && layout.MostInRow >= 1 && layout.MostInRow <= most
+        && layout.WidestSheet.CompareTo(sizes.Max(static one => (double)one.Width)) == 0
+        && layout.TallestSheet.CompareTo(sizes.Max(static one => (double)one.Height)) == 0
+        && layout.WidestRow >= layout.WidestSheet;
+
+    /// <summary>Gets the most sheets an arrangement may put in a row.</summary>
+    /// <param name="arrangement">The arrangement.</param>
+    /// <param name="count">The sheets.</param>
+    /// <returns>The most.</returns>
+    private static int MostOf(SheetArrangement arrangement, int count) => arrangement switch
+    {
+        SheetArrangement.Column => 1,
+        SheetArrangement.Row or SheetArrangement.Wrapped => count,
+        _ => Math.Min(InSpread, count),
+    };
 
     /// <summary>Tells whether a layout refuses the sheets before and after the ones it holds.</summary>
     /// <param name="layout">The layout.</param>

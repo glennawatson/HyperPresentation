@@ -59,7 +59,7 @@ public static class ElementInput
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> for usable buttons, check boxes, radio buttons, fields, sliders and combo boxes.</returns>
     public static bool IsFocusable(IElement element) =>
-        (element is Button or CheckBox or RadioButton or TextField or Slider or ComboBox or ListView or TabView || ElementKinds.TakesKeyboard(element)) && IsUsable(element);
+        (element is Button or CheckBox or RadioButton or TextField or Slider or ComboBox or ListView or TabView { ShowTabs: true } || ElementKinds.TakesKeyboard(element)) && IsUsable(element);
 
     /// <summary>Finds the control under a point: the innermost shown element that is not a panel.</summary>
     /// <param name="host">The host.</param>
@@ -106,6 +106,7 @@ public static class ElementInput
             return true;
         }
 
+        ElementAccessKeys.Track(host, in windowEvent);
         var menus = host.IsMenuOpen ? MenuEvent(host, in windowEvent) : null;
         return menus ?? windowEvent.Kind switch
         {
@@ -138,6 +139,7 @@ public static class ElementInput
 
             case TabView tabs:
             {
+                tabs.IsAddHovered = false;
                 _ = tabs.ShowHover(-1, TabHover.None);
                 break;
             }
@@ -1225,7 +1227,7 @@ public static class ElementInput
             ElementSuggestions.Update(host, field);
         }
 
-        return used;
+        return used || (key == Key.Enter && field.Submit());
     }
 
     /// <summary>Runs an action and reports the key used.</summary>

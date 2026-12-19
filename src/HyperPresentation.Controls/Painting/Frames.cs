@@ -12,14 +12,14 @@ namespace HyperPresentation.Controls.Painting;
 /// <summary>Draws and measures the rounded frame that buttons, fields and lists share.</summary>
 public static class Frames
 {
-    /// <summary>Draws a control's rounded frame in its colours.</summary>
+    /// <summary>Draws a control's rounded frame in its colours; one with no outline is square, so it meets what it is docked against.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>
     /// <param name="bounds">The control.</param>
     /// <param name="colors">The fill, outline and line width.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Draw(IFramePass pass, ControlLook look, in LayoutRect bounds, in FrameColors colors) =>
-        ShapePainter.Box(pass, look.Shapes, bounds, look.Metrics.Radius, colors.Fill, colors.Outline, colors.Line);
+        ShapePainter.Box(pass, look.Shapes, bounds, colors.Line > 0 ? look.Metrics.Radius : 0, colors.Fill, colors.Outline, colors.Line);
 
     /// <summary>Draws a control's rounded frame with its label centred inside.</summary>
     /// <param name="pass">The frame.</param>

@@ -10,10 +10,11 @@ namespace HyperPresentation.Controls.Elements;
 
 /// <summary>
 /// A notice across a window or form, such as "The file was saved" or "No connection", tinted by its kind with a stripe along
-/// its start, so its tone does not rest on colour alone, and with a close button when the user may dismiss it.
+/// its start, and with a close button when the user may dismiss it. Its children, usually buttons such as "Reload", stand at its end.
+/// Across a whole window it is a flat band under the bars; inside a form it is a framed box.
 /// </summary>
 [DebuggerDisplay("InfoBar {Name}: {Kind} {Title}")]
-public sealed partial class InfoBar : IGenerated
+public sealed partial class InfoBar : IGenerated, IHorizontal
 {
     /// <summary>Signals that the user closed the notice.</summary>
     private readonly Signal<RxVoid> _closed = new();

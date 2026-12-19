@@ -97,6 +97,66 @@ internal static class ElementWriter
             }
 
             /// <inheritdoc/>
+            [global::System.ComponentModel.Localizable(true)]
+            public string AccessibleName
+            {
+                get => _elementState.Hints.Name;
+                set => _elementState.Hints = ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { Name = ElementChanges.OrEmpty(value) });
+            }
+
+            /// <inheritdoc/>
+            [global::System.ComponentModel.Localizable(true)]
+            public string AccessibleDescription
+            {
+                get => _elementState.Hints.Description;
+                set => _elementState.Hints = ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { Description = ElementChanges.OrEmpty(value) });
+            }
+
+            /// <inheritdoc/>
+            [global::System.ComponentModel.Localizable(true)]
+            public string AccessibleHint
+            {
+                get => _elementState.Hints.Hint;
+                set => _elementState.Hints = ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { Hint = ElementChanges.OrEmpty(value) });
+            }
+
+            /// <inheritdoc/>
+            [global::System.ComponentModel.DataAnnotations.Range(0, 6)]
+            public int AccessibleHeadingLevel
+            {
+                get => _elementState.Hints.HeadingLevel;
+                set => _elementState.Hints = ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { HeadingLevel = Math.Clamp(value, 0, 6) });
+            }
+
+            /// <inheritdoc/>
+            public AccessibleLandmark AccessibleLandmark
+            {
+                get => _elementState.Hints.Landmark;
+                set => _elementState.Hints = ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { Landmark = value });
+            }
+
+            /// <inheritdoc/>
+            public bool IsDecorative
+            {
+                get => _elementState.Hints.IsDecorative;
+                set => _elementState.Hints = ElementChanges.Layout(this, _elementState.Hints, _elementState.Hints with { IsDecorative = value });
+            }
+
+            /// <inheritdoc/>
+            public bool AnnouncesChanges
+            {
+                get => _elementState.Hints.AnnouncesChanges;
+                set => _elementState.Hints = ElementChanges.Paint(this, _elementState.Hints, _elementState.Hints with { AnnouncesChanges = value });
+            }
+
+            /// <inheritdoc/>
+            public string Style
+            {
+                get => _elementState.Style;
+                set => _elementState.Style = ElementChanges.Paint(this, _elementState.Style, ElementChanges.OrEmpty(value));
+            }
+
+            /// <inheritdoc/>
             public Menu? ContextMenu
             {
                 get => _elementState.ContextMenu;

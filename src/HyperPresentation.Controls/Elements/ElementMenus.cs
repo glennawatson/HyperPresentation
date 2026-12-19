@@ -46,7 +46,7 @@ public static class ElementMenus
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(bar);
-        SurfacePainter.HeaderBar(pass, host.Look, bar.Bounds);
+        SurfacePainter.Bar(pass, host.Look, bar.Bounds, ElementBars.EdgeOf(bar));
         var open = host.MenuBarOpen == bar && host.Menus.Count > 0 ? host.Menus[0].Source : null;
         for (var i = 0; i < bar.Children.Count; i++)
         {
@@ -56,7 +56,7 @@ public static class ElementMenus
             }
 
             var state = ElementPainter.StateOf(host, title) | (title == open ? ControlState.Checked : ControlState.None);
-            MenuPainter.Title(pass, host.Look, title.Bounds, title.Access, state);
+            MenuPainter.Title(pass, host.Look, title.Bounds, host.AccessKeysShown ? title.Access : title.Access with { Index = -1 }, state);
         }
     }
 
@@ -433,6 +433,7 @@ public static class ElementMenus
     {
         var look = host.Look;
         var y = area.Y - open.Scroll;
+        var columns = ElementMenuRows.ColumnsOf(open.Source);
         for (var i = 0; i < open.Count && y < area.Bottom; i++)
         {
             var child = open.At(i);
@@ -453,7 +454,7 @@ public static class ElementMenus
             var state = ElementInput.IsUsable(item) ? ControlState.None : ControlState.Disabled;
             state |= i == open.Highlight ? ControlState.Hovered : ControlState.None;
             state |= item.IsChecked ? ControlState.Checked : ControlState.None;
-            MenuPainter.Row(pass, look, row, RowOf(host, item), state);
+            MenuPainter.Row(pass, look, row, ElementMenuRows.RowOf(host, item, columns), state);
         }
     }
 
@@ -540,13 +541,14 @@ public static class ElementMenus
         var width = (double)look.Metrics.ButtonMinWidth * NarrowestParts;
         var height = 0.0;
         var children = source.Children;
+        var columns = ElementMenuRows.ColumnsOf(source);
         for (var i = 0; i < children.Count; i++)
         {
             var child = children[i];
             height += HeightOf(look, child);
             if (child is MenuItem { IsVisible: true, IsSeparator: false } item)
             {
-                width = Math.Max(width, MenuPainter.MeasureRow(look, RowOf(host, item)).Width);
+                width = Math.Max(width, MenuPainter.MeasureRow(look, ElementMenuRows.RowOf(host, item, columns)).Width);
             }
         }
 
@@ -573,21 +575,6 @@ public static class ElementMenus
     /// <returns>The item.</returns>
     private static MenuItem? Item(OpenMenu open, int index) =>
         index >= 0 && index < open.Count && open.At(index) is MenuItem { IsHeading: false, IsSeparator: false, IsVisible: true } item ? item : null;
-
-    /// <summary>Gets what an item's row shows.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="item">The item.</param>
-    /// <returns>The row.</returns>
-    private static MenuRow RowOf(ElementHost host, MenuItem item) =>
-        new(item.Access.Shown, ShortcutOf(host, item), item.IsCheckable || item.Group.Length > 0, item.HasSubmenu)
-        {
-            Glyph = item.Glyph,
-            Icon = item.Icon,
-            IconName = item.IconName,
-            IsRadio = item.Group.Length > 0,
-            IsHeading = item.IsHeading,
-            AccessKeyAt = item.Access.Index < 0 ? null : item.Access.Index,
-        };
 
     /// <summary>Gets the innermost open menu under a point.</summary>
     /// <param name="host">The host.</param>
@@ -959,13 +946,29 @@ public static class ElementMenus
 
         foreach (var child in panel.Children)
         {
-            if (FindBar(child) is { } found)
+            if (child.IsVisible && FindBar(child) is { } found)
             {
                 return found;
             }
         }
 
         return null;
+    }
+
+    /// <summary>Gets whether an item answers to its shortcut: it can be used, or only the menu bar it is on is hidden, as a window that covers the screen hides it.</summary>
+    /// <param name="item">The item.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private static bool AnswersKeys(MenuItem item)
+    {
+        for (IElement? at = item; at is not null; at = at.Parent)
+        {
+            if (!at.IsEnabled || (!at.IsVisible && at is not MenuBar))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Finds a usable item of a tree's menu bars whose shortcut is a key.</summary>
@@ -977,7 +980,7 @@ public static class ElementMenus
     {
         if (element is MenuItem { HasSubmenu: false } item)
         {
-            return !pressed.IsEmpty && ElementKeyBindings.Matches(host, item, pressed) && ElementInput.IsUsable(item) ? item : null;
+            return !pressed.IsEmpty && ElementKeyBindings.Matches(host, item, pressed) && AnswersKeys(item) ? item : null;
         }
 
         if (element is not IPanel panel)

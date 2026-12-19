@@ -13,8 +13,11 @@ namespace HyperPresentation.Controls.Generator;
 [DebuggerDisplay("Converter: {Method}")]
 internal sealed record Converter(string Method, ITypeSymbol Result)
 {
+    /// <summary>Gets the C# of the arguments after the value, each with its comma; empty for none.</summary>
+    internal string Rest { get; init; } = string.Empty;
+
     /// <summary>Writes the C# that converts a value.</summary>
     /// <param name="value">The C# for the value.</param>
     /// <returns>The C# for the converted value.</returns>
-    internal string Call(string value) => $"{Method}({value})";
+    internal string Call(string value) => $"{Method}({value}{Rest})";
 }

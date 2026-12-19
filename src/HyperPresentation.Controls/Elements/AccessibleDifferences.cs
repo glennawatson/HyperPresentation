@@ -51,8 +51,9 @@ public static class AccessibleDifferences
         var differed = false;
 
         // A description that only says the value in words is told by the value's change.
-        if (!string.Equals(before.Description, after.Description, StringComparison.Ordinal)
-            && !string.Equals(after.Description, after.Value?.Text, StringComparison.Ordinal))
+        if (!string.Equals(before.Hint, after.Hint, StringComparison.Ordinal)
+            || (!string.Equals(before.Description, after.Description, StringComparison.Ordinal)
+                && !string.Equals(after.Description, after.Value?.Text, StringComparison.Ordinal)))
         {
             differed = Tell(changes, AccessibleChangeKind.Description, before, after);
         }

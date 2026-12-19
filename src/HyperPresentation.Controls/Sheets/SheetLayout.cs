@@ -10,7 +10,7 @@ namespace HyperPresentation.Controls.Sheets;
 
 /// <summary>
 /// Where every sheet of a source sits, in device pixels from the top left of the whole: rows of one or two sheets down a column,
-/// each centred across. Sheet boxes are whole pixels, the size their tiles render at, so tiles meet without seams. The view that
+/// or as many as fit across the view, each centred across. Sheet boxes are whole pixels, the size their tiles render at, so tiles meet without seams. The view that
 /// owns one lays it out again in place, keeping its arrays, so a zoom easing over many frames makes nothing new. Finding the
 /// sheets in view is a binary search over the rows.
 /// </summary>
@@ -137,6 +137,11 @@ public sealed class SheetLayout
         Source = source;
         Options = options;
         IsStale = false;
+        if (options.Arrangement == SheetArrangement.Wrapped)
+        {
+            BreakRows(options);
+        }
+
         var content = 0.0;
         for (var row = 0; row < RowCount; row++)
         {
@@ -165,8 +170,12 @@ public sealed class SheetLayout
             var width = _rowTops[row];
             var height = _rowBottoms[row];
             var x = Math.Round((ExtentWidth - width) * Half);
-            for (var i = _rowFirst[row]; i < EndOf(row); i++)
+            var first = _rowFirst[row];
+            var end = EndOf(row);
+            for (var place = first; place < end; place++)
             {
+                // From right to left, the row's last sheet is the first across.
+                var i = options.IsRightToLeft ? end - 1 - (place - first) : place;
                 var box = _sheets[i];
                 _sheets[i] = box with { X = x, Y = y + Math.Round((height - box.Height) * Half) };
                 rightmost = Math.Max(rightmost, x + box.Width);
@@ -228,16 +237,13 @@ public sealed class SheetLayout
             return;
         }
 
-        var start = FirstEndingAfter(area.X);
-        var end = FirstEndingAfter(area.Right);
-        end = end < Count && _sheets[end].X <= area.Right ? end : end - 1;
-        if (start >= Count || end < start)
+        if (Options.IsRightToLeft)
         {
+            Along(area.Right, area.X, ref first, ref last);
             return;
         }
 
-        first = start;
-        last = end;
+        Along(area.X, area.Right, ref first, ref last);
     }
 
     /// <summary>Gets the sheets in a band from top to bottom.</summary>
@@ -349,15 +355,79 @@ public sealed class SheetLayout
     private int NearestAcross(double x)
     {
         var after = Math.Min(FirstEndingAfter(x), Count - 1);
-        if (after == 0 || x >= _sheets[after].X)
+        if (after == 0 || StartsBy(after, x))
         {
             return after;
         }
 
-        return x - _sheets[after - 1].Right < _sheets[after].X - x ? after - 1 : after;
+        var before = _sheets[after - 1];
+        var next = _sheets[after];
+        var passed = Options.IsRightToLeft ? before.X - x : x - before.Right;
+        var ahead = Options.IsRightToLeft ? x - next.Right : next.X - x;
+        return passed < ahead ? after - 1 : after;
     }
 
-    /// <summary>Finds the first sheet of a single row whose right edge is past a point.</summary>
+    /// <summary>Finds the sheets of a single row between two points, the way the row runs.</summary>
+    /// <param name="from">The point the row reaches first.</param>
+    /// <param name="to">The point it reaches after.</param>
+    /// <param name="first">Set to the first sheet, or left alone when there is none.</param>
+    /// <param name="last">Set to the last sheet, or left alone.</param>
+    private void Along(double from, double to, ref int first, ref int last)
+    {
+        var start = FirstEndingAfter(from);
+        var end = FirstEndingAfter(to);
+        end = end < Count && StartsBy(end, to) ? end : end - 1;
+        if (start >= Count || end < start)
+        {
+            return;
+        }
+
+        first = start;
+        last = end;
+    }
+
+    /// <summary>Gets whether a sheet of a single row starts at or before a point, the way the row runs.</summary>
+    /// <param name="sheet">The sheet.</param>
+    /// <param name="x">The point.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private bool StartsBy(int sheet, double x) => Options.IsRightToLeft ? _sheets[sheet].Right >= x : _sheets[sheet].X <= x;
+
+    /// <summary>Gets whether a sheet of a single row ends before a point, the way the row runs. A sheet holds its left edge and not its right.</summary>
+    /// <param name="sheet">The sheet.</param>
+    /// <param name="x">The point.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private bool EndsBefore(int sheet, double x) => Options.IsRightToLeft ? _sheets[sheet].X > x : _sheets[sheet].Right <= x;
+
+    /// <summary>Starts a new row each time the next sheet does not fit across the view beside the ones before it.</summary>
+    /// <param name="options">The options.</param>
+    private void BreakRows(in SheetLayoutOptions options)
+    {
+        var room = options.ViewportWidth - options.Margin - options.Margin;
+        var used = 0.0;
+        var rows = 0;
+        var most = 0;
+        for (var i = 0; i < Count; i++)
+        {
+            TileGrid.GetSheetPixelSize(_sizes[i], options.Scale, out var width, out _);
+            if (rows == 0 || used + options.Spacing + width > room)
+            {
+                _rowFirst[rows] = i;
+                rows++;
+                used = width;
+            }
+            else
+            {
+                used += options.Spacing + width;
+            }
+
+            most = Math.Max(most, i + 1 - _rowFirst[rows - 1]);
+        }
+
+        RowCount = rows;
+        MostInRow = most;
+    }
+
+    /// <summary>Finds the first sheet of a single row that ends past a point, the way the row runs.</summary>
     /// <param name="x">The point.</param>
     /// <returns>The sheet, or the count when none is.</returns>
     private int FirstEndingAfter(double x)
@@ -367,7 +437,7 @@ public sealed class SheetLayout
         while (low < high)
         {
             var middle = (low + high) >>> 1;
-            if (_sheets[middle].Right <= x)
+            if (EndsBefore(middle, x))
             {
                 low = middle + 1;
             }

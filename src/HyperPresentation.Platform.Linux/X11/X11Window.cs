@@ -26,7 +26,7 @@ namespace HyperPresentation.Platform.Linux.X11;
 /// because closing it from a finalizer could free the display before the Vulkan surface that was made on it.
 /// </summary>
 [DebuggerDisplay("X11Window: {ClientSize}")]
-public sealed partial class X11Window : IPlatformWindow
+public sealed class X11Window : IPlatformWindow
 {
     /// <summary>The X11 event type for a changed property.</summary>
     private const int PropertyNotifyType = 28;
@@ -288,7 +288,7 @@ public sealed partial class X11Window : IPlatformWindow
     public double Scale => _scale;
 
     /// <inheritdoc/>
-    public bool IsMaximized => X11WindowState.HasBoth(
+    public bool IsMaximized => IsReachable && X11WindowState.HasBoth(
         Display,
         (nint)_session.Ids.Window,
         (nint)_session.StateAtoms.State,
@@ -296,7 +296,7 @@ public sealed partial class X11Window : IPlatformWindow
         (nint)_session.StateAtoms.MaximizedVertical);
 
     /// <inheritdoc/>
-    public bool IsFullScreen => (X11WindowState.Read(Display, (nint)_session.Ids.Window, in _session.StateAtoms) & WindowStates.FullScreen) != 0;
+    public bool IsFullScreen => IsReachable && (X11WindowState.Read(Display, (nint)_session.Ids.Window, in _session.StateAtoms) & WindowStates.FullScreen) != 0;
 
     /// <inheritdoc/>
     public bool IsActive => (_states & WindowStates.Active) != 0;
@@ -340,6 +340,16 @@ public sealed partial class X11Window : IPlatformWindow
     /// </summary>
     private static ReadOnlySpan<uint> CursorShapes => [0x00, 0x44, 0x3C, 0x22, 0x98, 0x34, 0x6C, 0x74];
 
+    /// <summary>
+    /// Gets whether requests can be made. Xlib never empties the buffer of a lost connection, so requests made on one fill it, and the
+    /// one that does not fit ends the process. What the app sets meanwhile is kept, and given to the next connection.
+    /// </summary>
+    private bool IsReachable
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => !_session.Watch.Link.IsLost;
+    }
+
     /// <summary>Gets the display connection.</summary>
     private nint Display
     {
@@ -356,25 +366,42 @@ public sealed partial class X11Window : IPlatformWindow
     {
         ArgumentNullException.ThrowIfNull(title);
         _title = title;
+        if (!IsReachable)
+        {
+            return;
+        }
+
         _ = NativeMethods.XStoreName(Display, (nint)_session.Ids.Window, Encoding.UTF8.GetBytes($"{title}\0"));
+        _ = NativeMethods.XFlush(Display);
     }
 
     /// <inheritdoc/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Raise() => X11WindowState.Activate(Display, _session.Root, (nint)_session.Ids.Window, (nint)_session.StateAtoms.ActiveWindow);
+    public void Raise()
+    {
+        if (IsReachable)
+        {
+            X11WindowState.Activate(Display, _session.Root, (nint)_session.Ids.Window, (nint)_session.StateAtoms.ActiveWindow);
+        }
+    }
 
     /// <inheritdoc/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void SetFullScreen(bool on)
     {
         Want(WindowStates.FullScreen, on);
-        X11WindowState.Change(Display, _session.Root, (nint)_session.Ids.Window, (nint)_session.StateAtoms.State, (nint)_session.StateAtoms.FullScreen, on);
+        if (IsReachable)
+        {
+            X11WindowState.Change(Display, _session.Root, (nint)_session.Ids.Window, (nint)_session.StateAtoms.State, (nint)_session.StateAtoms.FullScreen, on);
+        }
     }
 
     /// <inheritdoc/>
     public void SetMaximized(bool on)
     {
         Want(WindowStates.Maximized, on);
+        if (!IsReachable)
+        {
+            return;
+        }
 
         // The window manager takes the two directions as two states.
         X11WindowState.Change(Display, _session.Root, (nint)_session.Ids.Window, (nint)_session.StateAtoms.State, (nint)_session.StateAtoms.MaximizedHorizontal, on);
@@ -384,7 +411,7 @@ public sealed partial class X11Window : IPlatformWindow
     /// <inheritdoc/>
     public void SetSize(int width, int height)
     {
-        if (width <= 0 || height <= 0)
+        if (width <= 0 || height <= 0 || !IsReachable)
         {
             return;
         }
@@ -398,6 +425,11 @@ public sealed partial class X11Window : IPlatformWindow
     public void SetCursor(PointerCursor cursor)
     {
         _cursor = cursor;
+        if (!IsReachable)
+        {
+            return;
+        }
+
         _ = NativeMethods.XDefineCursor(Display, (nint)_session.Ids.Window, CursorFor(cursor));
         _ = NativeMethods.XFlush(Display);
     }
@@ -417,6 +449,11 @@ public sealed partial class X11Window : IPlatformWindow
     public void Show()
     {
         _shown = true;
+        if (!IsReachable)
+        {
+            return;
+        }
+
         _ = NativeMethods.XMapWindow(Display, (nint)_session.Ids.Window);
         _ = NativeMethods.XFlush(Display);
     }
@@ -458,12 +495,11 @@ public sealed partial class X11Window : IPlatformWindow
     public void SetClipboardText(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        _session.Clipboard.SetText(text);
+        Offer(X11Clipboard.TextPayload(text));
     }
 
     /// <inheritdoc/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public string? GetClipboardText() => _session.Clipboard.GetText();
+    public string? GetClipboardText() => CanPaste() ? _session.Clipboard.GetText() : null;
 
     /// <inheritdoc/>
     public void SetTextInputArea(in TextInputArea area)
@@ -482,28 +518,27 @@ public sealed partial class X11Window : IPlatformWindow
             return false;
         }
 
-        _session.Clipboard.SetPayload(SelectionPayload.Files(paths));
+        Offer(SelectionPayload.Files(paths));
         return true;
     }
 
     /// <inheritdoc/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public string[]? GetClipboardFiles() => _session.Clipboard.GetFiles();
+    public string[]? GetClipboardFiles() => CanPaste() ? _session.Clipboard.GetFiles() : null;
 
     /// <inheritdoc/>
     public bool SetClipboardImage(ClipboardImage image, CancellationToken cancellationToken)
     {
-        _session.Clipboard.SetPayload(SelectionPayload.Picture(ClipboardPictures.ToPng(image, cancellationToken)));
+        Offer(SelectionPayload.Picture(ClipboardPictures.ToPng(image, cancellationToken)));
         return true;
     }
 
     /// <inheritdoc/>
     public ClipboardImage? GetClipboardImage(CancellationToken cancellationToken) =>
-        _session.Clipboard.Read(SelectionPayload.ImageType) is { } png ? ClipboardPictures.FromEncoded(png, cancellationToken) : null;
+        CanPaste() && _session.Clipboard.Read(SelectionPayload.ImageType) is { } png ? ClipboardPictures.FromEncoded(png, cancellationToken) : null;
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool StartFileDrag(string[] paths) => paths.Length > 0 && _session.Drag.Start(SelectionPayload.Files(paths));
+    public bool StartFileDrag(string[] paths) => paths.Length > 0 && IsReachable && _session.Drag.Start(SelectionPayload.Files(paths));
 
     /// <inheritdoc/>
     public void Dispose()
@@ -515,7 +550,7 @@ public sealed partial class X11Window : IPlatformWindow
 
         _reconnect?.Dispose();
         Backend.Dispose();
-        ReleaseGpu();
+        Interlocked.Exchange(ref _gpu, null)?.Dispose();
         Accessibility.Dispose();
         _systemMonitor?.Dispose();
         _events.Dispose();
@@ -539,6 +574,23 @@ public sealed partial class X11Window : IPlatformWindow
         NativeMethods.XSetWMNormalHints(Display, window, hints);
         _ = NativeMethods.XMoveWindow(Display, window, place.X, place.Y);
     }
+
+    /// <summary>Offers something on the clipboard, or keeps it for the next connection while there is none.</summary>
+    /// <param name="payload">What is offered.</param>
+    private void Offer(SelectionPayload payload)
+    {
+        if (IsReachable)
+        {
+            _session.Clipboard.SetPayload(payload);
+            return;
+        }
+
+        _session.Clipboard.Keep(payload);
+    }
+
+    /// <summary>Gets whether the clipboard can be read: the window's own content needs no server.</summary>
+    /// <returns><see langword="true"/> when it can.</returns>
+    private bool CanPaste() => IsReachable || _session.Clipboard.Payload is not null;
 
     /// <summary>Waits for something to do, when there is nothing yet.</summary>
     /// <param name="timeoutMilliseconds">The longest to wait.</param>
@@ -564,16 +616,21 @@ public sealed partial class X11Window : IPlatformWindow
             return;
         }
 
-        Backend = _recovery.Replace(Backend, this, static window => window.StartVulkan(), static window => new CpuRenderBackend(window.Present));
+        Backend = _recovery.Replace(Backend, this, static window => window.StartGpu(), static window => new CpuRenderBackend(window.Present));
         Backend.Resize(_size);
         _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
     }
+
+    /// <summary>Starts the Vulkan backend on the context the window was given, or on a new one.</summary>
+    /// <returns>The backend, or <see langword="null"/> for the CPU.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private VulkanRenderBackend? StartGpu() => X11Vulkan.Start(Display, (nuint)_session.Ids.Window, Interlocked.Exchange(ref _gpu, null));
 
     /// <summary>Makes the render backend the settings ask for, on the current connection.</summary>
     /// <returns>The backend, sized to the window.</returns>
     private IRenderBackend MakeBackend()
     {
-        var backend = RenderBackendSelector.Choose(_preference, this, static window => window.StartVulkan(), static window => new CpuRenderBackend(window.Present)).Backend;
+        var backend = RenderBackendSelector.Choose(_preference, this, static window => window.StartGpu(), static window => new CpuRenderBackend(window.Present)).Backend;
         backend.Resize(_size);
         return backend;
     }
@@ -1001,7 +1058,14 @@ public sealed partial class X11Window : IPlatformWindow
     /// <param name="stride">The bytes per line.</param>
     private void Present(ReadOnlySpan<byte> pixels, SurfaceSize size, int stride)
     {
-        if (!FramePresentation.CanPresent(Volatile.Read(ref _disposed) != 0, true, size))
+        if (!FramePresentation.CanPresent(Volatile.Read(ref _disposed) != 0, IsReachable, size))
+        {
+            return;
+        }
+
+        // Flushing first finds a lost connection before the frame's requests need room in its buffer.
+        _ = NativeMethods.XFlush(Display);
+        if (!IsReachable)
         {
             return;
         }

@@ -57,13 +57,34 @@ public sealed class ElementKindsTests
         yield return static () => new RangeSlider();
         yield return static () => new SegmentedControl();
         yield return static () => new ShortcutField();
-        yield return static () => new SplitView();
+        yield return static () => new SplitView { Divider = new(0, 0, 1, 1) };
         yield return static () => new Switch();
         yield return static () => new Table();
         yield return static () => new TileView();
         yield return static () => new TimePicker();
         yield return static () => new ToolButton();
         yield return static () => new TreeView();
+    }
+
+    /// <summary>Verifies the divider between two panes takes the keyboard, and is passed over while only one pane is shown.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Divider_TakesTheKeyboardOnlyBetweenTwoPanes()
+    {
+        const int side = 200;
+        var second = new Column();
+        var split = new SplitView();
+        split.Add(new Column());
+        split.Add(second);
+        using var frame = new CpuFrame(side, side);
+        using var host = HostInput.Laid(frame, split, side, side);
+        var between = ElementKinds.TakesKeyboard(split);
+
+        second.IsVisible = false;
+        HostInput.Paint(frame, host);
+
+        await Assert.That(between).IsTrue();
+        await Assert.That(ElementKinds.TakesKeyboard(split)).IsFalse();
     }
 
     /// <summary>Verifies the role a reader takes each kind to have.</summary>

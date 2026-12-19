@@ -73,10 +73,34 @@ public sealed class AppClassGeneratorTests
         await Assert.That(run.Source).Contains("public const string Id = \"org.example.app\";");
         await Assert.That(run.Source).Contains("public const bool SingleInstance = true;");
         await Assert.That(run.Source).Contains("global::HyperPresentation.Platform.PlatformHost.FoldersFor(Id);");
-        await Assert.That(run.Source).Contains("UiWindowOptions(Name, 300, 200) { Palette = global::HyperPresentation.Controls.Theming.SoftPalettes.Dark }");
+        await Assert.That(run.Source).Contains("UiWindowOptions(Name, 300, 200) { Themes = Themes, Palette = Themes.For(global::HyperPresentation.Controls.Theming.ThemeKind.Dark) }");
         await Assert.That(run.Source).Contains("new string[] { \"sample\" }");
         await Assert.That(run.Source).Contains("new string[] { \".t\" }");
         await Assert.That(run.Source).Contains("var view = new global::Sample.MainView();");
+    }
+
+    /// <summary>Verifies the themes, density and text size of the description become code that compiles, with names that need escaping.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Themes_BecomeCode()
+    {
+        var run = Run(
+            $$"""
+            { {{Members}}, "class": "Sample.App", "mainLayout": "MainView.ui.json", "theme": "highContrastDark", "density": "comfortable", "textSize": 12,
+              "themes": {
+                "light": { "accent": "#102030", "header": { "background": "#DDDDDD" }, "tones": { "save \"it\"": "#208040" },
+                           "styles": { "warning": { "accent": "#80B06000", "radius": 2 }, "plain": {} } },
+                "dark": {} } }
+            """,
+            Half);
+
+        await Assert.That(run.Errors).IsEmpty();
+        await Assert.That(run.Source).Contains("Density = global::HyperPresentation.Controls.Theming.ControlDensity.Comfortable, TextPoints = 12 }");
+        await Assert.That(run.Source).Contains("Themes.For(global::HyperPresentation.Controls.Theming.ThemeKind.HighContrastDark)");
+        await Assert.That(run.Source).Contains("Accent = 0xFF102030u,");
+        await Assert.That(run.Source).Contains("Header = new(0xFFDDDDDDu, null),");
+        await Assert.That(run.Source).Contains("""new("save \"it\"", 0xFF208040u)""");
+        await Assert.That(run.Source).Contains("""new("warning", new() { Background = null, Foreground = null, Accent = 0x80B06000u, Radius = 2 })""");
     }
 
     /// <summary>Verifies a library that references no platform project gets the content factory and no window methods, and compiles.</summary>

@@ -207,6 +207,59 @@ public sealed class ElementHostIconTests
         await Assert.That(static () => ScreenIcons.VisibilityChanged(null!)).Throws<ArgumentNullException>();
     }
 
+    /// <summary>Verifies that what is shown over a window, in no panel of it, loads its own icons while it is shown.</summary>
+    /// <param name="kind">What is shown.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("dialog")]
+    [Arguments("menu")]
+    [Arguments("popover")]
+    [Arguments("card")]
+    public async Task ShownOverTheWindow_LoadsItsIconsWhileShown(string kind)
+    {
+        using var frame = new CpuFrame(Side, Side);
+        using var set = new IconSet(BakeTarget.Vulkan, frame.Shapes);
+        using var host = ElementHost.Attach(new Column(), TestLook.For(frame.Shapes) with { Icons = set });
+        IPanel over = kind switch
+        {
+            "dialog" => new Dialog(),
+            "menu" => new Menu(),
+            _ => new Popover { LeavesPointer = kind == "card" },
+        };
+        over.Add(View("mark").Root);
+        var before = set.Count;
+
+        switch (over)
+        {
+            case Dialog dialog:
+            {
+                host.ShowDialog(dialog);
+                break;
+            }
+
+            case Menu menu:
+            {
+                host.ShowMenu(menu, 0, 0);
+                break;
+            }
+
+            default:
+            {
+                host.ShowPopover((Popover)over, default(Core.Layout.LayoutRect));
+                break;
+            }
+        }
+
+        var shown = set.Count;
+        host.CloseDialog();
+        host.CloseMenus();
+        host.ClosePopover();
+
+        await Assert.That(before).IsEqualTo(0);
+        await Assert.That(shown).IsEqualTo(1);
+        await Assert.That(set.Count).IsEqualTo(0);
+    }
+
     /// <summary>Verifies that retiring an element lets go of its icons even when its host is not disposed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

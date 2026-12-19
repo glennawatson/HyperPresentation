@@ -118,7 +118,7 @@ public static class ListPainter
                 left += look.Metrics.CheckSize + look.Metrics.Spacing;
             }
 
-            Labels.Leading(pass, look, bounds with { X = left, Width = Math.Max(0, bounds.Right - left - padding) }, content.Items[i], ink, look.Body);
+            Labels.Fitted(pass, look, bounds with { X = left, Width = Math.Max(0, bounds.Right - left - padding) }, content.Items[i], ink, look.Body);
         }
     }
 

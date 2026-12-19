@@ -14,13 +14,21 @@ A column of Expander sections of which only one is open at a time: opening one c
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -32,12 +40,20 @@ A person or account shown as a circle: their picture, or without one the initial
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `image` | ImagePixels as an object of its members, or as text where it reads itself from text | The person's picture, or null to show their initials. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The person's name, which gives the initials and the name a screen reader speaks. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -50,12 +66,20 @@ A small rounded mark with a count or a word, such as "3" unread or "New", in the
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `information`, `success`, `warning`, `error` | The kind, which gives the colour: the accent for information. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The count or word. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -68,6 +92,12 @@ A long run of text blocks, such as paragraphs and headings, shown for reading. B
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `chosen` | signal of int | The blocks the user chooses with Enter or a double click. |
 | `current` | whole number; at least -1 | The current block, or -1 for none. Setting it from code scrolls it into view and signals nothing. |
 | `currentChanged` | signal of int | The blocks the user makes current. |
@@ -82,6 +112,7 @@ A long run of text blocks, such as paragraphs and headings, shown for reading. B
 | `highlightColor` | colour | The colour behind Highlights as 0xAARRGGBB, or 0 for the theme's. |
 | `highlights` | list of TextHighlight as an object of its members, or as text where it reads itself from text | The runs of characters drawn with a highlight behind them, such as search matches. A run that covers nothing is ignored. |
 | `ink` | colour | The text colour as 0xAARRGGBB, or 0 for the window's own. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `label` | text | What screen readers call the list, such as the open text's title. |
@@ -94,6 +125,7 @@ A long run of text blocks, such as paragraphs and headings, shown for reading. B
 | `sentenceHighlightColor` | colour | The colour behind SentenceHighlight as 0xAARRGGBB, or 0 for the theme's. |
 | `source` | binding to IBlockSource | Where the blocks come from; changing it starts the list again from its top. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 | `wordHighlight` | TextHighlight as an object of its members, or as text where it reads itself from text | The word being read, drawn strongly over the sentence, or null. |
@@ -107,13 +139,21 @@ The trail of places above the one the user is in, outermost first, such as folde
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `activated` | signal of int | The places the user goes back to, by their place in Items. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `items` | list of text | The places, outermost first; the last is where the user is. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -125,12 +165,20 @@ Shows that work is under way with no known end: a ring of dots that turns while 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isActive` | true or false | Whether work is under way; an idle indicator draws nothing and asks for no frames. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What the work is, for screen readers, such as "Loading pages". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -145,6 +193,12 @@ A push button.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `clicked` | signal of RxVoid | The presses, by pointer, Space or Enter. |
 | `dialogAction` | `none`, `accept`, `cancel` | What a click does to the dialog the button is in, after the click is signalled. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
@@ -152,9 +206,11 @@ A push button.
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `iconName` | text | The name of an icon in the window's icon sets, such as one an icons member of the layout declares, shown in place of Glyph, which shows when no set has the icon. An icon alone needs a tool tip, which readers speak. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isDefault` | true or false | Whether Enter presses this button wherever the keyboard is in the window. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -167,10 +223,17 @@ A month of days to choose a date from, its weeks starting on the culture's first
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `blockedDates` | list of ISO date | The days the user cannot choose; they are drawn faint. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isRange` | true or false | Whether the user chooses a run of days: the first choice is its start and the next its end, earlier or later. SelectedDate is the start and RangeEnd the end. Turning it off clears the end. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
@@ -180,6 +243,7 @@ A month of days to choose a date from, its weeks starting on the culture's first
 | `rangeEnd` | ISO date | The last day of the chosen run, or null while the run has no end. Used only when IsRange is on. |
 | `selectedDate` | ISO date | The chosen date, or null. Setting it from code signals nothing. |
 | `selectedDateChanged` | signal of DateOnly | The dates the user chooses. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -192,17 +256,25 @@ A box an app draws in itself, such as a document viewer's pages, placed in a lay
 | Member | Takes | Description |
 | --- | --- | --- |
 | `accessibleContent` | binding to IAccessibleTree | The app-owned accessible tree mounted below this canvas, or null to detach it. |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `content` | binding to ICanvasContent | What the canvas shows, or null for nothing. |
 | `cursor` | `inherit`, `arrow`, `hand`, `cross`, `text`, `move`, `resizeAcross`, `resizeDown` | The pointer's shape over the canvas, which the content changes as it moves, such as a text beam over text. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isFocusable` | true or false | Whether the canvas takes the keyboard in Tab order. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `label` | text | What screen readers call the canvas, such as the open document's title. |
 | `role` | `unknown`, `application`, `window`, `dialog`, `panel`, `group`, `button`, `checkBox`, `radioButton`, `toggleButton`, `edit`, `label`, `list`, `listItem`, `menu`, `menuBar`, `menuItem`, `scrollBar`, `slider`, `spinButton`, `tabList`, `tabItem`, `tree`, `treeItem`, `table`, `tableRow`, `tableCell`, `columnHeader`, `heading`, `paragraph`, `document`, `image`, `link`, `separator`, `toolBar`, `statusBar`, `progressBar`, `comboBox`, `landmark`, `toolTip`, `scrollPane`, `section`, `splitPane`, `calendar` | What screen readers take the canvas to be. |
 | `scrollChanged` | signal of CanvasScrollState | Changes to the extent, viewport or clamped offset, reported on the UI thread. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -218,13 +290,21 @@ A raised box that holds one thing's details together, such as a recent document'
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -240,9 +320,16 @@ Shows one of its children at a time, as a flip view or a slide show does, with a
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isLooping` | true or false | Whether moving on from the last child goes to the first, and back from the first to the last. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
@@ -250,6 +337,7 @@ Shows one of its children at a time, as a flip view or a slide show does, with a
 | `selectedIndex` | whole number; at least -1 | The child shown, from 0 and kept within the children there are. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The children the user moves to. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -261,6 +349,12 @@ A chart of one or more series as lines, areas or bars, with grid lines, value la
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `areaText` | text | What screen readers hear for an area chart in its summary. |
 | `barText` | text | What screen readers hear for a bar chart in its summary. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
@@ -268,6 +362,7 @@ A chart of one or more series as lines, areas or bars, with grid lines, value la
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `hoverPoint` | ChartPoint as an object of its members, or as text where it reads itself from text | The value under the pointer, or None. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `line`, `area`, `bar` | How the series are drawn. |
@@ -281,6 +376,7 @@ A chart of one or more series as lines, areas or bars, with grid lines, value la
 | `pointChosen` | signal of ChartPoint | The values the user chooses, with a press or the keyboard. |
 | `series` | list of ChartSeries as an object of its members, or as text where it reads itself from text | The series, each a name and its values. The chart reads the values where they are: after changing them in place, call Refresh or set a new list. |
 | `seriesText` | text | The word after the number of series in the summary, such as "series". |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `title` | text | The title, shown above the chart and spoken first by screen readers. |
 | `toText` | text | The word between the least and the most value of a series in the summary, such as "to". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -295,14 +391,22 @@ An option that is on or off.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isChecked` | true or false | Whether the option is on. Setting it from code signals nothing. |
 | `isCheckedChanged` | signal of bool | The changes the user makes, with the new value. Changes made from code are not signalled, so a binding never echoes. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isIndeterminate` | true or false | Whether the box shows a mixed state, as one that sums up several options does when only some are on. Only code sets it; the user's next click turns it on. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -315,18 +419,26 @@ Chooses any colour, apart from the swatches of a ColorPicker: an area that is a 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `area` | `square`, `wheel` | The shape of the main area: a square, or a colour wheel. A wheel needs a hue, so the RGB model shows a square. |
 | `color` | colour | The colour as ARGB. Setting it from code signals nothing. |
 | `colorChanged` | signal of uint | The colours the user chooses. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `model` | `hsv`, `hsl`, `rgb` | How the colour is split into what the area and bar move: HSV (HSB), HSL or RGB. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `showAlpha` | true or false | Whether the editor shows a bar for the alpha. Without it every colour the user chooses is solid. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -338,17 +450,25 @@ A set of named colour swatches to choose one from, as a radio set: a click or th
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `allowCustom` | true or false | Whether a last swatch, marked with a plus, opens a ColorEditor to choose any colour. A colour chosen there that is not in Colors shows on that swatch. Enter or Space opens it too. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `colorNames` | list of text | The colours' names, which screen readers speak, in the same order. |
 | `colors` | list of colour | The colours offered, as ARGB. |
 | `columns` | whole number; at least 1 | The number of swatches in a row. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `selectedColor` | colour | The chosen colour, as ARGB; zero for none. Setting it from code signals nothing. |
 | `selectedColorChanged` | signal of uint | The colours the user chooses. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -364,13 +484,21 @@ A panel that lays its children out top to bottom.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -384,14 +512,22 @@ A choice of one item from a list that opens below the box.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `items` | list of text | The items. |
 | `selectedIndex` | whole number; at least -1 | The chosen item, or -1 for none. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The choices the user makes, with the chosen item. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -403,6 +539,12 @@ A date shown in the culture's short form, which opens a calendar under itself on
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `blockedDates` | list of ISO date | The days the user cannot choose. |
 | `date` | ISO date | The date, or null for none. Setting it from code signals nothing. |
 | `dateChanged` | signal of DateOnly | The dates the user chooses. |
@@ -410,12 +552,14 @@ A date shown in the culture's short form, which opens a calendar under itself on
 | `endDate` | ISO date | The last day of the run, or null for none. Used only when IsRange is on. Setting it from code signals nothing. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isRange` | true or false | Whether the picker takes a run of days: Date is its start and EndDate its end, shown as "start to end". |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `markedDates` | list of ISO date | The days the calendar draws bold with a dot under them. |
 | `placeholder` | text | The text shown when there is no date. |
 | `rangeChanged` | signal of DateSpan | Each run of days the user chooses, earlier day first. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -431,15 +575,23 @@ A modal dialog: a framed column of controls under a heading, shown over the wind
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `closed` | signal of RxVoid | The signal that the dialog closed, by Escape, a button that closes it, or code. |
 | `dialogResult` | true or false | The dialog's answer. Setting true accepts and closes a shown dialog, false closes it without accepting, and null leaves it open. A layout binds a view model's answer here, so the view model decides when its dialog is done, such as after checking a password. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `title` | text | The heading. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -456,14 +608,22 @@ A dialog's buttons, at the right of their row and all as wide as the widest. The
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `order` | `affirmativeFirst`, `affirmativeLast` | Where the default button goes; unset, where the window's platform puts it. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -479,13 +639,21 @@ A panel that docks its children to its edges in order, as a window docks its too
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -499,14 +667,22 @@ What a view shows when it has nothing yet, such as no documents open: a large gl
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `glyph` | `none`, `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask` | The glyph over the title, or None. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `iconName` | text | The name of an icon in the window's icon sets shown over the title in place of Glyph, which shows when no set has the icon. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `message` | text | The line of help under the title, such as "Drop a file here or press Ctrl+O". |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `title` | text | The title, such as "No documents open". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -523,16 +699,24 @@ A heading that shows or hides the controls under it, as a disclosure group does 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `header` | text | The heading the user clicks. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isExpanded` | true or false | Whether the controls under the heading show. Setting it from code signals nothing. |
 | `isExpandedChanged` | signal of bool | The changes the user makes, with the new value. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -548,15 +732,23 @@ Children in rows of a fixed number of columns, filled across then down, as a set
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `columns` | whole number; at least 1, at most 16 | The number of columns, from one to sixteen. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isUniform` | true or false | Whether every cell is the same size, as a uniform grid of tiles or buttons: each column as wide as the widest child and each row as tall as the tallest, sharing any room left evenly. Otherwise each column fits its widest child, each row its tallest, and the last column takes the room left, as a form of labels and fields does. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -572,13 +764,21 @@ A framed group of controls under a heading, laid out top to bottom, as a KDE gro
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `title` | text | The heading over the frame; empty for none. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -593,15 +793,23 @@ A glyph on its own, such as beside a heading, at the size of the interface text'
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `description` | text | What the icon means, for screen readers; an icon without one is passed over as decoration. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `glyph` | `none`, `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask` | The glyph. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `iconName` | text | The name of an icon in the window's icon sets shown in place of Glyph, which shows when no set has the icon. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isLarge` | true or false | Whether the icon is twice the usual size. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -613,6 +821,12 @@ A picture, fitted inside its box without stretching and never drawn larger than 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `description` | text | What the picture shows, which screen readers speak; empty marks a picture as decoration. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `frameVersion` | whole number | A number that changes with each new picture of Frames, which makes the view copy it. |
@@ -620,28 +834,44 @@ A picture, fitted inside its box without stretching and never drawn larger than 
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `image` | ImagePixels as an object of its members, or as text where it reads itself from text | The picture, or null for none. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
 ## InfoBar
 
-A notice across a window or form, such as "The file was saved" or "No connection", tinted by its kind with a stripe along its start, so its tone does not rest on colour alone, and with a close button when the user may dismiss it.
+A notice across a window or form, such as "The file was saved" or "No connection", tinted by its kind with a stripe along its start, and with a close button when the user may dismiss it. Its children, usually buttons such as "Reload", stand at its end. Across a whole window it is a flat band under the bars; inside a form it is a framed box.
 
 `contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
+`children`: The elements inside, in order; see the element's own description for what it expects.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `closed` | signal of RxVoid | The signal that the user closed the notice; it hides itself as it closes. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isClosable` | true or false | Whether the notice has a close button. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `information`, `success`, `warning`, `error` | The kind of notice. |
 | `message` | text | The message. |
+| `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `title` | text | The heading, in strong text; empty for none. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -654,14 +884,22 @@ A box the user draws in with a mouse, pen or finger, such as a pad for a handwri
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `inkWidth` | number; at least 1, at most 32 | The width of the ink in device pixels, from 1 to 32. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `strokeDrawn` | signal of InkStroke | The strokes the user finishes, each as it is let go. |
 | `strokes` | list of InkStroke as an object of its members, or as text where it reads itself from text | The strokes shown, oldest first. Setting them from code signals nothing, so a binding never echoes. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What the pad is for, for screen readers, such as "Draw your signature". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -674,16 +912,24 @@ One choice from a short ordered list, stepped through with up and down arrows, s
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `columns` | whole number; at least 1 | How many characters wide the spinner is. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `isWrapping` | true or false | Whether stepping past either end goes round to the other. |
 | `items` | list of text | The choices, in order. |
 | `selectedIndex` | whole number; at least -1 | The chosen item, or -1 for none. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The choices the user makes. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label read to screen readers. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -696,14 +942,22 @@ Lets a person see and change the keys of every action in a KeyBindingRegistry. I
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `registry` | binding to KeyBindingRegistry | The registry whose actions the editor shows and changes, or null to show nothing. Setting it builds the editor's controls, and the editor then follows the registry's changes, including ones made on another thread. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -715,12 +969,20 @@ Plain text.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `body`, `heading`, `hint`, `title`, `error` | The kind of text: body, heading or hint. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The text. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -734,12 +996,20 @@ Text that acts when chosen, drawn in the link colour and underlined, as for "Lea
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `clicked` | signal of RxVoid | The times the link is followed, by pointer, Space or Enter. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `target` | text | The address the link stands for, which the app opens; HyperPresentation only passes it on. |
 | `text` | text | The text. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -755,13 +1025,20 @@ A list of text rows of which one can be chosen. Only the rows in view are measur
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `activated` | signal of int | The rows the user opens with Enter. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `barVisibility` | `auto`, `always`, `hidden` | When the scroll bar shows: when the rows overflow, always, or never. |
 | `checkedIndices` | list of whole number | The checked rows, in order. Setting them from code signals nothing. |
 | `checkedIndicesChanged` | signal of IReadOnlyList<int> | The checked rows each time the user checks or clears one. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isMultiSelect` | true or false | Whether each row has a check box, so several can be chosen: a click or Space turns the row's check over. The current row is still SelectedIndex. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
@@ -769,6 +1046,7 @@ A list of text rows of which one can be chosen. Only the rows in view are measur
 | `scrollStep` | number; at least 0 | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
 | `selectedIndex` | whole number; at least -1 | The chosen row, or -1 for none. Setting it from code signals nothing and scrolls nothing. |
 | `selectedIndexChanged` | signal of int | The choices the user makes, with the chosen row. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `thumbSize` | number; at least 0 | The shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `visibleRows` | whole number; at least 1 | The rows shown when the list is measured. |
@@ -782,11 +1060,18 @@ The play and seek bar of a video: a play or pause button, a seek bar and the tim
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `duration` | TimeSpan as an object of its members, or as text where it reads itself from text | The length of the media; 0 for not known, which leaves the seek bar unused. The position is kept within it. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `hourText` | text | The word for an hour in SpokenTime; an "s" is added for any number but 1. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isPlaying` | true or false | Whether the media is playing, which the button shows as pause. Setting it from code signals nothing. |
 | `isPlayingChanged` | signal of bool | The changes of play and pause the user asks for, with whether to play. |
@@ -803,6 +1088,7 @@ The play and seek bar of a video: a play or pause button, a seek bar and the tim
 | `seekText` | text | What screen readers call the seek bar. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `stepSeconds` | number | The seconds the arrow keys seek by; a value of 0 or less, or one that is not finite, seeks by 5. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -816,6 +1102,12 @@ Plays a video or sound file: the picture, the sound and a MediaBar to play, paus
 | --- | --- | --- |
 | `acceleration` | `auto`, `gpu`, `cpu` | Where the pictures are decoded and shown. Auto follows the system and the window's render backend. A change applies to the next media opened. ActiveAcceleration says what is in use. |
 | `accelerationChanged` | signal of Acceleration | The changes of ActiveAcceleration. |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `autoPlay` | true or false | Whether the media plays as soon as it is open. With the window's reduce motion setting on it only shows the first picture. |
 | `bufferingText` | text | The word for the state while the player waits for a picture. |
 | `description` | text | What screen readers call the video. |
@@ -825,6 +1117,7 @@ Plays a video or sound file: the picture, the sound and a MediaBar to play, paus
 | `failed` | signal of string | The times the media cannot be opened or played, with why. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isPlaying` | true or false | Whether the media plays. Setting it plays or pauses. |
 | `isPlayingChanged` | signal of bool | The changes of play and pause the user asks for, with whether to play. |
@@ -839,6 +1132,7 @@ Plays a video or sound file: the picture, the sound and a MediaBar to play, paus
 | `positionChanged` | signal of TimeSpan | The seeks the user makes, with the new position. |
 | `source` | text | The path of the media file; empty for none. The file is opened when the player is first drawn, or at once when it already is. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `time` | binding to TimeProvider | Where delays and the clock come from; the tests give a clock they move by hand. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `volume` | number; at least 0, at most 1 | The volume from 0 to 1; a value outside that is kept inside it, and one that is not a number is 1. |
@@ -856,14 +1150,22 @@ A menu of items and separators shown where it is asked for, such as under the po
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `opened` | signal of IElement | The element each time the menu opens as a context menu on it: the element under the pointer or with the keyboard, which may be a child of the element the menu is set on. The signal comes before the menu shows, so items can be changed. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -879,13 +1181,21 @@ A row of menu titles across the top of a window, each a MenuItem whose children 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 | `wrap` | true or false | Whether menu titles flow to another row when the bar is too narrow. |
@@ -904,17 +1214,25 @@ A button that opens a menu of its children, the menu items and separators, under
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `clicked` | signal of RxVoid | The presses of a split button's main part. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `glyph` | `none`, `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask` | The glyph before the label, or None. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `iconName` | text | The name of an icon in the window's icon sets shown in place of Glyph, which shows when no set has the icon. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isSplit` | true or false | Whether the button is a split button, with an action of its own beside the menu's arrow. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -933,7 +1251,13 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `actionId` | text | The id of the key binding action the item stands for, or empty for none. The item's shortcut is then the action's current chord from the window's key bindings, so a person who changes the keys sees them change here, and the item is chosen by any of the action's chords. ShortcutKey is used when the id names no action. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `clicked` | signal of RxVoid | The times the item is chosen. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `glyph` | `none`, `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask` | The glyph shown before the label when the item is not ticked, or None. |
@@ -945,6 +1269,7 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 | `isCheckable` | true or false | Whether the item is an option that is on or off, which shows a tick when on. |
 | `isChecked` | true or false | Whether a checkable item is on. Setting it from code signals nothing. |
 | `isCheckedChanged` | signal of bool | The changes the user makes to a checkable item. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isHeading` | true or false | Whether the item is a heading over the items after it, which is never chosen or reached by the keys. |
 | `isSeparator` | true or false | Whether the item is drawn as a line between groups of items, which is never chosen or reached by the keys, as a Win32 separator item is. It lets a menu built from one kind of view model draw its separators. |
@@ -955,6 +1280,8 @@ One row of a menu, or a title of a MenuBar. Its children, more items and separat
 | `shortcutKey` | `other`, `left`, `right`, `up`, `down`, `pageUp`, `pageDown`, `home`, `end`, `enter`, `escape`, `delete`, `back`, `tab`, `space`, `f2`, `plus`, `minus`, `a`, `c`, `f`, `o`, `s`, `w`, `v`, `b`, `e`, `g`, `i`, `n`, `p`, `t`, `y`, `z`, `comma`, `period`, `digit0`, `digit1`, `digit2`, `digit4`, `f3`, `f4`, `f6`, `f7`, `f9`, `f10`, `menu`, `h`, `m`, `f5`, `f11`, `d`, `x`, `j`, `k`, `l`, `q`, `r`, `u`, `digit3`, `digit5`, `digit6`, `digit7`, `digit8`, `digit9`, `f1`, `f8`, `f12`, `insert` | The key that chooses the item from anywhere in the window, with ShortcutModifiers; Other for none. A function key, alone or with Shift, always chooses it. A key that writes no character, such as Delete or Escape, chooses it when the control with the keyboard, a popup and a dialog did not use the key, so a text field keeps Delete. Letters and digits need Control or Alt. A text input keeps the Control keys it edits with, such as Control+C and Control+Left. An item that is disabled does not use the key. |
 | `shortcutModifiers` | `none`, `shift`, `control`, `alt`, `meta`; several separated by commas | The modifiers held with ShortcutKey. Control is Command on macOS. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
+| `swatch` | colour | The colour shown before the label in place of an icon, as 0xAARRGGBB, for an item that chooses a colour; 0 for none. |
 | `text` | text | The label. An underscore before a character makes it the access key, shown underlined: in an open menu the key chooses the item, and with Alt it opens a menu bar's title. Two underscores write one. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -969,13 +1296,21 @@ A level within a range, such as storage used or reading time left, as a thick ba
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `critical` | number | The level from which the meter shows red, or NaN for never. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `maximum` | number; at least 0 | The most the level reaches; a lower most pulls the level down to it. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What the meter measures, for screen readers, such as "Storage used". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number; at least 0 | The level, kept between 0 and the most. |
@@ -994,9 +1329,16 @@ Pages chosen from a list down the side, as a settings window or an app's main se
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isPaneOpen` | true or false | Whether the list of pages shows; off gives the page the whole room. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
@@ -1004,6 +1346,7 @@ Pages chosen from a list down the side, as a settings window or an app's main se
 | `selectedIndex` | whole number; at least -1 | The page shown, from 0 and kept within the pages; one set before the pages are added is kept within them once they are laid out. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The pages the user chooses. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1015,16 +1358,24 @@ A number typed or stepped: a field with arrows at its end. The arrow keys, the p
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `columns` | whole number; at least 1 | The width of the box in digits. |
 | `decimals` | whole number; at least 0, at most 6 | The digits after the decimal point the value shows with. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `maximum` | number | The most value. |
 | `minimum` | number | The least value. |
 | `step` | number | The step of the arrows and arrow keys, and the step a value snaps to; 0 or less for none. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number | The value, kept within the range. Setting it from code signals nothing. |
 | `valueChanged` | signal of double | The changes the user makes, with the new value. |
@@ -1038,15 +1389,23 @@ Moves through numbered pages of results: a previous arrow, the first and last pa
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `hoverSlot` | whole number | The slot under the pointer, counted from the previous arrow, or -1 for none. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `page` | whole number; at least 1 | The current page, from 1 to PageCount. Setting it from code signals nothing. |
 | `pageChanged` | signal of int | The pages the user goes to. |
 | `pageCount` | whole number; at least 1 | The number of pages, at least 1. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What is paged, for screen readers, such as "Search results". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1063,18 +1422,26 @@ A small raised panel of controls opened under the element it belongs to, such as
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `anchorRect` | LayoutRect as an object of its members, or as text where it reads itself from text | The explicit window rectangle the popover is anchored to when it has no anchor element. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `closed` | signal of RxVoid | The times the popover closes, by the user or from code. |
 | `dismissed` | signal of PopupDismissal | The times the popover closes with why: Escape, a press outside it, or code. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `leavesPointer` | true or false | Whether the popover leaves the pointer and the keyboard to what is beneath it, as a preview or a note beside the pointer does. Such a card does not stop the control under the pointer being hovered; Escape, a press anywhere or ClosePopover closes it, and a press also reaches what is under it. Put nothing in it that must be pressed, and nothing that is not available without it. Set it before the popover is shown. |
 | `overAnchor` | true or false | Whether the popover opens directly over its anchor rather than below or above it. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1086,12 +1453,20 @@ How far some work has gone.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isIndeterminate` | true or false | Whether how far the work has gone is not known, so a segment slides along the bar instead, or rests in its middle with motion reduced. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number; at least 0, at most 1 | How far the work has gone, from 0 to 1. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1104,11 +1479,19 @@ How far work has gone, as a ring of dots that fill clockwise, for a small space 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What the work is, for screen readers, such as "Saving". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number; at least 0, at most 1 | How far the work has gone, from 0 to 1. |
@@ -1122,15 +1505,23 @@ Lists properties under their category headings with an editor beside each name, 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `edited` | signal of PropertyEdit | The edits the user makes, with the property's name and new value. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `properties` | list of PropertyItem as an object of its members, or as text where it reads itself from text | The properties shown; setting a new list makes the editors again. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1142,14 +1533,22 @@ One of a set of options of which one is chosen: the radio buttons of the same pa
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `groupName` | text | The name of the set the option belongs to among the radio buttons of its panel; empty is a set too. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isChecked` | true or false | Whether the option is chosen. Setting it from code signals nothing. |
 | `isCheckedChanged` | signal of bool | The changes the user makes, with the new value; an option the user's choice turns off signals false. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1166,15 +1565,23 @@ A column of radio buttons that is one choice: its SelectedIndex is the chosen bu
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `selectedIndex` | whole number; at least -1 | The place of the chosen radio button among the group's radio buttons, or -1. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The choices the user makes. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1186,10 +1593,17 @@ A span chosen along a groove with two handles, as for a page range or a price fi
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `hoverHandle` | whole number | The handle under the pointer: 0 for the lower, 1 for the upper, -1 for neither. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isUpperActive` | true or false | Whether the keyboard moves the upper handle rather than the lower. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
@@ -1199,6 +1613,7 @@ A span chosen along a groove with two handles, as for a page range or a price fi
 | `minimum` | number | The least value; both ends are kept within the new range. |
 | `showTicks` | true or false | Whether a tick marks each step, when there are few enough to read. |
 | `step` | number | The step the arrow keys move by, and that the ends snap to; 0 or less for none. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `upper` | number | The upper end, kept between the lower end and the most value. Setting it from code signals nothing. |
 | `upperChanged` | signal of double | The changes the user makes to the upper end. |
@@ -1212,14 +1627,22 @@ A score out of a few stars, such as a review. A click or the arrow keys choose t
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `hoverStar` | whole number | The star under the pointer, from 1, or 0 for none. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isReadOnly` | true or false | Whether the score is only shown, so the user cannot change it. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `maximum` | whole number; at least 1, at most 10 | The number of stars, from 1 to 10. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What is rated, for screen readers, such as "Your rating". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | whole number; at least 0 | The score, kept from 0 to Maximum. Setting it from code signals nothing. |
@@ -1234,6 +1657,12 @@ A paragraph that wraps to its width, with **strong** text, `code` in the fixed-w
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `focusLink` | whole number | The run of the link the keyboard is on, or -1; a number that is no run is taken as -1. |
 | `fontFamily` | `sans`, `serif`, `mono` | The kind of face the text is set in; strong text is bold in it and code stays fixed-width. |
@@ -1243,12 +1672,14 @@ A paragraph that wraps to its width, with **strong** text, `code` in the fixed-w
 | `highlights` | list of TextHighlight as an object of its members, or as text where it reads itself from text | The runs of characters drawn with a highlight behind them, such as search matches. Characters are counted in the PlainText and a label has one block, number 0, so a run with another block is ignored. |
 | `hoverLink` | whole number | The run of the link under the pointer, or -1; a number that is no run is taken as -1. |
 | `ink` | colour | The colour of text that is not a link as 0xAARRGGBB, or 0 for the window's own. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `lineSpacing` | number; at least 1 | The distance from one line to the next as a multiple of the text's own line height; below 1 is taken as 1. |
 | `linkActivated` | signal of string | The targets of the links the user opens. |
 | `maxLineChars` | whole number; at least 0 | The most characters a line may hold, which keeps lines easy to follow on a wide window; 0 for the whole width. |
 | `paper` | colour | The background colour as 0xAARRGGBB drawn behind the text, or 0 for none. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The marked text. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1265,13 +1696,21 @@ A panel that lays its children out start to end.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1283,15 +1722,23 @@ A scroll bar on its own, for content the app moves itself, such as a long list d
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grip` | number | Where on the thumb the pointer took it, as a distance from the thumb's start, while it is dragged. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVertical` | true or false | Whether the bar runs down rather than across. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `maximum` | number; at least 0 | The size of the whole, at least 0. |
 | `step` | number; at least 0 | How far an arrow key moves the view. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number; at least 0 | Where the view starts, kept from 0 to Maximum less ViewportSize. Setting it from code signals nothing. |
 | `valueChanged` | signal of double | The moves the user makes, with where the view now starts. |
@@ -1310,12 +1757,19 @@ A column of controls taller than the room it is given, scrolled with the wheel, 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `barVisibility` | `auto`, `always`, `hidden` | When the scroll bars show: when the content overflows, always, or never. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `extent` | number | The height of the content, as last laid out. |
 | `extentAcross` | number | The content's width. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
@@ -1323,6 +1777,7 @@ A column of controls taller than the room it is given, scrolled with the wheel, 
 | `scrollAcross` | number | How far the content is scrolled across. |
 | `scrollStep` | number; at least 0 | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `thumbSize` | number; at least 0 | The shortest the scroll bar's thumb gets, in device pixels, so it stays easy to grab; 0 for the theme's handle size. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1335,15 +1790,23 @@ A choice of one from a few, shown as a row of joined buttons, the chosen one fil
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `hoverSegment` | whole number | The segment under the pointer, or -1. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `items` | list of text | The segments' text. |
 | `selectedIndex` | whole number; at least -1 | The chosen segment. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The choices the user makes. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1355,11 +1818,19 @@ A thin line that parts groups of controls, across a column or down a row.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1371,16 +1842,25 @@ A plain shape to decorate a layout: a rectangle, a rounded rectangle, an ellipse
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
+| `cornerRadius` | number; at least 0 | The corner radius of a rounded rectangle in device pixels, or NaN for the look's. |
 | `description` | text | What the shape means, for screen readers; empty marks it as decoration. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `fill` | colour | The inside colour as 0xAARRGGBB: 0 for the look's accent, and any colour with no alpha for no fill. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `rectangle`, `roundedRectangle`, `ellipse`, `line` | What the shape draws. |
 | `stroke` | colour | The outline colour as 0xAARRGGBB: 0 for the look's outline, and any colour with no alpha for no outline. |
 | `strokeWidth` | number; at least 0 | The outline thickness in device pixels; 0 or less draws no outline, and a line is drawn at least one pixel thick. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1392,9 +1872,15 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `anchorX` | number | The point across the view held still when the layout changes, or NaN for the middle. |
 | `anchorY` | number | The point down the view held still when the layout changes, or NaN for the middle. |
-| `arrangement` | `column`, `spread`, `coveredSpread`, `row` | How the sheets are set out. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
+| `arrangement` | `column`, `spread`, `coveredSpread`, `row`, `wrapped` | How the sheets are set out. |
 | `chooseStart` | SheetPoint as an object of its members, or as text where it reads itself from text | The point a drag that chooses started on. |
 | `contextRequested` | signal of SheetPoint | The points a context menu is asked for, by a right click or from the keyboard at the middle of the view, signalled before the menu opens so a view model can fill the menu for what is under the point. A point beside the sheets is on no sheet. |
 | `currentSheet` | whole number; at least 0 | The sheet in the middle of the view. Setting it from code scrolls to the sheet and signals nothing. |
@@ -1411,7 +1897,9 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `frameComplete` | true or false | Whether every sheet in view had its sharp tiles in the frame being drawn. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isRightToLeft` | true or false | Whether the sheets of a row run from right to left, as books in Arabic, Hebrew and Japanese do. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `label` | text | What screen readers call the view, such as the document's title. |
 | `lastLookAhead` | SheetFrameStamp as an object of its members, or as text where it reads itself from text | What the last frame's look-ahead depended on. |
@@ -1433,6 +1921,7 @@ A scrolling, zooming view of an app's sheets, such as the pages of a document. T
 | `skipLookAhead` | true or false | Whether this frame skips the look-ahead. |
 | `source` | binding to ISheetSource | The sheets shown, or null for none. A new source starts at its first sheet. |
 | `spanChosen` | signal of SheetSpan | The spans the user drags while PointerMode chooses: one as the pointer moves, then a finished one when the button is let go. A press and release in one place is a click instead. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `tone` | SheetTone as an object of its members, or as text where it reads itself from text | The paper and ink the sheets are rendered in. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1447,16 +1936,24 @@ A field that records a keyboard shortcut, as a settings page for key bindings ha
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `cancelled` | signal of RxVoid | The presses of Escape that cancel a recording; it signals only when CancelsOnEscape is on. |
 | `cancelsOnEscape` | true or false | Whether Escape on its own cancels the recording instead of keeping its usual meaning: the field signals Cancelled and takes the key, so Escape does not also close a dialog. Off by default. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `placeholder` | text | The hint shown while there is no shortcut, such as "Press a shortcut". |
 | `shortcut` | KeyChord as an object of its members, or as text where it reads itself from text | The shortcut. Setting it from code signals nothing. |
 | `shortcutChanged` | signal of KeyChord | The shortcuts the user records, including an empty one when they clear it. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What the shortcut does, for screen readers, such as "Save shortcut". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1471,13 +1968,21 @@ Still grey shapes where content will be while it loads: lines of text, a block o
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `lines` | whole number; at least 1, at most 20 | The lines of a text skeleton, from 1 to 20. |
 | `shape` | `text`, `block`, `circle` | The shape of the content it stands in for. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What is loading, for screen readers, such as "Loading comments". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1490,9 +1995,16 @@ A level chosen along a groove, between a least and a most value, in steps.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVertical` | true or false | Whether the slider runs up, with the least at the bottom, rather than across. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
@@ -1500,6 +2012,7 @@ A level chosen along a groove, between a least and a most value, in steps.
 | `minimum` | number | The least value; the value is kept within the new range. |
 | `showTicks` | true or false | Whether a tick marks each step, when there are few enough to read. |
 | `step` | number | The step the arrow keys move by, and that the value snaps to; 0 or less for none. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number | The value, kept between the least and the most. Setting it from code signals nothing. |
 | `valueChanged` | signal of double | The changes the user makes, with the new value. |
@@ -1513,11 +2026,19 @@ Empty room that takes a share of a panel's spare space, to push what follows it 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1529,16 +2050,24 @@ A tiny chart of one series, a line of text high with no axes or labels, to sit b
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `fallingText` | text | What the summary says of values that ended lower than they began. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `kind` | `line`, `area`, `bar` | How the values are drawn. |
 | `noValuesText` | text | What the summary says when there is no value to show. |
 | `risingText` | text | What the summary says of values that ended higher than they began. |
 | `steadyText` | text | What the summary says of values that ended where they began. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | What the sparkline shows, for screen readers, such as "Daily visitors". |
 | `toText` | text | The word between the least and the most value in the summary, such as "to". |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -1557,10 +2086,17 @@ Two panes, its first two shown children, with a divider between them the user dr
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `divider` | LayoutRect as an object of its members, or as text where it reads itself from text | The divider's grab area, placed by layout. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isStacked` | true or false | Whether the panes sit one above the other rather than side by side. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
@@ -1568,6 +2104,7 @@ Two panes, its first two shown children, with a divider between them the user dr
 | `position` | number; at least 0, at most 1 | Where the divider is, as the share of the room the first pane takes, from 0 to 1. Setting it from code signals nothing. |
 | `positionChanged` | signal of double | The moves the user makes, with the new position. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1583,13 +2120,21 @@ A row of short facts along the foot of a window, such as the page shown or the z
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1601,16 +2146,24 @@ Shows where the user is in a task of several steps, as a wizard's step list does
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `current` | whole number; at least 0 | The step the user is on, from 0; the number of steps once every step is done. Setting it from code signals nothing. |
 | `currentChanged` | signal of int | The steps the user goes to. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `hoverStep` | whole number | The step under the pointer, or -1. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isLinear` | true or false | Whether the user can go back only to steps done; off lets them go to any step. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `steps` | list of text | The names of the steps, in order; at most twenty are shown. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1622,14 +2175,53 @@ An on or off setting that applies at once, drawn as a sliding switch with its la
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isOn` | true or false | Whether the setting is on. Setting it from code signals nothing. |
 | `isOnChanged` | signal of bool | The changes the user makes, with the new value. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label. |
+| `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
+| `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
+
+## SwitchView
+
+Shows the one child whose name is asked for, and takes no room when there is none. Bind Shown to what the person is doing, and give each child the name of a task, to show the tool bar of that task and no other.
+
+`contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
+
+`children`: The elements inside, in order; see the element's own description for what it expects.
+
+`itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
+
+| Member | Takes | Description |
+| --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
+| `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
+| `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
+| `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
+| `isVisible` | true or false | Whether the element is shown and takes room. |
+| `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `shown` | text | The name of the child shown; empty, or a name no child has, shows nothing. |
+| `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
@@ -1643,23 +2235,35 @@ One page of a TabView: a column of controls under a tab with its header.
 
 `itemViews`, `contentView`: the panel shows a view of each item of a view model collection, or of one view model, picked from the project's layouts by view model type.
 
+`iconSource`: declares an icon for this element alone, written like an entry of the layout's icons, and shows it as the element's icon. Elements that have an iconName take it.
+
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `header` | text | The text of the page's tab. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `iconName` | text | The name of an icon in the window's icon sets, shown before the header. |
 | `isClosable` | true or false | Whether the page's tab has a close button, which asks the tab view to close it. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
+| `showText` | true or false | Whether the tab shows its header. A tab with only an icon keeps its header as its tool tip and the name screen readers speak. The header always shows when the tab has no icon. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
 
 ## TabView
 
-Pages of controls of which one shows at a time, chosen from a strip of tabs. Add TabPage children; other children are ignored. Every page is measured, so the view keeps one size whichever page is open, but only the open page is laid out and drawn.
+Pages of controls of which one shows at a time, chosen from a strip of tabs. Add TabPage children; other children are ignored. Every page is measured, so the view keeps one size whichever page is open, but only the open page is laid out and drawn. Its context menu opens on its tabs, after ContextRequested says which, and not inside a page.
 
 `contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
@@ -1669,6 +2273,14 @@ Pages of controls of which one shows at a time, chosen from a strip of tabs. Add
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `addRequested` | signal of RxVoid | The times the user asks for another page with the button after the last tab. The app adds the page. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
+| `canAddTabs` | true or false | Whether a button after the last tab asks for another page. It is for the pointer, so offer the same action from a menu or a shortcut as well. |
 | `canReorderTabs` | true or false | Whether dragging a tab requests a reorder without selecting it. |
 | `closeRequested` | signal of TabPage | The pages the user asks to close, by their close button, middle click or Delete on the strip. The app removes the page, or keeps it. |
 | `contextRequested` | signal of TabContextRequest | Context requests on tab headers, such as right clicks. |
@@ -1677,14 +2289,17 @@ Pages of controls of which one shows at a time, chosen from a strip of tabs. Add
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `hoverTab` | whole number | The tab under the pointer, or -1. |
 | `hoveredTabChanged` | signal of TabHover | Each change of HoveredTab: the pointer reaching or leaving a tab header, or a header moving under it. An app shows a preview from this; the keyboard opens a tab directly, so the preview needs to add nothing a tab's page does not show. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `reorderRequested` | signal of TabReorderRequest | The tab moves the user requests, without changing the order until the app accepts. |
 | `selectedIndex` | whole number; at least -1 | The open page. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The pages the user opens, by their place. |
+| `showTabs` | true or false | Whether the strip of tabs is shown; without it only the open page is, as in a presentation. The keys that change page still work. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
 | `stripOffset` | number | How far the tab strip has scrolled. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `tabStripTrailingSpace` | number | The space reserved at the end of the tab strip, in device pixels. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1697,7 +2312,13 @@ Rows of text under column headings. Columns are as wide as their text needs, sam
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `activated` | signal of int | The rows the user opens with Enter. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `barVisibility` | `auto`, `always`, `hidden` | When the scroll bar shows: when the rows overflow, always, or never. |
 | `columns` | list of text | The column headings. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
@@ -1706,6 +2327,7 @@ Rows of text under column headings. Columns are as wide as their text needs, sam
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `hoverColumn` | whole number | The heading under the pointer, or -1. |
 | `hoverEdge` | whole number | The column whose right edge is under the pointer, which a drag resizes, or -1. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `naturalColumns` | list of text | The headings the natural widths were found for. |
@@ -1721,6 +2343,7 @@ Rows of text under column headings. Columns are as wide as their text needs, sam
 | `sortColumn` | whole number; at least -1 | The column the rows are ordered by, shown with an arrow on its heading, or -1. |
 | `sortDescending` | true or false | Whether the order runs from the largest down. |
 | `sorted` | signal of TableSort | The orders the user asks for by clicking a heading: the same heading again turns the order round. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `thumbSize` | number | The shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `userSized` | true or false | Whether the user has sized the columns, so a new width scales their sizes rather than fitting the text again. |
@@ -1735,6 +2358,12 @@ A short word in a rounded box, such as a label on a file or a filter. A checkabl
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
@@ -1742,10 +2371,12 @@ A short word in a rounded box, such as a label on a file or a filter. A checkabl
 | `isCheckable` | true or false | Whether a click turns the tag on and off. |
 | `isChecked` | true or false | Whether a checkable tag is on. Setting it from code signals nothing. |
 | `isCheckedChanged` | signal of bool | The changes the user makes to a checkable tag, with the new value. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isRemovable` | true or false | Whether the tag shows a cross that removes it. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `removed` | signal of RxVoid | A signal each time the user removes the tag. The app takes it away; the tag stays until then. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The word. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1758,7 +2389,13 @@ A one-line text field.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `allowedCharacters` | text | The characters the text takes, written as the characters themselves and runs such as a-z0-9_. A backslash makes the next character stand for itself, as in 0-9\-, and a dash first or last is a dash. It applies as well as CharacterSet and the mask. Empty takes any. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `casing` | `none`, `upper`, `lower` | The case letters are given as they are put in, by the invariant culture. Text set from code is given it too. |
 | `characterSet` | `any`, `digits`, `letters`, `lettersOrDigits`, `hexadecimal`, `decimalNumber`, `printableAscii` | The named set of characters the text takes. A character outside it is left out of what is typed, pasted or dropped, and out of text set from code. It applies as well as AllowedCharacters and the mask. Line breaks in a field of several lines are always taken. |
 | `columns` | whole number; at least 1 | The width of the field in average characters, used when it is measured. |
@@ -1769,6 +2406,7 @@ A one-line text field.
 | `error` | text | Why the text is not valid, shown under the field in the warning colour with the field outlined, and read to screen readers; empty when it is valid. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isReadOnly` | true or false | Whether the user can select and copy the text but not change it. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
@@ -1781,7 +2419,10 @@ A one-line text field.
 | `rows` | whole number; at least 1 | The number of lines a multi-line field shows before it scrolls. |
 | `scroll` | number | How far the text is scrolled to keep the caret in view, in device pixels. |
 | `scrollTop` | number | How far a multi-line field is scrolled down its lines. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
+| `submitted` | signal of string | The text each time the user presses Enter in a field of one line, as a search box or a page number box needs. Enter does not press the window's default button while something follows this. |
 | `suggestions` | list of text | The suggestions offered as the user types: those that hold the text open in a list under the field, as an auto-complete box or an editable combo box does. Empty offers none. |
+| `takesFocusWhenShown` | true or false | Whether the field takes the keyboard each time it comes into view in an open window, as the box of a find bar does. |
 | `text` | text | The text. Setting it from code signals nothing and puts the caret at the end. |
 | `textChanged` | signal of string | The edits the user makes, with the new text. Text set from code is not signalled, so a binding never echoes. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -1796,7 +2437,13 @@ Tiles in rows that fill the view's width, such as page thumbnails or file icons.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `activated` | signal of int | The tiles the user opens with Enter. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `barVisibility` | `auto`, `always`, `hidden` | When the scroll bar shows: when the rows overflow, always, or never. |
 | `checkedIndices` | list of whole number | The checked tiles, in order. Setting them from code signals nothing. |
 | `checkedIndicesChanged` | signal of IReadOnlyList<int> | The checked tiles each time the user checks or clears some. |
@@ -1805,12 +2452,14 @@ Tiles in rows that fill the view's width, such as page thumbnails or file icons.
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `hoverTile` | whole number | The tile under the pointer, or -1. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isMultiSelect` | true or false | Whether each tile has a check box, so several can be chosen: a click on the box or Space turns the current tile's check over, and Shift checks the tiles from the last one turned over. The current tile is still SelectedIndex. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `scrollStep` | number | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
 | `selectedIndex` | whole number; at least -1 | The current tile, or -1. Setting it from code signals nothing. |
 | `selectedIndexChanged` | signal of int | The tiles the user makes current. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `thumbSize` | number | The shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size. |
 | `tileSize` | whole number; at least 1 | The side of the square each picture is fitted into, in device pixels. |
 | `tiles` | list of Tile as an object of its members, or as text where it reads itself from text | The tiles. A list of the same length, such as one with a picture that has just arrived, keeps the current tile, the checks, the scroll and the keyboard; a shorter one drops the checks past its end. |
@@ -1826,13 +2475,21 @@ A time of day as hours and minutes, in the culture's 12 or 24 hour form, with a 
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `minuteStep` | whole number; at least 1, at most 30 | The minutes Up and Down move. |
 | `part` | whole number | The part the keyboard is on: 0 for the hours, 1 for the minutes. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `time` | time, such as 14:30 | The time, or null for none. Setting it from code signals nothing. |
 | `timeChanged` | signal of TimeOnly | The times the user sets. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
@@ -1841,7 +2498,7 @@ A time of day as hours and minutes, in the culture's 12 or 24 hour form, with a 
 
 ## ToolBar
 
-A row of tool buttons and other controls across a window, on the header colours.
+A row of tool buttons and other controls across a window, on the header colours. Buttons that do not fit move into a menu at the bar's end, or onto another row when Wrap is on.
 
 `contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
@@ -1851,16 +2508,24 @@ A row of tool buttons and other controls across a window, on the header colours.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
-| `wrap` | true or false | Whether commands flow to another row when the bar is too narrow. |
+| `wrap` | true or false | Whether commands flow to another row when the bar is too narrow, instead of into a menu. |
 
 ## ToolButton
 
@@ -1872,7 +2537,12 @@ A flat button of a tool bar, with a glyph, a label or both; it can stay pressed 
 
 | Member | Takes | Description |
 | --- | --- | --- |
-| `accessibleName` | text | The name spoken by screen readers, or empty to use the text or tool tip. |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `clicked` | signal of RxVoid | The presses. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `glyph` | `none`, `check`, `dash`, `chevronDown`, `chevronUp`, `chevronLeft`, `chevronRight`, `close`, `dot`, `plus`, `minus`, `star`, `starOutline`, `circleMask` | The glyph, or None. |
@@ -1882,10 +2552,12 @@ A flat button of a tool bar, with a glyph, a label or both; it can stay pressed 
 | `iconName` | text | The name of an icon in the window's icon sets, such as one an icons member of the layout declares. It takes precedence over the built-in glyph, which shows when no set has an icon of the name. |
 | `isChecked` | true or false | Whether a toggle is on. Setting it from code signals nothing. |
 | `isCheckedChanged` | signal of bool | The changes the user makes to a toggle. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isToggle` | true or false | Whether the button stays pressed while on, as an option. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `showText` | true or false | Whether to draw the text beside the icon without changing the accessible name. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `text` | text | The label; empty for a glyph alone, which then needs a tool tip. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |
@@ -1896,21 +2568,30 @@ Nested items that open and close, such as folders or chapters. The arrows move t
 
 `contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
-`itemTree`: the tree shows a row for each item of a view model tree, its text and the items under it read through the members named, with the selected item kept in step.
+`itemTree`: the tree shows a row for each item of a view model tree, its text and the items under it read through the members named, with the open items and the selected item kept in step.
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
 | `activated` | signal of TreeNode | The items the user opens with Enter. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `barVisibility` | `auto`, `always`, `hidden` | When the scroll bar shows: when the rows overflow, always, or never. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `expandedChanged` | signal of TreeNode | The items that open and close, by the user or from code. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `roots` | list of TreeNode as an object of its members, or as text where it reads itself from text | The items at the top of the tree. |
 | `scrollStep` | number | How far one notch of the mouse wheel scrolls, in device pixels; 0 for the usual three rows. |
 | `selectedNode` | TreeNode as an object of its members, or as text where it reads itself from text | The current item, or null. Setting it from code signals nothing. |
 | `selectedNodeChanged` | signal of TreeNode | The items the user makes current. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `thumbSize` | number | The shortest the scroll bar's thumb gets, in device pixels; 0 for the theme's handle size. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `visibleRows` | whole number | The number of rows the view asks room for. |
@@ -1928,12 +2609,20 @@ A panel that places its children left to right and starts a new row when the nex
 
 | Member | Takes | Description |
 | --- | --- | --- |
+| `accessibleDescription` | text | What the element is or holds, spoken after its name; empty to use its tool tip. |
+| `accessibleHeadingLevel` | whole number; at least 0, at most 6 | The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind. |
+| `accessibleHint` | text | What happens when the element is used, spoken last; empty for none. |
+| `accessibleLandmark` | `none`, `main`, `navigation`, `search`, `form`, `region` | The part of the window a panel holds, which a screen reader user can jump to. |
+| `accessibleName` | text | The name screen readers speak for the element; empty to use its text, the label before it or its tool tip. |
+| `announcesChanges` | true or false | Whether screen readers speak new words in the element as they appear, as they do for a status bar. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
+| `isDecorative` | true or false | Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |
 | `isVisible` | true or false | Whether the element is shown and takes room. |
 | `padding` | number; at least 0 | The space inside the panel's edge in device pixels, or NaN for the panel's own default. |
 | `spacing` | number; at least 0 | The space between children in device pixels, or NaN for the look's spacing. |
+| `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `width` | number; at least 0 | The width asked for in device pixels, or NaN to take the measured width. |

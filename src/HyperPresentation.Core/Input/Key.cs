@@ -4,10 +4,10 @@
 
 namespace HyperPresentation.Core.Input;
 
-/// <summary>The keys the document view reacts to, named the same whichever toolkit reports them.</summary>
+/// <summary>The keys an app can react to, named the same on every system.</summary>
 public enum Key
 {
-    /// <summary>Any key the document view does not use.</summary>
+    /// <summary>Any key without a name here.</summary>
     Other = 0,
 
     /// <summary>The left arrow key.</summary>
@@ -28,31 +28,31 @@ public enum Key
     /// <summary>The Page Down key.</summary>
     PageDown = 6,
 
-    /// <summary>The Home key, which goes to the first page.</summary>
+    /// <summary>The Home key.</summary>
     Home = 7,
 
-    /// <summary>The End key, which goes to the last page.</summary>
+    /// <summary>The End key.</summary>
     End = 8,
 
     /// <summary>The Enter or Return key.</summary>
     Enter = 9,
 
-    /// <summary>The Escape key, which cancels what is under way.</summary>
+    /// <summary>The Escape key, which by custom cancels.</summary>
     Escape = 10,
 
-    /// <summary>The Delete key, which removes the picked item.</summary>
+    /// <summary>The Delete key.</summary>
     Delete = 11,
 
     /// <summary>The Backspace key.</summary>
     Back = 12,
 
-    /// <summary>The Tab key, which moves to the next field.</summary>
+    /// <summary>The Tab key.</summary>
     Tab = 13,
 
     /// <summary>The space bar.</summary>
     Space = 14,
 
-    /// <summary>The F2 key, which edits the picked item.</summary>
+    /// <summary>The F2 key, which by custom renames or edits.</summary>
     F2 = 15,
 
     /// <summary>The plus key, on the main keys or the number pad.</summary>
@@ -127,43 +127,43 @@ public enum Key
     /// <summary>The 4 key.</summary>
     Digit4 = 39,
 
-    /// <summary>The F3 key, which finds the next match.</summary>
+    /// <summary>The F3 key.</summary>
     F3 = 40,
 
     /// <summary>The F4 key.</summary>
     F4 = 41,
 
-    /// <summary>The F6 key, which moves the keyboard between the page and the window's controls.</summary>
+    /// <summary>The F6 key, which by custom moves the keyboard between the parts of a window.</summary>
     F6 = 42,
 
-    /// <summary>The F7 key, which turns the keyboard cursor on the page on or off.</summary>
+    /// <summary>The F7 key.</summary>
     F7 = 43,
 
-    /// <summary>The F9 key, which shows or hides the side panel.</summary>
+    /// <summary>The F9 key.</summary>
     F9 = 44,
 
-    /// <summary>The F10 key, which opens the main menu.</summary>
+    /// <summary>The F10 key, which opens the menu bar.</summary>
     F10 = 45,
 
-    /// <summary>The menu key, which opens the menu of what the keyboard is on.</summary>
+    /// <summary>The menu key, which opens the context menu of what the keyboard is on.</summary>
     Menu = 46,
 
-    /// <summary>The H key, which with Control turns reading mode on or off.</summary>
+    /// <summary>The H key.</summary>
     H = 47,
 
-    /// <summary>The M key, which with Control and Shift turns measuring on or off.</summary>
+    /// <summary>The M key.</summary>
     M = 48,
 
-    /// <summary>The F5 key, which reloads the file, and with Shift starts a presentation.</summary>
+    /// <summary>The F5 key, which by custom refreshes.</summary>
     F5 = 49,
 
-    /// <summary>The F11 key, which puts the window into or out of full screen.</summary>
+    /// <summary>The F11 key, which by custom turns full screen on or off.</summary>
     F11 = 50,
 
-    /// <summary>The D key, which with Alt opens the Document menu.</summary>
+    /// <summary>The D key.</summary>
     D = 51,
 
-    /// <summary>The X key, which with Control cuts.</summary>
+    /// <summary>The X key.</summary>
     X = 52,
 
     /// <summary>The J key.</summary>

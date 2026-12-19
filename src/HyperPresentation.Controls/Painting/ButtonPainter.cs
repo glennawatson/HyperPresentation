@@ -116,7 +116,7 @@ public static class ButtonPainter
         GlyphIn(pass, look, bounds, face, colors.Text);
     }
 
-    /// <summary>Draws a glyph of icon size in the middle of an area.</summary>
+    /// <summary>Draws a glyph of icon size in the middle of an area, or smaller where the area is.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>
     /// <param name="bounds">The area.</param>
@@ -126,7 +126,7 @@ public static class ButtonPainter
     public static void GlyphIn(IFramePass pass, ControlLook look, in LayoutRect bounds, GlyphKind glyph, uint argb) =>
         GlyphIn(pass, look, bounds, new ButtonFace(glyph, null), argb);
 
-    /// <summary>Draws an icon, or the glyph when there is none, of icon size in the middle of an area.</summary>
+    /// <summary>Draws an icon, or the glyph when there is none, of icon size in the middle of an area, or smaller where the area is.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>
     /// <param name="bounds">The area.</param>
@@ -134,7 +134,7 @@ public static class ButtonPainter
     /// <param name="argb">The colour.</param>
     public static void GlyphIn(IFramePass pass, ControlLook look, in LayoutRect bounds, ButtonFace face, uint argb)
     {
-        var size = look.Metrics.IconSize;
+        var size = Math.Max(0, Math.Min(look.Metrics.IconSize, Math.Min(bounds.Width, bounds.Height)));
         var area = new LayoutRect(bounds.X + ((bounds.Width - size) * Ink.Half), bounds.Y + ((bounds.Height - size) * Ink.Half), size, size);
         if (!IconPainter.Draw(pass, look, face.Image, area, argb))
         {

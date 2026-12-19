@@ -24,8 +24,18 @@ public sealed record UiWindowOptions(string Title, int Width, int Height)
     /// <summary>Gets the colours; the calm light scheme unless asked.</summary>
     public ControlPalette Palette { get; init; } = SoftPalettes.Light;
 
+    /// <summary>Gets the themes a layout's <c>theme</c> picks from; the built-in ones unless the app changes them.</summary>
+    public ThemeSet Themes
+    {
+        get;
+        init => field = value ?? throw new ArgumentNullException(nameof(value));
+    } = ThemeSet.BuiltIn;
+
     /// <summary>Gets the interface text size in points, which sizes every control with it.</summary>
     public double TextPoints { get; init; } = DefaultTextPoints;
+
+    /// <summary>Gets how much room controls have; compact unless asked, as desktop tools are.</summary>
+    public ControlDensity Density { get; init; }
 
     /// <summary>Gets a value indicating whether moving pictures hold still; on by default, as motion distracts many readers.</summary>
     public bool ReduceMotion { get; init; } = true;

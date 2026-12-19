@@ -19,7 +19,7 @@ internal static class LayoutSentences
 
     /// <summary>What a tree of items does.</summary>
     internal const string ItemTree =
-        "the tree shows a row for each item of a view model tree, its text and the items under it read through the members named, with the selected item kept in step.";
+        "the tree shows a row for each item of a view model tree, its text and the items under it read through the members named, with the open items and the selected item kept in step.";
 
     /// <summary>What a list of items does in a view whose rows can be opened.</summary>
     internal const string ItemList =

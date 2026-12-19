@@ -17,6 +17,9 @@ namespace HyperPresentation.Controls.Icons;
 [DebuggerDisplay("BakedScreen: {Screen} {Names.Length} icons")]
 public sealed record BakedScreen(string Screen, BakeTarget Target, string[] Names, BakedSource Source)
 {
+    /// <summary>Gets the name of each icon's colour in the theme, in the order of <see cref="Names"/>; empty, or shorter than the names, for icons that ask for none.</summary>
+    public string[] Tones { get; init; } = [];
+
     /// <summary>
     /// Gets the same screen baked in other formats. A library that several end points share holds one of each; an app built for one
     /// end point holds none.

@@ -49,22 +49,7 @@ public static class IconEmitter
         _ = code.Append(GeneratedMarks.MemberLines($"{indent}    "));
         _ = code.Append(indent).AppendLine("    private static partial global::HyperPresentation.Controls.Icons.BakedScreen BakedIcons() =>")
             .Append(indent).Append("        ");
-        Bake(code, indent, screen, type, formats[0]);
-        if (formats.Count > 1)
-        {
-            _ = code.AppendLine().Append(indent).AppendLine(OpenBrace)
-                .Append(indent).AppendLine("            OtherFormats = new global::HyperPresentation.Controls.Icons.BakedScreen[]")
-                .Append(indent).AppendLine("            {");
-            for (var i = 1; i < formats.Count; i++)
-            {
-                _ = code.Append(indent).Append("                ");
-                Bake(code, indent, screen, type, formats[i]);
-                _ = code.AppendLine(",");
-            }
-
-            _ = code.Append(indent).AppendLine("            },").Append(indent).Append("        }");
-        }
-
+        Bake(code, indent, screen, type, formats[0], Others(formats));
         _ = code.AppendLine(";").Append(indent).AppendLine("}");
         if (space.Length > 0)
         {
@@ -100,7 +85,8 @@ public static class IconEmitter
     /// <param name="screen">The screen's class with its namespace.</param>
     /// <param name="type">The screen's class.</param>
     /// <param name="format">The bake.</param>
-    private static void Bake(StringBuilder code, string indent, string screen, string type, BakedFormat format)
+    /// <param name="others">The same screen baked in other formats, written into the bake; none for a bake that is one of them.</param>
+    private static void Bake(StringBuilder code, string indent, string screen, string type, BakedFormat format, BakedFormat[] others)
     {
         _ = code.Append("new(").Append(Literal(screen)).Append(", global::HyperPresentation.Controls.Icons.BakeTarget.").Append(format.Target.ToString()).AppendLine(", new string[]")
             .Append(indent).AppendLine(OpenBrace);
@@ -117,5 +103,68 @@ public static class IconEmitter
         }
 
         _ = code.Append(indent).Append("        }))");
+        var tones = HasTone(format.Needs);
+        if (!tones && others.Length == 0)
+        {
+            return;
+        }
+
+        _ = code.AppendLine().Append(indent).AppendLine(OpenBrace);
+        if (tones)
+        {
+            _ = code.Append(indent).AppendLine("            Tones = new string[]").Append(indent).AppendLine("            {");
+            foreach (var need in format.Needs)
+            {
+                _ = code.Append(indent).Append("                ").Append(Literal(need.Tone)).AppendLine(",");
+            }
+
+            _ = code.Append(indent).AppendLine("            },");
+        }
+
+        if (others.Length > 0)
+        {
+            _ = code.Append(indent).AppendLine("            OtherFormats = new global::HyperPresentation.Controls.Icons.BakedScreen[]")
+                .Append(indent).AppendLine("            {");
+            foreach (var other in others)
+            {
+                _ = code.Append(indent).Append("                ");
+                Bake(code, indent, screen, type, other, []);
+                _ = code.AppendLine(",");
+            }
+
+            _ = code.Append(indent).AppendLine("            },");
+        }
+
+        _ = code.Append(indent).Append("        }");
+    }
+
+    /// <summary>Gets the bakes after the first, which the first is written with.</summary>
+    /// <param name="formats">The bakes of a screen.</param>
+    /// <returns>All but the first.</returns>
+    private static BakedFormat[] Others(IReadOnlyList<BakedFormat> formats)
+    {
+        var others = new BakedFormat[Math.Max(0, formats.Count - 1)];
+        for (var i = 0; i < others.Length; i++)
+        {
+            others[i] = formats[i + 1];
+        }
+
+        return others;
+    }
+
+    /// <summary>Tells whether any icon of a bake names a colour.</summary>
+    /// <param name="needs">The icons.</param>
+    /// <returns><see langword="true"/> when one has a tone.</returns>
+    private static bool HasTone(IReadOnlyList<Needed> needs)
+    {
+        foreach (var need in needs)
+        {
+            if (need.Tone.Length > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

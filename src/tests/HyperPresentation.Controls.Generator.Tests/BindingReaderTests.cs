@@ -31,6 +31,11 @@ public sealed class BindingReaderTests
     [Arguments("""{ "type": "ComboBox", "selectedIndex": { "bind": "Sheet", "mode": "twoWay" } }""", "viewModel.Sheet = (global::Sample.Paper)global::System.Convert.ToByte(value)")]
     [Arguments("""{ "type": "ComboBox", "selectedIndex": { "bind": "Sheet", "mode": "oneTime" } }""", "_element0!.SelectedIndex = global::System.Convert.ToInt32((byte)(viewModel.Sheet));")]
     [Arguments("""{ "type": "ComboBox", "selectedIndex": { "bind": "Sheets", "mode": "twoWay" } }""", "viewModel.Sheets.OnNext((global::Sample.Paper)global::System.Convert.ToByte(value))")]
+    [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Count", "mode": "oneTime", "equals": 3 } }""", "EqualityComparer<int>.Default.Equals(viewModel.Count, 3);")]
+    [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Ink", "mode": "oneTime", "equals": "#3D6FB6" } }""", "EqualityComparer<uint>.Default.Equals(viewModel.Ink, 0xFF3D6FB6u);")]
+    [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Ink", "mode": "oneTime", "equals": 7 } }""", "EqualityComparer<uint>.Default.Equals(viewModel.Ink, 7u);")]
+    [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Typed", "equals": "a\"b", "invert": true } }""", "EqualityComparer<string>.Default.Equals(value, \"a\\\"b\")")]
+    [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Sheet", "mode": "oneTime", "equals": "a4" } }""", ".Default.Equals(viewModel.Sheet, global::Sample.Paper.A4)")]
     public async Task Binding_IsWritten(string root, string code)
     {
         var outcome = await WideModel.Run(root);
@@ -45,6 +50,11 @@ public sealed class BindingReaderTests
     /// <param name="id">The report's id.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Arguments("""{ "type": "Label", "text": { "bind": "Count", "equals": 3 } }""", "HUI010")]
+    [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Count", "equals": "three" } }""", "HUI005")]
+    [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Sheet", "equals": "square" } }""", "HUI005")]
+    [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Count", "mode": "twoWay", "equals": 3 } }""", "HUI011")]
+    [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Count", "equals": 3, "convert": "Sample.Wide.Text" } }""", "HUI031")]
     [Arguments("""{ "type": "Label", "text": { "bind": "Count" } }""", "HUI010")]
     [Arguments("""{ "type": "Label", "text": { "bind": "Ints" } }""", "HUI010")]
     [Arguments("""{ "type": "CheckBox", "isChecked": { "bind": "Count", "invert": true } }""", "HUI010")]

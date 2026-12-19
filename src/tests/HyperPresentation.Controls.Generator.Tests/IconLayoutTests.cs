@@ -58,7 +58,7 @@ public sealed class IconLayoutTests
         var outcome = await BindingSamples.Run(WithIcons(
             """
             "icons": {
-              "mark": { "file": "mark.svg", "platforms": { "Windows": { "file": "mark-windows.svg", "sizes": [24] }, "Cpu": { "tint": false } } }
+              "mark": { "file": "mark.svg", "tone": "danger", "platforms": { "Windows": { "file": "mark-windows.svg", "sizes": [24] }, "Cpu": { "tint": false } } }
             }
             """,
             """{ "type": "Column", "children": [ { "type": "ToolButton", "iconName": "mark" } ] }"""));
@@ -116,6 +116,8 @@ public sealed class IconLayoutTests
     [Arguments("""{ "a": { "file": "a.svg", "kind": "gif" } }""", "HUI005")]
     [Arguments("""{ "a": { "file": "a.svg", "kind": 3 } }""", "HUI005")]
     [Arguments("""{ "a": { "file": "a.svg", "tint": "yes" } }""", "HUI005")]
+    [Arguments("""{ "a": { "file": "a.svg", "tone": 3 } }""", "HUI005")]
+    [Arguments("""{ "a": { "file": "a.svg", "tone": "" } }""", "HUI005")]
     [Arguments("""{ "a": { "file": "a.svg", "sizes": 16 } }""", "HUI005")]
     [Arguments("""{ "a": { "file": "a.svg", "platforms": [] } }""", "HUI005")]
     [Arguments("""{ "a": { "file": "a.svg", "platforms": "Windows" } }""", "HUI005")]

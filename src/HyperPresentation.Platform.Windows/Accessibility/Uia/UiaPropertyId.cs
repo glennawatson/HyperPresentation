@@ -31,6 +31,12 @@ public enum UiaPropertyId
     /// <summary>The element's name.</summary>
     Name = 30_005,
 
+    /// <summary>The keys that do what the element does from anywhere, such as "Ctrl+N".</summary>
+    AcceleratorKey = 30_006,
+
+    /// <summary>The key that chooses the element while it is on the screen.</summary>
+    AccessKey = 30_007,
+
     /// <summary>Whether the element has the keyboard focus.</summary>
     HasKeyboardFocus = 30_008,
 
@@ -54,6 +60,9 @@ public enum UiaPropertyId
 
     /// <summary>Whether the element is in the content view.</summary>
     IsContentElement = 30_017,
+
+    /// <summary>The label that names the element.</summary>
+    LabeledBy = 30_018,
 
     /// <summary>Whether the element is a password box.</summary>
     IsPassword = 30_019,

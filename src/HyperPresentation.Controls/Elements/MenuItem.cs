@@ -111,6 +111,13 @@ public sealed partial class MenuItem : IGenerated, IPanel
         set => SetPaint(ref field, value);
     }
 
+    /// <summary>Gets or sets the colour shown before the label in place of an icon, as 0xAARRGGBB, for an item that chooses a colour; 0 for none.</summary>
+    public uint Swatch
+    {
+        get;
+        set => SetPaint(ref field, value);
+    }
+
     /// <summary>
     /// Gets or sets the set of choices the item belongs to, or empty for none. Choosing an item of a set ticks it with a dot and clears
     /// the others of its menu in the same set, as radio buttons do.

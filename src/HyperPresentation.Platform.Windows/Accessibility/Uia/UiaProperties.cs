@@ -37,9 +37,11 @@ public static class UiaProperties
         [(int)UiaPropertyId.Name] = static node => ComVariant.FromString(node.Name),
         [(int)UiaPropertyId.ControlType] = static node => ComVariant.FromInt32((int)UiaRoles.ControlTypeOf(node.Role)),
         [(int)UiaPropertyId.LocalizedControlType] = LocalizedControlType,
-        [(int)UiaPropertyId.HelpText] = Description,
+        [(int)UiaPropertyId.HelpText] = HelpText,
         [(int)UiaPropertyId.FullDescription] = Description,
-        [(int)UiaPropertyId.AutomationId] = static node => ComVariant.FromString(node.Id.ToString(CultureInfo.InvariantCulture)),
+        [(int)UiaPropertyId.AutomationId] = AutomationId,
+        [(int)UiaPropertyId.AcceleratorKey] = static node => Words(node.Keys.Shortcut),
+        [(int)UiaPropertyId.AccessKey] = AccessKey,
         [(int)UiaPropertyId.ClassName] = static _ => ComVariant.FromString(ClassName),
         [(int)UiaPropertyId.FrameworkId] = static _ => ComVariant.FromString(FrameworkName),
         [(int)UiaPropertyId.ProcessId] = static _ => ComVariant.FromInt32(Environment.ProcessId),
@@ -136,6 +138,17 @@ public static class UiaProperties
     /// <remarks>Internal: it returns the internal VARIANT mirror type.</remarks>
     internal static ComVariant Read(int propertyId, AccessibleNode node) => Readers.TryGetValue(propertyId, out var reader) ? reader(node) : default;
 
+    /// <summary>Reads a text property, giving empty text for an element that has none or is gone.</summary>
+    /// <param name="node">The element, or <see langword="null"/>.</param>
+    /// <param name="property">The property.</param>
+    /// <returns>The text.</returns>
+    /// <remarks>Internal: it returns the internal VARIANT mirror type.</remarks>
+    internal static ComVariant TextOf(AccessibleNode? node, UiaPropertyId property)
+    {
+        var words = node is null ? default : Read((int)property, node);
+        return words == default ? ComVariant.FromString(string.Empty) : words;
+    }
+
     /// <summary>Checks whether an element has a state.</summary>
     /// <param name="node">The element.</param>
     /// <param name="flag">The state.</param>
@@ -153,7 +166,33 @@ public static class UiaProperties
     /// <summary>Reads the description, when there is one.</summary>
     /// <param name="node">The element.</param>
     /// <returns>The description, or an empty variant.</returns>
-    private static ComVariant Description(AccessibleNode node) => node.Description.Length > 0 ? ComVariant.FromString(node.Description) : default;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ComVariant Description(AccessibleNode node) => Words(node.Description);
+
+    /// <summary>Reads what happens when the element is used, or its description when nothing says so.</summary>
+    /// <param name="node">The element.</param>
+    /// <returns>The words, or an empty variant.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ComVariant HelpText(AccessibleNode node) => Words(node.Hint.Length > 0 ? node.Hint : node.Description);
+
+    /// <summary>Reads the name tools find an element by: the one code gives it, else its number.</summary>
+    /// <param name="node">The element.</param>
+    /// <returns>The name.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ComVariant AutomationId(AccessibleNode node) =>
+        ComVariant.FromString(node.Identifier.Length > 0 ? node.Identifier : node.Id.ToString(CultureInfo.InvariantCulture));
+
+    /// <summary>Reads the key that chooses the element while it is on the screen: the whole chord for a menu title, such as "Alt+F".</summary>
+    /// <param name="node">The element.</param>
+    /// <returns>The key, or an empty variant.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ComVariant AccessKey(AccessibleNode node) =>
+        Words(node.Keys.Sequence.Length > 0 && !node.Keys.Sequence.Contains(':', StringComparison.Ordinal) ? node.Keys.Sequence : node.Keys.Mnemonic);
+
+    /// <summary>Gives words as a value, when there are any.</summary>
+    /// <param name="words">The words.</param>
+    /// <returns>The value, or an empty variant.</returns>
+    private static ComVariant Words(string words) => words.Length > 0 ? ComVariant.FromString(words) : default;
 
     /// <summary>Reads the localized control type of headings and landmarks, which have no control type of their own.</summary>
     /// <param name="node">The element.</param>

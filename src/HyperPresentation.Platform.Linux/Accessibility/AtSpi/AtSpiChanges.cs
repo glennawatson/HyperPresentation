@@ -52,7 +52,7 @@ public static class AtSpiChanges
 
             case AccessibleChangeKind.Description:
             {
-                emitter.PropertyChanged(change.NodeId, "accessible-description", change.Current?.Description ?? string.Empty);
+                AnnounceDescription(change, emitter);
                 break;
             }
 
@@ -126,6 +126,30 @@ public static class AtSpiChanges
 
         return -1;
     }
+
+    /// <summary>Announces a new description, a new hint, or both: whichever of the two differs.</summary>
+    /// <param name="change">The change.</param>
+    /// <param name="emitter">Where the signals go.</param>
+    private static void AnnounceDescription(AccessibleChange change, AtSpiEmitter emitter)
+    {
+        var before = WordsOf(change.Previous);
+        var after = WordsOf(change.Current);
+        var hinted = !string.Equals(before.Hint, after.Hint, StringComparison.Ordinal);
+        if (hinted)
+        {
+            emitter.PropertyChanged(change.NodeId, "accessible-help-text", after.Hint);
+        }
+
+        if (!hinted || !string.Equals(before.Description, after.Description, StringComparison.Ordinal))
+        {
+            emitter.PropertyChanged(change.NodeId, "accessible-description", after.Description);
+        }
+    }
+
+    /// <summary>Gets the description and hint of an element, both empty for one that is not there.</summary>
+    /// <param name="node">The element, or <see langword="null"/>.</param>
+    /// <returns>The words.</returns>
+    private static DescribingWords WordsOf(AccessibleNode? node) => node is null ? new(string.Empty, string.Empty) : new(node.Description, node.Hint);
 
     /// <summary>Announces each state that differs between the old and new element.</summary>
     /// <param name="change">The change.</param>
@@ -258,4 +282,9 @@ public static class AtSpiChanges
     /// <param name="Flag">The app state.</param>
     /// <param name="Name">The AT-SPI name.</param>
     private readonly record struct StateName(AccessibleStates Flag, string Name);
+
+    /// <summary>What an element is and what it does, in words.</summary>
+    /// <param name="Description">What it is.</param>
+    /// <param name="Hint">What it does.</param>
+    private readonly record struct DescribingWords(string Description, string Hint);
 }

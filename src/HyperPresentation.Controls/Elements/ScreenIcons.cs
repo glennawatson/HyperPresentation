@@ -8,7 +8,8 @@ namespace HyperPresentation.Controls.Elements;
 
 /// <summary>
 /// Loads the baked icons of every screen in a tree of elements while the screen is on show, and lets them go when it is not. A screen is the
-/// top element of a layout, so a tree has one at its top and one for each view a slot shows inside it. A screen is on show when it is in a
+/// top element of a layout, so a tree has one at its top and one for each view a slot shows inside it, and a dialog, pop-up or context menu
+/// shown over the window has its own. A screen is on show when it is in a
 /// window and neither it nor anything above it is hidden. Each holds a lease on the window's icons: hiding a view, or taking it out of its
 /// panel, lets the lease go and frees what no other screen needs, and showing it or adding it again loads them again. Disposing it lets go too.
 /// </summary>
@@ -40,6 +41,19 @@ public static class ScreenIcons
         for (var i = 0; i < children.Count; i++)
         {
             Open(children[i], icons);
+        }
+    }
+
+    /// <summary>Opens the screens of an element shown over a window, such as a dialog, a pop-up or a context menu, which is in no panel of it.</summary>
+    /// <param name="host">The window.</param>
+    /// <param name="shown">The element shown.</param>
+    public static void OpenOver(ElementHost host, IElement shown)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(shown);
+        if (host.Look.Icons is { } icons)
+        {
+            Open(shown, icons);
         }
     }
 

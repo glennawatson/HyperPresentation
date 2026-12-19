@@ -26,6 +26,15 @@ public static class AppRules
     /// <summary>The most numbers of a version, the four of a Windows version resource.</summary>
     private const int MostVersionParts = 4;
 
+    /// <summary>The length of a colour written without its alpha.</summary>
+    private const int SolidColorLength = 7;
+
+    /// <summary>The length of a colour written with its alpha.</summary>
+    private const int ColorLength = 9;
+
+    /// <summary>The alpha of a solid colour.</summary>
+    private const uint Opaque = 0xFF000000;
+
     /// <summary>The first number of the oldest macOS an app may run on.</summary>
     private const int OldestMacSystem = 26;
 
@@ -190,6 +199,25 @@ public static class AppRules
     /// <param name="scheme">The scheme.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     public static bool IsReservedScheme(string scheme) => scheme is "file" or "http" or "https" or "data" or "about" or "javascript";
+
+    /// <summary>Reads a colour written as <c>#RRGGBB</c> or <c>#AARRGGBB</c>.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The colour as 0xAARRGGBB, solid when no alpha is written, or <see langword="null"/> when the text is no colour.</returns>
+    public static uint? ColorOf(string text)
+    {
+        if ((text.Length != SolidColorLength && text.Length != ColorLength) || text[0] != '#')
+        {
+            return null;
+        }
+
+        var digits = text.AsSpan(1).ToString();
+        if (!uint.TryParse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var argb))
+        {
+            return null;
+        }
+
+        return text.Length == SolidColorLength ? Opaque | argb : argb;
+    }
 
     /// <summary>Gets whether a character of a media type's name is one RFC 6838 allows.</summary>
     /// <param name="name">The name.</param>

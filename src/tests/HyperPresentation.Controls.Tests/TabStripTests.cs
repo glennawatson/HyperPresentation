@@ -51,6 +51,28 @@ public sealed class TabStripTests
         await Assert.That(TabStrip.IsClosable(new Label())).IsFalse();
     }
 
+    /// <summary>Verifies a view that does not show its tabs gives the whole room to the open page, draws no strip and takes no keyboard.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task HiddenTabs_LeaveTheRoomToThePage()
+    {
+        var tabs = Tabs();
+        tabs.Padding = 0;
+        tabs.Grow = 1;
+        var column = new Column();
+        column.Add(tabs);
+        using var driver = new ElementDriver(column);
+        var shown = tabs.SelectedPage!.Bounds.Y;
+        tabs.ShowTabs = false;
+        driver.Paint();
+        var look = driver.Host.Look;
+
+        await Assert.That(shown).IsEqualTo(tabs.Bounds.Y + TabStrip.Height(look));
+        await Assert.That(tabs.SelectedPage.Bounds).IsEqualTo(tabs.Bounds);
+        await Assert.That(TabStrip.HeightOf(look, tabs)).IsEqualTo(0);
+        await Assert.That(ElementInput.IsFocusable(tabs)).IsFalse();
+    }
+
     /// <summary>Verifies the keys of the strip: the arrows clamp, Home and End jump, Delete closes a closable page, others are refused.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

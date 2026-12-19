@@ -44,6 +44,12 @@ public readonly record struct MenuRow(string Text, string Shortcut, bool Checkab
         init;
     } = string.Empty;
 
+    /// <summary>Gets the colour shown before the text in place of an icon, as 0xAARRGGBB, or 0 for none.</summary>
+    public uint Swatch { get; init; }
+
+    /// <summary>Gets the columns the row's menu keeps before its labels; one for icons unless asked.</summary>
+    public MenuColumns Columns { get; init; } = MenuColumns.Icons;
+
     /// <summary>Gets a value indicating whether the row is one of a set of choices, ticked with a dot rather than a check.</summary>
     public bool IsRadio { get; init; }
 

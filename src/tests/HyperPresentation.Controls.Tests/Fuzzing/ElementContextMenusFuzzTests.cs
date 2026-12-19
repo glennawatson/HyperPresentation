@@ -123,6 +123,7 @@ public sealed class ElementContextMenusFuzzTests
             if (spec.Menu)
             {
                 panel.ContextMenu = new();
+                panel.ContextMenu.Add(new MenuItem { Text = nameof(MenuItem) });
             }
 
             all[spec.Parent % all.Count].Add(panel);

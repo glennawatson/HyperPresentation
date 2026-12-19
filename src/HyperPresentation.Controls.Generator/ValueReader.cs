@@ -66,10 +66,11 @@ internal static class ValueReader
     /// <param name="context">The reading.</param>
     /// <param name="value">The value.</param>
     /// <param name="type">The type it goes into.</param>
+    /// <param name="color">Whether the value may be a colour, which a <see cref="uint"/> is written as hex codes for.</param>
     /// <returns>The C#, or <see langword="null"/> when the value does not fit.</returns>
-    internal static string? Literal(LayoutContext context, WrittenValue value, ITypeSymbol type)
+    internal static string? Literal(LayoutContext context, WrittenValue value, ITypeSymbol type, bool color)
     {
-        var code = Scalar(context, value, Underlying(type), false);
+        var code = Scalar(context, value, Underlying(type), color);
         if (code is null)
         {
             context.Report(Diagnostics.WrongValue, value.Span, $"A JSON {Describe(value.Kind)} cannot be written into {type.ToDisplayString()}");

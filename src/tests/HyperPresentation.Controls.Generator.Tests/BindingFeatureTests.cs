@@ -35,7 +35,7 @@ public sealed class BindingFeatureTests
           { "type": "Label", "text": "Menu", "contextMenu": { "type": "Menu", "itemViews": "Items" } },
           { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "children": "Children", "selected": "Picked" } },
           { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Count", "selected": "Parent.Picked" } },
-          { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Size", "selected": "FixedNode" } },
+          { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Size", "expanded": "IsFixed", "selected": "FixedNode" } },
           { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Owner" } },
           { "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "selected": "Current", "activated": "CloseItem" } },
           { "type": "ListView", "itemList": { "bind": "Items", "text": "Name", "activated": "Produce" } },
@@ -122,6 +122,10 @@ public sealed class BindingFeatureTests
         // "window": true opens the view in a window of its own, through the view's window opener.
         await Assert.That(generated).Contains("global::HyperPresentation.Controls.Binding.WindowViews.Show(Content, () =>");
         await Assert.That(generated).Contains("ItemTrees.Bind<global::Sample.Node>");
+
+        // Open rows follow an item's IsExpanded without being asked to, or the member the layout names.
+        await Assert.That(generated).Contains("\"IsExpanded\", static item => item.IsExpanded, static (item, value) => item.IsExpanded = value, ");
+        await Assert.That(generated).Contains("\"IsFixed\", static item => item.IsFixed, null, ");
         await Assert.That(generated).Contains("ItemLists.Bind<global::Sample.Item>");
         await Assert.That(generated).Contains(".FollowActivation(");
         await Assert.That(generated).Contains(".FollowActivation(item => viewModel.Close(item), ");
@@ -318,6 +322,9 @@ public sealed class BindingFeatureTests
     [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": 3 } }""", "HUI021")]
     [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "other": "x" } }""", "HUI021")]
     [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "children": 3 } }""", "HUI021")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "expanded": true } }""", "HUI021")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "expanded": "Count" } }""", "HUI009")]
+    [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "expanded": "a b" } }""", "HUI009")]
     [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Missing", "text": "Title" } }""", "HUI009")]
     [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Plain", "text": "Title" } }""", "HUI024")]
     [Arguments("""{ "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Missing" } }""", "HUI009")]

@@ -43,7 +43,8 @@ internal static class BindingReader
             return;
         }
 
-        if (PathReader.Resolve(context, options.Member, options.Span, options.Convert is null ? property.Type : null) is not { } resolved || Convert(context, options, resolved) is not { } converted)
+        var wanted = options is { Convert: null, EqualTo: null } ? property.Type : null;
+        if (PathReader.Resolve(context, options.Member, options.Span, wanted) is not { } resolved || Convert(context, options, resolved) is not { } converted)
         {
             return;
         }
@@ -87,18 +88,25 @@ internal static class BindingReader
     /// <returns>The path with its converter, or <see langword="null"/> after a problem.</returns>
     private static ConvertedPath? Convert(LayoutContext context, BindingOptions options, PathPlan path)
     {
-        if (options.Convert is not { } convert)
+        if ((options.Convert ?? options.EqualTo) is not { } written)
         {
             return new(path, null);
         }
 
         if (options.Mode == BindingMode.TwoWay)
         {
-            context.Report(Diagnostics.NotTwoWay, convert.Span, "a converted binding cannot write the user's changes back");
+            context.Report(Diagnostics.NotTwoWay, written.Span, "a converted binding cannot write the user's changes back");
             return null;
         }
 
-        return ConverterReader.Read(context, convert, path.ValueType) is { } converter ? new(path with { ValueType = converter.Result }, converter) : null;
+        if (options is { Convert: not null, EqualTo: { } spare })
+        {
+            context.Report(Diagnostics.Contradiction, spare.Span, "a binding takes \"convert\" or \"equals\", not both");
+            return null;
+        }
+
+        var converting = options.Convert is null ? ConverterReader.Comparison(context, written, path.ValueType) : ConverterReader.Read(context, written, path.ValueType);
+        return converting is { } converter ? new(path with { ValueType = converter.Result }, converter) : null;
     }
 
     /// <summary>Writes the statement that brings the view model's values to the element.</summary>

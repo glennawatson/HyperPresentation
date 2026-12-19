@@ -51,6 +51,22 @@ public sealed class LayoutIconReaderTests
         await Assert.That(icons.Used[0].Name).IsEqualTo("save");
     }
 
+    /// <summary>Verifies that a declaration's tone is read, in lower case, and a tone that is not a string is passed over.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Read_TakesTheToneOfADeclaration()
+    {
+        const string text = """
+            { "class": "Sample.View", "icons": { "a": { "file": "a.svg", "tone": "Green" }, "b": { "file": "b.svg", "tone": 1 }, "c": { "file": "c.svg" } } }
+            """;
+
+        var icons = LayoutIconReader.Read(Path, text)!;
+
+        await Assert.That(icons.Declared[0].Tone).IsEqualTo("green");
+        await Assert.That(icons.Declared[1].Tone).IsEmpty();
+        await Assert.That(icons.Declared[2].Tone).IsEmpty();
+    }
+
     /// <summary>Verifies that where a declaration and a use are is where they are written in the text, in characters.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

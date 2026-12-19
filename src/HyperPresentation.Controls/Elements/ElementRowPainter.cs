@@ -28,7 +28,7 @@ public static class ElementRowPainter
         var clip = host.Clip;
         if (view is Table table)
         {
-            DrawHeadings(pass, look, table, clip);
+            DrawHeadings(pass, look, table);
         }
 
         var area = ElementRows.RowArea(look, view);
@@ -85,7 +85,7 @@ public static class ElementRowPainter
             }
             else
             {
-                DrawTableRow(pass, look, (Table)view, i, row, ink, clip);
+                DrawTableRow(pass, look, (Table)view, i, row, ink);
             }
         }
     }
@@ -107,7 +107,7 @@ public static class ElementRowPainter
         }
 
         var left = chevron.Right + look.Metrics.Spacing;
-        Labels.Leading(pass, look, new(left, row.Y, Math.Max(0, row.Right - left - look.Metrics.Padding), row.Height), shown.Node.Text, ink, look.Body);
+        Labels.Fitted(pass, look, new(left, row.Y, Math.Max(0, row.Right - left - look.Metrics.Padding), row.Height), shown.Node.Text, ink, look.Body);
     }
 
     /// <summary>Draws a table row's cells, each held inside its column.</summary>
@@ -117,15 +117,14 @@ public static class ElementRowPainter
     /// <param name="index">The row.</param>
     /// <param name="row">The row's box.</param>
     /// <param name="ink">The text colour.</param>
-    /// <param name="clip">The clip the rows are drawn in, put back after a cell that needed its own.</param>
-    private static void DrawTableRow(IFramePass pass, ControlLook look, Table table, int index, in LayoutRect row, uint ink, in LayoutRect clip)
+    private static void DrawTableRow(IFramePass pass, ControlLook look, Table table, int index, in LayoutRect row, uint ink)
     {
         var cells = table.Rows[index];
         var widths = ElementRows.Widths(look, table);
         var x = row.X;
         for (var column = 0; column < widths.Count && column < cells.Count; column++)
         {
-            Cell(pass, look, new(x, row.Y, widths[column], row.Height), cells[column], ink, look.Body, clip);
+            Cell(pass, look, new(x, row.Y, widths[column], row.Height), cells[column], ink, look.Body);
             x += widths[column];
         }
     }
@@ -134,8 +133,7 @@ public static class ElementRowPainter
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>
     /// <param name="table">The table.</param>
-    /// <param name="clip">The clip in force.</param>
-    private static void DrawHeadings(IFramePass pass, ControlLook look, Table table, in LayoutRect clip)
+    private static void DrawHeadings(IFramePass pass, ControlLook look, Table table)
     {
         var header = ElementRows.HeaderBounds(look, table);
         var palette = look.Palette;
@@ -151,7 +149,7 @@ public static class ElementRowPainter
             }
 
             var room = column == table.SortColumn ? look.Metrics.IconSize : 0;
-            Cell(pass, look, cell with { Width = Math.Max(0, cell.Width - room) }, table.Columns[column], palette.View.Foreground, look.Strong, clip);
+            Cell(pass, look, cell with { Width = Math.Max(0, cell.Width - room) }, table.Columns[column], palette.View.Foreground, look.Strong);
             if (room > 0)
             {
                 var arrow = new LayoutRect(cell.Right - room - look.Metrics.Padding, cell.Y, room, cell.Height);
@@ -164,27 +162,17 @@ public static class ElementRowPainter
         pass.FillRect(new(header.X, header.Bottom - line, header.Width, line), Shades.Separator(palette.View));
     }
 
-    /// <summary>Draws one cell's text at its start, clipped to the cell only when it would run over.</summary>
+    /// <summary>Draws one cell's text at its start, cut short when it would run over.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>
     /// <param name="cell">The cell.</param>
     /// <param name="text">The text.</param>
     /// <param name="ink">The colour.</param>
     /// <param name="style">The text style.</param>
-    /// <param name="clip">The clip in force, put back after.</param>
-    private static void Cell(IFramePass pass, ControlLook look, in LayoutRect cell, string text, uint ink, in TextStyle style, in LayoutRect clip)
+    private static void Cell(IFramePass pass, ControlLook look, in LayoutRect cell, string text, uint ink, in TextStyle style)
     {
         var padding = look.Metrics.Padding;
-        var inner = new LayoutRect(cell.X + padding, cell.Y, Math.Max(0, cell.Width - padding - padding), cell.Height);
-        if (Labels.Width(look, text, style) <= inner.Width)
-        {
-            Labels.Leading(pass, look, inner, text, ink, style);
-            return;
-        }
-
-        pass.SetClip(Clipping.Within(inner, clip));
-        Labels.Leading(pass, look, inner, text, ink, style);
-        Clipping.Restore(pass, in clip);
+        Labels.Fitted(pass, look, new(cell.X + padding, cell.Y, Math.Max(0, cell.Width - padding - padding), cell.Height), text, ink, style);
     }
 
     /// <summary>Draws the scroll bar when the rows run past the view.</summary>

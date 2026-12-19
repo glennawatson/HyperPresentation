@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Icons;
 using HyperPresentation.Controls.Painting;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Core.Layout;
@@ -23,6 +24,16 @@ public static class TabStrip
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static double Height(ControlLook look) => TabPainter.Measure(look, string.Empty).Height;
 
+    /// <summary>Gets the height a view gives its strip.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    /// <returns>The height, which is 0 when the view does not show its tabs.</returns>
+    public static double HeightOf(ControlLook look, TabView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        return view.ShowTabs ? Height(look) : 0;
+    }
+
     /// <summary>Gets the strip of a view.</summary>
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
@@ -30,8 +41,24 @@ public static class TabStrip
     public static LayoutRect Bounds(ControlLook look, TabView view)
     {
         ArgumentNullException.ThrowIfNull(view);
-        var bounds = view.Bounds;
-        return bounds with { Width = Math.Max(0, bounds.Width - view.TabStripTrailingSpace), Height = Math.Min(bounds.Height, Height(look)) };
+        var whole = WholeBounds(look, view);
+        return view.CanAddTabs ? whole with { Width = Math.Max(0, whole.Width - whole.Height) } : whole;
+    }
+
+    /// <summary>Gets the button after the last tab, which asks for another page.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    /// <returns>The button's box, or an empty one when the view has none.</returns>
+    public static LayoutRect AddBounds(ControlLook look, TabView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        if (!view.CanAddTabs)
+        {
+            return default;
+        }
+
+        var strip = Bounds(look, view);
+        return new(strip.X + Math.Min(strip.Width, Total(look, view, strip.Width)), strip.Y, strip.Height, strip.Height);
     }
 
     /// <summary>Gets the full box of a tab at the current strip offset, before clipping.</summary>
@@ -102,6 +129,13 @@ public static class TabStrip
         ArgumentNullException.ThrowIfNull(view);
         var index = Bounds(look, view).Contains(x, y) ? TabAt(look, view, x) : -1;
         view.HoverX = x;
+        var add = AddBounds(look, view).Contains(x, y);
+        if (add != view.IsAddHovered)
+        {
+            view.IsAddHovered = add;
+            view.Invalidate(false);
+        }
+
         var hover = index >= 0 && view.Children[index] is TabPage page ? new(page, index, VisibleTabBounds(look, view, index)) : TabHover.None;
         return view.ShowHover(index, hover);
     }
@@ -126,16 +160,29 @@ public static class TabStrip
         ArgumentNullException.ThrowIfNull(look);
         ArgumentNullException.ThrowIfNull(view);
         var strip = Bounds(look, view);
-        var clip = Clipping.Within(strip, outer);
-        if (clip.Width <= 0 || clip.Height <= 0)
+        var whole = WholeBounds(look, view);
+        var around = Clipping.Within(whole, outer);
+        if (around.Width <= 0 || around.Height <= 0)
         {
             return;
         }
 
-        pass.SetClip(clip);
-        TabPainter.Strip(pass, look, strip);
-        DrawHeaders(pass, look, view, state, strip, clip);
-        DrawDropMark(pass, look, view);
+        pass.SetClip(around);
+        TabPainter.Strip(pass, look, whole);
+        if (AddBounds(look, view) is { Width: > 0 } add)
+        {
+            var hovered = view.IsAddHovered ? ControlState.Hovered : ControlState.None;
+            ToolButtonPainter.Draw(pass, look, add.Inflate(-look.Metrics.Line, -look.Metrics.Line), Shapes.GlyphKind.Plus, (state & ControlState.Disabled) | hovered);
+        }
+
+        var clip = Clipping.Within(strip, outer);
+        if (clip is { Width: > 0, Height: > 0 })
+        {
+            pass.SetClip(clip);
+            DrawHeaders(pass, look, view, state, strip, clip);
+            DrawDropMark(pass, look, view);
+        }
+
         Clipping.Restore(pass, outer);
     }
 
@@ -148,10 +195,10 @@ public static class TabStrip
         ArgumentNullException.ThrowIfNull(view);
         int? page = key switch
         {
-            Core.Input.Key.Left => view.SelectedIndex - 1,
-            Core.Input.Key.Right => view.SelectedIndex + 1,
-            Core.Input.Key.Home => 0,
-            Core.Input.Key.End => view.Children.Count - 1,
+            Core.Input.Key.Left => ShownFrom(view, view.SelectedIndex - 1, -1),
+            Core.Input.Key.Right => ShownFrom(view, view.SelectedIndex + 1, 1),
+            Core.Input.Key.Home => ShownFrom(view, 0, 1),
+            Core.Input.Key.End => ShownFrom(view, view.Children.Count - 1, -1),
             _ => null,
         };
 
@@ -166,7 +213,7 @@ public static class TabStrip
             return false;
         }
 
-        view.Choose(Math.Clamp(chosen, 0, view.Children.Count - 1));
+        view.Choose(chosen);
         return true;
     }
 
@@ -182,8 +229,9 @@ public static class TabStrip
             return false;
         }
 
-        var count = view.Children.Count;
-        view.Choose((view.SelectedIndex + (backwards ? count - 1 : 1)) % count);
+        var step = backwards ? -1 : 1;
+        var next = ShownFrom(view, view.SelectedIndex + step, step);
+        view.Choose(next >= 0 ? next : ShownFrom(view, backwards ? view.Children.Count - 1 : 0, step));
         return true;
     }
 
@@ -223,6 +271,21 @@ public static class TabStrip
     /// <returns><see langword="true"/> when it has.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsClosable(IElement child) => child is TabPage { IsClosable: true };
+
+    /// <summary>Gets what the tab of a page shows.</summary>
+    /// <param name="look">The look, which carries the icons.</param>
+    /// <param name="child">The page.</param>
+    /// <returns>The face: the icon and the header, unless the page shows its icon alone.</returns>
+    public static TabFace FaceOf(ControlLook look, IElement child)
+    {
+        if (child is not TabPage page)
+        {
+            return new(string.Empty, null, false);
+        }
+
+        var image = IconPainter.Find(look, page.IconName);
+        return new(page.ShowText || image is null ? page.Header : string.Empty, image, page.IsClosable);
+    }
 
     /// <summary>Fits the selected header inside the current strip after layout or a tab drag.</summary>
     /// <param name="look">The look.</param>
@@ -268,7 +331,7 @@ public static class TabStrip
         return true;
     }
 
-    /// <summary>Handles a middle or right press on a tab header: middle click asks to close a closable tab, right click raises a context request.</summary>
+    /// <summary>Handles a middle or right press on a tab header: middle click asks to close a closable tab, right click raises a context request, then opens the view's context menu.</summary>
     /// <param name="host">The element host.</param>
     /// <param name="x">The press's x coordinate.</param>
     /// <param name="y">The press's y coordinate.</param>
@@ -299,6 +362,7 @@ public static class TabStrip
         }
 
         view.RequestContext(page, index, x, y);
+        _ = view.ContextMenu is not null && ElementContextMenus.Open(host, view, x, y);
         return true;
     }
 
@@ -310,6 +374,12 @@ public static class TabStrip
     public static void Press(ControlLook look, TabView view, double x, double y)
     {
         view.Drag = null;
+        if (AddBounds(look, view).Contains(x, y))
+        {
+            view.RequestAdd();
+            return;
+        }
+
         var index = TabAt(look, view, x);
         if (index < 0 || !Bounds(look, view).Contains(x, y))
         {
@@ -401,21 +471,58 @@ public static class TabStrip
         return -1;
     }
 
-    /// <summary>Gets the width of a page's tab.</summary>
+    /// <summary>Finds the nearest page whose tab shows.</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="index">The page to start at.</param>
+    /// <param name="step">1 to look later in the strip, -1 to look earlier.</param>
+    /// <returns>The page, or -1 when none that way shows.</returns>
+    private static int ShownFrom(TabView view, int index, int step)
+    {
+        var children = view.Children;
+        for (var i = index; (uint)i < (uint)children.Count; i += step)
+        {
+            if (children[i].IsVisible)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Gets the width of a page's tab, which is none while the page is hidden.</summary>
     /// <param name="look">The look.</param>
     /// <param name="child">The page.</param>
     /// <param name="available">The largest width the strip can show.</param>
     /// <returns>The width.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static double Width(ControlLook look, IElement child, double available) =>
-        Math.Min(available, TabPainter.Measure(look, HeaderOf(child), IsClosable(child)).Width);
+        child.IsVisible ? Math.Min(available, TabPainter.Measure(look, FaceOf(look, child)).Width) : 0;
 
     /// <summary>Gets the greatest horizontal offset that still shows the end of the strip.</summary>
     /// <param name="look">The look.</param>
     /// <param name="view">The view.</param>
     /// <param name="width">The visible width.</param>
     /// <returns>The offset at the end.</returns>
-    private static double Most(ControlLook look, TabView view, double width)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static double Most(ControlLook look, TabView view, double width) => Math.Max(0, Total(look, view, width) - width);
+
+    /// <summary>Gets the strip's box with the button after the last tab, less the space the app keeps at its end.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    /// <returns>The box.</returns>
+    private static LayoutRect WholeBounds(ControlLook look, TabView view)
+    {
+        var bounds = view.Bounds;
+        return bounds with { Width = Math.Max(0, bounds.Width - view.TabStripTrailingSpace), Height = Math.Min(bounds.Height, HeightOf(look, view)) };
+    }
+
+    /// <summary>Gets the width of all the tab headers.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="width">The visible width, which no header is wider than.</param>
+    /// <returns>The width.</returns>
+    private static double Total(ControlLook look, TabView view, double width)
     {
         var total = 0.0;
         var children = view.Children;
@@ -424,7 +531,7 @@ public static class TabStrip
             total += Width(look, children[i], width);
         }
 
-        return Math.Max(0, total - width);
+        return total;
     }
 
     /// <summary>Draws the visible headers in one pass over their widths.</summary>
@@ -444,7 +551,7 @@ public static class TabStrip
             var width = Width(look, child, strip.Width);
             var box = new LayoutRect(left, strip.Y, width, strip.Height);
             left += width;
-            if (left <= clip.X)
+            if (width <= 0 || left <= clip.X)
             {
                 continue;
             }
@@ -452,7 +559,7 @@ public static class TabStrip
             var tab = state & ControlState.Disabled;
             tab |= i == selected ? ControlState.Checked | (state & ControlState.Focused) : ControlState.None;
             tab |= i == view.HoverTab ? ControlState.Hovered : ControlState.None;
-            TabPainter.Draw(pass, look, box, HeaderOf(child), IsClosable(child), tab);
+            TabPainter.Draw(pass, look, box, FaceOf(look, child), tab);
         }
     }
 

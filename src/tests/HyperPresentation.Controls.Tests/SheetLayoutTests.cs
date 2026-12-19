@@ -289,6 +289,55 @@ public sealed class SheetLayoutTests
         await Assert.That(row.NearestTo(Far, 0)).IsEqualTo(Last);
     }
 
+    /// <summary>Verifies wrapped sheets fill each row across the view, and break into other rows as the view narrows or the zoom grows.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Wrapped_FillsTheWidth()
+    {
+        using var source = new ScriptedSource(Sheets);
+        var layout = Laid(source, SheetArrangement.Wrapped);
+        var whole = layout.RowCount;
+        var options = Options(SheetArrangement.Wrapped) with { ViewportWidth = Viewport / Middle };
+        layout.Arrange(source, options);
+        var rows = layout.RowCount;
+        var most = layout.MostInRow;
+        var third = layout.BoundsOf(Middle);
+        layout.Arrange(source, options with { Scale = 1 });
+
+        await Assert.That(whole).IsEqualTo(1);
+        await Assert.That(rows).IsEqualTo(Fourth);
+        await Assert.That(most).IsEqualTo(Middle);
+        await Assert.That(third.Y).IsEqualTo(Edge + SheetHeight + Gap);
+        await Assert.That(layout.RowCount).IsEqualTo(Sheets);
+        await Assert.That(layout.MostInRow).IsEqualTo(1);
+    }
+
+    /// <summary>Verifies rows run from right to left when asked, and points and areas find the same sheets.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RightToLeft_StartsEachRowAtTheRight()
+    {
+        using var source = new ScriptedSource(Sheets);
+        var row = new SheetLayout();
+        row.Measure(source, SheetArrangement.Row);
+        row.Arrange(source, Options(SheetArrangement.Row) with { IsRightToLeft = true });
+        var second = row.BoundsOf(1);
+        row.Within(new(second.X, second.Y, 1, 1), out var first, out var last);
+        var spread = new SheetLayout();
+        spread.Measure(source, SheetArrangement.Spread);
+        spread.Arrange(source, Options(SheetArrangement.Spread) with { IsRightToLeft = true });
+
+        await Assert.That(second.Right).IsLessThan(row.BoundsOf(0).X);
+        await Assert.That(first).IsEqualTo(1);
+        await Assert.That(last).IsEqualTo(1);
+        await Assert.That(row.HitTest(second.X, second.Y)).IsEqualTo(1);
+        await Assert.That(row.NearestTo(second.Right + Nudge, second.Y)).IsEqualTo(1);
+        await Assert.That(row.NearestTo(row.BoundsOf(0).X - Nudge, second.Y)).IsEqualTo(0);
+        await Assert.That(row.NearestTo(Far, 0)).IsEqualTo(0);
+        await Assert.That(row.NearestTo(0, 0)).IsEqualTo(Last);
+        await Assert.That(spread.BoundsOf(1).Right).IsLessThan(spread.BoundsOf(0).X);
+    }
+
     /// <summary>Makes the options of a test layout.</summary>
     /// <param name="arrangement">The arrangement.</param>
     /// <returns>The options.</returns>

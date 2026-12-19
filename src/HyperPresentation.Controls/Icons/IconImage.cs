@@ -4,6 +4,7 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using HyperPresentation.Core.Rendering;
 
 namespace HyperPresentation.Controls.Icons;
@@ -34,9 +35,11 @@ public sealed class IconImage : IEquatable<IconImage>
     /// <param name="levels">The table of sizes.</param>
     /// <param name="source">Gives the baked bytes.</param>
     /// <param name="index">Which icon of the source this is.</param>
-    private IconImage(string name, in BakedHeader header, BakedLevel[] levels, BakedSource source, int index)
+    /// <param name="tone">The name of the icon's colour in the theme, or empty for none.</param>
+    private IconImage(string name, in BakedHeader header, BakedLevel[] levels, BakedSource source, int index, string tone)
     {
         Name = name;
+        Tone = tone;
         Id = header.Id;
         IsMask = header.IsMask;
         Target = header.Target;
@@ -48,6 +51,9 @@ public sealed class IconImage : IEquatable<IconImage>
 
     /// <summary>Gets the name the layouts show the icon by.</summary>
     public string Name { get; }
+
+    /// <summary>Gets the name of the colour the icon asks the theme for, or empty for the control's text colour.</summary>
+    public string Tone { get; }
 
     /// <summary>Gets the identity of the icon's pixels.</summary>
     public long Id { get; }
@@ -71,8 +77,21 @@ public sealed class IconImage : IEquatable<IconImage>
     /// <param name="index">Which icon of the source.</param>
     /// <returns>The icon.</returns>
     /// <exception cref="InvalidDataException">The bytes are not exactly what the end point's loader accepts.</exception>
-    public static IconImage Open([StringLength(int.MaxValue, MinimumLength = 1)] string name, BakeTarget target, BakedSource source, int index)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IconImage Open([StringLength(int.MaxValue, MinimumLength = 1)] string name, BakeTarget target, BakedSource source, int index) =>
+        Open(name, target, source, index, string.Empty);
+
+    /// <summary>Checks baked bytes and makes the icon of them, with the name of its colour in the theme.</summary>
+    /// <param name="name">The icon's name.</param>
+    /// <param name="target">The end point that is loading it, whose format the bytes must be in.</param>
+    /// <param name="source">Gives the baked bytes.</param>
+    /// <param name="index">Which icon of the source.</param>
+    /// <param name="tone">The name of the icon's colour in the theme, or empty for none.</param>
+    /// <returns>The icon.</returns>
+    /// <exception cref="InvalidDataException">The bytes are not exactly what the end point's loader accepts.</exception>
+    public static IconImage Open([StringLength(int.MaxValue, MinimumLength = 1)] string name, BakeTarget target, BakedSource source, int index, string tone)
     {
+        ArgumentNullException.ThrowIfNull(tone);
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(source);
         var baked = source(index);
@@ -87,7 +106,7 @@ public sealed class IconImage : IEquatable<IconImage>
             levels[i] = BakedLayout.ReadLevel(baked, i);
         }
 
-        return new(name, in header, levels, source, index);
+        return new(name, in header, levels, source, index, tone);
     }
 
     /// <summary>Gets the colour a surface of the icon is made for, so surfaces that look the same are shared.</summary>

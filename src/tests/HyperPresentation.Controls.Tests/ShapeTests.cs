@@ -74,6 +74,7 @@ public sealed class ShapeTests
         var edge = driver.Frame.Pixel((int)bounds.X + Edge, middle);
         var square = driver.Frame.Pixel((int)bounds.X, (int)bounds.Y);
         shape.Kind = ShapeKind.RoundedRectangle;
+        shape.CornerRadius = Middle;
         driver.Repaint();
         var rounded = driver.Frame.Pixel((int)bounds.X, (int)bounds.Y);
 

@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using CsCheck;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Platform.Linux.X11;
 using HyperPresentation.Testing;
 using HyperPresentation.Windowing.Rendering;
@@ -69,6 +70,9 @@ public sealed class X11StallTests
     /// <summary>The frames drawn at a server that reads nothing.</summary>
     private const int Frames = 4;
 
+    /// <summary>More calls than Xlib's 16 KB request buffer has room for.</summary>
+    private const int CallsPastTheBuffer = 2000;
+
     /// <summary>The colour of those frames.</summary>
     private const uint White = 0xFFFFFFFF;
 
@@ -103,6 +107,48 @@ public sealed class X11StallTests
         }
 
         await Assert.That(closes).IsEqualTo(1);
+    }
+
+    /// <summary>A window whose server has gone takes any number of calls: none is sent, as Xlib has no room for them, and what was set is kept.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task GoneServer_TakesAnyNumberOfCalls()
+    {
+        using var proxy = await Proxy();
+        using var window = Open(proxy.DisplayName);
+        window.Show();
+        window.PumpEvents(PumpMilliseconds);
+        proxy.Restart(0);
+        var link = window.Session.Watch.Link;
+        var started = Stopwatch.GetTimestamp();
+        while (!link.IsLost && Stopwatch.GetElapsedTime(started).TotalSeconds < LongestSeconds)
+        {
+            window.PumpEvents(PumpMilliseconds);
+        }
+
+        for (var call = 0; call < CallsPastTheBuffer; call++)
+        {
+            window.SetTitle("still here");
+            window.SetSize(LargeSide, LargeSide);
+            window.SetCursor(PointerCursor.Hand);
+            window.SetMaximized(true);
+            window.SetFullScreen(true);
+            window.Raise();
+            window.Show();
+            window.SetTextInputArea(default);
+            Draw(window);
+        }
+
+        var pasted = window.GetClipboardText();
+        var dragged = window.StartFileDrag(["/home/someone/file.txt"]);
+        window.SetClipboardText("kept");
+
+        await Assert.That(link.IsLost).IsTrue();
+        await Assert.That(window.IsMaximized || window.IsFullScreen || dragged).IsFalse();
+        await Assert.That(pasted).IsNull();
+        await Assert.That(window.GetClipboardText()).IsEqualTo("kept");
+        await Assert.That(window.GetClipboardFiles()).IsNull();
+        await Assert.That(window.GetClipboardImage(CancellationToken.None)).IsNull();
     }
 
     /// <summary>Drawing at a server that reads nothing fills the socket, and the write is ended.</summary>

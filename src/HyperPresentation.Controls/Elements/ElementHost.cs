@@ -113,6 +113,9 @@ public sealed class ElementHost : IDisposable
     /// <summary>Gets a value indicating whether the tree must be laid out before it is drawn.</summary>
     public bool NeedsLayout { get; private set; } = true;
 
+    /// <summary>Gets a value indicating whether access keys are underlined: while Alt is held, and while a menu opened from the keyboard stays open, as desktops show them.</summary>
+    public bool AccessKeysShown { get; internal set; }
+
     /// <summary>Gets the element under the pointer.</summary>
     public IElement? Hovered { get; internal set; }
 
@@ -450,6 +453,7 @@ public sealed class ElementHost : IDisposable
 
         CloseMenus();
         menu.ElementState.Host = this;
+        ScreenIcons.OpenOver(this, menu);
         ElementMenus.Open(this, menu, x, y);
     }
 
@@ -464,10 +468,12 @@ public sealed class ElementHost : IDisposable
         if (Menus[0].Source is Menu shown)
         {
             shown.ElementState.Host = null;
+            ScreenIcons.Release(shown);
         }
 
         Menus.Clear();
         MenuBarOpen = null;
+        AccessKeysShown = false;
         Invalidate(false);
     }
 
@@ -585,6 +591,7 @@ public sealed class ElementHost : IDisposable
 
         HoverCard = null;
         Reader?.DetachBranch(card);
+        ScreenIcons.Release(card);
         Invalidate(true);
         card.SignalClosed();
     }
@@ -687,6 +694,7 @@ public sealed class ElementHost : IDisposable
         }
 
         Popup = popup;
+        ScreenIcons.OpenOver(this, popup);
         Reader?.AttachBranch(popup, true);
         Hovered = null;
         Pressed = null;
@@ -710,6 +718,7 @@ public sealed class ElementHost : IDisposable
         Hovered = null;
         Pressed = null;
         Reader?.DetachBranch(closed);
+        ScreenIcons.Release(closed);
         if (StackedPopups.Count > 0)
         {
             var previous = StackedPopups[^1];
@@ -786,6 +795,10 @@ public sealed class ElementHost : IDisposable
     /// <summary>Records that a frame was drawn, so the next change signals again.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Painted() => Volatile.Write(ref _pending, 0);
+
+    /// <summary>Sets what is drawn with while an element with a style is drawn. The tree is not laid out again, as a style moves nothing.</summary>
+    /// <param name="look">The look to draw with.</param>
+    internal void DrawWith(ControlLook look) => _look = look;
 
     /// <summary>Takes a shown or stacked dialog down and tells its subscribers it closed.</summary>
     /// <param name="dialog">The dialog to close.</param>
@@ -869,6 +882,7 @@ public sealed class ElementHost : IDisposable
 
             StackedDialogs.RemoveAt(i);
             dialog.ElementState.Host = null;
+            ScreenIcons.Release(dialog);
             Invalidate(true);
             return true;
         }
@@ -925,6 +939,7 @@ public sealed class ElementHost : IDisposable
     {
         Dialog = dialog;
         dialog.ElementState.Host = this;
+        ScreenIcons.OpenOver(this, dialog);
         Reader?.AttachBranch(dialog, true);
         OpenList = null;
         Hovered = null;
@@ -939,6 +954,7 @@ public sealed class ElementHost : IDisposable
     {
         CloseAllPopups();
         dialog.ElementState.Host = null;
+        ScreenIcons.Release(dialog);
         OpenList = null;
         Hovered = null;
         Pressed = null;
@@ -984,6 +1000,7 @@ public sealed class ElementHost : IDisposable
         {
             CloseHoverCard();
             HoverCard = card;
+            ScreenIcons.OpenOver(this, card);
             Reader?.AttachBranch(card, true);
             ToolTipShown = false;
         }

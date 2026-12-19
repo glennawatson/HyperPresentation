@@ -18,7 +18,7 @@ namespace HyperPresentation.Platform.Linux.Wayland;
 
 /// <summary>A native Wayland window: an xdg toplevel that shows CPU frames through shared memory and reports its input as <see cref="WindowEvent"/> values.</summary>
 [DebuggerDisplay("WaylandWindow: {ClientSize}")]
-public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
+public sealed class WaylandWindow : IPlatformWindow, IDmabufWindow
 {
     /// <summary>The wl_display object id.</summary>
     private const uint DisplayId = 1;
@@ -205,7 +205,7 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
 
         // The compositor says what it can take before the backend is chosen: the GPU needs it to accept dmabufs.
         Setup();
-        Backend = RenderBackendSelector.Choose(preference, this, static window => window.StartVulkan(), static window => new CpuRenderBackend(window.Present)).Backend;
+        Backend = RenderBackendSelector.Choose(preference, this, static window => window.StartGpu(), static window => new CpuRenderBackend(window.Present)).Backend;
         Backend.Resize(_size);
         _hasBackend = true;
     }
@@ -422,6 +422,12 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
         // An xdg toplevel is shown by its first buffer commit, which the render backend makes when it presents a frame.
     }
 
+    /// <summary>Starts the Vulkan backend on a context, drawing into images the compositor reads as dmabufs.</summary>
+    /// <param name="made">The context, which this now owns, or <see langword="null"/> when the machine has no GPU Vulkan can use.</param>
+    /// <returns>The backend, or <see langword="null"/> when the GPU or the compositor cannot share frames, so the CPU backend is used.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public VulkanRenderBackend? StartVulkan(VulkanContext? made) => WaylandVulkan.Start(this, made);
+
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Close() => Dispose();
@@ -512,6 +518,37 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
         }
     }
 
+    /// <summary>Handles events until a condition holds.</summary>
+    /// <param name="done">The condition.</param>
+    /// <exception cref="TimeoutException">The compositor did not answer in time.</exception>
+    /// <exception cref="EndOfStreamException">The compositor disconnected before setup completed.</exception>
+    internal void WaitUntil(Func<bool> done)
+    {
+        var start = Stopwatch.GetTimestamp();
+        while (!done())
+        {
+            if (Stopwatch.GetElapsedTime(start).TotalMilliseconds > SetupTimeoutMilliseconds)
+            {
+                throw new TimeoutException("The Wayland compositor did not answer in time.");
+            }
+
+            _ = _connection.Pump(SetupTimeoutMilliseconds, _wake, Dispatch);
+            if (_connection.Ended)
+            {
+                throw new EndOfStreamException("The compositor closed the connection before setup completed.");
+            }
+        }
+    }
+
+    /// <summary>Waits until the compositor has handled every request sent so far and its events have been read.</summary>
+    internal void Roundtrip()
+    {
+        _synced = false;
+        _objects.Callback = _connection.NewId();
+        Send(DisplayId, WaylandProtocol.DisplaySync, _objects.Callback);
+        WaitUntil(() => _synced);
+    }
+
     /// <summary>Converts a rectangle in device pixels to the surface's logical units, which the compositor takes.</summary>
     /// <param name="area">The rectangle in device pixels.</param>
     /// <param name="scale">Device pixels to a logical unit.</param>
@@ -535,6 +572,10 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
         throw new IOException($"The Wayland compositor reported error {code} on object {objectId}: {reader.ReadString()}");
     }
 
+    /// <summary>Starts the Vulkan backend when the compositor takes dmabufs; no GPU is looked for without them.</summary>
+    /// <returns>The backend, or <see langword="null"/> for the CPU.</returns>
+    private VulkanRenderBackend? StartGpu() => _dmabuf is null ? null : WaylandVulkan.Start(this, VulkanContext.TryCreate());
+
     /// <summary>Replaces a backend whose graphics device was lost, and asks the app to draw with the new one.</summary>
     private void ReplaceLostBackend()
     {
@@ -547,7 +588,7 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
         _hasBackend = false;
         using var standIn = new CpuRenderBackend(Present);
         standIn.Resize(_size);
-        Backend = _recovery.Replace(SetAside(standIn), this, static window => window.StartVulkan(), static window => new CpuRenderBackend(window.Present));
+        Backend = _recovery.Replace(SetAside(standIn), this, static window => window.StartGpu(), static window => new CpuRenderBackend(window.Present));
         Backend.Resize(_size);
         _hasBackend = true;
         _events.OnNext(new(WindowEventKind.Exposed, 0, 0, 0, 0));
@@ -857,28 +898,6 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
         _connection.Writer.End();
         _connection.Flush();
         return id;
-    }
-
-    /// <summary>Handles events until a condition holds.</summary>
-    /// <param name="done">The condition.</param>
-    /// <exception cref="TimeoutException">The compositor did not answer in time.</exception>
-    /// <exception cref="EndOfStreamException">The compositor disconnected before setup completed.</exception>
-    private void WaitUntil(Func<bool> done)
-    {
-        var start = Stopwatch.GetTimestamp();
-        while (!done())
-        {
-            if (Stopwatch.GetElapsedTime(start).TotalMilliseconds > SetupTimeoutMilliseconds)
-            {
-                throw new TimeoutException("The Wayland compositor did not answer in time.");
-            }
-
-            _ = _connection.Pump(SetupTimeoutMilliseconds, _wake, Dispatch);
-            if (_connection.Ended)
-            {
-                throw new EndOfStreamException("The compositor closed the connection before setup completed.");
-            }
-        }
     }
 
     /// <summary>Handles one event from the compositor.</summary>
@@ -1307,7 +1326,7 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <param name="pressed">Whether it went down.</param>
     private void TypeKey(uint code, bool pressed)
     {
-        Emit(new(pressed ? WindowEventKind.KeyDown : WindowEventKind.KeyUp, _pointer.X, _pointer.Y, (uint)_keyboard.ToKey(code), _modifiers));
+        Emit(new(pressed ? WindowEventKind.KeyDown : WindowEventKind.KeyUp, _pointer.X, _pointer.Y, (uint)_keyboard.ToKey(code), _keyboard.HeldAfter(code, pressed)));
         var scalar = ((KeyModifiers)_modifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0 ? _keyboard.ToScalar(code) : 0;
         if (pressed && scalar != 0)
         {

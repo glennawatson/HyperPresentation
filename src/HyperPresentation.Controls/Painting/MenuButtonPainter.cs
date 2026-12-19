@@ -16,10 +16,19 @@ public static class MenuButtonPainter
     /// <param name="text">The label.</param>
     /// <param name="glyph">Whether it has a glyph.</param>
     /// <returns>The size.</returns>
-    public static ControlSize Measure(ControlLook look, string text, bool glyph)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static ControlSize Measure(ControlLook look, string text, bool glyph) => Measure(look, text, glyph, false);
+
+    /// <summary>Measures a menu button, which on a bar is no wider than its icon, label and chevron.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="text">The label.</param>
+    /// <param name="glyph">Whether it has a glyph.</param>
+    /// <param name="flat">Whether it stands on a bar.</param>
+    /// <returns>The size.</returns>
+    public static ControlSize Measure(ControlLook look, string text, bool glyph, bool flat)
     {
         ArgumentNullException.ThrowIfNull(look);
-        var size = ButtonPainter.Measure(look, text, glyph);
+        var size = flat ? ToolButtonPainter.Measure(look, text, glyph) : ButtonPainter.Measure(look, text, glyph);
         return size with { Width = size.Width + ArrowWidth(look) };
     }
 
@@ -84,5 +93,5 @@ public static class MenuButtonPainter
     /// <param name="look">The look.</param>
     /// <returns>The width.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private static double ArrowWidth(ControlLook look) => look.Metrics.ControlHeight;
+    private static double ArrowWidth(ControlLook look) => look.Metrics.IconSize + look.Metrics.Padding;
 }

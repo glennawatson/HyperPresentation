@@ -4,7 +4,7 @@
 
 namespace HyperPresentation.Core.Input;
 
-/// <summary>The pointer shapes the document view asks for, which each platform layer draws in its own way.</summary>
+/// <summary>The pointer shapes a control can ask for, which each platform layer draws in its own way.</summary>
 public enum PointerCursor
 {
     /// <summary>No shape is asked for, so the pointer follows what is under it.</summary>

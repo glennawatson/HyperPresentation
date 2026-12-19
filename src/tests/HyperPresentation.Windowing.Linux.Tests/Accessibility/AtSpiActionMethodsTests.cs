@@ -88,6 +88,24 @@ public sealed class AtSpiActionMethodsTests
         await Assert.That(binding).IsEqualTo(string.Empty);
     }
 
+    /// <summary>Verifies that the keys of an element are written as AT-SPI asks, for its first action only.</summary>
+    /// <param name="index">The action.</param>
+    /// <param name="expected">The keys.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(0, "N;Alt+F:N;Ctrl+N")]
+    [Arguments(1, "")]
+    public async Task Action_TellsItsKeys(int index, string expected)
+    {
+        var tree = new ScriptedAccessibleTree();
+        tree.Put(tree.Get(ScriptedAccessibleTree.ButtonId)! with { Keys = new("N", "Alt+F:N", "Ctrl+N") });
+        await using var harness = await AtSpiHandlerHarness.StartAsync(tree);
+
+        var binding = await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, Action, "GetKeyBinding", IndexSignature, (ref DBusMessageWriter writer) => writer.WriteInt32(index), ReadString);
+
+        await Assert.That(binding).IsEqualTo(expected);
+    }
+
     /// <summary>Verifies that an element without actions does not offer the action interface.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

@@ -32,6 +32,18 @@ internal static class ConverterReader
         return null;
     }
 
+    /// <summary>Makes the converter of a binding's <c>equals</c>: whether the path gives the written value, compared without boxing.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="written">The <c>equals</c> value.</param>
+    /// <param name="value">The type of the values the path gives.</param>
+    /// <returns>The converter, or <see langword="null"/> after a problem.</returns>
+    internal static Converter? Comparison(LayoutContext context, WrittenValue written, ITypeSymbol value) =>
+        ValueReader.Literal(context, written, value, written.IsString) is { } literal
+            ? new(
+                $"global::System.Collections.Generic.EqualityComparer<{Names.Type(value)}>.Default.Equals",
+                context.Symbols.Compilation.GetSpecialType(SpecialType.System_Boolean)) { Rest = $", {literal}" }
+            : null;
+
     /// <summary>Finds a static method of a type that takes one value of a type and returns a value.</summary>
     /// <param name="context">The reading.</param>
     /// <param name="type">The type.</param>

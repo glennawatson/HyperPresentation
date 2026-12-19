@@ -8,7 +8,7 @@ using HyperPresentation.Testing;
 
 namespace HyperPresentation.Controls.Tests.Fuzzing;
 
-/// <summary>Fuzzes <see cref="InfoBarPainter.Draw"/> with any tone, any title and message, and any bounds, including an empty title.</summary>
+/// <summary>Fuzzes drawing a notice with <see cref="InfoBarPainter"/>, with any tone, any title and message, and any bounds, including an empty title.</summary>
 public sealed class InfoBarDrawFuzzTests
 {
     /// <summary>The longest title or message drawn.</summary>

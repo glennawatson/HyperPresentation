@@ -243,6 +243,26 @@ public sealed class ElementSheetsTests
         await Assert.That(view.ScrollX).IsGreaterThan(0);
     }
 
+    /// <summary>Verifies a row that runs from right to left opens at its first sheet, at the right, and a change of direction keeps the sheet shown.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RightToLeftRow_OpensAtItsFirstSheet()
+    {
+        using var fixture = new SheetViewFixture(Sheets);
+        var view = fixture.View;
+        view.Arrangement = SheetArrangement.Row;
+        fixture.Paint();
+
+        view.IsRightToLeft = true;
+        fixture.Paint();
+        var first = view.Layout.BoundsOf(0);
+
+        await Assert.That(view.CurrentSheet).IsEqualTo(0);
+        await Assert.That(first.X - view.ScrollX).IsLessThan(view.Bounds.Width);
+        await Assert.That(first.Right - view.ScrollX).IsGreaterThan(0);
+        await Assert.That(view.ScrollX).IsGreaterThan(0);
+    }
+
     /// <summary>Verifies that Control with the wheel starts an easing zoom, and another notch while it runs builds on its target.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

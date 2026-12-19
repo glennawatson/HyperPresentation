@@ -27,6 +27,7 @@ public static class Panels
         ElementChanges.Owner(panel)?.Reader?.AttachBranch(child, true);
         ElementChanges.Invalidate(panel, true);
         ScreenIcons.OpenAdded(panel, child);
+        ShownFocus.Follow(child);
     }
 
     /// <summary>Takes a child out of a panel without disposing it. The icons of the screens in the child are let go, and loaded again if it is added again.</summary>

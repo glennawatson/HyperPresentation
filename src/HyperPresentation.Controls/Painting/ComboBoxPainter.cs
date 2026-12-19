@@ -38,6 +38,6 @@ public static class ComboBoxPainter
         var glyph = Shades.Has(state, ControlState.Checked) ? GlyphKind.ChevronUp : GlyphKind.ChevronDown;
         ButtonPainter.GlyphIn(pass, look, arrow, glyph, colors.Text);
         var left = bounds.X + metrics.Padding;
-        Labels.Leading(pass, look, new(left, bounds.Y, Math.Max(0, arrow.X - metrics.Spacing - left), bounds.Height), text, colors.Text, look.Body);
+        Labels.Fitted(pass, look, new(left, bounds.Y, Math.Max(0, arrow.X - metrics.Spacing - left), bounds.Height), text, colors.Text, look.Body);
     }
 }

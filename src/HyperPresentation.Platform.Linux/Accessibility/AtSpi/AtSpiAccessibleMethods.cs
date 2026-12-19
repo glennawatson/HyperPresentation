@@ -10,7 +10,13 @@ namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
 /// <summary>Answers the methods and properties of <c>org.a11y.atspi.Accessible</c>, which every element has.</summary>
 public static class AtSpiAccessibleMethods
 {
-    /// <summary>The empty answer to a relation set request.</summary>
+    /// <summary>The number of the relation from a label to what it names.</summary>
+    private const uint LabelFor = 1;
+
+    /// <summary>The number of the relation from an element to the label that names it.</summary>
+    private const uint LabelledBy = 2;
+
+    /// <summary>The shape of the answer to a relation set request.</summary>
     private const string RelationSetSignature = "a(ua(so))";
 
     /// <summary>Gets the methods by name.</summary>
@@ -25,7 +31,7 @@ public static class AtSpiAccessibleMethods
         ["GetChildAtIndex"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyChildAt(call, reader.ReadInt32()),
         ["GetChildren"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyChildren(call),
         ["GetIndexInParent"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyInt32(IndexInParent(call)),
-        ["GetRelationSet"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyNoRelations(call),
+        ["GetRelationSet"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyRelations(call),
         ["GetInterfaces"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyInterfaces(call),
     };
 
@@ -37,7 +43,8 @@ public static class AtSpiAccessibleMethods
         ["Parent"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => WriteParent(call, ref writer),
         ["ChildCount"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantInt32(call.Node.Children.Length),
         ["Locale"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantString(string.Empty),
-        ["AccessibleId"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantString(call.Node.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+        ["AccessibleId"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantString(IdentifierOf(call.Node)),
+        ["HelpText"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantString(call.Node.Hint),
     };
 
     /// <summary>Lists the interfaces an element offers.</summary>
@@ -159,14 +166,48 @@ public static class AtSpiAccessibleMethods
         return -1;
     }
 
-    /// <summary>Replies with no relations, because the app does not describe any.</summary>
+    /// <summary>Gets the name tools find an element by: the one code gives it, else its number.</summary>
+    /// <param name="node">The element.</param>
+    /// <returns>The name.</returns>
+    private static string IdentifierOf(AccessibleNode node) =>
+        node.Identifier.Length > 0 ? node.Identifier : node.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Replies with the label that names the element, or the element it names.</summary>
     /// <param name="call">The request.</param>
-    private static void ReplyNoRelations(in AtSpiCall call)
+    private static void ReplyRelations(in AtSpiCall call)
     {
-        using var writer = call.Request.CreateReplyWriter(RelationSetSignature);
-        var start = writer.WriteArrayStart(DBusProtocol.StructAlignment);
-        writer.WriteArrayEnd(start);
-        call.Request.Reply(writer.CreateMessage());
+        var writer = call.Request.CreateReplyWriter(RelationSetSignature);
+        try
+        {
+            var start = writer.WriteArrayStart(DBusProtocol.StructAlignment);
+            WriteRelation(ref writer, call.Session, LabelFor, call.Node.LabelFor);
+            WriteRelation(ref writer, call.Session, LabelledBy, call.Node.LabelledBy);
+            writer.WriteArrayEnd(start);
+            call.Request.Reply(writer.CreateMessage());
+        }
+        finally
+        {
+            writer.Dispose();
+        }
+    }
+
+    /// <summary>Writes a relation to one element, when there is one.</summary>
+    /// <param name="writer">The writer.</param>
+    /// <param name="session">The server.</param>
+    /// <param name="relation">The relation's number.</param>
+    /// <param name="target">The element's number, or a negative number for none.</param>
+    private static void WriteRelation(ref DBusMessageWriter writer, AtSpiSession session, uint relation, int target)
+    {
+        if (target < 0)
+        {
+            return;
+        }
+
+        writer.WriteStructureStart();
+        writer.WriteUInt32(relation);
+        var targets = writer.WriteArrayStart(DBusProtocol.StructAlignment);
+        AtSpiWire.WriteReference(ref writer, session, target);
+        writer.WriteArrayEnd(targets);
     }
 
     /// <summary>Replies with the interface names.</summary>

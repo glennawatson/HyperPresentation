@@ -74,8 +74,18 @@ internal sealed partial class UiaElement :
     public nint GetPatternProvider(int patternId) => UiaPatterns.Offers(patternId, Node) ? ProviderOf(patternId) : 0;
 
     /// <inheritdoc/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public ComVariant GetPropertyValue(int propertyId) => UiaProperties.Read(propertyId, Node);
+    public ComVariant GetPropertyValue(int propertyId)
+    {
+        var node = Node;
+
+        // The label is another element, so it is handed out as that element's provider; the caller gives the reference back.
+        if (propertyId == (int)UiaPropertyId.LabeledBy)
+        {
+            return node.LabelledBy < 0 ? default : ComVariant.FromUnknown(NativeMethods.ComPointerOf<IRawElementProviderSimple>(_owner.Get(node.LabelledBy)));
+        }
+
+        return UiaProperties.Read(propertyId, node);
+    }
 
     /// <inheritdoc/>
     public nint GetHostRawElementProvider()

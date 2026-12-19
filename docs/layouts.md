@@ -55,9 +55,11 @@ The generator reads each element's members from its C# type, so a layout can set
 
 Naming a member the element does not have is an error (HUI004) whose message lists the members it does have, so a misspelling shows the right names at once.
 
-Every element takes `isEnabled`, `isVisible`, `width`, `height`, `grow` and `toolTip`. Panels also take `spacing` and `padding`, which default to the look's.
+Every element takes `isEnabled`, `isVisible`, `width`, `height`, `grow` and `toolTip`, and the [hints for screen readers](accessibility.md#tell-readers-more-than-the-screen-shows). Panels also take `spacing` and `padding`, which default to the look's.
 
 `contextMenu` lists the items of the menu a right click, the Menu key or Shift+F10 opens on the element. Its items are elements like a panel's children, usually `MenuItem` and `Separator`, and can be named and bound. An element with no menu of its own opens the nearest panel's above it, so one menu on a list or panel serves every child. The menu's `Opened` signal gives the element it opened on.
+
+On a list, tree, table or tile view, a right click makes the row under it current before the menu opens, so the menu's commands can act on the current row. The Menu key opens the menu under the current row. A `TabView`'s menu opens on its tabs alone, after `contextRequested` says which tab, and not inside a page. A menu with no shown item does not open.
 
 ```json
 {
@@ -104,7 +106,7 @@ A member set to a literal takes the value as the property's type needs it:
 | a list of objects | an array of objects, as a chart's series are | `"series": [ { "name": "North", "values": [ 3, 9 ] } ]` |
 | `TreeNode` | a record, so an object of its constructor's parameters | `"roots": [ { "text": "Folder", "children": [ { "text": "Inner" } ] } ]` |
 
-A nullable property takes the same values as its underlying type, or `null`. A `double` or `float` also takes `"NaN"`, `"Infinity"` and `"-Infinity"`, and the bytes of a picture are written as an array of numbers from 0 to 255. An object written for a property is its value unless its first member is a binding's `bind`, `mode`, `invert` or `convert`. Which types a layout can write is read from the types themselves, so a new property of any of these types, or a new class of settable properties, can be written inline with no change to the generator. A value of any other type, such as an `IBlockSource` or a delegate, can only be bound. A name that the type does not have is reported with the names it does have: HUI004 for an element's own members, and HUI005 for the members of an object or record written as a value.
+A nullable property takes the same values as its underlying type, or `null`. A `double` or `float` also takes `"NaN"`, `"Infinity"` and `"-Infinity"`, and the bytes of a picture are written as an array of numbers from 0 to 255. An object written for a property is its value unless its first member is a binding's `bind`, `mode`, `invert`, `convert` or `equals`. Which types a layout can write is read from the types themselves, so a new property of any of these types, or a new class of settable properties, can be written inline with no change to the generator. A value of any other type, such as an `IBlockSource` or a delegate, can only be bound. A name that the type does not have is reported with the names it does have: HUI004 for an element's own members, and HUI005 for the members of an object or record written as a value.
 
 ### Scroll bars
 
@@ -124,6 +126,7 @@ Every control draws from the window's palette, so a theme is only a palette. `th
 | `mode` | `oneWay` (the default), `oneTime`, or `twoWay`. Two-way also writes the user's changes back, to a member that is both `IObservable<T>` and `IObserver<T>`, such as a `Signal<T>`, or to a settable property. On a longer path, changes go to the last step of the latest owner. |
 | `invert` | Turns a `bool` over on the way, both ways. |
 | `convert` | The full name of a static method, such as `MyApp.Views.Pictures.ToImage`, that takes each value the path gives and returns the value the element takes. The generated code calls it directly. A converted binding goes one way; `invert` applies after it. |
+| `equals` | A value to compare with, written as the path's type takes it, such as an enum member's name. The binding is a `bool` that is `true` while the path gives that value, so a button or a menu item can show which choice is in force: `"isChecked": { "bind": "Tool", "equals": "pen" }`. It goes one way, and `invert` applies after it. |
 
 Numbers of different types bind both ways. A number box or slider takes a `double`, and can be bound to an `int`, `decimal` or any other number. A value C# converts without loss passes as it is. Any other goes through `System.Convert`, which rounds to the nearest whole number, with halves going to the even one. A value the target cannot hold is reported to the binding's error handler. An enum counts as its underlying number, so `"selectedIndex": { "bind": "Paper", "mode": "twoWay" }` keeps a combo box on an enum property whose members are numbered in the order of the list.
 
@@ -147,7 +150,7 @@ A panel can show views of view models, picked from the project's other layouts b
 | `view` | Optional. The class of the one layout to use. Without it, every layout whose view model fits is a candidate, and the most derived view model is tried first, so a `PdfTabViewModel` gets its own view and other tabs get the base view. |
 | `selected` | `itemViews` only, on an element with `SelectedIndex` and `SelectionChanged` such as a `TabView`. Keeps the selection on the item the path gives, and writes the user's choice back when the path's last step can be written. |
 
-A signal on an element with `itemViews` that reports an element, such as a `TabView`'s `closeRequested`, hands on the item that element shows instead. Each view's bindings end when its item leaves, and all of them end with `Bind`'s result.
+A signal on an element with `itemViews` that reports an element, such as a `TabView`'s `closeRequested`, hands on the item that element shows instead. So does one whose value names an element, such as `contextRequested`, when the view model's method or command takes the item. Each view's bindings end when its item leaves, and all of them end with `Bind`'s result.
 
 A `TreeView` shows a tree of view model items with `itemTree`:
 
@@ -155,7 +158,7 @@ A `TreeView` shows a tree of view model items with `itemTree`:
 { "type": "TreeView", "itemTree": { "bind": "Nodes", "text": "Title", "children": "Children", "selected": "SelectedNode" } }
 ```
 
-`bind` is a path to the items at the top, an `IEnumerable<T>`. `text` names the member of an item that gives its row's text, or a static method that takes the item such as `MyApp.ViewModels.Pages.Describe`, or without it the item's own `ToString()`, and `children` the member that gives the items under it, also an `IEnumerable<T>`; without `children` every item is a leaf. Null items are left out, and an item that holds itself is shown once more without its children again. A new set of items from the path rebuilds the rows. `selected` keeps the tree's current row on the item the path gives, and writes the user's choice back when the path's last step can be written.
+`bind` is a path to the items at the top, an `IEnumerable<T>`. `text` names the member of an item that gives its row's text, or a static method that takes the item such as `MyApp.ViewModels.Pages.Describe`, or without it the item's own `ToString()`, and `children` the member that gives the items under it, also an `IEnumerable<T>`; without `children` every item is a leaf. An item opens and closes with its own `IsExpanded` when it has one, or with the `bool` member `expanded` names: rows open as the items say, follow an item that reports the change through `INotifyPropertyChanged`, and write back what the user opens and closes when the member can be written. Null items are left out, and an item that holds itself is shown once more without its children again. A new set of items from the path rebuilds the rows. `selected` keeps the tree's current row on the item the path gives, and writes the user's choice back when the path's last step can be written.
 
 A `ListView` shows a collection of view model items with `itemList`:
 
@@ -250,6 +253,7 @@ Each entry of `icons` has a `file`, from the layout's folder, and may have:
 | --- | --- |
 | `kind` | `auto` (the default) finds out from the bytes, `svg` or `bitmap` says what they are. |
 | `tint` | `true` bakes the icon as a mask drawn in the control's text colour, so it follows the theme and a disabled control's colour. `false` bakes it as it is, with `currentColor` in an SVG taking the text colour. Without it an SVG is a mask and a picture is drawn as it is. |
+| `tone` | A name the app chooses for the colour the mask is drawn in, such as `"danger"`. The theme's `ControlPalette.Tones` gives each name its colour; a name it does not give, and a disabled control, use the text colour. |
 | `sizes` | The sides to bake, such as `[16, 24, 32]`. Without it the icon is baked at the exact sides the controls draw at, for the common display scales (1, 1.25, 1.5, 1.75, 2, 2.5 and 3), and at double that for large icons. A size that is not baked is drawn from the next size up. |
 | `platforms` | Gives one end point or back end its own `file`, `kind`, `tint` or `sizes`, such as `{ "Windows": { "file": "mark-windows.svg" } }`. What a platform does not give is the icon's own. |
 
@@ -386,7 +390,7 @@ A member named after one of an element's `IObservable<T>` properties wires that 
 { "type": "Table", "rows": { "bind": "Documents" }, "sorted": { "bind": "SortRequests" } }
 ```
 
-A string names a view model method that takes nothing or the signal's value, such as `void Open(TreeNode chapter)` or `void Order(TableSort sort)`. `{ "bind": "Member" }` names an `IObserver<T>` member the values go to. The subscriptions belong to what `Bind` returns.
+A string names a view model method that takes nothing or the signal's value, such as `void Open(TreeNode chapter)` or `void Order(TableSort sort)`. A method of two or more parameters takes the value's properties of the same names, so `"reorderRequested": "MoveTab"` reaches `void MoveTab(int fromIndex, int toIndex)`, and a view model needs no control types. `{ "bind": "Member" }` names an `IObserver<T>` member the values go to. The subscriptions belong to what `Bind` returns.
 
 ## The generated class
 
