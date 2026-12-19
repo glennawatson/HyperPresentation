@@ -137,7 +137,7 @@ The method gets the signal's value. To use a ReactiveUI command, write `"selecte
 | A number | `NumberBox`, or `Slider` when the exact number does not matter |
 | A date or a time | `DatePicker`, `TimePicker` |
 | A colour | `ColorPicker` |
-| Text | `TextField`; `"kind": "multiLine"` for more than one line |
+| Text | `TextField`; `"kind": "multiLine"` for more than one line. Enter then starts a new line, and Ctrl+Enter presses the form's default button |
 | A keyboard shortcut | `ShortcutField` |
 
 Hide a field that does not apply with `isVisible`, or group rarely used ones in an `Expander`. A short form is easier to finish.

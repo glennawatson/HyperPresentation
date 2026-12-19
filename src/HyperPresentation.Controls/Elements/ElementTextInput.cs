@@ -154,7 +154,8 @@ public static class ElementTextInput
             return true;
         }
 
-        if (key == Core.Input.Key.Enter && field.Kind == TextFieldKind.MultiLine)
+        // Control with Enter is left to the default button, so a form with a field of several lines is finished from the keyboard.
+        if (key == Core.Input.Key.Enter && field.Kind == TextFieldKind.MultiLine && (held & KeyModifiers.Control) == 0)
         {
             Replace(field, "\n");
             return true;

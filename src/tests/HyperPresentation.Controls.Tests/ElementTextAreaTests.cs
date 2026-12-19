@@ -6,6 +6,7 @@ using CsCheck;
 using HyperPresentation.Controls.Elements;
 using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
+using ReactiveUI.Primitives;
 
 namespace HyperPresentation.Controls.Tests;
 
@@ -214,6 +215,30 @@ public sealed class ElementTextAreaTests
         await Assert.That(below).IsGreaterThanOrEqualTo(0);
         await Assert.That(above).IsEqualTo(0);
         await Assert.That(between).IsGreaterThanOrEqualTo(0);
+    }
+
+    /// <summary>Verifies that Enter starts a new line in a field of several lines, and Control with Enter presses the default button and leaves the text.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Enter_StartsALine_AndWithControlPressesTheDefaultButton()
+    {
+        var area = new TextField { Kind = TextFieldKind.MultiLine, Rows = Rows };
+        var save = new Button { Text = "Save", IsDefault = true };
+        var column = new Column();
+        column.Add(area);
+        column.Add(save);
+        using var driver = new ElementDriver(column);
+        driver.Host.Focused = area;
+        var pressed = 0;
+        using var watch = save.Clicked.SubscribeSafe(_ => pressed++);
+
+        _ = driver.Key(Key.Enter);
+        var afterEnter = pressed;
+        _ = driver.Key(Key.Enter, KeyModifiers.Control);
+
+        await Assert.That(afterEnter).IsEqualTo(0);
+        await Assert.That(pressed).IsEqualTo(1);
+        await Assert.That(area.Text).IsEqualTo("\n");
     }
 
     /// <summary>Verifies that a field too narrow for one character puts each on its own line, keeping an emoji's surrogate pair whole.</summary>
