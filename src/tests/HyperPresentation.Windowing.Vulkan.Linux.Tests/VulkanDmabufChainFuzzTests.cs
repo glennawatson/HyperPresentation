@@ -106,7 +106,7 @@ public sealed class VulkanDmabufChainFuzzTests
                 var shares = VulkanDmabufSharing.TrialShare(context, calls);
                 var exports = VulkanDmabufChain.Shares(context, calls);
                 return chain.IsUsable == (step is null) && window.Offers == (step is null ? 1 : 0) && shares == (step is null)
-                    && exports == (VulkanDmabufChain.CanExportImages(context) && step is null) && VulkanDmabufChain.Shares(true, context, calls) == (step is null);
+                    && exports == (VulkanDmabufChain.CanExportImages(context) && step is null) && VulkanDmabufImages.SharesWhenExportable(true, context, calls) == (step is null);
             },
             iter: FuzzCounts.CostlyIterations,
             threads: 1);
@@ -125,7 +125,7 @@ public sealed class VulkanDmabufChainFuzzTests
             version =>
             {
                 _ = Interlocked.Increment(ref checkedCases);
-                return !VulkanDmabufChain.CanExportImages(0, version);
+                return !VulkanDmabufImages.QueryExport(0, version, drmFormatModifier: false);
             },
             iter: FuzzCounts.Iterations);
 

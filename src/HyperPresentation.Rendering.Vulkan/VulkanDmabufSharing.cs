@@ -42,7 +42,7 @@ internal static class VulkanDmabufSharing
     {
         ulong image = 0;
         ulong memory = 0;
-        var shared = VulkanDmabufChain.TryCreate(new(context, calls, 1, 1), ref image, ref memory, out var frame);
+        var shared = VulkanDmabufImages.TryCreateImage(new(context, calls, 1, 1), ref image, ref memory, out var frame);
         if (shared)
         {
             VulkanDmabufChain.CloseAll([frame]);

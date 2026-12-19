@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace HyperPresentation.Text;
@@ -54,7 +53,7 @@ public sealed class FallbackFonts
 
     /// <summary>Initializes a new instance of the <see cref="FallbackFonts"/> class that searches the system's font folders.</summary>
     public FallbackFonts()
-        : this(FontFolders())
+        : this(SystemFontFolders.ListFolders())
     {
     }
 
@@ -133,15 +132,6 @@ public sealed class FallbackFonts
         _ = _byBlock.TryAdd(rune.Value >> BlockShift, found);
         return found;
     }
-
-    /// <summary>Lists the folders the system keeps fonts in.</summary>
-    /// <returns>The folders, which may not all exist.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string[] FontFolders() =>
-        FontFolders(new(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            Environment.GetFolderPath(Environment.SpecialFolder.Fonts),
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
 
     /// <summary>Finds the font that ships with the app for a character, when no installed font has it, and keeps it.</summary>
     /// <param name="rune">The character.</param>

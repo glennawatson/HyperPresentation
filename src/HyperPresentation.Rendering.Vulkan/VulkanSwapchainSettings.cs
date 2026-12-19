@@ -121,7 +121,7 @@ internal static class VulkanSwapchainSettings
     private static bool FormatTakesBlits(VulkanContext context, ulong surface)
     {
         Span<byte> properties = stackalloc byte[FormatPropertiesSize];
-        NativeMethods.GetPhysicalDeviceFormatProperties(context.PhysicalDevice, VulkanSwapchain.ChooseSurfaceFormat(context, surface).Format, properties);
+        NativeMethods.GetPhysicalDeviceFormatProperties(context.PhysicalDevice, VulkanSurfaceAnswers.ReadFormat(context, surface).Format, properties);
         return VulkanSwapchain.SupportsBlitDestination(properties);
     }
 }

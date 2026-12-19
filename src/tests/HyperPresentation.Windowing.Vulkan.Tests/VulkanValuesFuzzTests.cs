@@ -128,8 +128,8 @@ public sealed class VulkanValuesFuzzTests
                 BinaryPrimitives.WriteUInt32LittleEndian(capabilities.AsSpan(UsageOffset), usage);
                 var succeeded = queried == VkConstants.Success;
                 var copies = succeeded && (usage & VkEnums.ImageUsageTransferDestination) != 0;
-                var settings = VulkanSwapchain.ChooseSettings(queried, capabilities, width, height);
-                var rebuild = VulkanSwapchain.NeedsRebuild(queried, VkEnums.OutOfDate, capabilities, new(width, height));
+                var settings = VulkanSurfaceAnswers.SettingsFrom(queried, capabilities, width, height);
+                var rebuild = VulkanSurfaceAnswers.RebuildFrom(queried, VkEnums.OutOfDate, capabilities, new(width, height));
                 return VulkanSwapchainSettings.TakesCopies(queried, capabilities) == copies && (succeeded || settings is null) && rebuild;
             },
             iter: FuzzCounts.Iterations);
@@ -209,7 +209,7 @@ public sealed class VulkanValuesFuzzTests
                 var made = context is null || MakesAChainOnlyWithAnExportCall(context, flag);
                 return made && release.SourceQueueFamily == family && release.DestinationQueueFamily != family
                     && (!VulkanDmabufChain.Exportable(result, properties) || (result == VkConstants.Success && (features & ExportableFeature) != 0))
-                    && !VulkanDmabufChain.Shares(false, null!, null!);
+                    && !VulkanDmabufImages.SharesWhenExportable(false, null!, null!);
             },
             iter: FuzzCounts.CostlyIterations,
             threads: 1);
