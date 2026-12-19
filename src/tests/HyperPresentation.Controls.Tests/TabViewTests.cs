@@ -101,6 +101,45 @@ public sealed class TabViewTests
         await Assert.That(parts.Tabs.SelectedIndex).IsEqualTo(0);
     }
 
+    /// <summary>Verifies that a hidden page has no tab: the strip closes up, the pointer finds the next tab there, and the keys step over it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task HiddenPage_HasNoTab()
+    {
+        using var frame = new CpuFrame(Side, Side);
+        var parts = Tabs();
+        var third = new TabPage { Header = "More" };
+        parts.Tabs.Add(third);
+        using var host = Host(frame, parts.Column);
+        host.Focus(parts.Tabs);
+        parts.Second.IsVisible = false;
+        _ = ElementLayout.Update(host);
+        var hidden = TabStrip.TabBounds(host.Look, parts.Tabs, 1);
+        var after = TabStrip.TabBounds(host.Look, parts.Tabs, 1 + 1);
+        var under = TabStrip.TabAt(host.Look, parts.Tabs, after.X + 1);
+
+        _ = Press(host, Key.Right, KeyModifiers.None);
+        var right = parts.Tabs.SelectedIndex;
+        _ = Press(host, Key.Right, KeyModifiers.None);
+        var stopped = parts.Tabs.SelectedIndex;
+        _ = Press(host, Key.Tab, KeyModifiers.Control);
+        var wrapped = parts.Tabs.SelectedIndex;
+        _ = Press(host, Key.Tab, KeyModifiers.Control | KeyModifiers.Shift);
+        var back = parts.Tabs.SelectedIndex;
+        _ = Press(host, Key.Left, KeyModifiers.None);
+        var left = parts.Tabs.SelectedIndex;
+        _ = Press(host, Key.End, KeyModifiers.None);
+
+        await Assert.That(hidden.Width).IsEqualTo(0);
+        await Assert.That(under).IsEqualTo(1 + 1);
+        await Assert.That(right).IsEqualTo(1 + 1);
+        await Assert.That(stopped).IsEqualTo(1 + 1);
+        await Assert.That(wrapped).IsEqualTo(0);
+        await Assert.That(back).IsEqualTo(1 + 1);
+        await Assert.That(left).IsEqualTo(0);
+        await Assert.That(parts.Tabs.SelectedIndex).IsEqualTo(1 + 1);
+    }
+
     /// <summary>Builds a tab view of two pages in a column.</summary>
     /// <returns>The parts.</returns>
     private static TabParts Tabs()

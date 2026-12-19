@@ -195,10 +195,10 @@ public static class TabStrip
         ArgumentNullException.ThrowIfNull(view);
         int? page = key switch
         {
-            Core.Input.Key.Left => view.SelectedIndex - 1,
-            Core.Input.Key.Right => view.SelectedIndex + 1,
-            Core.Input.Key.Home => 0,
-            Core.Input.Key.End => view.Children.Count - 1,
+            Core.Input.Key.Left => ShownFrom(view, view.SelectedIndex - 1, -1),
+            Core.Input.Key.Right => ShownFrom(view, view.SelectedIndex + 1, 1),
+            Core.Input.Key.Home => ShownFrom(view, 0, 1),
+            Core.Input.Key.End => ShownFrom(view, view.Children.Count - 1, -1),
             _ => null,
         };
 
@@ -213,7 +213,7 @@ public static class TabStrip
             return false;
         }
 
-        view.Choose(Math.Clamp(chosen, 0, view.Children.Count - 1));
+        view.Choose(chosen);
         return true;
     }
 
@@ -229,8 +229,9 @@ public static class TabStrip
             return false;
         }
 
-        var count = view.Children.Count;
-        view.Choose((view.SelectedIndex + (backwards ? count - 1 : 1)) % count);
+        var step = backwards ? -1 : 1;
+        var next = ShownFrom(view, view.SelectedIndex + step, step);
+        view.Choose(next >= 0 ? next : ShownFrom(view, backwards ? view.Children.Count - 1 : 0, step));
         return true;
     }
 
@@ -469,14 +470,33 @@ public static class TabStrip
         return -1;
     }
 
-    /// <summary>Gets the width of a page's tab.</summary>
+    /// <summary>Finds the nearest page whose tab shows.</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="index">The page to start at.</param>
+    /// <param name="step">1 to look later in the strip, -1 to look earlier.</param>
+    /// <returns>The page, or -1 when none that way shows.</returns>
+    private static int ShownFrom(TabView view, int index, int step)
+    {
+        var children = view.Children;
+        for (var i = index; (uint)i < (uint)children.Count; i += step)
+        {
+            if (children[i].IsVisible)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Gets the width of a page's tab, which is none while the page is hidden.</summary>
     /// <param name="look">The look.</param>
     /// <param name="child">The page.</param>
     /// <param name="available">The largest width the strip can show.</param>
     /// <returns>The width.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static double Width(ControlLook look, IElement child, double available) =>
-        Math.Min(available, TabPainter.Measure(look, FaceOf(look, child)).Width);
+        child.IsVisible ? Math.Min(available, TabPainter.Measure(look, FaceOf(look, child)).Width) : 0;
 
     /// <summary>Gets the greatest horizontal offset that still shows the end of the strip.</summary>
     /// <param name="look">The look.</param>
@@ -530,7 +550,7 @@ public static class TabStrip
             var width = Width(look, child, strip.Width);
             var box = new LayoutRect(left, strip.Y, width, strip.Height);
             left += width;
-            if (left <= clip.X)
+            if (width <= 0 || left <= clip.X)
             {
                 continue;
             }
