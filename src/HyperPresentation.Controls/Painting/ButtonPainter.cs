@@ -78,7 +78,7 @@ public static class ButtonPainter
         Frames.Draw(pass, look, bounds, colors);
         var content = metrics.IconSize + metrics.Spacing + Labels.Width(look, text, look.Body);
         var left = Math.Round(bounds.X + Math.Max(metrics.Padding, (bounds.Width - content) * Ink.Half));
-        GlyphIn(pass, look, new(left, bounds.Y, metrics.IconSize, bounds.Height), face, colors.Text);
+        GlyphIn(pass, look, new(left, bounds.Y, metrics.IconSize, bounds.Height), face, colors.Text, state);
         var start = left + metrics.IconSize + metrics.Spacing;
         Labels.Leading(pass, look, new(start, bounds.Y, Math.Max(0, bounds.Right - start), bounds.Height), text, colors.Text, look.Body);
     }
@@ -113,7 +113,7 @@ public static class ButtonPainter
     {
         var colors = Shades.Button(look, state);
         Frames.Draw(pass, look, bounds, colors);
-        GlyphIn(pass, look, bounds, face, colors.Text);
+        GlyphIn(pass, look, bounds, face, colors.Text, state);
     }
 
     /// <summary>Draws a glyph of icon size in the middle of an area, or smaller where the area is.</summary>
@@ -132,11 +132,22 @@ public static class ButtonPainter
     /// <param name="bounds">The area.</param>
     /// <param name="face">The icon or glyph.</param>
     /// <param name="argb">The colour.</param>
-    public static void GlyphIn(IFramePass pass, ControlLook look, in LayoutRect bounds, ButtonFace face, uint argb)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void GlyphIn(IFramePass pass, ControlLook look, in LayoutRect bounds, ButtonFace face, uint argb) =>
+        GlyphIn(pass, look, bounds, face, argb, ControlState.None);
+
+    /// <summary>Draws an icon, or the glyph when there is none, for a control in a state: a disabled control's icon takes the colour of its text.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The area.</param>
+    /// <param name="face">The icon or glyph.</param>
+    /// <param name="argb">The colour.</param>
+    /// <param name="state">The control's state.</param>
+    public static void GlyphIn(IFramePass pass, ControlLook look, in LayoutRect bounds, ButtonFace face, uint argb, ControlState state)
     {
         var size = Math.Max(0, Math.Min(look.Metrics.IconSize, Math.Min(bounds.Width, bounds.Height)));
         var area = new LayoutRect(bounds.X + ((bounds.Width - size) * Ink.Half), bounds.Y + ((bounds.Height - size) * Ink.Half), size, size);
-        if (!IconPainter.Draw(pass, look, face.Image, area, argb))
+        if (!IconPainter.Draw(pass, look, face.Image, area, argb, state))
         {
             ShapePainter.Glyph(pass, look.Shapes, face.Glyph, area, argb);
         }

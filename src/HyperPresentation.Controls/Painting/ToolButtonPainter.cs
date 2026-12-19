@@ -118,7 +118,7 @@ public static class ToolButtonPainter
         var inset = label.Length == 0 ? (bounds.Width - size) * Ink.Half : Math.Min(metrics.Padding, bounds.Width - size);
         var box = new LayoutRect(Math.Round(bounds.X + inset), Math.Round(bounds.Y + ((bounds.Height - size) * Ink.Half)), size, size);
         tool.Icon?.Paint(pass, box, colors.Text);
-        _ = IconPainter.Draw(pass, look, named, box, colors.Text);
+        _ = IconPainter.Draw(pass, look, named, box, colors.Text, state);
         var left = box.Right + metrics.Spacing;
         Labels.Leading(pass, look, new(left, bounds.Y, Math.Max(0, bounds.Right - left), bounds.Height), label, colors.Text, look.Body);
     }
