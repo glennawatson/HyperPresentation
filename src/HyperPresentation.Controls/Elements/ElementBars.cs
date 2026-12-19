@@ -62,6 +62,35 @@ internal static class ElementBars
         return info.Parent is not null;
     }
 
+    /// <summary>Gets the control a person sees at the top or the foot of an element: a plain column or a switch shows only what is in it.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="foot">Whether to look from the foot.</param>
+    /// <returns>The control, or <see langword="null"/> for a column or a switch with nothing to show, which takes no room.</returns>
+    internal static IElement? ShownAt(IElement element, bool foot)
+    {
+        if (element is SwitchView view)
+        {
+            return view.ShownChild is { } shown ? ShownAt(shown, foot) : null;
+        }
+
+        if (element is not Column { Padding: double.NaN or <= 0, Height: double.NaN, Grow: <= 0 } column)
+        {
+            return element;
+        }
+
+        var children = column.Children;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[foot ? children.Count - 1 - i : i];
+            if (child.IsVisible && ShownAt(child, foot) is { } shown)
+            {
+                return shown;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Gets the edge of a bar that faces the window's content: the top of a status bar, the foot of the last of a stack of bars.</summary>
     /// <param name="bar">The bar.</param>
     /// <returns>The edge, or none for a bar with another bar under it, which read as one block.</returns>
@@ -72,18 +101,21 @@ internal static class ElementBars
             return BarEdge.Top;
         }
 
-        if (bar.Parent is not IPanel panel)
+        // What follows the last bar in a plain column or a switch is what follows the column or the switch.
+        for (var at = bar; at.Parent is IPanel panel; at = (IElement)panel)
         {
-            return BarEdge.Bottom;
+            if (panel is not SwitchView && NextShown(panel, at) is { } next)
+            {
+                return next is MenuBar or ToolBar ? BarEdge.None : BarEdge.Bottom;
+            }
+
+            if (panel is not (SwitchView or Column))
+            {
+                break;
+            }
         }
 
-        if (panel is SwitchView view)
-        {
-            // The bars beside it in the switch are not shown, so what follows the switch is what follows the bar.
-            return EdgeOf(view);
-        }
-
-        return NextShown(panel, bar) is MenuBar or ToolBar or SwitchView { ShownChild: ToolBar } ? BarEdge.None : BarEdge.Bottom;
+        return BarEdge.Bottom;
     }
 
     /// <summary>Gets whether a view of rows fills a pane of the window, whose edges and dividers already frame it.</summary>
@@ -121,16 +153,28 @@ internal static class ElementBars
         return flat ? ControlState.Flat : ControlState.None;
     }
 
-    /// <summary>Gets the gap between two neighbours of a panel: none beside a bar docked in a column, unless the panel asks for a spacing.</summary>
+    /// <summary>Gets the gap a panel leaves before a child: none before the first, before one that takes no room, or beside a bar docked in a column, unless the panel asks for a spacing.</summary>
     /// <param name="panel">The panel.</param>
     /// <param name="spacing">The panel's spacing.</param>
-    /// <param name="before">The earlier child.</param>
-    /// <param name="after">The later child.</param>
+    /// <param name="last">The child before that takes room, or <see langword="null"/>; becomes this one when it takes room.</param>
+    /// <param name="child">The child, which is visible.</param>
     /// <returns>The gap.</returns>
-    internal static double GapBetween(IPanel panel, double spacing, IElement before, IElement after)
+    internal static double GapBefore(IPanel panel, double spacing, ref IElement? last, IElement child)
     {
-        var docked = double.IsNaN(panel.Spacing) && panel.Orientation == Orientation.Vertical && (Docks(before) || Docks(after));
-        return docked ? 0 : spacing;
+        if (ShownAt(child, false) is not { } top)
+        {
+            return 0;
+        }
+
+        var before = last;
+        last = child;
+        if (before is null)
+        {
+            return 0;
+        }
+
+        var docks = double.IsNaN(panel.Spacing) && panel.Orientation == Orientation.Vertical;
+        return docks && (Docks(top) || (ShownAt(before, true) is { } foot && Docks(foot))) ? 0 : spacing;
     }
 
     /// <summary>Gets the space between the children of a panel that asks for none of its own: tight on the bars, the look's spacing elsewhere.</summary>
@@ -144,19 +188,19 @@ internal static class ElementBars
         _ => look.Metrics.Spacing,
     };
 
-    /// <summary>Gets the next child of a panel that takes room.</summary>
+    /// <summary>Gets what a person sees under a child of a panel.</summary>
     /// <param name="panel">The panel.</param>
-    /// <param name="child">The child before it.</param>
-    /// <returns>The next child, or <see langword="null"/> for the last.</returns>
+    /// <param name="child">The child.</param>
+    /// <returns>The control at the top of the next child that takes room, or <see langword="null"/> for the last.</returns>
     private static IElement? NextShown(IPanel panel, IElement child)
     {
         var passed = false;
         var children = panel.Children;
         for (var i = 0; i < children.Count; i++)
         {
-            if (passed && children[i].IsVisible && children[i] is not SwitchView { ShownChild: null })
+            if (passed && children[i].IsVisible && ShownAt(children[i], false) is { } shown)
             {
-                return children[i];
+                return shown;
             }
 
             passed |= children[i] == child;
@@ -167,11 +211,6 @@ internal static class ElementBars
 
     /// <summary>Gets whether a child of a column stands against its neighbours.</summary>
     /// <param name="element">The child.</param>
-    /// <returns><see langword="true"/> for a bar, a switch between bars, and a notice across the window.</returns>
-    private static bool Docks(IElement element) => element switch
-    {
-        InfoBar info => IsBand(info),
-        SwitchView view => view.ShownChild is not { } shown || IsBar(shown),
-        _ => IsBar(element),
-    };
+    /// <returns><see langword="true"/> for a bar, and a notice across the window.</returns>
+    private static bool Docks(IElement element) => element is InfoBar info ? IsBand(info) : IsBar(element);
 }

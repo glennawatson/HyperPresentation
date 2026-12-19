@@ -74,6 +74,42 @@ public sealed class SwitchViewTests
         await Assert.That(ElementBars.EdgeOf(parts.Draw)).IsEqualTo(BarEdge.Bottom);
     }
 
+    /// <summary>Verifies a bar inside plain columns docks as one that stands in the window itself, and columns with nothing in them take no room or gap.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task BarsInPlainColumns_Dock()
+    {
+        var main = Bar(Draw);
+        var inner = new Column();
+        var task = Bar(Sign);
+        inner.Add(task);
+        var slots = new Column();
+        slots.Add(new Column());
+        slots.Add(inner);
+        slots.Add(new Column());
+        var first = new Label { Text = Draw };
+        var second = new Label { Text = Sign };
+        var root = new Column();
+        foreach (var child in (IElement[])[main, slots, first, new Column(), second])
+        {
+            root.Add(child);
+        }
+
+        using var driver = new ElementDriver(root, Side, Side);
+
+        await Assert.That(task.Bounds.Y).IsEqualTo(main.Bounds.Bottom);
+        await Assert.That(first.Bounds.Y).IsEqualTo(task.Bounds.Bottom);
+        await Assert.That(second.Bounds.Y).IsEqualTo(first.Bounds.Bottom + driver.Host.Look.Metrics.Spacing);
+        await Assert.That(ElementBars.EdgeOf(main)).IsEqualTo(BarEdge.None);
+        await Assert.That(ElementBars.EdgeOf(task)).IsEqualTo(BarEdge.Bottom);
+
+        task.IsVisible = false;
+        driver.Layout();
+
+        await Assert.That(ElementBars.EdgeOf(main)).IsEqualTo(BarEdge.Bottom);
+        await Assert.That(first.Bounds.Y).IsEqualTo(main.Bounds.Bottom);
+    }
+
     /// <summary>Builds a window with a main bar and the bars of two tasks.</summary>
     /// <returns>The parts.</returns>
     private static TaskParts Build()

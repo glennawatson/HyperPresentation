@@ -159,6 +159,14 @@
         "convert": {
           "type": "string",
           "description": "The full name of a static method that turns each value into the one the element takes, such as MyApp.Views.Pictures.ToImage; one way only."
+        },
+        "equals": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "A value to compare with: the binding is true while the path gives it, so a button or menu item can show the choice in force; one way only."
         }
       }
     },

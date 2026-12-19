@@ -218,8 +218,7 @@ public static class ElementLayout
 
             along += vertical ? child.Height : child.Width;
             across = Math.Max(across, vertical ? child.Width : child.Height);
-            along += last is null ? 0 : ElementBars.GapBetween(panel, spacing, last, children[i]);
-            last = children[i];
+            along += ElementBars.GapBefore(panel, spacing, ref last, children[i]);
         }
 
         var size = vertical ? new ControlSize(across + padding, along + padding) : new ControlSize(along + padding, across + padding);
@@ -248,8 +247,7 @@ public static class ElementLayout
 
             used += vertical ? child.ElementState.Desired.Height : child.ElementState.Desired.Width;
             weights += child.Grow;
-            used += last is null ? 0 : ElementBars.GapBetween(panel, spacing, last, child);
-            last = child;
+            used += ElementBars.GapBefore(panel, spacing, ref last, child);
         }
 
         var spare = (vertical ? content.Height : content.Width) - used;
@@ -264,9 +262,8 @@ public static class ElementLayout
                 continue;
             }
 
-            at += last is null ? 0 : ElementBars.GapBetween(panel, spacing, last, child);
+            at += ElementBars.GapBefore(panel, spacing, ref last, child);
             at = Place(look, child, content, vertical, at, ExtraFor(child, vertical, spare, weights));
-            last = child;
         }
     }
 

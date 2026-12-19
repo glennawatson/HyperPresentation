@@ -104,7 +104,7 @@ A member set to a literal takes the value as the property's type needs it:
 | a list of objects | an array of objects, as a chart's series are | `"series": [ { "name": "North", "values": [ 3, 9 ] } ]` |
 | `TreeNode` | a record, so an object of its constructor's parameters | `"roots": [ { "text": "Folder", "children": [ { "text": "Inner" } ] } ]` |
 
-A nullable property takes the same values as its underlying type, or `null`. A `double` or `float` also takes `"NaN"`, `"Infinity"` and `"-Infinity"`, and the bytes of a picture are written as an array of numbers from 0 to 255. An object written for a property is its value unless its first member is a binding's `bind`, `mode`, `invert` or `convert`. Which types a layout can write is read from the types themselves, so a new property of any of these types, or a new class of settable properties, can be written inline with no change to the generator. A value of any other type, such as an `IBlockSource` or a delegate, can only be bound. A name that the type does not have is reported with the names it does have: HUI004 for an element's own members, and HUI005 for the members of an object or record written as a value.
+A nullable property takes the same values as its underlying type, or `null`. A `double` or `float` also takes `"NaN"`, `"Infinity"` and `"-Infinity"`, and the bytes of a picture are written as an array of numbers from 0 to 255. An object written for a property is its value unless its first member is a binding's `bind`, `mode`, `invert`, `convert` or `equals`. Which types a layout can write is read from the types themselves, so a new property of any of these types, or a new class of settable properties, can be written inline with no change to the generator. A value of any other type, such as an `IBlockSource` or a delegate, can only be bound. A name that the type does not have is reported with the names it does have: HUI004 for an element's own members, and HUI005 for the members of an object or record written as a value.
 
 ### Scroll bars
 
@@ -124,6 +124,7 @@ Every control draws from the window's palette, so a theme is only a palette. `th
 | `mode` | `oneWay` (the default), `oneTime`, or `twoWay`. Two-way also writes the user's changes back, to a member that is both `IObservable<T>` and `IObserver<T>`, such as a `Signal<T>`, or to a settable property. On a longer path, changes go to the last step of the latest owner. |
 | `invert` | Turns a `bool` over on the way, both ways. |
 | `convert` | The full name of a static method, such as `MyApp.Views.Pictures.ToImage`, that takes each value the path gives and returns the value the element takes. The generated code calls it directly. A converted binding goes one way; `invert` applies after it. |
+| `equals` | A value to compare with, written as the path's type takes it, such as an enum member's name. The binding is a `bool` that is `true` while the path gives that value, so a button or a menu item can show which choice is in force: `"isChecked": { "bind": "Tool", "equals": "pen" }`. It goes one way, and `invert` applies after it. |
 
 Numbers of different types bind both ways. A number box or slider takes a `double`, and can be bound to an `int`, `decimal` or any other number. A value C# converts without loss passes as it is. Any other goes through `System.Convert`, which rounds to the nearest whole number, with halves going to the even one. A value the target cannot hold is reported to the binding's error handler. An enum counts as its underlying number, so `"selectedIndex": { "bind": "Paper", "mode": "twoWay" }` keeps a combo box on an enum property whose members are numbered in the order of the list.
 
@@ -250,6 +251,7 @@ Each entry of `icons` has a `file`, from the layout's folder, and may have:
 | --- | --- |
 | `kind` | `auto` (the default) finds out from the bytes, `svg` or `bitmap` says what they are. |
 | `tint` | `true` bakes the icon as a mask drawn in the control's text colour, so it follows the theme and a disabled control's colour. `false` bakes it as it is, with `currentColor` in an SVG taking the text colour. Without it an SVG is a mask and a picture is drawn as it is. |
+| `tone` | A name the app chooses for the colour the mask is drawn in, such as `"danger"`. The theme's `ControlPalette.Tones` gives each name its colour; a name it does not give, and a disabled control, use the text colour. |
 | `sizes` | The sides to bake, such as `[16, 24, 32]`. Without it the icon is baked at the exact sides the controls draw at, for the common display scales (1, 1.25, 1.5, 1.75, 2, 2.5 and 3), and at double that for large icons. A size that is not baked is drawn from the next size up. |
 | `platforms` | Gives one end point or back end its own `file`, `kind`, `tint` or `sizes`, such as `{ "Windows": { "file": "mark-windows.svg" } }`. What a platform does not give is the icon's own. |
 
