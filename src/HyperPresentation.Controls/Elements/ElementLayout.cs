@@ -300,15 +300,31 @@ public static class ElementLayout
         var measured = element.IsVisible ? MeasureCore(look, element, available) : default;
         if (element is ScrollView scroll)
         {
-            // The view asks for a few rows of its content; a height or grow share can give it more.
-            scroll.Extent = measured.Height;
-            scroll.ExtentAcross = measured.Width;
-            measured = measured with { Height = Math.Min(measured.Height, look.Metrics.RowHeight * ScrollRows) };
+            measured = AskedByScroll(look, scroll, measured);
         }
 
         var size = element.IsVisible ? Asked(element, measured) : default;
         element.ElementState.Desired = size;
         return size;
+    }
+
+    /// <summary>
+    /// Keeps the size of a scroll view's content, and gets the size the view asks for. One that grows down a column asks for all of its
+    /// content, as it gives up what does not fit. Any other asks for a few rows, and a height can give it more.
+    /// </summary>
+    /// <param name="look">The look.</param>
+    /// <param name="scroll">The view.</param>
+    /// <param name="content">The size of its content.</param>
+    /// <returns>The size, with room for the scroll bar beside content that may scroll.</returns>
+    private static ControlSize AskedByScroll(ControlLook look, ScrollView scroll, in ControlSize content)
+    {
+        scroll.Extent = content.Height;
+        scroll.ExtentAcross = content.Width;
+        var grows = scroll.Grow > 0 && scroll.Parent is IPanel { Orientation: Orientation.Vertical };
+        var height = grows ? content.Height : Math.Min(content.Height, look.Metrics.RowHeight * ScrollRows);
+        var shown = double.IsNaN(scroll.Height) ? height : scroll.Height;
+        var bar = scroll.IsVisible && (grows || content.Height > shown) ? look.Metrics.ScrollBarWidth + look.Metrics.Spacing : 0;
+        return new(content.Width + bar, height);
     }
 
     /// <summary>Accounts for wrapping or headings after measuring a panel's children.</summary>

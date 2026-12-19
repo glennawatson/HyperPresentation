@@ -116,6 +116,41 @@ public sealed class DialogTests
         await Assert.That(pages.Bounds.Bottom).IsLessThanOrEqualTo(close.Bounds.Y);
     }
 
+    /// <summary>Verifies that a form in a growing scroll view is shown whole when it fits, and scrolls down but never across when it does not.</summary>
+    /// <param name="rows">The boxes in the form.</param>
+    /// <param name="fits">Whether the window is tall enough for them.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(10, true)]
+    [Arguments(40, false)]
+    public async Task ScrolledForm_IsWholeWhenItFits(int rows, bool fits)
+    {
+        using var frame = new CpuFrame(Width, Height);
+        using var host = Host(frame, Parts().Window);
+        var form = new Column();
+        for (var i = 0; i < rows; i++)
+        {
+            form.Add(new CheckBox { Text = "A setting with a name of some length" });
+        }
+
+        var scroll = new ScrollView { Grow = 1 };
+        scroll.Add(form);
+        var close = new Button { Text = "Close" };
+        var content = new Column();
+        content.Add(scroll);
+        content.Add(close);
+        var dialog = new Dialog();
+        dialog.Add(content);
+
+        host.ShowDialog(dialog);
+        _ = ElementLayout.Update(host);
+        var area = ElementLayout.ScrolledArea(host.Look, scroll, scroll.Bounds);
+
+        await Assert.That(scroll.Bounds.Height >= scroll.Extent).IsEqualTo(fits);
+        await Assert.That(scroll.ExtentAcross).IsLessThanOrEqualTo(area.Width);
+        await Assert.That(close.Bounds.Bottom).IsLessThanOrEqualTo(dialog.Bounds.Bottom);
+    }
+
     /// <summary>Verifies that every way the host takes a dialog down tells its subscribers once, as not accepted.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
