@@ -195,7 +195,7 @@ internal static unsafe class X11IOErrors
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnLost(nint display, nint data)
     {
-        // Xlib has marked the display lost, so every later call on it does nothing.
+        // Returning keeps the process alive. Xlib never empties a lost display's buffer, so few more requests may be made on it.
     }
 
     /// <summary>Takes the loss of a watched display, in place of ending the process.</summary>
