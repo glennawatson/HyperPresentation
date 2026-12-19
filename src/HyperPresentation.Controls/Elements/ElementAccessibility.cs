@@ -136,29 +136,14 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         return tree;
     }
 
-    /// <summary>Gets the role of an element.</summary>
+    /// <summary>Gets the role of an element, with what the app says about it.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The role.</returns>
-    public static AccessibleRole RoleOf(IElement element) => element switch
+    public static AccessibleRole RoleOf(IElement element)
     {
-        Dialog => AccessibleRole.Dialog,
-        MenuBar => AccessibleRole.MenuBar,
-        Menu => AccessibleRole.Menu,
-        MenuItem { IsSeparator: true } => AccessibleRole.Separator,
-        MenuItem => AccessibleRole.MenuItem,
-        TabView => AccessibleRole.TabList,
-        TabPage => AccessibleRole.TabItem,
-        Group or ColorEditor or MediaPlayer => AccessibleRole.Group,
-        StatusBar => AccessibleRole.StatusBar,
-        MediaBar => AccessibleRole.ToolBar,
-        IPanel => ElementKinds.Role(element) ?? AccessibleRole.Panel,
-        Label { Kind: Painting.LabelKind.Heading or Painting.LabelKind.Title } => AccessibleRole.Heading,
-        Label => AccessibleRole.Label,
-        Button => AccessibleRole.Button,
-        CheckBox => AccessibleRole.CheckBox,
-        RadioButton => AccessibleRole.RadioButton,
-        _ => FieldRoleOf(element),
-    };
+        ArgumentNullException.ThrowIfNull(element);
+        return ElementHints.RoleOf(element, OwnRoleOf(element));
+    }
 
     /// <inheritdoc/>
     public AccessibleNode? Get(int id)
@@ -438,11 +423,36 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Announce(string message) => _changes.OnNext(new(AccessibleChangeKind.Announcement, _windowId, null, null) { Message = message });
 
-    /// <summary>Gets an element's heading level: one for a title, two for a heading, none for anything else.</summary>
+    /// <summary>Gets the role an element has by its kind.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The role.</returns>
+    private static AccessibleRole OwnRoleOf(IElement element) => element switch
+    {
+        Dialog => AccessibleRole.Dialog,
+        MenuBar => AccessibleRole.MenuBar,
+        Menu => AccessibleRole.Menu,
+        MenuItem { IsSeparator: true } => AccessibleRole.Separator,
+        MenuItem => AccessibleRole.MenuItem,
+        TabView => AccessibleRole.TabList,
+        TabPage => AccessibleRole.TabItem,
+        Group or ColorEditor or MediaPlayer => AccessibleRole.Group,
+        StatusBar => AccessibleRole.StatusBar,
+        MediaBar => AccessibleRole.ToolBar,
+        IPanel => ElementKinds.Role(element) ?? AccessibleRole.Panel,
+        Label { Kind: Painting.LabelKind.Heading or Painting.LabelKind.Title } => AccessibleRole.Heading,
+        Label => AccessibleRole.Label,
+        Button => AccessibleRole.Button,
+        CheckBox => AccessibleRole.CheckBox,
+        RadioButton => AccessibleRole.RadioButton,
+        _ => FieldRoleOf(element),
+    };
+
+    /// <summary>Gets an element's heading level: the app's, else one for a title, two for a heading, none for anything else.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The level, or 0.</returns>
     private static int HeadingLevel(IElement element) => element switch
     {
+        Label { AccessibleHeadingLevel: > 0 and var given } => given,
         Label { Kind: Painting.LabelKind.Title } => 1,
         Label { Kind: Painting.LabelKind.Heading } => SectionLevel,
         _ => 0,
@@ -462,10 +472,15 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         _ => ElementKinds.Role(element) ?? AccessibleRole.Unknown,
     };
 
-    /// <summary>Gets the name a reader speaks for an element: its label, heading or chosen item.</summary>
+    /// <summary>Gets the name a reader speaks for an element: the app's, else the element's own.</summary>
     /// <param name="element">The element.</param>
     /// <returns>The name.</returns>
-    private static string NameOf(IElement element) => element switch
+    private static string NameOf(IElement element) => Said(element.ElementState.Hints.Name) ?? OwnNameOf(element);
+
+    /// <summary>Gets the name an element has by itself: its label, heading or chosen item.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The name.</returns>
+    private static string OwnNameOf(IElement element) => element switch
     {
         Group group => group.Title,
         Dialog dialog => dialog.Title,
@@ -477,8 +492,8 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         CheckBox check => check.Text,
         RadioButton radio => radio.Text,
         TextField field => FieldName(field),
-        ComboBox combo => LabelBefore(combo) ?? combo.SelectedText,
-        ListView list => LabelBefore(list) ?? list.ToolTip,
+        ComboBox combo => ElementHints.LabelBefore(combo)?.Text ?? combo.SelectedText,
+        ListView list => ElementHints.LabelBefore(list)?.Text ?? list.ToolTip,
         _ => KindNameOf(element),
     };
 
@@ -489,39 +504,20 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <param name="element">The element.</param>
     /// <returns>The name.</returns>
     private static string KindNameOf(IElement element) =>
-        AccessibleValues.Of(element) is not null && LabelBefore(element) is { } label
-            ? label
-            : Said(ElementKinds.NameOf(element)) ?? LabelBefore(element) ?? element.ToolTip;
+        AccessibleValues.Of(element) is not null && ElementHints.LabelBefore(element) is { } label
+            ? label.Text
+            : Said(ElementKinds.NameOf(element)) ?? ElementHints.LabelBefore(element)?.Text ?? element.ToolTip;
 
     /// <summary>Gets the name of a text field: its hint, else the label before it, else its tooltip.</summary>
     /// <param name="field">The text field.</param>
     /// <returns>The name.</returns>
-    private static string FieldName(TextField field) => field.Placeholder.Length > 0 ? field.Placeholder : LabelBefore(field) ?? field.ToolTip;
+    private static string FieldName(TextField field) => field.Placeholder.Length > 0 ? field.Placeholder : ElementHints.LabelBefore(field)?.Text ?? field.ToolTip;
 
-    /// <summary>
-    /// Gets the text of the label just before a control in its panel, which names a control with no name of its own as a form's label
-    /// names its field; <see langword="null"/> for an element that does not take the keyboard or has no label before it.
-    /// </summary>
-    /// <param name="element">The element.</param>
-    /// <returns>The label's text, or <see langword="null"/>.</returns>
-    private static string? LabelBefore(IElement element)
-    {
-        if (element.Parent is not IPanel panel || !ElementInput.IsFocusable(element))
-        {
-            return null;
-        }
-
-        var children = panel.Children;
-        for (var i = 1; i < children.Count; i++)
-        {
-            if (children[i] == element)
-            {
-                return children[i - 1] is Label { Text.Length: > 0 } label ? label.Text : null;
-            }
-        }
-
-        return null;
-    }
+    /// <summary>Gets the label that gives a control its name, which readers can then find from it.</summary>
+    /// <param name="element">The control.</param>
+    /// <returns>The label, or <see langword="null"/> when the control is named another way.</returns>
+    private static Label? NamingLabel(IElement element) =>
+        ElementHints.LabelBefore(element) is { } label && string.Equals(label.Text, NameOf(element), StringComparison.Ordinal) ? label : null;
 
     /// <summary>Gets a name when it has text, so an empty name falls through to the next way of naming.</summary>
     /// <param name="name">The name.</param>
@@ -947,8 +943,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         var bounds = BoundsOf(element);
         var set = SetOf(element);
         var name = NameOf(element);
-        var description = ElementMediaBars.DescriptionOf(element) ?? ElementMediaPlayers.DescriptionOf(element)
-            ?? (element is TextField { Error.Length: > 0 } invalid ? invalid.Error : element.ToolTip);
+        var description = ElementHints.DescriptionOf(element, ElementMediaBars.DescriptionOf(element) ?? ElementMediaPlayers.DescriptionOf(element) ?? element.ToolTip);
         return new(
             IdOf(element),
             ParentIdOf(element),
@@ -961,10 +956,18 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             HeadingLevel(element),
             set.Position,
             set.Size,
-            string.Empty,
+            ElementHints.LandmarkOf(element),
             ActionsOf(element),
             element is TextField field ? TextOf(field.Composed) : null,
-            0) { Value = AccessibleValues.Of(element) };
+            0)
+        {
+            Value = AccessibleValues.Of(element),
+            Hint = element.ElementState.Hints.Hint,
+            Identifier = element.Name,
+            Keys = ElementHints.KeysOf(_host, element),
+            LabelledBy = NamingLabel(element) is { } label ? IdOf(label) : -1,
+            LabelFor = ElementHints.NamedBy(element) is { } named && NamingLabel(named) == element ? IdOf(named) : -1,
+        };
     }
 
     /// <summary>Gets an element's visible box, using header bounds for tab pages.</summary>
@@ -1046,7 +1049,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
 
         for (var i = 0; i < panel.Children.Count; i++)
         {
-            if (panel.Children[i].IsVisible && ElementPanels.Shows(panel, panel.Children[i]))
+            if (panel.Children[i].IsVisible && ElementPanels.Shows(panel, panel.Children[i]) && !ElementHints.IsLeftOut(panel.Children[i]))
             {
                 ids.Add(IdOf(panel.Children[i]));
             }
@@ -1077,7 +1080,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             return _parts.IdOf(this, parts, part);
         }
 
-        return hit is null ? -1 : IdOf(hit);
+        return hit is null ? -1 : IdOf(ElementHints.Seen(hit));
     }
 
     /// <summary>Tells readers that the window gained or lost the keyboard, or was renamed.</summary>

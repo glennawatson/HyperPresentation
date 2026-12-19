@@ -35,6 +35,7 @@ public static class AtSpiIntrospection
             Property("ChildCount", "i"),
             Property("Locale", "s"),
             Property("AccessibleId", "s"),
+            Property("HelpText", "s"),
             Method("GetChildAtIndex", "i", Reference),
             Method("GetChildren", string.Empty, "a(so)"),
             Method("GetIndexInParent", string.Empty, "i"),

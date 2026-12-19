@@ -55,7 +55,7 @@ The generator reads each element's members from its C# type, so a layout can set
 
 Naming a member the element does not have is an error (HUI004) whose message lists the members it does have, so a misspelling shows the right names at once.
 
-Every element takes `isEnabled`, `isVisible`, `width`, `height`, `grow` and `toolTip`. Panels also take `spacing` and `padding`, which default to the look's.
+Every element takes `isEnabled`, `isVisible`, `width`, `height`, `grow` and `toolTip`, and the [hints for screen readers](accessibility.md#tell-readers-more-than-the-screen-shows). Panels also take `spacing` and `padding`, which default to the look's.
 
 `contextMenu` lists the items of the menu a right click, the Menu key or Shift+F10 opens on the element. Its items are elements like a panel's children, usually `MenuItem` and `Separator`, and can be named and bound. An element with no menu of its own opens the nearest panel's above it, so one menu on a list or panel serves every child. The menu's `Opened` signal gives the element it opened on.
 

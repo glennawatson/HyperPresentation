@@ -79,6 +79,24 @@ public sealed class UiaElementComTests
         }
     }
 
+    /// <summary>Verifies that an element hands out the label that names it as a COM object, and nothing when no label does.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task LabeledBy_IsTheLabelsProvider()
+    {
+        using var tree = new ScriptedUiaTree();
+        tree.Nodes[ScriptedUiaTree.EditId] = tree.Nodes[ScriptedUiaTree.EditId] with { LabelledBy = ScriptedUiaTree.ButtonId };
+        var elements = new UiaElements(tree);
+        var label = elements.Get(ScriptedUiaTree.EditId).GetPropertyValue((int)UiaPropertyId.LabeledBy);
+        var none = elements.Get(ScriptedUiaTree.ButtonId).GetPropertyValue((int)UiaPropertyId.LabeledBy);
+        var pointer = (nint)ComVariantReader.DataOf(label);
+
+        await Assert.That(pointer).IsNotEqualTo((nint)0);
+        await Assert.That(none).IsEqualTo(default(ComVariant));
+
+        _ = Marshal.Release(pointer);
+    }
+
     /// <summary>
     /// Verifies that only UI Automation's six pattern ids the elements serve get a COM object, for every id from below the first to
     /// past the last, gaps between them included, and the smallest id there is.

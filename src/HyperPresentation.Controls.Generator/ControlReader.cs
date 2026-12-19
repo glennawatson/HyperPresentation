@@ -38,6 +38,7 @@ internal static class ControlReader
     [
         with(StringComparer.Ordinal),
         "Name", "IsEnabled", "IsVisible", "Width", "Height", "Grow", "Dock", "ToolTip", "Style", "ContextMenu", "Parent", "Bounds",
+        "AccessibleName", "AccessibleDescription", "AccessibleHint", "AccessibleHeadingLevel", "AccessibleLandmark", "IsDecorative", "AnnouncesChanges",
         "ElementState", "PanelState", "Orientation", "Children", "Spacing", "Padding", "Invalidate", "Dispose", "Add", "Remove",
         "Content", "Build", "Bind", "Link", "Assemble", "Unlink", "Release", "PropertyChanged", "OnBuilt", "OnBound", "Equals",
         "GetHashCode", "GetType", "ToString",

@@ -40,6 +40,9 @@ public sealed class ElementState
     /// <summary>Gets or sets the tip shown when the pointer rests on the element.</summary>
     public string ToolTip { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets what the app tells screen readers about the element.</summary>
+    public AccessibleHints Hints { get; set; } = AccessibleHints.None;
+
     /// <summary>Gets or sets the name of the style the element and what is in it are drawn with, or empty for none.</summary>
     public string Style { get; set; } = string.Empty;
 

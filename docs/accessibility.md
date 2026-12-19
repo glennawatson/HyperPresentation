@@ -2,6 +2,62 @@
 
 Every control publishes its name, role, state, value and actions. Screen readers reach that tree through AT-SPI on Linux, UI Automation on Windows and NSAccessibility on macOS.
 
+## Tell readers more than the screen shows
+
+Every element, including the controls you write yourself, takes these. Set them in a layout, bind them, or set them from C#.
+
+| Layout name | C# | Use it for |
+| --- | --- | --- |
+| `accessibleName` | `AccessibleName` | The name spoken first. Set it when the element shows only a picture. |
+| `accessibleDescription` | `AccessibleDescription` | What the element is or holds. |
+| `accessibleHint` | `AccessibleHint` | What happens when it is used. |
+| `accessibleHeadingLevel` | `AccessibleHeadingLevel` | Makes a label a heading, from 1 to 6. |
+| `accessibleLandmark` | `AccessibleLandmark` | Marks a panel as a part of the window users can jump to: `main`, `navigation`, `search`, `form` or `region`. |
+| `isDecorative` | `IsDecorative` | Leaves out an element that says nothing useful. |
+| `announcesChanges` | `AnnouncesChanges` | Speaks new words as they appear, such as a count of results. |
+
+```json
+{
+  "type": "Column",
+  "accessibleLandmark": "search",
+  "accessibleName": "Find in the document",
+  "children": [
+    { "type": "Label", "text": "Words" },
+    { "type": "TextField", "name": "words", "accessibleHint": "Finds the words as you type" },
+    { "type": "Label", "text": { "bind": "ResultCount" }, "announcesChanges": true }
+  ]
+}
+```
+
+```csharp
+var save = new ToolButton { IconName = "save", AccessibleName = "Save", AccessibleHint = "Writes the file to its folder" };
+```
+
+### What you get without setting anything
+
+- **Name:** the element's text, else the label just before it in its panel, else its tool tip.
+- **Description:** the tool tip. A text field says its error first, and then your description.
+- **Label link:** a field and the label before it point at each other.
+- **Keys:** a menu item tells its access key and its shortcut.
+- **Identifier:** the element's `name`, which test tools can find it by.
+
+`isDecorative` has no effect on an element that holds something the keyboard can reach, so a user is never left on a control that cannot be read.
+
+### What each platform does with them
+
+| | Linux (AT-SPI) | Windows (UI Automation) | macOS (NSAccessibility) |
+| --- | --- | --- | --- |
+| Name | `Name` | `Name` | Label |
+| Description | `Description` | `FullDescription` | Help |
+| Hint | `HelpText` | `HelpText` | Help, after the description |
+| Heading level | `level` attribute | `HeadingLevel` | Heading role, without the level |
+| Landmark | `xml-roles` attribute | `LandmarkType` | Landmark subrole; a form is a region |
+| Label link | `LABELLED_BY` and `LABEL_FOR` | `LabeledBy` | Not sent; the name already has the label's words |
+| Access key and shortcut | `GetKeyBinding` | `AccessKey` and `AcceleratorKey` | Not sent; AppKit has no setting for them |
+| Identifier | `AccessibleId` | `AutomationId` | Not sent; the toolkit uses that setting itself |
+
+Windows has one help text, so an element with a description and no hint gives its description there as well.
+
 ## Screen magnifiers on Linux
 
 KWin's zoom can follow two things: the text cursor and keyboard focus. They work differently on Wayland.

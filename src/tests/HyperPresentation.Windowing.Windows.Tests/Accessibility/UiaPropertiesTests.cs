@@ -69,6 +69,27 @@ public sealed class UiaPropertiesTests
         await Assert.That(Text(UiaPropertyId.FullDescription, node)).IsEqualTo(Described);
     }
 
+    /// <summary>Verifies that the app's hint is the help text, beside the description, with the element's own identifier and keys.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Hints_AreReported()
+    {
+        const string hint = "Writes the file to its folder";
+        var node = MakeNode(AccessibleRole.MenuItem, AccessibleStates.None) with
+        {
+            Description = Described, Hint = hint, Identifier = "save", Keys = new("S", "Alt+F:S", "Ctrl+S"),
+        };
+        var title = node with { Keys = new("F", "Alt+F", string.Empty) };
+
+        await Assert.That(Text(UiaPropertyId.HelpText, node)).IsEqualTo(hint);
+        await Assert.That(Text(UiaPropertyId.FullDescription, node)).IsEqualTo(Described);
+        await Assert.That(Text(UiaPropertyId.AutomationId, node)).IsEqualTo("save");
+        await Assert.That(Text(UiaPropertyId.AcceleratorKey, node)).IsEqualTo("Ctrl+S");
+        await Assert.That(Text(UiaPropertyId.AccessKey, node)).IsEqualTo("S");
+        await Assert.That(Text(UiaPropertyId.AccessKey, title)).IsEqualTo("Alt+F");
+        await Assert.That(Read(UiaPropertyId.AcceleratorKey, title)).IsEqualTo(default(ComVariant));
+    }
+
     /// <summary>Verifies that an element with no description gives no help text.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

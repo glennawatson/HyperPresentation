@@ -172,9 +172,16 @@ public sealed class UiaEvents : IDisposable
                 break;
             }
 
-            case AccessibleChangeKind.Name or AccessibleChangeKind.Description:
+            case AccessibleChangeKind.Name:
             {
-                RaiseTextProperty(change);
+                RaiseTextProperty(change, UiaPropertyId.Name);
+                break;
+            }
+
+            case AccessibleChangeKind.Description:
+            {
+                RaiseTextProperty(change, UiaPropertyId.HelpText);
+                RaiseTextProperty(change, UiaPropertyId.FullDescription);
                 break;
             }
 
@@ -211,14 +218,11 @@ public sealed class UiaEvents : IDisposable
 
     /// <summary>Raises the property change for a name or a description.</summary>
     /// <param name="change">The change.</param>
-    private void RaiseTextProperty(AccessibleChange change)
+    /// <param name="property">The property that holds it.</param>
+    private void RaiseTextProperty(AccessibleChange change, UiaPropertyId property)
     {
-        var isName = change.Kind == AccessibleChangeKind.Name;
-        var property = isName ? UiaPropertyId.Name : UiaPropertyId.HelpText;
-        var before = isName ? change.Previous?.Name : change.Previous?.Description;
-        var after = isName ? change.Current?.Name : change.Current?.Description;
-        var oldValue = ComVariant.FromString(before ?? string.Empty);
-        var newValue = ComVariant.FromString(after ?? string.Empty);
+        var oldValue = UiaProperties.TextOf(change.Previous, property);
+        var newValue = UiaProperties.TextOf(change.Current, property);
         try
         {
             RaisePropertyChanged(change.NodeId, property, oldValue, newValue);

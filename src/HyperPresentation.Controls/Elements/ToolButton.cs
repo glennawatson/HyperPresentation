@@ -58,14 +58,6 @@ public sealed partial class ToolButton : IKeyboardElement, IGenerated
         set => SetLayout(ref field, value);
     } = true;
 
-    /// <summary>Gets or sets the name spoken by screen readers, or empty to use the text or tool tip.</summary>
-    [System.ComponentModel.Localizable(true)]
-    public string AccessibleName
-    {
-        get;
-        set => SetPaint(ref field, value ?? string.Empty);
-    } = string.Empty;
-
     /// <summary>Gets or sets a value indicating whether the button stays pressed while on, as an option.</summary>
     public bool IsToggle { get; set; }
 

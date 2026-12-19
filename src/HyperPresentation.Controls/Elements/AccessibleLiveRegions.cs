@@ -20,7 +20,7 @@ public sealed class AccessibleLiveRegions
     /// <summary>The elements in a live region that have changed since the last frame.</summary>
     private readonly HashSet<IElement> _touched = [];
 
-    /// <summary>Gets whether an element is a status bar or information bar, or lies in one.</summary>
+    /// <summary>Gets whether an element is a status bar or information bar, or is one the app asks to have announced, or lies in one.</summary>
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when new words there are announced.</returns>
     public static bool IsLive(IElement element)
@@ -28,7 +28,7 @@ public sealed class AccessibleLiveRegions
         ArgumentNullException.ThrowIfNull(element);
         for (var at = element; at is not null; at = at.Parent)
         {
-            if (ElementAccessibility.RoleOf(at) == AccessibleRole.StatusBar)
+            if (at.ElementState.Hints.AnnouncesChanges || ElementAccessibility.RoleOf(at) == AccessibleRole.StatusBar)
             {
                 return true;
             }

@@ -43,6 +43,62 @@ public interface IElement : IDisposable
     /// <summary>Gets or sets the tip shown when the pointer rests on the element; empty for none.</summary>
     string ToolTip { get; set; }
 
+    /// <summary>Gets or sets the name screen readers speak for the element; empty to use its text, the label before it or its tool tip.</summary>
+    string AccessibleName
+    {
+        get => ElementState.Hints.Name;
+        set => ElementState.Hints = ElementChanges.Paint(this, ElementState.Hints, ElementState.Hints with { Name = ElementChanges.OrEmpty(value) });
+    }
+
+    /// <summary>Gets or sets what the element is or holds, spoken after its name; empty to use its tool tip.</summary>
+    string AccessibleDescription
+    {
+        get => ElementState.Hints.Description;
+        set => ElementState.Hints = ElementChanges.Paint(this, ElementState.Hints, ElementState.Hints with { Description = ElementChanges.OrEmpty(value) });
+    }
+
+    /// <summary>Gets or sets what happens when the element is used, spoken last; empty for none.</summary>
+    string AccessibleHint
+    {
+        get => ElementState.Hints.Hint;
+        set => ElementState.Hints = ElementChanges.Paint(this, ElementState.Hints, ElementState.Hints with { Hint = ElementChanges.OrEmpty(value) });
+    }
+
+    /// <summary>Gets or sets the heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind.</summary>
+    [Range(0, AccessibleHints.DeepestHeading)]
+    int AccessibleHeadingLevel
+    {
+        get => ElementState.Hints.HeadingLevel;
+        set => ElementState.Hints = ElementChanges.Paint(
+            this,
+            ElementState.Hints,
+            ElementState.Hints with { HeadingLevel = Math.Clamp(value, 0, AccessibleHints.DeepestHeading) });
+    }
+
+    /// <summary>Gets or sets the part of the window a panel holds, which a screen reader user can jump to.</summary>
+    AccessibleLandmark AccessibleLandmark
+    {
+        get => ElementState.Hints.Landmark;
+        set => ElementState.Hints = ElementChanges.Paint(this, ElementState.Hints, ElementState.Hints with { Landmark = value });
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the element only decorates, so screen readers pass over it and what is in it. It has no
+    /// effect on an element that holds something the keyboard can reach.
+    /// </summary>
+    bool IsDecorative
+    {
+        get => ElementState.Hints.IsDecorative;
+        set => ElementState.Hints = ElementChanges.Layout(this, ElementState.Hints, ElementState.Hints with { IsDecorative = value });
+    }
+
+    /// <summary>Gets or sets a value indicating whether screen readers speak new words in the element as they appear, as they do for a status bar.</summary>
+    bool AnnouncesChanges
+    {
+        get => ElementState.Hints.AnnouncesChanges;
+        set => ElementState.Hints = ElementChanges.Paint(this, ElementState.Hints, ElementState.Hints with { AnnouncesChanges = value });
+    }
+
     /// <summary>
     /// Gets or sets the name of the style the element and everything in it are drawn with, one of the window's
     /// <see cref="Theming.ControlPalette.Styles"/>; empty for none. A style inside another adds to it.

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Platform.Linux.DBus;
 
 namespace HyperPresentation.Platform.Linux.Accessibility.AtSpi;
@@ -18,7 +19,7 @@ public static class AtSpiActionMethods
         ["GetName"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyName(call, reader.ReadInt32()),
         ["GetDescription"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyName(call, reader.ReadInt32()),
         ["GetLocalizedName"] = static (in AtSpiCall call, ref DBusMessageReader reader) => ReplyName(call, reader.ReadInt32()),
-        ["GetKeyBinding"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyString(string.Empty),
+        ["GetKeyBinding"] = static (in AtSpiCall call, ref DBusMessageReader reader) => call.ReplyString(KeyBindingOf(call.Node, reader.ReadInt32())),
     };
 
     /// <summary>Gets the properties by name.</summary>
@@ -26,6 +27,16 @@ public static class AtSpiActionMethods
     {
         ["NActions"] = static (in AtSpiCall call, ref DBusMessageWriter writer) => writer.WriteVariantInt32(call.Node.Actions.Length),
     };
+
+    /// <summary>
+    /// Gets the keys of an action, as AT-SPI writes them: the access key, every key on the way and the shortcut, with a semicolon between.
+    /// The keys of an element use its first action.
+    /// </summary>
+    /// <param name="node">The element.</param>
+    /// <param name="index">The action's index.</param>
+    /// <returns>The keys, or empty for none.</returns>
+    private static string KeyBindingOf(AccessibleNode node, int index) =>
+        index != 0 || node.Keys.IsEmpty ? string.Empty : $"{node.Keys.Mnemonic};{node.Keys.Sequence};{node.Keys.Shortcut}";
 
     /// <summary>Replies with the name of an action.</summary>
     /// <param name="call">The request.</param>
@@ -40,12 +51,13 @@ public static class AtSpiActionMethods
     {
         using var writer = call.Request.CreateReplyWriter("a(sss)");
         var start = writer.WriteArrayStart(DBusProtocol.StructAlignment);
-        foreach (var action in call.Node.Actions)
+        for (var index = 0; index < call.Node.Actions.Length; index++)
         {
+            var action = call.Node.Actions[index];
             writer.WriteStructureStart();
             writer.WriteString(action);
             writer.WriteString(action);
-            writer.WriteString(string.Empty);
+            writer.WriteString(KeyBindingOf(call.Node, index));
         }
 
         writer.WriteArrayEnd(start);

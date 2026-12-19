@@ -287,7 +287,7 @@ public sealed class MacAccessibilityBridge : IAccessibilityBridge
     /// <param name="node">The node.</param>
     private static void Describe(ObjectiveCRuntimeHolds holds, ObjectiveCObject element, AccessibleNode node)
     {
-        if (MacRoles.SubroleOf(node.Role) is { } subrole)
+        if (MacRoles.SubroleOf(node.Role, node.LandmarkType) is { } subrole)
         {
             FoundationStrings.SendVoid(holds, element, CocoaSelectors.SetAccessibilitySubrole, subrole);
         }
@@ -314,9 +314,9 @@ public sealed class MacAccessibilityBridge : IAccessibilityBridge
             ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityMaxValue, NumberOf(numbers, range.Maximum));
         }
 
-        if (node.Description.Length > 0)
+        if (HelpOf(node) is { Length: > 0 } help)
         {
-            FoundationStrings.SendVoid(holds, element, CocoaSelectors.SetAccessibilityHelp, node.Description);
+            FoundationStrings.SendVoid(holds, element, CocoaSelectors.SetAccessibilityHelp, help);
         }
 
         ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityEnabled, IsSet(states, AccessibleStates.Enabled));
@@ -326,6 +326,19 @@ public sealed class MacAccessibilityBridge : IAccessibilityBridge
         {
             ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityExpanded, IsSet(states, AccessibleStates.Expanded));
         }
+    }
+
+    /// <summary>Gets the help VoiceOver speaks: what the element is, then what it does, as AppKit has one text for both.</summary>
+    /// <param name="node">The node.</param>
+    /// <returns>The help, or empty.</returns>
+    private static string HelpOf(AccessibleNode node)
+    {
+        if (node.Hint.Length == 0)
+        {
+            return node.Description;
+        }
+
+        return node.Description.Length == 0 ? node.Hint : $"{node.Description} {node.Hint}";
     }
 
     /// <summary>Makes an autoreleased <c>NSNumber</c> of a double.</summary>

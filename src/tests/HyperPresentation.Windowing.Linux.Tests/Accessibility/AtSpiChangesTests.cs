@@ -148,6 +148,24 @@ public sealed class AtSpiChangesTests
         await Assert.That(signals[1].Text).IsEqualTo(string.Empty);
     }
 
+    /// <summary>Verifies that a changed hint is announced alone, and beside the description only when both changed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Change_OfAHintIsItsOwnPropertyChange()
+    {
+        await using var harness = await AtSpiHandlerHarness.StartAsync(new());
+        var button = harness.Tree.Get(ScriptedAccessibleTree.ButtonId)!;
+        var hinted = button with { Hint = "Saves the file" };
+        var both = hinted with { Hint = "Saves a copy", Description = "A copy" };
+
+        var signals = await ApplyAsync(
+            harness,
+            [new(AccessibleChangeKind.Description, button.Id, button, hinted), new(AccessibleChangeKind.Description, button.Id, hinted, both)]);
+
+        await Assert.That(signals.Select(static signal => signal.Detail)).IsEquivalentTo(["accessible-help-text", "accessible-help-text", "accessible-description"]);
+        await Assert.That(signals[0].Text).IsEqualTo("Saves the file");
+    }
+
     /// <summary>Verifies that every announced state that differs is announced, in both directions, and that a window becoming active is announced.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

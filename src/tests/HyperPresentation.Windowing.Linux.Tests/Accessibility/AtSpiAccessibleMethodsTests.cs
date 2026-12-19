@@ -45,8 +45,11 @@ public sealed class AtSpiAccessibleMethodsTests
     /// <summary>An index no element has a child at.</summary>
     private const int FarIndex = 7;
 
+    /// <summary>The method that gives an element's relations.</summary>
+    private const string RelationsMethod = "GetRelationSet";
+
     /// <summary>The number of properties the accessible interface has.</summary>
-    private const int AccessibleProperties = 6;
+    private const int AccessibleProperties = 7;
 
     /// <summary>The number of children the page has.</summary>
     private const int PageChildren = 2;
@@ -144,7 +147,7 @@ public sealed class AtSpiAccessibleMethodsTests
     {
         await using var harness = await AtSpiHandlerHarness.StartAsync(new());
 
-        var relations = await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, Accessible, "GetRelationSet", ReadRelationCount);
+        var relations = await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, Accessible, RelationsMethod, ReadRelationCount);
 
         await Assert.That(relations).IsEqualTo(0);
         WriteCallArguments writeIndex = (ref DBusMessageWriter writer) => writer.WriteInt32(index);
@@ -277,6 +280,28 @@ public sealed class AtSpiAccessibleMethodsTests
         var attributes = await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, Accessible, "GetAttributes", ReadMap);
 
         await Assert.That(attributes["xml-roles"]).IsEqualTo("navigation");
+    }
+
+    /// <summary>Verifies that an element tells its hint and the name code gives it, and points at the label that names it, which points back.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Accessible_ReportsItsHintAndLabel()
+    {
+        const int OneRelation = 1;
+        var tree = new ScriptedAccessibleTree();
+        tree.Put(tree.Get(ScriptedAccessibleTree.ButtonId)! with { Hint = "Saves the file", Identifier = "save", LabelledBy = ScriptedAccessibleTree.EditId });
+        tree.Put(tree.Get(ScriptedAccessibleTree.EditId)! with { LabelFor = ScriptedAccessibleTree.ButtonId });
+        await using var harness = await AtSpiHandlerHarness.StartAsync(tree);
+
+        var hint = await harness.GetStringPropertyAsync(ScriptedAccessibleTree.ButtonPath, Accessible, "HelpText");
+        var identifier = await harness.GetStringPropertyAsync(ScriptedAccessibleTree.ButtonPath, Accessible, "AccessibleId");
+        var named = await harness.CallAsync(ScriptedAccessibleTree.ButtonPath, Accessible, RelationsMethod, ReadRelationCount);
+        var names = await harness.CallAsync(ScriptedAccessibleTree.EditPath, Accessible, RelationsMethod, ReadRelationCount);
+
+        await Assert.That(hint).IsEqualTo("Saves the file");
+        await Assert.That(identifier).IsEqualTo("save");
+        await Assert.That(named).IsEqualTo(OneRelation);
+        await Assert.That(names).IsEqualTo(OneRelation);
     }
 
     /// <summary>Verifies that the text properties of an element without text are zero characters and no caret.</summary>

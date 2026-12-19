@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 using HyperPresentation.Core.Accessibility;
 
@@ -86,8 +87,22 @@ public static class MacRoles
     /// <summary>Gets the AppKit subrole of a node, or <see langword="null"/> for none.</summary>
     /// <param name="role">The app's role.</param>
     /// <returns>The subrole.</returns>
-    public static string? SubroleOf(AccessibleRole role) => role switch
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string? SubroleOf(AccessibleRole role) => SubroleOf(role, string.Empty);
+
+    /// <summary>Gets the subrole of an element, which tells landmarks apart.</summary>
+    /// <param name="role">The role.</param>
+    /// <param name="landmark">The kind of landmark, or empty.</param>
+    /// <returns>The subrole, or <see langword="null"/> for none.</returns>
+    public static string? SubroleOf(AccessibleRole role, string landmark) => role switch
     {
+        AccessibleRole.Landmark when landmark.Length > 0 => landmark switch
+        {
+            "main" => "AXLandmarkMain",
+            "navigation" => "AXLandmarkNavigation",
+            "search" => "AXLandmarkSearch",
+            _ => "AXLandmarkRegion",
+        },
         AccessibleRole.ToggleButton => SwitchSubrole,
         AccessibleRole.Dialog => "AXDialog",
         _ => null,

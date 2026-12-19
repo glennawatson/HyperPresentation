@@ -59,6 +59,9 @@ internal sealed class ScriptedUiaTree : IAccessibleTree, IDisposable
     /// <summary>The offset of the caret in the text box.</summary>
     internal const int Caret = 5;
 
+    /// <summary>Tells the runtime to make the exception from the code alone, not from an error another call left on the thread.</summary>
+    private const nint IgnoreErrorInfo = -1;
+
     /// <summary>The HRESULT of an element that went away.</summary>
     private const uint GoneCode = 0x80040201;
 
@@ -126,7 +129,7 @@ internal sealed class ScriptedUiaTree : IAccessibleTree, IDisposable
     public AccessibleNode? Get(int id)
     {
         _ = _lookups.AddOrUpdate(id, 1, static (_, count) => count + 1);
-        return FailingIds.Contains(id) ? throw Marshal.GetExceptionForHR(unchecked((int)GoneCode))! : Nodes.GetValueOrDefault(id);
+        return FailingIds.Contains(id) ? throw Marshal.GetExceptionForHR(unchecked((int)GoneCode), IgnoreErrorInfo)! : Nodes.GetValueOrDefault(id);
     }
 
     /// <inheritdoc/>

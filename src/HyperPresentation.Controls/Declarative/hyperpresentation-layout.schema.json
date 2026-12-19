@@ -645,6 +645,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -671,6 +711,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -715,6 +759,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -753,6 +837,10 @@
           ],
           "description": "The person's picture, or null to show their initials."
         },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
+        },
         "isEnabled": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element can be used. A disabled element keeps its place and fades."
@@ -790,6 +878,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -816,6 +944,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -869,6 +1001,46 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "chosen": {
           "$ref": "#/$defs/signal",
@@ -955,6 +1127,10 @@
         "ink": {
           "$ref": "#/$defs/color",
           "description": "The text colour as 0xAARRGGBB, or 0 for the window's own."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -1063,9 +1239,49 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
         "activated": {
           "$ref": "#/$defs/signal",
           "description": "The places the user goes back to, by their place in Items."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "dock": {
           "oneOf": [
@@ -1093,6 +1309,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -1131,6 +1351,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -1161,6 +1421,10 @@
         "isActive": {
           "$ref": "#/$defs/flag",
           "description": "Whether work is under way; an idle indicator draws nothing and asks for no frames."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -1202,6 +1466,46 @@
         "iconSource": {
           "$ref": "#/$defs/icon",
           "description": "declares an icon for this element alone, written like an entry of the layout's icons, and shows it as the element's icon. Elements that have an iconName take it."
+        },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "clicked": {
           "$ref": "#/$defs/signal",
@@ -1279,6 +1583,10 @@
           "$ref": "#/$defs/text",
           "description": "The name of an icon in the window's icon sets, such as one an icons member of the layout declares, shown in place of Glyph, which shows when no set has the icon. An icon alone needs a tool tip, which readers speak."
         },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
+        },
         "isDefault": {
           "$ref": "#/$defs/flag",
           "description": "Whether Enter presses this button wherever the keyboard is in the window."
@@ -1320,6 +1628,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "blockedDates": {
           "$ref": "#/$defs/dateList",
           "description": "The days the user cannot choose; they are drawn faint."
@@ -1350,6 +1698,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -1437,6 +1789,46 @@
           ],
           "description": "The app-owned accessible tree mounted below this canvas, or null to detach it."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "content": {
           "anyOf": [
             {
@@ -1494,6 +1886,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -1657,6 +2053,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -1683,6 +2119,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -1788,6 +2228,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -1814,6 +2294,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -1871,6 +2355,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "areaText": {
           "$ref": "#/$defs/text",
           "description": "What screen readers hear for an area chart in its summary."
@@ -1913,6 +2437,10 @@
         "hoverPoint": {
           "$ref": "#/$defs/object",
           "description": "The value under the pointer, or None."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -2014,6 +2542,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -2048,6 +2616,10 @@
         "isCheckedChanged": {
           "$ref": "#/$defs/signal",
           "description": "The changes the user makes, with the new value. Changes made from code are not signalled, so a binding never echoes."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -2089,6 +2661,46 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "area": {
           "oneOf": [
@@ -2138,6 +2750,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -2201,9 +2817,49 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
         "allowCustom": {
           "$ref": "#/$defs/flag",
           "description": "Whether a last swatch, marked with a plus, opens a ColorEditor to choose any colour. A colour chosen there that is not in Colors shows on that swatch. Enter or Space opens it too."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "colorNames": {
           "$ref": "#/$defs/textList",
@@ -2244,6 +2900,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -2347,6 +3007,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -2373,6 +3073,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -2439,6 +3143,46 @@
             }
           }
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -2465,6 +3209,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -2511,6 +3259,46 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "blockedDates": {
           "$ref": "#/$defs/dateList",
@@ -2568,6 +3356,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -2679,6 +3471,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "closed": {
           "$ref": "#/$defs/signal",
           "description": "The signal that the dialog closed, by Escape, a button that closes it, or code."
@@ -2720,6 +3552,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -2829,6 +3665,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -2855,6 +3731,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -2974,6 +3854,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -3000,6 +3920,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -3047,6 +3971,46 @@
         "iconSource": {
           "$ref": "#/$defs/icon",
           "description": "declares an icon for this element alone, written like an entry of the layout's icons, and shows it as the element's icon. Elements that have an iconName take it."
+        },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "dock": {
           "oneOf": [
@@ -3104,6 +4068,10 @@
         "iconName": {
           "$ref": "#/$defs/text",
           "description": "The name of an icon in the window's icon sets shown over the title in place of Glyph, which shows when no set has the icon."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -3207,6 +4175,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -3237,6 +4245,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -3350,6 +4362,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "columns": {
           "$ref": "#/$defs/integer",
           "minimum": 1,
@@ -3382,6 +4434,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -3491,6 +4547,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -3517,6 +4613,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -3568,6 +4668,46 @@
         "iconSource": {
           "$ref": "#/$defs/icon",
           "description": "declares an icon for this element alone, written like an entry of the layout's icons, and shows it as the element's icon. Elements that have an iconName take it."
+        },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "description": {
           "$ref": "#/$defs/text",
@@ -3630,6 +4770,10 @@
           "$ref": "#/$defs/text",
           "description": "The name of an icon in the window's icon sets shown in place of Glyph, which shows when no set has the icon."
         },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
+        },
         "isEnabled": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element can be used. A disabled element keeps its place and fades."
@@ -3666,6 +4810,46 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "description": {
           "$ref": "#/$defs/text",
@@ -3723,6 +4907,10 @@
             }
           ],
           "description": "The picture, or null for none."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -3818,6 +5006,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "closed": {
           "$ref": "#/$defs/signal",
           "description": "The signal that the user closed the notice; it hides itself as it closes."
@@ -3852,6 +5080,10 @@
         "isClosable": {
           "$ref": "#/$defs/flag",
           "description": "Whether the notice has a close button."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -3920,6 +5152,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -3952,6 +5224,10 @@
           "minimum": 1,
           "maximum": 32,
           "description": "The width of the ink in device pixels, from 1 to 32."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -3998,6 +5274,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "columns": {
           "$ref": "#/$defs/integer",
           "minimum": 1,
@@ -4029,6 +5345,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -4084,6 +5404,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -4110,6 +5470,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -4165,6 +5529,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -4191,6 +5595,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -4250,6 +5658,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "clicked": {
           "$ref": "#/$defs/signal",
           "description": "The times the link is followed, by pointer, Space or Enter."
@@ -4280,6 +5728,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -4348,9 +5800,49 @@
             }
           }
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
         "activated": {
           "$ref": "#/$defs/signal",
           "description": "The rows the user opens with Enter."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "barVisibility": {
           "oneOf": [
@@ -4401,6 +5893,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -4467,6 +5963,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -4501,6 +6037,10 @@
         "hourText": {
           "$ref": "#/$defs/text",
           "description": "The word for an hour in SpokenTime; an \"s\" is added for any number but 1."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -4612,6 +6152,46 @@
           "$ref": "#/$defs/signal",
           "description": "The changes of ActiveAcceleration."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "autoPlay": {
           "$ref": "#/$defs/flag",
           "description": "Whether the media plays as soon as it is open. With the window's reduce motion setting on it only shows the first picture."
@@ -4662,6 +6242,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -4824,6 +6408,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -4850,6 +6474,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -4959,6 +6587,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -4985,6 +6653,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -5098,6 +6770,46 @@
           "$ref": "#/$defs/icon",
           "description": "declares an icon for this element alone, written like an entry of the layout's icons, and shows it as the element's icon. Elements that have an iconName take it."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "clicked": {
           "$ref": "#/$defs/signal",
           "description": "The presses of a split button's main part."
@@ -5158,6 +6870,10 @@
         "iconName": {
           "$ref": "#/$defs/text",
           "description": "The name of an icon in the window's icon sets shown in place of Glyph, which shows when no set has the icon."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -5275,9 +6991,49 @@
           "$ref": "#/$defs/icon",
           "description": "declares an icon for this element alone, written like an entry of the layout's icons, and shows it as the element's icon. Elements that have an iconName take it."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
         "actionId": {
           "$ref": "#/$defs/text",
           "description": "The id of the key binding action the item stands for, or empty for none. The item's shortcut is then the action's current chord from the window's key bindings, so a person who changes the keys sees them change here, and the item is chosen by any of the action's chords. ShortcutKey is used when the id names no action."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "clicked": {
           "$ref": "#/$defs/signal",
@@ -5366,6 +7122,10 @@
         "isCheckedChanged": {
           "$ref": "#/$defs/signal",
           "description": "The changes the user makes to a checkable item."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -5548,6 +7308,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "critical": {
           "$ref": "#/$defs/number",
           "description": "The level from which the meter shows red, or NaN for never."
@@ -5578,6 +7378,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -5691,6 +7495,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -5717,6 +7561,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -5774,6 +7622,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "columns": {
           "$ref": "#/$defs/integer",
           "minimum": 1,
@@ -5811,6 +7699,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -5865,6 +7757,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -5895,6 +7827,10 @@
         "hoverSlot": {
           "$ref": "#/$defs/integer",
           "description": "The slot under the pointer, counted from the previous arrow, or -1 for none."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -6008,6 +7944,42 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
         "anchorRect": {
           "anyOf": [
             {
@@ -6018,6 +7990,10 @@
             }
           ],
           "description": "The explicit window rectangle the popover is anchored to when it has no anchor element."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "closed": {
           "$ref": "#/$defs/signal",
@@ -6053,6 +8029,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -6105,6 +8085,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -6131,6 +8151,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -6175,6 +8199,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -6201,6 +8265,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -6245,6 +8313,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -6275,6 +8383,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -6323,6 +8435,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -6361,6 +8513,10 @@
         "isCheckedChanged": {
           "$ref": "#/$defs/signal",
           "description": "The changes the user makes, with the new value; an option the user's choice turns off signals false."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -6460,6 +8616,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -6486,6 +8682,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -6539,6 +8739,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -6569,6 +8809,10 @@
         "hoverHandle": {
           "$ref": "#/$defs/integer",
           "description": "The handle under the pointer: 0 for the lower, 1 for the upper, -1 for neither."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -6639,6 +8883,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -6669,6 +8953,10 @@
         "hoverStar": {
           "$ref": "#/$defs/integer",
           "description": "The star under the pointer, from 1, or 0 for none."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -6725,6 +9013,46 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "dock": {
           "oneOf": [
@@ -6788,6 +9116,10 @@
         "ink": {
           "$ref": "#/$defs/color",
           "description": "The colour of text that is not a link as 0xAARRGGBB, or 0 for the window's own."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -6905,6 +9237,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -6931,6 +9303,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -6975,6 +9351,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -7005,6 +9421,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -7128,6 +9548,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "barVisibility": {
           "oneOf": [
             {
@@ -7177,6 +9637,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -7239,6 +9703,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -7269,6 +9773,10 @@
         "hoverSegment": {
           "$ref": "#/$defs/integer",
           "description": "The segment under the pointer, or -1."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -7316,6 +9824,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -7342,6 +9890,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -7375,6 +9927,46 @@
             "$ref": "#/$defs/element"
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
+        },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "cornerRadius": {
           "$ref": "#/$defs/number",
@@ -7415,6 +10007,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -7474,6 +10070,42 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
         "anchorX": {
           "$ref": "#/$defs/number",
           "description": "The point across the view held still when the layout changes, or NaN for the middle."
@@ -7481,6 +10113,10 @@
         "anchorY": {
           "$ref": "#/$defs/number",
           "description": "The point down the view held still when the layout changes, or NaN for the middle."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "arrangement": {
           "oneOf": [
@@ -7602,6 +10238,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -7772,6 +10412,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "cancelled": {
           "$ref": "#/$defs/signal",
           "description": "The presses of Escape that cancel a recording; it signals only when CancelsOnEscape is on."
@@ -7806,6 +10486,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -7864,6 +10548,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -7890,6 +10614,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -7949,6 +10677,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -7975,6 +10743,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -8037,6 +10809,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -8063,6 +10875,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -8097,6 +10913,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -8127,6 +10983,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -8261,6 +11121,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "divider": {
           "$ref": "#/$defs/object",
           "description": "The divider's grab area, placed by layout."
@@ -8291,6 +11191,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -8410,6 +11314,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -8436,6 +11380,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -8480,6 +11428,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "current": {
           "$ref": "#/$defs/integer",
           "minimum": 0,
@@ -8519,6 +11507,10 @@
         "hoverStep": {
           "$ref": "#/$defs/integer",
           "description": "The step under the pointer, or -1."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -8561,6 +11553,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -8587,6 +11619,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -8694,6 +11730,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -8720,6 +11796,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -8833,6 +11913,46 @@
           "$ref": "#/$defs/icon",
           "description": "declares an icon for this element alone, written like an entry of the layout's icons, and shows it as the element's icon. Elements that have an iconName take it."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -8871,6 +11991,10 @@
         "isClosable": {
           "$ref": "#/$defs/flag",
           "description": "Whether the page's tab has a close button, which asks the tab view to close it."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -8980,9 +12104,49 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
         "addRequested": {
           "$ref": "#/$defs/signal",
           "description": "The times the user asks for another page with the button after the last tab. The app adds the page."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "canAddTabs": {
           "$ref": "#/$defs/flag",
@@ -9034,6 +12198,10 @@
         "hoveredTabChanged": {
           "$ref": "#/$defs/signal",
           "description": "Each change of HoveredTab: the pointer reaching or leaving a tab header, or a header moving under it. An app shows a preview from this; the keyboard opens a tab directly, so the preview needs to add nothing a tab's page does not show."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -9103,9 +12271,49 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
         "activated": {
           "$ref": "#/$defs/signal",
           "description": "The rows the user opens with Enter."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "barVisibility": {
           "oneOf": [
@@ -9164,6 +12372,10 @@
         "hoverEdge": {
           "$ref": "#/$defs/integer",
           "description": "The column whose right edge is under the pointer, which a drag resizes, or -1."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -9278,6 +12490,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -9320,6 +12572,10 @@
         "isCheckedChanged": {
           "$ref": "#/$defs/signal",
           "description": "The changes the user makes to a checkable tag, with the new value."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -9366,9 +12622,49 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
         "allowedCharacters": {
           "$ref": "#/$defs/text",
           "description": "The characters the text takes, written as the characters themselves and runs such as a-z0-9_. A backslash makes the next character stand for itself, as in 0-9\\-, and a dash first or last is a dash. It applies as well as CharacterSet and the mask. Empty takes any."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "casing": {
           "oneOf": [
@@ -9508,6 +12804,10 @@
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
         },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
+        },
         "isEnabled": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element can be used. A disabled element keeps its place and fades."
@@ -9619,9 +12919,49 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
         "activated": {
           "$ref": "#/$defs/signal",
           "description": "The tiles the user opens with Enter."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "barVisibility": {
           "oneOf": [
@@ -9681,6 +13021,10 @@
         "hoverTile": {
           "$ref": "#/$defs/integer",
           "description": "The tile under the pointer, or -1."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -9749,6 +13093,46 @@
           },
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -9775,6 +13159,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -9899,6 +13287,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -9925,6 +13353,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -9977,9 +13409,45 @@
           "$ref": "#/$defs/icon",
           "description": "declares an icon for this element alone, written like an entry of the layout's icons, and shows it as the element's icon. Elements that have an iconName take it."
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
         "accessibleName": {
           "$ref": "#/$defs/text",
-          "description": "The name spoken by screen readers, or empty to use the text or tool tip."
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "clicked": {
           "$ref": "#/$defs/signal",
@@ -10061,6 +13529,10 @@
           "$ref": "#/$defs/signal",
           "description": "The changes the user makes to a toggle."
         },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
+        },
         "isEnabled": {
           "$ref": "#/$defs/flag",
           "description": "Whether the element can be used. A disabled element keeps its place and fades."
@@ -10136,9 +13608,49 @@
             }
           }
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
         "activated": {
           "$ref": "#/$defs/signal",
           "description": "The items the user opens with Enter."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
         },
         "barVisibility": {
           "oneOf": [
@@ -10185,6 +13697,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
@@ -10311,6 +13827,46 @@
             }
           ]
         },
+        "accessibleDescription": {
+          "$ref": "#/$defs/text",
+          "description": "What the element is or holds, spoken after its name; empty to use its tool tip."
+        },
+        "accessibleHeadingLevel": {
+          "$ref": "#/$defs/integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "The heading level of a label, 1 for the window's title to 6; 0 takes the level of its kind."
+        },
+        "accessibleHint": {
+          "$ref": "#/$defs/text",
+          "description": "What happens when the element is used, spoken last; empty for none."
+        },
+        "accessibleLandmark": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "main",
+                "navigation",
+                "search",
+                "form",
+                "region"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The part of the window a panel holds, which a screen reader user can jump to."
+        },
+        "accessibleName": {
+          "$ref": "#/$defs/text",
+          "description": "The name screen readers speak for the element; empty to use its text, the label before it or its tool tip."
+        },
+        "announcesChanges": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether screen readers speak new words in the element as they appear, as they do for a status bar."
+        },
         "dock": {
           "oneOf": [
             {
@@ -10337,6 +13893,10 @@
           "$ref": "#/$defs/number",
           "minimum": 0,
           "description": "The height asked for in device pixels, or NaN to take the measured height."
+        },
+        "isDecorative": {
+          "$ref": "#/$defs/flag",
+          "description": "Whether the element only decorates, so screen readers pass over it and what is in it. It has no effect on an element that holds something the keyboard can reach."
         },
         "isEnabled": {
           "$ref": "#/$defs/flag",
