@@ -11,6 +11,9 @@ namespace HyperPresentation.Controls.Painting;
 /// <summary>Places a control's text in its bounds: centred on its middle line, from its start, or against its end.</summary>
 public static class Labels
 {
+    /// <summary>What ends text that is cut short.</summary>
+    private const string Cut = "…";
+
     /// <summary>Gets the top of a line of text centred down an area.</summary>
     /// <param name="look">The look.</param>
     /// <param name="bounds">The area.</param>
@@ -76,6 +79,35 @@ public static class Labels
         }
     }
 
+    /// <summary>Draws text from the start of an area, centred down it, cut short with an ellipsis when the area is too narrow for it.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="bounds">The area.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="argb">The colour.</param>
+    /// <param name="style">The style.</param>
+    public static void Fitted(IFramePass pass, ControlLook look, in LayoutRect bounds, string text, uint argb, in TextStyle style)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        if (string.IsNullOrEmpty(text) || look.Text.Measure(text, style) <= Math.Ceiling(bounds.Width))
+        {
+            Leading(pass, look, bounds, text, argb, style);
+            return;
+        }
+
+        var cut = look.Text.Measure(Cut, style);
+        if (cut > bounds.Width)
+        {
+            return;
+        }
+
+        var kept = KeptLength(look, text, bounds.Width - cut, style);
+        var left = Math.Round(bounds.X);
+        var top = TopOf(look, bounds, style);
+        look.Text.Draw(pass, text.AsSpan(0, kept), left, top, argb, style);
+        look.Text.Draw(pass, Cut, left + Math.Round(look.Text.Measure(text, kept, style)), top, argb, style);
+    }
+
     /// <summary>Draws text against the end of an area, centred down it.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>
@@ -127,5 +159,41 @@ public static class Labels
         var line = look.Metrics.Line;
         var y = top + look.Text.LineHeight(style) - line;
         pass.FillRect(new(Math.Round(left + start), Math.Round(y), Math.Max(line, Math.Round(width)), line), argb);
+    }
+
+    /// <summary>Finds how much of the start of a text fits a width, without splitting a character or ending on a space.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="text">The text, wider than the room.</param>
+    /// <param name="room">The width.</param>
+    /// <param name="style">The style.</param>
+    /// <returns>The length that fits.</returns>
+    private static int KeptLength(ControlLook look, string text, double room, in TextStyle style)
+    {
+        var low = 0;
+        var high = text.Length;
+        while (low < high)
+        {
+            var middle = high - ((high - low) >> 1);
+            if (look.Text.Measure(text, middle, style) <= room)
+            {
+                low = middle;
+            }
+            else
+            {
+                high = middle - 1;
+            }
+        }
+
+        if (low > 0 && char.IsHighSurrogate(text[low - 1]))
+        {
+            low--;
+        }
+
+        while (low > 0 && text[low - 1] == ' ')
+        {
+            low--;
+        }
+
+        return low;
     }
 }

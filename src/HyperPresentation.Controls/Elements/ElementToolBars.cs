@@ -30,29 +30,15 @@ internal static class ElementToolBars
             return;
         }
 
-        var side = look.Metrics.ControlHeight;
-        bar.More = new(Math.Max(content.X, content.Right - side), content.Y + Math.Round((content.Height - side) * Ink.Half), side, side);
-
-        // What cannot go in the menu has its room first, then the buttons from the start of the bar while they fit.
-        var room = bar.More.X - content.X - spacing - Needed(bar, spacing, true);
-        var children = bar.Children;
-        var at = content.X;
-        for (var i = 0; i < children.Count; i++)
+        // A hint gives up its room before any command leaves the bar.
+        var hints = HintWidth(bar);
+        if (hints > 0 && Needed(bar, spacing, false) - hints <= content.Width)
         {
-            var child = children[i];
-            var width = child.ElementState.Desired.Width;
-            if (!child.IsVisible || child is Spacer || !Fits(children, i, spacing, room))
-            {
-                // Once one button is in the menu, so are all after it: the bar and then the menu read in the bar's order.
-                room = child.IsVisible && GoesInMenu(child) && child is not Separator ? 0 : room;
-                child.ElementState.Bounds = default;
-                continue;
-            }
-
-            PlaceOnBar(look, child, content, at);
-            at += width + spacing;
-            room -= GoesInMenu(child) ? width + spacing : 0;
+            ArrangeWithShorterHints(look, bar, content, hints);
+            return;
         }
+
+        ArrangeWithMenu(look, bar, content, spacing);
     }
 
     /// <summary>Gets whether a child of a bar is on the bar, rather than in its menu.</summary>
@@ -114,7 +100,7 @@ internal static class ElementToolBars
         for (var i = 0; i < children.Count; i++)
         {
             var child = children[i];
-            if (!child.IsVisible || (fixedOnly && (child is Spacer || GoesInMenu(child))))
+            if (!child.IsVisible || (fixedOnly && (child is Spacer || IsHint(child) || GoesInMenu(child))))
             {
                 continue;
             }
@@ -123,6 +109,85 @@ internal static class ElementToolBars
         }
 
         return fixedOnly ? width : width - spacing;
+    }
+
+    /// <summary>Places as many of a bar's children as fit before the button that opens the rest.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="bar">The bar.</param>
+    /// <param name="content">The area inside its padding.</param>
+    /// <param name="spacing">The space between children.</param>
+    private static void ArrangeWithMenu(ControlLook look, ToolBar bar, in LayoutRect content, double spacing)
+    {
+        var side = look.Metrics.ControlHeight;
+        bar.More = new(Math.Max(content.X, content.Right - side), content.Y + Math.Round((content.Height - side) * Ink.Half), side, side);
+
+        // What cannot go in the menu has its room first, then the buttons from the start of the bar while they fit.
+        var room = bar.More.X - content.X - spacing - Needed(bar, spacing, true);
+        var children = bar.Children;
+        var at = content.X;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            var width = child.ElementState.Desired.Width;
+            if (!child.IsVisible || child is Spacer || IsHint(child) || !Fits(children, i, spacing, room))
+            {
+                // Once one button is in the menu, so are all after it: the bar and then the menu read in the bar's order.
+                room = child.IsVisible && GoesInMenu(child) && child is not Separator ? 0 : room;
+                child.ElementState.Bounds = default;
+                continue;
+            }
+
+            PlaceOnBar(look, child, content, at, width);
+            at += width + spacing;
+            room -= GoesInMenu(child) ? width + spacing : 0;
+        }
+    }
+
+    /// <summary>Gets whether a child is a hint, which is of less use than any command beside it.</summary>
+    /// <param name="child">The child.</param>
+    /// <returns><see langword="true"/> when it is.</returns>
+    private static bool IsHint(IElement child) => child is Label { Kind: LabelKind.Hint };
+
+    /// <summary>Gets the width a bar's hints ask for.</summary>
+    /// <param name="bar">The bar.</param>
+    /// <returns>The width, without the space around them.</returns>
+    private static double HintWidth(ToolBar bar)
+    {
+        var children = bar.Children;
+        var width = 0.0;
+        for (var i = 0; i < children.Count; i++)
+        {
+            width += children[i].IsVisible && IsHint(children[i]) ? children[i].ElementState.Desired.Width : 0;
+        }
+
+        return width;
+    }
+
+    /// <summary>Places every child of a bar, with its hints sharing what room the rest leaves.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="bar">The bar.</param>
+    /// <param name="content">The area inside its padding.</param>
+    /// <param name="hints">The width the hints ask for.</param>
+    private static void ArrangeWithShorterHints(ControlLook look, ToolBar bar, in LayoutRect content, double hints)
+    {
+        var spacing = ElementLayout.SpacingOf(look, bar);
+        var share = Math.Max(0, content.Width - Needed(bar, spacing, false) + hints) / hints;
+        var children = bar.Children;
+        var at = content.X;
+        for (var i = 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            if (!child.IsVisible)
+            {
+                child.ElementState.Bounds = default;
+                continue;
+            }
+
+            var width = child.ElementState.Desired.Width;
+            width = IsHint(child) ? Math.Floor(width * share) : width;
+            PlaceOnBar(look, child, content, at, width);
+            at += width + spacing;
+        }
     }
 
     /// <summary>Gets whether a child fits on the bar: what cannot go in the menu always does, and a separator only with a button after it.</summary>
@@ -143,11 +208,11 @@ internal static class ElementToolBars
     /// <param name="child">The child.</param>
     /// <param name="content">The bar's area.</param>
     /// <param name="at">Where it starts.</param>
-    private static void PlaceOnBar(ControlLook look, IElement child, in LayoutRect content, double at)
+    /// <param name="width">How wide it is.</param>
+    private static void PlaceOnBar(ControlLook look, IElement child, in LayoutRect content, double at, double width)
     {
-        var size = child.ElementState.Desired;
-        var height = child is Separator ? content.Height : Math.Min(size.Height, content.Height);
-        ElementLayout.Arrange(look, child, new(Math.Round(at), Math.Round(content.Y + ((content.Height - height) * Ink.Half)), size.Width, height));
+        var height = child is Separator ? content.Height : Math.Min(child.ElementState.Desired.Height, content.Height);
+        ElementLayout.Arrange(look, child, new(Math.Round(at), Math.Round(content.Y + ((content.Height - height) * Ink.Half)), width, height));
     }
 
     /// <summary>Gets whether a button after a separator fits, so a line is not left at the end of the bar.</summary>

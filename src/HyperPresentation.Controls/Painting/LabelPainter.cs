@@ -61,7 +61,7 @@ public static class LabelPainter
             LabelKind.Error => window.NegativeForeground,
             _ => window.Foreground,
         };
-        Labels.Leading(pass, look, bounds, text, ink, StyleOf(look, kind));
+        Labels.Fitted(pass, look, bounds, text, ink, StyleOf(look, kind));
     }
 
     /// <summary>Measures text as if every digit were the widest digit of the font, so any digits of the same count are as wide.</summary>

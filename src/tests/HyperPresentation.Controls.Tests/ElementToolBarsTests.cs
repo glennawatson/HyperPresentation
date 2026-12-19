@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Painting;
 using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Core.Input;
 using ReactiveUI.Primitives;
@@ -152,6 +153,51 @@ public sealed class ElementToolBarsTests
         await Assert.That(second).IsNotSameReferenceAs(first);
         await Assert.That(second!.Children[^1].IsEnabled).IsFalse();
         await Assert.That(parts.Bar.MoreMenu).IsNull();
+    }
+
+    /// <summary>Verifies a hint is cut short, with its whole text as its tool tip, before any button leaves the bar, and goes altogether once buttons must.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Hint_GivesUpItsRoomFirst()
+    {
+        var parts = Build();
+        var hint = new Label { Text = "Click a field to fill it in, or click anywhere on the page and type.", Kind = LabelKind.Hint };
+        var away = new Label { Text = "Hidden", Kind = LabelKind.Hint, IsVisible = false };
+        parts.Bar.Add(hint);
+        parts.Bar.Add(away);
+        using var driver = new ElementDriver(parts.Root, Wide, Height);
+        var menu = parts.Bar.More.Width;
+        var shown = hint.Bounds;
+        var tip = ElementToolTips.TextOf(hint);
+        driver.Resize(Wide * Wide, Height);
+        var whole = ElementToolTips.TextOf(hint);
+        driver.Resize(Narrow, Height);
+
+        await Assert.That(menu).IsEqualTo(0);
+        await Assert.That(shown.Width).IsGreaterThan(0);
+        await Assert.That(shown.Right).IsLessThanOrEqualTo(Wide);
+        await Assert.That(tip).IsEqualTo(hint.Text);
+        await Assert.That(whole).IsEmpty();
+        await Assert.That(away.Bounds.Width).IsEqualTo(0);
+        await Assert.That(hint.Bounds.Width).IsEqualTo(0);
+        await Assert.That(parts.Bar.More.Width).IsGreaterThan(0);
+        await Assert.That(parts.Field.Bounds.Width).IsEqualTo(FieldWidth);
+    }
+
+    /// <summary>Verifies a button that shows only its icon names itself in its tool tip, and one with text does not repeat it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task IconButton_NamesItselfInItsToolTip()
+    {
+        const string Name = "Underline";
+        var icon = new ToolButton { Text = Name, ShowText = false };
+        var told = new ToolButton { Text = Name, ShowText = false, ToolTip = "Underline the text" };
+        var named = new ToolButton { Text = Name, ShowText = true };
+
+        await Assert.That(ElementToolTips.TextOf(icon)).IsEqualTo(Name);
+        await Assert.That(ElementToolTips.TextOf(told)).IsEqualTo("Underline the text");
+        await Assert.That(ElementToolTips.TextOf(named)).IsEmpty();
+        await Assert.That(ElementToolTips.TextOf(null)).IsEmpty();
     }
 
     /// <summary>Builds a window with a tool bar.</summary>

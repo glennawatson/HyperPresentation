@@ -18,7 +18,7 @@ internal static class ElementToolTips
     {
         if (element is not TabView { HoverTab: >= 0 } tabs || tabs.HoverTab >= tabs.Children.Count || tabs.Children[tabs.HoverTab] is not TabPage page)
         {
-            return element?.ToolTip ?? string.Empty;
+            return element is null ? string.Empty : OwnTextOf(element);
         }
 
         if (page.ToolTip.Length > 0)
@@ -45,6 +45,17 @@ internal static class ElementToolTips
         var y = below + size.Height > viewport.Bottom ? anchor.Y - look.Metrics.Spacing - size.Height : below;
         TooltipPainter.Draw(pass, look, new(x, y, size.Width, size.Height), text);
     }
+
+    /// <summary>Gets an element's tool tip, or the name a button does not show, or the whole text of a label that is cut short.</summary>
+    /// <param name="element">The element.</param>
+    /// <returns>The text, or empty for none.</returns>
+    private static string OwnTextOf(IElement element) => element switch
+    {
+        { ToolTip.Length: > 0 } => element.ToolTip,
+        ToolButton { ShowText: false } button => button.SpokenName,
+        Label label when label.Bounds.Width < label.ElementState.Desired.Width => label.Text,
+        _ => string.Empty,
+    };
 
     /// <summary>Gets what a tool tip stands under: the element, or the tab of it under the pointer.</summary>
     /// <param name="look">The look.</param>

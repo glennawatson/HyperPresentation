@@ -73,6 +73,9 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>The element whose tooltip the reader has been told.</summary>
     private IElement? _toldTip;
 
+    /// <summary>The tooltip the reader has been told, which differs from tab to tab of one element.</summary>
+    private string _toldTipText = string.Empty;
+
     /// <summary>The focused descendant last reported for a mounted canvas.</summary>
     private int _toldCanvasFocus = -1;
 
@@ -797,12 +800,13 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             return;
         }
 
-        if (tipped == _toldTip)
+        if (tipped == _toldTip && tip == _toldTipText)
         {
             return;
         }
 
         _toldTip = tipped;
+        _toldTipText = tip;
         Announce(tip);
     }
 
