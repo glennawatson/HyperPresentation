@@ -15,13 +15,16 @@ namespace HyperPresentation.Controls.Elements;
 /// steps into it, Left closes one or steps out to its parent, and Enter opens the item as the app sees fit.
 /// </summary>
 [DebuggerDisplay("TreeView {Name}: {Roots.Count} roots")]
-public sealed partial class TreeView : IKeyboardElement, ITreeRows, IGenerated, IRowView, IAccessibleParts
+public sealed partial class TreeView : IKeyboardElement, IExpandableRows, IGenerated, IRowView, IAccessibleParts
 {
     /// <summary>Signals each item the user makes current.</summary>
     private readonly Signal<TreeNode> _selectionChanged = new();
 
     /// <summary>Signals each item the user opens with Enter.</summary>
     private readonly Signal<TreeNode> _activated = new();
+
+    /// <summary>Signals each item that opens or closes.</summary>
+    private readonly Signal<TreeNode> _expandedChanged = new();
 
     /// <summary>The open items, by reference.</summary>
     private readonly HashSet<TreeNode> _expanded = [with(ReferenceEqualityComparer.Instance)];
@@ -60,6 +63,9 @@ public sealed partial class TreeView : IKeyboardElement, ITreeRows, IGenerated, 
 
     /// <summary>Gets the items the user opens with Enter.</summary>
     public IObservable<TreeNode> Activated => _activated;
+
+    /// <summary>Gets the items that open and close, by the user or from code.</summary>
+    public IObservable<TreeNode> ExpandedChanged => _expandedChanged;
 
     /// <inheritdoc/>
     public int RowCount => Rows.Count;
@@ -120,6 +126,7 @@ public sealed partial class TreeView : IKeyboardElement, ITreeRows, IGenerated, 
 
         _rowsChanged = true;
         Invalidate(false);
+        _expandedChanged.OnNext(node);
     }
 
     /// <summary>Makes an item current as the user would, and signals.</summary>
@@ -232,6 +239,8 @@ public sealed partial class TreeView : IKeyboardElement, ITreeRows, IGenerated, 
         _selectionChanged.Dispose();
         _activated.OnCompleted();
         _activated.Dispose();
+        _expandedChanged.OnCompleted();
+        _expandedChanged.Dispose();
     }
 
     /// <summary>Adds the rows of some items and, under each open one, its children's rows.</summary>

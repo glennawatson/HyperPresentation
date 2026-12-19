@@ -288,6 +288,7 @@ internal static class LayoutSchema
         [BindKey] = Text("A path to the items at the top."),
         ["text"] = Text("The member of an item that gives its text; without it, the item's own text."),
         ["children"] = Text("The member of an item that gives the items under it; without it, every item is a leaf."),
+        ["expanded"] = Text("The member of an item that says whether it is open; without it, the item's own IsExpanded when it has one."),
         [SelectedKey] = Text("A path to the selected item, kept in step with the tree's current row."),
     });
 

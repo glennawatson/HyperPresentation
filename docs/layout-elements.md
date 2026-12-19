@@ -2016,13 +2016,14 @@ Nested items that open and close, such as folders or chapters. The arrows move t
 
 `contextMenu`: the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too.
 
-`itemTree`: the tree shows a row for each item of a view model tree, its text and the items under it read through the members named, with the selected item kept in step.
+`itemTree`: the tree shows a row for each item of a view model tree, its text and the items under it read through the members named, with the open items and the selected item kept in step.
 
 | Member | Takes | Description |
 | --- | --- | --- |
 | `activated` | signal of TreeNode | The items the user opens with Enter. |
 | `barVisibility` | `auto`, `always`, `hidden` | When the scroll bar shows: when the rows overflow, always, or never. |
 | `dock` | `none`, `top`, `bottom`, `left`, `right` | The edge of a dock panel the element keeps to; None takes the room the docked elements leave. |
+| `expandedChanged` | signal of TreeNode | The items that open and close, by the user or from code. |
 | `grow` | number; at least 0 | The share of a panel's spare room along its direction the element takes; 0 takes none. |
 | `height` | number; at least 0 | The height asked for in device pixels, or NaN to take the measured height. |
 | `isEnabled` | true or false | Whether the element can be used. A disabled element keeps its place and fades. |

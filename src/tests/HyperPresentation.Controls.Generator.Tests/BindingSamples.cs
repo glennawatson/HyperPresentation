@@ -72,6 +72,8 @@ internal static class BindingSamples
             public Item? Owner { get; }
             public Node[] Children { get; } = [];
             public string[] Names { get; } = [];
+            public bool IsExpanded { get; set; }
+            public bool IsFixed { get; }
         }
 
         public sealed class ItemCommand : System.Windows.Input.ICommand

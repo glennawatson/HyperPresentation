@@ -28,6 +28,7 @@ internal sealed class KnownSymbols
         Observer = compilation.GetTypeByMetadataName("System.IObserver`1");
         TextRows = compilation.GetTypeByMetadataName($"{ElementsNamespace}ITextRows");
         TreeRows = compilation.GetTypeByMetadataName($"{ElementsNamespace}ITreeRows");
+        ExpandableRows = compilation.GetTypeByMetadataName($"{ElementsNamespace}IExpandableRows");
         ActivatableRows = compilation.GetTypeByMetadataName($"{ElementsNamespace}IActivatableRows");
         ComposedControl = compilation.GetTypeByMetadataName($"{ElementsNamespace}IComposedControl");
         StringArray = compilation.CreateArrayTypeSymbol(compilation.GetSpecialType(SpecialType.System_String));
@@ -56,6 +57,9 @@ internal sealed class KnownSymbols
 
     /// <summary>Gets <c>ITreeRows</c>, which an element implements to take <c>itemTree</c>.</summary>
     internal INamedTypeSymbol? TreeRows { get; }
+
+    /// <summary>Gets <c>IExpandableRows</c>, which an element implements to have an <c>itemTree</c> open and close its nodes.</summary>
+    internal INamedTypeSymbol? ExpandableRows { get; }
 
     /// <summary>Gets <c>IActivatableRows</c>, which an element implements to take <c>activated</c> in an <c>itemList</c>.</summary>
     internal INamedTypeSymbol? ActivatableRows { get; }
@@ -176,6 +180,12 @@ internal sealed class KnownSymbols
     /// <returns><see langword="true"/> when it implements <c>ITreeRows</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal bool ShowsTree(ITypeSymbol type) => TreeRows is not null && Implements(type, TreeRows);
+
+    /// <summary>Gets whether a type shows a tree whose nodes open and close.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns><see langword="true"/> when it implements <c>IExpandableRows</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool OpensNodes(ITypeSymbol type) => ExpandableRows is not null && Implements(type, ExpandableRows);
 
     /// <summary>Gets whether a type shows rows the user can open, which an <c>itemList</c> can run a command for.</summary>
     /// <param name="type">The type.</param>

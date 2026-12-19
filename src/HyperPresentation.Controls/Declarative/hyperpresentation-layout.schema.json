@@ -10107,7 +10107,7 @@
           "description": "the items of the menu a right click, the Menu key or Shift+F10 opens on the element: MenuItem and Separator elements. Children with no menu of their own open it too."
         },
         "itemTree": {
-          "description": "the tree shows a row for each item of a view model tree, its text and the items under it read through the members named, with the selected item kept in step.",
+          "description": "the tree shows a row for each item of a view model tree, its text and the items under it read through the members named, with the open items and the selected item kept in step.",
           "type": "object",
           "required": [
             "bind"
@@ -10125,6 +10125,10 @@
             "children": {
               "type": "string",
               "description": "The member of an item that gives the items under it; without it, every item is a leaf."
+            },
+            "expanded": {
+              "type": "string",
+              "description": "The member of an item that says whether it is open; without it, the item's own IsExpanded when it has one."
             },
             "selected": {
               "type": "string",
@@ -10167,6 +10171,10 @@
             }
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
+        },
+        "expandedChanged": {
+          "$ref": "#/$defs/signal",
+          "description": "The items that open and close, by the user or from code."
         },
         "grow": {
           "$ref": "#/$defs/number",

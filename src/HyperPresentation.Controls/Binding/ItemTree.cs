@@ -28,6 +28,9 @@ public sealed class ItemTree<TItem> : IDisposable
     /// <summary>The row of each item, the first where an item shows more than once.</summary>
     private readonly Dictionary<object, TreeNode> _nodes = [];
 
+    /// <summary>Keeps the open rows in step with the items, or <see langword="null"/>.</summary>
+    private ItemExpansion<TItem>? _expansion;
+
     /// <summary>The item to keep selected.</summary>
     private TItem? _selected;
 
@@ -72,6 +75,28 @@ public sealed class ItemTree<TItem> : IDisposable
         return selected.SubscribeSafe(Select, onError);
     }
 
+    /// <summary>
+    /// Opens the rows of the items a member says are open, follows the member when the items report its changes, and writes it back when
+    /// the user opens or closes a row.
+    /// </summary>
+    /// <param name="rows">The element that shows the rows.</param>
+    /// <param name="propertyName">The member's name, as an item reports its changes.</param>
+    /// <param name="read">Reads whether an item is open.</param>
+    /// <param name="write">Writes whether an item is open, or <see langword="null"/> when the member cannot be written.</param>
+    /// <param name="onError">Takes a failure of writing an item.</param>
+    /// <returns>The subscription; the rows stay as they are once it is disposed.</returns>
+    public IDisposable FollowExpansion(IExpandableRows rows, string propertyName, Func<TItem, bool> read, Action<TItem, bool>? write, Action<Exception> onError)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentException.ThrowIfNullOrEmpty(propertyName);
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(onError);
+        _expansion?.Dispose();
+        _expansion = new(this, rows, propertyName, read, write, onError);
+        _expansion.Apply(_items);
+        return _expansion;
+    }
+
     /// <summary>Makes an item's row the current one, or clears the current row when no row shows it.</summary>
     /// <param name="item">The item, or <see langword="null"/>.</param>
     public void Select(TItem? item)
@@ -87,6 +112,7 @@ public sealed class ItemTree<TItem> : IDisposable
         _items.Clear();
         _nodes.Clear();
         _tree.Roots = Build(roots, [with(ReferenceEqualityComparer.Instance)]);
+        _expansion?.Apply(_items);
         Select(_selected);
     }
 
@@ -95,6 +121,8 @@ public sealed class ItemTree<TItem> : IDisposable
     {
         Source?.Dispose();
         Source = null;
+        _expansion?.Dispose();
+        _expansion = null;
         _items.Clear();
         _nodes.Clear();
         _tree.Roots = [];

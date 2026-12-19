@@ -2,6 +2,7 @@
 // Glenn Watson and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
 
@@ -23,6 +24,12 @@ internal static class ItemRowsReader
 
     /// <summary>The binding member that names an item's text.</summary>
     private const string TextKey = "text";
+
+    /// <summary>The binding member that names the item member that says whether an item is open.</summary>
+    private const string ExpandedKey = "expanded";
+
+    /// <summary>The item member that says whether an item is open when the layout names none.</summary>
+    private const string ExpandedByConvention = "IsExpanded";
 
     /// <summary>The binding member that names the selected item's path.</summary>
     private const string SelectedKey = "selected";
@@ -95,7 +102,7 @@ internal static class ItemRowsReader
             return;
         }
 
-        var tree = shape == RowsShape.Tree;
+        var tree = shape.IsTree;
         if (TextOf(context, item, rows.Text) is not { } label || ChildrenOf(context, item, tree ? rows.Extra : null) is not { } children)
         {
             return;
@@ -106,6 +113,11 @@ internal static class ItemRowsReader
         var named = $"rows{element.Index}";
         plan.Bindings.Add($"var {named} = {shape.Helper}<{Names.Type(item)}>({element.Field}!, {path.Observable}, static item => {label}{under}, {BindingReader.ErrorHandler});");
         plan.Bindings.Add($"bindings.Add({named});");
+        if (shape.Opens)
+        {
+            ReadExpansion(context, plan, element, item, named, rows.Expanded);
+        }
+
         if (rows.Selected is { } selected)
         {
             ReadSelection(context, plan, element, shape, item, named, selected);
@@ -115,6 +127,35 @@ internal static class ItemRowsReader
         {
             ReadActivation(context, plan, named, item, activated);
         }
+    }
+
+    /// <summary>
+    /// Keeps the open rows of a tree in step with the member of an item that says whether it is open: the one the layout names, or
+    /// without one the item's own <c>IsExpanded</c>.
+    /// </summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="plan">The view's plan.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="item">The item type.</param>
+    /// <param name="rows">The C# that names the rows.</param>
+    /// <param name="written">The member's name as written, or <see langword="null"/>.</param>
+    private static void ReadExpansion(LayoutContext context, ViewPlan plan, ElementPlan element, ITypeSymbol item, string rows, WrittenValue? written)
+    {
+        var name = written?.Text ?? ExpandedByConvention;
+        if (!Names.IsIdentifier(name)
+            || ViewModelMembers.ValueOf(context, item, name) is not { IsStatic: false } member
+            || ViewModelMembers.TypeOf(member).SpecialType != SpecialType.System_Boolean)
+        {
+            if (written is { } missing)
+            {
+                context.Report(Diagnostics.MemberNotFound, missing.Span, missing.Text, item.ToDisplayString());
+            }
+
+            return;
+        }
+
+        var write = ViewModelMembers.IsWritable(context, member) ? $"static (item, value) => item.{name} = value" : "null";
+        plan.Bindings.Add($"bindings.Add({rows}.FollowExpansion({element.Field}!, {Names.Literal(name)}, static item => item.{name}, {write}, {BindingReader.ErrorHandler}));");
     }
 
     /// <summary>Runs a view model command, or a method of the view model, with the item of each row the user opens.</summary>
@@ -281,7 +322,7 @@ internal static class ItemRowsReader
     /// <returns>What the object writes.</returns>
     private static RowsOptions Options(LayoutContext context, LayoutStream json, RowsShape shape)
     {
-        var rows = new RowsOptions(null, null, null, null, true);
+        var rows = new RowsOptions(null, null, null, null, null, true);
         while (json.NextMember())
         {
             rows = Apply(context, json, shape, rows);
@@ -323,6 +364,7 @@ internal static class ItemRowsReader
         MemberReader.BindKey => rows with { Bind = value },
         TextKey => rows with { Text = value },
         SelectedKey => rows with { Selected = value },
+        ExpandedKey => rows with { Expanded = value },
         _ => rows with { Extra = value },
     };
 
@@ -331,8 +373,9 @@ internal static class ItemRowsReader
     /// <param name="Text">The member or method that gives an item's text, or <see langword="null"/> for the item's own text.</param>
     /// <param name="Extra">The member only this kind of rows takes: a tree's <c>children</c> or a list's <c>activated</c>.</param>
     /// <param name="Selected">The selected item's path, or <see langword="null"/>.</param>
+    /// <param name="Expanded">The member that says whether an item is open, or <see langword="null"/>.</param>
     /// <param name="Known">Whether every member is one the reader knows.</param>
-    private sealed record RowsOptions(WrittenValue? Bind, WrittenValue? Text, WrittenValue? Extra, WrittenValue? Selected, bool Known);
+    private sealed record RowsOptions(WrittenValue? Bind, WrittenValue? Text, WrittenValue? Extra, WrittenValue? Selected, WrittenValue? Expanded, bool Known);
 
     /// <summary>A kind of rows: the helper that fills an element that shows them and what else its binding takes.</summary>
     /// <param name="Helper">The helper that fills the element.</param>
@@ -347,6 +390,14 @@ internal static class ItemRowsReader
 
         /// <summary>The binding member that names the command run with an opened row's item.</summary>
         private const string ActivatedKey = "activated";
+
+        /// <summary>Gets the rows of an element that shows a tree whose nodes open and close.</summary>
+        internal static RowsShape OpenTree { get; } = new(
+            "global::HyperPresentation.Controls.Binding.ItemTrees.Bind",
+            ChildrenKey,
+            "ItemOf",
+            "SelectedNodeChanged",
+            "\"itemTree\" is { \"bind\": \"Path\", \"text\": \"Member\", \"children\": \"Member\", \"expanded\": \"Member\", \"selected\": \"Path\" }") { Opens = true };
 
         /// <summary>Gets the rows of an element that shows a tree.</summary>
         internal static RowsShape Tree { get; } = new(
@@ -372,8 +423,19 @@ internal static class ItemRowsReader
             "SelectedIndexChanged",
             "\"itemList\" on rows that are not opened is { \"bind\": \"Path\", \"text\": \"Member\", \"selected\": \"Path\" }");
 
+        /// <summary>Gets a value indicating whether the rows are those of a tree.</summary>
+        internal bool IsTree => Extra == ChildrenKey;
+
+        /// <summary>Gets a value indicating whether rows open to show the rows under them.</summary>
+        internal bool Opens { get; private init; }
+
         /// <summary>Gets the members the binding takes.</summary>
-        internal string[] Keys { get; } = Extra is null ? [MemberReader.BindKey, TextKey, SelectedKey] : [MemberReader.BindKey, TextKey, SelectedKey, Extra];
+        internal string[] Keys => this switch
+        {
+            { Extra: null } => [MemberReader.BindKey, TextKey, SelectedKey],
+            { Opens: true } => [MemberReader.BindKey, TextKey, SelectedKey, Extra, ExpandedKey],
+            _ => [MemberReader.BindKey, TextKey, SelectedKey, Extra],
+        };
 
         /// <summary>Gets the kind of rows a member fills on an element, from the interfaces the element's type implements.</summary>
         /// <param name="symbols">The known types.</param>
@@ -384,7 +446,7 @@ internal static class ItemRowsReader
         {
             if (member == TreeKey)
             {
-                return symbols.ShowsTree(element) ? Tree : null;
+                return symbols.ShowsTree(element) ? TreeOf(symbols, element) : null;
             }
 
             if (!symbols.ShowsRows(element))
@@ -394,5 +456,12 @@ internal static class ItemRowsReader
 
             return symbols.OpensRows(element) ? List : Choice;
         }
+
+        /// <summary>Gets the rows of an element known to show a tree.</summary>
+        /// <param name="symbols">The known types.</param>
+        /// <param name="element">The element's type.</param>
+        /// <returns>The rows, which take <c>expanded</c> when the element's nodes open.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static RowsShape TreeOf(KnownSymbols symbols, ITypeSymbol element) => symbols.OpensNodes(element) ? OpenTree : Tree;
     }
 }
