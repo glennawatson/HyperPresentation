@@ -753,8 +753,7 @@ public static class ElementPanels
 
         var thickness = DividerPainter.Thickness(look);
         var room = Math.Max(0, (split.IsStacked ? content.Height : content.Width) - thickness);
-        var least = Math.Min(room * Ink.Half, look.Metrics.ButtonMinWidth);
-        var lead = Math.Round(Math.Clamp(room * split.Position, least, room - least));
+        var lead = ElementSplits.Lead(look, split, room);
         LayoutRect before;
         LayoutRect after;
         if (split.IsStacked)

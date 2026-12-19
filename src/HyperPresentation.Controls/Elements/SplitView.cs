@@ -21,6 +21,9 @@ public sealed partial class SplitView : IKeyboardElement, IGenerated, IHorizonta
     /// <summary>Signals each move the user makes.</summary>
     private readonly Signal<double> _positionChanged = new();
 
+    /// <summary>Where the divider is, from 0 to 1.</summary>
+    private double _position = Halfway;
+
     /// <summary>Gets or sets a value indicating whether the panes sit one above the other rather than side by side.</summary>
     public bool IsStacked
     {
@@ -32,9 +35,33 @@ public sealed partial class SplitView : IKeyboardElement, IGenerated, IHorizonta
     [Range(0.0, 1.0)]
     public double Position
     {
+        get => _position;
+        set
+        {
+            var next = double.IsNaN(value) ? Halfway : Math.Clamp(value, 0, 1);
+            if (Math.Abs(next - _position) <= double.Epsilon)
+            {
+                return;
+            }
+
+            KeptSize = double.NaN;
+            _ = SetLayout(ref _position, next);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the pane that keeps its size as the split view grows or shrinks, as a sidebar does. The other pane takes the change,
+    /// and <see cref="Position"/> follows without a signal. With <see cref="SplitPane.None"/> both panes keep their share.
+    /// </summary>
+    public SplitPane FixedPane
+    {
         get;
-        set => SetLayout(ref field, double.IsNaN(value) ? Halfway : Math.Clamp(value, 0, 1));
-    } = Halfway;
+        set
+        {
+            KeptSize = double.NaN;
+            _ = SetLayout(ref field, value);
+        }
+    }
 
     /// <summary>Gets the moves the user makes, with the new position.</summary>
     public IObservable<double> PositionChanged => _positionChanged;
@@ -42,6 +69,9 @@ public sealed partial class SplitView : IKeyboardElement, IGenerated, IHorizonta
     /// <summary>Gets or sets the divider's grab area, placed by layout.</summary>
     [System.ComponentModel.Browsable(false)]
     public Core.Layout.LayoutRect Divider { get; set; }
+
+    /// <summary>Gets or sets the size the fixed pane keeps, in units of the display scale, or NaN to take it from the position at the next layout.</summary>
+    internal double KeptSize { get; set; } = double.NaN;
 
     /// <summary>Moves the divider as the user would, and signals when that moves it.</summary>
     /// <param name="position">The new position, from 0 to 1.</param>
@@ -61,6 +91,10 @@ public sealed partial class SplitView : IKeyboardElement, IGenerated, IHorizonta
 
         _positionChanged.OnNext(Position);
     }
+
+    /// <summary>Takes the position a fixed pane's size gives, while the view is laid out.</summary>
+    /// <param name="position">The position.</param>
+    internal void Follow(double position) => _position = position;
 
     /// <summary>Completes the element's change signals once it is disposed.</summary>
     private void Release()

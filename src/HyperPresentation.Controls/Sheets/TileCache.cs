@@ -145,7 +145,7 @@ public sealed class TileCache : IDisposable
         Sweep(_previews, sourceId, sourceId, -1);
     }
 
-    /// <summary>Removes every tile of one page, for example after it was annotated.</summary>
+    /// <summary>Removes every tile of one page, for example after its content changed.</summary>
     /// <param name="sourceId">The document identifier.</param>
     /// <param name="sheet">The page index.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

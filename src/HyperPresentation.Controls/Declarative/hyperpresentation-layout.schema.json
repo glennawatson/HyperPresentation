@@ -11977,6 +11977,21 @@
           ],
           "description": "The edge of a dock panel the element keeps to; None takes the room the docked elements leave."
         },
+        "fixedPane": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "first",
+                "second"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "The pane that keeps its size as the split view grows or shrinks, as a sidebar does. The other pane takes the change, and Position follows without a signal. With None both panes keep their share."
+        },
         "grow": {
           "$ref": "#/$defs/number",
           "minimum": 0,
