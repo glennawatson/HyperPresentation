@@ -1500,7 +1500,7 @@ A number typed or stepped: a field with arrows at its end. The arrow keys, the p
 | `offsetX` | number | How far right of its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `offsetY` | number | How far below its place the element is drawn and used, in device pixels; what is around it stays put. |
 | `opacity` | number; at least 0, at most 1 | How solid the element and everything in it are drawn, from 0, not drawn at all, to 1. It keeps its room and can still be used and read, so hide an element nobody should use with IsVisible. |
-| `step` | number | The step of the arrows and arrow keys, and the step a value snaps to; 0 or less for none. |
+| `step` | number | The step of the arrows and arrow keys, which land on whole steps; 0 or less for none. A typed value is kept as it is. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
 | `toolTip` | text | The tip shown when the pointer rests on the element; empty for none. |
 | `value` | number | The value, kept within the range. Setting it from code signals nothing. |

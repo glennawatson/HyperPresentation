@@ -142,6 +142,8 @@ The method gets the signal's value. To use a ReactiveUI command, write `"selecte
 
 Hide a field that does not apply with `isVisible`, or group rarely used ones in an `Expander`. A short form is easier to finish.
 
+The arrows of a `NumberBox` move by its `step`. A typed number is kept as it is typed, rounded to `decimals`, so a scale with a step of 5 still takes 93.
+
 ## Related pages
 
 - [Messages and dialogs](messages-and-dialogs.md)

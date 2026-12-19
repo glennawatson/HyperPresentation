@@ -72,7 +72,7 @@ public sealed partial class NumberBox : IKeyboardElement, IGenerated
         }
     } = DefaultMaximum;
 
-    /// <summary>Gets or sets the step of the arrows and arrow keys, and the step a value snaps to; 0 or less for none.</summary>
+    /// <summary>Gets or sets the step of the arrows and arrow keys, which land on whole steps; 0 or less for none. A typed value is kept as it is.</summary>
     public double Step { get; set; } = 1;
 
     /// <summary>Gets or sets the digits after the decimal point the value shows with.</summary>
@@ -148,6 +148,18 @@ public sealed partial class NumberBox : IKeyboardElement, IGenerated
         }
 
         if (SetPaint(ref _value, typed))
+        {
+            _valueChanged.OnNext(_value);
+        }
+    }
+
+    /// <summary>Takes a value the user typed or a screen reader gave: rounded to the decimals shown and kept in range, but not snapped to a step.</summary>
+    /// <param name="value">The value.</param>
+    internal void Enter(double value)
+    {
+        var changed = SetPaint(ref _value, Clamp(Math.Round(value, Decimals)));
+        Editor.Text = Format(_value);
+        if (changed)
         {
             _valueChanged.OnNext(_value);
         }

@@ -689,12 +689,17 @@ public static class ElementKinds
             Core.Input.Key.Down => number.Value - step,
             Core.Input.Key.PageUp => number.Value + number.PageStep,
             Core.Input.Key.PageDown => number.Value - number.PageStep,
-            Core.Input.Key.Enter => number.Value,
             _ => null,
         };
         if (value is { } chosen)
         {
             number.Change(chosen);
+            return true;
+        }
+
+        if (key == Core.Input.Key.Enter)
+        {
+            number.Enter(number.Value);
             return true;
         }
 

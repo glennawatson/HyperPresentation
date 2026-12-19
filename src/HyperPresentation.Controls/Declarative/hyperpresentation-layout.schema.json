@@ -8393,7 +8393,7 @@
         },
         "step": {
           "$ref": "#/$defs/number",
-          "description": "The step of the arrows and arrow keys, and the step a value snaps to; 0 or less for none."
+          "description": "The step of the arrows and arrow keys, which land on whole steps; 0 or less for none. A typed value is kept as it is."
         },
         "style": {
           "$ref": "#/$defs/text",
