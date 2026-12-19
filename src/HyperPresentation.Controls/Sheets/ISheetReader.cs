@@ -6,7 +6,7 @@ namespace HyperPresentation.Controls.Sheets;
 
 /// <summary>
 /// Tells a screen reader what is on the sheets of a sheet view, which otherwise only draws them. Nothing is asked until something reads
-/// the window, and a sheet is asked for once until the view's reading version changes. A system may ask from a thread of its own.
+/// the window, and a sheet is asked for once until the view's reading version changes. Every member is called on the window thread.
 /// </summary>
 public interface ISheetReader
 {

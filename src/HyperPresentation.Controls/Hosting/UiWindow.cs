@@ -159,6 +159,7 @@ public sealed class UiWindow : IDisposable
         }
 
         _readers = ElementAccessibility.Attach(Host);
+        _readers.Context = context;
         bridge.Attach(new WindowAccessibleTree(_readers, context));
     }
 

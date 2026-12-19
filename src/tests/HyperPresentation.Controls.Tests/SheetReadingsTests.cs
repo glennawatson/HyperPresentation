@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Layout;
@@ -183,11 +184,14 @@ public sealed class SheetReadingsTests
     }
 
     /// <summary>Verifies that the app is not asked to read anything while no screen reader is running.</summary>
+    /// <param name="hasBridge">Whether the system can be told what is in the window at all.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task NoScreenReader_ReadsNothing()
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task NoScreenReader_ReadsNothing(bool hasBridge)
     {
-        using var window = new FakeWindow(SheetViewFixture.Side, SheetViewFixture.Side) { HasBridge = false };
+        using var window = new FakeWindow(SheetViewFixture.Side, SheetViewFixture.Side) { HasBridge = hasBridge, IsAssistiveTechnologyActive = false };
         using var fixture = new SheetViewFixture(Sheets);
         fixture.Host.Platform = window;
         var reader = new ScriptedReader();
@@ -197,9 +201,49 @@ public sealed class SheetReadingsTests
         fixture.Paint();
         var node = tree.Get(tree.IdOf(fixture.View))!;
 
-        await Assert.That(node.Text).IsNull();
+        await Assert.That(node.Text!.Value).IsEmpty();
         await Assert.That(node.Children).IsEmpty();
         await Assert.That(reader.Reads).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies that a reader on a thread of its own is told the words once the window thread has read them.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ReaderOnAnotherThread_IsToldOnceTheSheetIsRead()
+    {
+        using var window = new FakeWindow(SheetViewFixture.Side, SheetViewFixture.Side);
+        using var fixture = new SheetViewFixture(Sheets);
+        var reader = new ScriptedReader();
+        fixture.View.Reader = reader;
+        var context = new WindowSynchronizationContext(window);
+        using var tree = ElementAccessibility.Attach(fixture.Host);
+        tree.Context = context;
+        fixture.Paint();
+        var id = tree.IdOf(fixture.View);
+        AccessibleNode? asked = null;
+        var thread = new Thread(() =>
+        {
+            _ = tree.Get(id);
+            asked = tree.Get(id);
+        });
+        thread.Start();
+        thread.Join();
+
+        var reads = reader.Reads;
+        var told = new List<AccessibleChange>();
+        using var follow = tree.Changes.SubscribeSafe(told.Add);
+        _ = context.Drain();
+        var node = tree.Get(id)!;
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(asked!.Text!.Value).IsEmpty();
+            await Assert.That(reads).IsEqualTo(0);
+            await Assert.That(reader.Reads).IsEqualTo(1);
+            await Assert.That(told.Exists(change => change.NodeId == id && change.Kind == AccessibleChangeKind.Text)).IsTrue();
+            await Assert.That(told.Exists(static change => change.Kind == AccessibleChangeKind.Added)).IsTrue();
+            await Assert.That(node.Text!.Value).IsEqualTo("Sheet 0");
+        }
     }
 
     /// <summary>Verifies that a magnifier is told where the caret drawn on a sheet is, and nothing when there is none.</summary>

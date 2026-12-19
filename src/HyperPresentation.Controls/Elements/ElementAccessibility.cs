@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using HyperPresentation.Controls.Hosting;
 using HyperPresentation.Core.Accessibility;
 using HyperPresentation.Core.Layout;
 using ReactiveUI.Primitives.Signals;
@@ -105,6 +106,9 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
 
     /// <inheritdoc/>
     public IObservable<AccessibleChange> Changes => _changes;
+
+    /// <summary>Gets or sets the context of the thread the app runs on, or <see langword="null"/> when whoever reads the tree is on it.</summary>
+    internal WindowSynchronizationContext? Context { get; set; }
 
     /// <summary>Gets the menu item, tab header, or control that currently owns focus.</summary>
     private IElement? FocusElement => _host.MenuFocus ?? (_host.Focused is TabView { SelectedPage: { } page } ? page : _host.Focused);
@@ -932,13 +936,16 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <summary>Gets the node inside an element that has the keyboard: a canvas's mounted node or the part of an element with parts.</summary>
     /// <param name="focused">The focused host element, if any.</param>
     /// <returns>The window-wide identifier, or -1 when the keyboard is on the element itself.</returns>
-    private int SubFocusOf(IElement? focused) => focused switch
+    private int SubFocusOf(IElement? focused)
     {
-        Canvas canvas => _canvases.FocusOf(canvas),
-        SheetView sheets when !IsRead || SheetReadings.Now(sheets) is not { FocusedPart: >= 0 } => -1,
-        IAccessibleParts parts => _parts.IdOf(this, parts, parts.FocusedPart),
-        _ => -1,
-    };
+        Prepare(focused);
+        return focused switch
+        {
+            Canvas canvas => _canvases.FocusOf(canvas),
+            IAccessibleParts { FocusedPart: >= 0 and var part } parts => _parts.IdOf(this, parts, part),
+            _ => -1,
+        };
+    }
 
     /// <summary>Checks membership after a popup or other branch with a placement parent has closed.</summary>
     /// <param name="element">The element to mount.</param>
@@ -982,6 +989,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
     /// <returns>The node.</returns>
     private AccessibleNode NodeOf(IElement element)
     {
+        Prepare(element);
         var bounds = BoundsOf(element);
         var set = SetOf(element);
         var name = NameOf(element);
@@ -1003,7 +1011,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             element switch
             {
                 TextField field => TextOf(field.Composed),
-                SheetView sheets when IsRead => SheetReadings.TextOf(sheets),
+                SheetView sheets => SheetReadings.TextOf(sheets),
                 _ => null,
             },
             0)
@@ -1046,7 +1054,6 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
         Canvas canvas => _canvases.RootOf(canvas) is >= 0 and var root ? [root] : [],
         DatePicker picker => _host.Popup == picker.Picker ? [IdOf(picker.Picker)] : [],
         TextField { Suggestions.Count: > 0 } field => _host.Popup == field.SuggestionList ? [IdOf(field.SuggestionList)] : [],
-        SheetView when !IsRead => [],
         IAccessibleParts parts => _parts.IdsOf(this, parts),
         _ => null,
     };
@@ -1130,6 +1137,7 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
             return id;
         }
 
+        Prepare(hit);
         if (hit is IAccessibleParts parts && parts.PartAt(_host.Look, x, y) is >= 0 and var part)
         {
             return _parts.IdOf(this, parts, part);
@@ -1213,6 +1221,37 @@ public sealed class ElementAccessibility : IAccessibleTree, IDisposable
 
         Remember(focused);
         _tracker.Touch(IdOf(focused));
+    }
+
+    /// <summary>
+    /// Has a sheet view read the sheet it shows, when something reads the window and the sheet has not been read yet. The app is asked on
+    /// the window thread, so a reader on a thread of its own is told once the sheet has been read.
+    /// </summary>
+    /// <param name="element">The element asked about, if any.</param>
+    private void Prepare(IElement? element)
+    {
+        if (element is not SheetView view || SheetReadings.IsCurrent(view) || !IsRead)
+        {
+            return;
+        }
+
+        if (Context is { } context && context.Thread != Environment.CurrentManagedThreadId)
+        {
+            context.Post(ReadPosted, view);
+            return;
+        }
+
+        SheetReadings.Read(view);
+    }
+
+    /// <summary>Reads a sheet a reader asked about from another thread, and tells it what the sheet says.</summary>
+    /// <param name="state">The sheet view.</param>
+    private void ReadPosted(object? state)
+    {
+        var view = (SheetView)state!;
+        SheetReadings.Read(view);
+        TouchKnown(view);
+        Sync();
     }
 
     /// <summary>Marks an element to be compared, when it has a number.</summary>

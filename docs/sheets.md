@@ -112,7 +112,7 @@ public sealed class PageReader(Document document) : ISheetReader
 
 Set `IsUsable` on a part that can be pressed, then answer `Press` and `Focus`. Answer `MoveCaret` when your app has a text cursor. A magnifier follows a `caret` mark by itself.
 
-Change `readingVersion` when the same sheet would read differently, such as when the caret moves or a field is filled in. `Read` is called only while a screen reader is running, and once for each sheet and version. A system may call these from a thread of its own.
+Change `readingVersion` when the same sheet would read differently, such as when the caret moves or a field is filled in. `Read` is called only while a screen reader is running, and once for each sheet and version. All of these are called on the window thread.
 
 ## Take clicks and drags
 

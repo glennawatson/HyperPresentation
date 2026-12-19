@@ -496,13 +496,13 @@ public sealed partial class SheetView : IAccessibleParts, IGenerated
     internal SheetSpot Spot { get; private set; } = new(-1, 0);
 
     /// <inheritdoc/>
-    int IAccessibleParts.PartCount => SheetReadings.Now(this)?.Parts.Count ?? 0;
+    int IAccessibleParts.PartCount => SheetReadings.Kept(this)?.Parts.Count ?? 0;
 
     /// <inheritdoc/>
     AccessibleRole IAccessibleParts.PartRole => AccessibleRole.Paragraph;
 
     /// <inheritdoc/>
-    int IAccessibleParts.FocusedPart => SheetReadings.Now(this)?.FocusedPart ?? -1;
+    int IAccessibleParts.FocusedPart => SheetReadings.Kept(this)?.FocusedPart ?? -1;
 
     /// <summary>Gets or sets the last sheet read for a screen reader.</summary>
     internal KeptSheetReading? LastReading { get; set; }

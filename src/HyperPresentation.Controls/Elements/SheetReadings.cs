@@ -11,33 +11,46 @@ namespace HyperPresentation.Controls.Elements;
 /// <summary>Describes the sheet shown by a <see cref="SheetView"/> to screen readers, from what its reader says is on it.</summary>
 internal static class SheetReadings
 {
-    /// <summary>Gets what is on the sheet shown, reading it the first time.</summary>
+    /// <summary>Gets whether the app has nothing newer to say of the sheet shown than what is kept.</summary>
     /// <param name="view">The view.</param>
-    /// <returns>The sheet's text and parts, or <see langword="null"/> when the app gives none.</returns>
-    internal static SheetReading? Now(SheetView view)
+    /// <returns><see langword="true"/> when there is nothing to read.</returns>
+    internal static bool IsCurrent(SheetView view) =>
+        view.Reader is not { } reader
+        || (uint)view.CurrentSheet >= (uint)view.Layout.Count
+        || (view.LastReading is { } last && last.Key == new SheetReadingKey(reader, view.CurrentSheet, view.ReadingVersion));
+
+    /// <summary>Reads the sheet shown and keeps what it says, unless that is kept already. Call it on the window thread.</summary>
+    /// <param name="view">The view.</param>
+    internal static void Read(SheetView view)
     {
-        if (view.Reader is not { } reader || (uint)view.CurrentSheet >= (uint)view.Layout.Count)
+        if (IsCurrent(view))
+        {
+            return;
+        }
+
+        // Kept as one value, as screen readers ask from threads of their own.
+        var key = new SheetReadingKey(view.Reader!, view.CurrentSheet, view.ReadingVersion);
+        view.LastReading = new(key, key.Reader.Read(key.Sheet));
+    }
+
+    /// <summary>Gets what was last read of the sheet shown.</summary>
+    /// <param name="view">The view.</param>
+    /// <returns>The sheet's text and parts, or <see langword="null"/> when they are not known.</returns>
+    internal static SheetReading? Kept(SheetView view) =>
+        view.LastReading is { } last && last.Key.Reader == view.Reader && last.Key.Sheet == view.CurrentSheet ? last.Reading : null;
+
+    /// <summary>Gets the sheet's text for a screen reader.</summary>
+    /// <param name="view">The view.</param>
+    /// <returns>The text with its caret and selection, empty while it is not known, or <see langword="null"/> when the app gives none.</returns>
+    internal static AccessibleText? TextOf(SheetView view)
+    {
+        if (view.Reader is null)
         {
             return null;
         }
 
-        // Kept as one value, as readers ask from threads of their own.
-        var key = new SheetReadingKey(reader, view.CurrentSheet, view.ReadingVersion);
-        if (view.LastReading is { } last && last.Key == key)
-        {
-            return last.Reading;
-        }
-
-        var reading = reader.Read(key.Sheet);
-        view.LastReading = new(key, reading);
-        return reading;
+        return Kept(view) is { } reading ? new(reading.Text, reading.Caret, reading.SelectionStart, reading.SelectionEnd) : AccessibleText.Plain(string.Empty);
     }
-
-    /// <summary>Gets the sheet's text for a screen reader.</summary>
-    /// <param name="view">The view.</param>
-    /// <returns>The text with its caret and selection, or <see langword="null"/> when the app gives none.</returns>
-    internal static AccessibleText? TextOf(SheetView view) =>
-        Now(view) is { } reading ? new(reading.Text, reading.Caret, reading.SelectionStart, reading.SelectionEnd) : null;
 
     /// <summary>Describes a part of the sheet.</summary>
     /// <param name="view">The view.</param>
@@ -45,7 +58,7 @@ internal static class SheetReadings
     /// <returns>The part, which has no name when the sheet has changed since it was asked for.</returns>
     internal static AccessiblePart Describe(SheetView view, int index)
     {
-        if (Now(view) is not { } reading || (uint)index >= (uint)reading.Parts.Count)
+        if (Kept(view) is not { } reading || (uint)index >= (uint)reading.Parts.Count)
         {
             return new(string.Empty, string.Empty, false, true, default);
         }
@@ -71,7 +84,7 @@ internal static class SheetReadings
     internal static int At(SheetView view, double x, double y)
     {
         var point = ElementSheets.PointAt(view, x, y);
-        if (point.Sheet != view.CurrentSheet || Now(view) is not { } reading)
+        if (point.Sheet != view.CurrentSheet || Kept(view) is not { } reading)
         {
             return -1;
         }

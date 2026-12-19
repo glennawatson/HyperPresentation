@@ -76,7 +76,7 @@ internal sealed class FakeWindow : IPlatformWindow, IAccessibilityBridge
     public IObservable<TextComposition> Compositions => _compositions;
 
     /// <inheritdoc/>
-    public bool IsAssistiveTechnologyActive => true;
+    public bool IsAssistiveTechnologyActive { get; init; } = true;
 
     /// <summary>Gets or sets what hears the system, or <see langword="null"/> for a window that hears nothing.</summary>
     internal ISystemMonitor? Monitor { get; set; }
