@@ -88,12 +88,12 @@ public sealed class CommandLink : IDisposable
     }
 
     /// <summary>
-    /// Enables the element while the command can run, and disables it while there is no command. A menu item with no command, such
-    /// as a submenu's title or an entry of a menu built from view models that runs nothing, keeps the state its layout gives it.
+    /// Enables the element while the command can run, and disables it while there is no command. The title of a submenu with no
+    /// command of its own keeps the state its layout gives it, so the menu still opens.
     /// </summary>
     public void Refresh()
     {
-        if (Command is null && _element is MenuItem)
+        if (Command is null && _element is MenuItem { HasSubmenu: true })
         {
             return;
         }

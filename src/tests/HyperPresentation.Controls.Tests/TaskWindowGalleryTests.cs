@@ -23,9 +23,6 @@ public sealed class TaskWindowGalleryTests
     /// <summary>The share of the window the side panel takes.</summary>
     private const double SideShare = 0.24;
 
-    /// <summary>The name of the test icon.</summary>
-    private const string Mark = "mark";
-
     /// <summary>The name of the task whose bar is shown.</summary>
     private const string Drawing = "drawing";
 
@@ -43,11 +40,12 @@ public sealed class TaskWindowGalleryTests
     {
         using var frame = new CpuFrame(Width, Height);
         using var set = new IconSet(BakeTarget.Vulkan, frame.Shapes);
-        using var lease = set.Open(BakedBytes.Screen("Screen", BakeTarget.Vulkan, [new(Mark, BakedSamples.SquareMask(BakeTarget.Vulkan))]));
-        var ink = new MenuButton { Text = "Colour", IconName = Mark };
+        using var lease = set.Open(BakedBytes.Screen("Screen", BakeTarget.Vulkan, GalleryIcons.Bake(BakeTarget.Vulkan)));
+        var ink = new MenuButton { Text = "Colour", IconName = "colour" };
+        string[] names = ["Red", "Green", "Blue"];
         foreach (var color in Inks)
         {
-            ink.Add(new MenuItem { Text = $"Colour {color & byte.MaxValue}", Swatch = color, Group = "ink", IsChecked = color == Inks[0] });
+            ink.Add(new MenuItem { Text = names[ink.Children.Count], Swatch = color, Group = "ink", IsChecked = color == Inks[0] });
         }
 
         var root = Build(ink);
@@ -88,17 +86,17 @@ public sealed class TaskWindowGalleryTests
         }
 
         var main = new ToolBar();
-        main.Add(new ToolButton { Text = "New", IconName = Mark });
-        main.Add(new MenuButton { Text = "Open", IconName = Mark, IsSplit = true });
+        main.Add(new ToolButton { Text = "New", IconName = "new" });
+        main.Add(new MenuButton { Text = "Open", IconName = "open", IsSplit = true });
         main.Add(new Separator());
-        main.Add(new ToolButton { Text = "Save", IconName = Mark });
-        main.Add(new ToolButton { Text = "Draw", IconName = Mark, IsToggle = true, IsChecked = true });
+        main.Add(new ToolButton { Text = "Save", IconName = "save" });
+        main.Add(new ToolButton { Text = "Draw", IconName = "draw", IsToggle = true, IsChecked = true });
         main.Add(new Separator());
-        main.Add(new ToolButton { Text = "Undo", IconName = Mark });
-        main.Add(new ToolButton { Text = "Redo", IconName = Mark, IsEnabled = false });
+        main.Add(new ToolButton { Text = "Undo", IconName = "undo" });
+        main.Add(new ToolButton { Text = "Redo", IconName = "redo", IsEnabled = false });
         var drawing = new ToolBar { Name = Drawing };
-        drawing.Add(new ToolButton { Text = "Pen", IconName = Mark, IsToggle = true, IsChecked = true });
-        drawing.Add(new ToolButton { Text = "Line", IconName = Mark });
+        drawing.Add(new ToolButton { Text = "Pen", IconName = "draw", IsToggle = true, IsChecked = true });
+        drawing.Add(new ToolButton { Text = "Line", IconName = "line" });
         drawing.Add(new Separator());
         drawing.Add(ink);
         drawing.Add(new Spacer());
@@ -124,7 +122,7 @@ public sealed class TaskWindowGalleryTests
         var side = new TabView { Padding = 0 };
         foreach (var header in (string[])["Contents", "Bookmarks", "Notes"])
         {
-            var page = new TabPage { Header = header, IconName = Mark, ShowText = false };
+            var page = new TabPage { Header = header, IconName = header.ToLowerInvariant(), ShowText = false };
             page.Add(new ListView { Items = [$"{header} one", $"{header} two", $"{header} three"], SelectedIndex = 1, Grow = 1 });
             side.Add(page);
         }

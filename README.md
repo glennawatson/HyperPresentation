@@ -8,10 +8,9 @@ HyperPresentation is a fast, toolkit-free UI framework for .NET on Linux, Window
 
 Use the low-level windowing layer to draw your own pixels, or add `HyperPresentation.Controls` and `HyperPresentation.App` for 80 calm, accessible controls and `*.ui.json` views compiled to C# at build time for trimming and Native AOT.
 
-| Linux (X11 and Wayland) | Windows 11 (Win32) | macOS (Cocoa) |
-| --- | --- | --- |
-| ![Reading comfort example on Linux](docs/images/linux.png) | ![Reading comfort example on Windows 11](docs/images/windows.png) | ![Reading comfort example on macOS](docs/images/macos.png) |
-| Native frame, Cancel before Save on GNOME | Win32 frame, Save before Cancel | Cocoa frame, Cancel before Save |
+![A window with menus, a tool bar with coloured icons, the bar of a drawing task with its colour menu open, a message band and a side panel](docs/images/window-dark.png)
+
+The window above is drawn by the toolkit, the same on every system. Each system adds its own native frame and puts dialog buttons in its own order: Save before Cancel on Windows, and Cancel before Save on GNOME and macOS.
 
 ## Why HyperPresentation
 
@@ -231,7 +230,7 @@ static void Draw(IPlatformWindow window)
 
 ## Controls and themes
 
-`HyperPresentation.Controls` draws calm, predictable controls: soft rounded corners, subtle hover elevation, a clear two-pixel accent focus ring that never shifts layout, and full-contrast text. Disabled controls fade in place without jumping.
+`HyperPresentation.Controls` draws calm, predictable controls: compact and flat, with slightly rounded corners, no frame around a tool button until you point at it, a clear two-pixel accent focus ring that never shifts layout, and full-contrast text. Disabled controls fade in place without jumping.
 
 ### Colour palettes
 
@@ -252,13 +251,13 @@ Apps can also switch palettes live on a running window:
 
 | Light theme | Live switch to Dark colours |
 | --- | --- |
-| ![Linux window in light mode](docs/images/linux.png) | ![Linux window in dark mode](docs/images/linux-dark.png) |
+| ![The window in light colours](docs/images/window-light.png) | ![The same window in dark colours](docs/images/window-dark.png) |
 
 ### Interactive views, menus and dialogs
 
-| Data views, breadcrumbs and cards | Calendars, time pickers and accordions |
+| Trees and sortable tables | Calendars and date pickers |
 | --- | --- |
-| ![SplitView with TreeView, sortable Table, Breadcrumb, Badge, ProgressRing and Meter](docs/images/data-views.png) | ![CalendarView, TimePicker, InfoBar and Accordion](docs/images/pickers.png) |
+| ![A split view with a tree beside a sortable table](docs/images/data-views.png) | ![A calendar, and a date picker with its calendar open](docs/images/pickers.png) |
 | **Menu bars and cascading submenus** | **Modal dialogs over dimmed windows** |
 | ![MenuBar with File menu and Export submenu](docs/images/menus.png) | ![Modal Rename dialog over a dimmed window](docs/images/dialog.png) |
 
