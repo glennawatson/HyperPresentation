@@ -294,26 +294,8 @@ public sealed class MacAccessibilityBridge : IAccessibilityBridge
 
         // The element's actions and text questions find their node by this.
         FoundationStrings.SendVoid(holds, element, CocoaSelectors.SetAccessibilityIdentifier, MacElementActions.IdentifierOf(node.Id));
+        DescribeValue(holds, element, node);
         var states = node.States;
-        if (node.Text is { } text)
-        {
-            FoundationStrings.SendVoid(holds, element, CocoaSelectors.SetAccessibilityValue, text.Value);
-        }
-        else if (node.Role is AccessibleRole.CheckBox or AccessibleRole.RadioButton or AccessibleRole.ToggleButton)
-        {
-            // AppKit reads a check box's, radio button's or switch's value as a number: 1 when on.
-            var number = ObjectiveCMessages.Send(Numbers, CocoaSelectors.NumberWithInteger, IsSet(states, AccessibleStates.Checked) ? On : Off);
-            ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityValue, number);
-        }
-        else if (node.Value is { IsRange: true } range)
-        {
-            // A slider or other adjustable element reads its value as a number in a range, which increment and decrement move.
-            var numbers = Numbers;
-            ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityValue, NumberOf(numbers, range.Current));
-            ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityMinValue, NumberOf(numbers, range.Minimum));
-            ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityMaxValue, NumberOf(numbers, range.Maximum));
-        }
-
         if (HelpOf(node) is { Length: > 0 } help)
         {
             FoundationStrings.SendVoid(holds, element, CocoaSelectors.SetAccessibilityHelp, help);
@@ -325,6 +307,37 @@ public sealed class MacAccessibilityBridge : IAccessibilityBridge
         if (IsSet(states, AccessibleStates.Expandable))
         {
             ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityExpanded, IsSet(states, AccessibleStates.Expanded));
+        }
+    }
+
+    /// <summary>Gives an element its node's value: its text, its heading level, whether it is on, or its place in a range.</summary>
+    /// <param name="holds">Gives back the strings made for the calls.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="node">The node.</param>
+    private static void DescribeValue(ObjectiveCRuntimeHolds holds, ObjectiveCObject element, AccessibleNode node)
+    {
+        if (node.Text is { } text)
+        {
+            FoundationStrings.SendVoid(holds, element, CocoaSelectors.SetAccessibilityValue, text.Value);
+        }
+        else if (node.HeadingLevel > 0)
+        {
+            // A heading's value is its level, as it is for the headings of a web page.
+            ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityValue, ObjectiveCMessages.Send(Numbers, CocoaSelectors.NumberWithInteger, (nuint)node.HeadingLevel));
+        }
+        else if (node.Role is AccessibleRole.CheckBox or AccessibleRole.RadioButton or AccessibleRole.ToggleButton)
+        {
+            // AppKit reads a check box's, radio button's or switch's value as a number: 1 when on.
+            var number = ObjectiveCMessages.Send(Numbers, CocoaSelectors.NumberWithInteger, IsSet(node.States, AccessibleStates.Checked) ? On : Off);
+            ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityValue, number);
+        }
+        else if (node.Value is { IsRange: true } range)
+        {
+            // A slider or other adjustable element reads its value as a number in a range, which increment and decrement move.
+            var numbers = Numbers;
+            ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityValue, NumberOf(numbers, range.Current));
+            ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityMinValue, NumberOf(numbers, range.Minimum));
+            ObjectiveCMessages.SendVoid(element, CocoaSelectors.SetAccessibilityMaxValue, NumberOf(numbers, range.Maximum));
         }
     }
 

@@ -65,7 +65,8 @@ public static class ElementKinds
     /// <param name="element">The element.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static bool TakesKeyboard(IElement element) => element is IKeyboardElement or Canvas { IsFocusable: true } or SheetView or ToolBar { More.Width: > 0 }
+    public static bool TakesKeyboard(IElement element) =>
+        element is (IKeyboardElement and not SplitView { Divider.Width: <= 0 }) or Canvas { IsFocusable: true } or SheetView or ToolBar { More.Width: > 0 }
         || ElementChoices.Owns(element) || ElementTokens.TakesKeyboard(element) || ElementStepIndicators.Owns(element) || ElementRichLabels.TakesKeyboard(element);
 
     /// <summary>Draws an element of a kind kept here.</summary>

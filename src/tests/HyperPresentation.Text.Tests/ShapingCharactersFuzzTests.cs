@@ -18,7 +18,7 @@ public sealed class ShapingCharactersFuzzTests
     public async Task AnyNumber_MirrorsBackToItself()
     {
         var cases = new CaseCount();
-        const string brackets = "()<>[]{}«»‹›≤≥";
+        const string brackets = "()<>[]{}«»‹›⁅⁆≤≥";
         Gen.Select(Gen.Frequency((FuzzCounts.Common, EnumValues.CodePoints), (FuzzCounts.Rare, EnumValues.NotCodePoints)), Gen.Int[0, brackets.Length - 1]).Sample(
             (number, pick) =>
             {

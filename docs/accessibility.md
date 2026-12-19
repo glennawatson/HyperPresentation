@@ -50,7 +50,7 @@ var save = new ToolButton { IconName = "save", AccessibleName = "Save", Accessib
 | Name | `Name` | `Name` | Label |
 | Description | `Description` | `FullDescription` | Help |
 | Hint | `HelpText` | `HelpText` | Help, after the description |
-| Heading level | `level` attribute | `HeadingLevel` | Heading role, without the level |
+| Heading level | `level` attribute | `HeadingLevel` | Heading role, with the level as its value |
 | Landmark | `xml-roles` attribute | `LandmarkType` | Landmark subrole; a form is a region |
 | Label link | `LABELLED_BY` and `LABEL_FOR` | `LabeledBy` | Not sent; the name already has the label's words |
 | Access key and shortcut | `GetKeyBinding` | `AccessKey` and `AcceleratorKey` | Not sent; AppKit has no setting for them |
