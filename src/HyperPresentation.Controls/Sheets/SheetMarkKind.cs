@@ -42,4 +42,10 @@ public enum SheetMarkKind
 
     /// <summary>The mark's text in a small box with its corner at the mark's, such as a length being measured.</summary>
     Label = 10,
+
+    /// <summary>The mark's text as tall as the mark, so it grows and shrinks with the sheet, such as a name being placed on it.</summary>
+    Text = 11,
+
+    /// <summary>The mark's picture, stretched to fill the mark, such as a stamp being placed.</summary>
+    Picture = 12,
 }

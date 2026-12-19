@@ -40,6 +40,14 @@ When a sheet changes, call `renderer.Forget(source.Id, sheet)`. When sheets are 
 
 With `isPaged`, the wheel and the keys first move through a sheet that is taller than the view. At its edge they turn to the next one. A touchpad turns one sheet for each wheel notch it scrolls, so it never flies past several.
 
+### Show sheets turned
+
+Set `rotation` to `clockwise`, `upsideDown` or `counterClockwise` to turn every sheet, such as pages that were scanned sideways. Points, marks and areas stay in the units of the sheet the way up your source has it, so your app does not turn anything itself.
+
+Your `ISheetSource` draws what it is asked for: `SheetRender.Rotation` says how the part is turned, and its offsets are measured on the turned sheet. Keep giving the size of the sheet as it is.
+
+A resize grip moves round with its sheet. `SheetGrips.Turned` tells you where it shows, so you can pick the pointer for it.
+
 ### Turn with an effect
 
 `Turn` says how the view gets from one sheet to the next while `isPaged` is on. Set it from a view model, because most apps let people choose:
@@ -60,6 +68,24 @@ Set `scrollSpeed` to pixels a second to let someone read without touching the ke
 ```
 
 While motion is reduced the view moves a line at a time at the same speed and does not glide.
+
+## Go to a place
+
+`currentSheet` goes to the top of a sheet. To go to a place on one, such as a search match, set `goal`:
+
+```csharp
+// An area, a third of the way down the view.
+Goal = new SheetGoal(Goal.Version + 1, default) { Area = new(match.Page, match.X, match.Y, match.Width, match.Height) };
+
+// Where someone stopped reading: half way down the third sheet.
+Goal = new SheetGoal(Goal.Version + 1, new SheetSpot(2, 0.5));
+```
+
+Change `Version` each time, so asking twice for the same place goes there twice. Set `IsGentle` to scroll only as far as it takes, as following a text caret needs.
+
+`spotChanged` gives the place at the top of the view as it scrolls. Keep the last one and you can go back to it later, at any zoom.
+
+`goal` never changes the zoom. Use `shownArea` to zoom in until an area fills the view.
 
 ## Take clicks and drags
 
@@ -102,7 +128,9 @@ public sealed class EditingKeys(Editor editor) : ISheetOverlay
 | `Handles` | A chosen object that can be resized |
 | `Caret` | Where typing goes |
 | `Underline`, `Surround` | The line being read, and dimming all the rest |
-| `Label` | A short text, such as a length being measured |
+| `Label` | A short text in a box, such as a length being measured |
+| `Text` | Text that grows and shrinks with the sheet, such as a name being placed on it |
+| `Picture` | An `ImagePixels`, such as a stamp being placed |
 
 Marks use the theme's colours, so they stay readable in every theme. Set `Color` (0xAARRGGBB) or `Thickness` when the person chose them, such as for a pen. Do not let colour be the only difference between two marks.
 

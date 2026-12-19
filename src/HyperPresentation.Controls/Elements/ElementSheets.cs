@@ -81,6 +81,12 @@ public static class ElementSheets
             view.Arrived(sheet);
         }
 
+        if (view.PendingGoal is { } goal && layout.Count > 0)
+        {
+            view.PendingGoal = null;
+            SheetGoals.Go(view, goal);
+        }
+
         if (view.PendingArea is { } area && layout.Count > 0)
         {
             view.PendingArea = null;
@@ -89,6 +95,7 @@ public static class ElementSheets
 
         Clamp(view);
         SheetTravels.Step(host, view);
+        view.At(SheetGoals.SpotOf(view));
     }
 
     /// <summary>Zooms a view so an area fills it, lays the sheets out again for the zoom, and scrolls the area to the middle.</summary>
@@ -107,12 +114,12 @@ public static class ElementSheets
 
         var perZoom = PixelsPerPoint * look.Metrics.DisplayScale;
         view.Fit = SheetFit.None;
-        view.Zoomed(Math.Min(bounds.Width / area.Width, bounds.Height / area.Height) / perZoom);
+        var shown = SheetRotations.Turned(new((float)area.Width, (float)area.Height), view.Rotation);
+        view.Zoomed(Math.Min(bounds.Width / shown.Width, bounds.Height / shown.Height) / perZoom);
         Arrange(look, view);
-        var box = view.Layout.BoundsOf(area.Sheet);
-        var scale = view.Layout.Options.Scale;
-        view.ScrollX = box.X + ((area.X + (area.Width * Half)) * scale) - (bounds.Width * Half);
-        view.ScrollY = box.Y + ((area.Y + (area.Height * Half)) * scale) - (bounds.Height * Half);
+        var place = view.Layout.PlaceOf(area.Sheet).ToWindow(new(area.X, area.Y, area.Width, area.Height));
+        view.ScrollX = place.X + ((place.Width - bounds.Width) * Half);
+        view.ScrollY = place.Y + ((place.Height - bounds.Height) * Half);
         Moved(view);
     }
 
@@ -128,14 +135,7 @@ public static class ElementSheets
         var lx = x - view.Bounds.X + view.ScrollX;
         var ly = y - view.Bounds.Y + view.ScrollY;
         var sheet = layout.HitTest(lx, ly);
-        if (sheet < 0)
-        {
-            return new(-1, 0, 0);
-        }
-
-        var box = layout.BoundsOf(sheet);
-        var scale = layout.Options.Scale;
-        return new(sheet, (lx - box.X) / scale, (ly - box.Y) / scale);
+        return sheet < 0 ? new(-1, 0, 0) : layout.PlaceOf(sheet).ToSheet(lx, ly);
     }
 
     /// <summary>Gets the point on the sheet nearest a window point, which may be past the sheet's edges, as a drag beyond them needs.</summary>
@@ -150,14 +150,7 @@ public static class ElementSheets
         var lx = x - view.Bounds.X + view.ScrollX;
         var ly = y - view.Bounds.Y + view.ScrollY;
         var sheet = layout.IsPaged ? layout.NearestTo(lx, view.ScrollY + (view.Bounds.Height * Half)) : layout.NearestTo(lx, ly);
-        if (sheet < 0)
-        {
-            return new(-1, 0, 0);
-        }
-
-        var box = layout.BoundsOf(sheet);
-        var scale = layout.Options.Scale;
-        return new(sheet, (lx - box.X) / scale, (ly - box.Y) / scale);
+        return sheet < 0 ? new(-1, 0, 0) : layout.PlaceOf(sheet).ToSheet(lx, ly);
     }
 
     /// <summary>Gets where a sheet is in the window now.</summary>
@@ -173,8 +166,9 @@ public static class ElementSheets
             return new(sheet, default, layout.Options.Scale);
         }
 
-        var box = layout.BoundsOf(sheet);
-        return new(sheet, box with { X = box.X + view.Bounds.X - Math.Round(view.ScrollX), Y = box.Y + view.Bounds.Y - Math.Round(view.ScrollY) }, layout.Options.Scale);
+        var place = layout.PlaceOf(sheet);
+        var box = place.Bounds;
+        return place with { Bounds = box with { X = box.X + view.Bounds.X - Math.Round(view.ScrollX), Y = box.Y + view.Bounds.Y - Math.Round(view.ScrollY) } };
     }
 
     /// <summary>Scrolls so a point on a sheet shows, a third of the way down the view, as a search result or a link's target does.</summary>
@@ -192,17 +186,14 @@ public static class ElementSheets
             return;
         }
 
-        var box = layout.BoundsOf(point.Sheet);
-        var scale = layout.Options.Scale;
+        var place = layout.PlaceOf(point.Sheet).ToWindow(point.X, point.Y);
         var bounds = view.Bounds;
-        var x = box.X + (point.X * scale);
-        var y = box.Y + (point.Y * scale);
-        if (x < view.ScrollX || x > view.ScrollX + bounds.Width)
+        if (place.X < view.ScrollX || place.X > view.ScrollX + bounds.Width)
         {
-            view.ScrollX = x - (bounds.Width * Half);
+            view.ScrollX = place.X - (bounds.Width * Half);
         }
 
-        view.ScrollY = y - (bounds.Height * RevealShare);
+        view.ScrollY = place.Y - (bounds.Height * RevealShare);
         KeepOnSheet(view, point.Sheet);
         Moved(view);
     }
@@ -430,6 +421,12 @@ public static class ElementSheets
         view.Invalidate(false);
     }
 
+    /// <summary>Keeps a view on the row a sheet is in, while one row shows at a time.</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="sheet">The sheet.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static void KeepOnSheet(SheetView view, int sheet) => KeepOnRow(view, view.Layout.IsPaged ? view.Layout.RowOfSheet(sheet) : -1);
+
     /// <summary>Gives an event to the part of a view that handles its kind.</summary>
     /// <param name="host">The host.</param>
     /// <param name="view">The view the event is aimed at.</param>
@@ -503,7 +500,7 @@ public static class ElementSheets
         var hold = anchored ? HoldOf(view, bounds) : default;
         if (NeedsMeasure(view))
         {
-            layout.Measure(source, ArrangementOf(view));
+            layout.Measure(source, ArrangementOf(view), view.Rotation);
         }
 
         if (view.Fit != SheetFit.None && layout.Count > 0)
@@ -516,6 +513,7 @@ public static class ElementSheets
         {
             IsRightToLeft = view.IsRightToLeft,
             IsPaged = view.IsPaged,
+            Rotation = view.Rotation,
             ViewportHeight = view.IsPaged ? bounds.Height : 0,
         };
         if (layout.Matches(source, options))
@@ -536,7 +534,7 @@ public static class ElementSheets
     private static bool NeedsMeasure(SheetView view)
     {
         var layout = view.Layout;
-        return layout.IsStale || !ReferenceEquals(layout.Source, view.Source) || layout.Options.Arrangement != ArrangementOf(view);
+        return layout.IsStale || !ReferenceEquals(layout.Source, view.Source) || layout.Options.Arrangement != ArrangementOf(view) || layout.Options.Rotation != view.Rotation;
     }
 
     /// <summary>Gets how a view's sheets are set out: a row that shows one at a time is a column, as each sheet has the view to itself.</summary>
@@ -657,12 +655,6 @@ public static class ElementSheets
         Moved(view);
         return true;
     }
-
-    /// <summary>Keeps a view on the row a sheet is in, while one row shows at a time.</summary>
-    /// <param name="view">The view.</param>
-    /// <param name="sheet">The sheet.</param>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private static void KeepOnSheet(SheetView view, int sheet) => KeepOnRow(view, view.Layout.IsPaged ? view.Layout.RowOfSheet(sheet) : -1);
 
     /// <summary>Keeps a view within the slot of the row it shows alone.</summary>
     /// <param name="view">The view.</param>

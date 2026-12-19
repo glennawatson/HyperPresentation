@@ -7,6 +7,7 @@ using HyperPresentation.Controls.Shapes;
 using HyperPresentation.Controls.Sheets;
 using HyperPresentation.Controls.Theming;
 using HyperPresentation.Core.Layout;
+using HyperPresentation.Text;
 using HyperPresentation.Windowing.Rendering;
 
 namespace HyperPresentation.Controls.Elements;
@@ -29,6 +30,12 @@ internal static class SheetMarkPainter
     /// <summary>The most steps a slanted line is drawn in.</summary>
     private const double MostSteps = 4096;
 
+    /// <summary>The height of a line of text, as a share of its size.</summary>
+    private const double LineSpan = 1.25;
+
+    /// <summary>The largest size a text is drawn at, in pixels, however far the sheets are zoomed in.</summary>
+    private const double MostTextSize = 512;
+
     /// <summary>The bits of a colour that are not its opacity.</summary>
     private const uint ColorBits = 0x00FFFFFFU;
 
@@ -50,16 +57,17 @@ internal static class SheetMarkPainter
     /// <summary>Draws the marks that are on a sheet.</summary>
     /// <param name="look">The look.</param>
     /// <param name="pass">The frame.</param>
-    /// <param name="marks">Every mark of the view.</param>
+    /// <param name="view">The view, with every mark.</param>
     /// <param name="place">Where the sheet is.</param>
-    internal static void Draw(ControlLook look, IFramePass pass, IReadOnlyList<SheetMark> marks, in SheetPlace place)
+    internal static void Draw(ControlLook look, IFramePass pass, SheetView view, in SheetPlace place)
     {
+        var marks = view.Marks;
         for (var at = 0; at < marks.Count; at++)
         {
             var mark = marks[at];
             if (mark.Sheet == place.Sheet && HasSize(mark))
             {
-                Mark(look, pass, mark, place);
+                Mark(look, pass, view, mark, place);
             }
             else if (mark.Kind == SheetMarkKind.Surround && HasSize(mark))
             {
@@ -75,6 +83,8 @@ internal static class SheetMarkPainter
     {
         SheetMarkKind.Line => double.IsFinite(mark.Width) && double.IsFinite(mark.Height),
         SheetMarkKind.Label => !string.IsNullOrEmpty(mark.Text),
+        SheetMarkKind.Text => mark.Height > 0 && !string.IsNullOrEmpty(mark.Text),
+        SheetMarkKind.Picture => mark.Width > 0 && mark.Height > 0 && mark.Picture is { IsComplete: true },
         SheetMarkKind.Caret => mark.Height > 0,
         _ => mark.Width > 0 && mark.Height > 0,
     };
@@ -82,12 +92,13 @@ internal static class SheetMarkPainter
     /// <summary>Draws one mark.</summary>
     /// <param name="look">The look.</param>
     /// <param name="pass">The frame.</param>
+    /// <param name="view">The view.</param>
     /// <param name="mark">The mark.</param>
     /// <param name="place">Where the sheet is.</param>
-    private static void Mark(ControlLook look, IFramePass pass, in SheetMark mark, in SheetPlace place)
+    private static void Mark(ControlLook look, IFramePass pass, SheetView view, in SheetMark mark, in SheetPlace place)
     {
-        var scale = place.Scale;
-        var area = new LayoutRect(place.Bounds.X + (mark.X * scale), place.Bounds.Y + (mark.Y * scale), mark.Width * scale, mark.Height * scale);
+        var span = new LayoutRect(mark.X, mark.Y, mark.Width, mark.Height);
+        var area = mark.Kind == SheetMarkKind.Line ? SheetRotations.Directed(place, span) : place.ToWindow(span);
         var selection = look.Palette.Selection.Background;
         var edge = mark.Color == 0 ? look.Palette.Window.FocusDecoration : mark.Color;
         var line = mark.Thickness > 0 ? Math.Max(1, (int)Math.Round(mark.Thickness * look.Metrics.DisplayScale)) : look.Metrics.FocusLine;
@@ -114,13 +125,15 @@ internal static class SheetMarkPainter
 
             case SheetMarkKind.Caret:
             {
-                pass.FillRect(new(Math.Round(area.X), area.Y, Math.Max(1D, Math.Round((double)line)), area.Height), edge);
+                pass.FillRect(
+                    SheetRotations.IsSideways(place.Rotation) ? new(area.X, Math.Round(area.Y), area.Width, Math.Max(1, line)) : new(Math.Round(area.X), area.Y, Math.Max(1, line), area.Height),
+                    edge);
                 break;
             }
 
             case SheetMarkKind.Underline:
             {
-                pass.FillRect(new(area.X, Math.Round(area.Bottom - line), area.Width, line), edge);
+                pass.FillRect(SheetRotations.FootOf(area, line, place.Rotation), edge);
                 break;
             }
 
@@ -130,10 +143,16 @@ internal static class SheetMarkPainter
                 break;
             }
 
-            case SheetMarkKind.Label:
+            case SheetMarkKind.Label or SheetMarkKind.Text:
             {
-                var size = TooltipPainter.Measure(look, mark.Text!);
-                TooltipPainter.Draw(pass, look, new(Math.Round(area.X), Math.Round(area.Y), size.Width, size.Height), mark.Text!);
+                // Text is drawn level whichever way the sheet is turned, from the corner it has on screen.
+                Text(look, pass, mark, SheetRotations.IsSideways(place.Rotation) ? new(area.X, area.Y, area.Height, area.Width) : area);
+                break;
+            }
+
+            case SheetMarkKind.Picture:
+            {
+                SheetPictures.Draw(pass, look.Shapes.Surfaces, view, mark.Picture!, area);
                 break;
             }
 
@@ -143,6 +162,25 @@ internal static class SheetMarkPainter
                 break;
             }
         }
+    }
+
+    /// <summary>Draws a mark that is text: a label in its own box at the size of the window's text, or a text as tall as the mark.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="pass">The frame.</param>
+    /// <param name="mark">The mark.</param>
+    /// <param name="area">The mark in the window.</param>
+    private static void Text(ControlLook look, IFramePass pass, in SheetMark mark, in LayoutRect area)
+    {
+        var text = mark.Text!;
+        if (mark.Kind == SheetMarkKind.Label)
+        {
+            var size = TooltipPainter.Measure(look, text);
+            TooltipPainter.Draw(pass, look, new(Math.Round(area.X), Math.Round(area.Y), size.Width, size.Height), text);
+            return;
+        }
+
+        var height = (int)Math.Clamp(Math.Round(area.Height / LineSpan), 1, MostTextSize);
+        Labels.Leading(pass, look, area, text, mark.Color == 0 ? look.Palette.Window.Foreground : mark.Color, new(height, TextWeight.Normal));
     }
 
     /// <summary>Draws a mark that is all edge: a line, an ellipse, or a box with or without grips.</summary>

@@ -22,6 +22,9 @@ public readonly record struct TileKey(int SourceId, int Sheet, int ScaleKey, int
     /// <summary>The bits in a tile coordinate.</summary>
     private const int CoordinateBits = 16;
 
+    /// <summary>The bits both tile coordinates take.</summary>
+    private const int CoordinatesBits = CoordinateBits + CoordinateBits;
+
     /// <summary>The first hash multiplier, an odd 64 bit constant with well mixed bits.</summary>
     private const ulong MultiplierOne = 0x9E3779B97F4A7C15UL;
 
@@ -30,6 +33,9 @@ public readonly record struct TileKey(int SourceId, int Sheet, int ScaleKey, int
 
     /// <summary>The third hash multiplier.</summary>
     private const ulong MultiplierThree = 0x165667B19E3779F9UL;
+
+    /// <summary>Gets how the sheet is turned.</summary>
+    public SheetRotation Rotation { get; init; }
 
     /// <summary>Gets a value indicating whether the key identifies a whole-page preview image.</summary>
     public bool IsPreview => Column < 0;
@@ -51,15 +57,16 @@ public readonly record struct TileKey(int SourceId, int Sheet, int ScaleKey, int
         && ScaleKey == other.ScaleKey
         && Column == other.Column
         && Row == other.Row
-        && ToneId == other.ToneId;
+        && ToneId == other.ToneId
+        && Rotation == other.Rotation;
 
-    /// <summary>Gets a hash that packs the seven fields into three words and mixes them.</summary>
+    /// <summary>Gets a hash that packs the fields into three words and mixes them.</summary>
     /// <returns>The hash code.</returns>
     public override int GetHashCode()
     {
         var first = (uint)SourceId | ((ulong)(uint)Sheet << HalfWordBits);
         var second = (uint)ScaleKey | ((ulong)(uint)ToneId << HalfWordBits);
-        var third = (ushort)Column | ((ulong)(ushort)Row << CoordinateBits);
+        var third = (ushort)Column | ((ulong)(ushort)Row << CoordinateBits) | ((ulong)(uint)Rotation << CoordinatesBits);
         var mixed = first * MultiplierOne;
         mixed = (mixed ^ second) * MultiplierTwo;
         mixed = (mixed ^ third) * MultiplierThree;

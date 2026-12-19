@@ -67,10 +67,13 @@ public static class ElementSheetPainter
             if (view.Renderer is { } renderer)
             {
                 _ = renderer.Collect();
-                var stamp = new SheetViewStamp(source.Id, viewport, TileGrid.ToScaleKey(view.Layout.Options.Scale), view.Tone.Id);
+                var stamp = new SheetViewStamp(source.Id, viewport, TileGrid.ToScaleKey(view.Layout.Options.Scale), view.Tone.Id) { Rotation = view.Rotation };
                 var generation = stamp == view.Requested ? view.Client.Generation : view.Client.Advance();
                 view.Requested = stamp;
-                var frame = new SheetFrame(pass, source, renderer, viewport, bounds.X - Math.Round(view.ScrollX), bounds.Y - Math.Round(view.ScrollY), generation, view.Tone);
+                var frame = new SheetFrame(pass, source, renderer, viewport, bounds.X - Math.Round(view.ScrollX), bounds.Y - Math.Round(view.ScrollY), generation, view.Tone)
+                {
+                    Rotation = view.Rotation,
+                };
                 SheetTurns.Step(host, view);
                 SheetTurns.Draw(look, view, frame, clip, backdrop);
             }
@@ -164,7 +167,7 @@ public static class ElementSheetPainter
             var box = view.Layout.BoundsOf(sheet);
             var placed = box with { X = box.X + bounds.X - Math.Round(view.ScrollX), Y = box.Y + bounds.Y - Math.Round(view.ScrollY) };
             Paper(look, pass, placed, view.Tone);
-            Above(look, view, pass, new(sheet, placed, view.Layout.Options.Scale));
+            Above(look, view, pass, view.Layout.PlaceOf(sheet) with { Bounds = placed });
         }
     }
 
@@ -202,7 +205,7 @@ public static class ElementSheetPainter
             return;
         }
 
-        var place = new SheetPlace(sheet, frame.ToWindow(box), (float)(view.Layout.Options.Scale * (1 + frame.Shift.Grown)));
+        var place = new SheetPlace(sheet, frame.ToWindow(box), (float)(view.Layout.Options.Scale * (1 + frame.Shift.Grown))) { Rotation = frame.Rotation };
         Above(look, view, frame.Pass, place);
     }
 
@@ -214,7 +217,7 @@ public static class ElementSheetPainter
     private static void Above(ControlLook look, SheetView view, IFramePass pass, in SheetPlace place)
     {
         SheetRulerPainter.Grid(pass, look, view.GridSpacing, place);
-        SheetMarkPainter.Draw(look, pass, view.Marks, place);
+        SheetMarkPainter.Draw(look, pass, view, place);
         view.Overlay?.Paint(pass, place);
     }
 
@@ -227,7 +230,7 @@ public static class ElementSheetPainter
     private static void SheetContent(SheetView view, in SheetFrame frame, int sheet, in LayoutRect box, bool visible)
     {
         var tiled = TryWindow(view, frame, sheet, box, visible, out var grid, out var window);
-        var covered = tiled && visible && frame.Renderer.Cache.Covers(new(frame.Source.Id, sheet, grid.ScaleKey, frame.Tone.Id, 0, 0), window);
+        var covered = tiled && visible && frame.Renderer.Cache.Covers(frame.KeyOf(sheet, grid.ScaleKey, 0, 0), window);
         Preview(view, frame, sheet, box, visible, visible && !covered);
         if (visible && tiled && !covered)
         {
@@ -267,7 +270,7 @@ public static class ElementSheetPainter
     /// <param name="draw">Whether the sharp tiles leave part of the sheet for the preview.</param>
     private static void Preview(SheetView view, in SheetFrame frame, int sheet, in LayoutRect box, bool visible, bool draw)
     {
-        var key = TileKey.Preview(frame.Source.Id, sheet, frame.Tone.Id);
+        var key = frame.PreviewKeyOf(sheet);
         if (frame.Renderer.Cache.TryGet(key, out var surface))
         {
             if (draw)
@@ -293,7 +296,7 @@ public static class ElementSheetPainter
         var scale = TileGrid.GetPreviewScale(size);
         TileGrid.GetSheetPixelSize(size, scale, out var width, out var height);
         view.Requests++;
-        _ = frame.Renderer.Scheduler.Request(new(key, frame.Source, new(sheet, scale, 0, 0), width, height, priority, view.Client, frame.Generation, frame.Tone));
+        _ = frame.Renderer.Scheduler.Request(new(key, frame.Source, new(sheet, scale, 0, 0) { Rotation = frame.Rotation }, width, height, priority, view.Client, frame.Generation, frame.Tone));
     }
 
     /// <summary>Finds the tiles of a sheet in the view, or in the area just past it when the sheet is out of view.</summary>
@@ -352,14 +355,14 @@ public static class ElementSheetPainter
     private static void Tile(SheetView view, in SheetFrame frame, in SheetGrid grid, int column, int row, bool visible, bool ask)
     {
         var size = TileGrid.TileSize;
-        var key = new TileKey(frame.Source.Id, grid.Sheet, grid.ScaleKey, frame.Tone.Id, (short)column, (short)row);
+        var key = frame.KeyOf(grid.Sheet, grid.ScaleKey, column, row);
         TileGrid.GetTileSize(grid.PixelWidth, grid.PixelHeight, column, row, out var width, out var height);
         if (!frame.Renderer.Cache.TryGet(key, out var surface))
         {
             if (ask)
             {
                 view.Requests++;
-                var render = new SheetRender(grid.Sheet, grid.Scale, column * size, row * size);
+                var render = new SheetRender(grid.Sheet, grid.Scale, column * size, row * size) { Rotation = frame.Rotation };
                 var priority = visible ? RenderPriority.Visible : RenderPriority.Prefetch;
                 _ = frame.Renderer.Scheduler.Request(new(key, frame.Source, render, width, height, priority, view.Client, frame.Generation, frame.Tone));
             }
@@ -435,7 +438,7 @@ public static class ElementSheetPainter
         {
             for (var column = firstColumn; column <= lastColumn; column++)
             {
-                if (!cache.TryGet(new(frame.Source.Id, sheet, fallbackKey, frame.Tone.Id, (short)column, (short)row), out var surface))
+                if (!cache.TryGet(frame.KeyOf(sheet, fallbackKey, column, row), out var surface))
                 {
                     continue;
                 }
@@ -482,7 +485,7 @@ public static class ElementSheetPainter
             return;
         }
 
-        var key = TileKey.Preview(frame.Source.Id, sheet, frame.Tone.Id);
+        var key = frame.PreviewKeyOf(sheet);
         if (!frame.Renderer.Cache.TryGet(key, out _))
         {
             AskPreview(view, frame, sheet, key, RenderPriority.PrefetchPreview);

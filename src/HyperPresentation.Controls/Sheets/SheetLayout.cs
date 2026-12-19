@@ -93,7 +93,14 @@ public sealed class SheetLayout
     /// <summary>Reads the sheets' sizes from a source and finds the widest row and the tallest sheet, which a fitted zoom comes from.</summary>
     /// <param name="source">The source, or <see langword="null"/> for none.</param>
     /// <param name="arrangement">How the sheets are set out.</param>
-    public void Measure(ISheetSource? source, SheetArrangement arrangement)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public void Measure(ISheetSource? source, SheetArrangement arrangement) => Measure(source, arrangement, SheetRotation.None);
+
+    /// <summary>Reads the sheets' sizes from a source as they are when turned, and finds the widest row and the tallest sheet.</summary>
+    /// <param name="source">The source, or <see langword="null"/> for none.</param>
+    /// <param name="arrangement">How the sheets are set out.</param>
+    /// <param name="rotation">How the sheets are turned.</param>
+    public void Measure(ISheetSource? source, SheetArrangement arrangement, SheetRotation rotation)
     {
         var count = 0;
         if (source is { IsDisposed: false })
@@ -102,7 +109,7 @@ public sealed class SheetLayout
             Reserve(count);
             for (var i = 0; i < count; i++)
             {
-                _sizes[i] = source.SizeOf(i);
+                _sizes[i] = SheetRotations.Turned(source.SizeOf(i), rotation);
             }
         }
 
@@ -205,7 +212,7 @@ public sealed class SheetLayout
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public LayoutRect BoundsOf([Range(0, int.MaxValue)] int sheet) => _sheets[Checked(sheet)];
 
-    /// <summary>Gets a sheet's size in its own units.</summary>
+    /// <summary>Gets a sheet's size in its own units, its width and height swapped when it is turned a quarter.</summary>
     /// <param name="sheet">The sheet.</param>
     /// <returns>The size.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="sheet"/> is not a sheet of the layout.</exception>
@@ -352,6 +359,11 @@ public sealed class SheetLayout
 
         return nearest;
     }
+
+    /// <summary>Gets where a sheet is in the layout, to turn its points into the layout's and back.</summary>
+    /// <param name="sheet">The sheet, which must be one of the layout's.</param>
+    /// <returns>The place.</returns>
+    internal SheetPlace PlaceOf(int sheet) => new(sheet, _sheets[sheet], Options.Scale) { Rotation = Options.Rotation };
 
     /// <summary>Gets the rows an arrangement makes of a number of sheets.</summary>
     /// <param name="arrangement">The arrangement.</param>

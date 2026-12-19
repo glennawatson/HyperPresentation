@@ -34,6 +34,9 @@ public sealed partial class SheetView : IGenerated
     /// <summary>Signals each sheet the user scrolls to.</summary>
     private readonly Signal<int> _sheetChanged = new();
 
+    /// <summary>Signals each place at the top of the view.</summary>
+    private readonly Signal<SheetSpot> _spotChanged = new();
+
     /// <summary>Signals each point on a sheet the user clicks.</summary>
     private readonly Signal<SheetPoint> _clicked = new();
 
@@ -115,7 +118,13 @@ public sealed partial class SheetView : IGenerated
     public IReadOnlyList<SheetMark> Marks
     {
         get;
-        set => SetPaint(ref field, value ?? []);
+        set
+        {
+            if (SetPaint(ref field, value ?? []))
+            {
+                SheetPictures.Trim(Pictures, field);
+            }
+        }
     } = [];
 
     /// <summary>Gets or sets the paper and ink the sheets are rendered in.</summary>
@@ -147,6 +156,26 @@ public sealed partial class SheetView : IGenerated
 
             field = value;
             PendingArea = value.IsUsable ? value : null;
+            Invalidate(false);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets a place to go to, such as a search match or where someone stopped reading. Setting a new one scrolls there and
+    /// leaves the zoom alone; a goal with another <see cref="SheetGoal.Version"/> goes to the same place again.
+    /// </summary>
+    public SheetGoal Goal
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            PendingGoal = value;
             Invalidate(false);
         }
     }
@@ -234,6 +263,26 @@ public sealed partial class SheetView : IGenerated
         }
     }
 
+    /// <summary>
+    /// Gets or sets how far round the sheets are shown. Points, marks and areas stay in the units of the sheet the way up its source has it,
+    /// so an app does not turn anything itself; the source draws what <see cref="SheetRender.Rotation"/> asks for.
+    /// </summary>
+    public SheetRotation Rotation
+    {
+        get;
+        set
+        {
+            if (!SetPaint(ref field, value))
+            {
+                return;
+            }
+
+            // The sheets change shape, so the view goes with the one it shows.
+            PendingSheet = Math.Max(PendingSheet, _sheet);
+            Layout.Forget();
+        }
+    }
+
     /// <summary>Gets or sets a value indicating whether the sheets of a row run from right to left, as books in Arabic, Hebrew and Japanese do.</summary>
     public bool IsRightToLeft
     {
@@ -296,6 +345,9 @@ public sealed partial class SheetView : IGenerated
 
     /// <summary>Gets the sheets the user scrolls to.</summary>
     public IObservable<int> CurrentSheetChanged => _sheetChanged;
+
+    /// <summary>Gets the places at the top of the view as it scrolls, however it got there, so the app can keep the reader's place.</summary>
+    public IObservable<SheetSpot> SpotChanged => _spotChanged;
 
     /// <summary>Gets the points on sheets the user clicks without dragging, in sheet units from the sheet's top left corner.</summary>
     public IObservable<SheetPoint> SheetClicked => _clicked;
@@ -417,6 +469,15 @@ public sealed partial class SheetView : IGenerated
 
     /// <summary>Gets or sets the row the last frame showed alone.</summary>
     internal SheetShown Shown { get; set; }
+
+    /// <summary>Gets or sets a place to go to once the sheets are laid out, or <see langword="null"/> for none.</summary>
+    internal SheetGoal? PendingGoal { get; set; }
+
+    /// <summary>Gets the place at the top of the view.</summary>
+    internal SheetSpot Spot { get; private set; } = new(-1, 0);
+
+    /// <summary>Gets the pictures of the marks that the render backend holds.</summary>
+    internal List<SheetPicture> Pictures { get; } = [];
 
     /// <summary>Gets or sets the turn playing between two rows.</summary>
     internal SheetTurnRun Turning { get; set; }
@@ -553,6 +614,19 @@ public sealed partial class SheetView : IGenerated
     /// <param name="zoom">The zoom.</param>
     public void Follow(double zoom) => _zoom = Math.Clamp(zoom, LeastZoom, MostZoom);
 
+    /// <summary>Records the place at the top of the view, and signals it when it is another; a view with no sheets is at no place.</summary>
+    /// <param name="spot">The place.</param>
+    internal void At(in SheetSpot spot)
+    {
+        if (spot == Spot || spot.Sheet < 0)
+        {
+            return;
+        }
+
+        Spot = spot;
+        _spotChanged.OnNext(spot);
+    }
+
     /// <summary>Follows a renderer: its finished tiles are drawn, and what it forgets of the source shown is asked for again.</summary>
     /// <param name="renderer">The renderer.</param>
     /// <returns>What ends it.</returns>
@@ -578,15 +652,18 @@ public sealed partial class SheetView : IGenerated
         Invalidate(false);
     }
 
-    /// <summary>Completes the element's change signals once it is disposed.</summary>
+    /// <summary>Completes the element's change signals and lets go of its pictures once it is disposed.</summary>
     private void Release()
     {
+        SheetPictures.Trim(Pictures, []);
         _arrivals?.Dispose();
         _arrivals = null;
         _zoomChanged.OnCompleted();
         _zoomChanged.Dispose();
         _sheetChanged.OnCompleted();
         _sheetChanged.Dispose();
+        _spotChanged.OnCompleted();
+        _spotChanged.Dispose();
         _clicked.OnCompleted();
         _clicked.Dispose();
         _contextRequested.OnCompleted();

@@ -115,6 +115,9 @@ public sealed class SheetPointerTests
         fixture.Paint();
         _ = fixture.Down(Middle, OnBar);
         var across = Shape(fixture);
+        _ = fixture.Up(Middle, OnBar);
+        _ = fixture.Send(WindowEventKind.PointerDown, Middle, Middle, (uint)PointerButtons.Middle, KeyModifiers.None);
+        var middle = Shape(fixture);
 
         using (Assert.Multiple())
         {
@@ -124,6 +127,7 @@ public sealed class SheetPointerTests
             await Assert.That(bar).IsEqualTo(PointerCursor.Arrow);
             await Assert.That(dragged).IsEqualTo(PointerCursor.Arrow);
             await Assert.That(across).IsEqualTo(PointerCursor.Arrow);
+            await Assert.That(middle).IsEqualTo(PointerCursor.Move);
         }
     }
 

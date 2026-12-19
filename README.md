@@ -452,7 +452,9 @@ using var turned = pages.CurrentSheetChanged.SubscribeSafe(page => status.Text =
 | --- | --- |
 | `ISheetSource` | Implemented by the app to report sheet count, sheet sizes, and render a requested pixel tile on a background thread. |
 | `ISheetOverlay` | Optional layer that takes keys and the pointer over sheets before the view does, and can draw in sheet coordinates. |
-| `SheetMark` | Something marked on a sheet in the theme's colours: a match, a shape, resize grips, a caret, a label or the line being read. |
+| `SheetMark` | Something marked on a sheet in the theme's colours: a match, a shape, resize grips, a caret, a label, a text, a picture or the line being read. |
+| `SheetGoal`, `SheetSpot` | A place for the view to go to, and the place it is at, so an app can show a match or go back to where someone stopped. |
+| `SheetRotation` | Turns every sheet a quarter or half way round. Points and marks stay in the units of the sheet as its source has it. |
 | `SheetTurn` | How one sheet takes the place of the next while `IsPaged` shows one at a time. |
 | `SheetRenderer` | Shared worker pool and tile cache across all `SheetView` instances in the application. Call `Forget(id, sheet)` when what is on a sheet changes, or `Forget(id)` when sheets are added, removed or resized, or the source closes. Every view showing it draws again. |
 | `ElementSheets` | Helpers to scroll a point into view (`Reveal`) and convert coordinates between the window and a sheet (`PointAt`, `PlaceOf`). |

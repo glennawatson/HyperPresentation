@@ -21,6 +21,9 @@ public readonly record struct SheetLayoutOptions(SheetArrangement Arrangement, f
     /// <summary>Gets a value indicating whether one row shows at a time, each in a slot at least as tall as the view, as slides do.</summary>
     public bool IsPaged { get; init; }
 
+    /// <summary>Gets how the sheets are turned.</summary>
+    public SheetRotation Rotation { get; init; }
+
     /// <summary>Gets the view's height, which a row shown alone is centred down; zero when every row shows.</summary>
     public double ViewportHeight { get; init; }
 }

@@ -26,14 +26,17 @@ internal static class SheetPointer
     /// <param name="host">The host.</param>
     /// <param name="view">The view.</param>
     /// <returns>The shape.</returns>
-    internal static PointerCursor CursorOf(ElementHost host, SheetView view) => view.Dragging switch
+    internal static PointerCursor CursorOf(ElementHost host, SheetView view)
     {
-        SheetDrag.Sheets or SheetDrag.Grab => PointerCursor.Move,
-        SheetDrag.Down or SheetDrag.Across => PointerCursor.Arrow,
-        SheetDrag.None when IsOnBar(host.Look, view, host.PointerAt.X, host.PointerAt.Y) => PointerCursor.Arrow,
-        SheetDrag.None when view.IsSpaceHeld => PointerCursor.Move,
-        _ => view.Cursor,
-    };
+        var dragging = view.Dragging;
+        var isFree = dragging == SheetDrag.None;
+        if (isFree ? IsOnBar(host.Look, view, host.PointerAt.X, host.PointerAt.Y) : dragging is SheetDrag.Down or SheetDrag.Across)
+        {
+            return PointerCursor.Arrow;
+        }
+
+        return dragging is SheetDrag.Sheets or SheetDrag.Grab || (isFree && view.IsSpaceHeld) ? PointerCursor.Move : view.Cursor;
+    }
 
     /// <summary>Starts a drag of a scroll bar or of the sheets, or gives the press to the overlay.</summary>
     /// <param name="host">The host.</param>

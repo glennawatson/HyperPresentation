@@ -22,6 +22,9 @@ public readonly record struct SheetMark(int Sheet, double X, double Y, double Wi
     /// <summary>Gets the thickness of its lines at a display scale of one, or 0 for the theme's.</summary>
     public double Thickness { get; init; }
 
-    /// <summary>Gets the text of a label.</summary>
+    /// <summary>Gets the text of a label or a text.</summary>
     public string? Text { get; init; }
+
+    /// <summary>Gets the picture of a picture mark.</summary>
+    public Elements.ImagePixels? Picture { get; init; }
 }

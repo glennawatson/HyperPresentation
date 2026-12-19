@@ -43,6 +43,12 @@ public sealed class SheetMarkPainterTests
     /// <summary>A line's thickness.</summary>
     private const double Thick = 4;
 
+    /// <summary>The height of a low mark.</summary>
+    private const double Low = 25;
+
+    /// <summary>The pictures of two marks.</summary>
+    private const int TwoPictures = 2;
+
     /// <summary>The sheet units between grid lines and ruler labels.</summary>
     private const double Interval = 72;
 
@@ -54,6 +60,9 @@ public sealed class SheetMarkPainterTests
 
     /// <summary>The widest way across an ellipse's edge, in units, on its diagonal from the middle.</summary>
     private const int Diagonal = 35;
+
+    /// <summary>One red pixel as blue, green, red and alpha.</summary>
+    private static readonly byte[] RedPixel = [0, 0, byte.MaxValue, byte.MaxValue];
 
     /// <summary>Verifies that a line reaches from its corner to the one across, whichever way it runs, and leaves the rest alone.</summary>
     /// <param name="width">How far across it goes.</param>
@@ -177,6 +186,67 @@ public sealed class SheetMarkPainterTests
         await Assert.That(Colour(nothing, Start + Inside, Start + Inside)).IsEqualTo(Colour(bare, Start + Inside, Start + Inside));
     }
 
+    /// <summary>Verifies that a text grows with its mark and is drawn in the mark's colour, or in the window's when it has none.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Text_IsAsTallAsItsMark()
+    {
+        var mark = Mark(SheetMarkKind.Text) with { Text = "HHHH" };
+        using var tall = Painted([mark]);
+        using var low = Painted([mark with { Height = Low }]);
+        using var plain = Painted([mark with { Color = 0 }]);
+        using var bare = Painted([]);
+        using var nothing = Painted([mark with { Text = string.Empty }, mark with { Height = 0 }]);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(RowsChanged(tall, bare)).IsGreaterThan(RowsChanged(low, bare) + RowsChanged(low, bare));
+            await Assert.That(RowsChanged(low, bare)).IsGreaterThan(0);
+            await Assert.That(RowsChanged(plain, bare)).IsEqualTo(RowsChanged(tall, bare));
+            await Assert.That(RowsChanged(plain, tall)).IsGreaterThan(0);
+            await Assert.That(RowsChanged(nothing, bare)).IsEqualTo(0);
+        }
+    }
+
+    /// <summary>Verifies that a picture fills its mark, goes to the backend once, and is let go when no mark shows it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Picture_FillsItsMarkAndIsLetGo()
+    {
+        var red = new ImagePixels(1, 1, RedPixel);
+        var mark = Mark(SheetMarkKind.Picture) with { Picture = red };
+        using var fixture = Painted([mark, Mark(SheetMarkKind.Picture), mark with { Width = 0 }]);
+        var view = fixture.View;
+        var corner = IsRed(fixture, Start + Inside, Start + Inside);
+        var far = IsRed(fixture, End - Inside, End - Inside);
+        var held = view.Pictures[0].Surface;
+        var kept = view.Pictures.Count;
+
+        view.Marks = [mark with { X = 0 }];
+        fixture.Paint();
+        var moved = ReferenceEquals(view.Pictures[0].Surface, held);
+        view.Pictures[0] = view.Pictures[0] with { Maker = new FakeSurfaceFactory(static (_, _) => throw new InvalidOperationException("Not asked for.")) };
+        view.Marks = [mark with { X = 1 }, mark with { Picture = new(1, 1, red.Bgra) }];
+        fixture.Paint();
+        var remade = !ReferenceEquals(view.Pictures[0].Surface, held);
+        var both = view.Pictures.Count;
+        view.Marks = [mark];
+        var one = view.Pictures.Count;
+        view.Marks = [];
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(corner).IsTrue();
+            await Assert.That(far).IsTrue();
+            await Assert.That(kept).IsEqualTo(1);
+            await Assert.That(moved).IsTrue();
+            await Assert.That(remade).IsTrue();
+            await Assert.That(both).IsEqualTo(TwoPictures);
+            await Assert.That(one).IsEqualTo(1);
+            await Assert.That(view.Pictures).IsEmpty();
+        }
+    }
+
     /// <summary>Verifies that the grid's lines are drawn at each step and not between, and none when they would run together.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -288,6 +358,27 @@ public sealed class SheetMarkPainterTests
     {
         var at = ElementSheets.PlaceOf(fixture.View, 0).ToWindow(x, y);
         return fixture.Frame.Pixel((int)Math.Round(at.X), (int)Math.Round(at.Y));
+    }
+
+    /// <summary>Counts the rows of pixels that differ between two frames.</summary>
+    /// <param name="fixture">The one frame.</param>
+    /// <param name="other">The other.</param>
+    /// <returns>The count.</returns>
+    private static int RowsChanged(SheetViewFixture fixture, SheetViewFixture other)
+    {
+        var rows = 0;
+        for (var y = 0; y < SheetViewFixture.Side; y++)
+        {
+            var x = 0;
+            while (x < SheetViewFixture.Side && fixture.Frame.Pixel(x, y) == other.Frame.Pixel(x, y))
+            {
+                x++;
+            }
+
+            rows += x < SheetViewFixture.Side ? 1 : 0;
+        }
+
+        return rows;
     }
 
     /// <summary>Gets whether a point of the sheet is the marks' colour.</summary>

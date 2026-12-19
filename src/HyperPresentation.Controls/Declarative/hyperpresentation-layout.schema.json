@@ -11023,6 +11023,10 @@
           ],
           "description": "What the zoom follows as the view changes size. Zooming by hand lets go of a fit."
         },
+        "goal": {
+          "$ref": "#/$defs/object",
+          "description": "A place to go to, such as a search match or where someone stopped reading. Setting a new one scrolls there and leaves the zoom alone; a goal with another Version goes to the same place again."
+        },
         "gridSpacing": {
           "$ref": "#/$defs/number",
           "minimum": 0,
@@ -11120,6 +11124,22 @@
           ],
           "description": "The renderer whose threads and cache the view's tiles come from. The app owns it and disposes it after the view."
         },
+        "rotation": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "clockwise",
+                "upsideDown",
+                "counterClockwise"
+              ]
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ],
+          "description": "How far round the sheets are shown. Points, marks and areas stay in the units of the sheet the way up its source has it, so an app does not turn anything itself; the source draws what Rotation asks for."
+        },
         "ruler": {
           "anyOf": [
             {
@@ -11162,6 +11182,10 @@
         "spanChosen": {
           "$ref": "#/$defs/signal",
           "description": "The spans the user drags while PointerMode chooses: one as the pointer moves, then a finished one when the button is let go. A press and release in one place is a click instead."
+        },
+        "spotChanged": {
+          "$ref": "#/$defs/signal",
+          "description": "The places at the top of the view as it scrolls, however it got there, so the app can keep the reader's place."
         },
         "style": {
           "$ref": "#/$defs/text",

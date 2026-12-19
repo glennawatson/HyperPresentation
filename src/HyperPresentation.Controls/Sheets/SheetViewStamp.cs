@@ -13,4 +13,8 @@ namespace HyperPresentation.Controls.Sheets;
 /// <param name="ScaleKey">The quantised scale.</param>
 /// <param name="ToneId">The tone.</param>
 [DebuggerDisplay("SheetViewStamp: source {SourceId} at {ScaleKey}")]
-public readonly record struct SheetViewStamp(int SourceId, LayoutRect Viewport, int ScaleKey, int ToneId);
+public readonly record struct SheetViewStamp(int SourceId, LayoutRect Viewport, int ScaleKey, int ToneId)
+{
+    /// <summary>Gets how the sheets are turned.</summary>
+    public SheetRotation Rotation { get; init; }
+}

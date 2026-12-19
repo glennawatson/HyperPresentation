@@ -12,6 +12,9 @@ public static class SheetGrips
     /// <summary>Half of a length.</summary>
     private const double Half = 0.5;
 
+    /// <summary>How many grips round an area one corner is from the next.</summary>
+    private const int GripsToACorner = 2;
+
     /// <summary>Finds the grip under a point.</summary>
     /// <param name="area">The area.</param>
     /// <param name="x">The point's x.</param>
@@ -30,6 +33,13 @@ public static class SheetGrips
             _ => SheetGrip.None,
         };
     }
+
+    /// <summary>Gets where a grip of an area shows when its sheet is turned, so the pointer over it has the shape for the way it drags on screen.</summary>
+    /// <param name="grip">The grip.</param>
+    /// <param name="rotation">How the sheet is turned.</param>
+    /// <returns>The grip in the same place on screen of an area that is not turned.</returns>
+    public static SheetGrip Turned(SheetGrip grip, SheetRotation rotation) =>
+        grip == SheetGrip.None ? grip : (SheetGrip)((((int)grip - 1 + ((int)rotation * GripsToACorner)) % (int)SheetGrip.Left) + 1);
 
     /// <summary>Resizes an area as a grip is dragged to a point. The side across from the grip stays where it is.</summary>
     /// <param name="area">The area when the drag began.</param>
