@@ -1227,7 +1227,7 @@ public static class ElementInput
             ElementSuggestions.Update(host, field);
         }
 
-        return used;
+        return used || (key == Key.Enter && field.Submit());
     }
 
     /// <summary>Runs an action and reports the key used.</summary>

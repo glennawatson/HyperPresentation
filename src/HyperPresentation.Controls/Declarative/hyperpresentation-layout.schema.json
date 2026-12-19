@@ -9574,6 +9574,10 @@
           "$ref": "#/$defs/text",
           "description": "The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it."
         },
+        "submitted": {
+          "$ref": "#/$defs/signal",
+          "description": "The text each time the user presses Enter in a field of one line, as a search box or a page number box needs. Enter does not press the window's default button while something follows this."
+        },
         "suggestions": {
           "$ref": "#/$defs/textList",
           "description": "The suggestions offered as the user types: those that hold the text open in a list under the field, as an auto-complete box or an editable combo box does. Empty offers none."

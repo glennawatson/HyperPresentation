@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using HyperPresentation.Controls.Elements;
+using HyperPresentation.Core.Input;
 using HyperPresentation.Testing;
 using ReactiveUI.Primitives;
 
@@ -50,6 +51,35 @@ public sealed class TextFieldTests
         await Assert.That(afterShown).IsSameReferenceAs(box);
         await Assert.That(afterAdded).IsSameReferenceAs(box);
         await Assert.That(driver.Host.Focused).IsNull();
+    }
+
+    /// <summary>Verifies Enter signals the text to what follows it, and otherwise presses the window's default button.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Enter_SubmitsTheText()
+    {
+        var field = new TextField { Text = "12" };
+        var ok = new Button { Text = "OK", IsDefault = true };
+        var root = new Column();
+        root.Add(field);
+        root.Add(ok);
+        using var driver = new ElementDriver(root);
+        var pressed = 0;
+        using var presses = ok.Clicked.SubscribeSafe(_ => pressed++);
+        driver.Host.Focus(field);
+        _ = driver.Key(Key.Enter);
+        var alone = pressed;
+        var texts = new List<string>();
+        using (field.Submitted.SubscribeSafe(texts.Add))
+        {
+            _ = driver.Key(Key.Enter);
+            field.IsEnabled = false;
+            _ = field.Submit();
+        }
+
+        await Assert.That(alone).IsEqualTo(1);
+        await Assert.That(pressed).IsEqualTo(1);
+        await Assert.That(texts).IsEquivalentTo(["12"]);
     }
 
     /// <summary>Verifies that null values become empty, setting the same text again changes nothing, and edits signal only changes.</summary>

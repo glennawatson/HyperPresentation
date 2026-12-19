@@ -1895,6 +1895,7 @@ A one-line text field.
 | `scroll` | number | How far the text is scrolled to keep the caret in view, in device pixels. |
 | `scrollTop` | number | How far a multi-line field is scrolled down its lines. |
 | `style` | text | The name of the style the element and everything in it are drawn with, one of the window's Styles; empty for none. A style inside another adds to it. |
+| `submitted` | signal of string | The text each time the user presses Enter in a field of one line, as a search box or a page number box needs. Enter does not press the window's default button while something follows this. |
 | `suggestions` | list of text | The suggestions offered as the user types: those that hold the text open in a list under the field, as an auto-complete box or an editable combo box does. Empty offers none. |
 | `takesFocusWhenShown` | true or false | Whether the field takes the keyboard each time it comes into view in an open window, as the box of a find bar does. |
 | `text` | text | The text. Setting it from code signals nothing and puts the caret at the end. |
