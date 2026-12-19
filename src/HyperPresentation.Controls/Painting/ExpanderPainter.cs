@@ -59,6 +59,6 @@ public static class ExpanderPainter
         var icon = new LayoutRect(header.X + metrics.Padding, header.Y, metrics.IconSize, header.Height);
         ButtonPainter.GlyphIn(pass, look, icon, expanded ? GlyphKind.ChevronDown : GlyphKind.ChevronRight, colors.Text);
         var left = header.X + Indent(look);
-        Labels.Leading(pass, look, new(left, header.Y, Math.Max(0, header.Right - metrics.Padding - left), header.Height), text, colors.Text, look.Strong);
+        Labels.Fitted(pass, look, new(left, header.Y, Math.Max(0, header.Right - metrics.Padding - left), header.Height), text, colors.Text, look.Strong);
     }
 }

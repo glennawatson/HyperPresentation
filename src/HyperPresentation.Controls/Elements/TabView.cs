@@ -13,7 +13,7 @@ namespace HyperPresentation.Controls.Elements;
 /// <summary>
 /// Pages of controls of which one shows at a time, chosen from a strip of tabs. Add <see cref="TabPage"/> children; other children
 /// are ignored. Every page is measured, so the view keeps one size whichever page is open, but only the open page is laid out
-/// and drawn.
+/// and drawn. Its context menu opens on its tabs, after <see cref="ContextRequested"/> says which, and not inside a page.
 /// </summary>
 [DebuggerDisplay("TabView {Name}: {Children.Count} pages")]
 public sealed partial class TabView : IGenerated, IPanel

@@ -91,12 +91,10 @@ public static class InfoBarPainter
         Surface(pass, look, bounds, color, face.IsBand);
         var left = bounds.X + metrics.MarkLine + metrics.Padding;
         var titleWidth = Labels.Width(look, face.Title, look.Strong);
-        Labels.Leading(pass, look, bounds with { X = left }, face.Title, window.Foreground, look.Strong);
         var messageLeft = left + titleWidth + (titleWidth > 0 ? metrics.Spacing : 0);
         var end = (face.IsClosable ? CloseBounds(look, bounds).X : bounds.Right - metrics.Padding) - face.Actions;
-        pass.SetClip(new(messageLeft, bounds.Y, Math.Max(0, end - messageLeft), bounds.Height));
-        Labels.Leading(pass, look, bounds with { X = messageLeft }, face.Message, window.Foreground, look.Body);
-        pass.ClearClip();
+        Labels.Fitted(pass, look, bounds with { X = left, Width = Math.Max(0, end - left) }, face.Title, window.Foreground, look.Strong);
+        Labels.Fitted(pass, look, bounds with { X = messageLeft, Width = Math.Max(0, end - messageLeft) }, face.Message, window.Foreground, look.Body);
         if (face.IsClosable)
         {
             ButtonPainter.GlyphIn(pass, look, CloseBounds(look, bounds), GlyphKind.Close, window.Foreground);

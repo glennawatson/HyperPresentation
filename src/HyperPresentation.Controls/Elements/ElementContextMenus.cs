@@ -21,7 +21,8 @@ public static class ElementContextMenus
         ArgumentNullException.ThrowIfNull(element);
         for (var at = element; at is not null; at = at.Parent)
         {
-            if (at.ContextMenu is { } menu)
+            // A tab view's menu is about its tabs, so it does not open on what a page holds.
+            if (at.ContextMenu is { } menu && (at is not TabView || at == element))
             {
                 return menu;
             }
@@ -38,7 +39,19 @@ public static class ElementContextMenus
     public static bool OpenAt(ElementHost host, double x, double y)
     {
         ArgumentNullException.ThrowIfNull(host);
-        return Innermost(host.InputRoot, x, y) is { } target && Open(host, target, x, y);
+        if (Innermost(host.InputRoot, x, y) is not { } target || !ElementInput.IsUsable(target) || Find(target) is null)
+        {
+            return false;
+        }
+
+        // The room of a tab strip beside its tabs is about no tab, so a tab view's menu opens from a tab alone.
+        if (target is TabView)
+        {
+            return false;
+        }
+
+        RowContext.Take(host, target, x, y);
+        return Open(host, target, x, y);
     }
 
     /// <summary>Opens the context menu of the element with the keyboard, below its top left corner.</summary>
@@ -55,8 +68,13 @@ public static class ElementContextMenus
             return false;
         }
 
+        if (focused is TabView tabs)
+        {
+            RowContext.AskForOpenTab(host.Look, tabs);
+        }
+
         // From the keyboard a sheet view's menu is for the middle of the view, though it opens below its corner as any other does.
-        var bounds = focused.Bounds;
+        var bounds = RowContext.Bounds(host.Look, focused);
         var aimX = bounds.X + (bounds.Width * Half);
         var aimY = bounds.Y + (bounds.Height * Half);
         return Open(host, focused, new(bounds.X, bounds.Bottom, 0, 0), aimX, aimY);
@@ -80,7 +98,7 @@ public static class ElementContextMenus
     /// <param name="place">Where the menu's top left goes, as an empty box.</param>
     /// <param name="aimX">The point the menu is for, across.</param>
     /// <param name="aimY">The point the menu is for, down.</param>
-    /// <returns><see langword="true"/> when the element or a panel above it has a menu and it opened.</returns>
+    /// <returns><see langword="true"/> when the element or a panel above it has a menu with something in it, and it opened.</returns>
     public static bool Open(ElementHost host, IElement target, in LayoutRect place, double aimX, double aimY)
     {
         ArgumentNullException.ThrowIfNull(host);
@@ -95,6 +113,11 @@ public static class ElementContextMenus
         }
 
         menu.SignalOpened(target);
+        if (!HasItems(menu))
+        {
+            return false;
+        }
+
         host.ShowMenu(menu, place.X, place.Y);
         return true;
     }
@@ -124,5 +147,21 @@ public static class ElementContextMenus
         }
 
         return element;
+    }
+
+    /// <summary>Gets whether a menu has anything to show, so one a view model left empty does not open as a bare box.</summary>
+    /// <param name="menu">The menu.</param>
+    /// <returns><see langword="true"/> when it has a shown item.</returns>
+    private static bool HasItems(Menu menu)
+    {
+        for (var i = 0; i < menu.Children.Count; i++)
+        {
+            if (menu.Children[i].IsVisible)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

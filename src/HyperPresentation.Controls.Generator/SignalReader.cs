@@ -61,7 +61,7 @@ internal static class SignalReader
             return;
         }
 
-        var handler = Handler(context, target.Text, reported);
+        var handler = Handler(context, element, target.Text, reported);
         if (handler.Length == 0)
         {
             Explain(context, target, signal, reported.Type);
@@ -206,7 +206,7 @@ internal static class SignalReader
             return;
         }
 
-        var parameter = Parameter(context, path.ValueType, reported, options);
+        var parameter = Parameter(context, element, path.ValueType, reported, options);
         if (parameter.Length == 0)
         {
             return;
@@ -222,15 +222,23 @@ internal static class SignalReader
     /// when the command's typed <c>Execute</c> takes it, and otherwise nothing.
     /// </summary>
     /// <param name="context">The reading.</param>
+    /// <param name="element">The element.</param>
     /// <param name="command">The command's type.</param>
     /// <param name="reported">What the signal hands on.</param>
     /// <param name="options">What the command object writes, with its parameter.</param>
     /// <returns>C# for the parameter argument of the command helper, or empty after a problem.</returns>
-    private static string Parameter(LayoutContext context, ITypeSymbol command, SignalValue reported, SignalOptions options)
+    private static string Parameter(LayoutContext context, ElementPlan element, ITypeSymbol command, SignalValue reported, SignalOptions options)
     {
         if (options.Parameter is not { } written)
         {
-            return TakesValue(context, command, reported.Type) ? $"value => (object?){reported.Code}" : "static _ => null";
+            if (TakesValue(context, command, reported.Type))
+            {
+                return $"value => (object?){reported.Code}";
+            }
+
+            return SignalParts.Item(context, element, reported.Type) is { } item && TakesValue(context, command, item.Type)
+                ? $"value => (object?){item.Code}"
+                : "static _ => null";
         }
 
         if (options.ParameterBind is { IsString: true } bound && Names.IsPath(bound.Text))
@@ -319,17 +327,18 @@ internal static class SignalReader
 
     /// <summary>Writes the lambda that hands a signal's values to a view model member.</summary>
     /// <param name="context">The reading.</param>
+    /// <param name="element">The element.</param>
     /// <param name="name">The member's name.</param>
     /// <param name="reported">What the signal hands on.</param>
     /// <returns>The lambda, or empty when no member named so can take the values.</returns>
-    private static string Handler(LayoutContext context, string name, SignalValue reported)
+    private static string Handler(LayoutContext context, ElementPlan element, string name, SignalValue reported)
     {
         var bare = false;
         foreach (var symbol in ViewModelMembers.Named(context, name))
         {
-            if (symbol is IMethodSymbol method && InstanceMethods.TakesByValue(method) && context.Symbols.Converts(reported.Type, method.Parameters[0].Type))
+            if (symbol is IMethodSymbol method && MethodArguments(context, element, method, reported) is { Length: > 0 } arguments)
             {
-                return $"value => viewModel.{name}({reported.Code})";
+                return $"value => viewModel.{name}({arguments})";
             }
 
             bare |= symbol is IMethodSymbol { Parameters.IsEmpty: true, IsGenericMethod: false };
@@ -340,6 +349,28 @@ internal static class SignalReader
         }
 
         return bare ? $"_ => viewModel.{name}()" : string.Empty;
+    }
+
+    /// <summary>Writes what a method takes from a signal: its value, the item the value is about, or the value's properties by name.</summary>
+    /// <param name="context">The reading.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="method">The method.</param>
+    /// <param name="reported">What the signal hands on.</param>
+    /// <returns>The arguments, or empty when the method cannot take the signal.</returns>
+    private static string MethodArguments(LayoutContext context, ElementPlan element, IMethodSymbol method, SignalValue reported)
+    {
+        if (!InstanceMethods.TakesByValue(method))
+        {
+            return SignalParts.Arguments(context, element, reported.Type, method);
+        }
+
+        var taken = method.Parameters[0].Type;
+        if (context.Symbols.Converts(reported.Type, taken))
+        {
+            return reported.Code;
+        }
+
+        return SignalParts.Item(context, element, reported.Type) is { } item && context.Symbols.Converts(item.Type, taken) ? item.Code : string.Empty;
     }
 
     /// <summary>Reports why no member could take the signal.</summary>

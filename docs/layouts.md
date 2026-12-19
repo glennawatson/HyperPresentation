@@ -59,6 +59,8 @@ Every element takes `isEnabled`, `isVisible`, `width`, `height`, `grow` and `too
 
 `contextMenu` lists the items of the menu a right click, the Menu key or Shift+F10 opens on the element. Its items are elements like a panel's children, usually `MenuItem` and `Separator`, and can be named and bound. An element with no menu of its own opens the nearest panel's above it, so one menu on a list or panel serves every child. The menu's `Opened` signal gives the element it opened on.
 
+On a list, tree, table or tile view, a right click makes the row under it current before the menu opens, so the menu's commands can act on the current row. The Menu key opens the menu under the current row. A `TabView`'s menu opens on its tabs alone, after `contextRequested` says which tab, and not inside a page. A menu with no shown item does not open.
+
 ```json
 {
   "type": "ListView",
@@ -148,7 +150,7 @@ A panel can show views of view models, picked from the project's other layouts b
 | `view` | Optional. The class of the one layout to use. Without it, every layout whose view model fits is a candidate, and the most derived view model is tried first, so a `PdfTabViewModel` gets its own view and other tabs get the base view. |
 | `selected` | `itemViews` only, on an element with `SelectedIndex` and `SelectionChanged` such as a `TabView`. Keeps the selection on the item the path gives, and writes the user's choice back when the path's last step can be written. |
 
-A signal on an element with `itemViews` that reports an element, such as a `TabView`'s `closeRequested`, hands on the item that element shows instead. Each view's bindings end when its item leaves, and all of them end with `Bind`'s result.
+A signal on an element with `itemViews` that reports an element, such as a `TabView`'s `closeRequested`, hands on the item that element shows instead. So does one whose value names an element, such as `contextRequested`, when the view model's method or command takes the item. Each view's bindings end when its item leaves, and all of them end with `Bind`'s result.
 
 A `TreeView` shows a tree of view model items with `itemTree`:
 
@@ -388,7 +390,7 @@ A member named after one of an element's `IObservable<T>` properties wires that 
 { "type": "Table", "rows": { "bind": "Documents" }, "sorted": { "bind": "SortRequests" } }
 ```
 
-A string names a view model method that takes nothing or the signal's value, such as `void Open(TreeNode chapter)` or `void Order(TableSort sort)`. `{ "bind": "Member" }` names an `IObserver<T>` member the values go to. The subscriptions belong to what `Bind` returns.
+A string names a view model method that takes nothing or the signal's value, such as `void Open(TreeNode chapter)` or `void Order(TableSort sort)`. A method of two or more parameters takes the value's properties of the same names, so `"reorderRequested": "MoveTab"` reaches `void MoveTab(int fromIndex, int toIndex)`, and a view model needs no control types. `{ "bind": "Member" }` names an `IObserver<T>` member the values go to. The subscriptions belong to what `Bind` returns.
 
 ## The generated class
 

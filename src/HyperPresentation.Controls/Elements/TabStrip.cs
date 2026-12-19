@@ -331,7 +331,7 @@ public static class TabStrip
         return true;
     }
 
-    /// <summary>Handles a middle or right press on a tab header: middle click asks to close a closable tab, right click raises a context request.</summary>
+    /// <summary>Handles a middle or right press on a tab header: middle click asks to close a closable tab, right click raises a context request, then opens the view's context menu.</summary>
     /// <param name="host">The element host.</param>
     /// <param name="x">The press's x coordinate.</param>
     /// <param name="y">The press's y coordinate.</param>
@@ -362,6 +362,7 @@ public static class TabStrip
         }
 
         view.RequestContext(page, index, x, y);
+        _ = view.ContextMenu is not null && ElementContextMenus.Open(host, view, x, y);
         return true;
     }
 
