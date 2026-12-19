@@ -23,7 +23,9 @@ internal static class ElementAccessKeys
             WindowEventKind.KeyDown or WindowEventKind.KeyUp => (windowEvent.Held & KeyModifiers.Alt) != 0
                 || (windowEvent.Kind == WindowEventKind.KeyDown && windowEvent.Key == Key.F10 && windowEvent.Held == KeyModifiers.None)
                 || (host.IsMenuOpen && host.AccessKeysShown),
-            WindowEventKind.PointerDown => false,
+
+            // A window switched away from with Alt and Tab never hears Alt come up.
+            WindowEventKind.PointerDown or WindowEventKind.StateChanged => false,
             _ => host.AccessKeysShown,
         };
 

@@ -62,10 +62,10 @@ public static class ElementPainter
         ArgumentNullException.ThrowIfNull(host);
         if (!ElementInput.IsUsable(element))
         {
-            return ControlState.Disabled;
+            return ControlState.Disabled | ElementBars.FlatState(element);
         }
 
-        var state = ControlState.None;
+        var state = ElementBars.FlatState(element);
         if (host.Hovered == element)
         {
             state |= host.Pressed == element ? ControlState.Hovered | ControlState.Pressed : ControlState.Hovered;
@@ -91,6 +91,24 @@ public static class ElementPainter
             return;
         }
 
+        var around = host.Look;
+        host.DrawWith(ElementStyles.LookOf(around, element.ElementState));
+        try
+        {
+            DrawKind(pass, host, element);
+        }
+        finally
+        {
+            host.DrawWith(around);
+        }
+    }
+
+    /// <summary>Draws an element by its kind, with the look its style gave it.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="element">The element.</param>
+    private static void DrawKind(IFramePass pass, ElementHost host, IElement element)
+    {
         if (DrawSpecial(pass, host, element))
         {
             return;
@@ -109,6 +127,10 @@ public static class ElementPainter
         else if (panel is Card card)
         {
             SurfacePainter.Card(pass, host.Look, card.Bounds);
+        }
+        else
+        {
+            ElementStyles.Fill(pass, host.Look, panel);
         }
 
         DrawChildren(pass, host, panel);
@@ -143,7 +165,7 @@ public static class ElementPainter
 
             case ToolBar or StatusBar:
             {
-                SurfacePainter.HeaderBar(pass, host.Look, element.Bounds);
+                SurfacePainter.Bar(pass, host.Look, element.Bounds, ElementBars.EdgeOf(element));
                 DrawChildren(pass, host, (IPanel)element);
                 return true;
             }

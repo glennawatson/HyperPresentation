@@ -1307,7 +1307,7 @@ public sealed partial class WaylandWindow : IPlatformWindow, IDmabufWindow
     /// <param name="pressed">Whether it went down.</param>
     private void TypeKey(uint code, bool pressed)
     {
-        Emit(new(pressed ? WindowEventKind.KeyDown : WindowEventKind.KeyUp, _pointer.X, _pointer.Y, (uint)_keyboard.ToKey(code), _modifiers));
+        Emit(new(pressed ? WindowEventKind.KeyDown : WindowEventKind.KeyUp, _pointer.X, _pointer.Y, (uint)_keyboard.ToKey(code), _keyboard.HeldAfter(code, pressed)));
         var scalar = ((KeyModifiers)_modifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0 ? _keyboard.ToScalar(code) : 0;
         if (pressed && scalar != 0)
         {

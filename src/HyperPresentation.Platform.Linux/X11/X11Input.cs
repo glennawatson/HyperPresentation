@@ -97,6 +97,30 @@ public static class X11Input
     /// <summary>The key symbol of Insert on the number pad.</summary>
     private const uint PadInsertSymbol = 0xFF9E;
 
+    /// <summary>The key symbol of the left Shift key.</summary>
+    private const uint LeftShiftSymbol = 0xFFE1;
+
+    /// <summary>The key symbol of the right Shift key.</summary>
+    private const uint RightShiftSymbol = 0xFFE2;
+
+    /// <summary>The key symbol of the left Control key.</summary>
+    private const uint LeftControlSymbol = 0xFFE3;
+
+    /// <summary>The key symbol of the right Control key.</summary>
+    private const uint RightControlSymbol = 0xFFE4;
+
+    /// <summary>The key symbol of the left Alt key.</summary>
+    private const uint LeftAltSymbol = 0xFFE9;
+
+    /// <summary>The key symbol of the right Alt key, on layouts where it is not AltGr.</summary>
+    private const uint RightAltSymbol = 0xFFEA;
+
+    /// <summary>The key symbol of the left logo key.</summary>
+    private const uint LeftSuperSymbol = 0xFFEB;
+
+    /// <summary>The key symbol of the right logo key.</summary>
+    private const uint RightSuperSymbol = 0xFFEC;
+
     /// <summary>The first key symbol that is a printing Latin-1 character and its own Unicode value.</summary>
     private const uint FirstPrinting = 0x20;
 
@@ -200,6 +224,27 @@ public static class X11Input
     /// <returns>The modifiers.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static KeyModifiers ToModifiers(uint state) => new ModifierMasks(ShiftState, ControlState, AltState, MetaState).Read(state);
+
+    /// <summary>
+    /// Gets the modifiers held once a key event has happened. X11 and Wayland report the modifiers from before a key, so the press of a
+    /// modifier itself does not show it; Windows and macOS report them from after, which is what an app expects of every event.
+    /// </summary>
+    /// <param name="symbol">The key's symbol.</param>
+    /// <param name="held">The modifiers held before the event.</param>
+    /// <param name="pressed">Whether the key went down.</param>
+    /// <returns>The modifiers held after it.</returns>
+    public static KeyModifiers HeldAfter(uint symbol, KeyModifiers held, bool pressed)
+    {
+        var own = symbol switch
+        {
+            LeftShiftSymbol or RightShiftSymbol => KeyModifiers.Shift,
+            LeftControlSymbol or RightControlSymbol => KeyModifiers.Control,
+            LeftAltSymbol or RightAltSymbol => KeyModifiers.Alt,
+            LeftSuperSymbol or RightSuperSymbol => KeyModifiers.Meta,
+            _ => KeyModifiers.None,
+        };
+        return pressed ? held | own : held & ~own;
+    }
 
     /// <summary>Turns X11 state bits into the pointer buttons held.</summary>
     /// <param name="state">The state bits of an input event.</param>

@@ -137,7 +137,7 @@ public sealed class UiWindow : IDisposable
         // A theme the tree's layout gave before it was in a window wins over the options' palette.
         if (Host.Theme is { } theme)
         {
-            Options = Options with { Palette = Themes.For(theme) };
+            Options = Options with { Palette = Options.Themes.For(theme) };
             Host.Look = MakeLook(window.Backend, window.Scale);
         }
 
@@ -655,7 +655,7 @@ public sealed class UiWindow : IDisposable
     /// <param name="theme">The theme.</param>
     private void ShowTheme(ThemeKind theme)
     {
-        Options = Options with { Palette = Themes.For(theme) };
+        Options = Options with { Palette = Options.Themes.For(theme) };
         Host.Look = MakeLook(_window.Backend, _window.Scale);
         _window.RequestFrame();
     }
@@ -810,7 +810,7 @@ public sealed class UiWindow : IDisposable
 
         _scale = scale;
         _icons.UseShapes(_resources.Shapes);
-        return new(Options.Palette, ControlMetrics.For(scale, Options.TextPoints), _resources.Shapes, _resources.Text)
+        return new(Options.Palette, ControlMetrics.For(scale, Options.TextPoints, Options.Density), _resources.Shapes, _resources.Text)
         {
             ReduceMotion = Options.ReduceMotion,
             ScrollBars = Options.ScrollBars,

@@ -40,6 +40,9 @@ public sealed class ElementState
     /// <summary>Gets or sets the tip shown when the pointer rests on the element.</summary>
     public string ToolTip { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets the name of the style the element and what is in it are drawn with, or empty for none.</summary>
+    public string Style { get; set; } = string.Empty;
+
     /// <summary>Gets or sets the menu opened on the element, which the element disposes with itself.</summary>
     public Menu? ContextMenu { get; set; }
 
@@ -81,6 +84,10 @@ public sealed class ElementState
 
     /// <summary>Gets or sets the size the element asked for when last measured.</summary>
     public ControlSize Desired { get; set; }
+
+    /// <summary>Gets or sets the look last made for the element's style, or <see langword="null"/> before it is drawn with one.</summary>
+    /// <remarks>Internal: it is a cache of the painter's, and only right for the look it was made from.</remarks>
+    internal StyledLook? StyledLook { get; set; }
 
     /// <summary>Marks the element disposed.</summary>
     /// <returns><see langword="true"/> the first time only, so the element's signals are completed once.</returns>

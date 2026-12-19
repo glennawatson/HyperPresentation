@@ -12,8 +12,8 @@ using HyperPresentation.Windowing.Rendering;
 namespace HyperPresentation.Controls.Painting;
 
 /// <summary>
-/// Draws menus as Breeze does: a rounded popup on the window colours over a soft shadow, rows highlighted with a rounded wash of
-/// the accent, ticks in a column of their own, shortcuts faded against the end, and thin separators.
+/// Draws menus as Breeze does: a popup on the window colours over a soft shadow, rows highlighted with a wash of the accent, check
+/// boxes and icons in columns of their own, shortcuts faded against the end, and thin separators.
 /// </summary>
 public static class MenuPainter
 {
@@ -26,7 +26,7 @@ public static class MenuPainter
         ArgumentNullException.ThrowIfNull(look);
         var metrics = look.Metrics;
         var shortcut = Labels.Width(look, row.Shortcut, look.Body);
-        var width = metrics.Padding + metrics.IconSize + metrics.Spacing + Labels.Width(look, row.Text, look.Body)
+        var width = metrics.Padding + LeadingWidth(look, row.Columns) + Labels.Width(look, row.Text, look.Body)
             + (shortcut > 0 ? metrics.Padding + metrics.Padding + shortcut : 0) + metrics.Spacing + metrics.IconSize + metrics.Padding;
         return new(Math.Ceiling(width), metrics.RowHeight);
     }
@@ -37,7 +37,7 @@ public static class MenuPainter
     public static int SeparatorHeight(ControlLook look)
     {
         ArgumentNullException.ThrowIfNull(look);
-        return look.Metrics.Spacing + look.Metrics.Spacing + look.Metrics.Line;
+        return look.Metrics.Spacing + look.Metrics.Line;
     }
 
     /// <summary>Draws the popup a menu's rows sit on, shadow first.</summary>
@@ -78,8 +78,17 @@ public static class MenuPainter
         }
 
         var ink = disabled ? window.InactiveForeground : window.Foreground;
-        var icon = new LayoutRect(bounds.X + metrics.Padding, bounds.Y, metrics.IconSize, bounds.Height);
-        PaintMark(pass, look, icon, row, state, ink);
+        var leading = bounds.X + metrics.Padding;
+        if ((row.Columns & MenuColumns.Checks) != 0)
+        {
+            PaintOption(pass, look, new(leading, bounds.Y, metrics.IconSize, bounds.Height), row, state);
+            leading += metrics.IconSize + metrics.Spacing;
+        }
+
+        if ((row.Columns & MenuColumns.Icons) != 0)
+        {
+            PaintMark(pass, look, new(leading, bounds.Y, metrics.IconSize, bounds.Height), row, state, ink);
+        }
 
         var end = new LayoutRect(bounds.Right - metrics.Padding - metrics.IconSize, bounds.Y, metrics.IconSize, bounds.Height);
         if (row.Submenu)
@@ -87,7 +96,7 @@ public static class MenuPainter
             ShapePainter.Glyph(pass, look.Shapes, GlyphKind.ChevronRight, Square(end), ink);
         }
 
-        var textLeft = icon.Right + metrics.Spacing;
+        var textLeft = bounds.X + metrics.Padding + LeadingWidth(look, row.Columns);
         Labels.Leading(pass, look, new(textLeft, bounds.Y, Math.Max(0, end.X - textLeft), bounds.Height), row.Text, ink, look.Body);
         if (row.AccessKeyAt is { } at)
         {
@@ -140,6 +149,39 @@ public static class MenuPainter
         Labels.Leading(pass, look, area, text, look.Palette.Window.InactiveForeground, look.Strong);
     }
 
+    /// <summary>Gets the width of the columns before a menu's labels, with the space after each.</summary>
+    /// <param name="look">The look.</param>
+    /// <param name="columns">The columns.</param>
+    /// <returns>The width.</returns>
+    private static int LeadingWidth(ControlLook look, MenuColumns columns)
+    {
+        var column = look.Metrics.IconSize + look.Metrics.Spacing;
+        return ((columns & MenuColumns.Checks) != 0 ? column : 0) + ((columns & MenuColumns.Icons) != 0 ? column : 0);
+    }
+
+    /// <summary>Draws an option's check box or radio button, on or off, so a person can tell an option from an action before choosing it.</summary>
+    /// <param name="pass">The frame.</param>
+    /// <param name="look">The look.</param>
+    /// <param name="column">The column of checks.</param>
+    /// <param name="row">The row.</param>
+    /// <param name="state">The row's state.</param>
+    private static void PaintOption(IFramePass pass, ControlLook look, in LayoutRect column, in MenuRow row, ControlState state)
+    {
+        if (!row.Checkable)
+        {
+            return;
+        }
+
+        var shown = state & (ControlState.Checked | ControlState.Disabled);
+        if (row.IsRadio)
+        {
+            CheckPainter.Radio(pass, look, column, string.Empty, shown);
+            return;
+        }
+
+        CheckPainter.CheckBox(pass, look, column, string.Empty, shown);
+    }
+
     /// <summary>Draws the leading check, radio dot, custom icon or glyph of a row.</summary>
     /// <param name="pass">The frame.</param>
     /// <param name="look">The look.</param>
@@ -149,7 +191,7 @@ public static class MenuPainter
     /// <param name="ink">The foreground colour.</param>
     private static void PaintMark(IFramePass pass, ControlLook look, in LayoutRect icon, in MenuRow row, ControlState state, uint ink)
     {
-        var ticked = row.Checkable && Shades.Has(state, ControlState.Checked);
+        var ticked = row.Checkable && Shades.Has(state, ControlState.Checked) && (row.Columns & MenuColumns.Checks) == 0;
         if (!ticked && row.Icon is { } custom)
         {
             custom.Paint(pass, Square(icon), ink);
@@ -161,7 +203,7 @@ public static class MenuPainter
             return;
         }
 
-        var mark = MarkOf(row, state);
+        var mark = MarkOf(row, ticked);
         if (mark != GlyphKind.None)
         {
             ShapePainter.Glyph(pass, look.Shapes, mark, Square(icon), ink);
@@ -170,11 +212,11 @@ public static class MenuPainter
 
     /// <summary>Gets the mark before a row's text: a dot or a check when ticked, else its glyph.</summary>
     /// <param name="row">The row.</param>
-    /// <param name="state">The row's state.</param>
+    /// <param name="ticked">Whether the row shows its tick in the icon's place.</param>
     /// <returns>The mark, or <see cref="GlyphKind.None"/>.</returns>
-    private static GlyphKind MarkOf(in MenuRow row, ControlState state)
+    private static GlyphKind MarkOf(in MenuRow row, bool ticked)
     {
-        if (!row.Checkable || !Shades.Has(state, ControlState.Checked))
+        if (!ticked)
         {
             return row.Glyph;
         }

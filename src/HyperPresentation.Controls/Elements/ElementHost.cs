@@ -791,6 +791,10 @@ public sealed class ElementHost : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Painted() => Volatile.Write(ref _pending, 0);
 
+    /// <summary>Sets what is drawn with while an element with a style is drawn. The tree is not laid out again, as a style moves nothing.</summary>
+    /// <param name="look">The look to draw with.</param>
+    internal void DrawWith(ControlLook look) => _look = look;
+
     /// <summary>Takes a shown or stacked dialog down and tells its subscribers it closed.</summary>
     /// <param name="dialog">The dialog to close.</param>
     /// <param name="accepted">Whether it was accepted.</param>

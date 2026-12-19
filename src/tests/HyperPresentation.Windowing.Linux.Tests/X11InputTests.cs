@@ -152,6 +152,29 @@ public sealed class X11InputTests
     [Arguments(0x4DU, KeyModifiers.Shift | KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)]
     public async Task ToModifiers_ReadsTheStateBits(uint state, KeyModifiers expected) => await Assert.That(X11Input.ToModifiers(state)).IsEqualTo(expected);
 
+    /// <summary>Verifies the press of a modifier counts itself as held and its release does not, and other keys leave the modifiers alone.</summary>
+    /// <param name="symbol">The key's symbol.</param>
+    /// <param name="own">The modifier the key is.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(0xFFE1U, KeyModifiers.Shift)]
+    [Arguments(0xFFE2U, KeyModifiers.Shift)]
+    [Arguments(0xFFE3U, KeyModifiers.Control)]
+    [Arguments(0xFFE4U, KeyModifiers.Control)]
+    [Arguments(0xFFE9U, KeyModifiers.Alt)]
+    [Arguments(0xFFEAU, KeyModifiers.Alt)]
+    [Arguments(0xFFEBU, KeyModifiers.Meta)]
+    [Arguments(0xFFECU, KeyModifiers.Meta)]
+    [Arguments(0x61U, KeyModifiers.None)]
+    public async Task HeldAfter_CountsTheKeyItself(uint symbol, KeyModifiers own)
+    {
+        const KeyModifiers All = KeyModifiers.Shift | KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta;
+
+        await Assert.That(X11Input.HeldAfter(symbol, KeyModifiers.None, true)).IsEqualTo(own);
+        await Assert.That(X11Input.HeldAfter(symbol, All, false)).IsEqualTo(All & ~own);
+        await Assert.That(X11Input.HeldAfter(symbol, All, true)).IsEqualTo(All);
+    }
+
     /// <summary>Verifies each button state bit is its held button.</summary>
     /// <param name="state">The state bits.</param>
     /// <param name="expected">The held buttons.</param>

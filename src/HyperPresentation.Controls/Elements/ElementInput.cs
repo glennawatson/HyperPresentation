@@ -139,6 +139,7 @@ public static class ElementInput
 
             case TabView tabs:
             {
+                tabs.IsAddHovered = false;
                 _ = tabs.ShowHover(-1, TabHover.None);
                 break;
             }

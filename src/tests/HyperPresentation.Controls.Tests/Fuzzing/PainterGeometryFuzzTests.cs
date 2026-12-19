@@ -250,7 +250,7 @@ public sealed class PainterGeometryFuzzTests
         var arrow = MenuButtonPainter.ArrowBounds(look, bounds);
         var close = InfoBarPainter.CloseBounds(look, bounds);
         return PainterInputs.Near(arrow.Right, bounds.Right)
-            && PainterInputs.Near(arrow.Width, metrics.ControlHeight)
+            && PainterInputs.Near(arrow.Width, metrics.IconSize + metrics.Padding)
             && PainterInputs.Near(close.Right, bounds.Right)
             && PainterInputs.Near(close.Width, metrics.ControlHeight)
             && PainterInputs.Near(close.Height, metrics.ControlHeight)

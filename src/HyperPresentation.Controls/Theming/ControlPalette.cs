@@ -48,6 +48,13 @@ public sealed record ControlPalette(
         init => field = value ?? throw new ArgumentNullException(nameof(value));
     } = IconTones.None;
 
+    /// <summary>Gets the styles elements of the app name; none by default.</summary>
+    public ControlStyles Styles
+    {
+        get;
+        init => field = value ?? throw new ArgumentNullException(nameof(value));
+    } = ControlStyles.None;
+
     /// <summary>Gets the accent: the focus decoration of the button set, which KDE uses for focus rings and checked controls.</summary>
     public uint Accent => Button.FocusDecoration;
 

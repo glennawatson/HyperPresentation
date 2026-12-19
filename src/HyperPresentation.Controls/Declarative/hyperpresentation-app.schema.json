@@ -4,6 +4,42 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["name", "id"],
+  "definitions": {
+    "color": { "type": "string", "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$", "description": "A colour as #RRGGBB or #AARRGGBB." },
+    "surface": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "background": { "$ref": "#/definitions/color" },
+        "foreground": { "$ref": "#/definitions/color" }
+      }
+    },
+    "style": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "background": { "$ref": "#/definitions/color" },
+        "foreground": { "$ref": "#/definitions/color" },
+        "accent": { "$ref": "#/definitions/color" },
+        "radius": { "type": "integer", "minimum": 0, "maximum": 64, "description": "The corner radius; 0 is square." }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "accent": { "$ref": "#/definitions/color" },
+        "window": { "$ref": "#/definitions/surface" },
+        "button": { "$ref": "#/definitions/surface" },
+        "view": { "$ref": "#/definitions/surface" },
+        "header": { "$ref": "#/definitions/surface" },
+        "selection": { "$ref": "#/definitions/surface" },
+        "tooltip": { "$ref": "#/definitions/surface" },
+        "tones": { "type": "object", "additionalProperties": { "$ref": "#/definitions/color" }, "description": "The colours of icons by tone, a name the app chooses." },
+        "styles": { "type": "object", "additionalProperties": { "$ref": "#/definitions/style" }, "description": "The styles an element names with its style member." }
+      }
+    }
+  },
   "properties": {
     "$schema": { "type": "string" },
     "name": { "type": "string", "minLength": 1, "description": "The name people see." },
@@ -63,7 +99,20 @@
         "minimumHeight": { "type": "integer", "minimum": 1, "maximum": 32767 }
       }
     },
-    "theme": { "enum": ["system", "light", "dark"], "default": "system" },
+    "theme": { "enum": ["system", "light", "dark", "highContrast", "highContrastDark"], "default": "system", "description": "The theme the main window opens in." },
+    "density": { "enum": ["compact", "comfortable"], "default": "compact", "description": "How much room controls have." },
+    "textSize": { "type": "integer", "minimum": 8, "maximum": 28, "description": "The interface text size in points; 10 when left out." },
+    "themes": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What the app changes about the built-in themes. Anything left out keeps the theme's own value.",
+      "properties": {
+        "light": { "$ref": "#/definitions/theme" },
+        "dark": { "$ref": "#/definitions/theme" },
+        "highContrast": { "$ref": "#/definitions/theme" },
+        "highContrastDark": { "$ref": "#/definitions/theme" }
+      }
+    },
     "permissions": {
       "type": "array",
       "uniqueItems": true,

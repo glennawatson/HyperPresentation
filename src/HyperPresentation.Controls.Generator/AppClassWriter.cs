@@ -91,6 +91,7 @@ internal static class AppClassWriter
     {
         Documented(code, "The folders the app's saved state goes in.");
         _ = code.Append("    public static global::HyperPresentation.Core.Platform.AppFolders Folders => ").Append(Host).Append("FoldersFor(Id);\n\n");
+        AppThemeWriter.Property(code, app.Themes);
         Signals(code);
         Documented(code, "Which render back end the window asks for: the GPU unless this is changed before the window opens.");
         _ = code.Append("    public global::HyperPresentation.Windowing.Rendering.RenderBackendPreference Renderer { get; set; } = ")
@@ -100,11 +101,7 @@ internal static class AppClassWriter
         Documented(code, "Opens the main window.");
         _ = code.Append("    public ").Append(Hosting).Append("UiWindow Open()\n    {\n")
             .Append("        var options = new ").Append(Hosting).Append("UiWindowOptions(Name, ").Append(app.Window.Width).Append(", ").Append(app.Window.Height).Append(')');
-        if (app.Theme == "dark")
-        {
-            _ = code.Append(" { Palette = global::HyperPresentation.Controls.Theming.SoftPalettes.Dark }");
-        }
-
+        AppThemeWriter.Options(code, app);
         _ = code.Append(";\n        Starting(ref options);\n")
             .Append("        var preference = Renderer;\n")
             .Append("        global::HyperPresentation.Windowing.Windows.AccessibleWindow? opened = null;\n")

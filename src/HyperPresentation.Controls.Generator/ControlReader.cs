@@ -37,7 +37,7 @@ internal static class ControlReader
     private static readonly HashSet<string> Taken =
     [
         with(StringComparer.Ordinal),
-        "Name", "IsEnabled", "IsVisible", "Width", "Height", "Grow", "Dock", "ToolTip", "ContextMenu", "Parent", "Bounds",
+        "Name", "IsEnabled", "IsVisible", "Width", "Height", "Grow", "Dock", "ToolTip", "Style", "ContextMenu", "Parent", "Bounds",
         "ElementState", "PanelState", "Orientation", "Children", "Spacing", "Padding", "Invalidate", "Dispose", "Add", "Remove",
         "Content", "Build", "Bind", "Link", "Assemble", "Unlink", "Release", "PropertyChanged", "OnBuilt", "OnBound", "Equals",
         "GetHashCode", "GetType", "ToString",

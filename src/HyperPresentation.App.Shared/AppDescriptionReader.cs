@@ -26,6 +26,12 @@ public static class AppDescriptionReader
     /// <summary>The word that leaves a thing to the system.</summary>
     private const string SystemWord = "system";
 
+    /// <summary>The smallest interface text in points.</summary>
+    private const int LeastTextSize = 8;
+
+    /// <summary>The largest interface text in points.</summary>
+    private const int MostTextSize = 28;
+
     /// <summary>The permissions that can be asked for.</summary>
     private static readonly string[] AllPermissions = ["camera", "location", "microphone", "network", "notifications"];
 
@@ -93,7 +99,10 @@ public static class AppDescriptionReader
             Links = [.. root.Objects("links").ConvertAll(item => Link(item, taken))],
             MainLayout = MainLayoutOf(root),
             Class = Judged(root, "class", AppRules.IsTypeName, "a type's name such as Example.App"),
-            Theme = root.Choice("theme", SystemWord, [SystemWord, "light", "dark"]),
+            Theme = root.Choice("theme", SystemWord, [SystemWord, .. AppThemeReader.Kinds]),
+            Density = root.Choice("density", "compact", ["compact", "comfortable"]),
+            TextSize = root.Whole("textSize", LeastTextSize, MostTextSize) ?? 0,
+            Themes = AppThemeReader.Read(root.Child("themes")),
             Window = Size(root.Child("window")),
             Windows = Windows(root.Child("windows")),
             Linux = Linux(root.Child("linux")),

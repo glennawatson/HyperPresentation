@@ -41,7 +41,7 @@ public static class ElementPanels
     {
         Expander expander => MeasureExpander(look, expander),
         DialogButtons buttons => MeasureButtons(look, buttons),
-        MenuButton button => MenuButtonPainter.Measure(look, button.Text, !ButtonFace.Of(look, button.IconName, button.Glyph).IsEmpty),
+        MenuButton button => MenuButtonPainter.Measure(look, button.Text, !ButtonFace.Of(look, button.IconName, button.Glyph).IsEmpty, ElementBars.IsOnBar(button)),
         Grid grid => MeasureGrid(look, grid),
         DockPanel dock => ElementDocking.Measure(look, dock),
         NavigationView navigation => ElementNavigation.Measure(look, navigation),

@@ -5,6 +5,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
 namespace HyperPresentation.Controls.Elements;
@@ -23,6 +24,9 @@ public sealed partial class TabView : IGenerated, IPanel
     /// <summary>Signals each page the user asks to close.</summary>
     private readonly Signal<TabPage> _closeRequested = new();
 
+    /// <summary>Signals that the user asks for another page.</summary>
+    private readonly Signal<RxVoid> _addRequested = new();
+
     /// <summary>Signals a tab reorder the user proposes.</summary>
     private readonly Signal<TabReorderRequest> _reorderRequested = new();
 
@@ -40,6 +44,16 @@ public sealed partial class TabView : IGenerated, IPanel
     {
         get;
         set => SetLayout(ref field, double.IsFinite(value) ? Math.Max(0, value) : 0);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a button after the last tab asks for another page. It is for the pointer, so offer the same
+    /// action from a menu or a shortcut as well.
+    /// </summary>
+    public bool CanAddTabs
+    {
+        get;
+        set => SetLayout(ref field, value);
     }
 
     /// <summary>Gets or sets whether dragging a tab requests a reorder without selecting it.</summary>
@@ -74,6 +88,9 @@ public sealed partial class TabView : IGenerated, IPanel
     /// <summary>Gets the pages the user asks to close, by their close button, middle click or Delete on the strip. The app removes the page, or keeps it.</summary>
     public IObservable<TabPage> CloseRequested => _closeRequested;
 
+    /// <summary>Gets the times the user asks for another page with the button after the last tab. The app adds the page.</summary>
+    public IObservable<RxVoid> AddRequested => _addRequested;
+
     /// <summary>Gets the tab moves the user requests, without changing the order until the app accepts.</summary>
     public IObservable<TabReorderRequest> ReorderRequested => _reorderRequested;
 
@@ -87,6 +104,10 @@ public sealed partial class TabView : IGenerated, IPanel
     /// <summary>Gets or sets how far the tab strip has scrolled.</summary>
     [System.ComponentModel.Browsable(false)]
     public double StripOffset { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the pointer is on the button after the last tab.</summary>
+    /// <remarks>Internal: it is a fact of the pointer, which only input handling knows.</remarks>
+    internal bool IsAddHovered { get; set; }
 
     /// <summary>Gets or sets the tab press captured by the pointer.</summary>
     /// <remarks>Internal: it holds one gesture of the pointer for a page of this view, so a value from outside would drag a page the view does not have.</remarks>
@@ -139,6 +160,15 @@ public sealed partial class TabView : IGenerated, IPanel
         if (IsEnabled && index >= 0 && index < Children.Count && Children[index] is TabPage { IsClosable: true } page)
         {
             _closeRequested.OnNext(page);
+        }
+    }
+
+    /// <summary>Asks for another page as the user would, and signals.</summary>
+    public void RequestAdd()
+    {
+        if (IsEnabled && CanAddTabs)
+        {
+            _addRequested.OnNext(RxVoid.Default);
         }
     }
 
@@ -198,6 +228,8 @@ public sealed partial class TabView : IGenerated, IPanel
         _selectionChanged.Dispose();
         _closeRequested.OnCompleted();
         _closeRequested.Dispose();
+        _addRequested.OnCompleted();
+        _addRequested.Dispose();
         _reorderRequested.OnCompleted();
         _reorderRequested.Dispose();
         _contextRequested.OnCompleted();

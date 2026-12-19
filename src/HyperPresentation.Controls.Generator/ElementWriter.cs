@@ -97,6 +97,13 @@ internal static class ElementWriter
             }
 
             /// <inheritdoc/>
+            public string Style
+            {
+                get => _elementState.Style;
+                set => _elementState.Style = ElementChanges.Paint(this, _elementState.Style, ElementChanges.OrEmpty(value));
+            }
+
+            /// <inheritdoc/>
             public Menu? ContextMenu
             {
                 get => _elementState.ContextMenu;

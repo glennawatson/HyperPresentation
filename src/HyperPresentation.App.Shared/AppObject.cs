@@ -159,6 +159,62 @@ public sealed class AppObject
         return 0;
     }
 
+    /// <summary>Takes a member that holds a whole number in a range.</summary>
+    /// <param name="name">The member.</param>
+    /// <param name="least">The smallest it may be.</param>
+    /// <param name="most">The largest it may be.</param>
+    /// <returns>The number, or <see langword="null"/> when left out or refused.</returns>
+    public int? Whole(string name, int least, int most)
+    {
+        if (Take(name, JsonValueKind.Number) is not { } value)
+        {
+            return null;
+        }
+
+        if (int.TryParse(value.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number >= least && number <= most)
+        {
+            return number;
+        }
+
+        Report(AppProblemKind.BadValue, value, $"\"{Path}{name}\" must be a whole number from {least} to {most}");
+        return null;
+    }
+
+    /// <summary>Takes a member that holds a colour.</summary>
+    /// <param name="name">The member.</param>
+    /// <returns>The colour as 0xAARRGGBB, or <see langword="null"/> when left out or refused.</returns>
+    public uint? Color(string name)
+    {
+        if (Take(name, JsonValueKind.String) is not { } value)
+        {
+            return null;
+        }
+
+        if (AppRules.ColorOf(value.Text) is { } argb)
+        {
+            return argb;
+        }
+
+        Report(AppProblemKind.BadValue, value, $"\"{Path}{name}\" is \"{value.Text}\"; it must be a colour as #RRGGBB or #AARRGGBB");
+        return null;
+    }
+
+    /// <summary>Gets the names of the members not yet taken, for an object whose names the app chooses.</summary>
+    /// <returns>The names, in the order written.</returns>
+    public string[] Names()
+    {
+        var names = new List<string>();
+        foreach (var member in Json?.Items ?? [])
+        {
+            if (_members.ContainsKey(member.Key) && !names.Contains(member.Key))
+            {
+                names.Add(member.Key);
+            }
+        }
+
+        return [.. names];
+    }
+
     /// <summary>Takes a member that holds a list of words, each judged and named once.</summary>
     /// <param name="name">The member.</param>
     /// <param name="valid">Judges a word.</param>
